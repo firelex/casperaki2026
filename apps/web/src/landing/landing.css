@@ -550,3 +550,130 @@
   width: 64px; height: 64px; border-radius: 50%; background: #0d0d17; color: #fff;
   display: flex; align-items: center; justify-content: center; font-size: 18px;
 }
+
+/* --- gradient button --- */
+.cask-landing .btn-gradient {
+  border: 0;
+  background: linear-gradient(77.45deg, #ff0000 -2.37%, #cd24c6 68.41%, #1e70eb 129.34%);
+  z-index: 1;
+}
+.cask-landing .btn-gradient::after {
+  position: absolute; inset: 2px; content: ""; background: #130913; z-index: -1; border-radius: 6px;
+}
+
+/* --- chatbot section --- */
+.cask-landing .chatbot-demo { display: flex; justify-content: center; }
+.cask-landing .chatbot-demo .section-wrap {
+  width: 1240px; max-width: calc(100% - 48px); flex-direction: column; margin-top: 200px;
+}
+.cask-landing .chatbot-demo .main {
+  display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 40px;
+}
+@media (max-width: 999px) { .cask-landing .chatbot-demo .main { flex-direction: column; } }
+.cask-landing .chatbot-demo .chat { width: 52%; }
+.cask-landing .chatbot-demo .podcast { width: 40%; display: flex; flex-direction: column; justify-content: center; }
+@media (max-width: 999px) {
+  .cask-landing .chatbot-demo .chat,
+  .cask-landing .chatbot-demo .podcast { width: 100%; }
+}
+.cask-landing .chatbot-demo .podcast h3 span {
+  background: linear-gradient(38.75deg, #ff0000 -21.77%, #cd24c6 54.82%, #1e70eb 126.1%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+
+/* chat box */
+.cask-landing .chat-box {
+  display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+  user-select: none; height: 580px;
+  background: rgba(9, 8, 15, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow: 0 4px 17px rgba(0, 0, 0, 0.46);
+  border-radius: 9px;
+}
+.cask-landing .chat-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+  height: 43px; font-weight: 500; font-size: 15px; text-align: center; letter-spacing: -0.025em;
+  display: flex; justify-content: center; align-items: center;
+  background: rgb(8 8 14 / 88%); backdrop-filter: blur(4px); border-radius: 9px 9px 0 0;
+}
+.cask-landing .chat-header i { position: absolute; left: 17px; width: 14px; height: 14px; border-radius: 50%; background: #ff5f57; }
+.cask-landing .chat-header i::after,
+.cask-landing .chat-header i::before { content: ""; position: absolute; top: 0; width: 14px; height: 14px; border-radius: 50%; }
+.cask-landing .chat-header i::after { left: 23px; background: #febc2e; }
+.cask-landing .chat-header i::before { left: 46px; background: #28c840; }
+
+.cask-landing .chat-main {
+  flex-grow: 1; padding: 24px 32px; max-height: 469px; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+.cask-landing .chat-messages { display: flex; flex-direction: column; }
+.cask-landing .message-item { display: flex; margin-top: 24px; }
+.cask-landing .chat-box:not(.disable-anims) .message-item { animation: msg-in 0.3s ease; }
+@keyframes msg-in { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+.cask-landing .message-body { max-width: calc(100% - 56px); display: flex; flex-direction: column; align-items: flex-start; }
+.cask-landing .message-body span {
+  display: flex; padding: 14px 21px; font-size: 16px; line-height: 165%; min-height: 52px; border-radius: 15px;
+}
+.cask-landing .message-item.type-user { flex-direction: row-reverse; }
+.cask-landing .message-item.type-user .message-body span {
+  background: #fff; box-shadow: 0 0 30px rgba(67, 63, 71, 0.42); color: #311b36; font-weight: 500;
+}
+.cask-landing .message-item.type-bot .message-body span {
+  font-weight: 400; background: rgba(96, 80, 92, 0.21); border: 1px solid rgba(96, 80, 92, 0.35); color: #fff;
+}
+.cask-landing .avatar {
+  width: 36px; height: 36px; box-shadow: 0 0 44px rgba(255, 0, 0, 0.46);
+  border-radius: 50%; overflow: hidden; margin-right: 20px; flex-shrink: 0;
+}
+.cask-landing .avatar img { width: 36px; height: 36px; }
+.cask-landing .chat-footer {
+  display: flex; justify-content: space-between; align-items: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.075); padding: 16px 32px; transition: all 0.3s;
+}
+.cask-landing .chat-footer.disabled { opacity: 0.2; }
+.cask-landing .chat-footer span { min-height: 28px; font-weight: 400; font-size: 18px; color: rgba(255, 255, 255, 0.8); }
+.cask-landing .chat-footer img { width: 22px; }
+.cask-landing .replay {
+  color: #7e7088; font-size: 15px; font-weight: 600; display: flex; align-items: center;
+  padding: 10px; margin: 16px auto 0;
+}
+.cask-landing .replay img { width: 18px; margin-right: 12px; }
+
+/* DJ panel */
+.cask-landing .dj-grid { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 16px; margin-top: 30px; }
+.cask-landing .dj-card { display: flex; flex-direction: column; align-items: center; width: 200px; }
+.cask-landing .dj-name { font-size: 22px; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; }
+.cask-landing .dj-image {
+  position: relative; width: 100%; aspect-ratio: 5 / 6;
+  background: url("/landing/fancy-triangle.svg") no-repeat bottom center; background-size: contain;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.cask-landing .dj-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.cask-landing .dj-chat {
+  margin-top: 10px; border-radius: 999px; background: #fff; color: #000;
+  padding: 8px 16px; font-size: 15px; font-weight: 900; text-transform: uppercase;
+}
+.cask-landing .dj-chat:hover { transform: scale(1.04); }
+
+.cask-landing .chatbot-demo .call-to-action {
+  margin: 80px auto 0; display: flex; gap: 40px; align-items: center; justify-content: center;
+}
+@media (max-width: 999px) { .cask-landing .chatbot-demo .call-to-action { flex-direction: column; gap: 20px; } }
+
+/* waveform audio player (chat bubbles) */
+.cask-landing .wave-player {
+  width: 300px; max-width: 100%; height: 70px; display: flex; align-items: center; gap: 14px;
+  padding: 0 15px; margin-top: 10px; border-radius: 15px; background: #363637;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.33);
+}
+.cask-landing .wave-play-btn {
+  flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.33); color: #fff; font-size: 12px;
+  display: flex; align-items: center; justify-content: center;
+}
+.cask-landing .wave-track { position: relative; flex: 1; height: 40px; overflow: hidden; }
+.cask-landing .waveform { display: flex; align-items: center; gap: 2px; height: 100%; width: 180px; }
+.cask-landing .waveform i { display: block; flex: 1; min-width: 2px; background: #fff; border-radius: 2px; }
+.cask-landing .wave-main { opacity: 0.4; }
+.cask-landing .wave-dynamic { position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; }
+.cask-landing .wave-time { font-weight: 500; font-size: 13px; letter-spacing: 0.05em; text-transform: uppercase; }

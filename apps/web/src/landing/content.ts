@@ -89,6 +89,15 @@ export const landingContent = {
     ] as Track[],
   },
 
+  djs: {
+    heading: 'Check out our',
+    headingAccent: 'DJs',
+    items: [
+      { name: 'Sarah Story', image: 'https://storage.googleapis.com/pulse-public-gcf-source-staging/pulsePhoto%2F3dd44cad-a46f-4f58-b078-4a2e62ecac60.png' },
+      { name: 'Juliet Fox', image: 'https://storage.googleapis.com/pulse-public-gcf-source-staging/pulsePhoto%2F36c64953-51b3-4b2b-81bd-0b9276d16aba.png' },
+    ],
+  },
+
   videos: {
     heading: 'Casperaki TV',
     items: [

@@ -1,6 +1,7 @@
 import { useAuth } from '../auth/AuthContext';
 import { Header } from './Header';
 import { Masthead } from './Masthead';
+import { Chatbot } from './Chatbot';
 import { SelectProducer } from './SelectProducer';
 import { MeetKarla } from './MeetKarla';
 import { Videos } from './Videos';
@@ -23,6 +24,7 @@ export function LandingPage() {
       <Header onSignIn={signIn} />
       <main>
         <Masthead onSignIn={signIn} />
+        <Chatbot onSignIn={signIn} />
         <SelectProducer onSignIn={signIn} />
         <MeetKarla />
         <Videos />
