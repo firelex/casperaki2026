@@ -1,6 +1,9 @@
 import { useAuth } from '../auth/AuthContext';
 import { Header } from './Header';
 import { Masthead } from './Masthead';
+import { SelectProducer } from './SelectProducer';
+import { MeetKarla } from './MeetKarla';
+import { Videos } from './Videos';
 import { Footer } from './Footer';
 import './landing.css';
 
@@ -20,6 +23,9 @@ export function LandingPage() {
       <Header onSignIn={signIn} />
       <main>
         <Masthead onSignIn={signIn} />
+        <SelectProducer onSignIn={signIn} />
+        <MeetKarla />
+        <Videos />
       </main>
       <Footer />
     </div>
