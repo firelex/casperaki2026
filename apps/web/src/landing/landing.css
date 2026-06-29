@@ -1,0 +1,368 @@
+/* Casperaki marketing landing — ported from the Nuxt casperaki-landingpage.
+ * Everything is scoped under `.cask-landing` so the dark marketing theme and
+ * its element-level rules never leak into the authenticated workbench UI. */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Karla:wght@400;500;600;700;900&display=swap");
+
+.cask-landing {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #040407;
+  color: #ffffff;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.cask-landing *,
+.cask-landing *::before,
+.cask-landing *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.cask-landing ::selection {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.cask-landing a {
+  cursor: pointer;
+  transition: all 0.2s;
+  color: white;
+  text-decoration: none;
+}
+
+.cask-landing button {
+  cursor: pointer;
+  appearance: none;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.cask-landing h1,
+.cask-landing h2,
+.cask-landing h3 {
+  font-family: "Inter", sans-serif;
+  line-height: 100%;
+}
+
+.cask-landing h1 {
+  font-weight: 600;
+  font-size: 70px;
+  text-align: center;
+  letter-spacing: -0.025em;
+}
+
+.cask-landing h2 {
+  font-weight: 600;
+  font-size: 58px;
+  letter-spacing: -0.025em;
+  text-align: center;
+}
+
+@media (max-width: 1300px) {
+  .cask-landing h1 { font-size: 56px; }
+  .cask-landing h2 { font-size: 46px; }
+}
+
+@media (max-width: 999px) {
+  .cask-landing h1 { font-size: 40px; line-height: 120%; }
+  .cask-landing h2 { font-size: 32px; }
+}
+
+/* --- buttons --- */
+.cask-landing .btn {
+  border: 1px solid #ffffff;
+  padding: 1px 40px 0;
+  text-align: center;
+  user-select: none;
+  height: 55px;
+  background: rgba(0, 0, 0, 0.25);
+  box-shadow: 0px 0px 102px rgba(192, 42, 201, 0.35);
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: -0.005em;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cask-landing .btn-solid {
+  background: white;
+  color: #311b36;
+  border: none;
+  box-shadow: none;
+}
+
+.cask-landing .btn:hover {
+  transform: scale(1.025);
+}
+
+/* --- layout --- */
+.cask-landing .section-wrap {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.cask-landing .sect-padding-lg {
+  padding: 15rem 19.6rem 5rem;
+}
+
+@media (max-width: 1300px) {
+  .cask-landing .sect-padding-lg { padding: 12rem 6rem 5rem; }
+}
+
+@media (max-width: 999px) {
+  .cask-landing .sect-padding-lg { padding: 9rem 1.5rem 3rem; }
+}
+
+/* --- glow background --- */
+.cask-landing .glow-wrap {
+  position: static;
+}
+
+.cask-landing .glow {
+  border-radius: 100%;
+  width: calc((100vw + 100vh) * 0.6);
+  height: calc((100vw + 100vh) * 0.5);
+  position: absolute;
+  top: 50%;
+  transform: translate(0, -50%);
+  pointer-events: none;
+}
+
+.cask-landing .glow-1 {
+  background: radial-gradient(45.39% 45.39% at 50% 50%, rgba(248, 101, 224, 0.87) 0%, rgba(248, 101, 224, 0.83) 15.62%, rgba(248, 101, 224, 0) 100%);
+  left: -10rem;
+  z-index: 2;
+  opacity: 0.1;
+}
+
+.cask-landing .glow-2 {
+  background: radial-gradient(45.39% 45.39% at 50% 50%, rgba(101, 142, 248, 0.87) 0%, rgba(101, 142, 248, 0.83) 15.62%, rgba(101, 142, 248, 0) 100%);
+  left: 30rem;
+  z-index: 1;
+  opacity: 0.08;
+}
+
+@media (max-width: 990px) {
+  .cask-landing .glow { transform: translate(0, -50%) scale(1.5); }
+}
+
+/* --- graphic background --- */
+.cask-landing .graphic {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.cask-landing .graphic-mobile {
+  display: none;
+  transform: translateX(-49%) scale(1.1);
+}
+
+@media (max-width: 999px) {
+  .cask-landing .graphic { display: none; }
+  .cask-landing .graphic-mobile { display: block; }
+}
+
+/* --- header --- */
+.cask-landing .site-header {
+  display: flex;
+  justify-content: center;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 30px 0;
+  z-index: 10;
+}
+
+.cask-landing .site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  bottom: -100px;
+  background: linear-gradient(180deg, rgb(9 6 11), rgb(9 6 11 / 72%) 48.44%, rgba(9, 6, 11, 0));
+  z-index: -1;
+  pointer-events: none;
+}
+
+.cask-landing .site-header .inner {
+  width: 1240px;
+  max-width: calc(100% - 48px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (max-width: 1300px) {
+  .cask-landing .site-header .inner { width: 940px; }
+}
+
+.cask-landing .site-header .logo { width: 166px; height: auto; }
+
+.cask-landing .site-header .btn { height: 45px; padding: 1px 22px 0; font-size: 16px; }
+
+.cask-landing .site-header nav {
+  display: flex;
+  flex-grow: 1;
+  padding-left: 80px;
+}
+
+@media (max-width: 1300px) {
+  .cask-landing .site-header nav { padding-left: 50px; }
+}
+
+.cask-landing .site-header nav a {
+  display: flex;
+  margin: 0 0.2rem;
+  padding: 0 0.9rem;
+  justify-content: center;
+  align-items: center;
+  font-weight: 400;
+  font-size: 18px;
+  color: rgba(231, 224, 255, 0.6);
+}
+
+.cask-landing .site-header nav a:hover {
+  color: white;
+  transform: scale(1.1);
+}
+
+@media (max-width: 999px) {
+  .cask-landing .site-header nav { display: none; }
+}
+
+/* --- masthead / hero --- */
+.cask-landing .masthead .section-wrap {
+  flex-direction: column;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 200px;
+}
+
+@media (max-width: 999px) {
+  .cask-landing .masthead .section-wrap { padding-top: 140px; }
+}
+
+.cask-landing .masthead h1 {
+  margin-bottom: 0;
+  line-height: 150%;
+}
+
+.cask-landing .masthead h1 span {
+  white-space: nowrap;
+  background: linear-gradient(76.15deg, #ff0000 -11.44%, #cd24c6 50.37%, #1e70eb 109.66%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.cask-landing .masthead .pulse-logo {
+  width: 100px;
+  margin: 20px 0;
+}
+
+.cask-landing .masthead p {
+  font-weight: 400;
+  font-size: 23px;
+  text-align: center;
+  color: rgba(255, 193, 255, 0.6);
+  max-width: 1100px;
+  margin-bottom: 60px;
+}
+
+@media (max-width: 1300px) {
+  .cask-landing .masthead p { max-width: 840px; font-size: 18px; }
+}
+
+@media (max-width: 999px) {
+  .cask-landing .masthead p { max-width: 90%; }
+}
+
+.cask-landing .masthead .call-to-action {
+  display: flex;
+}
+
+.cask-landing .masthead .call-to-action .btn { margin: 0 12px; }
+
+@media (max-width: 999px) {
+  .cask-landing .masthead .call-to-action { flex-direction: column; align-items: center; }
+  .cask-landing .masthead .call-to-action .btn { margin: 8px 0; }
+}
+
+.cask-landing .masthead .arrow {
+  width: 321px;
+  height: 288px;
+  position: absolute;
+  left: -153px;
+  top: 110px;
+  background-image: url("/landing/svg/arrow-shape.svg");
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+@media (max-width: 1300px) {
+  .cask-landing .masthead .arrow { transform: rotate(-17deg) scale(0.9) translate(71px, 20px); }
+}
+
+@media (max-width: 999px) {
+  .cask-landing .masthead .arrow { display: none; }
+}
+
+/* --- footer --- */
+.cask-landing .site-footer { text-align: center; }
+
+.cask-landing .site-footer .section-wrap {
+  flex-direction: column;
+  padding: 200px 0 150px;
+}
+
+@media (max-width: 999px) {
+  .cask-landing .site-footer .section-wrap { padding: 140px 0 80px; }
+}
+
+.cask-landing .site-footer .logo { width: 166px; height: auto; }
+
+.cask-landing .site-footer nav {
+  margin: 16px 0 25px;
+  display: flex;
+}
+
+.cask-landing .site-footer nav a {
+  font-size: 16px;
+  margin: 0 0.2rem;
+  padding: 0 1.3rem;
+  font-weight: 500;
+}
+
+.cask-landing .site-footer .copyright {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 14px;
+}
+
+.cask-landing .site-footer .copyright a {
+  padding: 0 1rem 0;
+  margin-left: 2rem;
+  color: rgba(255, 255, 255, 0.3);
+}

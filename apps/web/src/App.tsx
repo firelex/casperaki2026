@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { SessionProvider } from './state/session';
 import { useAuth } from './auth/AuthContext';
-import { LoginPage } from './pages/LoginPage';
+import { LandingPage } from './landing/LandingPage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { EditorPage } from './pages/EditorPage';
 import { CatalogPage } from './pages/CatalogPage';
@@ -19,13 +19,13 @@ import { WasmRenderPage } from './pages/WasmRenderPage';
  *   /editor/:songId/timeline   → Editor · Timeline tab
  *   /editor/:songId/structure  → Editor · Structure tab
  *
- * Signed-out users see only the landing (LoginPage). Signed-in users get
+ * Signed-out users see only the marketing landing. Signed-in users get
  * the full route tree wrapped in <SessionProvider>.
  */
 export function App() {
   const { user, isLoading } = useAuth();
   if (isLoading) return <BootSplash />;
-  if (!user) return <LoginPage />; // public landing for everyone signed out
+  if (!user) return <LandingPage />; // public marketing landing when signed out
 
   return (
     <SessionProvider>
