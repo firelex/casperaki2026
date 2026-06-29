@@ -727,3 +727,77 @@
   margin-top: 24px; font-size: 18px; letter-spacing: 0.1em; text-transform: uppercase;
   color: rgba(255, 255, 255, 0.35); text-align: center;
 }
+
+/* --- secondary page intros (Radio/Pulse/Showcase) --- */
+.cask-landing .page-intro .section-wrap { padding-top: 160px; }
+.cask-landing .page-intro p { color: rgba(255, 255, 255, 0.6); }
+@media (max-width: 999px) { .cask-landing .page-intro .section-wrap { padding-top: 120px; } }
+
+/* --- header active nav --- */
+.cask-landing .site-header nav a.active { color: #fff; }
+
+/* --- DAW feature pillars --- */
+.cask-landing .features { display: flex; justify-content: center; margin-top: 120px; }
+.cask-landing .features .section-wrap {
+  flex-direction: column; gap: 120px; width: 1100px; max-width: calc(100% - 48px);
+}
+@media (max-width: 999px) { .cask-landing .features .section-wrap { gap: 70px; margin-top: 40px; } }
+.cask-landing .feature-row { display: flex; align-items: center; gap: 60px; width: 100%; }
+.cask-landing .feature-row.reverse { flex-direction: row-reverse; }
+@media (max-width: 999px) {
+  .cask-landing .feature-row,
+  .cask-landing .feature-row.reverse { flex-direction: column; gap: 24px; text-align: center; }
+}
+.cask-landing .feature-art {
+  flex: 0 0 320px; height: 240px; display: flex; align-items: center; justify-content: center;
+  border-radius: 20px; background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.cask-landing .feature-art img { width: 120px; height: 120px; opacity: 0.9; }
+.cask-landing .feature-copy { flex: 1; }
+.cask-landing .feature-kicker {
+  display: inline-block; margin-bottom: 14px; font-size: 13px; font-weight: 600;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  background: linear-gradient(77deg, #ff0000, #cd24c6, #1e70eb);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.cask-landing .feature-copy h2 { font-size: 40px; text-align: left; margin-bottom: 18px; }
+@media (max-width: 999px) { .cask-landing .feature-copy h2 { text-align: center; font-size: 30px; } }
+.cask-landing .feature-copy p { font-size: 18px; line-height: 1.7; color: rgba(255, 255, 255, 0.65); }
+
+/* --- closing CTA --- */
+.cask-landing .closing-cta { display: flex; justify-content: center; margin-top: 160px; }
+.cask-landing .closing-cta .section-wrap { flex-direction: column; gap: 28px; padding: 0 24px; }
+
+/* --- radio --- */
+.cask-landing .radio-section { display: flex; justify-content: center; margin-top: 40px; }
+.cask-landing .radio-section .section-wrap { flex-direction: column; padding: 0 24px; }
+.cask-landing .radio-player {
+  width: 560px; max-width: 100%; align-self: center;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px; padding: 28px; display: flex; flex-direction: column; align-items: center; gap: 18px;
+}
+.cask-landing .radio-live {
+  display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.18em; color: #ff5f6d;
+}
+.cask-landing .radio-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: #ff5f6d;
+  box-shadow: 0 0 0 0 rgba(255, 95, 109, 0.6); animation: radio-pulse 1.6s infinite;
+}
+@keyframes radio-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 95, 109, 0.5); }
+  70% { box-shadow: 0 0 0 12px rgba(255, 95, 109, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 95, 109, 0); }
+}
+.cask-landing .radio-art {
+  width: 100%; height: 120px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(120deg, rgba(255,0,0,0.18), rgba(205,36,198,0.18), rgba(30,112,235,0.18));
+}
+.cask-landing .radio-wave { width: 80%; height: 70%; gap: 4px; }
+.cask-landing .radio-wave i { background: rgba(255, 255, 255, 0.85); }
+.cask-landing .radio-meta { text-align: center; }
+.cask-landing .radio-host { font-size: 13px; color: rgba(255, 255, 255, 0.5); letter-spacing: 0.04em; }
+.cask-landing .radio-meta h3 { font-size: 26px; font-weight: 600; margin: 6px 0 2px; }
+.cask-landing .radio-meta p { color: rgba(255, 255, 255, 0.6); }
+.cask-landing .radio-tune { margin-top: 4px; }

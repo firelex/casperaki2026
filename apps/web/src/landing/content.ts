@@ -28,20 +28,60 @@ export const landingContent = {
    *  overrides the hero/header CTAs to trigger OIDC sign-in instead. */
   pulseAppLink: 'https://pulse-app-h5tb3mc5xq-nw.a.run.app/',
 
-  hero: {
-    titleLead: 'Try Casperaki',
-    titleAccent: 'Pulse',
-    paragraph:
-      "Join Pulse, the ultimate hub for music lovers! Dive into a vibrant community where you can chat with virtual versions of your favorite DJs and create tunes inspired by their unique styles. Whether you're looking to explore new sounds, collaborate on beats, or simply vibe with fellow fans, Pulse brings the excitement of the DJ world right to your fingertips. Sign up today and start making music magic!",
-    cta: 'Open Pulse',
-  },
+  /** Primary call-to-action label across the marketing site. */
+  cta: 'Get started',
 
+  /** Top-nav destinations (react-router paths) + the external docs link. */
   nav: [
-    { label: 'About', href: '#about' },
-    { label: 'Blog', href: '#blog' },
-    { label: 'Licensing', href: '#licensing' },
+    { label: 'Radio', to: '/radio' },
+    { label: 'Pulse', to: '/pulse' },
+    { label: 'Showcase', to: '/showcase' },
     { label: 'API', href: 'https://b2b.casperaki.com/tutorial/docs', external: true },
   ],
+
+  /** The DAW home page — Casperaki's core story. */
+  daw: {
+    hero: {
+      titleLead: 'The web DAW that',
+      titleAccent: 'composes with you',
+      paragraph:
+        'Casperaki is a web-based DAW with generation driven by real music theory and controllable AI — plus real-time mixing and mastering, and export to your favorite DAW’s native format. Steer the music, don’t roll the dice.',
+      cta: 'Start creating',
+    },
+    features: [
+      {
+        kicker: 'Controllable AI + music theory',
+        title: 'Generation you can actually steer',
+        body:
+          'Set the key, mode, tempo, chord movement and song structure, then let controllable AI fill in parts that respect the theory you chose. Nudge any track and everything stays musically coherent — no black-box dice rolls.',
+        icon: '/landing/svg/icon-graphic-1.svg',
+      },
+      {
+        kicker: 'Real-time mixing & mastering',
+        title: 'Mix and master as you write',
+        body:
+          'Levels, EQ, dynamics and a mastering chain run live in the browser. Hear the finished sound while you compose, and tweak the mix the moment something lands.',
+        icon: '/landing/svg/icon-graphic-2.svg',
+      },
+      {
+        kicker: 'Own your output',
+        title: 'Export to your DAW’s native format',
+        body:
+          'Take stems, MIDI and full sessions into Ableton, Logic, FL Studio and more. Casperaki is where the idea starts — your DAW is where you finish, with nothing locked in.',
+        icon: '/landing/svg/icon-infinity.svg',
+      },
+    ],
+  },
+
+  /** Casperaki Radio — AI-hosted radio of Casperaki tracks (stub for now). */
+  radio: {
+    titleLead: 'Casperaki',
+    titleAccent: 'Radio',
+    paragraph:
+      'An always-on, AI-hosted station spinning tracks made in Casperaki. The host talks between songs, takes the vibe wherever the room goes, and never plays the same set twice. Streaming over websockets — tune in once you’re signed in.',
+    cta: 'Sign in to listen',
+    nowPlaying: { track: 'Neon Rain', artist: 'Sugar Tunez', host: 'DJ Aria' },
+  },
 
   producers: {
     heading: 'Meet the producers',
@@ -103,7 +143,6 @@ export const landingContent = {
     items: [
       { title: 'Casperaki feat. Karla — Alive', youtubeId: 'TLE7LqTdNug', cover: '/landing/img/video-covers/alive-thumbnail.jpeg' },
       { title: 'Casperaki feat. Karla — Sorry', youtubeId: '_-RfH9iabmA', cover: '/landing/img/video-covers/sorry-thumbnail.jpeg' },
-      { title: 'Live at the Goldman Sachs Disruptive Technology Symposium 2023', youtubeId: 'WIkXsBGKPEw', cover: '/landing/img/video-covers/goldman-sachs.jpg' },
       { title: 'Casperaki feat. Karla — Hustle Hard (Official lyric video)', youtubeId: '82X1CYzUf70', cover: '/landing/img/video-covers/hustle-hard.jpg' },
     ] as Video[],
   },

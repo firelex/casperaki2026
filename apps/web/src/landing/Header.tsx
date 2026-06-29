@@ -1,32 +1,39 @@
+import { Link, NavLink } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 import { landingContent } from './content';
 
-/** Fixed top header: Casperaki wordmark + nav + primary CTA. The CTA is
- *  wired to OIDC sign-in (this is the signed-out gate), not the external
- *  Pulse link. Ported from the Nuxt Header.vue. */
-export function Header({ onSignIn }: { onSignIn: () => void }) {
+/** Fixed top header: Casperaki wordmark + top-nav (Radio / Pulse / Showcase /
+ *  API) + a sign-in CTA. Internal links are react-router routes; the CTA
+ *  triggers OIDC sign-in. */
+export function Header() {
+  const { signIn } = useAuth();
   return (
     <header className="site-header">
       <div className="inner">
-        <a href="#top" aria-label="Casperaki home">
+        <Link to="/" aria-label="Casperaki home">
           <img className="logo" src="/landing/logo.svg" alt="Casperaki" />
-        </a>
+        </Link>
 
         <nav>
           {landingContent.nav.map((item) =>
-            'external' in item && item.external ? (
-              <a key={item.label} href={item.href} target="_blank" rel="noreferrer">
+            'to' in item ? (
+              <NavLink
+                key={item.label}
+                to={item.to}
+                className={({ isActive }) => (isActive ? 'active' : undefined)}
+              >
                 {item.label}
-              </a>
+              </NavLink>
             ) : (
-              <a key={item.label} href={item.href}>
+              <a key={item.label} href={item.href} target="_blank" rel="noreferrer">
                 {item.label}
               </a>
             ),
           )}
         </nav>
 
-        <button type="button" className="btn btn-solid" onClick={onSignIn}>
-          {landingContent.hero.cta}
+        <button type="button" className="btn btn-solid" onClick={signIn}>
+          {landingContent.cta}
         </button>
       </div>
     </header>

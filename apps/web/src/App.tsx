@@ -2,7 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { SessionProvider } from './state/session';
 import { useAuth } from './auth/AuthContext';
-import { LandingPage } from './landing/LandingPage';
+import { LandingShell } from './landing/LandingShell';
+import { DawPage, RadioPage, PulsePage, ShowcasePage } from './landing/pages';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { EditorPage } from './pages/EditorPage';
 import { CatalogPage } from './pages/CatalogPage';
@@ -25,7 +26,19 @@ import { WasmRenderPage } from './pages/WasmRenderPage';
 export function App() {
   const { user, isLoading } = useAuth();
   if (isLoading) return <BootSplash />;
-  if (!user) return <LandingPage />; // public marketing landing when signed out
+  if (!user) {
+    // Public marketing site (DAW home + Radio/Pulse/Showcase) when signed out.
+    return (
+      <Routes>
+        <Route element={<LandingShell />}>
+          <Route path="/radio" element={<RadioPage />} />
+          <Route path="/pulse" element={<PulsePage />} />
+          <Route path="/showcase" element={<ShowcasePage />} />
+          <Route path="*" element={<DawPage />} />
+        </Route>
+      </Routes>
+    );
+  }
 
   return (
     <SessionProvider>
