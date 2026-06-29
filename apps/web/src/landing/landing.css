@@ -677,3 +677,53 @@
 .cask-landing .wave-main { opacity: 0.4; }
 .cask-landing .wave-dynamic { position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; }
 .cask-landing .wave-time { font-weight: 500; font-size: 13px; letter-spacing: 0.05em; text-transform: uppercase; }
+
+/* --- user audio / San Marino sessions --- */
+.cask-landing .user-audio { display: flex; justify-content: center; margin-top: 220px; }
+.cask-landing .user-audio .section-wrap { width: 1240px; max-width: calc(100% - 48px); flex-direction: column; }
+.cask-landing .user-audio .intro {
+  margin: 24px auto 50px; max-width: 760px; text-align: center; font-size: 18px;
+  color: #a37ba5; line-height: 1.8;
+}
+.cask-landing .user-audio .intro a { color: #cd24c6; font-weight: 600; }
+.cask-landing .clips {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; width: 100%;
+}
+@media (max-width: 999px) { .cask-landing .clips { grid-template-columns: 1fr; } }
+.cask-landing .sm-card {
+  display: flex; justify-content: center; gap: 20px;
+  background: #252526; padding: 20px; border-radius: 8px; border: 1px solid #9b9b9c;
+}
+@media (max-width: 639px) { .cask-landing .sm-card { flex-direction: column; align-items: center; } }
+.cask-landing .sm-side { display: flex; flex-direction: column; align-items: center; }
+.cask-landing .sm-side h3 { font-size: 20px; font-weight: 500; margin-bottom: 15px; align-self: flex-start; }
+.cask-landing .sm-image {
+  position: relative; width: 234px; height: 195px; max-width: 100%;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  border: 2px solid #fff; border-radius: 8px; display: flex; align-items: flex-end; justify-content: center;
+  margin-bottom: 10px;
+}
+.cask-landing .sm-artist { border: 0; align-items: center; }
+.cask-landing .sm-name {
+  width: 100%; height: 41px; display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 600; background: linear-gradient(to bottom, rgba(30,21,46,0.39), #200434);
+  border-radius: 0 0 8px 8px;
+}
+.cask-landing .sm-play {
+  width: 36px; height: 36px; border-radius: 50%; background: #363637; color: #fff;
+  display: flex; align-items: center; justify-content: center; font-size: 13px;
+}
+.cask-landing .sm-separator {
+  width: 1px; align-self: stretch; border-left: 1px dashed #aeaeae; margin: 0 10px;
+}
+@media (max-width: 639px) { .cask-landing .sm-separator { width: 60px; height: 1px; align-self: center; border-left: 0; border-top: 1px dashed #aeaeae; margin: 16px 0; } }
+.cask-landing .user-audio .wave-player { width: 234px; height: 50px; }
+.cask-landing .user-audio .waveform { width: 130px; }
+
+/* --- blog stub --- */
+.cask-landing .blog-listing { display: flex; justify-content: center; margin-top: 220px; }
+.cask-landing .blog-listing .section-wrap { flex-direction: column; padding: 0 24px; }
+.cask-landing .blog-todo {
+  margin-top: 24px; font-size: 18px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35); text-align: center;
+}

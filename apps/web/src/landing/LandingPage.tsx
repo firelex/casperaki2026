@@ -3,8 +3,10 @@ import { Header } from './Header';
 import { Masthead } from './Masthead';
 import { Chatbot } from './Chatbot';
 import { SelectProducer } from './SelectProducer';
+import { UserAudio } from './UserAudio';
 import { MeetKarla } from './MeetKarla';
 import { Videos } from './Videos';
+import { BlogListing } from './BlogListing';
 import { Footer } from './Footer';
 import './landing.css';
 
@@ -26,8 +28,10 @@ export function LandingPage() {
         <Masthead onSignIn={signIn} />
         <Chatbot onSignIn={signIn} />
         <SelectProducer onSignIn={signIn} />
+        <UserAudio />
         <MeetKarla />
         <Videos />
+        <BlogListing />
       </main>
       <Footer />
     </div>
