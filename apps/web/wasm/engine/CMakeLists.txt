@@ -20,6 +20,7 @@ add_executable(casperaki_resolve src/main_native.cpp)
 add_executable(random_test test/random_test.cpp)
 add_executable(audio_test test/audio_test.cpp)
 add_executable(sampler_test test/sampler_test.cpp)
+add_executable(arpeggio_test test/arpeggio_test.cpp)
 
 # AirWindows DSP (docs/63 §6 / Phase 2 Scope C). One namespaced TU per vendored
 # AirWindows plugin (vendor/airwindows/, MIT) compiled via aw_shim.h — no JUCE/VST
@@ -95,3 +96,4 @@ add_test(NAME realsample_test COMMAND realsample_test)
 add_test(NAME airwindows_test COMMAND airwindows_test)
 add_test(NAME noise_source_test COMMAND noise_source_test)
 add_test(NAME mixconfig_test COMMAND mixconfig_test)
+add_test(NAME arpeggio_test COMMAND arpeggio_test)

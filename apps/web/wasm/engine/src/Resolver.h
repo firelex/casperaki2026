@@ -27,8 +27,10 @@
 //     timing exact; strum + fret velocity exact; short/long tonal velocity is
 //     VelocityMode::randomised (validated to a band — see Guitar.h).
 //
-// arpeggio / EDMArpeggiator are intentionally NOT ported: no fixture exercises
-// them, so there is no oracle (PORTING-MAP.md step 4).
+// arpeggio / EDMArpeggiator are ported in Tonal.h (buildTonalNotes; Guitar.h
+// too). No fixture exercises them, so they are checked by hand-derived exact
+// expectations in test/arpeggio_test.cpp rather than the oracle (PORTING-MAP.md
+// step 4).
 #pragma once
 
 #include "ResolvedEvents.h"

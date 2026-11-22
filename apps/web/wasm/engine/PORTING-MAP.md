@@ -76,15 +76,17 @@ originals are `te::`-coupled. Validate each increment with
    start/end sec, source. transitionNoise/transitionPattern are unexercised in
    the fixtures (only the numeric-id transitionSample path is ported).
 4. ~~Arp / noteRelative / EDMArpeggiator.~~ **noteRelative DONE** (step 1 —
-   exercised by every genre, exact). **arpeggio / EDMArpeggiator: NOT PORTED, by
-   design** — a step-type census of all 8 fixtures' `song.json` finds only
+   exercised by every genre, exact). **arpeggio / EDMArpeggiator: DONE, unit-
+   tested** — no fixture `song.json` emits either type (census: only
    `note`/`noteAbsolute`/`noteRelative`/`chord`/`strum`/`fretNoise`/
-   `virtualGuitarist` (+ `brainRoundtrip` drum overrides + signal-effect names).
-   No fixture emits `arpeggio` or `EDMArpeggiator`, so there is no oracle to
-   validate against — `getArpeggioNotes` stays ported-but-unexercised (Tonal.h)
-   and `getEDMArpeggiatorNotes` (SequencerUtils.h:343-599) is deliberately not
-   ported (`buildGuitarSegment` skips the type). Revisit only if a future fixture
-   exercises them (would need a targeted brain-emitted song + fresh golden).
+   `virtualGuitarist`), so there is no oracle; `test/arpeggio_test.cpp` asserts
+   exact notes derived by hand from the legacy algorithm. `getEDMArpeggiatorNotes`
+   (Tonal.h, from SequencerUtils.h:343-599) is called from `buildTonalNotes` and
+   `buildGuitarSegment` exactly as TonalInstrument.h:97-101 does: absolute
+   starts (barIndex*4 + step), no chord breaking, event time key ignored, then
+   the lane's usual sustain tail / velocity mode. `getArpeggioNotes` was fixed:
+   it read the integer `octave` field as a string ("" -> base note "C" = MIDI 0).
+   A targeted brain-emitted song + fresh golden would still be the stronger check.
 5. ~~Guitar (`VelocityMode::randomised`).~~ **DONE** — `src/Guitar.h`
    (GuitarChord + ChordData.h + getStrumNotes/getFretNoises/getGuitarStrums +
    buildGuitarSegment) and `Resolver::resolveGuitarInstrument`. Four tracks per

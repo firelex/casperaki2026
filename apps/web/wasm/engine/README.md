@@ -189,11 +189,15 @@ its four tracks across all 5 guitar genres (`src/Guitar.h`,
   flavours keeps just the strums up to its first un-shipped one. The clip start
   carries the negative-time stretch (strum offsets are slightly negative).
 
-**arpeggio / EDMArpeggiator — not ported, by design.** No fixture's `song.json`
-emits these step types (a census finds only note/noteAbsolute/noteRelative/chord/
-strum/fretNoise/virtualGuitarist), so there is no oracle to validate against;
-`getArpeggioNotes` stays ported-but-unexercised and `getEDMArpeggiatorNotes` is
-not ported. See PORTING-MAP.md step 4.
+**arpeggio / EDMArpeggiator — ported, unit-tested by hand.** No fixture's
+`song.json` emits these step types (a census finds only note/noteAbsolute/
+noteRelative/chord/strum/fretNoise/virtualGuitarist), so there is no oracle;
+instead `test/arpeggio_test.cpp` asserts exact notes derived by hand from the
+legacy algorithm. `getEDMArpeggiatorNotes` (Tonal.h) drives the brain's
+brightPop/edm/schlager leadSynths `EDMArpeggiator` style (previously skipped,
+i.e. a silent lane). `getArpeggioNotes` had a bug — it read the integer `octave`
+as a string, so every keys arpeggio note landed at MIDI 0-ish — now fixed. See
+PORTING-MAP.md step 4.
 
 All eight genres pass `validate-resolution.mjs` with full track coverage (no
 PENDING lanes remain).
