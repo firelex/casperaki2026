@@ -56,6 +56,9 @@ export interface LyricsFirstRequest {
   /** First lines of the owner's recent songs (the new song must not start like them). */
   readonly recentOpenings: readonly string[];
   readonly inspiration: { readonly artist: string; readonly situation: string };
+  /** Parts that keep their words (Write lyrics of some kinds only): shown to the model so the new words go with them,
+   *  and checked with them (a rhyme word not used twice in the song). */
+  readonly kept?: readonly { readonly type: string; readonly label: string; readonly lines: readonly string[] }[];
 }
 
 const GENRE_LABELS: Readonly<Record<string, string>> = {
@@ -99,6 +102,12 @@ function brief(r: LyricsFirstRequest): string {
     'Rhymes: in each group of 4 lines, line 4 rhymes with line 2 (lines 1 and 3 need not rhyme); in a group of 2 lines, the two lines rhyme; in a group of 3, line 3 rhymes with line 1. Near rhymes are fine, as in real pop. A word may end two lines of the song only when it is a word of the title or the whole line is repeated.',
     `Write it the way ${r.inspiration.artist} writes: their attitude, their kind of hook and their everyday wording. Write completely new lines; do not reuse any of their actual lyrics.`,
     `The song is about: ${r.inspiration.situation}.`,
+    ...(r.kept && r.kept.length > 0
+      ? [
+          'These parts of the song already have their words and stay as they are. Write only the parts asked for above, so that they go with these (the same story, the same voice), and do not end a line on a word that ends one of their lines:',
+          ...r.kept.map((k) => `- ${k.label}: ${k.lines.join(' / ')}`),
+        ]
+      : []),
     `Answer with JSON only, in this form: ${JSON.stringify({ sections: r.types.map((t) => ({ name: t.label, lines: Array.from({ length: t.lines }, () => '...') })) })}`,
   ].join('\n');
 }
@@ -142,7 +151,10 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
       messages.push({ role: 'assistant', content: text }, { role: 'user', content: `${parsed} Answer again in exactly the form asked for: ${messages[1]!.content.split('\n').at(-1)!.replace(/^Answer with JSON only, in this form: /u, '')}` });
       continue;
     }
-    const problems = checkFreeLyrics(parsed, counts, r.title, r.recentOpenings);
+    // Checked with the parts that keep their words; only the new parts' problems are sent back.
+    const keptLines = Object.fromEntries((r.kept ?? []).map((k) => [k.type, k.lines]));
+    const keptCounts = Object.fromEntries((r.kept ?? []).map((k) => [k.type, k.lines.length]));
+    const problems = checkFreeLyrics({ ...keptLines, ...parsed }, { ...keptCounts, ...counts }, r.title, r.recentOpenings).filter((p) => p.type in counts);
     if (problems.length === 0) return parsed;
     wrong = problems.map((p) => describeProblem(p, r)).join('\n');
     messages.push(

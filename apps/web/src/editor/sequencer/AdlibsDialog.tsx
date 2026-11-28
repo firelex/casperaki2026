@@ -10,16 +10,21 @@ const CONTENT = 'w-[min(480px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px]
  * background: the Tasks menu shows it, and it goes in when playback stops.
  */
 export function AdlibsDialog({
+  choruses,
   sections,
   onStart,
   onClose,
 }: {
-  /** The final chorus(es) the ad-libs go into. */
+  /** Every chorus of the song, in order: the ad-libs may go into any of them (owner 2026-11-28: "All of these
+   *  functions should ask"). */
+  choruses: readonly string[];
+  /** The ones ticked at first: the final chorus(es). */
   sections: readonly string[];
-  onStart(lyrics: string, style: string, voice: AceAdlibVoice): void;
+  onStart(lyrics: string, style: string, voice: AceAdlibVoice, sections: string[]): void;
   onClose(): void;
 }) {
   if (sections.length === 0) throw new Error('AdlibsDialog: the song ends in no chorus');
+  const [ticked, setTicked] = useState<string[]>(() => [...sections]);
   const [lyrics, setLyrics] = useState(ACE_ADLIB_DEFAULT_WORDS);
   const [style, setStyle] = useState(ACE_ADLIB_DEFAULT_STYLE);
   const [voice, setVoice] = useState<AceAdlibVoice>('backing_vocals');
@@ -29,7 +34,7 @@ export function AdlibsDialog({
         <div className="border-b border-line/60 px-5 py-4 pr-12">
           <DialogTitle className="text-[17px] font-semibold text-white">Add ad-libs</DialogTitle>
           <DialogDescription className="mt-1 text-[13px] text-white/55">
-            AI sings ad-libs over the song as it is. They go into {sections.join(' and ')}, on their own track.
+            AI sings ad-libs over the song as it is, into the choruses you choose, on their own track.
           </DialogDescription>
         </div>
         <div className="flex flex-col gap-5 px-5 py-5 text-[14px]">
@@ -53,6 +58,17 @@ export function AdlibsDialog({
             />
           </label>
           <fieldset className="flex flex-col gap-2">
+            <span className="text-[13px] text-white/60">Choruses</span>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {choruses.map((c) => (
+                <label key={c} className="flex items-center gap-2">
+                  <input type="checkbox" checked={ticked.includes(c)} onChange={(e) => setTicked(choruses.filter((x) => (x === c ? e.target.checked : ticked.includes(x))))} />
+                  <span>{c.replace(/^chorus(\d*)$/u, (_, n: string) => `Chorus${n ? ` ${n}` : ''}`)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="flex flex-col gap-2">
             <span className="text-[13px] text-white/60">Voice</span>
             <label className="flex items-center gap-3">
               <input type="radio" checked={voice === 'backing_vocals'} onChange={() => setVoice('backing_vocals')} />
@@ -70,8 +86,8 @@ export function AdlibsDialog({
           </button>
           <button
             type="button"
-            disabled={!lyrics.trim()}
-            onClick={() => onStart(lyrics.trim(), style, voice)}
+            disabled={!lyrics.trim() || ticked.length === 0}
+            onClick={() => onStart(lyrics.trim(), style, voice, ticked)}
             className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"
           >
             Add ad-libs

@@ -43,7 +43,7 @@ import { ownerOf } from './songs.js';
 const KEEP_MS = 24 * 3600_000;
 
 const StartBody = z.union([
-  z.object({ kind: z.literal('writeLyrics'), songId: z.string().min(1), song: z.unknown() }).strict(),
+  z.object({ kind: z.literal('writeLyrics'), songId: z.string().min(1), song: z.unknown(), types: z.array(z.string().min(1)).min(1).optional() }).strict(),
   z.object({ kind: z.literal('sing'), songId: z.string().min(1), song: z.unknown(), singerId: z.string().min(1), sections: z.array(z.string().min(1)).min(1).optional() }).strict(),
   z.object({ kind: z.literal('writeRapLyrics'), songId: z.string().min(1), song: z.unknown(), style: z.string(), sections: z.array(z.string().min(1)).min(1) }).strict(),
   z
@@ -122,6 +122,7 @@ export function createTasksRouter({ store, tasks, now, ffmpegBin }: { store: Son
     }
     if (b.kind === 'sing') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startSing(owner, b.songId, song, b.singerId, b.sections)) }));
     if (b.kind === 'writeRapLyrics') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startWriteRapLyrics(owner, b.songId, song, { style: b.style, sections: b.sections })) }));
+    if (b.kind === 'writeLyrics' && b.types) return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startWriteLyrics(owner, b.songId, song, b.types!)) }));
     return answer(res, () => res.status(201).json({ task: titled(owner, tasks.start(owner, b.songId, b.kind, song)) }));
   });
 

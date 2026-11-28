@@ -20,20 +20,31 @@ export function melodyTypeLabel(type: string): string {
   return `${plural[0]!.toUpperCase()}${plural.slice(1)}`;
 }
 
-/** Write melody on a song with a melody: which kinds of section get a new one (every section of a kind shares its
- *  melody; their words go too). All ticked at first, as Sing's sections are (owner 2026-11-28: "it should bring up the
- *  same segment picker as the other functions. It now overwrote my whole melody!"). */
-export function MelodyDialog({ types, onStart, onClose }: { types: readonly string[]; onStart(types: string[]): void; onClose(): void }) {
+/** Which kinds of section a vocal function changes (Write melody, Write lyrics): every section of a kind shares its
+ *  melody and its words. All ticked at first, as Sing's sections are (owner 2026-11-28: "it should bring up the same
+ *  segment picker as the other functions", "All of these functions should ask"). */
+export function SectionKindsDialog({
+  title,
+  description,
+  action,
+  types,
+  onStart,
+  onClose,
+}: {
+  title: string;
+  description: string;
+  action: string;
+  types: readonly string[];
+  onStart(types: string[]): void;
+  onClose(): void;
+}) {
   const [ticked, setTicked] = useState<string[]>(() => [...types]);
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent className={CONTENT}>
         <div className="border-b border-line/60 px-5 py-4 pr-12">
-          <DialogTitle className="text-[17px] font-semibold text-white">Write melody</DialogTitle>
-          <DialogDescription className="mt-1 text-[13px] text-white/55">
-            A new melody for the sections you choose. Every section of a kind shares its melody, and their words go; the
-            others keep theirs.
-          </DialogDescription>
+          <DialogTitle className="text-[17px] font-semibold text-white">{title}</DialogTitle>
+          <DialogDescription className="mt-1 text-[13px] text-white/55">{description}</DialogDescription>
         </div>
         <fieldset className="flex flex-wrap gap-x-5 gap-y-2 px-5 py-5 text-[14px]">
           {types.map((t) => (
@@ -57,10 +68,38 @@ export function MelodyDialog({ types, onStart, onClose }: { types: readonly stri
             onClick={() => onStart(ticked)}
             className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"
           >
-            Write melody
+            {action}
           </button>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Write melody's: a new melody for the kinds ticked; their words go. */
+export function MelodyDialog({ types, onStart, onClose }: { types: readonly string[]; onStart(types: string[]): void; onClose(): void }) {
+  return (
+    <SectionKindsDialog
+      title="Write melody"
+      description="A new melody for the sections you choose. Every section of a kind shares its melody, and their words go; the others keep theirs."
+      action="Write melody"
+      types={types}
+      onStart={onStart}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Write lyrics': new words for the kinds ticked; the others keep theirs (and the writer is shown them). */
+export function LyricsDialog({ types, onStart, onClose }: { types: readonly string[]; onStart(types: string[]): void; onClose(): void }) {
+  return (
+    <SectionKindsDialog
+      title="Write lyrics"
+      description="New words for the sections you choose. Every section of a kind shares its words (each verse has its own); the others keep theirs, and the new words are written to go with them."
+      action="Write lyrics"
+      types={types}
+      onStart={onStart}
+      onClose={onClose}
+    />
   );
 }

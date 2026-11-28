@@ -68,7 +68,9 @@ export const tasksQueryKey = ['tasks'] as const;
 
 export const tasksApi = {
   list: (signal?: AbortSignal) => defaultBrainClient.get<{ tasks: BackgroundTask[] }>('/api/tasks', { signal }),
-  start: (kind: 'writeLyrics', songId: string, song: Song) => defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind, songId, song }),
+  /** Write lyrics: of these section kinds only, the others keeping their words (none: every kind). */
+  start: (kind: 'writeLyrics', songId: string, song: Song, types?: readonly string[]) =>
+    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind, songId, song, ...(types ? { types } : {}) }),
   /** Sing with a singer (singersApi.list), the chosen sections only (the others keep their takes). */
   startSing: (songId: string, song: Song, singerId: string, sections: readonly string[]) =>
     defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'sing', songId, song, singerId, sections }),

@@ -85,8 +85,13 @@ const FREE_ENDS = ['heart', 'dream', 'soul', 'road', 'home', 'sun', 'time', 'lif
 function lyricsFirstAnswer(brief: string, call: number): string {
   const form = JSON.parse(brief.slice(brief.indexOf(LYRICS_FIRST_FORM) + LYRICS_FIRST_FORM.length - '{"sections"'.length)) as { sections: { name: string; lines: string[] }[] };
   let free = 0;
+  // Parts that keep their words (Write lyrics of some kinds only): their line-end words are not used again.
+  const keptLines = brief.includes('already have their words') ? brief.split('\n').filter((l) => /^- [A-Z][a-z-]+( \d+)?: /u.test(l)) : [];
+  const used = new Set(keptLines.flatMap((l) => l.replace(/^- [^:]+: /u, '').split(' / ').map((x) => x.trim().split(/\s+/u).at(-1)!.toLowerCase().replace(/[^a-z']/gu, ''))));
+  const families = FAMILIES.filter((f) => f.every((w) => !used.has(w)));
+  const freeEnds = FREE_ENDS.filter((w) => !used.has(w));
   const sections = form.sections.map((s, p) => {
-    const family = FAMILIES[p % FAMILIES.length]!;
+    const family = families[p % families.length]!;
     let rhyme = 0;
     const n = s.lines.length;
     const lines = s.lines.map((_, i) => {
@@ -94,7 +99,7 @@ function lyricsFirstAnswer(brief: string, call: number): string {
       const inGroup = i % 4;
       const groupSize = Math.min(4, n - (i - inGroup));
       const rhymes = groupSize === 4 ? inGroup === 1 || inGroup === 3 : groupSize === 3 ? inGroup !== 1 : groupSize === 2;
-      const end = rhymes ? family[rhyme++]! : FREE_ENDS[free++]!;
+      const end = rhymes ? family[rhyme++]! : freeEnds[free++]!;
       // Two words of two syllables: as long as "Oh la la <end>", which line 3 echoes.
       if (p === 0 && i === 0) return Array.from({ length: 2 }, (_, k) => OPENING_WORDS[(call * 2 + k) % OPENING_WORDS.length]!).join(' ');
       return `Oh la la ${end}`;

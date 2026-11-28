@@ -288,11 +288,15 @@ export const WriteRapLyricsOptionsSchema = z
   .strict()
   .refine((o) => new Set(o.sections).size === o.sections.length, 'each section once');
 export type WriteRapLyricsOptions = z.infer<typeof WriteRapLyricsOptionsSchema>;
+/** Write lyrics of some section kinds only (owner 2026-11-28: "All of these functions should ask"); none: all. */
+export const WriteLyricsOptionsSchema = z.object({ types: z.array(z.string().min(1)).min(1) }).strict();
+export type WriteLyricsOptions = z.infer<typeof WriteLyricsOptionsSchema>;
 export const WriteRapLyricsResultSchema = z.object({ rapLyrics: z.record(z.string(), z.array(z.string().min(1)).min(1)) }).strict();
 
 /** The checks of a start or retry that depend on the task's options. */
 interface StartOptions {
   readonly transcribe?: TranscribeOptions;
+  readonly lyrics?: WriteLyricsOptions;
   readonly ace?: AceLayerOptions;
   readonly sing?: SingOptions;
   readonly rapLyrics?: WriteRapLyricsOptions;
@@ -342,6 +346,17 @@ export class BackgroundTasks {
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
     this.enqueue(ownerId, id, kind);
     return store.getTask(ownerId, id)!;
+  }
+
+  /** Starts Write lyrics for these section kinds only (the others keep their words). */
+  startWriteLyrics(ownerId: string, songId: string, song: Song, types: readonly string[]): TaskRow {
+    const options: WriteLyricsOptions = { types: [...types] };
+    this.checkCanStart(ownerId, songId, 'writeLyrics', song, { lyrics: options });
+    const id = randomUUID();
+    this.deps.store.insertTask({ id, ownerId, songId, kind: 'writeLyrics', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), options });
+    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
+    this.enqueue(ownerId, id, 'writeLyrics');
+    return this.deps.store.getTask(ownerId, id)!;
   }
 
   /** Starts Sing on the owner's project `songId` from the posted working song, with the chosen singer. */
@@ -673,6 +688,11 @@ export class BackgroundTasks {
       if (store.activeTask(ownerId, songId, kind)) throw new TaskError(409, 'already_running', 'The lyrics of this song are already being written.');
       if (!this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'Lyrics cannot be written: the brain has no language model (ASSISTANT_LLM_URL).');
       if (!vocalMelodyShown(song)) throw new TaskError(422, 'no_melody', 'Write a melody first.');
+      if (o.lyrics) {
+        const sung = new Set(lyricsFirstParts(generatorParams(song)).map((p) => p.type));
+        const unknown = o.lyrics.types.filter((t) => !sung.has(t));
+        if (unknown.length) throw new TaskError(400, 'unknown_section', `The song has no sung ${unknown.join(', ')} section.`);
+      }
     }
     if (kind === 'sing') {
       if (store.activeTask(ownerId, songId, kind)) throw new TaskError(409, 'already_singing', ALREADY_SINGING);
@@ -703,6 +723,11 @@ export class BackgroundTasks {
       const t = this.deps.transcribe;
       if (!t?.filesDir) throw new TaskError(503, 'no_task_files', 'Transcribe melody is not set up: the brain needs BRAIN_TASK_FILES_DIR.');
       if (!vocalMelodyShown(song)) throw new TaskError(422, 'no_melody', 'Write a melody first.');
+      if (o.lyrics) {
+        const sung = new Set(lyricsFirstParts(generatorParams(song)).map((p) => p.type));
+        const unknown = o.lyrics.types.filter((t) => !sung.has(t));
+        if (unknown.length) throw new TaskError(400, 'unknown_section', `The song has no sung ${unknown.join(', ')} section.`);
+      }
       if (!sungSections(song).some((s) => s.name === options.segment)) {
         throw new TaskError(400, 'unknown_section', `The song has no sung section "${options.segment}".`);
       }
@@ -927,7 +952,10 @@ export class BackgroundTasks {
       // notes; applying them bends a rhythm to them (applyLyricsFirst). Per part (each verse, every other sung
       // type once: lyricsFirstParts), one line per two bars of the melody the generator chose, in song order.
       const params = generatorParams(input);
-      const parts = lyricsFirstParts(params);
+      const chosen = task.options ? WriteLyricsOptionsSchema.parse(task.options).types : undefined;
+      const all = lyricsFirstParts(params);
+      // Some kinds only: the others keep their words, which the writer is shown (kept).
+      const parts = chosen ? all.filter((p) => chosen.includes(p.type)) : all;
       const types = parts.map(({ part, type, lines }) => {
         const label = TYPE_LABELS[type];
         if (!label) throw new Error(`lyrics first: no name for the section type "${type}" to give the lyric writer`);
@@ -939,8 +967,21 @@ export class BackgroundTasks {
       const songId = songIdOf(task);
       const project = this.deps.store.getProject(task.ownerId, songId);
       if (!project) throw new Error(`the owner has no project for song ${songId}`);
+      const label = (part: string, type: string) => {
+        const same = all.filter((p) => p.type === type);
+        const base = TYPE_LABELS[type] ?? type;
+        return same.length > 1 ? `${base} ${same.findIndex((p) => p.part === part) + 1}` : base;
+      };
+      const sung = sungSections(input);
+      const kept = all
+        .filter((p) => !parts.includes(p))
+        .flatMap((p) => {
+          const words = sung.find((x) => x.name === p.part || x.type === p.part)?.words.filter((w) => w.length > 0) ?? [];
+          return words.length >= p.lines ? [{ type: p.part, label: label(p.part, p.type), lines: words.slice(0, p.lines) }] : [];
+        });
       const lyrics = await writeLyricsFirst(model, {
         types,
+        ...(chosen ? { kept } : {}),
         title: project.title,
         genre: params.genre,
         recentOpenings: recentOpenings(this.deps.store, task.ownerId, songId),

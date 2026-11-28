@@ -44,7 +44,7 @@ import { RapDialog, RapWordsDialog, WriteRapLyricsDialog } from './sequencer/Rap
 import { AdlibsDialog } from './sequencer/AdlibsDialog';
 import { SingerDialog } from './sequencer/SingerDialog';
 import { useSession } from '../state/session';
-import { MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
+import { LyricsDialog, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
 import { BEATS_PER_BAR, buildSequencerModel, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
 import { ClipDetail } from './sequencer/ClipDetail';
 import { ADD_ROW_H, BARS_H, CHORD_H, HEADER_W, LOOP_H, MARKERS_H, MAX_PX_PER_BAR, MAX_ROW_H, MIN_PX_PER_BAR, MIN_ROW_H, RULER_H, TIME_H, TRACK_DIVIDER_H } from './sequencer/layout';
@@ -606,11 +606,11 @@ export function TimelineView() {
     if (!activeSong || !viewSong) throw new Error('No song is open.');
     return startOnSaved({ dirty: editorDirty, songId: activeSong.id, song: viewSong, save: () => saveSong.mutateAsync(), start });
   };
-  const startTask = async (kind: 'writeLyrics', label: string) => {
+  const startTask = async (kind: 'writeLyrics', label: string, types?: string[]) => {
     if (!activeSong || !viewSong) throw new Error('No song is open.');
     setTaskError(undefined);
     try {
-      await tasksApi.start(kind, activeSong.id, viewSong);
+      await tasksApi.start(kind, activeSong.id, viewSong, types);
       await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
     } catch (err) {
       setTaskError(`${label} failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -639,11 +639,11 @@ export function TimelineView() {
     hint: aceTask ? 'an AI track is being made' : adlibSections.length === 0 ? 'the song does not end in a chorus' : '',
     onSelect: () => setAdlibbing(true),
   };
-  const addAdlibs = async (lyrics: string, style: string, voice: AceAdlibVoice) => {
+  const addAdlibs = async (lyrics: string, style: string, voice: AceAdlibVoice, sections: string[]) => {
     setAdlibbing(false);
     setTaskError(undefined);
     try {
-      await onSaved((songId, song) => tasksApi.startAdlibs(songId, song, lyrics, style, voice, adlibSections));
+      await onSaved((songId, song) => tasksApi.startAdlibs(songId, song, lyrics, style, voice, sections));
       await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
     } catch (err) {
       setTaskError(`Add ad-libs failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -704,7 +704,19 @@ export function TimelineView() {
     };
   };
   const selectionMenu: SelectionActions = { ...selectionBase, aceLayer: aceLayerItem };
-  const writeLyrics = () => startTask('writeLyrics', 'Write lyrics');
+  // Write lyrics asks which kinds of section first (owner 2026-11-28: it had rewritten every section's words).
+  const [choosingLyrics, setChoosingLyrics] = useState<string[] | undefined>(undefined);
+  const writeLyrics = () => {
+    const lead = model?.tracks.find((t) => t.name === LEAD_VOCAL_NAME);
+    const sung = (lead?.clips ?? []).filter((c) => c.notes.length > 0).map((c) => model!.sections[c.section]!.name);
+    if (sung.length === 0) return startTask('writeLyrics', 'Write lyrics');
+    setChoosingLyrics(melodyTypesOf(sung));
+    return Promise.resolve();
+  };
+  const writeLyricsOf = (types: string[]) => {
+    setChoosingLyrics(undefined);
+    void startTask('writeLyrics', 'Write lyrics', types);
+  };
   /** Sing asks which singer first (SingerDialog), preselecting the one this song last sang with. */
   const [choosingSinger, setChoosingSinger] = useState(false);
   const lastSinger = tasks?.filter((t) => t.kind === 'sing' && t.songId === activeSong?.id && t.singerId).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0]?.singerId;
@@ -1094,11 +1106,12 @@ export function TimelineView() {
       ) : null}
 
       {choosingMelody ? <MelodyDialog types={choosingMelody} onClose={() => setChoosingMelody(undefined)} onStart={writeMelodyOf} /> : null}
+      {choosingLyrics ? <LyricsDialog types={choosingLyrics} onClose={() => setChoosingLyrics(undefined)} onStart={writeLyricsOf} /> : null}
       {choosingSinger && viewSong ? (
         <SingerDialog preselected={lastSinger} sections={transcribeSections(viewSong)} onClose={() => setChoosingSinger(false)} onStart={(id, secs) => void startSing(id, secs)} />
       ) : null}
       {adlibbing ? (
-        <AdlibsDialog sections={adlibSections} onClose={() => setAdlibbing(false)} onStart={(l, st, v) => void addAdlibs(l, st, v)} />
+        <AdlibsDialog choruses={model.sections.map((x) => x.name).filter((n) => /^chorus\d*$/u.test(n))} sections={adlibSections} onClose={() => setAdlibbing(false)} onStart={(l, st, v, secs) => void addAdlibs(l, st, v, secs)} />
       ) : null}
       {rapWordsOpen ? (
         <RapWordsDialog

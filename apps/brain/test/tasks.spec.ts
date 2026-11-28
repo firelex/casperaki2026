@@ -124,6 +124,32 @@ describe('background tasks', () => {
     expect((await send('POST', `${h.url}/api/tasks/${task.id}/apply`)).status).toBe(409);
   });
 
+  // Owner 2026-11-28: "All of these functions should ask" (Write lyrics rewrote every section).
+  it('writes the lyrics of the chosen section kinds only; the others keep their words and are shown to the writer', async () => {
+    const model = fakeLyricModel();
+    h = await boot(model);
+    const { id, working } = await songWithMelody(h);
+    const first = (await startLyrics(h, id, working)).body.task as TaskJson;
+    await h.tasks.idle();
+    const appliedId = (await send('POST', `${h.url}/api/tasks/${first.id}/apply`)).body.songId as string;
+    const written = (await send('GET', `${h.url}/api/songs/${appliedId}`)).body.song as Song;
+    const again = await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: appliedId, song: written, types: ['chorus'] });
+    expect(again.status).toBe(201);
+    await h.tasks.idle();
+    const brief = model.calls.at(-1)!.messages.find((m) => m.role === 'user')!.content;
+    expect(brief).toMatch(/Parts, in this order: Chorus \(/u);
+    expect(brief).toMatch(/already have their words/u);
+    const words = (song: Song, type: string) => sungSections(song).filter((x) => x.type === type).map((x) => x.words);
+    const verse = words(written, 'verse')[0]!;
+    expect(brief).toContain(verse[0]!);
+    const done = (await send('POST', `${h.url}/api/tasks/${(again.body.task as TaskJson).id}/apply`)).body.songId as string;
+    const after = (await send('GET', `${h.url}/api/songs/${done}`)).body.song as Song;
+    expect(words(after, 'verse')).toEqual(words(written, 'verse'));
+    expect(words(after, 'chorus')).not.toEqual(words(written, 'chorus'));
+    // an unknown or unsung kind is refused
+    expect((await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: done, song: after, types: ['solo'] })).status).toBe(400);
+  });
+
   it('follows the project when it is saved while the task runs', async () => {
     const model = gatedModel();
     h = await boot(model);
