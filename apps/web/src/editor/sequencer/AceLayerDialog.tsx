@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 import { ACE_INSTRUMENT_LABELS, ACE_INSTRUMENTS, type AceInstrument } from '@casperaki/song-schema/ace-layer';
+import { AllNone } from './AllNone';
 
 const CONTENT = 'w-[min(480px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
@@ -98,7 +99,10 @@ export function AceLayerDialog({
             ) : null}
           </fieldset>
           <fieldset className="flex flex-col gap-2">
-            <span className="text-[13px] text-white/60">In these sections</span>
+            <span className="flex items-center justify-between text-[13px] text-white/60">
+              In these sections
+              <AllNone onAll={() => setKinds([...allKinds])} onNone={() => setKinds([])} />
+            </span>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               {allKinds.map((k) => (
                 <label key={k} className="flex items-center gap-2">

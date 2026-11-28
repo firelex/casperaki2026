@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 import { RAP_DEFAULT_STYLE, rapLineCount } from '@casperaki/song-schema/ace-layer';
+import { AllNone } from './AllNone';
 
 // Rap like singing (docs/superpowers/specs/2026-11-28-rap-like-singing-design.md): Write rap lyrics… (the language
 // model writes the chosen sections' words into the song), then Rap… (ACE raps the chosen sections with their words,
@@ -111,7 +112,10 @@ export function WriteRapLyricsDialog({
     >
       <StyleInput style={style} onChange={setStyle} />
       <fieldset className="flex flex-col gap-2">
-        <span className="text-[13px] text-white/60">Sections</span>
+        <span className="flex items-center justify-between text-[13px] text-white/60">
+          Sections
+          <AllNone onAll={() => setTicked(sections.map((s) => s.name))} onNone={() => setTicked([])} />
+        </span>
         {sections.map((s) => (
           <label key={s.name} className="flex items-center gap-3">
             <input type="checkbox" checked={ticked.includes(s.name)} onChange={(e) => setTicked(toggled(sections, ticked, s.name, e.target.checked))} />
@@ -157,7 +161,10 @@ export function RapDialog({
     >
       <StyleInput style={style} onChange={setStyle} />
       <fieldset className="flex flex-col gap-3">
-        <span className="text-[13px] text-white/60">Sections</span>
+        <span className="flex items-center justify-between text-[13px] text-white/60">
+          Sections
+          <AllNone onAll={() => setTicked(sections.map((s) => s.name))} onNone={() => setTicked([])} />
+        </span>
         {sections.map((s) => {
           const on = ticked.includes(s.name);
           return (

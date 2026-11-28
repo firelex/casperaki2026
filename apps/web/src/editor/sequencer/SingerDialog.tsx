@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzi
 
 import { singerSample, singersApi, singersQueryKey } from '../../api/singers';
 import { rapSectionLabel } from './RapDialog';
+import { AllNone } from './AllNone';
 
 const CONTENT = 'w-[min(480px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
@@ -52,7 +53,10 @@ export function SingerDialog({
             </label>
           ))}
           <fieldset className="mt-2 flex flex-col gap-2">
-            <span className="text-[13px] text-white/60">Sections to sing (the others keep what they have)</span>
+            <span className="flex items-center justify-between gap-3 text-[13px] text-white/60">
+              Sections to sing (the others keep what they have)
+              <AllNone onAll={() => setTicked([...sections])} onNone={() => setTicked([])} />
+            </span>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               {sections.map((n) => (
                 <label key={n} className="flex items-center gap-2">

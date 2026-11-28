@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
+import { AllNone } from './AllNone';
 
 const CONTENT = 'w-[min(420px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
@@ -46,7 +47,11 @@ export function SectionKindsDialog({
           <DialogTitle className="text-[17px] font-semibold text-white">{title}</DialogTitle>
           <DialogDescription className="mt-1 text-[13px] text-white/55">{description}</DialogDescription>
         </div>
-        <fieldset className="flex flex-wrap gap-x-5 gap-y-2 px-5 py-5 text-[14px]">
+        <div className="flex items-center justify-between px-5 pt-5 text-[13px] text-white/60">
+          <span>Sections</span>
+          <AllNone onAll={() => setTicked([...types])} onNone={() => setTicked([])} />
+        </div>
+        <fieldset className="flex flex-wrap gap-x-5 gap-y-2 px-5 pb-5 pt-3 text-[14px]">
           {types.map((t) => (
             <label key={t} className="flex items-center gap-2">
               <input
