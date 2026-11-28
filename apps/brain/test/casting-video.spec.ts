@@ -76,6 +76,8 @@ describe('the castingVideo task', () => {
         assetsDir: join(dir, 'assets'),
         judgesVrmDir: join(dir, 'judges'),
         danceClipsDir: join(dir, 'dances'),
+        vocalTakesDir: join(dir, 'takes'),
+        ffmpegBin: 'ffmpeg',
         renderCastingVideo: (r) => render(r),
       },
     });
@@ -169,7 +171,9 @@ describe('the castingVideo task', () => {
     const from = Math.round(timeline.performance.videoStartSeconds / 0.05);
     expect(input.song.master).toHaveLength(bins);
     expect(input.song.master).toEqual(wavLevels(wav, 0.05).slice(from, from + bins));
-    expect(input.song.voice).toEqual(input.song.master);
+    // No sung or rapped takes on this song: both voices are silent (the mouths follow only their own takes).
+    expect(input.song.voice).toEqual(input.song.master.map(() => 0));
+    expect(input.song.rapVoice).toEqual(input.song.master.map(() => 0));
     // The MP4 is the task's file; the step lists it.
     const mp4 = tasks.stepFile('me', task.id, 'video', 'casting.mp4');
     expect(readFileSync(mp4, 'utf8')).toBe('mp4 bytes');
@@ -270,5 +274,36 @@ describe('a rapped song in the casting video', () => {
     const inside = lyrics.filter((l) => l.startSeconds < rap[0]!.endSeconds && l.endSeconds > rap[0]!.startSeconds);
     expect(inside.map((l) => l.text)).toEqual(['Line one here', 'Line two there']);
     expect(inside[1]!.endSeconds).toBeCloseTo(rap[0]!.endSeconds, 3);
+  });
+});
+
+// ---- the singer's and the rapper's own voices
+import { vocalTakeFingerprint } from '@casperaki/song-schema';
+import { isLeadTake, isRapTake, takeLevels } from '../src/casting/video.js';
+
+describe("the voices from the song's own takes", () => {
+  it('places each take at its section, the lead and the rap apart, and leaves the rest silent', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'casting-takes-'));
+    try {
+      const base = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'casting-voices' });
+      const [first, second] = base.songStructure.map((s) => s.name);
+      const take = (sha: string, kind: string, instrument: string, segment: string) => {
+        execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=2', '-c:a', 'libvorbis', join(dir, `${sha}.ogg`)]);
+        return { attachedTo: { instrument, scope: 'segment', segment }, conditioning: { hashes: [vocalTakeFingerprint(base, segment, instrument)] }, id: `${kind}:${segment}`, kind, modelId: 'm', modelVersion: '1', output: { durationSeconds: 2, sha256: sha, uri: `vocal-take:${sha}.ogg` } };
+      };
+      const song = parseSong({ ...base, aiArtifacts: [take('a'.repeat(64), 'soulx-vocal', 'Vocal', first!), take('b'.repeat(64), 'ace-step-conditioned', 'Rap', second!)] });
+      const o = { takesDir: dir, ffmpegBin: 'ffmpeg', binSeconds: 0.05, toSeconds: 1000 };
+      const lead = takeLevels(song, isLeadTake, o);
+      const rap = takeLevels(song, isRapTake, o);
+      const secondStart = Math.round((base.songStructure[0]!.lengthInBars ?? base.songStructure[0]!.bars.length) * 2 / 0.05);
+      expect(lead[10]).toBeGreaterThan(0.05);
+      expect(rap[10]).toBe(0);
+      expect(rap[secondStart + 10]).toBeGreaterThan(0.05);
+      expect(lead[secondStart + 10]).toBe(0);
+      // 2 s of tone, then silence.
+      expect(lead[60]).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

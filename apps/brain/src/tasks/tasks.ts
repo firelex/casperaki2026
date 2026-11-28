@@ -47,7 +47,7 @@ import { layOut } from '../casting/timeline.js';
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
 import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, gainTo, TALK_BED_LUFS, mixSoundtrack, pickFor, speakerGains } from '../casting/mix.js';
 import { wavLevels, wavSeconds } from '../routes/renders.js';
-import { castingVideoInput, missingJudgeVrms, performedRap } from '../casting/video.js';
+import { castingVideoInput, isLeadTake, isRapTake, missingJudgeVrms, performedRap, takeLevels } from '../casting/video.js';
 import type { CastingRenderRequest, CastingVideoInput } from '@casperaki/video';
 import { songTiming } from '../video/videoInput.js';
 import { checkDesign, RealisticDesignSchema, type RealisticDesign } from '../avatars/realisticDesign.js';
@@ -149,13 +149,16 @@ export interface CastingVideoDeps {
   readonly judgesVrmDir: string;
   /** The music video's Mixamo dance clips (BRAIN_DANCE_CLIPS_DIR): the performers dance them. */
   readonly danceClipsDir: string;
+  /** The sung and rapped takes (BRAIN_VOCAL_TAKES_DIR): the singer's and the rapper's mouths follow their own. */
+  readonly vocalTakesDir: string;
+  readonly ffmpegBin: string;
   /** Frames rendered in parallel (undefined: the engine's default). */
   readonly renderConcurrency?: number | undefined;
   /** The engine's renderCastingVideo (injected so tests need no Chrome). */
   readonly renderCastingVideo: (request: CastingRenderRequest) => Promise<string>;
 }
 export const CASTING_VIDEO_NOT_SET_UP =
-  'Casting videos are not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR and BRAIN_DANCE_CLIPS_DIR.';
+  'Casting videos are not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR, BRAIN_DANCE_CLIPS_DIR and BRAIN_VOCAL_TAKES_DIR.';
 export const CastingVideoOptionsSchema = z
   .object({ soundtrackTaskId: z.string().min(1), orientation: z.enum(['landscape', 'portrait']), quality: z.enum(['full', 'preview']), dancerIds: z.array(z.string().min(1)).max(4), rapperId: z.string().min(1).nullable() })
   .strict();
@@ -672,11 +675,14 @@ export class BackgroundTasks {
     }
     const { script, votes, singer } = this.castingSinger(ownerId, soundtrack);
     const timeline = soundtrack.result as Parameters<typeof castingVideoInput>[0]['timeline'];
+    const song = parseSong(JSON.parse(soundtrack.input));
+    const toSeconds = timeline.performance.songToSeconds + timeline.performance.fadeSeconds;
+    const measure = (isVoice: typeof isLeadTake) => takeLevels(song, isVoice, { takesDir: c.vocalTakesDir, ffmpegBin: c.ffmpegBin, binSeconds: timeline.binSeconds, toSeconds });
     const wav = this.soundtrackWav(soundtrack.id);
     if (!existsSync(wav)) throw new Error(`the casting soundtrack's file is gone (${wav}): make the soundtrack again`);
     return castingVideoInput({
       timeline,
-      song: parseSong(JSON.parse(soundtrack.input)),
+      song,
       title: script.title,
       // The casting's artist is its singer (the narrator and the judges call them by this name).
       artist: script.singerName,
@@ -687,6 +693,7 @@ export class BackgroundTasks {
       dancers: this.castingDancers(ownerId, dancerIds),
       rapper: rapperId === null ? null : this.castingDancers(ownerId, [rapperId])[0]!,
       judgesVrmDir: c.judgesVrmDir,
+      voices: { singer: measure(isLeadTake), rapper: measure(isRapTake) },
     });
   }
 

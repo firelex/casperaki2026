@@ -441,7 +441,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   if (!castingSoundtrack) console.warn('[brain] SPEECH_SERVICE_URL, BRAIN_CASTING_MUSIC_DIR (with BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, rendering) not set — casting soundtracks answer 503.');
   // Casting videos (src/casting/video.ts): the video engine renders the latest soundtrack with the singer and the judges.
   const castingVideo =
-    config.taskFilesDir && userAvatars && avatarPacks && config.castingClipsDir && config.castingAssetsDir && config.judgesVrmDir && config.danceClipsDir
+    config.taskFilesDir && userAvatars && avatarPacks && config.castingClipsDir && config.castingAssetsDir && config.judgesVrmDir && config.danceClipsDir && config.vocalTakesDir
       ? {
           filesDir: config.taskFilesDir,
           avatars: userAvatars,
@@ -450,11 +450,13 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
           assetsDir: resolve(config.castingAssetsDir),
           judgesVrmDir: resolve(config.judgesVrmDir),
           danceClipsDir: resolve(config.danceClipsDir),
+          vocalTakesDir: resolve(config.vocalTakesDir),
+          ffmpegBin: config.ffmpegBin,
           renderConcurrency: config.videoRenderConcurrency,
           renderCastingVideo: deps.renderCastingVideo ?? renderCastingVideo,
         }
       : undefined;
-  if (!castingVideo) console.warn('[brain] BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR, BRAIN_DANCE_CLIPS_DIR (with BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR) not set — casting videos answer 503.');
+  if (!castingVideo) console.warn('[brain] BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_VOCAL_TAKES_DIR (with BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR) not set — casting videos answer 503.');
   const tasks = new BackgroundTasks({ store, events, ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), ...(castingVideo ? { castingVideo } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
   app.use(createTracksRouter({ isSinging: (owner, songId) => tasks.isSinging(owner, songId) }));
   (app.locals as { tasks?: BackgroundTasks }).tasks = tasks;

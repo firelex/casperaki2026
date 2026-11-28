@@ -4,13 +4,16 @@
 // avatar and the four judges' VRM files. Pure apart from the judges' files being checked: the soundtrack's levels come
 // in measured.
 
-import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { rapLyricsOf, rapSections } from '@casperaki/arrangement';
 import { CastingVideoInputSchema, JUDGE_IDS, type CastingVideoInput } from '@casperaki/video';
-import type { Song } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, aceInstrumentOfTrack, isTakeFresh, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
 
+import { wavLevels } from '../routes/renders.js';
 import { engineAvatarId, lyricLines, songTiming } from '../video/videoInput.js';
 import type { CastingTimeline } from './timeline.js';
 
@@ -29,9 +32,8 @@ export type CastingSinger = CastingVideoInput['singer'];
  * The song's levels for the performance, in song time from its start: the soundtrack's own loudness over the part of
  * it where the song plays (from performance.videoStartSeconds, for the song's length plus its fade).
  *
- * For now the master and the lead voice are the same curve, measured from the mixed soundtrack (RMS per bin): the plan
- * (Task 4) asks for the levels the browser measures for the music video (master and lead vocal apart) later; until
- * then the singer's mouth and the dancing follow the whole mix.
+ * This is the master (the dancing's energy); the singer's and the rapper's voices come from their own takes
+ * (takeLevels).
  */
 export function performanceLevels(soundtrackLevels: readonly number[], timeline: Pick<CastingTimeline, 'binSeconds' | 'performance'>): number[] {
   const { binSeconds, performance } = timeline;
@@ -78,6 +80,54 @@ export function performanceLyrics(song: Song, rap: ReturnType<typeof performedRa
   return [...sung, ...rapped].sort((a, b) => a.startSeconds - b.startSeconds);
 }
 
+type Take = Song['aiArtifacts'][number];
+/** The lead singer's takes: the sung takes on the "Vocal" track (not the backing vocals). */
+const instrumentOf = (a: Take): string | undefined => (a.attachedTo.scope === 'segment' ? a.attachedTo.instrument : undefined);
+export const isLeadTake = (a: Take): boolean => (SUNG_TAKE_KINDS as readonly string[]).includes(a.kind) && instrumentOf(a) === 'Vocal';
+/** The rap's takes: the ACE layer clips on a rap track. */
+export const isRapTake = (a: Take): boolean => a.kind === ACE_LAYER_KIND && aceInstrumentOfTrack(instrumentOf(a) ?? '') === 'rap';
+const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
+
+/**
+ * One voice's loudness per bin of `binSeconds` (song time, from its start to `toSeconds`), measured from its own takes:
+ * each take that plays (not muted, still matching the song) is read from the takes folder and placed at its section's
+ * start, as the render plays it (engine-adapter audio-clips). Bins with no take are silent.
+ */
+export function takeLevels(song: Song, isVoice: (a: Take) => boolean, o: { takesDir: string; ffmpegBin: string; binSeconds: number; toSeconds: number }): number[] {
+  const out = new Array<number>(Math.max(1, Math.ceil(o.toSeconds / o.binSeconds))).fill(0);
+  const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;
+  const starts = new Map<string, number>();
+  let bar = 0;
+  for (const seg of song.songStructure) {
+    starts.set(seg.name, bar * secPerBar);
+    bar += seg.lengthInBars ?? seg.bars.length;
+  }
+  const takes = song.aiArtifacts.filter((a) => isVoice(a) && a.attachedTo.scope === 'segment' && a.muted !== true && isTakeFresh(song, a));
+  if (takes.length === 0) return out;
+  const dir = mkdtempSync(join(tmpdir(), 'casting-takes-'));
+  try {
+    for (const a of takes) {
+      const segment = a.attachedTo.scope === 'segment' ? a.attachedTo.segment : undefined;
+      const start = segment === undefined ? undefined : starts.get(segment);
+      if (start === undefined) throw new Error(`casting video: a take is on the section "${segment}", which the song does not have`);
+      if (start >= o.toSeconds) continue;
+      const m = TAKE_URI.exec(a.output.uri);
+      if (!m) throw new Error(`casting video: the take ${a.id} has an unknown uri "${a.output.uri}" (want vocal-take:<sha256>.ogg)`);
+      const file = join(o.takesDir, `${m[1]}.ogg`);
+      if (!existsSync(file)) throw new Error(`casting video: the take ${a.id} is missing from the takes folder (${file})`);
+      const wav = join(dir, `${m[1]}.wav`);
+      execFileSync(o.ffmpegBin, ['-loglevel', 'error', '-y', '-i', file, '-ac', '1', '-ar', '22050', '-c:a', 'pcm_s16le', wav]);
+      const first = Math.round(start / o.binSeconds);
+      wavLevels(wav, o.binSeconds).forEach((v, i) => {
+        if (first + i < out.length) out[first + i] = Math.max(out[first + i]!, v);
+      });
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  return out;
+}
+
 export interface CastingVideoInputArgs {
   /** The castingSoundtrack task's result: the timeline (with its extra fields, `music` and the like). */
   readonly timeline: CastingTimeline;
@@ -98,7 +148,12 @@ export interface CastingVideoInputArgs {
   readonly rapper: CastingVideoInputArgs['singer'] | null;
   /** Where the judges' VRM files are (<id>.vrm). */
   readonly judgesVrmDir: string;
+  /** The singer's and the rapper's own voices over the performed part (takeLevels), in bins of the timeline's. */
+  readonly voices: { readonly singer: readonly number[]; readonly rapper: readonly number[] };
 }
+
+/** `levels` cut or padded with silence to `bins`. */
+const fitted = (levels: readonly number[], bins: number) => Array.from({ length: bins }, (_, i) => levels[i] ?? 0);
 
 /** The engine's CastingVideoInput (checked with its schema: a bad field throws naming it). */
 export function castingVideoInput(args: CastingVideoInputArgs): CastingVideoInput {
@@ -125,7 +180,8 @@ export function castingVideoInput(args: CastingVideoInputArgs): CastingVideoInpu
       rap: rap.map((r) => ({ startSeconds: r.startSeconds, endSeconds: r.endSeconds })),
       binSeconds: args.timeline.binSeconds,
       master: levels,
-      voice: levels,
+      voice: fitted(args.voices.singer, levels.length),
+      rapVoice: fitted(args.voices.rapper, levels.length),
     },
     timeline: args.timeline,
   });
