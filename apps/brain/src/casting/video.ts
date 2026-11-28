@@ -58,6 +58,8 @@ export interface CastingVideoInputArgs {
   readonly soundtrack: { readonly path: string; readonly seconds: number; readonly levels: readonly number[] };
   /** The singer's avatar: its id (made letters and digits here), the singer's name, and its recipe or VRM file. */
   readonly singer: { readonly avatarId: string; readonly name: string } & ({ readonly recipe: NonNullable<CastingSinger['recipe']> } | { readonly vrm: string });
+  /** The backing dancers on the stage during the performance (the owner's other avatars), at most four. */
+  readonly dancers: readonly CastingVideoInputArgs['singer'][];
   /** Where the judges' VRM files are (<id>.vrm). */
   readonly judgesVrmDir: string;
 }
@@ -76,6 +78,7 @@ export function castingVideoInput(args: CastingVideoInputArgs): CastingVideoInpu
     votes: args.votes,
     singer: { id: engineAvatarId(args.singer.avatarId), name: args.singer.name, ...('vrm' in args.singer ? { vrm: args.singer.vrm } : { recipe: args.singer.recipe }) },
     judges: JUDGE_IDS.map((id) => ({ id, vrm: judgeVrmPath(args.judgesVrmDir, id) })),
+    dancers: args.dancers.map((d) => ({ id: engineAvatarId(d.avatarId), name: d.name, ...('vrm' in d ? { vrm: d.vrm } : { recipe: d.recipe }) })),
     song: { ...timing, lyrics: lyricLines(args.song), binSeconds: args.timeline.binSeconds, master: levels, voice: levels },
     timeline: args.timeline,
   });

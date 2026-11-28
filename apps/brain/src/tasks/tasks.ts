@@ -155,7 +155,7 @@ export interface CastingVideoDeps {
 export const CASTING_VIDEO_NOT_SET_UP =
   'Casting videos are not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR and BRAIN_JUDGES_VRM_DIR.';
 export const CastingVideoOptionsSchema = z
-  .object({ soundtrackTaskId: z.string().min(1), orientation: z.enum(['landscape', 'portrait']), quality: z.enum(['full', 'preview']) })
+  .object({ soundtrackTaskId: z.string().min(1), orientation: z.enum(['landscape', 'portrait']), quality: z.enum(['full', 'preview']), dancerIds: z.array(z.string().min(1)).max(4) })
   .strict();
 export type CastingVideoOptions = z.infer<typeof CastingVideoOptionsSchema>;
 /** Where a casting video task keeps its MP4 (stepFile(owner, id, CASTING_VIDEO_STAGE, CASTING_VIDEO_FILE)). */
@@ -574,7 +574,7 @@ export class BackgroundTasks {
   }
 
   /** Starts rendering the casting video of the owner's song from its latest finished casting soundtrack. */
-  startCastingVideo(ownerId: string, songId: string, start: { orientation: unknown; quality: unknown }): TaskRow {
+  startCastingVideo(ownerId: string, songId: string, start: { orientation: unknown; quality: unknown; dancerIds: unknown }): TaskRow {
     const c = this.deps.castingVideo;
     if (!c) throw new TaskError(503, 'no_casting', CASTING_VIDEO_NOT_SET_UP);
     const { store } = this.deps;
@@ -586,12 +586,17 @@ export class BackgroundTasks {
     if (!quality.success) throw new TaskError(400, 'invalid_quality', 'Choose the quality: full or preview.');
     const soundtrack = latestDone(store, ownerId, songId, 'castingSoundtrack');
     if (!soundtrack) throw new TaskError(400, 'no_soundtrack', 'Make the casting soundtrack first.');
-    this.castingSinger(ownerId, soundtrack);
+    const { singer } = this.castingSinger(ownerId, soundtrack);
+    const dancerIds = z.array(z.string().min(1)).max(4).safeParse(start.dancerIds);
+    if (!dancerIds.success) throw new TaskError(400, 'invalid_dancers', 'Choose the backing dancers: a list of at most four of your avatars (it may be empty).');
+    if (new Set(dancerIds.data).size !== dancerIds.data.length) throw new TaskError(400, 'invalid_dancers', 'A dancer was chosen twice.');
+    if (dancerIds.data.includes(singer.avatarId)) throw new TaskError(400, 'invalid_dancers', 'The singer cannot also be a backing dancer.');
+    this.castingDancers(ownerId, dancerIds.data);
     const missing = missingJudgeVrms(c.judgesVrmDir);
     if (missing.length) throw new TaskError(503, 'judge_missing', `The judges' people are missing: ${missing.join(', ')}.`);
     if (!existsSync(this.soundtrackWav(soundtrack.id))) throw new TaskError(400, 'soundtrack_gone', 'The casting soundtrack\'s file is gone: make the soundtrack again.');
     if (store.runningTask(ownerId, songId, 'castingVideo')) throw new TaskError(409, 'already_running', 'A casting video for this song is already being made.');
-    const options = CastingVideoOptionsSchema.parse({ soundtrackTaskId: soundtrack.id, orientation: orientation.data, quality: quality.data });
+    const options = CastingVideoOptionsSchema.parse({ soundtrackTaskId: soundtrack.id, orientation: orientation.data, quality: quality.data, dancerIds: dancerIds.data });
     const id = randomUUID();
     store.insertTask({ id, ownerId, songId, kind: 'castingVideo', input: soundtrack.input, startedAt: this.deps.clock(), options });
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
@@ -625,8 +630,24 @@ export class BackgroundTasks {
     return { script: o, votes, singer: { avatarId: avatar.id, name: o.singerName, vrm } };
   }
 
-  /** The video engine's input for the owner's casting soundtrack task (the soundtrack's levels measured here). */
-  castingVideoInputFor(ownerId: string, soundtrackTaskId: string): CastingVideoInput {
+  /** The owner's avatars by id as the video's backing dancers (TaskError 400 unknown_avatar for one they do not have,
+   *  or a realistic one whose person is missing). */
+  private castingDancers(ownerId: string, ids: readonly string[]): Parameters<typeof castingVideoInput>[0]['dancers'][number][] {
+    const c = this.deps.castingVideo;
+    if (!c) throw new Error(CASTING_VIDEO_NOT_SET_UP);
+    return ids.map((id) => {
+      const a = c.avatars.get(ownerId, id);
+      if (!a) throw new TaskError(400, 'unknown_avatar', `You have no avatar "${id}" to dance.`);
+      if (a.style === 'anime') return { avatarId: a.id, name: a.name, recipe: a.recipe };
+      const vrm = c.avatars.vrmPath(ownerId, a.id);
+      if (!existsSync(vrm)) throw new TaskError(400, 'unknown_avatar', `The avatar "${a.name}" has no built person (${vrm}): build it again.`);
+      return { avatarId: a.id, name: a.name, vrm };
+    });
+  }
+
+  /** The video engine's input for the owner's casting soundtrack task (the soundtrack's levels measured here), with the
+   *  owner's avatars `dancerIds` dancing behind the singer during the performance. */
+  castingVideoInputFor(ownerId: string, soundtrackTaskId: string, dancerIds: readonly string[]): CastingVideoInput {
     const c = this.deps.castingVideo;
     if (!c) throw new Error(CASTING_VIDEO_NOT_SET_UP);
     const soundtrack = this.deps.store.getTask(ownerId, soundtrackTaskId);
@@ -647,6 +668,7 @@ export class BackgroundTasks {
       votes,
       soundtrack: { path: wav, seconds: wavSeconds(wav), levels: wavLevels(wav, timeline.binSeconds) },
       singer,
+      dancers: this.castingDancers(ownerId, dancerIds),
       judgesVrmDir: c.judgesVrmDir,
     });
   }
@@ -1215,7 +1237,7 @@ export class BackgroundTasks {
         events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: task.songId, state: 'running' });
       };
       publish();
-      const input = this.castingVideoInputFor(task.ownerId, o.soundtrackTaskId);
+      const input = this.castingVideoInputFor(task.ownerId, o.soundtrackTaskId, o.dancerIds);
       const outDir = join(resolve(c.filesDir), task.id, CASTING_VIDEO_STAGE);
       mkdirSync(outDir, { recursive: true });
       writeFileSync(join(outDir, 'casting-input.json'), JSON.stringify(input));

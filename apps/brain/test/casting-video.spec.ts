@@ -106,7 +106,7 @@ describe('the castingVideo task', () => {
     }
     throw new Error(`expected ${status} ${code}`);
   };
-  const start = () => tasks.startCastingVideo('me', songId, { orientation: 'landscape', quality: 'preview' });
+  const start = (dancerIds: unknown = []) => tasks.startCastingVideo('me', songId, { orientation: 'landscape', quality: 'preview', dancerIds });
 
   it('refuses without a casting soundtrack', () => {
     refused(start, 400, 'no_soundtrack');
@@ -120,8 +120,11 @@ describe('the castingVideo task', () => {
   it('refuses a missing orientation or quality, and names a missing judge', () => {
     const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
     soundtrack(mia.id);
-    refused(() => tasks.startCastingVideo('me', songId, { orientation: undefined, quality: 'preview' }), 400, 'invalid_orientation');
-    refused(() => tasks.startCastingVideo('me', songId, { orientation: 'portrait', quality: 'best' }), 400, 'invalid_quality');
+    refused(() => tasks.startCastingVideo('me', songId, { orientation: undefined, quality: 'preview', dancerIds: [] }), 400, 'invalid_orientation');
+    refused(() => tasks.startCastingVideo('me', songId, { orientation: 'portrait', quality: 'best', dancerIds: [] }), 400, 'invalid_quality');
+    refused(() => tasks.startCastingVideo('me', songId, { orientation: 'landscape', quality: 'preview', dancerIds: undefined }), 400, 'invalid_dancers');
+    refused(() => start([mia.id]), 400, 'invalid_dancers');
+    refused(() => start(['a-000000000000']), 400, 'unknown_avatar');
     rmSync(join(dir, 'judges', 'love.vrm'));
     try {
       start();
@@ -134,7 +137,8 @@ describe('the castingVideo task', () => {
   it('builds the engine input from the soundtrack, the song, the singer and the judges, and keeps the MP4', async () => {
     const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
     const wav = soundtrack(mia.id);
-    const task = start();
+    const zoe = avatars.save('me', { style: 'anime', name: 'Zoe', recipe, singerId: null }, PNG, 't');
+    const task = start([zoe.id]);
     await tasks.idle();
     const done = store.getTask('me', task.id)!;
     expect(done.message ?? null).toBeNull();
@@ -147,6 +151,7 @@ describe('the castingVideo task', () => {
     expect(input.audio.path).toBe(wav);
     expect(input.audio.durationSeconds).toBeCloseTo(Math.ceil(timeline.durationSeconds) + 1, 2);
     expect(input.singer).toEqual({ id: mia.id.replace(/[^a-zA-Z0-9]/gu, ''), name: 'Kesha', recipe });
+    expect(input.dancers).toEqual([{ id: zoe.id.replace(/[^a-zA-Z0-9]/gu, ''), name: 'Zoe', recipe }]);
     expect(input.judges).toEqual(['ice', 'nicky', 'love', 'bob'].map((id) => ({ id, vrm: join(dir, 'judges', `${id}.vrm`) })));
     // The timeline as the soundtrack made it (its extra fields kept).
     expect(input.timeline).toMatchObject({ ...timeline, music: { applause: 'a.wav' } });
@@ -177,7 +182,7 @@ describe('the castingVideo task', () => {
     } as never;
     const ana = avatars.saveRealistic('me', { name: 'Ana', design, credits: [], singerId: 'kesha' }, vrmFrom, PNG, 't');
     soundtrack(ana.id);
-    expect(tasks.castingVideoInputFor('me', 'sound-1').singer).toEqual({ id: ana.id.replace(/[^a-zA-Z0-9]/gu, ''), name: 'Kesha', vrm: avatars.vrmPath('me', ana.id) });
+    expect(tasks.castingVideoInputFor('me', 'sound-1', []).singer).toEqual({ id: ana.id.replace(/[^a-zA-Z0-9]/gu, ''), name: 'Kesha', vrm: avatars.vrmPath('me', ana.id) });
   });
   it('fails, keeping no file, when the renderer fails', async () => {
     const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
@@ -210,10 +215,10 @@ describe('the castingVideo task', () => {
       const s = await serve();
       try {
         const post = (body: unknown) => fetch(`${s.url}/api/songs/${songId}/casting/video`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-        expect((await post({ orientation: 'landscape', quality: 'preview' })).status).toBe(400);
+        expect((await post({ orientation: 'landscape', quality: 'preview', dancerIds: [] })).status).toBe(400);
         soundtrack(mia.id);
         expect((await fetch(`${s.url}/api/songs/${songId}/casting/video.mp4`)).status).toBe(404);
-        const res = await post({ orientation: 'landscape', quality: 'preview' });
+        const res = await post({ orientation: 'landscape', quality: 'preview', dancerIds: [] });
         expect(res.status).toBe(202);
         const { task } = (await res.json()) as { task: { id: string; kind: string } };
         expect(task.kind).toBe('castingVideo');
