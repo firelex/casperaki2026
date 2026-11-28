@@ -55,7 +55,7 @@ import { SessionBundleRepo } from './auth/SessionBundleRepo.js';
 import { OidcClient } from './auth/OidcClient.js';
 import { attachSession, requireSession } from './auth/middleware.js';
 import { RenderService } from './render/renderService.js';
-import { renderAvatarVideo } from '@casperaki/video';
+import { renderAvatarVideo, renderCastingVideo, type CastingRenderRequest } from '@casperaki/video';
 import { videoAvatars } from './avatars/videoAvatars.js';
 import { createVideoRouter } from './routes/video.js';
 import { createLabRouter } from './routes/lab.js';
@@ -81,6 +81,8 @@ export interface CreateAppDeps {
   readonly dawExports?: DawExportService;
   /** Music videos (tests inject one with a fake planner / renderer). */
   readonly videos?: VideoService;
+  /** The casting videos' renderer (tests inject a fake; default: the engine's renderCastingVideo). */
+  readonly renderCastingVideo?: (request: CastingRenderRequest) => Promise<string>;
   readonly playback?: PlaybackService;
   /** The song assistant's model (tests inject a scripted fake). */
   readonly assistantLlm?: AssistantLlm;
@@ -437,7 +439,22 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
         }
       : undefined;
   if (!castingSoundtrack) console.warn('[brain] SPEECH_SERVICE_URL, BRAIN_CASTING_MUSIC_DIR (with BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, rendering) not set — casting soundtracks answer 503.');
-  const tasks = new BackgroundTasks({ store, events, ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
+  // Casting videos (src/casting/video.ts): the video engine renders the latest soundtrack with the singer and the judges.
+  const castingVideo =
+    config.taskFilesDir && userAvatars && avatarPacks && config.castingClipsDir && config.castingAssetsDir && config.judgesVrmDir
+      ? {
+          filesDir: config.taskFilesDir,
+          avatars: userAvatars,
+          packsDir: avatarPacks.root,
+          clipsDir: resolve(config.castingClipsDir),
+          assetsDir: resolve(config.castingAssetsDir),
+          judgesVrmDir: resolve(config.judgesVrmDir),
+          renderConcurrency: config.videoRenderConcurrency,
+          renderCastingVideo: deps.renderCastingVideo ?? renderCastingVideo,
+        }
+      : undefined;
+  if (!castingVideo) console.warn('[brain] BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR (with BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR) not set — casting videos answer 503.');
+  const tasks = new BackgroundTasks({ store, events, ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), ...(castingVideo ? { castingVideo } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
   app.use(createTracksRouter({ isSinging: (owner, songId) => tasks.isSinging(owner, songId) }));
   (app.locals as { tasks?: BackgroundTasks }).tasks = tasks;
   app.use(createTasksRouter({ store, tasks, now: () => new Date(), ffmpegBin: config.ffmpegBin }));

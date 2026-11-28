@@ -16,7 +16,7 @@
 
 import { randomInt, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
@@ -46,7 +46,9 @@ import { SCENES, writeScript, type CastingScript, type SceneId } from '../castin
 import { layOut } from '../casting/timeline.js';
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
 import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, gainTo, TALK_BED_LUFS, mixSoundtrack, pickFor, speakerGains } from '../casting/mix.js';
-import { wavLevels } from '../routes/renders.js';
+import { wavLevels, wavSeconds } from '../routes/renders.js';
+import { castingVideoInput, missingJudgeVrms } from '../casting/video.js';
+import type { CastingRenderRequest, CastingVideoInput } from '@casperaki/video';
 import { songTiming } from '../video/videoInput.js';
 import { checkDesign, RealisticDesignSchema, type RealisticDesign } from '../avatars/realisticDesign.js';
 import { makeSpeakingVoice, SpeakingVoiceOptionsSchema, type SpeakingSinger, type SpeakingVoiceDeps } from '../singers/speakingVoiceTask.js';
@@ -107,6 +109,8 @@ export interface BackgroundTasksDeps {
   readonly casting?: CastingDeps;
   /** Casting soundtracks: the speech service, the music and the song export; without it, they answer 503. */
   readonly castingSoundtrack?: CastingSoundtrackDeps;
+  /** Casting videos: the video engine's renderer and the folders it reads; without it, they answer 503. */
+  readonly castingVideo?: CastingVideoDeps;
 }
 
 export interface CastingDeps {
@@ -130,6 +134,33 @@ export interface CastingSoundtrackDeps {
   /** The owner's song exported with its mix, and its length. */
   readonly exportSong: (ownerId: string, songId: string) => Promise<{ path: string; seconds: number }>;
 }
+export interface CastingVideoDeps {
+  /** Where tasks keep their files (BRAIN_TASK_FILES_DIR): the soundtracks' (<id>/soundtrack/casting.wav) and the
+   *  videos' (<id>/video/casting.mp4). */
+  readonly filesDir: string;
+  readonly avatars: UserAvatars;
+  /** The Character Studio packs an anime singer is dressed from (BRAIN_AVATAR_PACKS_DIR). */
+  readonly packsDir: string;
+  /** The casting clips: one folder of Mixamo FBX files per kind (BRAIN_CASTING_CLIPS_DIR). */
+  readonly clipsDir: string;
+  /** The sets' Poly Haven furniture and HDRI (BRAIN_CASTING_ASSETS_DIR). */
+  readonly assetsDir: string;
+  /** The judges' people: <id>.vrm for ice, nicky, love and bob (BRAIN_JUDGES_VRM_DIR). */
+  readonly judgesVrmDir: string;
+  /** Frames rendered in parallel (undefined: the engine's default). */
+  readonly renderConcurrency?: number | undefined;
+  /** The engine's renderCastingVideo (injected so tests need no Chrome). */
+  readonly renderCastingVideo: (request: CastingRenderRequest) => Promise<string>;
+}
+export const CASTING_VIDEO_NOT_SET_UP =
+  'Casting videos are not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR and BRAIN_JUDGES_VRM_DIR.';
+export const CastingVideoOptionsSchema = z
+  .object({ soundtrackTaskId: z.string().min(1), orientation: z.enum(['landscape', 'portrait']), quality: z.enum(['full', 'preview']) })
+  .strict();
+export type CastingVideoOptions = z.infer<typeof CastingVideoOptionsSchema>;
+/** Where a casting video task keeps its MP4 (stepFile(owner, id, CASTING_VIDEO_STAGE, CASTING_VIDEO_FILE)). */
+export const CASTING_VIDEO_STAGE = 'video';
+export const CASTING_VIDEO_FILE = 'casting.mp4';
 export const CASTING_MUSIC = { poised: 'Poised and Ready.mp3', entrance: 'The Grand Entrance.mp3' } as const;
 /** Folders in the music folder: applause clips after the song, music beds under the verdicts (one of each per video). */
 export const CASTING_APPLAUSE_DIR = 'applause';
@@ -160,7 +191,7 @@ const CastingOptionsSchema = z
   .strict();
 export const CASTING_NOT_SET_UP = "Casting scripts are not set up: the brain needs the assistant's language model (ASSISTANT_LLM_URL) and BRAIN_SINGERS_DATA_DIR.";
 /** Kinds on a song whose result goes into nothing: done when written, not ready to apply. */
-const NOTHING_TO_APPLY: ReadonlySet<TaskKind> = new Set(['castingScript', 'castingSoundtrack']);
+const NOTHING_TO_APPLY: ReadonlySet<TaskKind> = new Set(['castingScript', 'castingSoundtrack', 'castingVideo']);
 
 export interface AddSingerDeps {
   readonly client: VocalsClient;
@@ -527,6 +558,81 @@ export class BackgroundTasks {
     return store.getTask(ownerId, id)!;
   }
 
+  /** Starts rendering the casting video of the owner's song from its latest finished casting soundtrack. */
+  startCastingVideo(ownerId: string, songId: string, start: { orientation: unknown; quality: unknown }): TaskRow {
+    const c = this.deps.castingVideo;
+    if (!c) throw new TaskError(503, 'no_casting', CASTING_VIDEO_NOT_SET_UP);
+    const { store } = this.deps;
+    const stored = store.getProject(ownerId, songId) ? store.get(songId) : undefined;
+    if (!stored) throw new TaskError(404, 'not_found', 'There is no such song.');
+    const orientation = z.enum(['landscape', 'portrait']).safeParse(start.orientation);
+    if (!orientation.success) throw new TaskError(400, 'invalid_orientation', 'Choose the orientation: landscape or portrait.');
+    const quality = z.enum(['full', 'preview']).safeParse(start.quality);
+    if (!quality.success) throw new TaskError(400, 'invalid_quality', 'Choose the quality: full or preview.');
+    const soundtrack = latestDone(store, ownerId, songId, 'castingSoundtrack');
+    if (!soundtrack) throw new TaskError(400, 'no_soundtrack', 'Make the casting soundtrack first.');
+    this.castingSinger(ownerId, soundtrack);
+    const missing = missingJudgeVrms(c.judgesVrmDir);
+    if (missing.length) throw new TaskError(503, 'judge_missing', `The judges' people are missing: ${missing.join(', ')}.`);
+    if (!existsSync(this.soundtrackWav(soundtrack.id))) throw new TaskError(400, 'soundtrack_gone', 'The casting soundtrack\'s file is gone: make the soundtrack again.');
+    if (store.runningTask(ownerId, songId, 'castingVideo')) throw new TaskError(409, 'already_running', 'A casting video for this song is already being made.');
+    const options = CastingVideoOptionsSchema.parse({ soundtrackTaskId: soundtrack.id, orientation: orientation.data, quality: quality.data });
+    const id = randomUUID();
+    store.insertTask({ id, ownerId, songId, kind: 'castingVideo', input: soundtrack.input, startedAt: this.deps.clock(), options });
+    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
+    this.enqueue(ownerId, id, 'castingVideo');
+    return store.getTask(ownerId, id)!;
+  }
+
+  /** A casting soundtrack's mixed WAV (soundtracks keep their files in the same task files folder as videos). */
+  private soundtrackWav(soundtrackTaskId: string): string {
+    const c = this.deps.castingVideo;
+    if (!c) throw new Error(CASTING_VIDEO_NOT_SET_UP);
+    return join(resolve(c.filesDir), soundtrackTaskId, 'soundtrack', 'casting.wav');
+  }
+
+  /** The singer of a casting soundtrack: the avatar its script was written for, with the singer's name and the
+   *  script's title and outcome (TaskError 400 avatar_gone when the avatar was deleted, or its person is). */
+  private castingSinger(ownerId: string, soundtrack: TaskRow): { script: z.infer<typeof CastingOptionsSchema>; singer: Parameters<typeof castingVideoInput>[0]['singer'] } {
+    const c = this.deps.castingVideo;
+    if (!c) throw new Error(CASTING_VIDEO_NOT_SET_UP);
+    const scriptTaskId = CastingSoundtrackOptionsSchema.parse(soundtrack.options).scriptTaskId;
+    const scriptTask = this.deps.store.getTask(ownerId, scriptTaskId);
+    if (!scriptTask) throw new TaskError(400, 'script_gone', 'The casting script this soundtrack was made from is gone: write it again.');
+    const o = CastingOptionsSchema.parse(scriptTask.options);
+    const avatar = c.avatars.get(ownerId, o.avatarId);
+    if (!avatar) throw new TaskError(400, 'avatar_gone', `The avatar "${o.avatarName}" the casting was made for is gone: write the script again with another avatar.`);
+    if (avatar.style === 'anime') return { script: o, singer: { avatarId: avatar.id, name: o.singerName, recipe: avatar.recipe } };
+    const vrm = c.avatars.vrmPath(ownerId, avatar.id);
+    if (!existsSync(vrm)) throw new TaskError(400, 'avatar_gone', `The avatar "${avatar.name}" has no built person (${vrm}): build it again.`);
+    return { script: o, singer: { avatarId: avatar.id, name: o.singerName, vrm } };
+  }
+
+  /** The video engine's input for the owner's casting soundtrack task (the soundtrack's levels measured here). */
+  castingVideoInputFor(ownerId: string, soundtrackTaskId: string): CastingVideoInput {
+    const c = this.deps.castingVideo;
+    if (!c) throw new Error(CASTING_VIDEO_NOT_SET_UP);
+    const soundtrack = this.deps.store.getTask(ownerId, soundtrackTaskId);
+    if (!soundtrack || soundtrack.kind !== 'castingSoundtrack' || soundtrack.state !== 'done') {
+      throw new Error(`the casting soundtrack ${soundtrackTaskId} is gone or not finished: make the soundtrack again`);
+    }
+    const { script, singer } = this.castingSinger(ownerId, soundtrack);
+    const timeline = soundtrack.result as Parameters<typeof castingVideoInput>[0]['timeline'];
+    const wav = this.soundtrackWav(soundtrack.id);
+    if (!existsSync(wav)) throw new Error(`the casting soundtrack's file is gone (${wav}): make the soundtrack again`);
+    return castingVideoInput({
+      timeline,
+      song: parseSong(JSON.parse(soundtrack.input)),
+      title: script.title,
+      // The casting's artist is its singer (the narrator and the judges call them by this name).
+      artist: script.singerName,
+      outcome: script.outcome,
+      soundtrack: { path: wav, seconds: wavSeconds(wav), levels: wavLevels(wav, timeline.binSeconds) },
+      singer,
+      judgesVrmDir: c.judgesVrmDir,
+    });
+  }
+
   private checkNoSpeakingVoiceRunning(ownerId: string, singerId: string): void {
     // A speakingVoice task, or Add a singer (whose last steps make the new singer's voice), for this singer.
     const running = this.deps.store
@@ -635,6 +741,8 @@ export class BackgroundTasks {
       if (!this.deps.castingSoundtrack) throw new TaskError(503, 'no_casting', CASTING_SOUNDTRACK_NOT_SET_UP);
     } else if (task.kind === 'castingScript') {
       if (!this.deps.casting) throw new TaskError(503, 'no_casting', CASTING_NOT_SET_UP);
+    } else if (task.kind === 'castingVideo') {
+      if (!this.deps.castingVideo) throw new TaskError(503, 'no_casting', CASTING_VIDEO_NOT_SET_UP);
     } else if (task.kind === 'avatarBuild') {
       if (!this.deps.avatarBuild) throw new TaskError(503, 'no_avatar_builder', AVATAR_BUILD_NOT_SET_UP);
     } else if (task.kind === 'addSinger') {
@@ -743,7 +851,9 @@ export class BackgroundTasks {
                 ? this.deps.avatarBuild?.filesDir
                 : task.kind === 'castingSoundtrack'
                   ? this.deps.castingSoundtrack?.filesDir
-                  : this.deps.sing?.filesDir;
+                  : task.kind === 'castingVideo'
+                    ? this.deps.castingVideo?.filesDir
+                    : this.deps.sing?.filesDir;
     if (filesDir === undefined) throw new TaskError(404, 'no_file', `The task has no file "${name}".`);
     const path = join(resolve(filesDir), id, stage, name);
     if (!existsSync(path)) throw new TaskError(404, 'no_file', `The task has no file "${stage}/${name}".`);
@@ -1047,6 +1157,55 @@ export class BackgroundTasks {
       own.mix = { ...own.mix, state: 'done', finishedAt: clock(), text: `${timeline.durationSeconds.toFixed(0)} s`, files: ['soundtrack/casting.wav'] };
       publish();
       return { ...timeline, music: { applause, finalApplause, verdictBed, talkBed } };
+    }
+    if (task.kind === 'castingVideo') {
+      const c = this.deps.castingVideo;
+      if (!c) throw new Error(CASTING_VIDEO_NOT_SET_UP);
+      const { store, events, clock } = this.deps;
+      const o = CastingVideoOptionsSchema.parse(task.options);
+      let render: TaskStep = { id: 'render', label: 'Render the video', state: 'running', startedAt: clock() };
+      const publish = () => {
+        const now = store.getTask(task.ownerId, task.id);
+        if (!now || now.state !== 'running') return;
+        store.setTaskSteps(task.id, [render]);
+        events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: task.songId, state: 'running' });
+      };
+      publish();
+      const input = this.castingVideoInputFor(task.ownerId, o.soundtrackTaskId);
+      const outDir = join(resolve(c.filesDir), task.id, CASTING_VIDEO_STAGE);
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(join(outDir, 'casting-input.json'), JSON.stringify(input));
+      const out = join(outDir, CASTING_VIDEO_FILE);
+      const tmp = join(outDir, `.${CASTING_VIDEO_FILE}.tmp-${process.pid}.mp4`);
+      let shown = -1;
+      try {
+        await c.renderCastingVideo({
+          input,
+          packsDir: c.packsDir,
+          clipsDir: c.clipsDir,
+          assetsDir: c.assetsDir,
+          outPath: tmp,
+          orientation: o.orientation,
+          quality: o.quality,
+          ...(c.renderConcurrency !== undefined ? { concurrency: c.renderConcurrency } : {}),
+          onProgress: (p) => {
+            // The steps are written at most every 2%.
+            const pct = Math.floor(p * 50) * 2;
+            if (pct === shown) return;
+            shown = pct;
+            render = { ...render, text: `${pct}% of ${Math.round(input.timeline.durationSeconds)} s` };
+            publish();
+          },
+        });
+        if (signal.aborted) throw new Error('Cancelled');
+        if (!existsSync(tmp)) throw new Error('the video renderer finished but wrote no file');
+        renameSync(tmp, out);
+      } finally {
+        rmSync(tmp, { force: true });
+      }
+      render = { ...render, state: 'done', finishedAt: clock(), text: `${Math.round(input.timeline.durationSeconds)} s`, files: [`${CASTING_VIDEO_STAGE}/${CASTING_VIDEO_FILE}`] };
+      publish();
+      return { orientation: o.orientation, quality: o.quality, soundtrackTaskId: o.soundtrackTaskId, durationSeconds: input.timeline.durationSeconds, file: `${CASTING_VIDEO_STAGE}/${CASTING_VIDEO_FILE}` };
     }
     if (task.kind === 'castingScript') {
       const c = this.deps.casting;

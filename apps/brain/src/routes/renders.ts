@@ -284,6 +284,12 @@ export function wavLevels(path: string, binSeconds: number): number[] {
   return out;
 }
 
+/** A WAV file's length in seconds (from its header and data size). Throws for a file that is not a WAV. */
+export function wavSeconds(path: string): number {
+  const { sampleRate, channels, bitsPerSample, dataSize } = parseWavHeader(readFileSync(path));
+  return Math.floor(dataSize / ((bitsPerSample / 8) * channels)) / sampleRate;
+}
+
 interface ParsedWavHeader {
   readonly sampleRate: number;
   readonly channels: number;

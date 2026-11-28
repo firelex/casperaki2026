@@ -1,0 +1,229 @@
+// Casting plan 5, Task 4 (docs/superpowers/plans/2026-11-28-casting-5-scenes.md): the castingVideo task renders the
+// latest casting soundtrack with the video engine (injected here, so no Chrome), and its routes.
+
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { orchestrate } from '@casperaki/arrangement';
+import type { CastingRenderRequest } from '@casperaki/video';
+import { canonicalStringifySong } from '@casperaki/song-schema';
+import express from 'express';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { UserAvatars } from '../src/avatars/userAvatars.js';
+import { performanceLevels } from '../src/casting/video.js';
+import { layOut, type CastingTimeline } from '../src/casting/timeline.js';
+import { lineVoices } from '../src/casting/voices.js';
+import type { CastingScript } from '../src/casting/writer.js';
+import { EventHub } from '../src/events.js';
+import { createCastingRouter } from '../src/routes/casting.js';
+import { wavLevels } from '../src/routes/renders.js';
+import { hashCanonical } from '../src/routes/songs.js';
+import { openSongsStore, type SongsStore } from '../src/store.js';
+import { BackgroundTasks, TaskError } from '../src/tasks/tasks.js';
+import { songTiming } from '../src/video/videoInput.js';
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const songId = 'abcdef0123456789';
+const line = (speaker: string, text: string, gesture = 'nod') => ({ speaker, text, delivery: 'calm', gesture }) as CastingScript['banter'][number];
+const script: CastingScript = {
+  outcome: 'threeOne',
+  votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'no' },
+  backstage: [line('narrator', 'This is Kesha.', 'none')],
+  banter: [line('bob', 'Come on in!'), line('singer', 'Hi, I am Kesha.', 'shrug')],
+  verdicts: [line('bob', 'No from me.', 'shakeHead'), line('nicky', 'Yes!', 'clap'), line('love', 'Yes.'), line('ice', 'Yes.', 'point')],
+};
+const recipe = { pack: 'drophunter', parts: { body: '0' }, textures: {}, colors: {} };
+
+describe('the castingVideo task', () => {
+  let dir: string;
+  let store: SongsStore;
+  let avatars: UserAvatars;
+  let tasks: BackgroundTasks;
+  let requests: CastingRenderRequest[];
+  let render: (r: CastingRenderRequest) => Promise<string>;
+  let timeline: CastingTimeline;
+  const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'casting-video' });
+  const canonical = canonicalStringifySong(song, 2);
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'casting-video-'));
+    store = openSongsStore({ path: ':memory:' });
+    store.put({ id: songId, song, canonical, hash: hashCanonical(canonical), createdAt: 't' });
+    store.upsertProject({ ownerId: 'me', songId, title: 'Electric Daydream', createdAt: 't', updatedAt: 't' });
+    avatars = new UserAvatars(join(dir, 'singers'));
+    mkdirSync(join(dir, 'judges'));
+    for (const id of ['ice', 'nicky', 'love', 'bob']) writeFileSync(join(dir, 'judges', `${id}.vrm`), 'vrm');
+    requests = [];
+    render = async (r) => {
+      requests.push(r);
+      writeFileSync(r.outPath, 'mp4 bytes');
+      return r.outPath;
+    };
+    tasks = new BackgroundTasks({
+      store,
+      events: new EventHub(),
+      hash: hashCanonical,
+      clock: () => new Date().toISOString(),
+      castingVideo: {
+        filesDir: join(dir, 'files'),
+        avatars,
+        packsDir: join(dir, 'packs'),
+        clipsDir: join(dir, 'clips'),
+        assetsDir: join(dir, 'assets'),
+        judgesVrmDir: join(dir, 'judges'),
+        renderCastingVideo: (r) => render(r),
+      },
+    });
+    const spoken = new Map(lineVoices(script, { description: 'x', seed: 1, referenceText: 'x' }, '/voices').map((r) => [r.id, { seconds: 2, levels: [0.1, 0.4, 0.2] }]));
+    const sections = songTiming(song).sections;
+    timeline = layOut({ script, spoken, sections, exportSeconds: sections.at(-1)!.endSeconds, entranceSeconds: 6, binSeconds: 0.05, scriptTaskId: 'script-1' });
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  /** A finished script (for the avatar) and soundtrack (its timeline, its WAV: a tone growing louder). */
+  const soundtrack = (avatarId: string) => {
+    store.insertTask({ id: 'script-1', ownerId: 'me', songId, kind: 'castingScript', input: '', startedAt: 't', options: { avatarId, outcome: 'threeOne', title: 'Electric Daydream', singerName: 'Kesha', singerDescription: null, avatarName: 'Mia' } });
+    store.setTaskState('script-1', { state: 'done', result: script, message: null, finishedAt: 't1' });
+    store.insertTask({ id: 'sound-1', ownerId: 'me', songId, kind: 'castingSoundtrack', input: canonical, startedAt: 't', options: { scriptTaskId: 'script-1', singerVoice: { description: 'x', seed: 1, referenceText: 'x' } } });
+    store.setTaskState('sound-1', { state: 'done', result: { ...timeline, music: { applause: 'a.wav' } }, message: null, finishedAt: 't2' });
+    const out = join(dir, 'files', 'sound-1', 'soundtrack');
+    mkdirSync(out, { recursive: true });
+    const seconds = Math.ceil(timeline.durationSeconds) + 1;
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=sin(440*2*PI*t)*t/${seconds}:s=22050:d=${seconds}`, '-c:a', 'pcm_s16le', join(out, 'casting.wav')]);
+    return join(out, 'casting.wav');
+  };
+  const refused = (f: () => unknown, status: number, code: string) => {
+    try {
+      f();
+    } catch (err) {
+      expect(err).toBeInstanceOf(TaskError);
+      expect([(err as TaskError).status, (err as TaskError).code]).toEqual([status, code]);
+      return;
+    }
+    throw new Error(`expected ${status} ${code}`);
+  };
+  const start = () => tasks.startCastingVideo('me', songId, { orientation: 'landscape', quality: 'preview' });
+
+  it('refuses without a casting soundtrack', () => {
+    refused(start, 400, 'no_soundtrack');
+  });
+  it("refuses with 400 when the soundtrack's avatar is gone", () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    soundtrack(mia.id);
+    avatars.remove('me', mia.id);
+    refused(start, 400, 'avatar_gone');
+  });
+  it('refuses a missing orientation or quality, and names a missing judge', () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    soundtrack(mia.id);
+    refused(() => tasks.startCastingVideo('me', songId, { orientation: undefined, quality: 'preview' }), 400, 'invalid_orientation');
+    refused(() => tasks.startCastingVideo('me', songId, { orientation: 'portrait', quality: 'best' }), 400, 'invalid_quality');
+    rmSync(join(dir, 'judges', 'love.vrm'));
+    try {
+      start();
+      throw new Error('expected a refusal');
+    } catch (err) {
+      expect((err as TaskError).code).toBe('judge_missing');
+      expect((err as TaskError).message).toContain('love.vrm');
+    }
+  });
+  it('builds the engine input from the soundtrack, the song, the singer and the judges, and keeps the MP4', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    const wav = soundtrack(mia.id);
+    const task = start();
+    await tasks.idle();
+    const done = store.getTask('me', task.id)!;
+    expect(done.message ?? null).toBeNull();
+    expect(done.state).toBe('done');
+    expect(requests).toHaveLength(1);
+    const r = requests[0]!;
+    expect(r).toMatchObject({ orientation: 'landscape', quality: 'preview', packsDir: join(dir, 'packs'), clipsDir: join(dir, 'clips'), assetsDir: join(dir, 'assets') });
+    const input = r.input;
+    expect(input).toMatchObject({ title: 'Electric Daydream', artist: 'Kesha', outcome: 'threeOne' });
+    expect(input.audio.path).toBe(wav);
+    expect(input.audio.durationSeconds).toBeCloseTo(Math.ceil(timeline.durationSeconds) + 1, 2);
+    expect(input.singer).toEqual({ id: mia.id.replace(/[^a-zA-Z0-9]/gu, ''), name: 'Kesha', recipe });
+    expect(input.judges).toEqual(['ice', 'nicky', 'love', 'bob'].map((id) => ({ id, vrm: join(dir, 'judges', `${id}.vrm`) })));
+    // The timeline as the soundtrack made it (its extra fields kept).
+    expect(input.timeline).toMatchObject({ ...timeline, music: { applause: 'a.wav' } });
+    // The song's timing, and its levels from the soundtrack over the performance (song time from its start).
+    expect(input.song).toMatchObject(songTiming(song));
+    expect(input.song.binSeconds).toBe(0.05);
+    const bins = Math.ceil((timeline.performance.songToSeconds + timeline.performance.fadeSeconds) / 0.05);
+    const from = Math.round(timeline.performance.videoStartSeconds / 0.05);
+    expect(input.song.master).toHaveLength(bins);
+    expect(input.song.master).toEqual(wavLevels(wav, 0.05).slice(from, from + bins));
+    expect(input.song.voice).toEqual(input.song.master);
+    // The MP4 is the task's file; the step lists it.
+    const mp4 = tasks.stepFile('me', task.id, 'video', 'casting.mp4');
+    expect(readFileSync(mp4, 'utf8')).toBe('mp4 bytes');
+    expect(done.steps.map((s) => [s.id, s.state, s.files])).toEqual([['render', 'done', ['video/casting.mp4']]]);
+    expect(done.result).toMatchObject({ orientation: 'landscape', quality: 'preview', soundtrackTaskId: 'sound-1', file: 'video/casting.mp4' });
+  });
+  it('gives a realistic singer its VRM file', async () => {
+    const vrmFrom = join(dir, 'person.vrm');
+    writeFileSync(vrmFrom, 'vrm');
+    const design = {
+      body: { gender: 0, age: 26, weight: 0.45, muscle: 0.5, proportions: 0.75 },
+      ancestry: { african: 0, asian: 0, european: 1 },
+      face: { jawWidth: 0, chin: 0, noseWidth: 0, noseLength: 0, eyeSize: 0, lips: 0, cheekbones: 0, browAngle: 0, feminine: 0 },
+      skin: 'young_caucasian_female', eyes: 'green', eyebrows: 'eyebrow003',
+      hair: 'long01', hairColour: null, hairTint: null, lips: '#9E0F1A',
+      clothes: ['punkduck_sleeveless_crop_top', 'elvs_jeans_bootcut', 'shoes02'],
+    } as never;
+    const ana = avatars.saveRealistic('me', { name: 'Ana', design, credits: [], singerId: 'kesha' }, vrmFrom, PNG, 't');
+    soundtrack(ana.id);
+    expect(tasks.castingVideoInputFor('me', 'sound-1').singer).toEqual({ id: ana.id.replace(/[^a-zA-Z0-9]/gu, ''), name: 'Kesha', vrm: avatars.vrmPath('me', ana.id) });
+  });
+  it('fails, keeping no file, when the renderer fails', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    soundtrack(mia.id);
+    render = async () => {
+      throw new Error('Chrome crashed');
+    };
+    const task = start();
+    await tasks.idle();
+    const done = store.getTask('me', task.id)!;
+    expect([done.state, done.message]).toEqual(['failed', 'Chrome crashed']);
+    refused(() => tasks.stepFile('me', task.id, 'video', 'casting.mp4'), 404, 'no_file');
+  });
+  it("refuses a soundtrack whose levels end before the performance does", () => {
+    expect(() => performanceLevels([0.1, 0.2], timeline)).toThrow(/performance runs to/);
+  });
+
+  describe('the routes', () => {
+    async function serve() {
+      const app = express();
+      app.use(express.json());
+      app.use(createCastingRouter({ store, tasks, isAdminRequest: () => true, ownerOf: () => 'me' }));
+      const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
+        const s = app.listen(0, '127.0.0.1', () => resolve(s));
+      });
+      return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => new Promise<void>((r) => server.close(() => r())) };
+    }
+    it('start a video and serve the latest finished MP4', async () => {
+      const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+      const s = await serve();
+      try {
+        const post = (body: unknown) => fetch(`${s.url}/api/songs/${songId}/casting/video`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        expect((await post({ orientation: 'landscape', quality: 'preview' })).status).toBe(400);
+        soundtrack(mia.id);
+        expect((await fetch(`${s.url}/api/songs/${songId}/casting/video.mp4`)).status).toBe(404);
+        const res = await post({ orientation: 'landscape', quality: 'preview' });
+        expect(res.status).toBe(202);
+        const { task } = (await res.json()) as { task: { id: string; kind: string } };
+        expect(task.kind).toBe('castingVideo');
+        await tasks.idle();
+        const mp4 = await fetch(`${s.url}/api/songs/${songId}/casting/video.mp4`);
+        expect(mp4.status).toBe(200);
+        expect(await mp4.text()).toBe('mp4 bytes');
+      } finally {
+        await s.close();
+      }
+    });
+  });
+});
