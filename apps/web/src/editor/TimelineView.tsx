@@ -44,7 +44,7 @@ import { RapDialog, RapWordsDialog, WriteRapLyricsDialog } from './sequencer/Rap
 import { AdlibsDialog } from './sequencer/AdlibsDialog';
 import { SingerDialog } from './sequencer/SingerDialog';
 import { useSession } from '../state/session';
-import { BEATS_PER_BAR, buildSequencerModel, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
+import { BEATS_PER_BAR, buildSequencerModel, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
 import { ClipDetail } from './sequencer/ClipDetail';
 import { ADD_ROW_H, BARS_H, CHORD_H, HEADER_W, LOOP_H, MARKERS_H, MAX_PX_PER_BAR, MAX_ROW_H, MIN_PX_PER_BAR, MIN_ROW_H, RULER_H, TIME_H, TRACK_DIVIDER_H } from './sequencer/layout';
 import { beginRangeDrag } from './sequencer/rangeDrag';
@@ -1412,6 +1412,17 @@ function TrackMenu({
             <ContextMenuItem className={ITEM} disabled={adlibs.disabled} onSelect={adlibs.onSelect}>
               {adlibs.label} <MenuHint text={adlibs.hint} />
             </ContextMenuItem>
+            <ContextMenuItem className={ITEM} disabled={busy || rap.write.disabled} onSelect={rap.write.onSelect}>
+              {rap.write.label} <MenuHint text={rap.write.hint} />
+            </ContextMenuItem>
+            <ContextMenuItem className={ITEM} disabled={rap.rap.disabled} onSelect={rap.rap.onSelect}>
+              {rap.rap.label} <MenuHint text={rap.rap.hint} />
+            </ContextMenuItem>
+            <ContextMenuSeparator className="my-1 h-px bg-line" />
+          </>
+        ) : trackOffersRap(track.name, LEAD_VOCAL_NAME) ? (
+          // The Rap track's own menu offers them too (owner 2026-11-28).
+          <>
             <ContextMenuItem className={ITEM} disabled={busy || rap.write.disabled} onSelect={rap.write.onSelect}>
               {rap.write.label} <MenuHint text={rap.write.hint} />
             </ContextMenuItem>

@@ -127,3 +127,12 @@ describe('the Rap track shows its words (owner 2026-11-28: "we should have a tex
     expect(both.clips.map((c) => [c.section, c.text ?? null, c.wordsOnly ?? false])).toEqual([[0, null, false], [1, ['one', 'two'], true]]);
   });
 });
+
+describe('the Rap items', () => {
+  it('are on the Vocal track\'s menu and on the Rap track\'s', async () => {
+    const { trackOffersRap } = await import('../src/editor/sequencerModel');
+    expect(trackOffersRap('Vocal', 'Vocal')).toBe(true);
+    expect(trackOffersRap('Rap', 'Vocal')).toBe(true);
+    expect(trackOffersRap('Bass', 'Vocal')).toBe(false);
+  });
+});

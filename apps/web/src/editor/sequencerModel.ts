@@ -345,3 +345,9 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
 
   return { sections, totalBars: bar, tracks };
 }
+
+/** Whether a track's menu offers Write rap lyrics… and Rap…: the lead Vocal's, and the Rap track's own (owner
+ *  2026-11-28: "Added a rap lyrics track but there's no Rap menu item"). */
+export function trackOffersRap(trackName: string, leadVocal: string): boolean {
+  return trackName === leadVocal || trackName === RAP_TRACK;
+}
