@@ -10,7 +10,10 @@
 // after it; owner 2026-11-28: "There can be longer notes in the pattern, just not a wall of sound"). Downstrokes fall
 // on the beat and its "and", upstrokes on the "e" and "a", as a strumming hand moves. Half or more of every version's
 // strums are off the beat, bar 2 always pushes into the next bar (a strum on the "and" or "a" of 4), and no wall of
-// sound: never more than three sixteenths in a row, at least one empty half-beat a bar, nothing inside a held chord. The figures are built from one-beat cells of four sixteenths, drawn with a fixed seed, so running the
+// sound: never more than three sixteenths in a row, at least one empty half-beat a bar, nothing inside a held chord.
+// Between the chords, muted scratches (the guitar's fx1, fx2 and fx4, 90-100 ms; owner 2026-11-28: "the fx noises that
+// some patterns use for ultra short chop sounds"): 1 or 2 a bar in the quiet version, 2 to 4 in the busy one, on free
+// off-beat sixteenths, never inside a held chord, and with them no more than four sixteenths in a row. The figures are built from one-beat cells of four sixteenths, drawn with a fixed seed, so running the
 // script again writes the same file; no two figures share a rhythm.
 
 import { writeFileSync } from 'node:fs';
@@ -131,6 +134,33 @@ function busyFigure(quiet: readonly number[], holds: Holds): number[] | undefine
   return offBeatShare(out) >= 0.5 ? out : undefined;
 }
 
+/** The ultra-short muted scratches. */
+const SCRATCHES = ['fx1', 'fx2', 'fx4'] as const;
+
+/** Scratches on free off-beat sixteenths: `perBarRange` a bar, adding to `already`; none inside a held chord, and no
+ *  run of more than four sounding sixteenths (chords and scratches). */
+function scratchSlots(strums: readonly number[], holds: Holds, already: readonly number[], perBarRange: readonly [number, number]): number[] {
+  const out = [...already];
+  const inside = (s: number) => [...holds].some(([h, len]) => s > h && s < h + len);
+  const sounding = (s: number) => strums.includes(s) || out.includes(s);
+  const runOk = (s: number) => {
+    let run = 1;
+    for (let t = s - 1; t >= 0 && sounding(t); t--) run++;
+    for (let t = s + 1; t < 32 && sounding(t); t++) run++;
+    return run <= 4;
+  };
+  for (const bar of [0, 1]) {
+    const want = perBarRange[0] + Math.floor(rng.next() * (perBarRange[1] - perBarRange[0] + 1));
+    let guard = 0;
+    while (out.filter((x) => Math.floor(x / 16) === bar).length < want && guard++ < 200) {
+      const s = bar * 16 + Math.floor(rng.next() * 16);
+      if (s % 4 === 0 || sounding(s) || inside(s) || !runOk(s)) continue;
+      out.push(s);
+    }
+  }
+  return out.sort((a, b) => a - b);
+}
+
 const LEADS = ['Off-beat', 'Backbeat', 'Skipping', 'Pushed', 'Stabbing', 'Bouncing', 'Ghosted', 'Clipped', 'Snapping', 'Popping'];
 const NOUNS = ['chops', 'scratch', 'stabs', 'strums', 'clicks'];
 const beatName = (s: number) => {
@@ -149,6 +179,9 @@ while (proposals.length < COUNT) {
   if (!airy(quiet, holds)) continue;
   const busy = busyFigure(quiet, holds);
   if (!busy) continue;
+  const quietScratches = scratchSlots(quiet, holds, [], [1, 2]);
+  const busyScratches = scratchSlots(busy, holds, quietScratches.filter((x) => !busy.includes(x)), [2, 4]);
+  const scratch = (slots: readonly number[]) => slots.map((x, i) => [x / 4, SCRATCHES[(x + i) % SCRATCHES.length]!] as const);
   const key = `${[...quiet].sort((a, b) => a - b).join(',')}|${[...busy].sort((a, b) => a - b).join(',')}`;
   if (seen.has(key) || seen.has(`q:${[...quiet].sort((a, b) => a - b).join(',')}`)) continue;
   seen.add(key);
@@ -169,10 +202,11 @@ while (proposals.length < COUNT) {
       `${perBar(quiet, 0)} and ${perBar(quiet, 1)} strums in its two bars, ${pct(offBeatShare(quiet))} of them off the ` +
       `beat and ${ups} of them upstrokes, and pushes into the next bar on the ${push}. The busy version (choruses) keeps ` +
       `those and adds off-beat sixteenths: ${perBar(busy, 0)} and ${perBar(busy, 1)} strums, ${pct(offBeatShare(busy))} ` +
-      `off the beat.`,
+      `off the beat. Muted scratches (ultra-short chops) sit between the chords: ${quietScratches.length} in the quiet ` +
+      `version, ${busyScratches.length} in the busy one.`,
     patterns: [
-      { bars: 2, energy: 'low', strums: strumsOf(quiet, holds) },
-      { bars: 2, energy: 'high', strums: strumsOf(busy, holds) },
+      { bars: 2, energy: 'low', strums: strumsOf(quiet, holds), fx: scratch(quietScratches) },
+      { bars: 2, energy: 'high', strums: strumsOf(busy, holds), fx: scratch(busyScratches) },
     ],
   });
 }

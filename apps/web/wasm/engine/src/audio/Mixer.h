@@ -70,8 +70,9 @@ struct StubSamples {
 
 class Mixer {
 public:
-    /** The shortest a guitar strum sounds (seconds): about a short strum recording's ring before it fades. */
-    static constexpr double kMinStrumSec = 0.3;
+    /** The shortest a guitar strum sounds (seconds): a short strum recording's ring before it fades, and a little more
+     *  (0.3 s, then 0.4 s: owner 2026-11-28 "Guitar sounds better. But not ideal. Maybe a bit more still"). */
+    static constexpr double kMinStrumSec = 0.4;
 
     Mixer(double sampleRate, int blockSize, double tailSec, const StubSamples& stubs)
         : sampleRate_(sampleRate), blockSize_(blockSize), tailSec_(tailSec), stubs_(stubs) {}
