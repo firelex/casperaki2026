@@ -27,6 +27,7 @@ import type { TaskJobs, TaskStep } from '../store.js';
 import { integratedLoudnessOf } from '../audio/loudness.js';
 import { CancelledError, followJob, wavSeconds, writeAtomic } from '../sing/singTask.js';
 import type { VocalsClient } from '../sing/vocalsClient.js';
+import { LEAD_TAKE_LUFS } from '../sing/singTask.js';
 
 export const AceLayerOptionsSchema = z
   .object({
@@ -69,6 +70,12 @@ export const RAP_TAKES = 4;
 /** The level a layer is brought to, as the sample library's tonal samples are (~-24 LUFS integrated): the engine's
  *  per-instrument levels (mix-config.json) assume it, so the layer sits in the mix like its instrument would. */
 export const ACE_LAYER_LUFS = -24;
+
+/** The level a layer is stored at: the rap, a lead voice, as loud as a sung lead (LEAD_TAKE_LUFS; owner 2026-11-28:
+ *  "He sounds a bit softer in the latest mix"); every other part at ACE_LAYER_LUFS. */
+export function layerLufs(instrument: (typeof ACE_INSTRUMENTS)[number]): number {
+  return instrument === 'rap' ? LEAD_TAKE_LUFS : ACE_LAYER_LUFS;
+}
 
 export interface AceSection {
   readonly name: string;
@@ -311,7 +318,8 @@ export async function runAceLayer(ctx: AceLayerContext): Promise<AceLayerResult>
   const takes = await log.run('clips', async () => {
     // One gain for the whole layer (measured over the whole song), so its sections keep their levels to each other.
     const lufs = await integratedLoudnessOf(ctx.ffmpegBin, [layerPath], "ACE's part (nothing to add)");
-    const gainDb = ACE_LAYER_LUFS - lufs;
+    const target = layerLufs(options.instrument);
+    const gainDb = target - lufs;
     mkdirSync(ctx.takesDir, { recursive: true });
     const out: Array<{ segment: string; sha256: string; durationSeconds: number; fingerprint: string }> = [];
     for (const s of covered) {
@@ -331,7 +339,7 @@ export async function runAceLayer(ctx: AceLayerContext): Promise<AceLayerResult>
     }
     return {
       value: out,
-      text: `${ACE_INSTRUMENT_LABELS[options.instrument]} on ${track}: ${out.length} clips (${covered.map((s) => s.name).join(', ')}), levelled from ${lufs.toFixed(1)} to ${ACE_LAYER_LUFS} LUFS`,
+      text: `${ACE_INSTRUMENT_LABELS[options.instrument]} on ${track}: ${out.length} clips (${covered.map((s) => s.name).join(', ')}), levelled from ${lufs.toFixed(1)} to ${target} LUFS`,
       numbers: { clips: out.length, lufs, gainDb },
     };
   });

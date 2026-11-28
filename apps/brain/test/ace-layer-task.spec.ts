@@ -12,7 +12,8 @@ import { applyAceLayer, orchestrate } from '@casperaki/arrangement';
 import { finalChoruses, rapLineCount, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
 
 
-import { ACE_LAYER_LUFS, RAP_TAKES, aceCaption, aceLyrics, AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionKind, type AceLayerOptions } from '../src/ace/aceLayerTask.js';
+import { LEAD_TAKE_LUFS } from '../src/sing/singTask.js';
+import { ACE_LAYER_LUFS, layerLufs, RAP_TAKES, aceCaption, aceLyrics, AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionKind, type AceLayerOptions } from '../src/ace/aceLayerTask.js';
 import { integratedLoudness } from '../src/audio/loudness.js';
 import type { ServiceResult, VocalsClient } from '../src/sing/vocalsClient.js';
 import type { TaskJobs, TaskStep } from '../src/store.js';
@@ -202,6 +203,11 @@ describe('rap (ACE layer)', () => {
     expect(result.track).toBe('Rap');
     expect(result.rapLyrics).toEqual({ [v1]: ['one', 'two'], [v2]: ['three', 'four'] });
     expect(result.takes.map((t) => t.segment)).toEqual([v1, v2]);
+    // A lead voice: stored as loud as a sung lead (owner 2026-11-28: "He sounds a bit softer"), not at an AI track's
+    // instrument level.
+    expect(layerLufs('rap')).toBe(LEAD_TAKE_LUFS);
+    expect(layerLufs('guitar')).toBe(ACE_LAYER_LUFS);
+    expect(steps.find((s) => s.id === 'clips')!.numbers!['gainDb']).toBeCloseTo(LEAD_TAKE_LUFS - (await integratedLoudness('ffmpeg', join(dir, 'files', 't1', 'ace', 'layer.wav'))), 1);
   });
 
   it('rap is chosen by section, and only rap takes rap words (for its own sections)', () => {
