@@ -54,7 +54,7 @@ const EIGHTH = 2;
 const DURATIONS = [2, 4, 6, 8, 12, 16];
 const HOLD = HOLD_BEATS * Q;
 
-const COST = { length: 1, movePerStep: 2, moveBeatPerStep: 3, drop: 3, split: 3, add: 4, heldSmallWord: 3, heldSmallWordLong: 9 } as const;
+const COST = { length: 1, movePerStep: 2, moveBeatPerStep: 3, drop: 3, split: 3, add: 4, heldSmallWord: 3, heldSmallWordLong: 9, shortLineEnd: 16 } as const;
 /** Small words that carry no meaning of their own: pronouns, articles, auxiliaries and modals (and their
  *  contractions), prepositions and conjunctions. Held a beat or more inside a line they sound wrong ("don't" held before
  *  "give a frown", owner 2026-11-27), so holding one costs as much as dropping a pattern note: the search keeps a
@@ -305,7 +305,10 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
       if (!(last.d > PICKUP_MAX || last.s < lineEnd - PICKUP_ZONE || last.s + last.d <= lineEnd - LEGATO_GAP)) continue;
       // Final cost: the last note's stress, and the pattern notes after the last match dropped. Pushed back as a
       // finished state, so the cheapest finished layout comes out first.
-      const extra = stressCost(last, st.pd, undefined, undefined, syl[st.j - 1]!) + (source.length - 1 - st.k) * COST.drop;
+      // A line's last note shorter than a beat (owner 2026-11-28: line ends on eighths "too short"), laid where the
+      // sing-on after the search cannot reach a beat: half a beat of room must stay before the line's end.
+      const shortEnd = last.d < Q && last.s + Q > lineEnd - LEGATO_GAP ? COST.shortLineEnd : 0;
+      const extra = stressCost(last, st.pd, undefined, undefined, syl[st.j - 1]!) + (source.length - 1 - st.k) * COST.drop + shortEnd;
       if (extra > 0) {
         heap.push(cost + extra, { ...st, j: syl.length + 1, k: source.length - 1, parent: st, g: cost + extra });
         continue;
