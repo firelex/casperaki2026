@@ -201,6 +201,28 @@ int main() {
         check(monoPeak < polyPeak, "monophonic: the first strum no longer adds to the second");
     }
 
+    // (8) A minimum length (the strums: owner 2026-11-28 "It still sounds too short ... let's add a minimum time"):
+    //     neither the next note nor a note-off stops a voice before it has played minimumFrames.
+    {
+        Sampler s(SR);
+        s.setMonophonic(true);
+        s.setMinimumFrames(4000);
+        SamplerSound snd;
+        snd.data = makeSine(FRAMES * 10, 32.0, SR);
+        snd.keyNote = 60; snd.minNote = 0; snd.maxNote = 127;
+        s.addSound(snd);
+        s.noteOn(60, 0);
+        renderAll(s, 1024);
+        s.noteOn(64, 0);            // the next strum, 1024 frames in
+        s.noteOff(64, 0);           // and its own note-off at once
+        renderAll(s, 1024);         // 2048 in: the first has played 2048 of its 4000, the second 1024
+        check(s.numActiveVoices() == 2, "minimum: both still sound before their minimum");
+        renderAll(s, 2400);         // 4448 in: the first is past its 4000, the second at 3424
+        check(s.numActiveVoices() == 1, "minimum: the first stops once it has played its minimum");
+        renderAll(s, 1000);
+        check(s.numActiveVoices() == 0, "minimum: the second stops at its minimum too");
+    }
+
     if (failures == 0) std::printf("sampler_test: OK\n");
     else std::printf("sampler_test: %d FAILURE(S)\n", failures);
     return failures == 0 ? 0 : 1;

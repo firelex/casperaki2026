@@ -95,6 +95,7 @@ public:
         playbackRatio = hz / midiNoteInHertz(keyNote);
         playbackRatio *= (double)data_->sampleRate / engineSampleRate;
         samplesLeftToPlay = playbackRatio > 0 ? (1 + (int)(fileLengthSamples / playbackRatio)) : 0;
+        initialLeft = samplesLeftToPlay;
     }
 
     // Faithful transcription of SampledNote::addNextBlock — resample-add the next
@@ -205,6 +206,7 @@ public:
     int note = 0;
     int offset = 0;
     int samplesLeftToPlay = 0;
+    int initialLeft = 0;  // samplesLeftToPlay at init: what has played is initialLeft - samplesLeftToPlay
     bool openEnded = false;
     bool isFinished = false;
     float startFade = 1.0f;
@@ -264,8 +266,7 @@ public:
         // pitch, exactly as a note-off would (te::SamplerPlugin.cpp:311-320).
         noteOff(note, sampleDelayFromBufferStart);
         if (monophonic_)
-            for (auto* v : playing_)
-                v->samplesLeftToPlay = std::min(v->samplesLeftToPlay, std::max(kMinSamplesWhenStopping, sampleDelayFromBufferStart));
+            for (auto* v : playing_) stopVoice(*v, sampleDelayFromBufferStart);
         for (auto& ss : soundList_) {
             if (ss.minNote <= note && ss.maxNote >= note && ss.data && ss.data->frames > 0
                 && (int)playing_.size() < kMaxVoices) {
@@ -313,10 +314,20 @@ public:
     // isNoteOff message. No ADSR release (te::SamplerPlugin has no release stage).
     void noteOff(int note, int noteTimeSample) {
         for (auto* v : playing_) {
-            if (v->note == note && !v->openEnded)
-                v->samplesLeftToPlay = std::min(v->samplesLeftToPlay,
-                                                std::max(kMinSamplesWhenStopping, noteTimeSample));
+            if (v->note == note && !v->openEnded) stopVoice(*v, noteTimeSample);
         }
+    }
+
+    // A minimum length (the guitar's strums: owner 2026-11-28, "It still sounds too short ... let's add a minimum
+    // time"): no stop, the next note's or a note-off, cuts a voice before it has played this many frames. 0: none.
+    void setMinimumFrames(int frames) { minimumFrames_ = frames; }
+
+    // Stop a voice `atSample` into this block (the 8-sample stop + the stop-crossfade), but not before it has played
+    // minimumFrames_.
+    void stopVoice(SampledNote& v, int atSample) {
+        const int played = v.initialLeft - v.samplesLeftToPlay;
+        const int stopAt = std::max({kMinSamplesWhenStopping, atSample, minimumFrames_ - played});
+        v.samplesLeftToPlay = std::min(v.samplesLeftToPlay, stopAt);
     }
 
     // Render one block: caller has already dispatched this block's note-on/off
@@ -354,6 +365,7 @@ private:
     std::vector<SampledNote*> free_;       // available pool slots
     AudioBuffer fadeScratch_;              // shared stop-fade scratch (per Sampler)
     bool monophonic_ = false;              // setMonophonic
+    int minimumFrames_ = 0;                // setMinimumFrames
 };
 
 } // namespace casperaki

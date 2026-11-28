@@ -70,6 +70,9 @@ struct StubSamples {
 
 class Mixer {
 public:
+    /** The shortest a guitar strum sounds (seconds): about a short strum recording's ring before it fades. */
+    static constexpr double kMinStrumSec = 0.3;
+
     Mixer(double sampleRate, int blockSize, double tailSec, const StubSamples& stubs)
         : sampleRate_(sampleRate), blockSize_(blockSize), tailSec_(tailSec), stubs_(stubs) {}
 
@@ -1305,6 +1308,10 @@ private:
             // setSoundOpenEnded(index, true), so a long strum written as half a beat rang 4 s under the chops after it).
             buildPerNoteSampler(track, sampler, stubs_.tone, &noteToId, /*openEnded*/ false);
             sampler.setMonophonic(true);
+            // ... but each sounds at least kMinStrumSec, a short strum recording's own ring (owner 2026-11-28: "It
+            // still sounds too short ... let's add a minimum time": back-to-back sixteenth chops cut each other at
+            // 0.125 s).
+            sampler.setMinimumFrames((int)std::lround(kMinStrumSec * sampleRate_));
             return;
         }
         if (inst == nullptr || !hasSamples(*inst)) {
