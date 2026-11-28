@@ -593,19 +593,21 @@ export class BackgroundTasks {
 
   /** The singer of a casting soundtrack: the avatar its script was written for, with the singer's name and the
    *  script's title and outcome (TaskError 400 avatar_gone when the avatar was deleted, or its person is). */
-  private castingSinger(ownerId: string, soundtrack: TaskRow): { script: z.infer<typeof CastingOptionsSchema>; singer: Parameters<typeof castingVideoInput>[0]['singer'] } {
+  private castingSinger(ownerId: string, soundtrack: TaskRow): { script: z.infer<typeof CastingOptionsSchema>; votes: CastingVideoInput['votes']; singer: Parameters<typeof castingVideoInput>[0]['singer'] } {
     const c = this.deps.castingVideo;
     if (!c) throw new Error(CASTING_VIDEO_NOT_SET_UP);
     const scriptTaskId = CastingSoundtrackOptionsSchema.parse(soundtrack.options).scriptTaskId;
     const scriptTask = this.deps.store.getTask(ownerId, scriptTaskId);
     if (!scriptTask) throw new TaskError(400, 'script_gone', 'The casting script this soundtrack was made from is gone: write it again.');
     const o = CastingOptionsSchema.parse(scriptTask.options);
+    const vote = z.enum(['yes', 'no']);
+    const { votes } = z.object({ votes: z.object({ ice: vote, nicky: vote, love: vote, bob: vote }).strict() }).parse(scriptTask.result);
     const avatar = c.avatars.get(ownerId, o.avatarId);
     if (!avatar) throw new TaskError(400, 'avatar_gone', `The avatar "${o.avatarName}" the casting was made for is gone: write the script again with another avatar.`);
-    if (avatar.style === 'anime') return { script: o, singer: { avatarId: avatar.id, name: o.singerName, recipe: avatar.recipe } };
+    if (avatar.style === 'anime') return { script: o, votes, singer: { avatarId: avatar.id, name: o.singerName, recipe: avatar.recipe } };
     const vrm = c.avatars.vrmPath(ownerId, avatar.id);
     if (!existsSync(vrm)) throw new TaskError(400, 'avatar_gone', `The avatar "${avatar.name}" has no built person (${vrm}): build it again.`);
-    return { script: o, singer: { avatarId: avatar.id, name: o.singerName, vrm } };
+    return { script: o, votes, singer: { avatarId: avatar.id, name: o.singerName, vrm } };
   }
 
   /** The video engine's input for the owner's casting soundtrack task (the soundtrack's levels measured here). */
@@ -616,7 +618,7 @@ export class BackgroundTasks {
     if (!soundtrack || soundtrack.kind !== 'castingSoundtrack' || soundtrack.state !== 'done') {
       throw new Error(`the casting soundtrack ${soundtrackTaskId} is gone or not finished: make the soundtrack again`);
     }
-    const { script, singer } = this.castingSinger(ownerId, soundtrack);
+    const { script, votes, singer } = this.castingSinger(ownerId, soundtrack);
     const timeline = soundtrack.result as Parameters<typeof castingVideoInput>[0]['timeline'];
     const wav = this.soundtrackWav(soundtrack.id);
     if (!existsSync(wav)) throw new Error(`the casting soundtrack's file is gone (${wav}): make the soundtrack again`);
@@ -627,6 +629,7 @@ export class BackgroundTasks {
       // The casting's artist is its singer (the narrator and the judges call them by this name).
       artist: script.singerName,
       outcome: script.outcome,
+      votes,
       soundtrack: { path: wav, seconds: wavSeconds(wav), levels: wavLevels(wav, timeline.binSeconds) },
       singer,
       judgesVrmDir: c.judgesVrmDir,

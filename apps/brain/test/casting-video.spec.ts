@@ -143,7 +143,7 @@ describe('the castingVideo task', () => {
     const r = requests[0]!;
     expect(r).toMatchObject({ orientation: 'landscape', quality: 'preview', packsDir: join(dir, 'packs'), clipsDir: join(dir, 'clips'), assetsDir: join(dir, 'assets') });
     const input = r.input;
-    expect(input).toMatchObject({ title: 'Electric Daydream', artist: 'Kesha', outcome: 'threeOne' });
+    expect(input).toMatchObject({ title: 'Electric Daydream', artist: 'Kesha', outcome: 'threeOne', votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'no' } });
     expect(input.audio.path).toBe(wav);
     expect(input.audio.durationSeconds).toBeCloseTo(Math.ceil(timeline.durationSeconds) + 1, 2);
     expect(input.singer).toEqual({ id: mia.id.replace(/[^a-zA-Z0-9]/gu, ''), name: 'Kesha', recipe });

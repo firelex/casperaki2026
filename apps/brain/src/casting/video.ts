@@ -52,6 +52,8 @@ export interface CastingVideoInputArgs {
   readonly title: string;
   readonly artist: string;
   readonly outcome: CastingVideoInput['outcome'];
+  /** Each judge's vote (the script's): the ones who say yes stand up at the end. */
+  readonly votes: CastingVideoInput['votes'];
   /** The mixed soundtrack: its absolute path, its length and its loudness per bin of timeline.binSeconds. */
   readonly soundtrack: { readonly path: string; readonly seconds: number; readonly levels: readonly number[] };
   /** The singer's avatar: its id (made letters and digits here), the singer's name, and its recipe or VRM file. */
@@ -71,6 +73,7 @@ export function castingVideoInput(args: CastingVideoInputArgs): CastingVideoInpu
     artist: args.artist,
     audio: { path: args.soundtrack.path, durationSeconds: args.soundtrack.seconds },
     outcome: args.outcome,
+    votes: args.votes,
     singer: { id: engineAvatarId(args.singer.avatarId), name: args.singer.name, ...('vrm' in args.singer ? { vrm: args.singer.vrm } : { recipe: args.singer.recipe }) },
     judges: JUDGE_IDS.map((id) => ({ id, vrm: judgeVrmPath(args.judgesVrmDir, id) })),
     song: { ...timing, lyrics: lyricLines(args.song), binSeconds: args.timeline.binSeconds, master: levels, voice: levels },
