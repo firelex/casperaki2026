@@ -177,6 +177,30 @@ int main() {
         check(!ended.hasActiveVoices(), "a voice past its sample end should not be recreated");
     }
 
+    // (7) One voice at a time (the guitar's strums; owner 2026-11-28: a strum stops when the next one starts, as on a
+    //     real guitar): a new note stops what is sounding, whatever its pitch; without it the two ring together.
+    {
+        auto play = [&](bool mono) {
+            Sampler s(SR);
+            s.setMonophonic(mono);
+            SamplerSound snd;
+            snd.data = makeSine(FRAMES * 10, 32.0, SR);  // a long ring (1 s)
+            snd.keyNote = 60; snd.minNote = 0; snd.maxNote = 127;
+            s.addSound(snd);
+            s.noteOn(60, 0);
+            AudioBuffer first = renderAll(s, 1024);
+            s.noteOn(64, 0);  // another chord
+            AudioBuffer rest = renderAll(s, 4096);
+            (void)first;
+            return std::make_pair(s.numActiveVoices(), peakInRange(rest, 2048, 4096));
+        };
+        auto [monoVoices, monoPeak] = play(true);
+        auto [polyVoices, polyPeak] = play(false);
+        check(monoVoices == 1, "monophonic: only the new strum still sounds");
+        check(polyVoices == 2, "not monophonic: both still sound");
+        check(monoPeak < polyPeak, "monophonic: the first strum no longer adds to the second");
+    }
+
     if (failures == 0) std::printf("sampler_test: OK\n");
     else std::printf("sampler_test: %d FAILURE(S)\n", failures);
     return failures == 0 ? 0 : 1;

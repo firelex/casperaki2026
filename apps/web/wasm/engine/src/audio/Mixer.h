@@ -1300,9 +1300,11 @@ private:
         }
         if (isStrums) {
             std::map<int, int> noteToId = strumNoteToId(track, inst);
-            // Strum sounds are open-ended: each rings to its sample's end
-            // (legacy Guitar.h:362 setSoundOpenEnded(index, true)).
-            buildPerNoteSampler(track, sampler, stubs_.tone, &noteToId, /*openEnded*/ true);
+            // A strum stops at its written length and when the next strum starts, as on a real guitar (owner
+            // 2026-11-28, "Next strum and length": the legacy let each ring to its sample's end, Guitar.h:362
+            // setSoundOpenEnded(index, true), so a long strum written as half a beat rang 4 s under the chops after it).
+            buildPerNoteSampler(track, sampler, stubs_.tone, &noteToId, /*openEnded*/ false);
+            sampler.setMonophonic(true);
             return;
         }
         if (inst == nullptr || !hasSamples(*inst)) {

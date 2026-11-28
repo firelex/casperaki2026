@@ -255,10 +255,17 @@ public:
     // (layering), capped at 32 simultaneous voices — CasperakiSamplerPlugin.cpp:
     // 350-375. Velocity 0..1 (= native getFloatVelocity = midiVel/127); defaults to
     // the legacy 0.75 for the no-mix path. Voices come from the pool.
+    // One voice at a time (a guitar's strums: a new strum stops the chord still ringing, as on a real guitar; owner
+    // 2026-11-28): a note-on first stops every voice that is sounding, whatever its pitch, with the note-off stop.
+    void setMonophonic(bool mono) { monophonic_ = mono; }
+
     void noteOn(int note, int sampleDelayFromBufferStart, float velocity = 0.75f) {
         // A new note-on first stops any non-open-ended voice already playing this
         // pitch, exactly as a note-off would (te::SamplerPlugin.cpp:311-320).
         noteOff(note, sampleDelayFromBufferStart);
+        if (monophonic_)
+            for (auto* v : playing_)
+                v->samplesLeftToPlay = std::min(v->samplesLeftToPlay, std::max(kMinSamplesWhenStopping, sampleDelayFromBufferStart));
         for (auto& ss : soundList_) {
             if (ss.minNote <= note && ss.maxNote >= note && ss.data && ss.data->frames > 0
                 && (int)playing_.size() < kMaxVoices) {
@@ -328,6 +335,7 @@ public:
     }
 
     bool hasActiveVoices() const { return !playing_.empty(); }
+    int numActiveVoices() const { return (int)playing_.size(); }
 
 private:
     void ensureFadeScratch(int len) {
@@ -345,6 +353,7 @@ private:
     std::vector<SampledNote*> playing_;    // active voices, insertion order
     std::vector<SampledNote*> free_;       // available pool slots
     AudioBuffer fadeScratch_;              // shared stop-fade scratch (per Sampler)
+    bool monophonic_ = false;              // setMonophonic
 };
 
 } // namespace casperaki
