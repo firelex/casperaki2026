@@ -106,7 +106,7 @@ describe('the castingVideo task', () => {
     }
     throw new Error(`expected ${status} ${code}`);
   };
-  const start = (dancerIds: unknown = []) => tasks.startCastingVideo('me', songId, { orientation: 'landscape', quality: 'preview', dancerIds });
+  const start = (dancerIds: unknown = []) => tasks.startCastingVideo('me', songId, { orientation: 'landscape', quality: 'preview', dancerIds, rapperId: null });
 
   it('refuses without a casting soundtrack', () => {
     refused(start, 400, 'no_soundtrack');
@@ -120,11 +120,15 @@ describe('the castingVideo task', () => {
   it('refuses a missing orientation or quality, and names a missing judge', () => {
     const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
     soundtrack(mia.id);
-    refused(() => tasks.startCastingVideo('me', songId, { orientation: undefined, quality: 'preview', dancerIds: [] }), 400, 'invalid_orientation');
-    refused(() => tasks.startCastingVideo('me', songId, { orientation: 'portrait', quality: 'best', dancerIds: [] }), 400, 'invalid_quality');
-    refused(() => tasks.startCastingVideo('me', songId, { orientation: 'landscape', quality: 'preview', dancerIds: undefined }), 400, 'invalid_dancers');
+    refused(() => tasks.startCastingVideo('me', songId, { orientation: undefined, quality: 'preview', dancerIds: [], rapperId: null }), 400, 'invalid_orientation');
+    refused(() => tasks.startCastingVideo('me', songId, { orientation: 'portrait', quality: 'best', dancerIds: [], rapperId: null }), 400, 'invalid_quality');
+    refused(() => tasks.startCastingVideo('me', songId, { orientation: 'landscape', quality: 'preview', dancerIds: undefined, rapperId: null }), 400, 'invalid_dancers');
     refused(() => start([mia.id]), 400, 'invalid_dancers');
     refused(() => start(['a-000000000000']), 400, 'unknown_avatar');
+    refused(() => tasks.startCastingVideo('me', songId, { orientation: 'landscape', quality: 'preview', dancerIds: [] }), 400, 'invalid_rapper');
+    // This song has no rap: a rapper is refused.
+    const kai = avatars.save('me', { style: 'anime', name: 'Kai', recipe, singerId: null }, PNG, 't');
+    refused(() => tasks.startCastingVideo('me', songId, { orientation: 'landscape', quality: 'preview', dancerIds: [], rapperId: kai.id }), 400, 'invalid_rapper');
     rmSync(join(dir, 'judges', 'love.vrm'));
     try {
       start();
@@ -151,6 +155,8 @@ describe('the castingVideo task', () => {
     expect(input.audio.path).toBe(wav);
     expect(input.audio.durationSeconds).toBeCloseTo(Math.ceil(timeline.durationSeconds) + 1, 2);
     expect(input.singer).toEqual({ id: mia.id.replace(/[^a-zA-Z0-9]/gu, ''), name: 'Kesha', recipe });
+    expect(input.rapper).toBeNull();
+    expect(input.song.rap).toEqual([]);
     expect(input.dancers).toEqual([{ id: zoe.id.replace(/[^a-zA-Z0-9]/gu, ''), name: 'Zoe', recipe }]);
     expect(input.judges).toEqual(['ice', 'nicky', 'love', 'bob'].map((id) => ({ id, vrm: join(dir, 'judges', `${id}.vrm`) })));
     // The timeline as the soundtrack made it (its extra fields kept).
@@ -182,7 +188,7 @@ describe('the castingVideo task', () => {
     } as never;
     const ana = avatars.saveRealistic('me', { name: 'Ana', design, credits: [], singerId: 'kesha' }, vrmFrom, PNG, 't');
     soundtrack(ana.id);
-    expect(tasks.castingVideoInputFor('me', 'sound-1', []).singer).toEqual({ id: ana.id.replace(/[^a-zA-Z0-9]/gu, ''), name: 'Kesha', vrm: avatars.vrmPath('me', ana.id) });
+    expect(tasks.castingVideoInputFor('me', 'sound-1', [], null).singer).toEqual({ id: ana.id.replace(/[^a-zA-Z0-9]/gu, ''), name: 'Kesha', vrm: avatars.vrmPath('me', ana.id) });
   });
   it('fails, keeping no file, when the renderer fails', async () => {
     const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
@@ -215,10 +221,10 @@ describe('the castingVideo task', () => {
       const s = await serve();
       try {
         const post = (body: unknown) => fetch(`${s.url}/api/songs/${songId}/casting/video`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-        expect((await post({ orientation: 'landscape', quality: 'preview', dancerIds: [] })).status).toBe(400);
+        expect((await post({ orientation: 'landscape', quality: 'preview', dancerIds: [], rapperId: null })).status).toBe(400);
         soundtrack(mia.id);
         expect((await fetch(`${s.url}/api/songs/${songId}/casting/video.mp4`)).status).toBe(404);
-        const res = await post({ orientation: 'landscape', quality: 'preview', dancerIds: [] });
+        const res = await post({ orientation: 'landscape', quality: 'preview', dancerIds: [], rapperId: null });
         expect(res.status).toBe(202);
         const { task } = (await res.json()) as { task: { id: string; kind: string } };
         expect(task.kind).toBe('castingVideo');
@@ -230,5 +236,38 @@ describe('the castingVideo task', () => {
         await s.close();
       }
     });
+  });
+});
+
+// ---- a rapped song
+import { applyRapLyrics } from '@casperaki/arrangement';
+import { parseSong } from '@casperaki/song-schema';
+import { performanceLyrics, performedRap } from '../src/casting/video.js';
+
+describe('a rapped song in the casting video', () => {
+  const base = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'casting-video' });
+  const verse = base.songStructure.find((s) => s.name.startsWith('verse'))!.name;
+  const rapClip = {
+    attachedTo: { instrument: 'Rap', scope: 'segment', segment: verse },
+    conditioning: { hashes: ['b'.repeat(64)] },
+    id: `ace:${verse}:Rap:1`,
+    kind: 'ace-step-conditioned',
+    modelId: 'ACE-Step',
+    modelVersion: '1',
+    output: { durationSeconds: 16, sha256: 'a'.repeat(64), uri: `vocal-take:${'a'.repeat(64)}.ogg` },
+  };
+  const song = applyRapLyrics(parseSong({ ...base, aiArtifacts: [...base.aiArtifacts, rapClip] }), { [verse]: ['Line one here', 'Line two there'] });
+  it('finds the rapped sections in the performed part, with their lines', () => {
+    const rap = performedRap(song, 1000);
+    expect(rap).toHaveLength(1);
+    expect(rap[0]).toMatchObject({ name: verse, lines: ['Line one here', 'Line two there'] });
+    expect(performedRap(song, rap[0]!.startSeconds)).toEqual([]);
+  });
+  it('shows the rap lines spread over the rap part, and no sung line inside it', () => {
+    const rap = performedRap(song, 1000);
+    const lyrics = performanceLyrics(song, rap);
+    const inside = lyrics.filter((l) => l.startSeconds < rap[0]!.endSeconds && l.endSeconds > rap[0]!.startSeconds);
+    expect(inside.map((l) => l.text)).toEqual(['Line one here', 'Line two there']);
+    expect(inside[1]!.endSeconds).toBeCloseTo(rap[0]!.endSeconds, 3);
   });
 });

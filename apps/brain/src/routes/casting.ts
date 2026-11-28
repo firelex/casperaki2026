@@ -6,7 +6,7 @@
 //   POST /api/songs/:id/casting/soundtrack → 202 { task } (kind castingSoundtrack, from the latest script)
 //   GET  /api/songs/:id/casting/soundtrack.wav → the latest finished soundtrack (404 none)
 //   GET  /api/songs/:id/casting/timeline → { timeline, taskId } (the latest finished soundtrack's)
-//   POST /api/songs/:id/casting/video  { orientation: 'landscape' | 'portrait', quality: 'full' | 'preview', dancerIds: avatar ids (0-4) } → 202 { task }
+//   POST /api/songs/:id/casting/video  { orientation: 'landscape' | 'portrait', quality: 'full' | 'preview', dancerIds: avatar ids (0-4), rapperId: avatar id | null } → 202 { task }
 //                                        (kind castingVideo, from the latest soundtrack; 400 naming a missing precondition)
 //   GET  /api/songs/:id/casting/video.mp4 → the latest finished casting video (404 none)
 
@@ -77,9 +77,9 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
 
   router.post('/api/songs/:id/casting/video', (req, res) => {
     if (!admin(req, res)) return;
-    const body = (req.body ?? {}) as { orientation?: unknown; quality?: unknown; dancerIds?: unknown };
+    const body = (req.body ?? {}) as { orientation?: unknown; quality?: unknown; dancerIds?: unknown; rapperId?: unknown };
     try {
-      const task = deps.tasks.startCastingVideo(deps.ownerOf(req), req.params.id, { orientation: body.orientation, quality: body.quality, dancerIds: body.dancerIds });
+      const task = deps.tasks.startCastingVideo(deps.ownerOf(req), req.params.id, { orientation: body.orientation, quality: body.quality, dancerIds: body.dancerIds, rapperId: body.rapperId });
       return res.status(202).json({ task: taskJson(task, '') });
     } catch (err) {
       if (err instanceof TaskError) return res.status(err.status).json({ error: err.code, message: err.message });

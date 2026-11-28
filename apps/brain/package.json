@@ -17,7 +17,7 @@
     "@casperaki/music-theory": "workspace:*",
     "@casperaki/song-edit": "workspace:*",
     "@casperaki/song-schema": "workspace:*",
-    "@casperaki/video": "git+https://github.com/firelex/casperaki-video.git#188c28ead01dc899a890d24a046517b0bafb130a",
+    "@casperaki/video": "git+https://github.com/firelex/casperaki-video.git#90e7eb8646bb220cfc5a7aacaabf9ccbd0d7d36b",
     "better-sqlite3": "^11.3.0",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
