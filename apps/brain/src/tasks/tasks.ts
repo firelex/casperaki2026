@@ -521,14 +521,17 @@ export class BackgroundTasks {
     } catch (err) {
       throw new TaskError(400, 'unknown_singer', err instanceof Error ? err.message : String(err));
     }
-    if (castNames().includes(singer.name.trim().toLowerCase())) {
-      throw new TaskError(400, 'name_clash', `The singer is called "${singer.name}", like someone in the casting cast (the narrator and the judges Ice, Nicky, Love and Bob): rename the singer first.`);
+    // A singer still called by the name Add a singer gave them ("Female singer 3") is no stage name: the contestant is
+    // then called by the avatar's name.
+    const stageName = /^(female|male) singer \d+$/iu.test(singer.name.trim()) ? avatar.name : singer.name;
+    if (castNames().includes(stageName.trim().toLowerCase())) {
+      throw new TaskError(400, 'name_clash', `The contestant would be called "${stageName}", like someone in the casting cast (the narrator and the judges Ice, Nicky, Love and Bob): rename the ${stageName === singer.name ? 'singer' : 'avatar'} first.`);
     }
     if (start.backstory !== undefined && (typeof start.backstory !== 'string' || start.backstory.length > 1200)) {
       throw new TaskError(400, 'invalid_backstory', 'The back story must be text of at most 1200 characters.');
     }
     const backstory = typeof start.backstory === 'string' && start.backstory.trim() ? start.backstory.trim() : undefined;
-    const options = CastingOptionsSchema.parse({ avatarId: avatar.id, outcome: outcome.data, title: project.title, singerName: singer.name, singerDescription: singer.description, avatarName: avatar.name, ...(backstory ? { backstory } : {}) });
+    const options = CastingOptionsSchema.parse({ avatarId: avatar.id, outcome: outcome.data, title: project.title, singerName: stageName, singerDescription: singer.description, avatarName: avatar.name, ...(backstory ? { backstory } : {}) });
     const id = randomUUID();
     store.insertTask({ id, ownerId, songId, kind: 'castingScript', input: stored.canonical, startedAt: this.deps.clock(), options });
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });

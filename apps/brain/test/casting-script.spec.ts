@@ -173,3 +173,19 @@ describe('a singer named like a judge', () => {
     refused(() => t2.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'fourYes' }), 400, 'name_clash');
   });
 });
+
+describe('a singer still called by their default name', () => {
+  it('is called by the avatar\'s name in the casting', async () => {
+    sung('plain');
+    const t2 = new BackgroundTasks({
+      store,
+      events: new EventHub(),
+      hash: hashCanonical,
+      clock: () => new Date().toISOString(),
+      casting: { chat, avatars, findSinger: () => ({ name: 'Female singer 3', description: null }) },
+    });
+    const mia = avatar('plain');
+    const task = t2.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'fourYes' });
+    expect((task.options as { singerName: string }).singerName).toBe(mia.name);
+  });
+});

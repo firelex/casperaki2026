@@ -30,8 +30,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/song-schema
       '@casperaki/video':
-        specifier: git+https://github.com/firelex/casperaki-video.git#90e7eb8646bb220cfc5a7aacaabf9ccbd0d7d36b
-        version: git+https://git@github.com:firelex/casperaki-video.git#90e7eb8646bb220cfc5a7aacaabf9ccbd0d7d36b(@types/react@19.2.17)(lightningcss@1.32.0)(typescript@5.8.3)
+        specifier: git+https://github.com/firelex/casperaki-video.git#8f8c24bb461a4e8e1aa88e0a5c53bd2df0c1eaa8
+        version: git+https://git@github.com:firelex/casperaki-video.git#8f8c24bb461a4e8e1aa88e0a5c53bd2df0c1eaa8(@types/react@19.2.17)(lightningcss@1.32.0)(typescript@5.8.3)
       better-sqlite3:
         specifier: ^11.3.0
         version: 11.10.0
@@ -452,8 +452,8 @@ packages:
     resolution: {commit: 7111b1c3fb553798f3bc9d10e01a372007ec40f2, repo: git@github.com:firelex/casperaki-video.git, type: git}
     version: 0.1.0
 
-  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#90e7eb8646bb220cfc5a7aacaabf9ccbd0d7d36b':
-    resolution: {commit: 90e7eb8646bb220cfc5a7aacaabf9ccbd0d7d36b, repo: git@github.com:firelex/casperaki-video.git, type: git}
+  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#8f8c24bb461a4e8e1aa88e0a5c53bd2df0c1eaa8':
+    resolution: {commit: 8f8c24bb461a4e8e1aa88e0a5c53bd2df0c1eaa8, repo: git@github.com:firelex/casperaki-video.git, type: git}
     version: 0.1.0
 
   '@dimforge/rapier3d-compat@0.12.0':
@@ -4004,7 +4004,7 @@ snapshots:
       - utf-8-validate
       - webpack-cli
 
-  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#90e7eb8646bb220cfc5a7aacaabf9ccbd0d7d36b(@types/react@19.2.17)(lightningcss@1.32.0)(typescript@5.8.3)':
+  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#8f8c24bb461a4e8e1aa88e0a5c53bd2df0c1eaa8(@types/react@19.2.17)(lightningcss@1.32.0)(typescript@5.8.3)':
     dependencies:
       '@pixiv/three-vrm': 3.6.0(three@0.187.0)
       '@react-three/fiber': 9.8.2(@types/react@19.2.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
