@@ -70,6 +70,8 @@ export const RAP_TAKES = 4;
 /** The level a layer is brought to, as the sample library's tonal samples are (~-24 LUFS integrated): the engine's
  *  per-instrument levels (mix-config.json) assume it, so the layer sits in the mix like its instrument would. */
 export const ACE_LAYER_LUFS = -24;
+/** How far a rap may run on past its section's end (seconds), for a last word to finish. */
+export const RAP_TAIL_SEC = 1.5;
 
 /** The level a layer is stored at: the rap, a lead voice, as loud as a sung lead (LEAD_TAKE_LUFS; owner 2026-11-28:
  *  "He sounds a bit softer in the latest mix"); every other part at ACE_LAYER_LUFS. */
@@ -268,6 +270,18 @@ export async function runAceLayer(ctx: AceLayerContext): Promise<AceLayerResult>
   const track = rap ? RAP_TRACK : aceTrackName(options.instrument, trackNames(input));
   const caption = aceCaption(input, options);
   const secPerBar = (BEATS_PER_BAR * 60) / input.bpm;
+  // A rap raps on past its section's end, RAP_TAIL_SEC into the next one, unless that one is rapped too (its own rap
+  // starts there), and never past the song's end: a last word can finish (owner 2026-11-28: "The rap got cut off (last
+  // word) because it reached into the chorus"). Every other part keeps to its sections.
+  const songBars = input.songStructure.reduce((n, x) => n + x.bars.length, 0);
+  const order = input.songStructure.map((x) => x.name);
+  const endOf = (sec: { name: string; startBar: number; bars: number }): number => {
+    const end = (sec.startBar + sec.bars) * secPerBar;
+    if (options.instrument !== 'rap') return end;
+    const next = order[order.indexOf(sec.name) + 1];
+    if (next !== undefined && covered.some((c) => c.name === next)) return end;
+    return Math.min(songBars * secPerBar, end + RAP_TAIL_SEC);
+  };
 
   const wav = await log.run('render', async () => {
     // Rap is made over the song without its takes (no singing, no earlier rap or layers): its drums, bass and chords,
@@ -304,7 +318,7 @@ export async function runAceLayer(ctx: AceLayerContext): Promise<AceLayerResult>
         ...(rapWords
           ? {
               takes: RAP_TAKES,
-              sections: covered.map((s) => ({ name: s.name, start: s.startBar * secPerBar, end: (s.startBar + s.bars) * secPerBar, lyrics: rapWords![s.name]!.join('\n') })),
+              sections: covered.map((s) => ({ name: s.name, start: s.startBar * secPerBar, end: endOf(s), lyrics: rapWords![s.name]!.join('\n') })),
             }
           : {}),
       }),
@@ -325,7 +339,8 @@ export async function runAceLayer(ctx: AceLayerContext): Promise<AceLayerResult>
     for (const s of covered) {
       if (ctx.signal.aborted) throw new CancelledError();
       const start = s.startBar * secPerBar;
-      const duration = s.bars * secPerBar;
+      // (a rap's clip keeps its tail into the next section: endOf)
+      const duration = endOf(s) - start;
       // A selection: the clip keeps the section's length (it plays from the section's start) and is silent outside.
       const r = options.range;
       const mute = r ? { from: Math.max(0, (r.startBar - s.startBar) * secPerBar), to: Math.min(duration, (r.endBar - s.startBar) * secPerBar) } : undefined;

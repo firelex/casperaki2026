@@ -13,7 +13,7 @@ import { finalChoruses, rapLineCount, vocalTakeFingerprint, type Song } from '@c
 
 
 import { LEAD_TAKE_LUFS } from '../src/sing/singTask.js';
-import { ACE_LAYER_LUFS, layerLufs, RAP_TAKES, aceCaption, aceLyrics, AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionKind, type AceLayerOptions } from '../src/ace/aceLayerTask.js';
+import { ACE_LAYER_LUFS, layerLufs, RAP_TAIL_SEC, RAP_TAKES, aceCaption, aceLyrics, AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionKind, type AceLayerOptions } from '../src/ace/aceLayerTask.js';
 import { integratedLoudness } from '../src/audio/loudness.js';
 import type { ServiceResult, VocalsClient } from '../src/sing/vocalsClient.js';
 import type { TaskJobs, TaskStep } from '../src/store.js';
@@ -195,14 +195,21 @@ describe('rap (ACE layer)', () => {
       `hip-hop, rap, female rap vocals, fast high-energy rap, aggressive punchy delivery, rapid-fire spoken word flow on the beat, punchy drums, no singing, no sung melody, ${SONG.bpm} bpm`,
     );
     expect(sent).not.toHaveProperty('lego_caption');
+    // Each section raps on past its end, RAP_TAIL_SEC into the next one, unless that one is rapped too (owner
+    // 2026-11-28: "The rap got cut off (last word) because it reached into the chorus"); the song's end bounds it.
+    const order = SONG.songStructure.map((x) => x.name);
+    const songEnd = startOf(order.at(-1)!).end;
+    const endOf = (name: string) => (options.sections!.includes(order[order.indexOf(name) + 1]!) ? startOf(name).end : Math.min(songEnd, startOf(name).end + RAP_TAIL_SEC));
     expect(sent['sections']).toEqual([
-      { name: v1, start: startOf(v1).start, end: startOf(v1).end, lyrics: 'one\ntwo' },
-      { name: v2, start: startOf(v2).start, end: startOf(v2).end, lyrics: 'three\nfour' },
+      { name: v1, start: startOf(v1).start, end: endOf(v1), lyrics: 'one\ntwo' },
+      { name: v2, start: startOf(v2).start, end: endOf(v2), lyrics: 'three\nfour' },
     ]);
     expect(steps.map((s) => s.id)).not.toContain('words');
     expect(result.track).toBe('Rap');
     expect(result.rapLyrics).toEqual({ [v1]: ['one', 'two'], [v2]: ['three', 'four'] });
     expect(result.takes.map((t) => t.segment)).toEqual([v1, v2]);
+    // and the clip keeps that tail
+    expect(result.takes.map((t) => t.durationSeconds)).toEqual([v1, v2].map((n) => endOf(n) - startOf(n).start));
     // A lead voice: stored as loud as a sung lead (owner 2026-11-28: "He sounds a bit softer"), not at an AI track's
     // instrument level.
     expect(layerLufs('rap')).toBe(LEAD_TAKE_LUFS);
