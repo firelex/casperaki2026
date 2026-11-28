@@ -66,6 +66,25 @@ describe('lyrics first', () => {
     expect(lead(writeMelody(again), 'verse1')).not.toBe(lead(again, 'verse1'));
   });
 
+  // Owner 2026-11-28: "I just clicked Write melody - but it should bring up the same segment picker as the other
+  // functions. It now overwrote my whole melody!"
+  it('Write melody of some section types: a new melody there, its words and rhythm gone; the other types keep theirs', () => {
+    const again = writeMelody(written, ['chorus']);
+    expect(lead(again, 'chorus1')).not.toBe(lead(written, 'chorus1'));
+    expect(lead(again, 'verse1')).toBe(lead(written, 'verse1'));
+    const words = (song: Song, name: string) => sungSections(song).find((s) => s.name === name)!.words;
+    expect(words(again, 'verse1')).toEqual(words(written, 'verse1'));
+    expect(words(again, 'chorus1')).not.toEqual(words(written, 'chorus1'));
+    const p = generatorParams(again).params as Record<string, Record<string, unknown>>;
+    expect(Object.keys(p[WRITTEN_LYRICS_PARAM] ?? {}).some((n) => n.startsWith('chorus'))).toBe(false);
+    expect(Object.keys(p[WRITTEN_LYRICS_PARAM] ?? {}).some((n) => n.startsWith('verse'))).toBe(true);
+    expect(Object.keys(p[LYRIC_RHYTHMS_PARAM] ?? {}).some((n) => n.startsWith('chorus'))).toBe(false);
+    expect(Object.keys(p[LYRIC_RHYTHMS_PARAM] ?? {}).some((n) => n.startsWith('verse'))).toBe(true);
+    expect(chords(again)).toBe(chords(written));
+    expect(() => writeMelody(written, [])).toThrow(/at least one/u);
+    expect(() => writeMelody(written, ['solo'])).toThrow(/solo/u);
+  });
+
   it('New rhythm bends another rhythm to the same words; chords and words stay', () => {
     const again = newRhythm(written, 'chorus');
     expect(onsets(again, 'chorus1')).not.toBe(onsets(written, 'chorus1'));

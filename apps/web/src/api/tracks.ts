@@ -29,7 +29,7 @@ export type TrackEdit =
   /** A new melody (with its chords and the parts under it) for every section of this section's type. */
   | { readonly kind: 'newMelody'; readonly section: string }
   /** The vocal tracks show the melody the generator chose (a new song's vocal tracks start empty). */
-  | { readonly kind: 'writeMelody' }
+  | { readonly kind: 'writeMelody'; readonly types?: readonly string[] }
   /** Written lyrics (section → lines) on the vocal tracks: a finished Write lyrics task merged into unsaved edits. */
   | { readonly kind: 'applyLyrics'; readonly lyrics: Readonly<Record<string, readonly string[]>> }
   | { readonly kind: 'applyLyricsFirst'; readonly lyrics: Readonly<Record<string, readonly string[]>> }

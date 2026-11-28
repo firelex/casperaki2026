@@ -10,7 +10,8 @@
 //       | { kind: 'setDrumSound', role, soundId | null }   (null: genre default)
 //       | { kind: 'newMelody', section }   a new melody (its chords and every part
 //                                          under it, the phrase bank's words) for every section of that type
-//       | { kind: 'writeMelody' }          the vocal tracks show the melody the generator chose (new songs start empty)
+//       | { kind: 'writeMelody', types? }  the vocal tracks show the melody the generator chose (new songs start empty);
+//                                          with types, a new melody for those section types only
 //       | { kind: 'applySung', result, sungOver, partial? }  a finished Sing (or, with partial, Transcribe melody) task's result put into the posted working copy (sungOver: the saved version, whose take fingerprints it keeps; partial: the result covers only its melody's sections)
 //       | { kind: 'applyAceLayer', result }  a finished ACE layer task's clips on their "ACE <Instrument>" track
 //       | { kind: 'setRapLyrics', lyrics }  the rap's words of some sections (section → lines)
@@ -62,7 +63,7 @@ import { ownerOf } from './songs.js';
 const OptionsBody = z.object({ song: z.unknown() }).strict();
 const VocalEditSchema = z.union([
   z.object({ kind: z.literal('newMelody'), section: z.string().min(1) }).strict(),
-  z.object({ kind: z.literal('writeMelody') }).strict(),
+  z.object({ kind: z.literal('writeMelody'), types: z.array(z.string().min(1)).optional() }).strict(),
   z.object({ kind: z.literal('applyLyrics'), lyrics: WrittenLyricsSchema }).strict(),
   z.object({ kind: z.literal('applyLyricsFirst'), lyrics: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)) }).strict(),
   z.object({ kind: z.literal('newRhythm'), section: z.string().min(1) }).strict(),
@@ -128,7 +129,7 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
     if (op.kind === 'newMelody') return run(res, () => ({ song: newMelody(song, segmentType(op.section)).song, track: 'Vocal' }));
     if (op.kind === 'newRhythm') return run(res, () => ({ song: newRhythm(song, segmentType(op.section)), track: 'Vocal' }));
     if (op.kind === 'applyLyricsFirst') return run(res, () => ({ song: applyLyricsFirst(song, op.lyrics), track: 'Vocal' }));
-    if (op.kind === 'writeMelody') return run(res, () => ({ song: writeMelody(song), track: 'Vocal' }));
+    if (op.kind === 'writeMelody') return run(res, () => ({ song: writeMelody(song, op.types), track: 'Vocal' }));
     if (op.kind === 'applyAceLayer') return run(res, () => ({ song: applyAceLayer(song, op.result), track: op.result.track }));
     if (op.kind === 'applyLyrics') return run(res, () => ({ song: applyWrittenLyrics(song, op.lyrics), track: 'Vocal' }));
     if (op.kind === 'setRapLyrics') return run(res, () => ({ song: applyRapLyrics(song, op.lyrics), track: 'Vocal' }));

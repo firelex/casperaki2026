@@ -44,6 +44,7 @@ import { RapDialog, RapWordsDialog, WriteRapLyricsDialog } from './sequencer/Rap
 import { AdlibsDialog } from './sequencer/AdlibsDialog';
 import { SingerDialog } from './sequencer/SingerDialog';
 import { useSession } from '../state/session';
+import { MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
 import { BEATS_PER_BAR, buildSequencerModel, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
 import { ClipDetail } from './sequencer/ClipDetail';
 import { ADD_ROW_H, BARS_H, CHORD_H, HEADER_W, LOOP_H, MARKERS_H, MAX_PX_PER_BAR, MAX_ROW_H, MIN_PX_PER_BAR, MIN_ROW_H, RULER_H, TIME_H, TRACK_DIVIDER_H } from './sequencer/layout';
@@ -573,7 +574,19 @@ export function TimelineView() {
   const failedNotice = failedTask ? `${TASK_LABELS[failedTask.kind]} failed: ${failedTask.message ?? 'no reason given'}` : undefined;
   const melodyShown = viewSong ? !vocalMelodyHidden(viewSong) : false;
   const lyricsTask = tasks?.find((t) => t.kind === 'writeLyrics' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
-  const writeMelody = () => void edits.run({ kind: 'writeMelody' }, 'Writing the melody', activeSong?.id);
+  // Write melody on a song with a melody asks which kinds of section first (owner 2026-11-28: it had overwritten the
+  // whole melody); a song without one gets it everywhere.
+  const [choosingMelody, setChoosingMelody] = useState<string[] | undefined>(undefined);
+  const writeMelody = () => {
+    const lead = model?.tracks.find((t) => t.name === LEAD_VOCAL_NAME);
+    const sung = (lead?.clips ?? []).filter((c) => c.notes.length > 0).map((c) => model!.sections[c.section]!.name);
+    if (melodyShown && sung.length > 0) setChoosingMelody(melodyTypesOf(sung));
+    else void edits.run({ kind: 'writeMelody' }, 'Writing the melody', activeSong?.id);
+  };
+  const writeMelodyOf = (types: string[]) => {
+    setChoosingMelody(undefined);
+    void edits.run({ kind: 'writeMelody', types }, 'Writing the melody', activeSong?.id);
+  };
   const singTask = tasks?.find((t) => t.kind === 'sing' && t.songId === activeSong?.id && t.state === 'running');
   const transcribeTask = tasks?.find((t) => t.kind === 'transcribe' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
   const menu = vocalMenu({
@@ -1080,6 +1093,7 @@ export function TimelineView() {
         </div>
       ) : null}
 
+      {choosingMelody ? <MelodyDialog types={choosingMelody} onClose={() => setChoosingMelody(undefined)} onStart={writeMelodyOf} /> : null}
       {choosingSinger && viewSong ? (
         <SingerDialog preselected={lastSinger} sections={transcribeSections(viewSong)} onClose={() => setChoosingSinger(false)} onStart={(id, secs) => void startSing(id, secs)} />
       ) : null}

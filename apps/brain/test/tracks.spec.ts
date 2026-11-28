@@ -62,6 +62,19 @@ describe('track editing routes', () => {
     expect(((await refused.json()) as { error: string }).error).toBe('no_lyrics');
   });
 
+  // Owner 2026-11-28: Write melody asks which sections (it had overwritten the whole melody).
+  it('writes a new melody for the chosen section types only', async () => {
+    const base = orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' });
+    const shown = ((await (await post(`${h.url}/api/tracks/edit`, { song: base, op: { kind: 'writeMelody' } })).json()) as { song: Song }).song;
+    const res = await post(`${h.url}/api/tracks/edit`, { song: shown, op: { kind: 'writeMelody', types: ['chorus'] } });
+    expect(res.status).toBe(200);
+    const again = ((await res.json()) as { song: Song }).song;
+    const lead = (x: Song, name: string) => JSON.stringify(x.arrangement[name]!.overrides.Vocal);
+    expect(lead(again, 'chorus1')).not.toBe(lead(shown, 'chorus1'));
+    expect(lead(again, 'verse1')).toBe(lead(shown, 'verse1'));
+    expect((await post(`${h.url}/api/tracks/edit`, { song: shown, op: { kind: 'writeMelody', types: [] } })).status).toBe(400);
+  });
+
   it('lists each track and the sounds per family', async () => {
     const res = await post(`${h.url}/api/tracks/options`, { song: song() });
     expect(res.status).toBe(200);

@@ -134,24 +134,45 @@ function showVocals(working: Song, regenerated: Song): Song {
 
 /** Write melody: the working song's vocal tracks show the melody the generator chose for the song (every section).
  *  An error when they show it already. */
-export function writeMelody(working: Song): Song {
-  if (vocalMelodyShown(working)) return rewriteMelody(working);
+export function writeMelody(working: Song, types?: readonly string[]): Song {
+  if (vocalMelodyShown(working)) return rewriteMelody(working, types);
   const params = paramsShowingMelody(generatorParams(working));
   return recordParams(showVocals(working, orchestrate(params)), params);
 }
 
 /**
  * Write melody on a song that shows one (owner, 2026-11-27: it is always there, and the words just go): a new melody
- * in every sung type (its next melody variant that changes the lead; a hummed chorus keeps the hum), the words, their
+ * in every sung type, or in the types chosen (`only`, owner 2026-11-28), (its next melody variant that changes the lead; a hummed chorus keeps the hum), the words, their
  * recut rhythms and the sung melody dropped, so the sung takes come out stale.
  */
-function rewriteMelody(working: Song): Song {
+function rewriteMelody(working: Song, only?: readonly string[]): Song {
   const params = generatorParams(working);
-  const inner: Record<string, unknown> = { ...(params.params ?? {}) };
-  for (const key of [WRITTEN_LYRICS_PARAM, LYRIC_RHYTHMS_PARAM, RHYTHM_VARIANTS_PARAM, SUNG_MELODY_PARAM]) delete inner[key];
-  let next = withInner(params, inner);
   const current = orchestrate(params);
-  const types = new Set(sungSections(current).map((s) => s.type));
+  const sung = new Set(sungSections(current).map((s) => s.type));
+  // Some section types only (owner 2026-11-28: Write melody asks which, as Sing does); every sung type without.
+  if (only !== undefined) {
+    if (only.length === 0) throw new TrackEditError(400, 'no_sections', 'Choose at least one kind of section to write a melody for.');
+    for (const t of only) if (!sung.has(t)) throw new TrackEditError(400, 'not_sung', `The song has no sung ${t} section.`);
+  }
+  const types = only === undefined ? sung : new Set(only);
+  const inner: Record<string, unknown> = { ...(params.params ?? {}) };
+  if (only === undefined) {
+    for (const key of [WRITTEN_LYRICS_PARAM, LYRIC_RHYTHMS_PARAM, RHYTHM_VARIANTS_PARAM, SUNG_MELODY_PARAM]) delete inner[key];
+  } else {
+    // The chosen types' words, recut rhythms (by type or by section), rhythm variants and sung melody go.
+    const keep = (key: string, of: (k: string) => string) => {
+      const value = inner[key] as Record<string, unknown> | undefined;
+      if (!value) return;
+      const kept = Object.fromEntries(Object.entries(value).filter(([k]) => !types.has(of(k))));
+      if (Object.keys(kept).length > 0) inner[key] = kept;
+      else delete inner[key];
+    };
+    keep(WRITTEN_LYRICS_PARAM, segmentType);
+    keep(LYRIC_RHYTHMS_PARAM, segmentType);
+    keep(RHYTHM_VARIANTS_PARAM, segmentType);
+    keep(SUNG_MELODY_PARAM, segmentType);
+  }
+  let next = withInner(params, inner);
   for (const type of types) {
     if (type === 'chorus' && userChorusOf(params.params)) continue;
     const before = vocalSignature(current, type);
