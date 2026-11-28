@@ -147,13 +147,15 @@ export interface CastingVideoDeps {
   readonly assetsDir: string;
   /** The judges' people: <id>.vrm for ice, nicky, love and bob (BRAIN_JUDGES_VRM_DIR). */
   readonly judgesVrmDir: string;
+  /** The music video's Mixamo dance clips (BRAIN_DANCE_CLIPS_DIR): the performers dance them. */
+  readonly danceClipsDir: string;
   /** Frames rendered in parallel (undefined: the engine's default). */
   readonly renderConcurrency?: number | undefined;
   /** The engine's renderCastingVideo (injected so tests need no Chrome). */
   readonly renderCastingVideo: (request: CastingRenderRequest) => Promise<string>;
 }
 export const CASTING_VIDEO_NOT_SET_UP =
-  'Casting videos are not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR and BRAIN_JUDGES_VRM_DIR.';
+  'Casting videos are not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR and BRAIN_DANCE_CLIPS_DIR.';
 export const CastingVideoOptionsSchema = z
   .object({ soundtrackTaskId: z.string().min(1), orientation: z.enum(['landscape', 'portrait']), quality: z.enum(['full', 'preview']), dancerIds: z.array(z.string().min(1)).max(4), rapperId: z.string().min(1).nullable() })
   .strict();
@@ -1265,6 +1267,7 @@ export class BackgroundTasks {
           packsDir: c.packsDir,
           clipsDir: c.clipsDir,
           assetsDir: c.assetsDir,
+          danceClipsDir: c.danceClipsDir,
           outPath: tmp,
           orientation: o.orientation,
           quality: o.quality,

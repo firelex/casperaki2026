@@ -75,6 +75,7 @@ describe('the castingVideo task', () => {
         clipsDir: join(dir, 'clips'),
         assetsDir: join(dir, 'assets'),
         judgesVrmDir: join(dir, 'judges'),
+        danceClipsDir: join(dir, 'dances'),
         renderCastingVideo: (r) => render(r),
       },
     });

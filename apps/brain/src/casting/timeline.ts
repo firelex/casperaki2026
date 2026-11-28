@@ -27,7 +27,8 @@ export interface CastingTimeline {
   readonly scriptTaskId: string;
   /** Where the applause starts: as the song begins to fade. */
   readonly applauseStartSeconds: number;
-  /** The applause at the very end: from the end of the last line to the end of the video (FINAL_APPLAUSE seconds). */
+  /** The applause at the very end: from FINAL_APPLAUSE_EARLY seconds before the last line ends (over the singer's
+   *  thanks, never before that line starts) to the end of the video. */
   readonly finalApplauseStartSeconds: number;
   /** The fanfare: from half a second before the stage door (no gap after the backstage music), for its whole audible
    *  length (the first judge talks over its last FANFARE_OVERLAP seconds). */
@@ -70,6 +71,9 @@ export const FANFARE_EARLY = 0.5;
 export const FANFARE_OVERLAP = 1.5;
 /** The video ends with applause this long after the last line (the owner: "another applause at the very end"). */
 export const FINAL_APPLAUSE = 5;
+/** The final applause comes in this long before the last line ends (the owner: "the final applause can start a bit
+ *  earlier"). */
+export const FINAL_APPLAUSE_EARLY = 1.5;
 
 const SEGMENT_OF: Readonly<Record<SceneId, SegmentKind>> = { backstage: 'backstage', banter: 'talk', verdicts: 'verdicts' };
 
@@ -136,7 +140,7 @@ export function layOut(args: {
     performance: { songFromSeconds: 0, songToSeconds: songTo, fadeSeconds: PERFORMANCE_FADE, videoStartSeconds: perf.startSeconds + PERFORMANCE_LEAD },
     scriptTaskId: args.scriptTaskId,
     applauseStartSeconds: perf.startSeconds + PERFORMANCE_LEAD + songTo,
-    finalApplauseStartSeconds: t - FINAL_APPLAUSE,
+    finalApplauseStartSeconds: Math.max(lines.at(-1)!.startSeconds, t - FINAL_APPLAUSE - FINAL_APPLAUSE_EARLY),
     doorMusic: { startSeconds: doorStart - FANFARE_EARLY, seconds: args.entranceSeconds },
   };
 }

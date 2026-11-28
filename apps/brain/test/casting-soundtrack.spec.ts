@@ -372,9 +372,9 @@ describe('applause and the verdict music', () => {
     expect(firstVerdict.startSeconds - verdicts.startSeconds).toBeCloseTo(2.5, 6);
     // The applause starts as the song begins to fade.
     expect(t.applauseStartSeconds).toBeCloseTo(t.performance.videoStartSeconds + t.performance.songToSeconds, 6);
-    // Another applause at the very end: from the last line's end, for the last 5 s of the video.
-    expect(t.finalApplauseStartSeconds).toBeCloseTo(t.lines.at(-1)!.endSeconds, 6);
-    expect(t.durationSeconds - t.finalApplauseStartSeconds).toBeCloseTo(5, 6);
+    // It comes in 1.5 s before the last line ends (not before it starts), and the video ends 5 s after that line.
+    expect(t.finalApplauseStartSeconds).toBeCloseTo(Math.max(t.lines.at(-1)!.startSeconds, t.lines.at(-1)!.endSeconds - 1.5), 6);
+    expect(t.durationSeconds - t.lines.at(-1)!.endSeconds).toBeCloseTo(5, 6);
   });
   it('picks one applause and one verdict bed per script, the same each time', async () => {
     const { pickFor } = await import('../src/casting/mix.js');
