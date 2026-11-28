@@ -22,6 +22,11 @@ int main() {
     for (size_t i = 0; i < out.timeStrums.size() && i < 4; ++i) {
         expect(std::fabs(out.timeStrums[i].gridBeat - want[i]) < 1e-9, "gridBeat is the written beat");
         expect(out.timeStrums[i].start < out.timeStrums[i].gridBeat, "the sample starts a little before it");
+        // ... and lasts at least to its written end, counted from the beat (owner 2026-11-28: strums cut too short
+        // once they stopped at their length: the early start was not made up)
+        const double written = (i % 2 == 0) ? 0.25 : 1.0;
+        expect(out.timeStrums[i].start + out.timeStrums[i].duration >= out.timeStrums[i].gridBeat + written,
+               "the strum sounds until its written end");
     }
     if (failures == 0) std::printf("guitar_strum_position_test: all passed\n");
     return failures == 0 ? 0 : 1;
