@@ -2,12 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
-import { singersApi, singersQueryKey } from '../../api/singers';
+import { singerSample, singersApi, singersQueryKey } from '../../api/singers';
 import { rapSectionLabel } from './RapDialog';
 
 const CONTENT = 'w-[min(480px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
-/** Sing: choose the singer (each with its voice reference to listen to; `preselected` is the song's last singer) and
+/** Sing: choose the singer (each with its test line to listen to, a built-in singer its voice reference; `preselected` is the song's last singer) and
  *  the sections to sing (every section with a melody at first; docs/superpowers/specs/2026-11-28-rap-like-singing-design.md). */
 export function SingerDialog({
   preselected,
@@ -48,7 +48,7 @@ export function SingerDialog({
                 <span className="font-semibold">{s.name}</span>
               </span>
               <span className="text-[13px] text-white/60">{s.description}</span>
-              <audio controls preload="none" src={s.previewUrl} className="h-8 w-full" aria-label={`${s.name}: voice reference`} />
+              <audio controls preload="none" src={singerSample(s).url} className="h-8 w-full" aria-label={`${s.name}: ${singerSample(s).what}`} />
             </label>
           ))}
           <fieldset className="mt-2 flex flex-col gap-2">

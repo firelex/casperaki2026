@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 
-import { addSingerProblem, extensionOf, referenceText, singersApi, speakingDescriptionProblem, type AddSingerForm, type SingerInfo } from '../src/api/singers';
+import { addSingerProblem, extensionOf, referenceText, singerSample, singersApi, speakingDescriptionProblem, type AddSingerForm, type SingerInfo } from '../src/api/singers';
 import { TASK_LABELS, type BackgroundTask } from '../src/api/tasks';
 import { taskPage } from '../src/layout/TasksMenu';
 import { AddSingerPanel, SingerCard, shownSingers, singerTasksFinished, speakingTaskState } from '../src/pages/SingersPage';
@@ -227,5 +227,14 @@ describe('the singers list reloads when a singer task finishes', () => {
   });
   it('does not change for other tasks or tasks still running', () => {
     expect(singerTasksFinished([task({}), task({ id: 'o', kind: 'sing', state: 'done' })])).toBe(singerTasksFinished([]));
+  });
+});
+
+// Owner 2026-11-28: "when we say Sing, let us show the sung lines not the precedent track for the singers in the modal".
+describe('the Sing window plays what each singer sounds like singing', () => {
+  it('the test line, or a built-in singer\'s voice reference (it has no test line)', () => {
+    expect(singerSample(own)).toEqual({ url: own.testLineUrl, what: 'test line' });
+    const builtIn = { id: 'b', name: 'Singer 1', description: 'd', source: 's', previewUrl: '/p', own: false, speaking: null };
+    expect(singerSample(builtIn)).toEqual({ url: '/p', what: 'voice reference' });
   });
 });

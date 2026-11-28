@@ -92,6 +92,12 @@ export function addSingerProblem(f: AddSingerForm): string | undefined {
   return undefined;
 }
 
+/** What a singer sounds like singing, to listen to when choosing one (the Sing window; owner 2026-11-28): its test
+ *  line, or a built-in singer's voice reference (it has no test line). */
+export function singerSample(s: SingerInfo): { url: string; what: 'test line' | 'voice reference' } {
+  return s.testLineUrl ? { url: s.testLineUrl, what: 'test line' } : { url: s.previewUrl, what: 'voice reference' };
+}
+
 /** Where an added singer's voice reference came from, in words. */
 export function referenceText(r: SingerReference): string {
   const at = (s: number) => `${s.toFixed(1)} s`;
