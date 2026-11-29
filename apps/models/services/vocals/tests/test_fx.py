@@ -287,3 +287,66 @@ def test_match_level():
 def test_invalid_input_raises(call):
     with pytest.raises(ValueError):
         call()
+
+
+def test_reverse_swell_of_a_quiet_low_word_is_levelled_not_nan():
+    """An 80 Hz word just over levels.loud's -60 dBFS gate: after the 250 Hz high-pass its reverb tail sits under the
+    gate, so the swell is levelled on a gate-safe measure."""
+    t = np.arange(int(3.0 * SR)) / SR
+    x = _note(t, 1.5, 2.0, f0=80.0) * (0.004 / 0.25)
+    take = np.stack([x, x], axis=1).astype(np.float32)
+    patch, start = fx.reverse_swell(take, SR, 1.5, 2.0, BPM)
+    assert np.isfinite(patch).all()
+    assert 0 < np.abs(patch).max() < 0.05
+
+
+def test_reverse_swell_of_silence_raises():
+    take = np.zeros((int(3.0 * SR), 2), dtype=np.float32)
+    with pytest.raises(ValueError):
+        fx.reverse_swell(take, SR, 1.5, 2.0, BPM)
+
+
+def test_stutter_ramps_out_a_breath_in_the_gap():
+    """Low-level breath noise (-40 dBFS RMS, low-passed at 2 kHz like a breath; white noise at that level has
+    sample jumps of 0.05 of its own) in the beat before the word: clearing it does not click."""
+    from scipy.signal import butter, sosfiltfilt
+
+    breath = sosfiltfilt(butter(4, 2000, fs=SR, output="sos"), np.random.default_rng(8).normal(0, 1, len(TAKE)))
+    breath = breath / rms(breath) * 0.01
+    take = TAKE + np.stack([breath, breath], axis=1).astype(np.float32)
+    ws = SHORT[0]
+    patch, start, _ = fx.stutter(take, SR, ws, BPM)
+    a = n(start - X)
+    near = patch[n(start - 0.002) - a:n(start + 0.008) - a]
+    assert max_jump(near) < 0.05
+    first_slice = fx._fade(take[n(ws):n(ws) + n(0.008)], SR, fx.STUTTER_FADE_IN_S, 0.0)
+    cleared = near[n(0.002):] - first_slice[:len(near) - n(0.002)]  # the take's own part after the slice is taken out
+    level = abs(breath[n(start)])
+    assert level > 0.01  # the breath is audible where the beat is cleared (seed chosen for it)
+    assert abs(cleared[0, 0]) == pytest.approx(level, abs=1e-6)  # starts at the take
+    assert np.abs(cleared[n(fx.STUTTER_CLEAR_S):]).max() < 1e-6  # then silence
+    steps = np.abs(np.diff(cleared[:n(fx.STUTTER_CLEAR_S) + 2, 0]))
+    assert steps.max() < 0.5 * level  # a ramp, not a step to zero
+
+
+@pytest.mark.parametrize("effect", ["telephone", "underwater"])
+def test_filters_keep_the_timing(effect):
+    """Zero-phase: the cross-correlation of input and output peaks at lag 0."""
+    dry = fx.span(TAKE, 0.6, 1.4)
+    wet = getattr(fx, effect)(dry, SR)
+    a, b = dry.mean(1).astype(np.float64), wet.mean(1).astype(np.float64)
+    m = 1 << int(np.ceil(np.log2(2 * len(a))))
+    xc = np.fft.irfft(np.fft.rfft(b, m) * np.conj(np.fft.rfft(a, m)), m)
+    lags = np.r_[np.arange(0, 200), np.arange(-200, 0)]
+    vals = np.r_[xc[:200], xc[-200:]]
+    assert lags[np.argmax(vals)] == 0
+
+
+def test_other_sample_rates_raise():
+    with pytest.raises(ValueError):
+        fx.telephone(fx.span(TAKE, 0.6, 1.4), 48000)
+
+
+def test_tape_stop_of_a_word_shorter_than_half_a_beat_raises():
+    with pytest.raises(ValueError):
+        fx.tape_stop(TAKE, SR, 2.5, 2.7, BPM)

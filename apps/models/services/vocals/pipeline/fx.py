@@ -13,13 +13,13 @@ The effects (settings below, tuned against the spec's table):
 - underwater: low-pass at 800 Hz (4th order, forward and back) and a band-stop of -18 dB, half an octave wide, swept from
   200 Hz up to 800 Hz across the span (a smooth spectral mask on a short-time Fourier transform), level matched;
 - stutter: the word's first 1/16 note retriggered four times through the beat before the word (each slice gated to 3/4
-  of its length with short fades), then the word on time;
+  of its length with short fades; the take ramps out over 5 ms where the beat is cleared), then the word on time;
 - tape stop: the last half beat of the word read at a rate falling linearly from 1 to 0 (pitch and speed together), so
   it lasts a beat, faded out over the last 35 % of the fall;
 - delay throw: the echoes only, dotted 1/8, 4 repeats 6 dB apart (the first 4 dB under the word), each repeat band-passed
   again (500 Hz to 4 kHz) so it darkens and thins as it fades, ping-ponged left and right on a stereo take;
 - reverse swell: the word reversed, high-passed at 250 Hz, through a big reverb (wet only, room size 0.9), and the reverb tail
-  reversed back, faded in over its first half: two beats of reverb rising into the word, ending where the word starts, its loudest part 3 dB under the word.
+  reversed back, faded in over its first half: two beats of reverb rising into the word, ending where the word starts, its last quarter (plain RMS) 3 dB under the word's loudness.
 """
 from __future__ import annotations
 
@@ -38,6 +38,7 @@ UNDERWATER_NOTCH_FROM_HZ, UNDERWATER_NOTCH_TO_HZ = 200.0, 800.0
 UNDERWATER_NOTCH_DB, UNDERWATER_NOTCH_OCTAVES = -18.0, 0.5
 STFT_N = 2048
 STUTTER_SLICES_PER_BEAT, STUTTER_GATE, STUTTER_FADE_IN_S, STUTTER_FADE_OUT_S = 4, 0.75, 0.002, 0.008
+STUTTER_CLEAR_S = 0.005  # the take (a breath, a release) ramps to silence over this at the start of the cleared beat
 TAPE_STOP_BEATS, TAPE_FADE_FROM = 0.5, 0.65
 DELAY_BEATS, DELAY_REPEATS, DELAY_FIRST_DB, DELAY_FEEDBACK_DB = 0.75, 4, -4.0, -6.0
 DELAY_LOW_HZ, DELAY_HIGH_HZ, DELAY_PAN = 500.0, 4000.0, 0.6
@@ -52,8 +53,8 @@ def _check(x: np.ndarray, sr: int, name: str = "audio") -> np.ndarray:
         raise ValueError(f"vocal fx: the {name} must be samples x channels, got shape {x.shape}")
     if len(x) == 0:
         raise ValueError(f"vocal fx: the {name} is empty")
-    if sr <= 0:
-        raise ValueError(f"vocal fx: the sample rate must be positive, got {sr}")
+    if sr != SR:
+        raise ValueError(f"vocal fx: the sample rate must be {SR} Hz (the takes' rate), got {sr}")
     return x
 
 
@@ -148,7 +149,10 @@ def stutter(take: np.ndarray, sr: int, word_start_s: float, bpm: float) -> tuple
     _bounds(len(take), sr, word_start_s, word_start_s + beat / STUTTER_SLICES_PER_BEAT, 0.0)
     patch = np.array(take[a:b], dtype=np.float64)
     w0 = int(round(word_start_s * sr))
-    patch[int(round(start_s * sr)) - a: w0 - a] = 0.0  # the beat before the word is all retriggers
+    c = int(round(start_s * sr)) - a  # the beat before the word is all retriggers: the take ramps out, then silence
+    r = int(round(STUTTER_CLEAR_S * sr))
+    patch[c:c + r] *= np.linspace(1, 0, r)[:, None]
+    patch[c + r: w0 - a] = 0.0
     slice_s = beat / STUTTER_SLICES_PER_BEAT
     gate = int(round(slice_s * STUTTER_GATE * sr))
     piece = _fade(take[w0:w0 + gate], sr, STUTTER_FADE_IN_S, STUTTER_FADE_OUT_S)
@@ -166,6 +170,9 @@ def tape_stop(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float,
     take = _check(take, sr, "take")
     _word(word_start_s, word_end_s)
     source_s = TAPE_STOP_BEATS * _beat(bpm)
+    if word_end_s - word_start_s < source_s:
+        raise ValueError(f"vocal fx: tape stop: the word at {word_start_s}-{word_end_s} s is shorter than the "
+                         f"{source_s} s (half a beat) it slows")
     fall_s = 2 * source_s  # reading at a rate falling linearly to 0 consumes half the time it takes
     start_s, end_s = word_end_s - source_s, word_end_s - source_s + fall_s
     a, b = _bounds(len(take), sr, start_s, end_s, XFADE_S)
@@ -224,5 +231,9 @@ def reverse_swell(take: np.ndarray, sr: int, word_start_s: float, word_end_s: fl
     ramp = int(round(SWELL_FADE_IN * tail))
     swell[:ramp] *= (np.linspace(0, 1, ramp) ** 2)[:, None]
     swell = _fade(swell, sr, 0.0, SWELL_FADE_OUT_S)
-    swell = swell * (loud(word) / loud(swell[-tail // 4:]) * 10 ** (SWELL_DB / 20))
+    # level on the plain RMS of the last quarter (no -60 dBFS gate: a quiet, low word's tail may sit under it)
+    top = float(np.sqrt(np.mean(np.square(swell[-tail // 4:]))))
+    if not (np.isfinite(top) and top > 0):
+        raise ValueError(f"vocal fx: reverse swell: the reverb of the word at {word_start_s}-{word_end_s} s is silent")
+    swell = swell * (loud(word) / top * 10 ** (SWELL_DB / 20))
     return swell.astype(np.float32), word_start_s - tail / sr
