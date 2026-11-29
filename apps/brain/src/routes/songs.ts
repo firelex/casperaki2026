@@ -11,7 +11,8 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
 import { emptySong, orchestrate, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
-import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, genreRecipe, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, parseSong, pruneMixOverrides, SongGenreSchema, lanesOfTrackArtifact, withVocalTrackLanes } from '@casperaki/song-schema';
+import { songLaneNames } from '../songLanes.js';
+import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, genreRecipe, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, parseSong, pruneMixOverrides, SongGenreSchema, withVocalTrackLanes } from '@casperaki/song-schema';
 import type { Song } from '@casperaki/song-schema';
 
 import type { RenderService, RenderStatus } from '../render/renderService.js';
@@ -53,14 +54,6 @@ const EmptyBodySchema = z
 
 
 const MixBodySchema = z.object({ mixOverrides: MixOverridesSchema.nullable() }).strict();
-
-/** The song's mixer lanes: its instruments, the lanes of its clips' tracks (uploads, AI layers, sung takes, with a
- *  vocal's " wet" lane and the wetter chorus's lifted wet lanes: song-schema vocal-lanes.ts), plus the shared
- *  transitions lane. */
-function songLaneNames(song: Song): string[] {
-  const clipTracks = song.aiArtifacts.flatMap((a) => lanesOfTrackArtifact(song, a));
-  return [...new Set([...song.instrumentDefinitions.map((d) => d.name), ...clipTracks, 'Sample Transitions FX'])];
-}
 
 const SaveBodySchema = z
   .object({
@@ -234,13 +227,19 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
     const at = clock();
     store.put({ id, song, canonical, hash, createdAt: at });
     store.moveProject({ ownerId: owner, fromSongId: req.params.id, toSongId: id, updatedAt: at });
-    // A Pro-mode change for a track the edit removed no longer applies.
+    // The Pro-mode mix moves with the project, and a save never removes a change from it (owner's ruling 2026-11-29:
+    // the editor saves every edit by itself, so a track removed a moment ago must get its mix back with an undo). A
+    // change for a lane the song does not have now simply does not apply (pruneMixOverrides; the engine has no such
+    // lane). A vocal track's change follows its takes onto the wet lanes they play on now (a genre or section change
+    // can move a take between the wet and a lifted wet lane): its resolution over the lanes the song has is added.
     const moved = store.getProject(owner, id)!;
     if (moved.mixOverrides) {
-      // A vocal track's change follows its takes onto the wet lanes they play on now (a genre or section change
-      // can move a take between the wet and a lifted wet lane): resolved over the track's lanes, then pruned.
-      const pruned = pruneMixOverrides({ ...moved.mixOverrides, lanes: withVocalTrackLanes(moved.mixOverrides.lanes, song) }, laneNames);
-      store.setProjectMix({ ownerId: owner, songId: id, mixOverrides: isEmptyMixOverrides(pruned) ? null : pruned, updatedAt: moved.mixUpdatedAt ?? at });
+      const own = moved.mixOverrides.lanes;
+      const has = new Set(laneNames);
+      const added = Object.entries(withVocalTrackLanes(own, song)).filter(([lane]) => !(lane in own) && has.has(lane));
+      if (added.length) {
+        store.setProjectMix({ ownerId: owner, songId: id, mixOverrides: { ...moved.mixOverrides, lanes: { ...own, ...Object.fromEntries(added) } }, updatedAt: moved.mixUpdatedAt ?? at });
+      }
     }
     if (body.data.title) store.renameProject({ ownerId: owner, songId: id, title: body.data.title, updatedAt: at });
     return res.json({ id, song, hash, project: projectJson(store.getProject(owner, id)!, renders) });
@@ -319,8 +318,11 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
     const mix = body.data.mixOverrides;
     if (mix && !isEmptyMixOverrides(mix)) {
       if (!mixConfig) return res.status(503).json({ error: 'mix_not_configured', message: 'The brain has no mix config (CASPERAKI_MIX_CONFIG).' });
+      // A new change needs a lane the song has; one the project already holds as it is (for a track an edit removed:
+      // kept, not applying, so an undo brings it back) comes along unchanged with the rest of the mix.
       const lanes = new Set(songLaneNames(stored.song));
-      const unknown = Object.keys(mix.lanes).filter((l) => !lanes.has(l));
+      const held = project.mixOverrides?.lanes ?? {};
+      const unknown = Object.keys(mix.lanes).filter((l) => !lanes.has(l) && JSON.stringify(held[l]) !== JSON.stringify(mix.lanes[l]));
       if (unknown.length) return res.status(400).json({ error: 'unknown_lanes', message: `This song has no track ${unknown.map((l) => `"${l}"`).join(', ')}.` });
       try {
         applyMixOverrides(mixConfig(), mix, stored.song);

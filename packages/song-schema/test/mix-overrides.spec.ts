@@ -46,6 +46,15 @@ describe('mix overrides', () => {
     const o = MixOverridesSchema.parse({ lanes: { Bass: { volumeDb: -3 }, 'Keys 2': { delay: -10 } } });
     expect(Object.keys(pruneMixOverrides(o, ['Bass', 'Drums']).lanes)).toEqual(['Bass']);
   });
+
+  it('a change for a lane the song does not have does not apply: it rides along in laneOverrides, matching no lane, and pruneMixOverrides leaves it out', () => {
+    const o = MixOverridesSchema.parse({ lanes: { Bass: { volumeDb: -2 }, 'Removed track': { delay: -12 } } });
+    const cfg = JSON.parse(applyMixOverrides(BASE, o, NO_TAKES)) as { laneOverrides: Record<string, unknown> };
+    expect(cfg.laneOverrides).toEqual({ Bass: { volumeDb: -2 }, 'Removed track': { delay: -12 } });
+    expect(pruneMixOverrides(o, ['Bass'])).toEqual({ lanes: { Bass: { volumeDb: -2 } }, buses: {} });
+    // the project's own mix is not changed by it
+    expect(Object.keys(o.lanes)).toEqual(['Bass', 'Removed track']);
+  });
 });
 
 describe("a vocal track's Pro change reaches all its wet lanes (the wetter chorus)", () => {

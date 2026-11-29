@@ -189,17 +189,30 @@ describe('Pro-mode mix', () => {
     expect(sung.project.mixOverrides.lanes).toEqual({ Vocal: { reverb: -8 }, 'Vocal wet': { reverb: -8 } });
   });
 
-  it('keeps the mix through an edit and drops changes for a removed track', async () => {
+  it("keeps the mix through an edit, a removed track's change too (it does not apply; an undo brings it back)", async () => {
     const { id, song } = await generate(h);
     const [first, second] = song.instrumentDefinitions;
-    await fetch(`${h.url}/api/songs/${id}/mix`, json('PUT', { mixOverrides: { lanes: { [first!.name]: { volumeDb: -2 }, [second!.name]: { delay: -12 } } } }));
-    const edited = { ...song, instrumentDefinitions: song.instrumentDefinitions.filter((d) => d.name !== second!.name) };
+    const mix = { lanes: { [first!.name]: { volumeDb: -2 }, [second!.name]: { delay: -12 } } };
+    await fetch(`${h.url}/api/songs/${id}/mix`, json('PUT', { mixOverrides: mix }));
+    const edited = JSON.parse(JSON.stringify({ ...song, instrumentDefinitions: song.instrumentDefinitions.filter((d) => d.name !== second!.name) })) as typeof song;
     const arr = (edited as unknown as { arrangement: Record<string, { instruments: Record<string, unknown>; overrides: Record<string, unknown> }> }).arrangement;
     for (const seg of Object.values(arr)) { delete seg.instruments[second!.name]; delete seg.overrides[second!.name]; }
     const res = await fetch(`${h.url}/api/songs/${id}`, json('PUT', { song: edited }));
     expect(res.status).toBe(200);
-    const moved = (await res.json()) as { project: { mixOverrides: { lanes: Record<string, unknown> } } };
-    expect(moved.project.mixOverrides.lanes).toEqual({ [first!.name]: { volumeDb: -2 } });
+    const moved = (await res.json()) as { id: string; project: { mixOverrides: { lanes: Record<string, unknown> } } };
+    expect(moved.project.mixOverrides.lanes).toEqual(mix.lanes);
+    // a new change of the mix sends the held one along unchanged: accepted; a new change for that lane is not
+    const withHeld = { lanes: { ...mix.lanes, [first!.name]: { volumeDb: -3 } } };
+    expect((await fetch(`${h.url}/api/songs/${moved.id}/mix`, json('PUT', { mixOverrides: withHeld }))).status).toBe(200);
+    const changed = await fetch(`${h.url}/api/songs/${moved.id}/mix`, json('PUT', { mixOverrides: { lanes: { ...withHeld.lanes, [second!.name]: { delay: -6 } } } }));
+    expect(changed.status).toBe(400);
+    expect(((await changed.json()) as { error: string }).error).toBe('unknown_lanes');
+    // the suggestions page counts only the changes that apply (the held one plays nowhere)
+    const body = (await (await fetch(`${h.url}/api/suggestions/mix`)).json()) as { genres: { changes: { values: { lane?: string }[] }[] }[] };
+    expect(body.genres.flatMap((g) => g.changes.flatMap((c) => c.values.map((v) => v.lane)))).not.toContain(second!.name);
+    // undo (the song as it was): the track is back with its mix
+    const back = (await (await fetch(`${h.url}/api/songs/${moved.id}`, json('PUT', { song }))).json()) as { project: { mixOverrides: { lanes: Record<string, unknown> } } };
+    expect(back.project.mixOverrides.lanes).toEqual(withHeld.lanes);
   });
 
   it('counts tracks of the same type in one song as one value (their average)', async () => {

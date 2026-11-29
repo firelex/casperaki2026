@@ -27,7 +27,9 @@
 import { Router, json, type Request, type Response } from 'express';
 import { z } from 'zod';
 
-import { parseSong } from '@casperaki/song-schema';
+import { parseSong, pruneMixOverrides } from '@casperaki/song-schema';
+
+import { songLaneNames } from '../songLanes.js';
 
 import { ApproveError, DRUM_KIT_TYPE, TRANSITIONS_TYPE, approveMixChange, laneMixType } from '../sounds/approveMixChange.js';
 import { MixLookup } from '../sounds/soundDetails.js';
@@ -118,7 +120,8 @@ export function createSuggestionsRouter({ store, mixConfig, isAdminRequest, auth
         g.changes.set(key, c);
       };
       const meta = { songId: row.songId, title: row.title, updatedAt: row.mixUpdatedAt };
-      for (const [lane, o] of Object.entries(row.mixOverrides.lanes)) {
+      // only the changes that apply to the song (a removed track's change is kept for an undo, but plays nowhere)
+      for (const [lane, o] of Object.entries(pruneMixOverrides(row.mixOverrides, songLaneNames(song)).lanes)) {
         const type = typeOf(lane);
         if (o.volumeDb !== undefined && o.volumeDb !== 0) {
           // The transitions track's level is one constant for every genre.
@@ -231,8 +234,11 @@ export function createSuggestionsRouter({ store, mixConfig, isAdminRequest, auth
       if (shift.genre !== null && row.genre !== shift.genre) continue;
       const song = parseSong(JSON.parse(row.canonical));
       let changed = false;
+      const applying = new Set(songLaneNames(song));
       const lanes = Object.fromEntries(
         Object.entries(row.mixOverrides.lanes).flatMap(([lane, o]) => {
+          // a change for a lane the song does not have (kept for an undo) does not apply: left as it is
+          if (!applying.has(lane)) return [[lane, o]];
           const type = laneMixType(song, lane);
           if (type !== shift.type || o.volumeDb === undefined) return [[lane, o]];
           changed = true;

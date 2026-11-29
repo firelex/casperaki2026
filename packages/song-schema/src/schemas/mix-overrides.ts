@@ -106,8 +106,11 @@ export function withVocalTrackLanes(lanes: Readonly<Record<string, LaneMixOverri
  * song's Pro changes applied. Throws when a bus, slot or parameter count does
  * not exist in the base config (a change for a mix this engine does not have),
  * or when a lane is routed to something that is not a group bus.
- * Lanes are not checked here: a lane the song does not have matches nothing.
- * `song` tells which tracks have sung takes (withVocalTrackLanes).
+ * The rule for lanes (owner's ruling 2026-11-29): a change for a lane the song does not have (a track an edit
+ * removed, kept in the project so an undo brings its mix back) does not apply. It goes into `laneOverrides` as it is
+ * and matches no lane of the engine's song; nothing else reads it. Where the changes that apply are wanted on their own
+ * (the suggestions page), pruneMixOverrides gives them. `song` tells which tracks have sung takes
+ * (withVocalTrackLanes).
  */
 export function applyMixOverrides(baseConfig: string, overrides: MixOverrides, song: SongForMix): string {
   if (isEmptyMixOverrides(overrides)) return baseConfig;
@@ -134,7 +137,8 @@ export function applyMixOverrides(baseConfig: string, overrides: MixOverrides, s
   return JSON.stringify(cfg);
 }
 
-/** The Pro changes without lanes the song no longer has (after an edit removed a track). */
+/** The Pro changes that apply to a song with the mixer lanes `laneNames`: those for lanes it does not have (a track an
+ *  edit removed, kept for an undo) left out. Nothing is removed from what a project holds by this. */
 export function pruneMixOverrides(overrides: MixOverrides, laneNames: readonly string[]): MixOverrides {
   const keep = new Set(laneNames);
   return { lanes: Object.fromEntries(Object.entries(overrides.lanes).filter(([lane]) => keep.has(lane))), buses: overrides.buses };
