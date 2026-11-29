@@ -193,7 +193,7 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     // The rap's editorial ideas (owner 2026-11-29): the backup dancers dancing slowly behind him, slow-motion moments
     // where he dances instead of rapping, black-and-white glitches.
     expect(rapPrompt).toContain(SHOT_VOCABULARY.actions.find((a) => a.id === 'slowDance')!.description);
-    for (const id of ['slowMotion', 'monoGlitch']) expect(rapPrompt).toContain(SHOT_VOCABULARY.effects.find((e) => e.id === id)!.description);
+    for (const id of ['monoGlitch', 'crashZoom']) expect(rapPrompt).toContain(SHOT_VOCABULARY.effects.find((e) => e.id === id)!.description);
     expect(rapPrompt).toContain('right beside him (marks besideLeft and besideRight, nowhere else)');
     expect(rapPrompt).toContain('Stay close on the faces');
     // The craziness (owner 2026-11-29: "more craziness and fast cuts").
@@ -213,36 +213,8 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'dancer1', mark: 'besideLeft', action: 'slowDance' }, { who: 'dancer2', mark: 'besideRight', action: 'slowDance' }]) : goodShots(bars)));
     await expect(writeRap(chat)).resolves.toBeTruthy();
   });
-  it('fails on a slow-motion moment shorter than half a bar (owner 2026-11-29: "half as long ... half a bar")', async () => {
-    const { chat } = model((name, bars) => {
-      if (name !== verse.name) return goodShots(bars);
-      const r = rapShots(bars) as { shots: { effects?: string[]; cast: { action: string }[]; from: { bar: number; beat: number }; to: { bar: number; beat: number } }[] };
-      // One beat of slow motion, then the rap again.
-      r.shots[2]!.effects = ['slowMotion'];
-      r.shots[2]!.cast[0]!.action = 'dance';
-      r.shots[2]!.to = { bar: 2, beat: 1 };
-      r.shots[3]!.from = { bar: 2, beat: 1 };
-      return r;
-    });
-    await expect(writeRap(chat)).rejects.toThrow(/slow motion.*shorter than half a bar/);
-  });
-  it('takes a slow-motion moment of half a bar cut into two consecutive shots', async () => {
-    const { chat } = model((name, bars) => {
-      if (name !== verse.name) return goodShots(bars);
-      const r = rapShots(bars) as { shots: { effects?: string[]; cast: { action: string }[]; from: { bar: number; beat: number }; to: { bar: number; beat: number } }[] };
-      // The first half of bar 2 in slow motion, cut in two one-beat shots; then the rap again.
-      const second = { ...r.shots[2]!, cast: r.shots[2]!.cast.map((c) => ({ ...c })), from: { bar: 2, beat: 1 }, to: { bar: 2, beat: 2 } };
-      const rest = { ...r.shots[2]!, cast: r.shots[2]!.cast.map((c) => ({ ...c })), from: { bar: 2, beat: 2 }, to: { bar: 3, beat: 0 } };
-      r.shots[2]!.to = { bar: 2, beat: 1 };
-      r.shots.splice(3, 0, second, rest);
-      for (const k of [2, 3]) {
-        r.shots[k]!.effects = ['slowMotion'];
-        r.shots[k]!.cast[0]!.action = 'dance';
-      }
-      return r;
-    });
-    await expect(writeRap(chat)).resolves.toBeTruthy();
-  });
+
+
 
   it('fails on the singer in the rapped section, a dancer not dancing slowly at the back, or another set', async () => {
     const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'singer', mark: 'left', action: 'dance' }]) : goodShots(bars)));
@@ -254,18 +226,7 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     const neon = model((name, bars) => (name === verse.name ? rapShots(bars, [], 'neonChorus') : goodShots(bars)));
     await expect(writeRap(neon.chat)).rejects.toThrow(/neonChorus/);
   });
-  it('fails on a slow-motion moment longer than a bar (owner 2026-11-29: "the slow motion should be half as long")', async () => {
-    const { chat } = model((name, bars) => {
-      if (name !== verse.name) return goodShots(bars);
-      const r = rapShots(bars) as { shots: { effects?: string[]; cast: { action: string }[] }[] };
-      for (const i of [2, 3]) {
-        r.shots[i]!.effects = ['slowMotion'];
-        r.shots[i]!.cast[0]!.action = 'dance';
-      }
-      return r;
-    });
-    await expect(writeRap(chat)).rejects.toThrow(/slow motion.*longer than half a bar/);
-  });
+
   it('fails on a rap with more than four glitches, or more than three wide or high shots (owner 2026-11-29: "too much color glitch", "stay closer to the faces")', async () => {
     const glitchy = model((name, bars) => {
       if (name !== verse.name) return goodShots(bars);
@@ -289,25 +250,18 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     });
     await expect(writeRap(wide.chat)).rejects.toThrow(/wide or high/);
   });
-  it('fails on a slow-motion shot filming a dancer (owner 2026-11-29: "in slow mode, the rapper needs to be in focus")', async () => {
-    const { chat } = model((name, bars) => {
+
+
+  it('leaves slow motion to the cinematographer (where the rap pauses), refusing it in an answer (owner 2026-11-29: "the slow mo doesn\'t fit")', async () => {
+    const { chat, calls } = model((name, bars) => {
       if (name !== verse.name) return goodShots(bars);
-      const r = rapShots(bars, [{ who: 'dancer1', mark: 'besideLeft', action: 'slowDance' }]) as { shots: Record<string, unknown>[] };
-      r.shots[2] = { ...r.shots[2]!, to: { bar: 2, beat: 2 }, effects: ['slowMotion'], cast: [{ who: 'rapper', mark: 'front', action: 'dance' }, { who: 'dancer1', mark: 'besideLeft', action: 'slowDance' }], camera: { framing: 'closeFace', on: 'dancer1', move: 'still' } };
-      r.shots.splice(3, 0, { ...r.shots[2]!, from: { bar: 2, beat: 2 }, to: { bar: 3, beat: 0 }, effects: [], cast: [{ who: 'rapper', mark: 'front', action: 'rap' }], camera: 'auto' });
+      const r = rapShots(bars) as { shots: { effects?: string[] }[] };
+      r.shots[1]!.effects = ['slowMotion'];
       return r;
     });
-    await expect(writeRap(chat)).rejects.toThrow(/slow motion.*rapper/);
-  });
-  it('fails on a slow-motion shot that does not show the rapper whole (owner 2026-11-29: "we should see his whole body")', async () => {
-    const { chat } = model((name, bars) => {
-      if (name !== verse.name) return goodShots(bars);
-      const r = rapShots(bars) as { shots: Record<string, unknown>[] };
-      r.shots[2] = { ...r.shots[2]!, to: { bar: 2, beat: 2 }, effects: ['slowMotion'], cast: [{ who: 'rapper', mark: 'front', action: 'dance' }], camera: { framing: 'closeFace', on: 'rapper', move: 'still' } };
-      r.shots.splice(3, 0, { ...r.shots[2]!, from: { bar: 2, beat: 2 }, to: { bar: 3, beat: 0 }, effects: [], cast: [{ who: 'rapper', mark: 'front', action: 'rap' }], camera: 'auto' });
-      return r;
-    });
-    await expect(writeRap(chat)).rejects.toThrow(/slow motion.*whole/);
+    await expect(writeRap(chat)).rejects.toThrow(/slow motion/);
+    const prompts = calls.map((c) => c[0]!.content).join('\n');
+    expect(prompts).not.toContain(SHOT_VOCABULARY.effects.find((e) => e.id === 'slowMotion')!.description);
   });
   it('fails on rapping outside the rapped section', async () => {
     const { chat } = model((_name, bars) => rapShots(bars));
