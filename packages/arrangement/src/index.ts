@@ -416,4 +416,5 @@ export {
   type TranscribedNote,
   type UserAudioUpload,
 } from './edits/user-audio.js';
+export { coverUserAudio, EMPTY_SECTION_BARS, emptySong } from './edits/empty-song.js';
 export { applyRapLyrics, muteUnderRap, RAP_LYRICS_PARAM, rapLyricsOf, rapSections, setTakesMuted } from './edits/rap.js';

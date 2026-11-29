@@ -11,10 +11,14 @@ function free(base: string, taken: readonly string[], fromTwo: boolean): string 
   for (let n = 2; ; n++) if (!taken.includes(`${base} ${n}`)) return `${base} ${n}`;
 }
 
-/** A new track's name: "Vocal N" in the Vocals group (the lead is "Vocal"), "Recording N" for a recording, else the
+/** A new track's name: "Vocal N" in the Vocals group (after the lead "Vocal": from 2), "Recording N" for a recording, else the
  *  file's name without its extension (numbered when taken). */
 export function defaultUserTrackName(kind: 'upload' | 'record', group: UserAudioGroup, fileName: string | undefined, taken: readonly string[]): string {
-  if (group === 'vocals') return free('Vocal', taken, true);
+  // Next to a lead "Vocal", the next "Vocal N" from 2; without one (an empty song), from "Vocal 1".
+  if (group === 'vocals') {
+    if (taken.includes('Vocal')) return free('Vocal', taken, true);
+    for (let n = 1; ; n++) if (!taken.includes(`Vocal ${n}`)) return `Vocal ${n}`;
+  }
   if (kind === 'record') {
     for (let n = 1; ; n++) if (!taken.includes(`Recording ${n}`)) return `Recording ${n}`;
   }

@@ -6,11 +6,11 @@
 // and the storage layer holds the same canonical bytes the replay
 // endpoint hashes against — see `apps/brain/src/store.ts`.
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
-import { orchestrate, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
+import { emptySong, orchestrate, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
 import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, genreRecipe, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, parseSong, pruneMixOverrides, SongGenreSchema } from '@casperaki/song-schema';
 import type { Song } from '@casperaki/song-schema';
 
@@ -46,6 +46,11 @@ const GenerateBodySchema = z
 // Display titles. Optional at generate time; the brain names untitled songs
 // after their style and key.
 const TitleSchema = z.string().trim().min(1).max(120);
+
+const EmptyBodySchema = z
+  .object({ genre: SongGenreSchema, key: z.string().min(1), bpm: z.number().int().min(40).max(240), title: TitleSchema.optional() })
+  .strict();
+
 
 const MixBodySchema = z.object({ mixOverrides: MixOverridesSchema.nullable() }).strict();
 
@@ -106,9 +111,11 @@ export async function generateProject(
   owner: string,
   params: GenerateParams,
   title: string | undefined,
+  /** The song to save (an empty song); generated from `params` when not given. */
+  made?: Song,
 ): Promise<GeneratedProject> {
   const { store, clock, onPlaceholderTitle, artwork } = deps;
-  const song = orchestrate(params);
+  const song = made ?? orchestrate(params);
   const canonical = canonicalStringifySong(song, 2);
   const hash = hashCanonical(canonical);
   const id = hash.slice(0, 16);
@@ -170,6 +177,23 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
     const { id, song, hash } = made;
     const owner = ownerOf(req);
     return res.status(201).json({ id, song, hash, project: projectJson(store.getProject(owner, id)!, renders) });
+  });
+
+  // An empty song (no generated tracks, for uploading and recording your own): its style, key and tempo (40-240 bpm,
+  // any style). A new one each time (a fresh seed), saved as a project like a generated song.
+  router.post('/api/songs/empty', async (req, res) => {
+    const parsed = EmptyBodySchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: 'invalid_body', issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
+    const { title, ...o } = parsed.data;
+    const seed = randomUUID();
+    let made: GeneratedProject;
+    try {
+      made = await generateProject({ store, clock, onPlaceholderTitle, ...(artwork ? { artwork } : {}) }, ownerOf(req), { ...o, seed }, title, emptySong({ ...o, seed }));
+    } catch (err) {
+      return generateError(res, err);
+    }
+    const { id, song, hash } = made;
+    return res.status(201).json({ id, song, hash, project: projectJson(store.getProject(ownerOf(req), id)!, renders) });
   });
 
   router.get('/api/songs/:id', (req, res) => {

@@ -27,6 +27,9 @@ const KEY_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
   ...TONICS.map((t) => ({ value: `${t}m`, label: `${t} minor` })),
 ];
 
+/** An empty song's tempo: any from 40 to 240 bpm (a backing track's). */
+const EMPTY_TEMPO_RANGE = { min: 40, max: 240 } as const;
+
 const randomSeed = () => `seed-${Math.random().toString(36).slice(2, 8)}`;
 
 export function GenerateDialog({ open, initialGenre, onClose, onCreated }: GenerateDialogProps) {
@@ -37,7 +40,9 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
   const [key, setKey] = useState('C');
   const [bpm, setBpm] = useState(genreTempoRange(initialGenre ?? 'brightPop').defaultBpm);
   const [seed, setSeed] = useState(randomSeed);
-  const tempoRange = genreTempoRange(genre);
+  /** An empty song: no generated tracks (upload and record your own), any tempo from 40 to 240. */
+  const [empty, setEmpty] = useState(false);
+  const tempoRange = empty ? EMPTY_TEMPO_RANGE : genreTempoRange(genre);
 
   // Each opening starts fresh, on the requested genre.
   useEffect(() => {
@@ -48,11 +53,14 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
     setBpm(genreTempoRange(g).defaultBpm);
     setKey('C');
     setSeed(randomSeed());
+    setEmpty(false);
   }, [open, initialGenre]);
 
   const mutation = useMutation<GeneratedSong, Error>({
     mutationFn: () =>
-      songsApi.generate({
+      empty
+        ? songsApi.createEmpty({ genre, key, bpm, ...(title.trim() ? { title: title.trim() } : {}) })
+        : songsApi.generate({
         genre,
         key,
         bpm,
@@ -90,7 +98,12 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
 
   const pickGenre = (g: SongGenre) => {
     setGenre(g);
-    setBpm(genreTempoRange(g).defaultBpm);
+    if (!empty) setBpm(genreTempoRange(g).defaultBpm);
+  };
+  const pickEmpty = (on: boolean) => {
+    setEmpty(on);
+    const range = on ? EMPTY_TEMPO_RANGE : genreTempoRange(genre);
+    setBpm((b) => Math.min(range.max, Math.max(range.min, b)));
   };
 
   // One genre tile of the picker.
@@ -172,11 +185,35 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
             />
           </label>
 
+          <label className="flex items-start gap-3">
+            <input type="checkbox" checked={empty} onChange={(e) => pickEmpty(e.target.checked)} className="mt-1" />
+            <span className="flex flex-col">
+              <span className="text-[14px] font-semibold text-white">Start empty</span>
+              <span className="text-[13px] text-white/55">No generated tracks: upload a backing track, record over it, mix and export. The style sets the mix and mastering.</span>
+            </span>
+          </label>
+
           <div className="grid gap-6 sm:grid-cols-2">
             <label className="flex flex-col gap-2">
               <span className="flex items-baseline justify-between text-[14px] font-semibold text-white">
                 Tempo
-                <span className="font-normal text-white/70">{bpm} BPM</span>
+                {empty ? (
+                  <span className="flex items-baseline gap-1 font-normal text-white/70">
+                    <input
+                      type="number"
+                      min={EMPTY_TEMPO_RANGE.min}
+                      max={EMPTY_TEMPO_RANGE.max}
+                      step={1}
+                      value={bpm}
+                      aria-label="Tempo in BPM"
+                      onChange={(e) => setBpm(Number(e.target.value))}
+                      className="h-7 w-16 rounded-[6px] border border-line bg-bg px-2 text-right text-[14px] text-white"
+                    />
+                    BPM
+                  </span>
+                ) : (
+                  <span className="font-normal text-white/70">{bpm} BPM</span>
+                )}
               </span>
               <input
                 type="range"

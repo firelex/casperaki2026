@@ -69,7 +69,7 @@ import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
 import { nudgedStart, reordered } from './sequencer/dragging';
 import { startTrackRecording } from './recordTrack';
-import { USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
+import { isEmptySong, USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 import { useTrackEdits } from './sequencer/useTrackEdits';
 
 type Dialog =
@@ -678,6 +678,8 @@ export function TimelineView() {
     const bus = mix?.lanes.find((l) => l.track === track)?.fxGroup;
     return bus !== undefined && (USER_AUDIO_GROUPS as readonly string[]).includes(bus) ? (bus as UserAudioGroup) : undefined;
   };
+  /** An empty song (no generated tracks): only uploaded and recorded tracks can be added. */
+  const emptySong = viewSong ? isEmptySong(viewSong) : false;
   const openUserTrack = (kind: 'upload' | 'record', after: string | undefined) => setUserTrack({ kind, after, group: after === undefined ? undefined : groupOf(after) });
   const secondsOfSection = (name: string) => {
     const sec = model.sections.find((x) => x.name === name);
@@ -905,6 +907,7 @@ export function TimelineView() {
           <AddTrackMenu
             onMidi={() => setDialog({ kind: 'add', sections: model.sections.map((s) => s.name) })}
             onUserTrack={(kind) => openUserTrack(kind, undefined)}
+            noMidi={emptySong}
             ai={aceLayerItem}
             disabled={!edits.options.data || Boolean(edits.busy)}
             className="mr-3 h-8 rounded-full border border-white/30 px-3.5 text-[13px] font-semibold text-white hover:border-white/60 disabled:opacity-40"
@@ -1066,6 +1069,7 @@ export function TimelineView() {
               }
               onRemove={() => (t.userAudio ? void edits.run({ kind: 'deleteUserAudio', track: t.name }, `Removing ${t.name}`) : edits.removeTrack(t.name))}
               onUserTrack={(kind) => openUserTrack(kind, t.name)}
+              noMidi={emptySong}
               aceLayer={aceLayerItem}
               adlibs={adlibItem}
               rap={rapItems}
@@ -1186,6 +1190,7 @@ export function TimelineView() {
               <AddTrackMenu
                 onMidi={() => setDialog({ kind: 'add', sections: model.sections.map((s) => s.name) })}
                 onUserTrack={(kind) => openUserTrack(kind, undefined)}
+                noMidi={emptySong}
                 ai={aceLayerItem}
                 disabled={!edits.options.data || Boolean(edits.busy)}
                 className="text-[13px] text-white/55 hover:text-white disabled:opacity-40"
@@ -1512,6 +1517,7 @@ function TrackMenu({
   vocal,
   onRemove,
   onAdd,
+  noMidi,
   onUserTrack,
   aceLayer,
   adlibs,
@@ -1540,6 +1546,8 @@ function TrackMenu({
   vocal: VocalSteps | undefined;
   onRemove(): void;
   onAdd(section: number | undefined): void;
+  /** An empty song: no MIDI tracks (they are generated from the song's generator). */
+  noMidi: boolean;
   /** Upload track… / Record track… (listed after this track). */
   onUserTrack(kind: 'upload' | 'record'): void;
   /** Add ACE layer… (disabled while the song's ACE layer task runs). */
@@ -1659,8 +1667,8 @@ function TrackMenu({
           Remove track <span className="ml-auto pl-6 text-[12px] text-white/40">Undo: Ctrl+Z</span>
         </ContextMenuItem>
         <ContextMenuSeparator className="my-1 h-px bg-line" />
-        <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onAdd(section)}>
-          Add MIDI track…
+        <ContextMenuItem className={ITEM} disabled={busy || noMidi} onSelect={() => onAdd(section)}>
+          Add MIDI track… {noMidi ? <MenuHint text="not in an empty song" /> : null}
         </ContextMenuItem>
         <AceLayerMenuItem item={aceLayer} />
         <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onUserTrack('upload')}>
@@ -1707,7 +1715,7 @@ interface AceLayerItem {
 
 /** "+ Add track": a MIDI track (an instrument playing notes, the add-track dialog) or an AI track (a part an AI
  *  model plays over the song). Owner 2026-11-28: "the Add track should offer either Midi track or AI track". */
-function AddTrackMenu({ onMidi, onUserTrack, ai, disabled, className }: { onMidi(): void; onUserTrack(kind: 'upload' | 'record'): void; ai: AceLayerItem; disabled: boolean; className: string }) {
+function AddTrackMenu({ onMidi, noMidi, onUserTrack, ai, disabled, className }: { onMidi(): void; noMidi: boolean; onUserTrack(kind: 'upload' | 'record'): void; ai: AceLayerItem; disabled: boolean; className: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
@@ -1716,8 +1724,8 @@ function AddTrackMenu({ onMidi, onUserTrack, ai, disabled, className }: { onMidi
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className={MENU} align="start">
-        <DropdownMenuItem className={ITEM} onSelect={onMidi}>
-          MIDI track… <span className="ml-auto pl-6 text-[12px] text-white/40">an instrument playing notes</span>
+        <DropdownMenuItem className={ITEM} disabled={noMidi} onSelect={onMidi}>
+          MIDI track… <span className="ml-auto pl-6 text-[12px] text-white/40">{noMidi ? 'not in an empty song' : 'an instrument playing notes'}</span>
         </DropdownMenuItem>
         <DropdownMenuItem className={ITEM} disabled={ai.disabled} onSelect={ai.onSelect}>
           AI track… <span className="ml-auto pl-6 text-[12px] text-white/40">{ai.disabled ? 'one is being made' : 'a part AI plays over the song'}</span>

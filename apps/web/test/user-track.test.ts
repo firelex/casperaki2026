@@ -47,7 +47,8 @@ describe('the upload and record dialog', () => {
   it('defaultUserTrackName makes a usable name from any file name', () => {
     expect(defaultUserTrackName('upload', 'electricGuitars', 'Guitar(1).wav', [])).toBe('Guitar 1');
     expect(defaultUserTrackName('upload', 'drums', 'loop-kicks.wav', [])).toBe('loop kicks');
-    expect(defaultUserTrackName('upload', 'vocals', 'x.wav', [])).toBe('Vocal 2');
+    expect(defaultUserTrackName('upload', 'vocals', 'x.wav', [])).toBe('Vocal 1'); // no lead Vocal (an empty song)
+    expect(defaultUserTrackName('record', 'vocals', undefined, ['Vocal 1'])).toBe('Vocal 2');
   });
 
   it('count-in and click start unticked', () => {

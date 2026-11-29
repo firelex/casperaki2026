@@ -16,6 +16,8 @@ import {
   type UserAudioGroup,
 } from '@casperaki/song-schema';
 
+import { coverUserAudio } from './empty-song.js';
+
 export interface UserAudioUpload {
   readonly track: string;
   readonly group: UserAudioGroup;
@@ -77,7 +79,7 @@ export function addUserAudioTrack(song: Song, t: UserAudioUpload): Song {
     output: { uri: `vocal-take:${sha256}.ogg`, sha256, durationSeconds: t.durationSeconds, lufs: LufsSchema.parse(t.lufs) },
     attachedTo: { scope: 'track', instrument: name, group: t.group, startSec: t.startSec, bpm: song.bpm },
   };
-  return parseSong({ ...song, aiArtifacts: [...song.aiArtifacts, artifact], ...(trackOrder ? { trackOrder } : {}) });
+  return coverUserAudio(parseSong({ ...song, aiArtifacts: [...song.aiArtifacts, artifact], ...(trackOrder ? { trackOrder } : {}) }));
 }
 
 /** The song with an uploaded track starting at `startSec` (seconds from the song's start; may be negative). */
@@ -86,7 +88,7 @@ export function moveUserAudio(song: Song, track: string, startSec: number): Song
   const duration = uploadOf(song, track).output.durationSeconds;
   if (duration === undefined) throw new Error(`moveUserAudio: "${track}" has no duration`);
   if (startSec <= -duration) throw new Error(`moveUserAudio: "${track}" would lie wholly before the song (start ${startSec} s, ${duration} s long)`);
-  return replacing(song, track, (a) => ({ ...a, attachedTo: { ...(a.attachedTo as Extract<AIArtifact['attachedTo'], { scope: 'track' }>), startSec } }));
+  return coverUserAudio(replacing(song, track, (a) => ({ ...a, attachedTo: { ...(a.attachedTo as Extract<AIArtifact['attachedTo'], { scope: 'track' }>), startSec } })));
 }
 
 /** The song without an uploaded track (and without it in the track order). */

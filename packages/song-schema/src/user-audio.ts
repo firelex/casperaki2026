@@ -77,3 +77,11 @@ export function userAudioNameProblem(name: string): string | undefined {
   if (ending) return `"${name}" cannot be used: track names cannot end in "${ending.trim()}".`;
   return undefined;
 }
+
+/** The generator name of an empty song (no generated tracks; arrangement edits/empty-song.ts). */
+export const EMPTY_SONG_GENERATOR = '@casperaki/arrangement.empty';
+
+/** Whether a song was made empty (not generated): nothing can be regenerated from it. */
+export function isEmptySong(song: Pick<Song, 'generator'>): boolean {
+  return song.generator?.name === EMPTY_SONG_GENERATOR;
+}

@@ -3,6 +3,7 @@
  *
  *   GET    /api/songs                    the signed-in user's projects
  *   POST   /api/songs/generate           generate + add to projects
+ *   POST   /api/songs/empty              an empty song (no generated tracks) + add to projects
  *   GET    /api/songs/:id                one song (must be the user's)
  *   PUT    /api/songs/:id                save an edit (new content id)
  *   PATCH  /api/songs/:id                rename
@@ -100,6 +101,11 @@ export class SongsApi {
 
   generate(body: GenerateRequest, signal?: AbortSignal): Promise<GeneratedSong> {
     return this.client.post<GeneratedSong>('/api/songs/generate', body, { signal });
+  }
+
+  /** A new empty song (no generated tracks): its style, key and tempo (40-240 bpm). */
+  createEmpty(body: { genre: string; key: string; bpm: number; title?: string }, signal?: AbortSignal): Promise<GeneratedSong> {
+    return this.client.post<GeneratedSong>('/api/songs/empty', body, { signal });
   }
 
   get(id: string, signal?: AbortSignal): Promise<GeneratedSong> {
