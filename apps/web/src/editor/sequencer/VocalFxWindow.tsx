@@ -99,6 +99,7 @@ export function VocalFxRow({
       <span className="w-[140px] shrink-0 truncate text-white">“{row.words}”</span>
       <span className="w-[100px] shrink-0 font-medium text-white">{row.effect}</span>
       <span className="min-w-0 flex-1 truncate text-white/55">{row.reason}</span>
+      {row.backingsNote !== undefined ? <span className="shrink-0 text-[12px] text-white/45">{row.backingsNote}</span> : null}
       {row.approved ? (
         <Badge variant="success" className="shrink-0 border-emerald-400/40 bg-emerald-500/15 text-emerald-300" title="Approved: it always plays, and every new run of Add vocal FX keeps it">
           ✓ Approved

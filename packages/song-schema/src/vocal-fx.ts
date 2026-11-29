@@ -39,6 +39,28 @@ export const VOCAL_FX_MODE: Record<VocalFxEffect, 'replace' | 'add'> = {
   reverbThrow: 'add',
 };
 
+/** The backing-vocal tracks Sing fills ("Backing vocals 1" and "Backing vocals 2"), as the brain's BACKING_TRACKS. */
+export const BACKING_VOCAL_TRACKS = ['Backing vocals 1', 'Backing vocals 2'] as const;
+
+/** Whether the section's backing vocals are silent while the effect plays on the lead (owner 2026-11-29: a telephone
+ *  or underwater line is lost under backings singing the same words). The engine adapter cuts every backing take of the
+ *  section over the patch's span (startSec to endSec) with FX_XFADE_SEC fades at both edges. Only replace effects. */
+export const VOCAL_FX_SILENCES_BACKINGS: Record<VocalFxEffect, boolean> = {
+  hardTune: false,
+  delayThrow: false,
+  stutter: false,
+  telephone: true,
+  underwater: true,
+  reverseSwell: false,
+  tapeStop: false,
+  wordStutter: false,
+  echo: false,
+  reverbThrow: false,
+};
+
+/** What the Vocal FX list says on an effect that silences the backings (VOCAL_FX_SILENCES_BACKINGS). */
+export const BACKINGS_SILENT_NOTE = 'Backing vocals are silent under it';
+
 /** A lead-in stutter made when it replaced the take (before the add-on design made it an add effect): it still parses,
  *  so songs that hold one load, but it never plays (isVocalFxPlaying) and its row says why (OLD_STUTTER_VOCAL_FX). */
 export function isOldStutter(v: { readonly effect: VocalFxEffect; readonly mode: 'replace' | 'add' }): boolean {
