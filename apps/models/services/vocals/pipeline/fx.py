@@ -1,0 +1,228 @@
+"""Vocal FX: word-painting effects on the sung lead take, rendered offline as short patches
+(docs/superpowers/specs/2026-11-29-vocal-fx-design.md, section 3).
+
+All audio is samples x channels, float32. The app plays the patches as clips on the take's lane:
+- a replace patch covers section time [start_s - XFADE_S, end_s + XFADE_S] and is linearly crossfaded with the take over
+  each XFADE_S handle, so its handles are either the dry take or the effect over audio that lines up with the take
+  (every filter here is zero-phase, so the crossfade never combs);
+- an add patch (delay throw, reverse swell) plays on top of the whole take and starts and ends at silence.
+
+The effects (settings below, tuned against the spec's table):
+- telephone: band-pass 300 Hz to 3.4 kHz (4th-order Butterworth, forward and back), light tanh saturation, the band-pass
+  again (so the saturation's new harmonics stay in the band), level matched;
+- underwater: low-pass at 800 Hz (4th order, forward and back) and a band-stop of -18 dB, half an octave wide, swept from
+  200 Hz up to 800 Hz across the span (a smooth spectral mask on a short-time Fourier transform), level matched;
+- stutter: the word's first 1/16 note retriggered four times through the beat before the word (each slice gated to 3/4
+  of its length with short fades), then the word on time;
+- tape stop: the last half beat of the word read at a rate falling linearly from 1 to 0 (pitch and speed together), so
+  it lasts a beat, faded out over the last 35 % of the fall;
+- delay throw: the echoes only, dotted 1/8, 4 repeats 6 dB apart (the first 4 dB under the word), each repeat band-passed
+  again (500 Hz to 4 kHz) so it darkens and thins as it fades, ping-ponged left and right on a stereo take;
+- reverse swell: the word reversed, high-passed at 250 Hz, through a big reverb (wet only, room size 0.9), and the reverb tail
+  reversed back, faded in over its first half: two beats of reverb rising into the word, ending where the word starts, its loudest part 3 dB under the word.
+"""
+from __future__ import annotations
+
+import numpy as np
+from pedalboard import Pedalboard, Reverb
+from scipy.signal import butter, istft, sosfiltfilt, stft
+
+from .levels import loud, match
+
+SR = 44100
+XFADE_S = 0.01
+
+TELEPHONE_LOW_HZ, TELEPHONE_HIGH_HZ, TELEPHONE_ORDER, TELEPHONE_DRIVE = 300.0, 3400.0, 4, 1.5
+UNDERWATER_LOW_PASS_HZ, UNDERWATER_ORDER = 800.0, 4
+UNDERWATER_NOTCH_FROM_HZ, UNDERWATER_NOTCH_TO_HZ = 200.0, 800.0
+UNDERWATER_NOTCH_DB, UNDERWATER_NOTCH_OCTAVES = -18.0, 0.5
+STFT_N = 2048
+STUTTER_SLICES_PER_BEAT, STUTTER_GATE, STUTTER_FADE_IN_S, STUTTER_FADE_OUT_S = 4, 0.75, 0.002, 0.008
+TAPE_STOP_BEATS, TAPE_FADE_FROM = 0.5, 0.65
+DELAY_BEATS, DELAY_REPEATS, DELAY_FIRST_DB, DELAY_FEEDBACK_DB = 0.75, 4, -4.0, -6.0
+DELAY_LOW_HZ, DELAY_HIGH_HZ, DELAY_PAN = 500.0, 4000.0, 0.6
+WORD_FADE_IN_S, WORD_FADE_OUT_S = 0.005, 0.03
+SWELL_BEATS, SWELL_HIGH_PASS_HZ, SWELL_DB, SWELL_FADE_IN, SWELL_FADE_OUT_S = 2.0, 250.0, -3.0, 0.5, 0.015
+SWELL_REVERB = dict(room_size=0.9, damping=0.4, wet_level=1.0, dry_level=0.0, width=1.0)
+
+
+def _check(x: np.ndarray, sr: int, name: str = "audio") -> np.ndarray:
+    x = np.asarray(x)
+    if x.ndim != 2:
+        raise ValueError(f"vocal fx: the {name} must be samples x channels, got shape {x.shape}")
+    if len(x) == 0:
+        raise ValueError(f"vocal fx: the {name} is empty")
+    if sr <= 0:
+        raise ValueError(f"vocal fx: the sample rate must be positive, got {sr}")
+    return x
+
+
+def _beat(bpm: float) -> float:
+    if not bpm > 0:
+        raise ValueError(f"vocal fx: the tempo must be positive, got {bpm} bpm")
+    return 60.0 / bpm
+
+
+def _word(word_start_s: float, word_end_s: float) -> None:
+    if not word_end_s > word_start_s:
+        raise ValueError(f"vocal fx: the word ends ({word_end_s} s) before it starts ({word_start_s} s)")
+
+
+def _bounds(n_take: int, sr: int, start_s: float, end_s: float, handle_s: float) -> tuple[int, int]:
+    """Sample indices of [start_s - handle_s, end_s + handle_s], which must lie inside the take."""
+    if not end_s > start_s:
+        raise ValueError(f"vocal fx: the span ends ({end_s} s) before it starts ({start_s} s)")
+    a, b = int(round((start_s - handle_s) * sr)), int(round((end_s + handle_s) * sr))
+    if a < 0 or b > n_take:
+        raise ValueError(f"vocal fx: the span {start_s}-{end_s} s with {handle_s} s handles runs outside the take "
+                         f"(0-{n_take / sr} s)")
+    return a, b
+
+
+def span(take: np.ndarray, start_s: float, end_s: float, handle_s: float = XFADE_S) -> np.ndarray:
+    """The take (at SR) over [start_s - handle_s, end_s + handle_s]."""
+    take = _check(take, SR, "take")
+    a, b = _bounds(len(take), SR, start_s, end_s, handle_s)
+    return take[a:b]
+
+
+def match_level(wet: np.ndarray, dry: np.ndarray) -> np.ndarray:
+    """wet scaled to dry's loudness (levels.loud: the RMS of the singing parts), float32."""
+    return match(wet, dry, 0.0, name="vocal fx").astype(np.float32)
+
+
+def _filt(x: np.ndarray, sr: int, btype: str, hz, order: int) -> np.ndarray:
+    """Zero-phase Butterworth (forward and back) along the samples."""
+    return sosfiltfilt(butter(order, hz, btype=btype, fs=sr, output="sos"), np.asarray(x, dtype=np.float64), axis=0)
+
+
+def _fade(x: np.ndarray, sr: int, fade_in_s: float, fade_out_s: float) -> np.ndarray:
+    x = np.array(x, dtype=np.float64)
+    i, o = min(len(x), int(round(fade_in_s * sr))), min(len(x), int(round(fade_out_s * sr)))
+    if i:
+        x[:i] *= np.linspace(0, 1, i)[:, None]
+    if o:
+        x[-o:] *= np.linspace(1, 0, o)[:, None]
+    return x
+
+
+def telephone(x: np.ndarray, sr: int) -> np.ndarray:
+    """x: samples x channels. A 300 Hz to 3.4 kHz band-pass with light saturation, at x's loudness."""
+    x = _check(x, sr)
+    band = (TELEPHONE_LOW_HZ, TELEPHONE_HIGH_HZ)
+    y = _filt(x, sr, "bandpass", band, TELEPHONE_ORDER)
+    peak = np.abs(y).max()
+    if peak == 0:
+        raise ValueError("vocal fx: telephone: the span is silent in the telephone band")
+    y = np.tanh(TELEPHONE_DRIVE * y / peak) / np.tanh(TELEPHONE_DRIVE) * peak
+    y = _filt(y, sr, "bandpass", band, TELEPHONE_ORDER)
+    return match_level(y, x)
+
+
+def underwater(x: np.ndarray, sr: int) -> np.ndarray:
+    """x: samples x channels. An 800 Hz low-pass and a band-stop sweeping from 200 Hz to 800 Hz across x, at x's
+    loudness."""
+    x = _check(x, sr)
+    y = _filt(x, sr, "lowpass", UNDERWATER_LOW_PASS_HZ, UNDERWATER_ORDER)
+    hop = STFT_N // 4
+    f, t, z = stft(y, fs=sr, nperseg=STFT_N, noverlap=STFT_N - hop, axis=0)  # z: freqs x channels x frames
+    pos = np.clip(t / (len(x) / sr), 0, 1)
+    centre = UNDERWATER_NOTCH_FROM_HZ * (UNDERWATER_NOTCH_TO_HZ / UNDERWATER_NOTCH_FROM_HZ) ** pos  # per frame
+    octaves = np.log2(np.maximum(f, 1.0)[:, None] / centre[None, :])
+    depth = 1 - 10 ** (UNDERWATER_NOTCH_DB / 20)
+    mask = 1 - depth * np.exp(-0.5 * (octaves / (UNDERWATER_NOTCH_OCTAVES / 2)) ** 2)
+    _, w = istft(z * mask[:, None, :], fs=sr, nperseg=STFT_N, noverlap=STFT_N - hop, time_axis=-1, freq_axis=0)
+    w = w.T[: len(x)]  # istft gives channels x samples
+    if len(w) != len(x):
+        raise ValueError(f"vocal fx: underwater: the resynthesis is {len(w)} samples, want {len(x)}")
+    return match_level(w, x)
+
+
+def stutter(take: np.ndarray, sr: int, word_start_s: float, bpm: float) -> tuple[np.ndarray, float, float]:
+    """The word's first 1/16 note retriggered through the beat before word_start_s, then the word on time.
+    Returns (patch, start_s, end_s): start_s is a beat before the word, end_s the word's start."""
+    take = _check(take, sr, "take")
+    beat = _beat(bpm)
+    start_s, end_s = word_start_s - beat, word_start_s
+    a, b = _bounds(len(take), sr, start_s, end_s, XFADE_S)
+    _bounds(len(take), sr, word_start_s, word_start_s + beat / STUTTER_SLICES_PER_BEAT, 0.0)
+    patch = np.array(take[a:b], dtype=np.float64)
+    w0 = int(round(word_start_s * sr))
+    patch[int(round(start_s * sr)) - a: w0 - a] = 0.0  # the beat before the word is all retriggers
+    slice_s = beat / STUTTER_SLICES_PER_BEAT
+    gate = int(round(slice_s * STUTTER_GATE * sr))
+    piece = _fade(take[w0:w0 + gate], sr, STUTTER_FADE_IN_S, STUTTER_FADE_OUT_S)
+    for k in range(STUTTER_SLICES_PER_BEAT):
+        at = int(round((start_s + k * slice_s) * sr)) - a
+        patch[at:at + gate] += piece
+    return patch.astype(np.float32), start_s, end_s
+
+
+def tape_stop(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float,
+              bpm: float) -> tuple[np.ndarray, float, float]:
+    """The word's last half beat slowed to a stop (the read rate falls linearly from 1 to 0, so pitch and speed fall
+    together and the half beat lasts a whole beat). Returns (patch, start_s, end_s): start_s is where the slowing
+    starts, end_s where it stops; the patch is silent from end_s."""
+    take = _check(take, sr, "take")
+    _word(word_start_s, word_end_s)
+    source_s = TAPE_STOP_BEATS * _beat(bpm)
+    fall_s = 2 * source_s  # reading at a rate falling linearly to 0 consumes half the time it takes
+    start_s, end_s = word_end_s - source_s, word_end_s - source_s + fall_s
+    a, b = _bounds(len(take), sr, start_s, end_s, XFADE_S)
+    t = (a + np.arange(b - a)) / sr
+    u = np.clip(t - start_s, 0, fall_s)
+    pos = np.where(t < start_s, t, start_s + u - u * u / (2 * fall_s)) * sr  # source sample read at each output sample
+    idx = np.arange(len(take))
+    out = np.stack([np.interp(pos, idx, take[:, c].astype(np.float64)) for c in range(take.shape[1])], axis=1)
+    p = (t - start_s) / fall_s
+    g = np.where(p < TAPE_FADE_FROM, 1.0,
+                 0.5 * (1 + np.cos(np.pi * np.clip((p - TAPE_FADE_FROM) / (1 - TAPE_FADE_FROM), 0, 1))))
+    g[p >= 1] = 0.0
+    return (out * g[:, None]).astype(np.float32), start_s, end_s
+
+
+def _word_audio(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float) -> np.ndarray:
+    _word(word_start_s, word_end_s)
+    a, b = _bounds(len(take), sr, word_start_s, word_end_s, 0.0)
+    w = _fade(take[a:b], sr, WORD_FADE_IN_S, WORD_FADE_OUT_S)
+    if not np.isfinite(loud(w)):
+        raise ValueError(f"vocal fx: the word at {word_start_s}-{word_end_s} s is silent")
+    return w
+
+
+def delay_throw(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float, bpm: float) -> np.ndarray:
+    """The echoes of the word only (no direct sound): dotted 1/8, DELAY_REPEATS repeats, band-passed and decaying.
+    The patch starts at word_start_s and plays on top of the take."""
+    take = _check(take, sr, "take")
+    delay = int(round(DELAY_BEATS * _beat(bpm) * sr))
+    word = _word_audio(take, sr, word_start_s, word_end_s)
+    out = np.zeros((delay * DELAY_REPEATS + len(word), take.shape[1]))
+    echo = match(_filt(word, sr, "bandpass", (DELAY_LOW_HZ, DELAY_HIGH_HZ), 2), word, DELAY_FIRST_DB, "delay throw")
+    for k in range(1, DELAY_REPEATS + 1):
+        if k > 1:
+            echo = _filt(echo, sr, "bandpass", (DELAY_LOW_HZ, DELAY_HIGH_HZ), 2) * 10 ** (DELAY_FEEDBACK_DB / 20)
+        e = echo
+        if take.shape[1] == 2:  # ping-pong: odd repeats lean left, even ones right (equal power)
+            side = -DELAY_PAN if k % 2 else DELAY_PAN
+            ang = (side + 1) * np.pi / 4
+            e = echo * np.array([np.cos(ang), np.sin(ang)]) * np.sqrt(2)
+        out[k * delay:k * delay + len(word)] += e
+    return _fade(out, sr, 0.0, WORD_FADE_OUT_S).astype(np.float32)
+
+
+def reverse_swell(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float,
+                  bpm: float) -> tuple[np.ndarray, float]:
+    """The word reversed through a big reverb, then reversed back: SWELL_BEATS of reverb rising into the word and
+    ending at word_start_s. Returns (patch, start_s); start_s may be negative (before the section start)."""
+    take = _check(take, sr, "take")
+    tail = int(round(SWELL_BEATS * _beat(bpm) * sr))
+    word = _word_audio(take, sr, word_start_s, word_end_s)
+    rev = _filt(word[::-1], sr, "highpass", SWELL_HIGH_PASS_HZ, 2)
+    padded = np.concatenate([rev, np.zeros((tail, take.shape[1]))])
+    wet = Pedalboard([Reverb(**SWELL_REVERB)])(np.ascontiguousarray(padded.T, dtype=np.float32), sr).T
+    swell = np.array(wet[len(rev):len(rev) + tail][::-1], dtype=np.float64)
+    ramp = int(round(SWELL_FADE_IN * tail))
+    swell[:ramp] *= (np.linspace(0, 1, ramp) ** 2)[:, None]
+    swell = _fade(swell, sr, 0.0, SWELL_FADE_OUT_S)
+    swell = swell * (loud(word) / loud(swell[-tail // 4:]) * 10 ** (SWELL_DB / 20))
+    return swell.astype(np.float32), word_start_s - tail / sr

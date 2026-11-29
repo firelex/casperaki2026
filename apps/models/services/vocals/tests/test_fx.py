@@ -1,0 +1,289 @@
+"""Vocal FX patches (pipeline.fx): word-painting effects rendered as short patches of the sung take.
+
+A replace patch covers [start_s - XFADE_S, end_s + XFADE_S] and is crossfaded with the take over each XFADE_S handle;
+an add patch plays on top of the take. The tests run on a synthetic sung take at 120 bpm (a beat is 0.5 s).
+"""
+import numpy as np
+import pytest
+
+from pipeline import fx
+from pipeline.levels import loud
+
+SR = fx.SR
+BPM = 120.0
+BEAT = 60.0 / BPM
+X = fx.XFADE_S
+
+# The synthetic take's words (seconds): a long held note, a gap of two beats, a short word, then 2 s of silence.
+LONG = (0.5, 1.5)
+SHORT = (2.5, 2.8)
+TAKE_S = SHORT[1] + 2.0
+
+
+def _note(t, start, end, f0=220.0):
+    """A band-limited saw (6 harmonics) with vibrato and an attack/release envelope, zero outside [start, end]."""
+    vib = 2 ** (0.3 / 12 * np.sin(2 * np.pi * 5.5 * (t - start)))
+    phase = 2 * np.pi * np.cumsum(f0 * vib) / SR
+    saw = sum(np.sin(k * phase) / k for k in range(1, 7)) * (2 / np.pi)
+    env = np.clip((t - start) / 0.02, 0, 1) * np.clip((end - t) / 0.04, 0, 1)
+    return 0.25 * saw * env
+
+
+def sung_take():
+    t = np.arange(int(TAKE_S * SR)) / SR
+    x = _note(t, *LONG) + _note(t, *SHORT, f0=247.0)
+    return np.stack([x, x], axis=1).astype(np.float32)
+
+
+TAKE = sung_take()
+
+
+def n(s):
+    return int(round(s * SR))
+
+
+def rms(x):
+    return float(np.sqrt(np.mean(np.square(np.asarray(x, dtype=np.float64)))))
+
+
+def db(a, b):
+    return 20 * np.log10(loud(a) / loud(b))
+
+
+def max_jump(x):
+    return float(np.abs(np.diff(np.asarray(x, dtype=np.float64), axis=0)).max())
+
+
+def played(take, patch, start_s, end_s):
+    """The take as the engine plays it with a replace patch: the take fades out over [start_s - X, start_s] while the
+    patch fades in, and fades back in over [end_s, end_s + X] while the patch fades out (linear fades)."""
+    out = take.astype(np.float64).copy()
+    a, b = n(start_s - X), n(end_s + X)
+    assert len(patch) == b - a
+    h = n(X)
+    w = np.ones(b - a)
+    w[:h] = np.linspace(0, 1, h)
+    w[-h:] = np.linspace(1, 0, h)
+    out[a:b] = take[a:b] * (1 - w)[:, None] + patch * w[:, None]
+    return out
+
+
+def test_the_synthetic_take_itself_has_no_jumps_near_the_threshold():
+    assert max_jump(TAKE) < 0.04
+
+
+def test_span_takes_the_handles():
+    s = fx.span(TAKE, 0.7, 1.2)
+    assert s.shape == (n(1.2 + X) - n(0.7 - X), 2)
+    assert np.array_equal(s, TAKE[n(0.7 - X):n(1.2 + X)])
+
+
+@pytest.mark.parametrize("start,end", [(0.005, 1.0), (1.0, TAKE_S - 0.005), (1.0, 1.0), (1.2, 1.0)])
+def test_span_outside_the_take_or_empty_raises(start, end):
+    with pytest.raises(ValueError):
+        fx.span(TAKE, start, end)
+
+
+@pytest.mark.parametrize("effect", ["telephone", "underwater"])
+def test_replace_effects_keep_length_and_level(effect):
+    dry = fx.span(TAKE, 0.6, 1.4)
+    wet = getattr(fx, effect)(dry, SR)
+    assert wet.shape == (n(1.4 + X) - n(0.6 - X), 2)
+    assert wet.dtype == np.float32
+    assert abs(db(wet, dry)) < 1.0
+
+
+def _band_db(wet, dry, keep):
+    """Energy of wet vs dry in the frequencies where keep(f) is true, in dB."""
+    f = np.fft.rfftfreq(len(dry), 1 / SR)
+    pw = np.abs(np.fft.rfft(wet.mean(1))) ** 2
+    pd = np.abs(np.fft.rfft(dry.mean(1))) ** 2
+    m = keep(f)
+    return 10 * np.log10(pw[m].sum() / pd[m].sum())
+
+
+def _noise(seconds=1.0):
+    x = np.random.default_rng(1).normal(0, 0.1, int(seconds * SR))
+    return np.stack([x, x], axis=1).astype(np.float32)
+
+
+def test_telephone_band():
+    dry = _noise()
+    wet = fx.telephone(dry, SR)
+    assert _band_db(wet, dry, lambda f: f < 200) <= -20
+    assert _band_db(wet, dry, lambda f: f > 5000) <= -20
+    assert _band_db(wet, dry, lambda f: (f > 600) & (f < 2500)) > -3
+
+
+def test_underwater_is_dark():
+    dry = _noise()
+    wet = fx.underwater(dry, SR)
+    assert _band_db(wet, dry, lambda f: f > 2000) <= -20
+
+
+def test_underwater_band_stop_sweeps():
+    """The notch moves across the span: it cuts a low band near the start and a higher band near the end, or the
+    other way round, but never the same band all through."""
+    dry = _noise(2.0)
+    wet = fx.underwater(dry, SR)
+    half = len(dry) // 2
+    lo = lambda f: (f > 180) & (f < 260)
+    hi = lambda f: (f > 550) & (f < 750)
+    first = _band_db(wet[:half], dry[:half], lo) - _band_db(wet[:half], dry[:half], hi)
+    second = _band_db(wet[half:], dry[half:], lo) - _band_db(wet[half:], dry[half:], hi)
+    assert abs(first - second) > 6
+
+
+def test_stutter_fills_the_beat_before():
+    ws = SHORT[0]
+    patch, start, end = fx.stutter(TAKE, SR, ws, BPM)
+    assert start == pytest.approx(ws - BEAT)
+    assert end == pytest.approx(ws)
+    assert len(patch) == n(end + X) - n(start - X)
+    t0 = n(start - X)
+    sixteenth = BEAT / 4
+    for k in range(4):
+        onset = start + k * sixteenth
+        before = patch[n(onset - 0.004) - t0:n(onset) - t0]
+        after = patch[n(onset + 0.01) - t0:n(onset + 0.04) - t0]
+        assert rms(before) < 0.1 * rms(after), f"no retrigger at {onset:.3f} s"
+    # each retrigger is the word's first 1/16
+    first = patch[n(start) - t0:n(start + 0.05) - t0]
+    word = TAKE[n(ws):n(ws + 0.05)]
+    assert np.corrcoef(first[n(0.01):, 0], word[n(0.01):, 0])[0, 1] > 0.99
+    # the handle before is the (empty) take, the handle after is the word itself
+    assert np.allclose(patch[-n(X):], TAKE[n(end):n(end + X)], atol=1e-6)
+
+
+def _f0(x, at_s):
+    import librosa
+
+    y = np.asarray(x, dtype=np.float32).mean(1)
+    f = librosa.yin(y, fmin=50, fmax=600, sr=SR, frame_length=2048, hop_length=256, center=True)
+    return float(f[int(round(at_s * SR / 256))])
+
+
+def test_tape_stop_falls():
+    ws, we = LONG
+    patch, start, end = fx.tape_stop(TAKE, SR, ws, we, BPM)
+    assert start == pytest.approx(we - BEAT / 2)
+    assert end > start
+    assert len(patch) == n(end + X) - n(start - X)
+    d = end - start
+    at = lambda s: X + s  # patch time of section time start + s
+    assert _f0(patch, at(0.03)) > 190
+    late = _f0(patch, at(0.6 * d))
+    assert late <= 110, f"pitch {late:.1f} Hz near the stop, want at most an octave under 220 Hz"
+    assert rms(patch[n(at(0.55 * d)):n(at(0.65 * d))]) > 0.01  # still audible while it falls
+    assert rms(patch[n(at(d)):]) == 0.0  # stopped
+
+
+def test_delay_throw_is_echo_only():
+    ws, we = SHORT
+    patch = fx.delay_throw(TAKE, SR, ws, we, BPM)
+    d = 0.75 * BEAT
+    assert d == pytest.approx(0.375)
+    peak = np.abs(patch).max()
+    assert np.abs(patch[:n(d - 0.005)]).max() < 1e-3 * peak  # no direct sound
+    first = int(np.argmax(np.abs(patch).max(1) > 0.01 * peak)) / SR
+    assert d - 0.005 <= first <= d + 0.02
+    levels = [rms(patch[n(k * d):n(k * d + 0.3)]) for k in range(1, 5)]
+    assert all(b < a for a, b in zip(levels, levels[1:])), levels
+    assert levels[-1] > 0.05 * levels[0]  # about 4 repeats
+    assert len(patch) < n(4 * d + (we - ws) + 0.05)  # and no more
+
+
+def test_reverse_swell_ends_at_word():
+    ws, we = SHORT
+    patch, start = fx.reverse_swell(TAKE, SR, ws, we, BPM)
+    assert start < ws
+    assert len(patch) == n(ws) - n(start)  # nothing after the word's start
+    hop = n(0.01)
+    frames = np.array([rms(patch[i:i + hop]) for i in range(0, len(patch) - hop + 1, hop)])
+    peak_at = (np.argmax(frames) * hop + hop / 2) / SR
+    dur = len(patch) / SR
+    assert peak_at >= 0.9 * dur, f"peak at {peak_at:.3f} of {dur:.3f} s"
+    assert frames[: len(frames) // 4].max() < 0.25 * frames.max()  # it swells
+
+
+def test_reverse_swell_may_start_before_the_section():
+    patch, start = fx.reverse_swell(TAKE, SR, 0.5, 1.5, BPM)
+    assert start < 0
+    assert len(patch) == n(0.5) - n(start)
+
+
+def _patches():
+    ws, we = SHORT
+    tele = fx.telephone(fx.span(TAKE, 0.6, 1.4), SR)
+    under = fx.underwater(fx.span(TAKE, 0.6, 1.4), SR)
+    st, s0, s1 = fx.stutter(TAKE, SR, ws, BPM)
+    tp, t0, t1 = fx.tape_stop(TAKE, SR, *LONG, BPM)
+    return {
+        "telephone": (tele, (0.6, 1.4)),
+        "underwater": (under, (0.6, 1.4)),
+        "stutter": (st, (s0, s1)),
+        "tape_stop": (tp, (t0, t1)),
+        "delay_throw": (fx.delay_throw(TAKE, SR, ws, we, BPM), None),
+        "reverse_swell": (fx.reverse_swell(TAKE, SR, ws, we, BPM)[0], None),
+    }
+
+
+EFFECTS = ["telephone", "underwater", "stutter", "tape_stop", "delay_throw", "reverse_swell"]
+
+
+@pytest.fixture(scope="module")
+def patches():
+    return _patches()
+
+
+@pytest.mark.parametrize("effect", ["stutter", "tape_stop", "delay_throw", "reverse_swell"])
+def test_no_clicks(effect, patches):
+    """Patches whose edges are silence or the dry take: the largest sample-to-sample jump in the first and last 10 ms
+    is below 0.05 (the take's own largest jump is about 0.034)."""
+    patch, where = patches[effect]
+    assert max_jump(patch[:n(0.01)]) < 0.05
+    assert max_jump(patch[-n(0.01):]) < 0.05
+    if where is None:  # an add patch: no jump anywhere, and it starts and ends at silence
+        assert max_jump(patch) < 0.05
+        assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-3
+
+
+@pytest.mark.parametrize("effect", ["telephone", "underwater", "stutter", "tape_stop"])
+def test_no_clicks_through_the_crossfades(effect, patches):
+    """A replace patch as played: through each crossfade the jump is no larger than the larger of the take's and the
+    patch's own there (the crossfade adds no step). A fixed 0.05 does not fit telephone: its band-passed, level-matched
+    sound has jumps of about 0.055 everywhere, from its 3.4 kHz content, not from a click."""
+    patch, (start, end) = patches[effect]
+    out = played(TAKE, patch, start, end)
+    a = n(start - X)
+    for lo, hi in [(n(start - 2 * X), n(start + X)), (n(end - X), n(end + 2 * X))]:
+        own = max(max_jump(TAKE[lo:hi]), max_jump(patch[max(lo - a, 0):hi - a]))
+        assert max_jump(out[lo:hi]) <= own * 1.02 + 1e-4
+
+
+@pytest.mark.parametrize("effect", EFFECTS)
+def test_float32_stereo(effect, patches):
+    patch, _ = patches[effect]
+    assert patch.dtype == np.float32 and patch.ndim == 2 and patch.shape[1] == 2
+    assert np.isfinite(patch).all()
+
+
+def test_match_level():
+    dry = fx.span(TAKE, 0.6, 1.4)
+    assert db(fx.match_level(dry * 0.5, dry), dry) == pytest.approx(0, abs=0.25)  # loud's -60 dBFS gate moves a little
+    with pytest.raises(ValueError):
+        fx.match_level(np.zeros_like(dry), dry)
+
+
+@pytest.mark.parametrize("call", [
+    lambda: fx.stutter(TAKE, SR, 0.3, BPM),  # no beat before the word
+    lambda: fx.stutter(TAKE, SR, 2.5, 0),
+    lambda: fx.tape_stop(TAKE, SR, 1.5, 0.5, BPM),
+    lambda: fx.tape_stop(TAKE, SR, 3.5, TAKE_S, BPM),  # the stop runs past the take
+    lambda: fx.delay_throw(TAKE, SR, 2.8, 2.5, BPM),
+    lambda: fx.reverse_swell(TAKE, SR, 2.5, 2.5, BPM),
+    lambda: fx.telephone(TAKE[:, 0], SR),  # not samples x channels
+])
+def test_invalid_input_raises(call):
+    with pytest.raises(ValueError):
+        call()
