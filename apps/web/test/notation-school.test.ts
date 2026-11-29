@@ -138,3 +138,13 @@ describe('notesToAbc for the piano school', () => {
     expect(wordsOf(abc, 2)).toEqual(['low, swing-']);
   });
 });
+
+describe('notesToAbc bars a line', () => {
+  it('breaks the lines after `barsPerLine` bars when asked (the full-screen score), four otherwise', () => {
+    const notes = Array.from({ length: 8 }, (_, i) => note('right', 60, i * 4, 4));
+    const two = notesToAbc(notes, { beats: 32, key: 'C', staffOf: byHand, grandStaff: true, barsPerLine: 2 });
+    expect(lines(two, 1)).toHaveLength(4);
+    expect(lines(notesToAbc(notes, { beats: 32, key: 'C', staffOf: byHand, grandStaff: true }), 1)).toHaveLength(2);
+    expect(() => notesToAbc(notes, { beats: 32, key: 'C', barsPerLine: 0 })).toThrow(/barsPerLine/u);
+  });
+});

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button } from '@teamsuzie/ui';
 
@@ -16,6 +16,7 @@ import { usePracticeTempo } from '../editor/sequencer/practiceTempo';
 import { Score } from '../editor/sequencer/Score';
 import { AppHeader } from '../layout/AppHeader';
 import type { Exercise, Volume } from '../schools/piano/exercise';
+import { chooseScoreLayout, fitScoreWidth, handsShown, INITIAL_VIEW, viewReducer } from '../schools/piano/fullScreen';
 import { exerciseBeats, exerciseLoop, exerciseRequest, findExercise, schoolScoreNotes, staffOfHand } from '../schools/piano/playback';
 
 /** The exercises' songs in the detail player (patternPlayer) carry this key prefix. */
@@ -37,9 +38,36 @@ export function PianoExercisePage() {
   const params = useParams<{ volume: string; exercise: string }>();
   if (params.volume === undefined || params.exercise === undefined) throw new Error('PianoExercisePage: the route has no :volume or :exercise');
   const found = findExercise(params.volume, params.exercise);
+  // Full screen and the hands' choice live here, above the exercise: Previous / Next in full screen stay in it (this
+  // element stays the full-screen one) and keep the choice.
+  const root = useRef<HTMLDivElement>(null);
+  const [view, dispatch] = useReducer(viewReducer, INITIAL_VIEW);
+  const [threeD, setThreeD] = useState(true);
+  const [fullError, setFullError] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    const onChange = () => dispatch({ type: document.fullscreenElement !== null && document.fullscreenElement === root.current ? 'enterFull' : 'leaveFull' });
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+  const exerciseId = 'error' in found ? undefined : `${found.volume.number}/${found.exercise.number}`;
+  useEffect(() => dispatch({ type: 'exerciseChanged' }), [exerciseId]);
+  const toggleFull = () => {
+    setFullError(undefined);
+    const why = (err: unknown) => (err instanceof Error ? err.message : String(err));
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch((err: unknown) => setFullError(`Full screen could not be left: ${why(err)}`));
+      return;
+    }
+    const el = root.current!;
+    if (typeof el.requestFullscreen !== 'function') {
+      setFullError('This browser does not offer full screen for a page.');
+      return;
+    }
+    el.requestFullscreen().catch((err: unknown) => setFullError(`Full screen was refused: ${why(err)}`));
+  };
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
-      <AppHeader />
+    <div ref={root} className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
+      {view.full ? null : <AppHeader />}
       {'error' in found ? (
         <main className="min-h-0 flex-1 overflow-y-auto bg-[#1b1c1f] px-4 py-8 sm:px-6">
           <div className="mx-auto flex max-w-[960px] flex-col gap-4">
@@ -53,7 +81,18 @@ export function PianoExercisePage() {
         </main>
       ) : (
         // A new exercise starts afresh: its own tempo, click and player.
-        <ExercisePractice key={`${found.volume.number}/${found.exercise.number}`} volume={found.volume} exercise={found.exercise} />
+        <ExercisePractice
+          key={exerciseId}
+          volume={found.volume}
+          exercise={found.exercise}
+          full={view.full}
+          showHands={handsShown(view)}
+          onToggleHands={() => dispatch({ type: 'toggleHands' })}
+          onToggleFull={toggleFull}
+          fullError={fullError}
+          threeD={threeD}
+          onThreeD={setThreeD}
+        />
       )}
     </div>
   );
@@ -75,11 +114,30 @@ export function ExerciseHeading({ exercise }: { exercise: Exercise }) {
   );
 }
 
-function ExercisePractice({ volume, exercise }: { volume: Volume; exercise: Exercise }) {
+function ExercisePractice({
+  volume,
+  exercise,
+  full,
+  showHands,
+  onToggleHands,
+  onToggleFull,
+  fullError,
+  threeD,
+  onThreeD,
+}: {
+  volume: Volume;
+  exercise: Exercise;
+  full: boolean;
+  showHands: boolean;
+  onToggleHands(): void;
+  onToggleFull(): void;
+  fullError: string | undefined;
+  threeD: boolean;
+  onThreeD(threeD: boolean): void;
+}) {
   const [practiceBpm, setPracticeBpm] = useState<number | undefined>(undefined);
   const [click, setClick] = useState(false);
   const [repeat, setRepeat] = useState(false);
-  const [threeD, setThreeD] = useState(true);
   const playBpm = practiceBpm ?? exercise.bpm;
   const meter = exercise.meter;
 
@@ -151,6 +209,124 @@ function ExercisePractice({ volume, exercise }: { volume: Volume; exercise: Exer
   const next = volume.exercises[index + 1];
   const base = `/schools/piano/${volume.number}`;
 
+  const playButton = (
+    <Button
+      type="button"
+      onClick={playing ? stop : play}
+      disabled={loading}
+      className={`min-h-[44px] min-w-[112px] rounded-full px-5 text-[16px] font-semibold ${playing ? 'bg-sky-400/25 text-sky-100 hover:bg-sky-400/35' : 'bg-white text-black hover:bg-white/85'}`}
+      title={playing ? 'Stop, back to the start' : 'Play the exercise'}
+    >
+      <span aria-hidden="true">{playing ? '■' : '▶'}</span>
+      {loading ? 'Loading…' : playing ? 'Stop' : 'Play'}
+    </Button>
+  );
+  const practice = (
+    <PracticeControls
+      songBpm={exercise.bpm}
+      practiceBpm={practiceBpm}
+      onPracticeBpm={setPracticeBpm}
+      click={click}
+      onClick={setClick}
+      repeat={{ on: repeat, onChange: changeRepeat }}
+      tempoName="exercise"
+      size="touch"
+    />
+  );
+  const exerciseLinks = (
+    <nav className="flex shrink-0 gap-2" aria-label="Exercises">
+      {prev ? (
+        <Link to={`${base}/${prev.number}`} className={NAV_LINK} title={`Previous exercise: ${prev.number}. ${prev.title}`} aria-label="Previous exercise">
+          ‹<span className="hidden lg:inline"> Previous</span>
+        </Link>
+      ) : null}
+      {next ? (
+        <Link to={`${base}/${next.number}`} className={NAV_LINK} title={`Next exercise: ${next.number}. ${next.title}`}>
+          <span className="hidden md:inline">Next exercise</span>
+          <span className="md:hidden">Next</span> ›
+        </Link>
+      ) : null}
+    </nav>
+  );
+  const fullButton = (
+    <button type="button" onClick={onToggleFull} className={NAV_LINK} title={full ? 'Leave full screen (Esc)' : 'The score on the whole screen'}>
+      {full ? 'Exit full screen' : '⛶ Full screen'}
+    </button>
+  );
+  const handMode = <HandModeToggle threeD={threeD} onChange={onThreeD} hands={twoHands ? 'hands' : 'hand'} size="touch" />;
+  const alerts = (
+    <>
+      {fullError ? (
+        <p className="shrink-0 px-4 py-2 text-[14px] text-err" role="alert">
+          {fullError}
+        </p>
+      ) : null}
+      {ours && pattern.status === 'error' ? (
+        <p className="shrink-0 px-4 py-2 text-[14px] text-err" role="alert">
+          The exercise could not be played: {pattern.error}
+        </p>
+      ) : null}
+      {loading && pattern.step ? <p className="shrink-0 px-4 pt-1 text-[12px] text-white/45">{pattern.step}</p> : null}
+    </>
+  );
+  const score = (layout?: { barsPerLine: number; staffWidth: number }) => (
+    <Score
+      notes={notes}
+      beats={exerciseBeats(exercise)}
+      songKey="C"
+      bpm={exercise.bpm}
+      beat={beat}
+      meter={meter}
+      grandStaff
+      staffOf={staffOfHand}
+      keepCase
+      caption={full ? '' : 'The numbers above the notes are the fingers: 1 is the thumb, 5 the little finger.'}
+      {...(layout ? { barsPerLine: layout.barsPerLine, staffWidth: layout.staffWidth } : {})}
+    />
+  );
+  const hands = threeD ? (
+    <div className={`min-h-0 px-2 pb-2 ${full ? 'h-[40%] shrink-0' : 'flex-1'}`}>
+      <PianoHand notes={notes} beat={beat} bpm={audioBpm} middleC />
+    </div>
+  ) : (
+    <div className={`flex min-h-0 items-center justify-center overflow-x-auto px-4 pb-4 pt-2 ${full ? 'h-[40%] shrink-0' : 'flex-1'}`}>
+      <Keyboard notes={notes} beat={beat} bpm={audioBpm} scale={1.8} middleC />
+    </div>
+  );
+
+  if (full) {
+    // Full screen: a slim bar, then the whole score as large as the screen allows; the hands below it when asked for.
+    return (
+      <main className="flex min-h-0 flex-1 flex-col bg-[#1a1b1e]">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line/60 px-3 py-1">
+          {playButton}
+          <span className="min-w-0 max-w-[260px] truncate text-[15px] font-semibold" title={exercise.teaches}>
+            <span className="mr-1.5 font-mono text-accent">{exercise.number}</span>
+            {exercise.title}
+          </span>
+          {practice}
+          <span className="ml-auto flex flex-wrap items-center gap-2">
+            {exerciseLinks}
+            <button
+              type="button"
+              onClick={onToggleHands}
+              aria-pressed={showHands}
+              className={`${NAV_LINK} ${showHands ? 'bg-white/15 text-white' : ''}`}
+              title={showHands ? 'Hide the keyboard and the hands' : 'Show the keyboard with the hands below the score'}
+            >
+              Hands
+            </button>
+            {showHands ? handMode : null}
+            {fullButton}
+          </span>
+        </div>
+        {alerts}
+        <FittedScore bars={exercise.bars}>{(layout) => score(layout)}</FittedScore>
+        {showHands ? hands : null}
+      </main>
+    );
+  }
+
   return (
     <main className="flex min-h-0 flex-1 flex-col bg-[#1a1b1e]">
       <div className="flex shrink-0 items-center gap-3 border-b border-line/60 px-4 py-1.5">
@@ -160,77 +336,65 @@ function ExercisePractice({ volume, exercise }: { volume: Volume; exercise: Exer
         <div className="min-w-0 flex-1">
           <ExerciseHeading exercise={exercise} />
         </div>
-        <nav className="flex shrink-0 gap-2" aria-label="Exercises">
-          {prev ? (
-            <Link to={`${base}/${prev.number}`} className={NAV_LINK} title={`Previous exercise: ${prev.number}. ${prev.title}`} aria-label="Previous exercise">
-              ‹<span className="hidden lg:inline"> Previous</span>
-            </Link>
-          ) : null}
-          {next ? (
-            <Link to={`${base}/${next.number}`} className={NAV_LINK} title={`Next exercise: ${next.number}. ${next.title}`}>
-              <span className="hidden md:inline">Next exercise</span>
-              <span className="md:hidden">Next</span> ›
-            </Link>
-          ) : null}
-        </nav>
+        {exerciseLinks}
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-line/60 px-4 py-1.5">
-        <Button
-          type="button"
-          onClick={playing ? stop : play}
-          disabled={loading}
-          className={`min-h-[44px] min-w-[112px] rounded-full px-5 text-[16px] font-semibold ${playing ? 'bg-sky-400/25 text-sky-100 hover:bg-sky-400/35' : 'bg-white text-black hover:bg-white/85'}`}
-          title={playing ? 'Stop, back to the start' : 'Play the exercise'}
-        >
-          <span aria-hidden="true">{playing ? '■' : '▶'}</span>
-          {loading ? 'Loading…' : playing ? 'Stop' : 'Play'}
-        </Button>
-        <PracticeControls
-          songBpm={exercise.bpm}
-          practiceBpm={practiceBpm}
-          onPracticeBpm={setPracticeBpm}
-          click={click}
-          onClick={setClick}
-          repeat={{ on: repeat, onChange: changeRepeat }}
-          tempoName="exercise"
-          size="touch"
-        />
+        {playButton}
+        {practice}
         <span className="ml-auto flex items-center gap-3">
           {pianoName ? <span className="hidden text-[12px] text-white/40 lg:inline">Piano: {pianoName}</span> : null}
-          <HandModeToggle threeD={threeD} onChange={setThreeD} hands={twoHands ? 'hands' : 'hand'} size="touch" />
+          {handMode}
+          {fullButton}
         </span>
       </div>
-      {ours && pattern.status === 'error' ? (
-        <p className="shrink-0 px-4 py-2 text-[14px] text-err" role="alert">
-          The exercise could not be played: {pattern.error}
-        </p>
-      ) : null}
-      {loading && pattern.step ? <p className="shrink-0 px-4 pt-1 text-[12px] text-white/45">{pattern.step}</p> : null}
+      {alerts}
 
       <div ref={scoreBox} className="mx-auto max-h-[45%] w-full max-w-[1400px] shrink-0 overflow-auto">
-        <Score
-          notes={notes}
-          beats={exerciseBeats(exercise)}
-          songKey="C"
-          bpm={exercise.bpm}
-          beat={beat}
-          meter={meter}
-          grandStaff
-          staffOf={staffOfHand}
-          keepCase
-          caption="The numbers above the notes are the fingers: 1 is the thumb, 5 the little finger."
-        />
+        {score()}
       </div>
-      {threeD ? (
-        <div className="min-h-0 flex-1 px-2 pb-2">
-          <PianoHand notes={notes} beat={beat} bpm={audioBpm} middleC />
-        </div>
-      ) : (
-        <div className="flex min-h-0 flex-1 items-center justify-center overflow-x-auto px-4 pb-4 pt-2">
-          <Keyboard notes={notes} beat={beat} bpm={audioBpm} scale={1.8} middleC />
-        </div>
-      )}
+      {showHands ? hands : null}
     </main>
+  );
+}
+
+/** The score as large as its box allows with all of it in view (full screen): the bars a line and the staff width
+ *  chosen for the box's shape, then its width set so the drawing, which keeps its proportions, fits the box. */
+function FittedScore({ bars, children }: { bars: number; children: (layout: { barsPerLine: number; staffWidth: number }) => ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | undefined>(undefined);
+  useEffect(() => {
+    const b = box.current!;
+    const measure = () => {
+      const r = b.getBoundingClientRect();
+      // (not laid out yet: nothing to fit)
+      if (r.width === 0 || r.height === 0) return;
+      setSize((was) => (was && was.w === r.width && was.h === r.height ? was : { w: r.width, h: r.height }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, []);
+  const layout = size ? chooseScoreLayout({ bars, boxW: size.w, boxH: size.h }) : undefined;
+  // After the score is drawn for this layout: its width so all of it fits.
+  useEffect(() => {
+    if (!size || !layout) return;
+    const w = wrap.current!;
+    const svg = w.querySelector('svg');
+    if (!svg) throw new Error('FittedScore: the score drew no staff');
+    const vb = svg.viewBox.baseVal;
+    if (!vb || vb.width <= 0 || vb.height <= 0) throw new Error('FittedScore: the score has no size (viewBox)');
+    const s = svg.getBoundingClientRect();
+    const outer = w.getBoundingClientRect();
+    w.style.width = `${fitScoreWidth({ boxW: size.w, boxH: size.h, extraW: outer.width - s.width, extraH: outer.height - s.height, aspect: vb.width / vb.height })}px`;
+  }, [size, layout?.barsPerLine, layout?.staffWidth]);
+  return (
+    <div ref={box} className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+      <div ref={wrap} className="w-full">
+        {layout ? children(layout) : null}
+      </div>
+    </div>
   );
 }
