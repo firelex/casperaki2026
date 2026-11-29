@@ -73,6 +73,12 @@ describe('piano school volume 1', () => {
     expect([18, 19, 20].map((n) => ex(n).meter)).toContain(4)
   })
 
+  it('credits the well-known songs it uses', () => {
+    const credited = VOLUME_1.exercises.filter((e) => e.source !== undefined)
+    expect(credited.length).toBeGreaterThan(0)
+    for (const e of credited) expect(e.source?.length, `exercise ${e.number} source`).toBeGreaterThan(0)
+  })
+
   it('ends every exercise on middle C', () => {
     for (const e of VOLUME_1.exercises) {
       const last = [...e.notes].sort((a, b) => a.start - b.start).at(-1)
