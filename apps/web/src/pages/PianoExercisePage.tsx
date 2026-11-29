@@ -83,8 +83,8 @@ function ExercisePractice({ volume, exercise }: { volume: Volume; exercise: Exer
   const playBpm = practiceBpm ?? exercise.bpm;
   const meter = exercise.meter;
 
-  // The song played: the exercise at the practice tempo; its key is per exercise and tempo, so
-  // a new tempo is rendered again.
+  // The song played: the exercise at the practice tempo; its key is per exercise and tempo, so a new tempo is rendered
+  // again.
   const body = useMemo(() => exerciseRequest(exercise, playBpm), [exercise, playBpm]);
   const key = `${KEY_PREFIX}${fnv1a(JSON.stringify(body))}`;
   const [pianoName, setPianoName] = useState<string | undefined>(undefined);
@@ -109,7 +109,7 @@ function ExercisePractice({ volume, exercise }: { volume: Volume; exercise: Exer
   const beat = usePlayClock(playing ? (seconds * audioBpm) / 60 : undefined, audioBpm);
 
   // The click only while playing: no timer runs while stopped.
-  useMetronome({ click: click && playing, countIn: false, meter, bpm: audioBpm, player: patternPlayer });
+  useMetronome({ click: click && playing, meter, bpm: audioBpm, player: patternPlayer });
 
   const play = () => {
     // One thing plays at a time: a song pauses where it is.

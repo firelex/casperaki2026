@@ -146,7 +146,7 @@ export function ClipDetail({
   const [drumScore, setDrumScore] = useState(false);
   /** Learn's click (owner 2026-11-29: "a click/metronome optional"). */
   const [clickOn, setClickOn] = useState(false);
-  useMetronome({ click: learn && clickOn && previewPlaying, countIn: false, meter: 4, bpm, player: patternPlayer });
+  useMetronome({ click: learn && clickOn && previewPlaying, meter: 4, bpm, player: patternPlayer });
   // The player's position as a beat that moves every frame (the score, the keys and the hand follow one clock).
   const playBeat = usePlayClock(previewPlaying ? previewBeat : undefined, bpm);
   const learnChange = useRef(onLearnChange);
