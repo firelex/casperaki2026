@@ -5,7 +5,8 @@ Date: 2026-11-29. Repos: `casperaki-video` (firelex/casperaki-video, the rendere
 ## Intent
 
 The 3D videos (the casting show and the avatar music video) render far slower than they need to. The owner wants a
-much faster renderer **without losing flexibility**: the videos will keep changing and gain more settings, so the scene
+much faster renderer (the faster the better: the videos are to be offered publicly, so render time is user waiting
+time and GPU cost) **without losing flexibility**: the videos will keep changing and gain more settings, so the scene
 code must stay the single, easy-to-change source of what a video looks like. Speed means less waiting per video and
 cheaper iteration on looks.
 
@@ -128,11 +129,12 @@ as `AvatarStill` may stay on Remotion). Deploy as usual (engine commit → brain
   and asset load, frames, encode, concat and mux — because that is what the owner waits for. The baseline records each
   stage. If setup turns out to dominate, it is in scope: e.g. fewer workers, or loading assets once and sharing them
   between workers, rather than moving the target to frames only.
-- **Hair and cloth springs (avatar video only):** `src/dancefloor/springs.ts` re-simulates 0.5 s from rest on every
-  frame because Remotion renders out of order. First pass leaves this alone. If the benchmark shows the avatar video is
-  CPU-bound on it, the frame host tells the scene that frames arrive in order, and the springs step once per frame,
-  settling with today's 0.5 s re-simulation at the start of each worker's range. The motion differs slightly (springs
-  carry history past 0.5 s), which is acceptable; the scene file stays the single source, used by both runners.
+- **Hair and cloth springs (avatar video only) — IN SCOPE (owner 2026-11-29: "the faster the better, we want to offer
+  this publicly"):** `src/dancefloor/springs.ts` re-simulates 0.5 s from rest on every frame because Remotion renders
+  out of order. In the fast runner the frame host tells the scene that frames arrive in order, and the springs step
+  once per frame, settling with today's 0.5 s re-simulation at the start of each worker's range. The motion differs
+  slightly (springs carry history past 0.5 s), which is acceptable; Remotion previews keep today's re-simulation; the
+  scene file stays the single source, used by both runners.
 - **Where the code is edited:** `casperaki-video` is part of the Casperaki music system, so it follows the Casperaki
   exception: it is edited and committed on datigator (as its recent commits are) and pushed to GitHub promptly; the
   benchmark and frame comparisons run there on the RTX.
