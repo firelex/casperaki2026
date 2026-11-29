@@ -85,6 +85,8 @@ describe('the writer', () => {
     // Nor the shot from behind past someone's head (owner 2026-11-29: "remove the shot from back from the chorus").
     for (const id of ['closeHands', 'overShoulder']) expect(offered(id, SHOT_VOCABULARY.framings)).toBe(false);
     expect(shotPrompt).not.toContain('The phone screen');
+    // DeepSeek twice ended a shot on "beat 4" (2026-11-29): the prompt says how a bar's end is written.
+    expect(shotPrompt).toContain('There is no beat 4');
     expect(shotPrompt).toContain('dancer1');
     expect(shotPrompt).toContain('dancer2');
     expect(shotPrompt).not.toContain('dancer3');
