@@ -192,7 +192,12 @@ export function ClipDetail({
         onEscapeKeyDown={(e) => {
           if (lyric?.editing !== undefined) e.preventDefault();
         }}
-        className="max-h-[88vh] w-[min(1180px,calc(100vw-2rem))] max-w-none gap-0 overflow-hidden rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none">
+        // Learn fills the browser window (owner 2026-11-29: "the viewport is not high enough"): the hand gets the room.
+        className={
+          showLearn
+            ? 'top-0 left-0 flex h-screen max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-panel p-0 text-white sm:max-w-none'
+            : 'max-h-[88vh] w-[min(1180px,calc(100vw-2rem))] max-w-none gap-0 overflow-hidden rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none'
+        }>
         <div className="flex flex-wrap items-center gap-3 border-b border-line/60 px-5 py-4 pr-12">
           <span className="h-3 w-3 rounded-full" style={{ background: track.color }} aria-hidden="true" />
           <div className="min-w-0">
@@ -287,7 +292,7 @@ export function ClipDetail({
           ) : null}
         </div>
 
-        <div ref={attachScroll} className="max-h-[calc(88vh-190px)] overflow-auto bg-[#1a1b1e]">
+        <div ref={attachScroll} className={showLearn ? 'flex min-h-0 flex-1 flex-col bg-[#1a1b1e]' : 'max-h-[calc(88vh-190px)] overflow-auto bg-[#1a1b1e]'}>
           {track.isDrums ? (
             <DrumBar
               notes={notes}
@@ -348,7 +353,7 @@ export function ClipDetail({
           )}
         </div>
         {editError ? <p className="border-t border-line/60 px-5 py-2 text-[13px] text-err" role="alert">{editError}</p> : null}
-        <p className="border-t border-line/60 px-5 py-3 text-[12px] text-white/45">
+        <p hidden={showLearn} className="border-t border-line/60 px-5 py-3 text-[12px] text-white/45">
           {track.isDrums
             ? 'Click a cell to add or remove a hit. Undo with Ctrl+Z. Fills at the ends of sections come on top of this bar. Space plays and pauses.'
             : notesFromSong

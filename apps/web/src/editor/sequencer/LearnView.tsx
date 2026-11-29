@@ -110,7 +110,8 @@ export function LearnView({
     else void ref.current?.requestFullscreen();
   };
   return (
-    <div ref={ref} className={`flex flex-col bg-[#1a1b1e] ${full ? 'h-screen w-screen justify-between overflow-auto p-6' : ''}`}>
+    // Fills the detail window (opened to the whole browser window): the score on top (at most 40 %), the hand below.
+    <div ref={ref} className={`flex h-full min-h-0 flex-1 flex-col bg-[#1a1b1e] ${full ? 'h-screen w-screen p-4' : ''}`}>
       <div className="flex justify-end gap-2 px-3 pt-2">
         <span className="flex overflow-hidden rounded-[6px] border border-line text-[12px]">
           {(['Hand', 'Keys'] as const).map((label) => (
@@ -128,7 +129,7 @@ export function LearnView({
           {full ? 'Exit full screen' : '⛶ Full screen'}
         </button>
       </div>
-      <div ref={scoreBox} className={full ? 'mx-auto min-h-0 w-full max-w-[1400px] flex-1 overflow-auto [&_svg]:max-w-none' : 'max-h-[42vh] overflow-auto'}>
+      <div ref={scoreBox} className="mx-auto max-h-[40%] w-full max-w-[1400px] shrink-0 overflow-auto">
         <Score
           notes={fingered}
           beats={beats}
@@ -139,12 +140,12 @@ export function LearnView({
         />
       </div>
       {hand ? (
-        <div className="shrink-0 px-2 pb-3">
-          <PianoHand notes={fingered} beat={beat} bpm={bpm} height={full ? Math.round(window.innerHeight * 0.45) : 260} />
+        <div className="min-h-0 flex-1 px-2 pb-3">
+          <PianoHand notes={fingered} beat={beat} bpm={bpm} />
         </div>
       ) : (
-        <div className="flex shrink-0 justify-center overflow-x-auto px-4 pb-5 pt-3">
-          <Keyboard notes={fingered} beat={beat} bpm={bpm} scale={full ? 1.8 : 1} />
+        <div className="flex min-h-0 flex-1 items-center justify-center overflow-x-auto px-4 pb-5 pt-3">
+          <Keyboard notes={fingered} beat={beat} bpm={bpm} scale={1.8} />
         </div>
       )}
     </div>

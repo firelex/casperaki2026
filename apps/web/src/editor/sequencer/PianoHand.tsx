@@ -8,7 +8,8 @@ import { PianoHandScene } from './pianoHandScene';
 const HAND_URL = '/hands/right.glb';
 
 /** The learn view's 3D keyboard with the right hand playing the part (pianoHandScene.ts). */
-export function PianoHand({ notes, beat, bpm, height }: { notes: readonly FingeredNote[]; beat: number | undefined; bpm: number; height: number }) {
+/** Fills its container. */
+export function PianoHand({ notes, beat, bpm }: { notes: readonly FingeredNote[]; beat: number | undefined; bpm: number }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<PianoHandScene | undefined>(undefined);
@@ -51,7 +52,7 @@ export function PianoHand({ notes, beat, bpm, height }: { notes: readonly Finger
   }, [beat, bpm]);
 
   return (
-    <div ref={box} className="relative w-full" style={{ height }}>
+    <div ref={box} className="relative h-full w-full">
       <canvas ref={canvas} className="block h-full w-full" aria-label="A right hand playing the part on a keyboard" />
       {error ? (
         <p className="absolute inset-0 flex items-center justify-center text-[13px] text-err" role="alert">
