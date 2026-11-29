@@ -11,11 +11,11 @@ export const VOCAL_FX_KIND = 'vocal-fx';
 export const VOCAL_FX_EFFECTS = [
   'hardTune',
   'delayThrow',
-  'reverseReverb',
   'stutter',
-  'tapeStop',
   'telephone',
-  'harmonyStack',
+  'underwater',
+  'reverseSwell',
+  'tapeStop',
 ] as const;
 export type VocalFxEffect = (typeof VOCAL_FX_EFFECTS)[number];
 
@@ -23,11 +23,11 @@ export type VocalFxEffect = (typeof VOCAL_FX_EFFECTS)[number];
 export const VOCAL_FX_MODE: Record<VocalFxEffect, 'replace' | 'add'> = {
   hardTune: 'replace',
   delayThrow: 'add',
-  reverseReverb: 'add',
   stutter: 'replace',
-  tapeStop: 'replace',
   telephone: 'replace',
-  harmonyStack: 'add',
+  underwater: 'replace',
+  reverseSwell: 'add',
+  tapeStop: 'replace',
 };
 
 /** Crossfade at each edge of a replace patch (seconds). */
@@ -37,8 +37,8 @@ export const VocalFxSchema = z
   .object({
     effect: z.enum(VOCAL_FX_EFFECTS),
     mode: z.enum(['replace', 'add']),
-    /** Seconds from the section start where the patch clip plays, without handles. */
-    startSec: z.number().finite().min(0),
+    /** Seconds from the section start where the patch clip plays, without handles (negative: a reverse swell rising into a word on beat 0). */
+    startSec: z.number().finite(),
     endSec: z.number().finite(),
     words: z.string(),
     reason: z.string(),

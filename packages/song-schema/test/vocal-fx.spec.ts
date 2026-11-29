@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   AIArtifactSchema,
+  VOCAL_FX_EFFECTS,
+  VOCAL_FX_MODE,
   isVocalFxPlaying,
   sectionStartSec,
   vocalFxOf,
@@ -44,6 +46,22 @@ const fxArtifact = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('vocal-fx artifact schema', () => {
+  it('pins the effect ids and their modes exactly', () => {
+    expect([...VOCAL_FX_EFFECTS]).toEqual(['hardTune', 'delayThrow', 'stutter', 'telephone', 'underwater', 'reverseSwell', 'tapeStop']);
+    expect(VOCAL_FX_MODE).toEqual({
+      hardTune: 'replace',
+      delayThrow: 'add',
+      stutter: 'replace',
+      telephone: 'replace',
+      underwater: 'replace',
+      reverseSwell: 'add',
+      tapeStop: 'replace',
+    });
+  });
+  it('a reverseSwell may start before the section (negative startSec)', () => {
+    const v = { effect: 'reverseSwell', mode: 'add', startSec: -1.5, endSec: 0.1, words: 'w', reason: 'r' };
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v })).vocalFx?.startSec).toBe(-1.5);
+  });
   it('a vocal-fx artifact parses', () => {
     expect(AIArtifactSchema.parse(fxArtifact()).vocalFx?.effect).toBe('hardTune');
   });
@@ -112,6 +130,17 @@ describe('isVocalFxPlaying', () => {
     const { song, fx } = setup();
     (song.songStructure[1]!.bars[0] as { chords: string[] }).chords[0] = 'D';
     expect(isVocalFxPlaying(song, fx)).toBe(false);
+  });
+});
+
+describe('vocalFxTakeOf throws', () => {
+  it('on a non-segment attachment', () => {
+    const fx = AIArtifactSchema.parse(fxArtifact());
+    expect(() => vocalFxTakeOf(makeSong(), { ...fx, attachedTo: { scope: 'song' } })).toThrow(/not attached to a segment/);
+  });
+  it('on a missing conditioning.hashes[0]', () => {
+    const fx = AIArtifactSchema.parse(fxArtifact());
+    expect(() => vocalFxTakeOf(makeSong(), { ...fx, conditioning: undefined })).toThrow(/hashes\[0\]/);
   });
 });
 

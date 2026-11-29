@@ -74,9 +74,9 @@ export const AIArtifactSchema = z
     /** Muted by the user or under a rap (docs/superpowers/specs/2026-11-28-rap-like-singing-design.md): shown, but left
      *  out of playback, render and export. Absent when the take plays. */
     muted: z.boolean().optional(),
-    /** An uploaded vocal's notes as the hum service heard them (seconds from the clip's start, key-snapped MIDI). */
     /** What a vocal-fx artifact does (src/vocal-fx.ts). */
     vocalFx: VocalFxSchema.optional(),
+    /** An uploaded vocal's notes as the hum service heard them (seconds from the clip's start, key-snapped MIDI). */
     transcription: z
       .array(z.object({ onsetSec: z.number().min(0), offsetSec: z.number().min(0), midi: z.number().int().min(0).max(127) }).strict())
       .optional(),
