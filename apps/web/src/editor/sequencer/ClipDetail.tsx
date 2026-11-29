@@ -11,6 +11,7 @@ import { Score } from './Score';
 import { noteAtBeat, useLyricEdit, type LyricEdit } from './lyricEdit';
 import { useNoteView } from './noteView';
 import { LearnView } from './LearnView';
+import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
 
 /** Default row heights; vertical zoom scales them. */
@@ -45,6 +46,7 @@ export function ClipDetail({
   onChangeSound,
   onSetDrumHit,
   previewPlaying,
+  onLearnChange,
   onPlay,
   onPause,
   editable,
@@ -76,6 +78,8 @@ export function ClipDetail({
   onSetDrumHit(segments: string[], pitch: number, step: number, on: boolean): void;
   /** Whether this window's Play is looping. */
   previewPlaying: boolean;
+  /** Learn opened or closed (an instrument's part then plays on the concert grand). */
+  onLearnChange(on: boolean): void;
   /** Loop beats `fromBeat`–`toBeat` of the pattern shown (played on its own). */
   onPlay(fromBeat: number, toBeat: number): void;
   onPause(): void;
@@ -121,6 +125,14 @@ export function ClipDetail({
   const [view, setView] = useNoteView('roll');
   /** Learn: the score over a keyboard that lights up (owner 2026-11-29), full screen on request. */
   const [learn, setLearn] = useState(false);
+  // The player's position as a beat that moves every frame (the score, the keys and the hand follow one clock).
+  const playBeat = usePlayClock(previewPlaying ? previewBeat : undefined, bpm);
+  const learnChange = useRef(onLearnChange);
+  learnChange.current = onLearnChange;
+  useEffect(() => {
+    learnChange.current(learn);
+  }, [learn]);
+  useEffect(() => () => learnChange.current(false), []);
   const showScore = !track.isDrums && (view === 'score' || learn);
   const showLearn = !track.isDrums && learn;
   const shownNotes = useMemo(() => (engineNotes && 'notes' in engineNotes ? engineNotes.notes : []), [engineNotes]);
@@ -318,7 +330,7 @@ export function ClipDetail({
               beats={beats}
               songKey={songKey}
               bpm={bpm}
-              beat={previewPlaying && previewBeat !== undefined ? previewBeat : undefined}
+              beat={playBeat}
             />
           ) : engineNotes.notes.length > 0 && showScore ? (
             <>
@@ -329,7 +341,7 @@ export function ClipDetail({
                 songKey={songKey}
                 bpm={bpm}
                 // The note whose word is open is marked like the playing one.
-                beat={lyric?.editing !== undefined ? shownNotes[lyric.editing]!.start : previewPlaying && previewBeat !== undefined ? previewBeat : undefined}
+                beat={lyric?.editing !== undefined ? shownNotes[lyric.editing]!.start : playBeat}
                 {...(lyric && !busy ? { onPick: (b: number) => { const i = noteAtBeat(shownNotes, b); if (i !== undefined) lyric.open(i); } } : {})}
               />
             </>

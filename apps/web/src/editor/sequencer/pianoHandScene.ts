@@ -20,8 +20,11 @@ import {
   Object3D,
   PerspectiveCamera,
   Quaternion,
+  CanvasTexture,
   Scene,
   SkinnedMesh,
+  Sprite,
+  SpriteMaterial,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -112,6 +115,8 @@ export class PianoHandScene {
   private lastBeat = 0;
   private frame = 0;
   private disposed = false;
+  /** The finger number over each pressing fingertip (owner 2026-11-29: "show the active finger number in the 3D view"). */
+  private readonly badges = new Map<number, Sprite>();
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -123,6 +128,14 @@ export class PianoHandScene {
     this.scene.add(sun);
     this.scene.add(this.keyboard);
     this.scene.add(this.handRoot);
+    for (const f of FINGER_IDS) {
+      const badge = new Sprite(new SpriteMaterial({ map: badgeTexture(f), depthTest: false, transparent: true }));
+      badge.scale.set(0.03, 0.03, 1);
+      badge.renderOrder = 10;
+      badge.visible = false;
+      this.scene.add(badge);
+      this.badges.set(f, badge);
+    }
   }
 
   /** Loads the hand model. */
@@ -202,6 +215,10 @@ export class PianoHandScene {
   dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.frame);
+    for (const b of this.badges.values()) {
+      b.material.map?.dispose();
+      b.material.dispose();
+    }
     this.renderer.dispose();
   }
 
@@ -249,6 +266,17 @@ export class PianoHandScene {
       }
     }
     this.poseFingers(pose);
+    // The finger numbers over the pressing fingertips.
+    this.handRoot.updateMatrixWorld(true);
+    for (const f of FINGER_IDS) {
+      const badge = this.badges.get(f)!;
+      const p = presses.get(f);
+      badge.visible = p !== undefined && p.amount > 0.2;
+      if (!badge.visible) continue;
+      const chain = this.joints[f]!;
+      chain[chain.length - 1]!.node.getWorldPosition(badge.position);
+      badge.position.y += 0.035;
+    }
     // The keys: pressed ones down and red.
     const down = new Set([...presses.values()].map((p) => p.pitch));
     for (const [midi, mesh] of this.keys) {
@@ -321,8 +349,31 @@ export class PianoHandScene {
     // the zoom smaller on the piano hand and adjust the viewport so it's a steeper angle").
     const d = ((width + 0.3) * 0.55) / Math.tan(hfov / 2);
     const cx = width / 2;
-    this.camera.position.set(cx, d * 0.96, d * 0.27);
+    // Owner 2026-11-29: "maybe use an even steeper angle": about 83 degrees down.
+    this.camera.position.set(cx, d, d * 0.12);
     this.camera.lookAt(cx, 0, -0.06);
     this.camera.updateProjectionMatrix();
   }
+}
+
+/** A finger number as a badge: white on Casperaki red. */
+function badgeTexture(finger: number): CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext('2d');
+  if (!g) throw new Error('badgeTexture: no 2D canvas');
+  g.fillStyle = '#ff0000';
+  g.beginPath();
+  g.arc(32, 32, 28, 0, Math.PI * 2);
+  g.fill();
+  g.lineWidth = 4;
+  g.strokeStyle = '#ffffff';
+  g.stroke();
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 36px Archivo, system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(String(finger), 32, 34);
+  return new CanvasTexture(c);
 }

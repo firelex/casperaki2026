@@ -495,28 +495,44 @@ export function TimelineView() {
     },
   ];
 
+  /** Learn is open in the detail window: an instrument's part plays on the concert grand (owner 2026-11-29: "Always a
+   *  grand piano"), the notes the engine plays for it. Sung parts play on the grand anyway. */
+  const [learnMode, setLearnMode] = useState(false);
+  const grand = useMemo(() => {
+    if (!preview || preview.isVocal || !learnMode || !engineNotes || !('notes' in engineNotes) || engineNotes.key !== preview.key) return undefined;
+    const notes = engineNotes.notes.flatMap((n) => (n.pitch === null ? [] : [{ pitch: n.pitch, start: n.start, length: n.length }]));
+    if (notes.length === 0) return undefined;
+    const song = preview.song;
+    return {
+      key: `${preview.key}:grand`,
+      fetch: async (signal: AbortSignal) => playbackApi.forSong((await tracksApi.notesAsPiano(song, notes, signal)).song, signal),
+    };
+  }, [preview, learnMode, engineNotes]);
+  const playKey = grand?.key ?? preview?.key;
+  const playFetch = grand?.fetch ?? fetchPreview;
+
   /** The detail window's Play: loop `from`–`to` (seconds into the pattern). */
   const playPreview = useCallback(
     (from: number, to: number) => {
-      if (!preview) throw new Error('No pattern is open.');
+      if (!playKey) throw new Error('No pattern is open.');
       // One thing plays at a time: the song pauses where it is.
       void livePlayer.pause();
       patternPlayer.setLoopRange({ start: from, end: to });
       patternPlayer.setLooping(true);
-      if (patternPlayer.isLoaded(preview.key)) patternPlayer.seek(from);
-      void patternPlayer.play(preview.key, fetchPreview);
+      if (patternPlayer.isLoaded(playKey)) patternPlayer.seek(from);
+      void patternPlayer.play(playKey, playFetch);
     },
-    [preview, fetchPreview],
+    [playKey, playFetch],
   );
 
-  // An edit while the pattern plays: render the new version and switch to it
-  // at the same position, without stopping.
+  // An edit while the pattern plays (or Learn switched on or off): render the new version and switch to it at the
+  // same position, without stopping.
   useEffect(() => {
-    if (!preview) return;
+    if (!playKey) return;
     const st = patternPlayer.getState();
-    if (st.status !== 'playing' || st.key === preview.key) return;
-    void patternPlayer.play(preview.key, fetchPreview, { seamless: true });
-  }, [preview, fetchPreview]);
+    if (st.status !== 'playing' || st.key === playKey) return;
+    void patternPlayer.play(playKey, playFetch, { seamless: true });
+  }, [playKey, playFetch]);
 
   /** Leaving the detail window: stop its player. The song's is untouched. */
   const endPreview = useCallback(() => {
@@ -1554,6 +1570,7 @@ export function TimelineView() {
             setDialog(undefined);
           }}
           previewPlaying={previewPlaying}
+          onLearnChange={setLearnMode}
           previewBeat={previewLoaded ? (previewSeconds / secondsPerBar) * BEATS_PER_BAR : undefined}
           onPlay={(fromBeat, toBeat) =>
             playPreview((fromBeat / BEATS_PER_BAR) * secondsPerBar, (toBeat / BEATS_PER_BAR) * secondsPerBar)

@@ -39,6 +39,7 @@ import { z } from 'zod';
 import {
   addSection,
   setTransition,
+  notesAsPiano,
   vocalAsPiano,
   finalChordRootForSegment,
   isSwappableTransition,
@@ -111,6 +112,9 @@ const VocalEditSchema = z.union([
 const EditBody = z.object({ song: z.unknown(), songId: z.string().min(1).optional(), op: z.union([TrackEditRequestSchema, VocalEditSchema]) }).strict();
 
 const VocalPianoBody = z.object({ song: z.unknown(), track: z.string().min(1) }).strict();
+const NotesPianoBody = z
+  .object({ song: z.unknown(), notes: z.array(z.object({ pitch: z.number().int().min(0).max(127), start: z.number().min(0), length: z.number().positive() })) })
+  .strict();
 
 const SetTransitionBody = z
   .object({
@@ -222,6 +226,21 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
     if (!song) return;
     return run(res, () => {
       const out = vocalAsPiano(song, body.data.track);
+      return { song: out.song, pianoName: publicNameOf(out.piano) };
+    });
+  });
+
+  // Learn plays every part on the concert grand: { song (a preview of one section), notes } -> { song, pianoName }.
+  router.post('/api/tracks/notes-as-piano', (req, res) => {
+    const body = NotesPianoBody.safeParse(req.body);
+    if (!body.success) {
+      const issue = body.error.issues[0];
+      return res.status(400).json({ error: 'invalid_body', message: issue ? `${issue.path.join('.')}: ${issue.message}` : 'invalid body' });
+    }
+    const song = songOf(body.data.song, res);
+    if (!song) return;
+    return run(res, () => {
+      const out = notesAsPiano(song, body.data.notes);
       return { song: out.song, pianoName: publicNameOf(out.piano) };
     });
   });

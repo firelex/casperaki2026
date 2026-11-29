@@ -2,25 +2,25 @@
 // sing yet, so the preview window plays the melody (one note per syllable,
 // same pitch and length) on an acoustic piano instead.
 
-import { baseGenre, parseSong, type Song } from '@casperaki/song-schema';
+import { parseSong, type Song } from '@casperaki/song-schema';
 
 import { loadValidatedCatalog, type ValidatedCatalogEntry } from '../catalog/validated-catalog.js';
 import { instrumentDefinitionFromCatalog } from '../orchestrate/index.js';
-import { familySoundPool } from '../selection/index.js';
 import { TrackEditError } from './track-edits.js';
 import { LEAD_VOCAL_TRACK } from './vocal-edits.js';
 
 const PIANO = 'keysAcousticPiano';
 const LANE = 'Keys';
 
-/** The piano for a song's style: the style's first acoustic piano, else the library's. */
-export function previewPiano(genre: string): ValidatedCatalogEntry {
-  const byId = (a: ValidatedCatalogEntry, b: ValidatedCatalogEntry) => a.id.localeCompare(b.id);
-  const styled = familySoundPool('keys', genre).filter((e) => e.lowLevel === PIANO).sort(byId);
-  if (styled[0]) return styled[0];
-  const any = loadValidatedCatalog().entries.filter((e) => e.lowLevel === PIANO).sort(byId);
-  if (!any[0]) throw new Error('previewPiano: the library has no acoustic piano');
-  return any[0];
+/** The piano previews play on: a plain concert grand (owner 2026-11-29: "pick a different piano sound - something
+ *  less synthesizer-y"; the styles' first acoustic piano was an upright). Kontakt Ascend's "Basic Concert D". */
+export const LEARN_PIANO_ID = '3bfd84c45f983872';
+
+/** The concert grand previews play on (sung melodies, and every part in Learn). Throws when the library lacks it. */
+export function previewPiano(): ValidatedCatalogEntry {
+  const piano = loadValidatedCatalog().entries.find((e) => e.id === LEARN_PIANO_ID);
+  if (!piano || piano.lowLevel !== PIANO) throw new Error(`previewPiano: the library has no concert grand ${LEARN_PIANO_ID}`);
+  return piano;
 }
 
 /**
@@ -31,8 +31,7 @@ export function vocalAsPiano(song: Song, track: string): { song: Song; piano: Va
   if (song.instrumentDefinitions.length !== 1 || song.instrumentDefinitions[0]!.name !== track) {
     throw new TrackEditError(400, 'not_a_preview', `Send a preview song holding only the track "${track}".`);
   }
-  if (!song.genre) throw new TrackEditError(400, 'no_genre', 'The song has no style to pick a piano for.');
-  const piano = previewPiano(baseGenre(song.genre));
+  const piano = previewPiano();
   let notes = 0;
   const arrangement: Song['arrangement'] = {};
   for (const [name, payload] of Object.entries(song.arrangement)) {
@@ -89,8 +88,7 @@ export function wordlessMelodyAsPiano(song: Song): Song {
     }
   }
   if (notes === 0) return song;
-  if (!song.genre) throw new Error('wordlessMelodyAsPiano: the song has no style to pick a piano for');
-  const piano = previewPiano(baseGenre(song.genre));
+  const piano = previewPiano();
   const arrangement: Song['arrangement'] = {};
   for (const [name, payload] of Object.entries(song.arrangement)) {
     const part = payload.overrides?.[LEAD_VOCAL_TRACK];
@@ -116,4 +114,32 @@ export function wordlessMelodyAsPiano(song: Song): Song {
   }
   const instrumentDefinitions = song.instrumentDefinitions.map((d) => (d.name === LEAD_VOCAL_TRACK ? instrumentDefinitionFromCatalog(LEAD_VOCAL_TRACK, piano) : d));
   return parseSong({ ...song, arrangement, instrumentDefinitions });
+}
+
+/**
+ * `song` (a preview song of one section) playing these notes on the concert grand and nothing else: Learn plays every
+ * part on a piano (owner 2026-11-29: "Always a grand piano"). The notes are the ones the engine plays for the part
+ * (beats from the section's start).
+ */
+export function notesAsPiano(song: Song, notes: readonly { pitch: number; start: number; length: number }[]): { song: Song; piano: ValidatedCatalogEntry } {
+  if (song.songStructure.length !== 1) throw new TrackEditError(400, 'not_a_preview', 'Send a preview song of one section.');
+  if (notes.length === 0) throw new TrackEditError(400, 'no_notes', 'There are no notes to play.');
+  const seg = song.songStructure[0]!;
+  const bars = seg.bars.map(() => ({ notes: {} as Record<string, { type: 'note'; note: number; duration: number }[]> }));
+  for (const n of notes) {
+    const bar = Math.floor(n.start / 4 + 1e-9);
+    if (bar < 0 || bar >= bars.length) throw new TrackEditError(400, 'outside', `A note at beat ${n.start} lies outside the section's ${bars.length} bars.`);
+    const beat = Math.round((n.start - bar * 4) * 1e6) / 1e6;
+    const key = Number.isInteger(beat) ? beat.toFixed(1) : String(beat);
+    (bars[bar]!.notes[key] ??= []).push({ type: 'note', note: n.pitch, duration: n.length });
+  }
+  const piano = previewPiano();
+  const payload = song.arrangement[seg.name];
+  if (!payload) throw new TrackEditError(400, 'no_section', `The preview song has no arrangement for ${seg.name}.`);
+  const out = parseSong({
+    ...song,
+    arrangement: { [seg.name]: { ...payload, instruments: { [LANE]: true }, overrides: { [LANE]: { bars } }, signalProcessors: {}, fills: {}, mutes: {}, transitions: {} } },
+    instrumentDefinitions: [instrumentDefinitionFromCatalog(LANE, piano)],
+  });
+  return { song: out, piano };
 }

@@ -140,6 +140,9 @@ export const tracksApi = {
   /** A preview song's sung track played on a piano (the engine does not sing yet). */
   vocalAsPiano: (song: Song, track: string, signal?: AbortSignal) =>
     defaultBrainClient.post<{ song: Song; pianoName: string }>('/api/tracks/vocal-as-piano', { song, track }, { signal }),
+  /** Learn: these notes (a part as the engine plays it) on the concert grand, as a preview song of the section. */
+  notesAsPiano: (song: Song, notes: readonly { pitch: number; start: number; length: number }[], signal?: AbortSignal) =>
+    defaultBrainClient.post<{ song: Song; pianoName: string }>('/api/tracks/notes-as-piano', { song, notes }, { signal }),
   /** The drums of the song's kit and the sound each plays. */
   drumKit: (song: Song, signal?: AbortSignal) => defaultBrainClient.post<{ kit: DrumKitRow[] }>('/api/tracks/drum-kit', { song }, { signal }),
   /** A new section written by the generator, inserted at `index` (0 = first). */

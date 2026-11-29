@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, orchestrate, vocalAsPiano, wordlessMelodyAsPiano } from '../src/index.js';
+import { applyLyricsFirst, LEARN_PIANO_ID, notesAsPiano, orchestrate, previewPiano, vocalAsPiano, wordlessMelodyAsPiano } from '../src/index.js';
 
 describe('vocalAsPiano', () => {
   it('plays a sung part on an acoustic piano: same pitches and lengths', () => {
@@ -57,5 +57,32 @@ describe('wordlessMelodyAsPiano (playback of a melody without lyrics)', () => {
   it('a song without a lead melody is left as it is', () => {
     const noVocal = { ...full, instrumentDefinitions: full.instrumentDefinitions.filter((d) => d.name !== 'Vocal') };
     expect(wordlessMelodyAsPiano(noVocal)).toBe(noVocal);
+  });
+});
+
+// Owner 2026-11-29: "pick a different piano sound - something less synthesizer-y"; Learn plays every part on a grand.
+describe('the learn piano', () => {
+  it('is the concert grand (Basic Concert D), whatever the style', () => {
+    expect(previewPiano().id).toBe(LEARN_PIANO_ID);
+    expect(previewPiano().lowLevel).toBe('keysAcousticPiano');
+  });
+
+  it('notesAsPiano plays any notes of one section on the grand, bar by bar', () => {
+    const full = orchestrate({ genre: 'brightPop', key: 'E', bpm: 110, seed: 'vocal-piano' });
+    const seg = full.songStructure.find((s) => s.name === 'chorus1')!;
+    const preview = { ...full, songStructure: [seg], arrangement: { chorus1: full.arrangement['chorus1']! }, instrumentDefinitions: [full.instrumentDefinitions[0]!] };
+    const { song, piano } = notesAsPiano(preview, [
+      { pitch: 64, start: 0, length: 1 },
+      { pitch: 68, start: 0, length: 1 },
+      { pitch: 71, start: 5.5, length: 0.5 },
+    ]);
+    expect(piano.id).toBe(LEARN_PIANO_ID);
+    expect(song.instrumentDefinitions.map((d) => d.name)).toEqual(['Keys']);
+    const bars = song.arrangement['chorus1']!.overrides['Keys']!.bars!;
+    expect(bars).toHaveLength(seg.bars.length);
+    expect(bars[0]!.notes).toEqual({ '0.0': [{ type: 'note', note: 64, duration: 1 }, { type: 'note', note: 68, duration: 1 }] });
+    expect(bars[1]!.notes).toEqual({ '1.5': [{ type: 'note', note: 71, duration: 0.5 }] });
+    expect(song.arrangement['chorus1']!.instruments).toEqual({ Keys: true });
+    expect(() => notesAsPiano(preview, [])).toThrow(/no notes/);
   });
 });
