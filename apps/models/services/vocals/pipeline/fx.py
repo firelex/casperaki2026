@@ -530,6 +530,10 @@ def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float):
         return stutter(take, SR, start_s, bpm)
     if effect == "tape_stop":
         return tape_stop(take, SR, start_s, end_s, bpm)
+    # An add effect reads the word's audio from the take. A word on the section's first beat can have its refined start
+    # (the onset less ONSET_LEAD_S) before the take's first sample, where no audio exists: the word's audio then starts
+    # at the take's real start, 0.
+    start_s = max(0.0, start_s)
     if effect == "delay_throw":
         patch = delay_throw(take, SR, start_s, end_s, bpm)
         return patch, start_s, start_s + len(patch) / SR

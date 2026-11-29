@@ -798,3 +798,25 @@ def test_refine_search_window_and_nearest_onset():
     assert fx._refine(np.array([1.0]), 1.079) == pytest.approx(1.0 - fx.ONSET_LEAD_S)
     assert fx._refine(on, 1.04) == pytest.approx(1.05 - fx.ONSET_LEAD_S)
     assert fx._refine(on, 1.01) == pytest.approx(1.0 - fx.ONSET_LEAD_S)
+
+
+def _take_from_zero():
+    """A take whose first word starts at 0.006 s (beat 0 plus the take's delay): its refined start is before 0."""
+    t = np.arange(int(3.0 * SR)) / SR
+    x = _note(t, 0.006, 0.8)
+    return np.stack([x, x], axis=1).astype(np.float32)
+
+
+@pytest.mark.parametrize("effect", ["reverse_swell", "delay_throw"])
+def test_add_effects_on_a_word_at_the_take_start(tmp_path, effect):
+    take = _take_from_zero()
+    assert fx._refine(fx._onsets(take), 0.006) < 0  # the case the live song hit
+    fx.run(_params([_moment("m1", effect, 0.006, 0.8)], take=take), tmp_path, FakeJob())
+    (p,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    y, _ = sf.read(tmp_path / p["file"], always_2d=True)
+    assert np.abs(y).max() > 0
+    if effect == "reverse_swell":
+        assert p["end_s"] == pytest.approx(0.0)  # the swell ends where the word's audio starts
+        assert p["start_s"] == pytest.approx(-fx.SWELL_BEATS * BEAT, abs=1 / SR)
+    else:
+        assert p["start_s"] == 0.0
