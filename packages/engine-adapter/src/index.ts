@@ -123,7 +123,7 @@ import {
   buildPopStringsInst,
   buildSynthsInst,
 } from './synths.js';
-import { buildVocalClipsInsts } from './audio-clips.js';
+import { buildUserAudioInsts, buildVocalClipsInsts } from './audio-clips.js';
 
 export interface BrainProvenance {
   hash: string;
@@ -1582,7 +1582,12 @@ export function toEngineFixture(
   }
 
   // ---- Sung vocal takes (audioClips lane) ---------------------------------
-  for (const lane of buildVocalClipsInsts(song, { vocalTakesDir: options.vocalTakesDir, firstId: VOCAL_CLIPS_INST_ID, firstFilenameIndex: nextInstIndex() })) {
+  const vocalClipLanes = buildVocalClipsInsts(song, { vocalTakesDir: options.vocalTakesDir, firstId: VOCAL_CLIPS_INST_ID, firstFilenameIndex: nextInstIndex() });
+  for (const lane of vocalClipLanes) {
+    instruments.push(lane);
+  }
+  // ---- Uploaded tracks (audioClips lanes at an absolute start) ------------
+  for (const lane of buildUserAudioInsts(song, { vocalTakesDir: options.vocalTakesDir, firstId: VOCAL_CLIPS_INST_ID + vocalClipLanes.length, firstFilenameIndex: nextInstIndex() })) {
     instruments.push(lane);
   }
 

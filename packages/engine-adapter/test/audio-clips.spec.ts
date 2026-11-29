@@ -99,3 +99,44 @@ describe('ACE layers lowered to an audioClips instrument', () => {
     expect(() => lower(on, '/t')).toThrow(/not an ACE layer track name/u);
   });
 });
+
+describe('uploaded tracks lowered to audioClips lanes', () => {
+  const SHA = 'b'.repeat(64);
+  const upload = (over: Record<string, unknown> = {}) => ({
+    id: `user-audio:Guitar take:${SHA.slice(0, 8)}`,
+    kind: 'user-audio' as const,
+    modelId: 'user',
+    modelVersion: 'upload',
+    output: { uri: `vocal-take:${SHA}.ogg`, sha256: SHA as Sha256, durationSeconds: 30, lufs: -24 },
+    attachedTo: { scope: 'track' as const, instrument: 'Guitar take', group: 'electricGuitars' as const, startSec: -0.25, bpm: SONG.bpm },
+    ...over,
+  });
+  const withUpload = (...a: unknown[]) => SongSchema.parse({ ...base(), aiArtifacts: a });
+
+  it("user audio becomes one lane on its group's type", () => {
+    const insts = clipsInsts(lower(withUpload(upload()), '/t'));
+    expect(insts).toHaveLength(1);
+    expect(insts[0]).toMatchObject({ name: 'Guitar take', type: 'audioClips', lowLevelType: 'electricGuitarsStratDriveStereo' });
+    expect(insts[0]!.fxSends).toBeUndefined();
+    expect(insts[0]!.clips).toEqual([{ startSec: -0.25, key: `take-${SHA}.ogg`, sourcePath: `/t/${SHA}.ogg`, durationSec: 30 }]);
+  });
+
+  it('a stale user track is left out (the tempo changed)', () => {
+    const song = { ...withUpload(upload()), bpm: SONG.bpm + 1 };
+    expect(clipsInsts(lower(song, '/t'))).toEqual([]);
+  });
+
+  it('a muted user track is left out', () => {
+    expect(clipsInsts(lower(withUpload(upload({ muted: true })), '/t'))).toEqual([]);
+  });
+
+  it('user audio with no takes dir throws', () => {
+    expect(() => lower(withUpload(upload()))).toThrow(/CASPERAKI_VOCAL_TAKES_DIR/u);
+  });
+
+  it('sung takes and uploads together: each gets its lane, ids distinct', () => {
+    const insts = clipsInsts(lower(withUpload(take('verse1'), upload()), '/t'));
+    expect(insts.map((j) => j.name)).toEqual(['Vocal', 'Guitar take']);
+    expect(new Set(insts.map((j) => j.id)).size).toBe(2);
+  });
+});

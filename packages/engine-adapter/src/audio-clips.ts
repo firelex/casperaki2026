@@ -6,7 +6,7 @@
 // passed in as `vocalTakesDir`). The brain puts on the song exactly the stored takes that match its sections now
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
-import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, isTakeFresh, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, isTakeFresh, isUserAudioFresh, SUNG_TAKE_KINDS, USER_AUDIO_GROUP_TYPES, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -70,6 +70,34 @@ export function buildVocalClipsInsts(
       filename: `inst-${o.firstFilenameIndex + i}.json`,
       // ACE layers take their instrument type's own effect sends (no fxSends).
       json: { id: o.firstId + i, name: lane.name, type: AUDIO_CLIPS_TYPE, lowLevelType: lane.lowLevelType, ...(lane.sends ? { fxSends: lane.sends } : {}), clips },
+    };
+  });
+}
+
+/** One audioClips instrument per uploaded track (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md)
+ *  that still plays (not muted, the song's tempo unchanged): its one clip from an absolute startSec (seconds from the
+ *  song's start; may be negative), mixed as its group's instrument type (USER_AUDIO_GROUP_TYPES), so it plays through
+ *  that group bus with the group's own effect sends. */
+export function buildUserAudioInsts(
+  song: Song,
+  o: { vocalTakesDir: string | undefined; firstId: number; firstFilenameIndex: number },
+): { filename: string; json: Record<string, unknown> }[] {
+  const tracks = userAudioTracks(song).filter((a) => a.muted !== true && isUserAudioFresh(song, a));
+  return tracks.map((a, i) => {
+    const at = a.attachedTo;
+    const m = TAKE_URI.exec(a.output.uri);
+    if (!m) throw new Error(`engine-adapter: the uploaded track "${at.instrument}" has an unknown uri "${a.output.uri}" (want vocal-take:<sha256>.ogg)`);
+    if (a.output.durationSeconds === undefined) throw new Error(`engine-adapter: the uploaded track "${at.instrument}" has no durationSeconds`);
+    if (!o.vocalTakesDir) throw new Error('engine-adapter: the song has uploaded tracks but no takes directory was given (set CASPERAKI_VOCAL_TAKES_DIR)');
+    return {
+      filename: `inst-${o.firstFilenameIndex + i}.json`,
+      json: {
+        id: o.firstId + i,
+        name: at.instrument,
+        type: AUDIO_CLIPS_TYPE,
+        lowLevelType: USER_AUDIO_GROUP_TYPES[at.group],
+        clips: [{ startSec: at.startSec, key: `take-${m[1]}.ogg`, sourcePath: `${o.vocalTakesDir.replace(/\/$/u, '')}/${m[1]}.ogg`, durationSec: a.output.durationSeconds }],
+      },
     };
   });
 }
