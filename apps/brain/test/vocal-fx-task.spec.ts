@@ -562,25 +562,38 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     await expect(runVocalFx(ctxOf(muted, c2, { model: noModel, options: { place: [good] } }).ctx)).rejects.toThrow(/could not place the effect: delayThrow on .*its lead take does not play/u);
   });
 
-  it('a placed moment may not overlap any effect of the song (any state); the others stay as they are; replaces renders one again', async () => {
+  it('a placed moment may not overlap a ticked or approved effect; it displaces an unticked suggestion; replaces renders an older one again', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h, 'vocal-fx-place');
     const first = await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx);
-    const once = vocalFxInto(song, first);
-    const before = vocalFxOf(once);
-    // an existing effect (unticked, pending), and the same effect placed on its words: refused, overlapping it
-    const old = before.find((a) => a.muted === true && a.vocalFx!.mode === 'add') ?? before.find((a) => a.vocalFx!.mode === 'add')!;
-    const lines = linesOf(once);
-    const at = fixedMoment({ id: old.id, segment: old.attachedTo.scope === 'segment' ? old.attachedTo.segment : '', ...old.vocalFx! }, lines, once.bpm);
-    const again = { segment: at.segment, line: at.line, firstNote: at.firstNote, lastNote: at.lastNote, effect: at.effect, reason: 'Again.', ...(at.echoWords !== undefined ? { echoWords: at.echoWords } : {}) } as const;
-    await expect(runVocalFx(ctxOf(once, fakeClient((ids) => ids).client, { model: noModel, options: { place: [again] } }).ctx)).rejects.toThrow(/too close to the .* which is already in the song/u);
-    // rendered again in its place (approving an older effect): not in its own way; the result replaces it
-    const re = await runVocalFx(ctxOf(once, fakeClient((ids) => ids).client, { model: noModel, options: { place: [{ ...again, replaces: old.id }] } }).ctx);
-    expect(re.replaced).toEqual([old.id]);
-    const after = vocalFxInto(once, re);
-    expect(vocalFxOf(after).filter((a) => a.id !== old.id && before.some((b) => b.id === a.id))).toEqual(before.filter((b) => b.id !== old.id));
-    expect(vocalFxOf(after).some((a) => a.id === old.id)).toBe(false);
-    expect(vocalFxOf(after).at(-1)!.vocalFx).toMatchObject({ effect: old.vocalFx!.effect, approved: true });
+    const made = vocalFxInto(song, first);
+    const add = vocalFxOf(made).find((a) => a.vocalFx!.mode === 'add')!;
+    const lines = linesOf(made);
+    const placeOn = (a: typeof add, reason: string) => {
+      const at = fixedMoment({ id: a.id, segment: a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '', ...a.vocalFx! }, lines, made.bpm);
+      return { segment: at.segment, line: at.line, firstNote: at.firstNote, lastNote: at.lastNote, effect: at.effect, reason, ...(at.echoWords !== undefined ? { echoWords: at.echoWords } : {}) } as const;
+    };
+    const again = placeOn(add, 'Again.');
+    // ticked (on): in the way, refused
+    const on = setVocalFxOn(made, [add.id]);
+    await expect(runVocalFx(ctxOf(on, fakeClient((ids) => ids).client, { model: noModel, options: { place: [again] } }).ctx)).rejects.toThrow(/too close to the .* which is already in the song/u);
+    // pending and unticked: displaced (named in the step text, removed when the result goes in); the others stay
+    const off = setVocalFxOn(made, []);
+    const before = vocalFxOf(off);
+    const run = ctxOf(off, fakeClient((ids) => ids).client, { model: noModel, options: { place: [again] } });
+    const placed = await runVocalFx(run.ctx);
+    expect(placed.displaced).toEqual([add.id]);
+    expect(placed.replaced).toBeUndefined();
+    expect(run.steps()[0]!.text).toMatch(/they take the place of the unticked suggestions /u);
+    const after = vocalFxInto(off, placed);
+    expect(vocalFxOf(after).filter((a) => before.some((b) => b.id === a.id))).toEqual(before.filter((b) => b.id !== add.id));
+    expect(vocalFxOf(after).at(-1)!.vocalFx).toMatchObject({ effect: add.vocalFx!.effect, approved: true });
+    // an older version (no previewEndSec) rendered again in its place: not in its own way, even ticked; replaced
+    const { previewEndSec: _e, previewStartSec: _s, previewWithoutSha256: _w, ...olderFx } = add.vocalFx!;
+    const older = { ...on, aiArtifacts: on.aiArtifacts.map((a) => (a.id === add.id ? { ...a, vocalFx: olderFx } : a)) } as Song;
+    const re = await runVocalFx(ctxOf(older, fakeClient((ids) => ids).client, { model: noModel, options: { place: [{ ...again, replaces: add.id }] } }).ctx);
+    expect(re.replaced).toEqual([add.id]);
+    expect(vocalFxOf(vocalFxInto(older, re)).some((a) => a.id === add.id)).toBe(false);
   });
 
   it('a normal run copies each chosen moment into the other sections of its type, ticked like it, outside the caps', async () => {
@@ -612,6 +625,12 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect((await post([])).status).toBe(400);
     expect((await post([{ ...good, line: 99 }])).body).toMatchObject({ error: 'invalid_place', message: expect.stringMatching(/has no sung line 100/u) });
     expect((await post([{ ...good, replaces: 'nope' }])).body).toMatchObject({ error: 'invalid_place', message: '"nope" is not a vocal effect of the song' });
+    // a replaced effect must be an older version of the same effect in the same section
+    const fxRun = await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx);
+    const current = vocalFxOf(vocalFxInto(song, fxRun))[0]!;
+    const withFx = vocalFxInto(song, fxRun);
+    const postOn = (place: unknown) => send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song: withFx, place });
+    expect(((await postOn([{ ...good, replaces: current.id }])).body.message as string)).toMatch(/is not a .* so this cannot render it again|was made by the current version/u);
     expect((await post([{ ...good, effect: 'echo' }])).status).toBe(400);
     const r = await post([good]);
     expect(r.status).toBe(201);

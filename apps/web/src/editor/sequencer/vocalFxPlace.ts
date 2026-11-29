@@ -1,14 +1,16 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
 import type { VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 import {
+  checkPlaced,
   echoWordsThatFit,
   effectsOnWords,
-  fitsMelody,
+  existingMoments,
   fixedMoment,
   isOlderVersionFx,
   LINE_EFFECTS,
   lineWords,
   MAX_ECHO_WORDS,
+  melodyCheck,
   momentWords,
   placeOf,
   sameTypeMatches,
@@ -16,17 +18,49 @@ import {
   sectionTypeOfSegment,
   SUGGESTED_EFFECTS,
   type Candidate,
+  type ExistingMoment,
   type Line,
   type PlaceMoment,
+  type PlayingTakes,
 } from '@casperaki/song-schema/vocal-fx-moments';
+import { vocalFxRejectedOfSong } from '@casperaki/song-schema/vocal-fx-rejected';
 
+import { takeKey } from '../singing';
 import { rapSectionLabel } from './RapDialog';
 import { VOCAL_FX_LABELS } from './vocalFxList';
 
 // Placing vocal effects by hand (owner 2026-11-29): the piano roll's "Add vocal effect" menu on the lead's notes,
-// "Approve in every Chorus" in the Vocal FX list, and approving an effect made by an older version (rendered again).
-// Each makes moments for the brain's vocalFx task option `place`; whether one fits is told by the very rules the brain
-// checks (fitsMelody, @casperaki/song-schema/vocal-fx-moments), so the menu and the brain never disagree.
+// "Approve in every Chorus" in the Vocal FX list, and Re-render for an effect made by an older version. Each makes
+// moments for the brain's vocalFx task option `place`, pre-checked here with the very checks the brain runs on them
+// (checkPlaced over existingMoments, @casperaki/song-schema/vocal-fx-moments): what is refused is said before any task
+// starts, the rules of taste a placement breaks are shown as warnings, and the unticked suggestions it displaces are
+// named.
+
+/** What the checks need of the song: its sung lines, and the sections whose lead take plays (with that take). */
+export type PlaceContext = { readonly song: Song; readonly lines: readonly Line[]; readonly playing: PlayingTakes };
+
+/** The sections whose lead take plays: a soulx-vocal take on Vocal, not muted, not stale (`stale`: staleTakes). The
+ *  brain's playingLeadTakes tells the same from the take's fingerprint. Errors name a section with two such takes. */
+export function playingTakes(song: Song, stale: ReadonlySet<string>): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const a of song.aiArtifacts) {
+    if (a.kind !== 'soulx-vocal' || a.attachedTo.scope !== 'segment' || a.attachedTo.instrument !== 'Vocal') continue;
+    if (a.muted === true || stale.has(takeKey('Vocal', a.attachedTo.segment))) continue;
+    const segment = a.attachedTo.segment;
+    if (out.has(segment)) throw new Error(`${segment} has more than one playing lead take (${out.get(segment)!}, ${a.id})`);
+    out.set(segment, a.id);
+  }
+  return out;
+}
+
+/** The lines the brain checks placed moments on (the playing sections'), and the song's effects in their way. `asIs`:
+ *  an effect being approved as it is now (it is no longer an unticked suggestion a placement may displace); `exclude`:
+ *  one being rendered again. */
+function inTheWay(ctx: PlaceContext, o: { asIs?: string; exclude?: string } = {}): { lines: Line[]; existing: ExistingMoment[] } {
+  const lines = ctx.lines.filter((l) => ctx.playing.has(l.segment));
+  const existing = existingMoments(ctx.song, lines, ctx.playing, new Set(o.exclude !== undefined ? [o.exclude] : [])).map((e) => (e.id === o.asIs ? { ...e, displaceable: false } : e));
+  return { lines, existing };
+}
 
 const SECTION_TYPE_LABELS: Readonly<Record<string, string>> = {
   intro: 'Intro',
@@ -58,71 +92,109 @@ export function everyLabel(song: Pick<Song, 'songStructure'>, segment: string): 
 /** One section a copy was not made in, and why. */
 export type Skipped = { readonly segment: string; readonly why: string };
 
+/** A rule of taste a placement breaks (it goes ahead): where, and which. */
+export type Warning = { readonly segment: string; readonly words: string; readonly why: string };
+
+/** What a set of placed moments will do, as the brain will find it: `place` (what to start the task with),
+ *  `warnings`, `displaces` (the unticked suggestions removed: "Hard tune on “…” in Chorus 2") and `skipped`. */
+export type PlacePlan = { readonly place: PlaceMoment[]; readonly warnings: Warning[]; readonly displaces: string[]; readonly skipped: Skipped[] };
+
 /** "Not in Chorus 2: “Notice” is sung there only once. Not in Hook: …" (empty when nothing was skipped). */
 export function skippedMessage(skipped: readonly Skipped[]): string {
   return skipped.map((s) => `Not in ${rapSectionLabel(s.segment)}: ${s.why}.`).join(' ');
 }
 
-/** `origin` copied into every other section of its type where the words are sung (sameTypeMatches) and the effect
- *  fits the melody there; the others skipped, with why. The brain checks the overlaps when it places them. */
-export function copiesOf(song: Song, lines: readonly Line[], origin: Candidate, reason: string): { place: PlaceMoment[]; skipped: Skipped[] } {
-  const place: PlaceMoment[] = [];
+/** A plan's warnings, displacements and skips, in one message (empty when it has none). */
+export function planMessage(plan: Pick<PlacePlan, 'warnings' | 'displaces' | 'skipped'>): string {
+  return [
+    ...plan.warnings.map((w) => `Placed anyway in ${rapSectionLabel(w.segment)} (“${w.words}”): ${w.why}.`),
+    ...(plan.displaces.length ? [`It takes the place of the unticked ${plan.displaces.join(', ')}.`] : []),
+    skippedMessage(plan.skipped),
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** The moments checked as the brain will (checkPlaced), with `reasons` for the placed ones (and what `replaces` they
+ *  render again). */
+function planOf(ctx: PlaceContext, way: { lines: Line[]; existing: ExistingMoment[] }, moments: readonly { c: Candidate; reason: string; replaces?: string }[], skipped: Skipped[]): PlacePlan {
+  const { accepted, refused } = checkPlaced(moments.map((m) => m.c), way.lines, ctx.song.bpm, way.existing);
+  const words = (c: Candidate) => momentWords(c, ctx.lines);
+  const named = (id: string) => {
+    const e = way.existing.find((x) => x.id === id)!;
+    return `${VOCAL_FX_LABELS[e.effect].toLowerCase()} on “${words(e)}” in ${rapSectionLabel(e.segment)}`;
+  };
+  return {
+    place: accepted.map((a) => {
+      const m = moments.find((x) => x.c === a.c)!;
+      return placeOf(a.c, m.reason, m.replaces);
+    }),
+    warnings: accepted.flatMap((a) => a.warnings.map((why) => ({ segment: a.c.segment, words: words(a.c), why }))),
+    displaces: [...new Set(accepted.flatMap((a) => a.displaces))].map(named),
+    skipped: [...skipped, ...refused.map((r) => ({ segment: r.c.segment, why: r.why }))],
+  };
+}
+
+/** `origin` in every other section of its type where the words are sung (sameTypeMatches), skipping a section that
+ *  already has the effect on those words or where the person rejected it there. Not yet checked against the rules. */
+function copiesOf(ctx: PlaceContext, origin: Candidate): { copies: Candidate[]; skipped: Skipped[] } {
+  const rejected = vocalFxRejectedOfSong(ctx.song);
+  const words = momentWords(origin, ctx.lines);
+  const copies: Candidate[] = [];
   const skipped: Skipped[] = [];
-  for (const m of sameTypeMatches(song, lines, origin, effectsOnWords(song))) {
-    if ('why' in m) {
-      skipped.push(m);
-      continue;
-    }
-    const why = fitsMelody(m.candidate, lines, song.bpm);
-    if (why !== null) skipped.push({ segment: m.segment, why });
-    else place.push(placeOf(m.candidate, reason));
+  for (const m of sameTypeMatches(ctx.song, ctx.lines, origin, effectsOnWords(ctx.song))) {
+    if ('why' in m) skipped.push(m);
+    else if (rejected.some((r) => r.segment === m.segment && r.effect === origin.effect && r.words === words)) skipped.push({ segment: m.segment, why: `you rejected this effect on “${words}” there` });
+    else copies.push(m.candidate);
   }
-  return { place, skipped };
+  return { copies, skipped };
 }
 
 /** An artifact as the moment it was made on (fixedMoment), on the song's sung lines. */
-function momentOf(song: Song, lines: readonly Line[], fx: AIArtifact): Candidate {
+function momentOf(ctx: PlaceContext, fx: AIArtifact): Candidate {
   if (fx.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${fx.id}" is not attached to a section`);
   if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
-  return fixedMoment({ id: fx.id, segment: fx.attachedTo.segment, ...fx.vocalFx }, lines, song.bpm);
-}
-
-/** Whether approving the effect renders it again (made by an older version: isOlderVersionFx), and the button's words. */
-export function approveLabel(fx: AIArtifact): string {
-  if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
-  return isOlderVersionFx(fx.vocalFx) ? 'Approve (re-renders it)' : 'Approve';
+  return fixedMoment({ id: fx.id, segment: fx.attachedTo.segment, ...fx.vocalFx }, ctx.lines, ctx.song.bpm);
 }
 
 /**
- * What Approve does on an effect (`everywhere`: "Approve in every Chorus" too): `approveId` (approve it as it is) or,
- * for an effect made by an older version, a placed moment that renders it again in its place (`replaces`, arriving
- * approved); with `everywhere`, the same effect on the same words in every other section of its type (copiesOf).
- * `place` is what the vocalFx task is started with (empty: nothing to start); `skipped` names the sections left out.
+ * Approve (owner 2026-11-29): the effect is approved as it is (an effect made by an older version too: its audio
+ * plays as before, only its preview is the old kind). With `everywhere` ("Approve in every Chorus"), the same effect on
+ * the same words in every other section of its type, checked as the brain will check them: `place` (what to start the
+ * task with: empty, nothing to start), the warnings, the unticked suggestions displaced, and the sections skipped.
  */
-export function approvePlan(song: Song, lines: readonly Line[], fx: AIArtifact, everywhere: boolean): { approveId?: string; place: PlaceMoment[]; skipped: Skipped[] } {
+export function approvePlan(ctx: PlaceContext, fx: AIArtifact, everywhere: boolean): PlacePlan & { approveId: string } {
   if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
   if (fx.vocalFx.approved === true) throw new Error(`the vocal effect "${fx.id}" is already approved`);
-  const older = isOlderVersionFx(fx.vocalFx);
-  const origin = older || everywhere ? momentOf(song, lines, fx) : undefined;
-  const place: PlaceMoment[] = older ? [placeOf(origin!, fx.vocalFx.reason, fx.id)] : [];
-  const skipped: Skipped[] = [];
-  if (everywhere) {
-    const copies = copiesOf(song, lines, origin!, `Like the one in ${rapSectionLabel(origin!.segment)}: ${fx.vocalFx.reason}`);
-    place.push(...copies.place);
-    skipped.push(...copies.skipped);
-  }
-  return { ...(older ? {} : { approveId: fx.id }), place, skipped };
+  if (!everywhere) return { approveId: fx.id, place: [], warnings: [], displaces: [], skipped: [] };
+  const origin = momentOf(ctx, fx);
+  const { copies, skipped } = copiesOf(ctx, origin);
+  const reason = `Like the one in ${rapSectionLabel(origin.segment)}: ${fx.vocalFx.reason}`;
+  return { approveId: fx.id, ...planOf(ctx, inTheWay(ctx, { asIs: fx.id }), copies.map((c) => ({ c, reason })), skipped) };
 }
 
-/** One effect of the Add vocal effect menu: enabled with its moment (`place`) when it fits there, else greyed with
- *  `why`; `everywhere`: the same in every other section of the type, when it has any. */
+/** Re-render (owner 2026-11-29: a row action of its own, for an effect made by an older version): the same effect on
+ *  the same words rendered again in its place (`replaces`; it arrives approved, with full previews), checked as the
+ *  brain will check it. Undefined when the effect is current; `refusal` when its moment no longer fits (no Re-render
+ *  then). */
+export function rerenderPlan(ctx: PlaceContext, fx: AIArtifact): (PlacePlan & { refusal?: string }) | undefined {
+  if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
+  if (!isOlderVersionFx(fx.vocalFx)) return undefined;
+  if (!ctx.lines.some((l) => l.segment === (fx.attachedTo.scope === 'segment' ? fx.attachedTo.segment : ''))) return { place: [], warnings: [], displaces: [], skipped: [], refusal: 'its section has no sung words any more' };
+  const origin = momentOf(ctx, fx);
+  const plan = planOf(ctx, inTheWay(ctx, { exclude: fx.id }), [{ c: origin, reason: fx.vocalFx.reason, replaces: fx.id }], []);
+  return plan.place.length ? plan : { ...plan, refusal: plan.skipped[0]!.why };
+}
+
+/** One effect of the Add vocal effect menu: enabled with its plan when the brain would place it, else greyed with
+ *  `why`; `everywhere`: the same in every other section of the type too, when it has any. */
 export type AddEffectItem = {
   readonly effect: VocalFxEffect;
-  /** "Delay throw", "Echo of “call me”". */
+  /** "Delay throw", "Echo on “call me”". */
   readonly label: string;
-  readonly place?: PlaceMoment;
+  readonly plan?: PlacePlan;
   readonly why?: string;
-  readonly everywhere?: { readonly label: string; readonly place: PlaceMoment[]; readonly skipped: Skipped[] };
+  readonly everywhere?: { readonly label: string; readonly plan: PlacePlan };
 };
 
 /** The menu: what it is on ("“Notice”" or a line), and its items; or why there is none. */
@@ -134,11 +206,12 @@ const REASON = 'Added by hand.';
  * The Add vocal effect menu for notes of section `segment`'s lead (`starts`: the notes' starts in beats from the section
  * start, as the piano roll shows them; one note, a word or a selection). The notes must lie on one sung line. Every
  * suggested effect (SUGGESTED_EFFECTS: no word stutter or hard tune) is listed: a line effect on the whole line, an
- * echo on the line's last word copying the most of its last words that fit (as a run would), a word effect on the
- * word the notes are in; each enabled when fitsMelody says it fits there, greyed with its reason otherwise.
+ * echo on the line's last word copying the most of its last words that fit, a word effect on the word the notes are
+ * in; each enabled when the brain would place it (its warnings and displacements shown), greyed with why otherwise.
  */
-export function addEffectMenu(song: Song, lines: readonly Line[], segment: string, starts: readonly number[]): AddEffectMenu {
+export function addEffectMenu(ctx: PlaceContext, segment: string, starts: readonly number[]): AddEffectMenu {
   if (starts.length === 0) throw new Error('addEffectMenu: no notes');
+  const { song, lines } = ctx;
   const sectionLines = lines.filter((l) => l.segment === segment);
   if (sectionLines.length === 0) return { none: `${rapSectionLabel(segment)} has no sung words: write the lyrics and sing it first.` };
   const at = starts.map((b) => {
@@ -156,6 +229,7 @@ export function addEffectMenu(song: Song, lines: readonly Line[], segment: strin
   const one = touched.length === 1 ? touched[0]! : undefined;
   const base = { segment, line: line.index, reason: REASON, source: 'lyrics' as const, strength: 0 };
   const every = everyLabel(song, segment);
+  const way = inTheWay(ctx);
   const items = SUGGESTED_EFFECTS.map((effect): AddEffectItem => {
     const name = VOCAL_FX_LABELS[effect];
     let c: Candidate;
@@ -163,20 +237,20 @@ export function addEffectMenu(song: Song, lines: readonly Line[], segment: strin
     else if (effect === 'echo') {
       const last = words.at(-1)!;
       const probe: Candidate = { ...base, effect, firstNote: last.firstNote, lastNote: last.lastNote, echoWords: MAX_ECHO_WORDS };
-      const why = fitsMelody(probe, lines, song.bpm);
-      if (why !== null) return { effect, label: name, why };
+      const { refusal } = melodyCheck(probe, lines, song.bpm);
+      if (refusal !== null) return { effect, label: name, why: refusal };
       c = { ...probe, echoWords: echoWordsThatFit(probe, lines, song.bpm) };
     } else {
       if (one === undefined) return { effect, label: name, why: 'it goes on one word: choose notes of one word' };
       c = { ...base, effect, firstNote: one.firstNote, lastNote: one.lastNote };
     }
-    const why = fitsMelody(c, lines, song.bpm);
     const label = effect === 'echo' || LINE_EFFECTS.includes(effect) ? `${name} on “${momentWords(c, lines)}”` : name;
-    if (why !== null) return { effect, label, why };
-    const place = placeOf(c, REASON);
-    if (every === undefined) return { effect, label, place };
-    const copies = copiesOf(song, lines, c, REASON);
-    return { effect, label, place, everywhere: { label: `${label} here and in ${every}`, place: [place, ...copies.place], skipped: copies.skipped } };
+    const plan = planOf(ctx, way, [{ c, reason: REASON }], []);
+    if (plan.place.length === 0) return { effect, label, why: plan.skipped[0]!.why };
+    if (every === undefined) return { effect, label, plan };
+    const { copies, skipped } = copiesOf(ctx, c);
+    const all = planOf(ctx, way, [{ c, reason: REASON }, ...copies.map((x) => ({ c: x, reason: REASON }))], skipped);
+    return { effect, label, plan, everywhere: { label: `${label} here and in ${every}`, plan: all } };
   });
   const title = one !== undefined ? `“${one.text}”` : `“${line.text}”`;
   return { title, items };

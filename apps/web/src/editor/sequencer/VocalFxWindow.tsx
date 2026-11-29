@@ -23,7 +23,7 @@ import {
   vocalFxRows,
   type VocalFxRowData,
 } from './vocalFxList';
-import { approveLabel, approvePlan, everyLabel, skippedMessage } from './vocalFxPlace';
+import { approvePlan, everyLabel, planMessage, playingTakes, rerenderPlan, type PlaceContext } from './vocalFxPlace';
 
 // Add vocal FX's list (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, "What the person sees"): where each effect
 // is, heard with and without it or in the song; Edit chooses which are used (no new render).
@@ -62,8 +62,8 @@ export function VocalFxRow({
   onReject,
   onApprove,
   onUnapprove,
-  approveText = 'Approve',
   approveEvery,
+  rerender,
   busy = false,
   highlighted = false,
 }: {
@@ -76,11 +76,12 @@ export function VocalFxRow({
   onReject(): void;
   onApprove(): void;
   onUnapprove(): void;
-  /** The Approve button's words: "Approve", or "Approve (re-renders it)" for an effect made by an older version. */
-  approveText?: string;
   /** "Approve in every Chorus" (owner 2026-11-29): the type's sections' label and what it does; absent when the
    *  section's type can't be told or it has no other section of its type. Approve then offers "here" or there. */
   approveEvery?: { readonly label: string; onSelect(): void };
+  /** Re-render (owner 2026-11-29): an effect made by an older version, rendered again in its place with full previews
+   *  (arriving approved); offered only where its moment still fits. `note`: what it will warn about or displace. */
+  rerender?: { readonly note: string; onSelect(): void };
   /** An edit of the list is being sent: Reject, Approve and Unapprove wait. */
   busy?: boolean;
   /** The row of the effect clicked on the timeline (Pro mode): marked and scrolled to. */
@@ -164,10 +165,10 @@ export function VocalFxRow({
             className={SMALL}
             disabled={busy || row.state === 'outOfDate'}
             title={approveTitle(row)}
-            aria-label={`${approveText} the ${row.effect.toLowerCase()} on “${row.words}”`}
+            aria-label={`Approve the ${row.effect.toLowerCase()} on “${row.words}”`}
             onClick={onApprove}
           >
-            {approveText}
+            Approve
           </Button>
         ) : (
           <DropdownMenu>
@@ -179,14 +180,14 @@ export function VocalFxRow({
                 className={SMALL}
                 disabled={busy || row.state === 'outOfDate'}
                 title={approveTitle(row)}
-                aria-label={`${approveText}: the ${row.effect.toLowerCase()} on “${row.words}” here, or in ${approveEvery.label}`}
+                aria-label={`Approve: the ${row.effect.toLowerCase()} on “${row.words}” here, or in ${approveEvery.label}`}
               >
-                {approveText} ▾
+                Approve ▾
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="min-w-[200px] rounded-[8px] border border-line bg-[#232429] p-1 text-[13px] text-white">
               <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-1.5 hover:bg-white/10" onSelect={onApprove}>
-                {approveText.replace(/^Approve/u, 'Approve here')}
+                Approve here
               </DropdownMenuItem>
               <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-1.5 hover:bg-white/10" onSelect={approveEvery.onSelect}>
                 {`Approve in ${approveEvery.label}`}
@@ -194,6 +195,20 @@ export function VocalFxRow({
             </DropdownMenuContent>
           </DropdownMenu>
         )
+      )}
+      {editing || rerender === undefined ? null : (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-7 shrink-0 rounded-full px-3 text-[12px] text-white/60 hover:bg-white/10 hover:text-white"
+          disabled={busy}
+          title={`Made by an older version (its preview is the old kind): render it again in its place, with full previews; it arrives approved.${rerender.note ? ` ${rerender.note}` : ''}`}
+          aria-label={`Re-render the ${row.effect.toLowerCase()} on “${row.words}”`}
+          onClick={rerender.onSelect}
+        >
+          Re-render
+        </Button>
       )}
       {editing ? null : (
         <Button
@@ -309,22 +324,55 @@ export function VocalFxWindow({
     if (!a) throw new Error(`"${id}" is not one of the song's vocal FX`);
     return a;
   };
-  /** Approve here, or in every section of the type (`everywhere`): an effect made by an older version, and the copies,
-   *  are rendered by a task (started first: when it cannot start, nothing is approved); the effect itself, when it
-   *  is current, approved as it is. */
+  /** The checks of a placement, as the brain will run them: undefined until the sung takes are checked, `error` when
+   *  the sung lines cannot be read (a sung note without a word: linesOf says which). */
+  const place = ((): { ctx: PlaceContext } | { error: string } | undefined => {
+    if (!stale.data) return undefined;
+    try {
+      return { ctx: { song, lines: linesOf(song), playing: playingTakes(song, stale.data) } };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : String(err) };
+    }
+  })();
+  const placeCtx = place !== undefined && 'ctx' in place ? place.ctx : undefined;
+  /** Approve as it is (an effect made by an older version too), here or in every section of the type (`everywhere`):
+   *  the copies, pre-checked as the brain will check them, are rendered by a task started first (when it cannot
+   *  start, nothing is approved); what is placed anyway, displaced or skipped is said at once. */
   const approve = async (row: VocalFxRowData, everywhere: boolean) => {
     stopPreview();
     setSending('Approving…');
     setError(undefined);
     setNotice(undefined);
     try {
-      const plan = approvePlan(song, linesOf(song), artifactOf(row.id), everywhere);
+      if (!everywhere) {
+        // approved as it is: no lines or checks needed
+        await runEdit({ kind: 'approveVocalFx', id: row.id }, 'Approving a vocal FX');
+        return;
+      }
+      if (place === undefined) throw new Error('the sung takes are still being checked');
+      if ('error' in place) throw new Error(place.error);
+      const plan = approvePlan(place.ctx, artifactOf(row.id), true);
       if (plan.place.length > 0) await startPlace(plan.place);
-      if (plan.approveId !== undefined) await runEdit({ kind: 'approveVocalFx', id: plan.approveId }, 'Approving a vocal FX');
-      const started = plan.place.length > 0 ? `Rendering ${plan.place.length === 1 ? '1 effect' : `${plan.place.length} effects`} (Tasks menu); they arrive approved.` : '';
-      setNotice([started, skippedMessage(plan.skipped)].filter(Boolean).join(' ') || undefined);
+      await runEdit({ kind: 'approveVocalFx', id: plan.approveId }, 'Approving a vocal FX');
+      const started = plan.place.length > 0 ? `Rendering ${plan.place.length === 1 ? '1 copy' : `${plan.place.length} copies`} (Tasks menu); they arrive approved.` : '';
+      setNotice([started, planMessage(plan)].filter(Boolean).join(' ') || undefined);
     } catch (err) {
       setError(`Approving the ${row.effect.toLowerCase()} on “${row.words}” failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setSending(undefined);
+    }
+  };
+  /** Re-render an effect made by an older version (rerenderPlan, pre-checked). */
+  const rerender = async (row: VocalFxRowData, place: readonly PlaceMoment[], note: string) => {
+    stopPreview();
+    setSending('Starting the render…');
+    setError(undefined);
+    setNotice(undefined);
+    try {
+      await startPlace(place);
+      setNotice([`Rendering the ${row.effect.toLowerCase()} on “${row.words}” again (Tasks menu); it arrives approved, in its place.`, note].filter(Boolean).join(' '));
+    } catch (err) {
+      setError(`Re-rendering the ${row.effect.toLowerCase()} on “${row.words}” failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSending(undefined);
     }
@@ -397,10 +445,15 @@ export function VocalFxWindow({
                   }}
                   onReject={() => void rowEdit(r, rejectOp(r), 'Rejecting a vocal FX', 'Rejecting')}
                   onApprove={() => void approve(r, false)}
-                  approveText={approveLabel(artifactOf(r.id))}
                   {...(() => {
                     const every = everyLabel(song, r.segment);
                     return every !== undefined ? { approveEvery: { label: every, onSelect: () => void approve(r, true) } } : {};
+                  })()}
+                  {...(() => {
+                    const plan = placeCtx ? rerenderPlan(placeCtx, artifactOf(r.id)) : undefined;
+                    if (plan === undefined || plan.refusal !== undefined) return {};
+                    const note = planMessage(plan);
+                    return { rerender: { note, onSelect: () => void rerender(r, plan.place, note) } };
                   })()}
                   onUnapprove={() => void rowEdit(r, unapproveOp(r), 'Unapproving a vocal FX', 'Unapproving')}
                   busy={saving}

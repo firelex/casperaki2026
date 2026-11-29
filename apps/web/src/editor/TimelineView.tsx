@@ -66,7 +66,7 @@ import { AddTrackDialog, ChangeSoundDialog, DrumSoundDialog } from './sequencer/
 import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialogs';
 import { TransitionsWindow } from './sequencer/TransitionsWindow';
 import { VocalFxWindow } from './sequencer/VocalFxWindow';
-import { addEffectMenu } from './sequencer/vocalFxPlace';
+import { addEffectMenu, playingTakes } from './sequencer/vocalFxPlace';
 import { linesOf, type Line, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import { SEND_STRIP_H, VocalFxBlocks, VocalSendStrip } from './sequencer/VocalFxLane';
 import { vocalFxBlocks, vocalSendSections } from './sequencer/vocalFxTimeline';
@@ -1696,7 +1696,12 @@ export function TimelineView() {
           vocalFx={
             detailTrack.name === LEAD_VOCAL_NAME && viewSong && sungLines
               ? {
-                  menu: (starts) => ('error' in sungLines ? { none: sungLines.error } : addEffectMenu(viewSong, sungLines.lines, model.sections[detail.section]!.name, starts)),
+                  menu: (starts) =>
+                    'error' in sungLines
+                      ? { none: sungLines.error }
+                      : stale.data === undefined
+                        ? { none: 'Checking the sung takes…' }
+                        : addEffectMenu({ song: viewSong, lines: sungLines.lines, playing: playingTakes(viewSong, stale.data) }, model.sections[detail.section]!.name, starts),
                   onPlace: startPlace,
                 }
               : undefined

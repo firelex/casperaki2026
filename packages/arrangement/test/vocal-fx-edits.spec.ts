@@ -92,6 +92,14 @@ describe('applyVocalFx', () => {
     expect(() => applyVocalFx(made, { ...added, patches: [approved(patch(s1, 'a', 'c', true))] })).toThrow(/already has/u);
     expect(() => applyVocalFx(made, { ...added, kept: [] })).toThrow(/no kept list/u);
     expect(() => applyVocalFx(made, { ...result(), replaced: [before[0]!.id] })).toThrow(/only a result that adds/u);
+    // displaced: the unticked suggestion goes; one ticked (or approved) since the task started stays
+    const off = before[1]!; // made with on:false
+    expect(vocalFxOf(applyVocalFx(made, { ...added, displaced: [off.id] })).map((a) => a.id)).toEqual([before[0]!.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    const ticked = setVocalFxOn(made, [before[0]!.id, off.id]);
+    expect(vocalFxOf(applyVocalFx(ticked, { ...added, displaced: [off.id] })).map((a) => a.id)).toContain(off.id);
+    const approvedSince = approveVocalFx(made, off.id);
+    expect(vocalFxOf(applyVocalFx(approvedSince, { ...added, displaced: [off.id] })).map((a) => a.id)).toContain(off.id);
+    expect(() => applyVocalFx(made, { ...result(), displaced: [off.id] })).toThrow(/only a result that adds/u);
   });
 
   it('mutes patches with on:false', () => {

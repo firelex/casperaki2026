@@ -1049,6 +1049,8 @@ export class BackgroundTasks {
         ...(task.kind === 'cleanTrack' ? { cleanTrack: CleanTrackOptionsSchema.parse(task.options) } : {}),
         ...(task.kind === 'sing' ? { sing: singOptionsOf(task) } : {}),
         ...(task.kind === 'writeRapLyrics' ? { rapLyrics: WriteRapLyricsOptionsSchema.parse(task.options) } : {}),
+        // a run on placed moments (its options) asks no language model and checks its moments again
+        ...(task.kind === 'vocalFx' && task.options !== null && task.options !== undefined ? { vocalFx: VocalFxOptionsSchema.parse(task.options) } : {}),
       },
     );
     store.setTaskSteps(id, []);

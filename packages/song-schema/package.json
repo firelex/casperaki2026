@@ -54,6 +54,10 @@
     "./vocal-fx-moments": {
       "types": "./dist/vocal-fx-moments.d.ts",
       "import": "./dist/vocal-fx-moments.js"
+    },
+    "./vocal-fx-rejected": {
+      "types": "./dist/vocal-fx-rejected.d.ts",
+      "import": "./dist/vocal-fx-rejected.js"
     }
   },
   "files": [

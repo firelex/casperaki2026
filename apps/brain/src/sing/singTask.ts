@@ -9,7 +9,6 @@
 // The brain only sends requests and waits (the service does the model work); it polls the service every `pollMs`.
 
 import { execFile } from 'node:child_process';
-import { TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,6 +17,7 @@ import { z } from 'zod';
 
 import { applySungVocals, SungMelodySchema, type SungMelody, type SungTake } from '@casperaki/arrangement';
 import { canonicalStringifySong, SUNG_TAKE_KINDS, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
+import { TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
 import { integratedLoudnessOf } from '../audio/loudness.js';
 import type { TaskJobs, TaskStep } from '../store.js';

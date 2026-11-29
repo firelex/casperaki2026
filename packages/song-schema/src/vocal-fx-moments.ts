@@ -22,12 +22,13 @@ import { sectionTypeOfSegment } from './section-types.js';
 import { sungEnds } from './sung-ends.js';
 import { sungMelodyOfSong, type SungNote } from './sung-melody.js';
 import type { Song } from './schemas/song.js';
-import { FX_XFADE_SEC, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, type VocalFxEffect } from './vocal-fx.js';
+import { z } from 'zod';
+
+import { FX_XFADE_SEC, isOldStutter, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from './vocal-fx.js';
 
 /** The delay Sing gives every take (ms): a take's audio starts this long after its section (the brain's singTask.ts
  *  re-exports it). A vocal-fx patch's seconds are take seconds: the score's plus this. */
 export const TAKE_DELAY_MS = 6;
-
 
 /** A sung line: a run of notes of one section, split where the gap after a note is at least 1 beat (the rule of
  *  `endOfPhrase` in sung-melody.ts). `index` counts the section's lines from 0; `sectionBeats` is the section's length, `sectionStart` the beats of the
@@ -120,7 +121,6 @@ export const WORD_STUTTER_MAX_FACTOR = 2;
 export const WORD_STUTTER_ONE_SYLLABLE_BEATS = 1;
 export const WORD_STUTTER_FIRST_NOTE_BEATS = 0.5;
 
-
 /** Mirrors fx.py ONSET_SEARCH_S and ONSET_LEAD_S (apps/models/services/vocals/pipeline/fx.py): the service looks for
  *  each word's start up to ONSET_SEARCH_SEC either side of the score and starts the span ONSET_LEAD_SEC before the
  *  onset found. */
@@ -140,7 +140,6 @@ export const DELAY_BEATS = 0.75;
 export const DELAY_REPEATS = 4;
 /** Two replace effects of a section must be this far apart in score time: two crossfades, plus the onset slack. */
 export const MIN_REPLACE_GAP_SEC = 2 * FX_XFADE_SEC + ONSET_SLACK_SEC;
-
 
 const end = (n: SungNote) => n.start + n.duration;
 /** The pitch changes of notes first..last of a line: each note on another pitch than the one before it. */
@@ -346,9 +345,21 @@ function wordStutterRefusal(firstSec: number, wordSec: number, beatSec: number):
   return null;
 }
 
-/** Null when the candidate's effect fits the melody, otherwise why not (for the step text). Errors name a candidate
- *  that points at no line or notes of the song, an effect that is not suggested, and an echo without its word count. */
-export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): string | null {
+/** One rule a moment fails: `hard` when the vocals service (fx.py) or the engine adapter could not render or play it
+ *  (the span outside the take, a tempo over a stutter's limit, a word too short for a tape stop's slowing, an echo's
+ *  copy past its gap, a moment before the song starts, a word stutter's slices and compression) or when the moment is
+ *  not the shape its effect has (a line effect on a whole line, an echo, reverb throw or tape stop on a line's last
+ *  word, a reverse swell into a line's first word on a downbeat); otherwise a rule of taste (owner 2026-11-29: the gap
+ *  after a delay throw, an echo, a reverb throw or a tape stop, and before a lead-in stutter; a lead-in stutter's word
+ *  shape), which a suggestion run keeps to and a placed moment only warns about. */
+export type MelodyRule = { readonly why: string; readonly hard: boolean };
+
+/**
+ * Every rule the candidate fails, in the order they are checked, up to and including the first hard one (the rules
+ * after it are not checked). Errors name a candidate that points at no line or notes of the song, an effect without a
+ * rule, and an echo without its word count.
+ */
+export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): MelodyRule[] {
   if (!(bpm > 0)) throw new Error(`fitsMelody: the tempo must be positive, got ${bpm}`);
   echoBound(c);
   const line = lineOf(c, lines);
@@ -356,24 +367,30 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
   if (!Number.isInteger(c.firstNote) || !Number.isInteger(c.lastNote) || c.firstNote < 0 || c.lastNote > last || c.firstNote > c.lastNote) {
     throw new Error(`Add vocal FX: a moment on ${c.segment} line ${c.line} names notes ${c.firstNote}-${c.lastNote}, but the line has notes 0-${last}`);
   }
+  const out: MelodyRule[] = [];
+  const hard = (why: string): MelodyRule[] => {
+    out.push({ why, hard: true });
+    return out;
+  };
+  const soft = (why: string) => out.push({ why, hard: false });
   const first = line.notes[c.firstNote]!;
   const beatSec = 60 / bpm;
   // the service may start a replace span ONSET_SLACK_SEC early, and its crossfade handle before that must lie in the take
   if (VOCAL_FX_MODE[c.effect] === 'replace' && first.start * beatSec < ONSET_SLACK_SEC + FX_XFADE_SEC - EPS) {
-    return `a ${c.effect} needs ${(ONSET_SLACK_SEC + FX_XFADE_SEC).toFixed(2)} s before its first word inside the section, and the word at beat ${first.start} has ${(first.start * beatSec).toFixed(3)} s`;
+    return hard(`a ${c.effect} needs ${(ONSET_SLACK_SEC + FX_XFADE_SEC).toFixed(2)} s before its first word inside the section, and the word at beat ${first.start} has ${(first.start * beatSec).toFixed(3)} s`);
   }
   if (LINE_EFFECTS.includes(c.effect)) {
-    if (c.firstNote !== 0 || c.lastNote !== last) return `${c.effect} covers a whole line, not notes ${c.firstNote}-${c.lastNote} of it`;
-    if (c.effect !== 'hardTune') return null;
+    if (c.firstNote !== 0 || c.lastNote !== last) return hard(`${c.effect} covers a whole line, not notes ${c.firstNote}-${c.lastNote} of it`);
+    if (c.effect !== 'hardTune') return out;
     const changes = pitchChanges(line, 0, last);
-    if (changes < MIN_PITCH_CHANGES) return `a hard tune is heard where the pitch changes, and needs a line with at least ${MIN_PITCH_CHANGES} changes; this one has ${changes}`;
+    if (changes < MIN_PITCH_CHANGES) return hard(`a hard tune is heard where the pitch changes, and needs a line with at least ${MIN_PITCH_CHANGES} changes; this one has ${changes}`);
     // the service may find the line's start ONSET_LATE_SEC late: the line must still last after it
     const length = sungLength(line, c);
-    return length * beatSec > ONSET_LATE_SEC + EPS ? null : `a hard tune needs a line sung for more than ${ONSET_LATE_SEC.toFixed(2)} s, and this one lasts ${(length * beatSec).toFixed(3)} s`;
+    return length * beatSec > ONSET_LATE_SEC + EPS ? out : hard(`a hard tune needs a line sung for more than ${ONSET_LATE_SEC.toFixed(2)} s, and this one lasts ${(length * beatSec).toFixed(3)} s`);
   }
   const words = lineWords(line);
   const wi = words.findIndex((w) => w.firstNote === c.firstNote && w.lastNote === c.lastNote);
-  if (wi < 0) return `${c.effect} covers one whole word, not notes ${c.firstNote}-${c.lastNote} of the line`;
+  if (wi < 0) return hard(`${c.effect} covers one whole word, not notes ${c.firstNote}-${c.lastNote} of the line`);
   const isLineEnd = wi === words.length - 1;
   const lineEndGap = () => {
     const after = gapAfter(line, lines, c.lastNote);
@@ -382,11 +399,11 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
   switch (c.effect) {
     case 'stutter': {
       const syllables = c.lastNote - c.firstNote + 1;
-      if (bpm > STUTTER_MAX_BPM + EPS) return `a lead-in stutter needs a 1/16 note at least as long as its ${STUTTER_SLICE_SEC} s slice: at most ${STUTTER_MAX_BPM} bpm, and the song is at ${bpm}`;
-      if (syllables > 2) return `a lead-in stutter needs a word of 1 or 2 syllables, and this one has ${syllables}`;
-      if (Math.abs(first.start * 2 - Math.round(first.start * 2)) > EPS) return `a lead-in stutter needs a word starting on a beat or half beat, and this one starts at beat ${first.start}`;
+      if (bpm > STUTTER_MAX_BPM + EPS) return hard(`a lead-in stutter needs a 1/16 note at least as long as its ${STUTTER_SLICE_SEC} s slice: at most ${STUTTER_MAX_BPM} bpm, and the song is at ${bpm}`);
+      if (syllables > 2) soft(`a lead-in stutter needs a word of 1 or 2 syllables, and this one has ${syllables}`);
+      if (Math.abs(first.start * 2 - Math.round(first.start * 2)) > EPS) soft(`a lead-in stutter needs a word starting on a beat or half beat, and this one starts at beat ${first.start}`);
       // its slices are cut from the word's start, which may be found ONSET_LATE_SEC late
-      if (sungLength(line, c) * beatSec < STUTTER_SLICE_SEC + ONSET_LATE_SEC - EPS) return `a lead-in stutter needs a word sung for at least ${(STUTTER_SLICE_SEC + ONSET_LATE_SEC).toFixed(2)} s, its slice`;
+      if (sungLength(line, c) * beatSec < STUTTER_SLICE_SEC + ONSET_LATE_SEC - EPS) soft(`a lead-in stutter needs a word sung for at least ${(STUTTER_SLICE_SEC + ONSET_LATE_SEC).toFixed(2)} s, its slice`);
       // an add patch over the beat before the word, which may lie in the previous section (song time): that beat must
       // be silent in the takes, the sung extension included, even when the service starts it ONSET_SLACK_SEC early
       const word = line.sectionStart + first.start;
@@ -395,61 +412,81 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
         .filter((x) => x.start < word - EPS)
         .reduce<{ segment: string; sungEnd: number } | undefined>((m, x) => (m === undefined || x.sungEnd > m.sungEnd ? x : m), undefined);
       if (prev !== undefined && word - prev.sungEnd < need - EPS) {
-        return `a lead-in stutter needs a beat plus ${ONSET_SLACK_SEC.toFixed(2)} s without singing before the word, and this one has ${word - prev.sungEnd} beats after the voice stops${prev.segment !== line.segment ? ' (in the section before)' : ''}`;
+        soft(`a lead-in stutter needs a beat plus ${ONSET_SLACK_SEC.toFixed(2)} s without singing before the word, and this one has ${word - prev.sungEnd} beats after the voice stops${prev.segment !== line.segment ? ' (in the section before)' : ''}`);
       }
-      if (word - need < -EPS) return `a lead-in stutter fills the beat before the word, and the word at beat ${first.start} of the song's first section leaves no beat before the song starts`;
-      return null;
+      if (word - need < -EPS) return hard(`a lead-in stutter fills the beat before the word, and the word at beat ${first.start} of the song's first section leaves no beat before the song starts`);
+      return out;
     }
     case 'wordStutter': {
-      if (bpm > WORD_STUTTER_MAX_BPM + EPS) return `a stutter's slices must end before the next one starts: at most ${Math.floor(WORD_STUTTER_MAX_BPM)} bpm, and the song is at ${bpm}`;
+      // retired (no run suggests it, nobody places it): its rules all stay hard
+      if (bpm > WORD_STUTTER_MAX_BPM + EPS) return hard(`a stutter's slices must end before the next one starts: at most ${Math.floor(WORD_STUTTER_MAX_BPM)} bpm, and the song is at ${bpm}`);
       const syllables = line.notes.slice(c.firstNote, c.lastNote + 1).filter((x) => x.word !== '-').length;
       const length = sungLength(line, c);
-      if (syllables < 2 && length < WORD_STUTTER_ONE_SYLLABLE_BEATS - EPS) return `a stutter needs a word of at least 2 syllables, or one lasting at least a beat, and this one has 1 syllable sung for ${length} beats`;
+      if (syllables < 2 && length < WORD_STUTTER_ONE_SYLLABLE_BEATS - EPS) return hard(`a stutter needs a word of at least 2 syllables, or one lasting at least a beat, and this one has 1 syllable sung for ${length} beats`);
       // the word's notes as sent to the service: the first ends where the voice stops singing it
       const firstLen = sungEnd(line, c.firstNote) - first.start;
-      if (firstLen < WORD_STUTTER_FIRST_NOTE_BEATS - EPS) return `a stutter needs a word whose first note lasts at least half a beat, and this one's lasts ${firstLen} beats`;
-      return wordStutterRefusal(firstLen * beatSec, length * beatSec, beatSec);
+      if (firstLen < WORD_STUTTER_FIRST_NOTE_BEATS - EPS) return hard(`a stutter needs a word whose first note lasts at least half a beat, and this one's lasts ${firstLen} beats`);
+      const why = wordStutterRefusal(firstLen * beatSec, length * beatSec, beatSec);
+      return why === null ? out : hard(why);
     }
     case 'delayThrow': {
       const gap = lineEndGap();
-      return gap === null ? null : `a delay throw ${gap}`;
+      if (gap !== null) soft(`a delay throw ${gap}`);
+      return out;
     }
     case 'echo': {
-      if (!isLineEnd) return 'an echo goes on the last word of a line (it copies the line\'s last words into the gap after it)';
+      if (!isLineEnd) return hard('an echo goes on the last word of a line (it copies the line\'s last words into the gap after it)');
       const gap = lineEndGap();
-      if (gap !== null) return `an echo ${gap}`;
+      if (gap !== null) soft(`an echo ${gap}`);
+      // fx.py refuses a copy that ends after the gap's end
       if (echoWordsThatFit({ ...c, echoWords: 1 }, lines, bpm) === 0) {
         const end = echoEnd(line, words, 1, bpm);
-        return `an echo of 1 word needs ${(end - sungEnd(line, c.lastNote)).toFixed(2)} beats after the voice stops for its copy (moved to the next 1/8 note), and the gap ends at beat ${gapEnd(line, lines, c.lastNote)}`;
+        return hard(`an echo of 1 word needs ${(end - sungEnd(line, c.lastNote)).toFixed(2)} beats after the voice stops for its copy (moved to the next 1/8 note), and the gap ends at beat ${gapEnd(line, lines, c.lastNote)}`);
       }
-      return null;
+      return out;
     }
     case 'reverbThrow': {
-      if (!isLineEnd) return 'a reverb throw goes on the last word of a line';
+      if (!isLineEnd) return hard('a reverb throw goes on the last word of a line');
       const gap = lineEndGap();
-      return gap === null ? null : `a reverb throw ${gap}`;
+      if (gap !== null) soft(`a reverb throw ${gap}`);
+      return out;
     }
     case 'tapeStop': {
-      if (!isLineEnd) return 'a tape stop goes on the last word of a line';
+      if (!isLineEnd) return hard('a tape stop goes on the last word of a line');
       const gap = lineEndGap();
-      if (gap !== null) return `a tape stop ${gap}`;
+      if (gap !== null) soft(`a tape stop ${gap}`);
       // its patch runs half a beat (at least RELEASE_SEC) past the word: inside the gap
       const runOn = tapeStopRunOn(bpm);
       const after = gapAfter(line, lines, c.lastNote);
-      if (after < runOn - EPS) return `a tape stop runs ${runOn.toFixed(2)} beats past the word, and this one has ${after} beats after the voice stops`;
+      if (gap === null && after < runOn - EPS) soft(`a tape stop runs ${runOn.toFixed(2)} beats past the word, and this one has ${after} beats after the voice stops`);
+      // fx.py refuses a word shorter than the half beat it slows
       const length = sungLength(line, c);
-      if (!tapeStopWordFits(length, bpm)) return `a tape stop needs a word of at least half a beat plus ${ONSET_LATE_SEC.toFixed(2)} s, and this one is sung for ${length} beats`;
-      return null;
+      if (!tapeStopWordFits(length, bpm)) return hard(`a tape stop needs a word of at least half a beat plus ${ONSET_LATE_SEC.toFixed(2)} s, and this one is sung for ${length} beats`);
+      return out;
     }
     case 'reverseSwell':
-      if (wi !== 0) return 'a reverse swell rises into the first word of a line';
-      if (Math.abs(first.start / 4 - Math.round(first.start / 4)) > EPS) return `a reverse swell rises into a word on a bar's first beat, and this one starts at beat ${first.start}`;
+      if (wi !== 0) return hard('a reverse swell rises into the first word of a line');
+      if (Math.abs(first.start / 4 - Math.round(first.start / 4)) > EPS) return hard(`a reverse swell rises into a word on a bar's first beat, and this one starts at beat ${first.start}`);
       // it ends at the word's onset as found, which may be ONSET_SLACK_SEC early (extent)
-      if (line.sectionStart + first.start - SWELL_BEATS - (ONSET_SLACK_SEC * bpm) / 60 < -EPS) return `a reverse swell rises through the ${SWELL_BEATS} beats before the word, and the word at beat ${first.start} of the song's first section leaves no room before the song starts`;
-      return null;
+      if (line.sectionStart + first.start - SWELL_BEATS - (ONSET_SLACK_SEC * bpm) / 60 < -EPS) return hard(`a reverse swell rises through the ${SWELL_BEATS} beats before the word, and the word at beat ${first.start} of the song's first section leaves no room before the song starts`);
+      return out;
     default:
       throw new Error(`fitsMelody: no rule for the effect "${c.effect}"`);
   }
+}
+
+/** Null when the candidate's effect fits the melody (every rule, of taste too: a run's suggestion), otherwise the first
+ *  rule it fails (for the step text). Errors as melodyRules. */
+export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): string | null {
+  return melodyRules(c, lines, bpm)[0]?.why ?? null;
+}
+
+/** A placed moment against the melody (owner 2026-11-29): `refusal`, the first hard rule it fails (or null), and
+ *  `warnings`, the rules of taste it fails before that (the placement goes ahead with them). */
+export function melodyCheck(c: Candidate, lines: readonly Line[], bpm: number): { refusal: string | null; warnings: string[] } {
+  const rules = melodyRules(c, lines, bpm);
+  const h = rules.find((r) => r.hard);
+  return { refusal: h?.why ?? null, warnings: rules.filter((r) => !r.hard).map((r) => r.why) };
 }
 
 /** Beats a tape stop's patch runs past its word's sung end. */
@@ -512,7 +549,7 @@ export function fixedMoment(
 ): FixedMoment {
   const matching = momentsOnWords(fx.segment, fx.effect, fx.words, lines, 'kept');
   if (matching.length === 0) {
-    throw new Error(`Add vocal FX: the kept ${fx.effect} on "${fx.words}" in ${fx.segment} (${fx.id}) matches no sung line of the section any more: untick or reject it, then run Add vocal FX again`);
+    throw new Error(`Add vocal FX: the ${fx.effect} on "${fx.words}" in ${fx.segment} (${fx.id}) matches no sung line of the section any more (the words were changed since): reject it, or sing the section again`);
   }
   // fx.startSec is take time (the score plus the take's delay) and starts ONSET_LEAD_SEC before the onset found: back
   // to score time at the onset, in beats from the section start
@@ -576,7 +613,9 @@ export function sameTypeMatches(song: Pick<Song, 'songStructure'>, lines: readon
   if (others === undefined) throw new Error(`sameTypeMatches: the type of the section "${origin.segment}" cannot be told`);
   const words = momentWords(origin, lines);
   const own = momentsOnWords(origin.segment, origin.effect, words, lines, origin.reason);
-  const k = own.findIndex((c) => c.line === origin.line && c.firstNote === origin.firstNote && c.lastNote === origin.lastNote && c.echoWords === origin.echoWords);
+  // an echo of more words than its line has copies the whole line: the same moment as one of exactly that many
+  const echoCount = (c: Candidate) => (c.echoWords === undefined ? undefined : Math.min(c.echoWords, lineWords(lineOf(c, lines)).length));
+  const k = own.findIndex((c) => c.line === origin.line && c.firstNote === origin.firstNote && c.lastNote === origin.lastNote && echoCount(c) === echoCount(origin));
   if (k < 0) throw new Error(`sameTypeMatches: the ${origin.effect} on ${origin.segment} line ${origin.line} is not a moment on its own words "${words}"`);
   return others.map((segment): SameTypeMatch => {
     if (existing.some((e) => e.segment === segment && e.effect === origin.effect && e.words === words)) return { segment, why: `it already has this effect on “${words}”` };
@@ -608,18 +647,25 @@ export function effectsOnWords(song: Song): EffectOnWords[] {
 
 export { sectionTypeOfSegment };
 
-/** A moment a person places (the brain's vocalFx task option `place`, VocalFxPlaceSchema): a Candidate's place, the
- *  reason its row shows, and `replaces`, an older effect it renders again. */
-export type PlaceMoment = {
-  readonly segment: string;
-  readonly line: number;
-  readonly firstNote: number;
-  readonly lastNote: number;
-  readonly effect: VocalFxEffect;
-  readonly echoWords?: number;
-  readonly reason: string;
-  readonly replaces?: string;
-};
+/** A moment a person places (owner 2026-11-29; the brain's vocalFx task option `place`): an effect on a sung line's
+ *  notes (as a Candidate: `line` is the line's index in its section, firstNote..lastNote the word's notes, or the whole
+ *  line for a line effect), with the reason its row shows. An echo copies exactly its `echoWords` last words of the
+ *  line. `replaces`: an effect made by an older version that this one renders again (the result removes it). Only the
+ *  effects runs suggest (SUGGESTED_EFFECTS). */
+export const VocalFxPlaceSchema = z
+  .object({
+    segment: z.string().min(1),
+    line: z.number().int().nonnegative(),
+    firstNote: z.number().int().nonnegative(),
+    lastNote: z.number().int().nonnegative(),
+    effect: z.enum(VOCAL_FX_EFFECTS).refine((e) => SUGGESTED_EFFECTS.includes(e), (e) => ({ message: `"${e}" is no longer added (it is not one of ${SUGGESTED_EFFECTS.join(', ')})` })),
+    echoWords: z.number().int().min(1).max(MAX_ECHO_WORDS).optional(),
+    reason: z.string().trim().min(1).max(300),
+    replaces: z.string().min(1).optional(),
+  })
+  .strict()
+  .refine((p) => (p.effect === 'echo') === (p.echoWords !== undefined), 'an echo needs echoWords, and only an echo has them');
+export type PlaceMoment = z.infer<typeof VocalFxPlaceSchema>;
 
 /** A candidate as a placed moment, with its reason (and the older effect it renders again). */
 export function placeOf(c: Candidate, reason: string, replaces?: string): PlaceMoment {
@@ -633,4 +679,95 @@ export function placeOf(c: Candidate, reason: string, replaces?: string): PlaceM
     reason,
     ...(replaces !== undefined ? { replaces } : {}),
   };
+}
+
+/** Why an echo of exactly its `echoWords` words does not fit the gap after its line, or null (a copy or a placed echo
+ *  keeps the words it was asked for: fewer would be other words; fx.py refuses a copy past the gap's end). */
+export function exactEchoRefusal(c: Candidate, lines: readonly Line[], bpm: number): string | null {
+  if (c.effect !== 'echo') return null;
+  const want = c.echoWords!;
+  const fit = echoWordsThatFit(c, lines, bpm);
+  return fit >= Math.min(want, lineWords(lineOf(c, lines)).length) ? null : `only ${fit} of the echo's ${want} words fit the gap after the line`;
+}
+
+/** Why a moment is refused by the overlap and spacing rules against `others`, or null; `inSong`: the ones already in
+ *  the song (named so). */
+export function clashRefusal(c: Candidate, others: readonly Candidate[], lines: readonly Line[], bpm: number, inSong: ReadonlySet<Candidate>): string | null {
+  const clash = clashWith(c, others, lines, bpm);
+  if (clash === undefined) return null;
+  return `too close to the ${clash.effect} on "${momentWords(clash, lines)}"${inSong.has(clash) ? ', which is already in the song' : ''}`;
+}
+
+/** A vocal-fx artifact of the song as the moment it was made on (fixedMoment), with what a placement may do to it:
+ *  `displaceable` when it is a pending suggestion that is off (unticked, not approved): a placed moment it overlaps
+ *  removes it (owner 2026-11-29); a ticked or approved one stands in the way. */
+export type ExistingMoment = FixedMoment & { readonly displaceable: boolean };
+
+/** The sections whose lead take plays, each with that take's artifact id: what the brain's playingLeadTakes and the web
+ *  (from its stale takes) both tell. */
+export type PlayingTakes = ReadonlyMap<string, string>;
+
+/** Every vocal-fx artifact of the song whose take is its section's playing lead take (`playing`), in any state, as the
+ *  moment it was made on: what a placed moment may not overlap (or displaces, ExistingMoment). An effect whose take
+ *  does not play (re-sung, stale, muted) is silent, and an old stutter never plays: neither is in the way. `exclude`:
+ *  ids left out (the older effects being rendered again). `lines`: the lines of the playing sections. */
+export function existingMoments(song: Song, lines: readonly Line[], playing: PlayingTakes, exclude: ReadonlySet<string>): ExistingMoment[] {
+  const out: ExistingMoment[] = [];
+  for (const a of vocalFxOf(song)) {
+    if (exclude.has(a.id) || a.vocalFx === undefined || isOldStutter(a.vocalFx)) continue;
+    if (a.attachedTo.scope !== 'segment') throw new Error(`Add vocal FX: the vocal-fx artifact "${a.id}" is not attached to a section`);
+    const take = vocalFxTakeOf(song, a);
+    if (take === undefined || playing.get(a.attachedTo.segment) !== take.id) continue;
+    const m = fixedMoment({ id: a.id, segment: a.attachedTo.segment, ...a.vocalFx }, lines, song.bpm);
+    out.push({ ...m, displaceable: a.vocalFx.approved !== true && a.muted === true });
+  }
+  return out;
+}
+
+/** A placed moment the rules let in: its warnings (rules of taste it breaks: melodyCheck) and the ids of the pending,
+ *  unticked effects it displaces. */
+export type AcceptedPlace<T> = { readonly c: T; readonly warnings: string[]; readonly displaces: string[] };
+
+/**
+ * The moments a person placed (the piano roll's Add vocal effect, Approve in every Chorus, Re-render): no caps apply
+ * (the person chose them), and of the melody's rules only the hard ones refuse (melodyCheck; an echo keeps exactly its
+ * words); the rules of taste come back as warnings. A placed moment overlapping an effect of the song (`existing`) that
+ * is pending and off displaces it; one overlapping a ticked or approved effect, or a placed one accepted before it, is
+ * refused (clashWith). `lines` are the lines of the sections whose lead take plays: a moment elsewhere is refused. The
+ * brain's place run and the web's pre-checks both run this, so they agree.
+ */
+export function checkPlaced<T extends Candidate>(
+  placed: readonly T[],
+  lines: readonly Line[],
+  bpm: number,
+  existing: readonly ExistingMoment[],
+): { accepted: AcceptedPlace<T>[]; refused: { c: T; why: string }[] } {
+  if (!(bpm > 0)) throw new Error(`checkPlaced: the tempo must be positive, got ${bpm}`);
+  const accepted: AcceptedPlace<T>[] = [];
+  const refused: { c: T; why: string }[] = [];
+  let standing: ExistingMoment[] = [...existing];
+  const inSong = new Set<Candidate>(existing);
+  for (const c of placed) {
+    if (!lines.some((l) => l.segment === c.segment)) {
+      refused.push({ c, why: 'its lead take does not play (sing the section, or unmute its take)' });
+      continue;
+    }
+    const { refusal, warnings } = melodyCheck(c, lines, bpm);
+    const why = refusal ?? exactEchoRefusal(c, lines, bpm);
+    if (why !== null) {
+      refused.push({ c, why });
+      continue;
+    }
+    // the pending, unticked effects it overlaps make way; anything else in the way refuses it
+    const displaced = standing.filter((e) => e.displaceable && clashWith(c, [e], lines, bpm) !== undefined);
+    const rest = standing.filter((e) => !displaced.includes(e));
+    const clash = clashRefusal(c, [...rest, ...accepted.map((a) => a.c)], lines, bpm, inSong);
+    if (clash !== null) {
+      refused.push({ c, why: clash });
+      continue;
+    }
+    standing = rest;
+    accepted.push({ c, warnings, displaces: displaced.map((e) => e.id) });
+  }
+  return { accepted, refused };
 }

@@ -921,9 +921,9 @@ describe('the same moment in the other sections of its type (owner 2026-11-29)',
     expect(noChorus2.skipped.find((x) => x.segment === 'chorus2')!.why).toBe('nothing is sung there on a playing lead take');
   });
 
-  it('checks placed moments: no caps, but the melody and the overlap rules, against the song and each other', () => {
+  it('checks placed moments: no caps; only the hard rules refuse, the rules of taste warn; unticked suggestions make way', () => {
     const place = (segment: string, line: number, first: number, last: number, effect: Candidate['effect'], extra: Partial<Candidate> = {}) => cand({ segment, line, firstNote: first, lastNote: last, effect, ...extra });
-    const existing = [{ ...place('chorus3', 1, 0, 1, 'reverbThrow'), id: 'old' }];
+    const existing = [{ ...place('chorus3', 1, 0, 1, 'reverbThrow'), id: 'old', displaceable: false }];
     // delay throws on one line end after another: placed, no per-effect cap or one-per-line rule applies
     const many = ['chorus1', 'chorus2', 'bridge1'].map((seg) => place(seg, 0, 2, 2, 'delayThrow'));
     const { accepted, refused } = checkPlaced(
@@ -932,13 +932,35 @@ describe('the same moment in the other sections of its type (owner 2026-11-29)',
       BPM,
       existing,
     );
-    expect(accepted).toEqual(many);
+    expect(accepted.map((a) => a.c)).toEqual(many);
+    expect(accepted.every((a) => a.warnings.length === 0 && a.displaces.length === 0)).toBe(true);
     expect(refused.map((r) => [r.c.segment, r.c.effect, r.why])).toEqual([
       ['chorus3', 'delayThrow', 'too close to the reverbThrow on "Notice", which is already in the song'],
+      // a replace span must start inside the take (fx.py): hard
       ['chorus1', 'tapeStop', expect.stringMatching(/^a tapeStop needs 0\.12 s before its first word/u)],
+      // an echo's copy past the gap's end (fx.py): hard
       ['chorus1', 'echo', expect.stringMatching(/^an echo of 1 word needs/u)],
       ['verse1', 'delayThrow', 'its lead take does not play (sing the section, or unmute its take)'],
     ]);
+    // a delay throw with too short a gap after it (taste): placed, with the rule as a warning; a pending, unticked
+    // reverb throw in its way is displaced
+    const tight = song([{ name: 'chorus1', bars: 4, notes: [n(0, 1, 'Go'), n(1.5, 1, 'Now')] }]);
+    const tl = linesOf(tight);
+    expect(tl).toHaveLength(1);
+    const off = { ...cand({ segment: 'chorus1', line: 0, firstNote: 1, lastNote: 1, effect: 'reverbThrow' }), id: 'off', displaceable: true };
+    const r = checkPlaced([cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 0, effect: 'delayThrow' })], tl, BPM, [off]);
+    expect(r.refused).toEqual([]);
+    expect(r.accepted[0]!.warnings).toEqual([expect.stringMatching(/^a delay throw needs a gap of at least 1 beat/u)]);
+    expect(r.accepted[0]!.displaces).toEqual(['off']);
+    // a suggestion run keeps the rule as a refusal
+    expect(fitsMelody(cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 0, effect: 'delayThrow' }), tl, BPM)).toMatch(/^a delay throw needs a gap/u);
+  });
+
+  it('an echo asked for more words than its line has is the same moment as one of the whole line', () => {
+    // chorus2 line 0 is "Notice Me" (2 words): an echo of up to 3 words copies both
+    const echo = cand({ segment: 'chorus2', line: 0, firstNote: 2, lastNote: 2, effect: 'echo', echoWords: 3 });
+    const m = sameTypeMatches(s, lines, echo, []);
+    expect(m.find((x) => x.segment === 'chorus1')).toEqual({ segment: 'chorus1', candidate: expect.objectContaining({ line: 0, echoWords: 2 }) });
   });
 
   it('tells an add effect made by an older version (no previewEndSec, or a preview cut at the section start)', () => {
