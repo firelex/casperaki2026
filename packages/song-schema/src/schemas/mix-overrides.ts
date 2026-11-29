@@ -6,7 +6,8 @@
 //
 //   lanes: per instrument lane (its name, e.g. "Keys 2"): the fader trim in dB
 //          (0 = the standard level), send levels in dB (replacing the standard
-//          ones; -100 = off) and the group bus it is routed to (fxGroup, e.g.
+//          ones, a sung take lane's fixed ones too; a lifted wet lane of the
+//          wetter chorus plays the level raised by its lift; -100 = off) and the group bus it is routed to (fxGroup, e.g.
 //          "synths", replacing the routing by sound type; one of the config's
 //          group buses). Written into the config's `laneOverrides`.
 //   buses: per FX bus ("master", "fxPlateReverb", "bass", ...): the parameters

@@ -75,4 +75,10 @@ describe("a vocal track's Pro change reaches all its wet lanes (the wetter choru
     const cfg = JSON.parse(applyMixOverrides(BASE, MixOverridesSchema.parse({ lanes: { 'Vocal wet': { volumeDb: -3 } } })));
     expect(cfg.laneOverrides['Vocal wet+chorus']).toEqual({ volumeDb: -3 });
   });
+  it("a Pro send for a vocal track is the same absolute level on its lifted lanes (the engine adds each lane's lift)", () => {
+    const cfg = JSON.parse(applyMixOverrides(BASE, MixOverridesSchema.parse({ lanes: { 'Vocal wet': { reverb: -8, delay: -100 } } })));
+    expect(cfg.laneOverrides['Vocal wet']).toEqual({ reverb: -8, delay: -100 });
+    expect(cfg.laneOverrides['Vocal wet+chorus']).toEqual({ reverb: -8, delay: -100 });
+    expect(cfg.laneOverrides['Vocal wet+preChorus']).toEqual({ reverb: -8, delay: -100 });
+  });
 });

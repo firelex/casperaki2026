@@ -178,9 +178,8 @@ public:
                 // Its sends keep their resolved levels.
                 if (!o->fxGroup.empty()) l.fxGroup = o->fxGroup;
                 for (int k = 0; k < 3; ++k) {
-                    if (!o->hasSend[k] || l.ownSends) continue;  // a take lane's sends are fixed (Pro mode never touches them)
-                    l.sendDb[k] = o->sendDb[k];
-                    l.sendGain[k] = o->sendDb[k] <= -100.0 ? 0.0f : mix::dbToGain(o->sendDb[k]);
+                    if (!o->hasSend[k]) continue;
+                    setProSend(l, k, o->sendDb[k]);
                 }
             }
         }
@@ -373,9 +372,8 @@ public:
         if (!std::isfinite(db) || db > 12.0f) throw std::out_of_range("Mixer::setLaneSendDb: send must be finite and <= +12 dB");
         group(lane);  // range check
         for (auto& l : lanes_) {
-            if (l.group != lane || l.ownSends) continue;  // spec: sung take sends are not adjustable in Pro mode
-            l.sendDb[bus] = db;
-            l.sendGain[bus] = db <= -100.0f ? 0.0f : mix::dbToGain(db);
+            if (l.group != lane) continue;
+            setProSend(l, bus, db);
         }
     }
 
@@ -821,7 +819,10 @@ private:
         std::vector<std::unique_ptr<Source>> sources;
         std::string name;       // IR track name (for matching automation by baseName)
         std::string fxGroup;
-        bool ownSends = false;  // the instrument's fxSends set this lane's sends: Pro-mode overrides leave them alone
+        bool ownSends = false;  // the instrument's fxSends set this lane's sends (a sung take lane)
+        // A sung take lane's lift over its track's sends (dB; the instrument's "fxSendsLift", the wetter chorus): a
+        // Pro-mode send level for the track plays on this lane that much higher. 0 on every other lane.
+        double sendLift[3] = {0.0, 0.0, 0.0};
         float sendGain[3] = {0.0f, 0.0f, 0.0f};  // linear; 0 = no send (Scope B step 2)
         // As resolved, for reporting (laneInfoJson): the lane's lowLevelType, its
         // target volume and its send levels in dB (empty / NaN when not resolved).
@@ -946,6 +947,12 @@ private:
             const std::optional<mix::FxSends> own = laneSendOverride(track.name);
             const mix::FxSends sd = own ? *own : cfgLaneSends(lane.fxGroup, lane.lowLevelType);
             lane.ownSends = own.has_value();
+            if (const std::optional<mix::FxSends> lift = laneSendLift(track.name)) {
+                if (!lane.ownSends) throw std::runtime_error("Mixer: lane '" + track.name + "' has fxSendsLift but no fxSends");
+                lane.sendLift[0] = lift->reverb;
+                lane.sendLift[1] = lift->delay;
+                lane.sendLift[2] = lift->chorus;
+            }
             // -100 or lower is an exact "off" (gain 0), as in the Pro-mode paths
             auto sendGain = [](float db) { return db <= -100.0f ? 0.0f : mix::dbToGain(db); };
             lane.sendGain[0] = sendGain(sd.reverb);
@@ -1497,6 +1504,33 @@ private:
         if (inst.contains("lowLevelType") && inst["lowLevelType"].is_string())
             return inst["lowLevelType"].get<std::string>();
         return std::string();
+    }
+
+    // Pro mode: one send of a lane set to the track's level `db` (dB, -100 or lower = off), the same absolute level
+    // as for every lane; a sung take lane plays it raised by its lift (fxSendsLift), so a lifted chorus stays that
+    // much above the track's other sections. Off stays off.
+    static void setProSend(Lane& l, int k, double db) {
+        const double d = db <= -100.0 ? -100.0 : db + l.sendLift[k];
+        l.sendDb[k] = d;
+        l.sendGain[k] = d <= -100.0 ? 0.0f : mix::dbToGain((float)d);
+    }
+
+    // A sung take lane's lift (dB) over its track's sends: the instrument's "fxSendsLift" object ({reverb, delay,
+    // chorus}), written for the wetter chorus's lifted lanes. nullopt when the instrument has none (no lift). An
+    // object missing a key is an error naming the lane and the key.
+    std::optional<mix::FxSends> laneSendLift(const std::string& trackName) const {
+        auto it = instByName_.find(baseName(trackName));
+        if (it == instByName_.end() || it->second == nullptr) return std::nullopt;
+        const auto& inst = *it->second;
+        if (!inst.contains("fxSendsLift")) return std::nullopt;
+        const auto& fx = inst["fxSendsLift"];
+        if (!fx.is_object()) throw std::runtime_error("Mixer: lane '" + trackName + "' fxSendsLift is not an object");
+        auto get = [&](const char* key) {
+            if (!fx.contains(key) || !fx[key].is_number())
+                throw std::runtime_error("Mixer: lane '" + trackName + "' fxSendsLift is missing the number '" + key + "'");
+            return fx[key].get<float>();
+        };
+        return mix::FxSends{get("reverb"), get("delay"), get("chorus")};
     }
 
     // A lane's own sends (dB, -100 = off): the instrument's "fxSends" object

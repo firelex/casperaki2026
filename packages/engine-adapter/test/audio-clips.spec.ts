@@ -264,6 +264,10 @@ describe('the wetter chorus: lifted sections play on a lifted wet lane of the sa
     expect(insts[0]).toMatchObject({ fxSends: WET_SENDS, lowLevelType: 'vocalsLaSinger', clips: [clip('verse1')] });
     expect(insts[1]).toMatchObject({ fxSends: sends(2, 0), lowLevelType: 'vocalsLaSinger', clips: [clip('preChorus1')] });
     expect(insts[2]).toMatchObject({ fxSends: sends(4, 3), lowLevelType: 'vocalsLaSinger', clips: [clip('chorus1'), clip('chorus2')] });
+    // The lift rides along for Pro mode: the engine plays a Pro send level for the track this much higher here.
+    expect(insts[0]!.fxSendsLift).toBeUndefined();
+    expect(insts[1]!.fxSendsLift).toEqual({ reverb: 2, delay: 0, chorus: 0 });
+    expect(insts[2]!.fxSendsLift).toEqual({ reverb: 4, delay: 3, chorus: 0 });
     expect(new Set(insts.map((j) => j.id)).size).toBe(3);
   });
 

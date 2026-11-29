@@ -2,12 +2,14 @@
 // The wetter chorus, measured (docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md, "The wetter chorus"): the
 // same SoulX take sung in verse1 and in chorus1 of the Bright Pop golden song, rendered natively with the Vocal bus
 // alone (CASPERAKI_SOLO=vocals). Each return is isolated by rendering again with that send off on every vocal lane
-// (fxSends reverb or delay -100 in the lowered instruments) and subtracting sample by sample. The script prints each
+// (a Pro-mode change of the Vocal track's send to -100, which reaches all its lanes) and subtracting sample by sample. The script prints each
 // return's RMS level over each section and the chorus's lift over the verse (expected: the genre's lift, e.g. Bright
 // Pop and Casperaki Pop reverb +4 dB, delay +3 dB).
 //
-// Needs (no defaults): CASPERAKI_RENDER_BIN (casperaki_render), CASPERAKI_SAMPLE_LIBRARY_ROOT. VOCAL_LIFT_GENRE picks the
-// song's genre (default: the golden song's own, brightPop). CASPERAKI_MIX_CONFIG, when set, is passed on to the renderer.
+// Needs (no defaults): CASPERAKI_RENDER_BIN (casperaki_render), CASPERAKI_SAMPLE_LIBRARY_ROOT, CASPERAKI_MIX_CONFIG (the
+// standard mix-config.json). VOCAL_LIFT_GENRE picks the song's genre (default: the golden song's own, brightPop).
+// VOCAL_LIFT_PRO_REVERB_DB=<dB> plays the song with a Pro-mode reverb send of that level on the Vocal track (saved for
+// "Vocal wet", as the mixer saves it): compare its returns with a run without it.
 // Run after `pnpm -C packages/song-schema build`, `pnpm -C packages/arrangement build` and
 // `pnpm -C packages/engine-adapter build`.
 //   node packages/engine-adapter/scripts/vocal-lift-check.mjs
@@ -18,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { canonicalStringifySong, parseSong, sectionStartSec, vocalSendLiftDb, vocalTakeFingerprint } from '@casperaki/song-schema';
+import { applyMixOverrides, canonicalStringifySong, parseSong, sectionStartSec, vocalSendLiftDb, vocalTakeFingerprint } from '@casperaki/song-schema';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
@@ -29,6 +31,9 @@ const need = (name) => {
 };
 const renderBin = need('CASPERAKI_RENDER_BIN');
 const sampleRoot = need('CASPERAKI_SAMPLE_LIBRARY_ROOT');
+const baseMixConfig = readFileSync(need('CASPERAKI_MIX_CONFIG'), 'utf8');
+const proReverb = process.env.VOCAL_LIFT_PRO_REVERB_DB === undefined ? undefined : Number(process.env.VOCAL_LIFT_PRO_REVERB_DB);
+if (proReverb !== undefined && !Number.isFinite(proReverb)) throw new Error('vocal-lift-check: VOCAL_LIFT_PRO_REVERB_DB must be a number');
 
 const golden = parseSong(JSON.parse(readFileSync(resolve(here, '../../arrangement/test/fixtures/golden/orchestrate/brightPop/brightPop-vertical-slice.song.json'), 'utf8')));
 const song0 = process.env.VOCAL_LIFT_GENRE ? parseSong({ ...golden, genre: process.env.VOCAL_LIFT_GENRE }) : golden;
@@ -55,6 +60,9 @@ const song = parseSong({ ...song0, aiArtifacts: [take(VERSE), take(CHORUS)] });
 function render(name, off) {
   const dir = join(work, name);
   mkdirSync(dir);
+  const pro = { ...(proReverb !== undefined ? { reverb: proReverb } : {}), ...(off ? { [off]: -100 } : {}) };
+  const mixConfig = join(dir, 'mix-config.json');
+  writeFileSync(mixConfig, Object.keys(pro).length ? applyMixOverrides(baseMixConfig, { lanes: { 'Vocal wet': pro }, buses: {} }) : baseMixConfig);
   writeFileSync(join(dir, 'song-in.json'), canonicalStringifySong(song));
   const env = { ...process.env, CASPERAKI_SAMPLE_LIBRARY_ROOT: sampleRoot };
   execFileSync('node', [join(root, 'apps/engine-spike/scripts/emit-brain-roundtrip.mjs')], {
@@ -65,16 +73,12 @@ function render(name, off) {
   for (const f of readdirSync(dir).filter((n) => /^inst-\d+\.json$/u.test(n))) {
     const j = JSON.parse(readFileSync(join(dir, f), 'utf8'));
     if (j.type !== 'audioClips') continue;
-    lanes.push({ name: j.name, fxSends: j.fxSends, clips: j.clips.map((c) => c.segment ?? c.startSec) });
-    if (off) {
-      j.fxSends = { ...j.fxSends, [off]: -100 };
-      writeFileSync(join(dir, f), JSON.stringify(j));
-    }
+    lanes.push({ name: j.name, fxSends: j.fxSends, fxSendsLift: j.fxSendsLift, clips: j.clips.map((c) => c.segment ?? c.startSec) });
   }
   const wav = join(dir, 'out.wav');
   execFileSync(renderBin, [dir, wav, join(root, 'apps/engine-spike/samples'), sampleRoot], {
     // A fixed gain: the three renders must not be normalised apart.
-    env: { ...env, CASPERAKI_BITS: '24', CASPERAKI_MIX: '1', CASPERAKI_SOLO: 'vocals', CASPERAKI_GAIN: '1' },
+    env: { ...env, CASPERAKI_BITS: '24', CASPERAKI_MIX: '1', CASPERAKI_SOLO: 'vocals', CASPERAKI_GAIN: '1', CASPERAKI_MIX_CONFIG: mixConfig },
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   return { wav: readWav(wav), lanes };
@@ -123,6 +127,7 @@ const window = (segment) => {
 const level = (a, b, seg) => diffRmsDb(a.wav, b.wav ?? b, ...window(seg));
 const result = {
   genre: song.genre,
+  proReverbDb: proReverb ?? null,
   lanes: all.lanes,
   expectedLiftDb: vocalSendLiftDb(song.genre, 'chorus'),
   windowSec: { [VERSE]: window(VERSE), [CHORUS]: window(CHORUS) },

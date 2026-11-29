@@ -10,6 +10,7 @@
 #include "../src/audio/SampleLibrary.h"
 #include "../vendor/json.hpp"
 
+#include <map>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -219,39 +220,68 @@ int main() {
             check(d.at("reverb") == t.reverb && d.at("delay") == t.delay && d.at("chorus") == t.chorus,
                   "the lane without fxSends keeps the table sends: " + d.dump());
         }
-        // Pro mode never touches a take lane's sends (spec "Mix"): song overrides and live setLaneSendDb
+        // Pro mode sets a take lane's sends too (owner 2026-11-29: "Change it"): a Pro send is the track's absolute
+        // level, as for every lane, and a lifted lane (fxSendsLift, the wetter chorus) plays it that much higher.
         {
-            nlohmann::json pj = nlohmann::json::parse(readFile(AUDIO_CLIPS_MIX_CONFIG));
-            pj["laneOverrides"]["Vocal"] = {{"reverb", -3}, {"delay", -3}, {"chorus", -3}};
-            pj["laneOverrides"]["Vocal wet"] = {{"reverb", -3}, {"delay", -3}, {"chorus", -3}};
-            const mix::MixConfig proCfg = mix::MixConfig::fromJson(pj);
+            nlohmann::json liftInst = wetInst;
+            liftInst["id"] = 60002;
+            liftInst["name"] = "Vocal wet+chorus";
+            liftInst["fxSends"] = {{"reverb", -10}, {"delay", -21}, {"chorus", -100}};
+            liftInst["fxSendsLift"] = {{"reverb", 4}, {"delay", 3}, {"chorus", 0}};
+            ResolvedEvents three = two;
+            Track liftTrack = *vocal;
+            liftTrack.name = "Vocal wet+chorus";
+            three.tracks.push_back(liftTrack);
             nlohmann::json dryInst = clipsInst;
             dryInst["fxSends"] = {{"reverb", -100}, {"delay", -100}, {"chorus", -100}};
-            std::vector<nlohmann::json> proInsts = {dryInst, wetInst};
-            Mixer m(44100.0, 128, 0.5, stubs);
-            m.setMixEnabled(true);
-            m.setMixConfig(proCfg);
-            SampleLibrary lib("/");
-            lib.loadInto(m, genreDir, proInsts);
-            m.build(two, proInsts);
-            for (int li = 0; li < m.laneCount(); ++li)
-                for (int bus = 0; bus < 3; ++bus) m.setLaneSendDb(li, bus, -1.0f);
-            const auto pinfo = nlohmann::json::parse(m.laneInfoJson());
-            int seen = 0;
-            for (const auto& l : pinfo.at("lanes")) {
-                const auto& sd = l.at("sendsDb");
-                if (l.at("track") == "Vocal") {
-                    ++seen;
-                    check(sd.at("reverb") == -100 && sd.at("delay") == -100 && sd.at("chorus") == -100,
-                          "the dry take lane keeps -100 sends under Pro overrides: " + sd.dump());
-                }
-                if (l.at("track") == "Vocal wet") {
-                    ++seen;
-                    check(sd.at("reverb") == -10 && sd.at("delay") == -18 && sd.at("chorus") == -100,
-                          "the wet take lane keeps its sends under Pro overrides: " + sd.dump());
-                }
+            std::vector<nlohmann::json> proInsts = {dryInst, wetInst, liftInst};
+            auto proSends = [&](const nlohmann::json& pj, bool live) {
+                const mix::MixConfig proCfg = mix::MixConfig::fromJson(pj);
+                Mixer m(44100.0, 128, 0.5, stubs);
+                m.setMixEnabled(true);
+                m.setMixConfig(proCfg);
+                SampleLibrary lib("/");
+                lib.loadInto(m, genreDir, proInsts);
+                m.build(three, proInsts);
+                if (live)
+                    for (int li = 0; li < m.laneCount(); ++li) {
+                        m.setLaneSendDb(li, 0, -8.0f);
+                        m.setLaneSendDb(li, 1, -100.0f);
+                    }
+                std::map<std::string, nlohmann::json> out;
+                const nlohmann::json info3 = nlohmann::json::parse(m.laneInfoJson());
+                for (const auto& l : info3.at("lanes")) out[l.at("track").get<std::string>()] = l.at("sendsDb");
+                return out;
+            };
+            nlohmann::json pj = nlohmann::json::parse(readFile(AUDIO_CLIPS_MIX_CONFIG));
+            // Song overrides: the track's entry, written for every lane of the track (song-schema withVocalTrackLanes).
+            for (const char* lane : {"Vocal", "Vocal wet", "Vocal wet+chorus"}) pj["laneOverrides"][lane] = {{"reverb", -8}, {"delay", -100}};
+            for (bool live : {false, true}) {
+                nlohmann::json cfgJ = live ? nlohmann::json::parse(readFile(AUDIO_CLIPS_MIX_CONFIG)) : pj;
+                auto sd = proSends(cfgJ, live);
+                const std::string how = live ? "live" : "song overrides";
+                check(sd.count("Vocal") && sd.count("Vocal wet") && sd.count("Vocal wet+chorus"), "all three take lanes seen (" + how + ")");
+                if (!sd.count("Vocal wet+chorus")) continue;
+                check(sd["Vocal"].at("reverb") == -8 && sd["Vocal"].at("delay") == -100 && sd["Vocal"].at("chorus") == -100,
+                      "the dry take lane takes the Pro sends (" + how + "): " + sd["Vocal"].dump());
+                check(sd["Vocal wet"].at("reverb") == -8 && sd["Vocal wet"].at("delay") == -100 && sd["Vocal wet"].at("chorus") == -100,
+                      "the wet take lane takes the Pro sends (" + how + "): " + sd["Vocal wet"].dump());
+                check(sd["Vocal wet+chorus"].at("reverb") == -4 && sd["Vocal wet+chorus"].at("delay") == -100 && sd["Vocal wet+chorus"].at("chorus") == -100,
+                      "the lifted lane plays the Pro send raised by its lift, off stays off (" + how + "): " + sd["Vocal wet+chorus"].dump());
             }
-            check(seen == 2, "both take lanes seen under Pro overrides");
+            // Without Pro changes the lifted lane keeps its own sends.
+            auto plain = proSends(nlohmann::json::parse(readFile(AUDIO_CLIPS_MIX_CONFIG)), false);
+            check(plain["Vocal wet+chorus"].at("reverb") == -10 && plain["Vocal wet+chorus"].at("delay") == -21,
+                  "without Pro changes the lifted lane keeps its fxSends: " + plain["Vocal wet+chorus"].dump());
+            // A partial fxSendsLift throws, naming the lane and the key.
+            bool threw = false;
+            liftInst["fxSendsLift"] = {{"reverb", 4}, {"delay", 3}};
+            proInsts = {dryInst, wetInst, liftInst};
+            try { proSends(pj, false); } catch (const std::exception& e) {
+                const std::string msg = e.what();
+                threw = msg.find("Vocal wet+chorus") != std::string::npos && msg.find("chorus'") != std::string::npos;
+            }
+            check(threw, "an fxSendsLift object missing a key throws, naming the lane and the key");
         }
         // a partial fxSends object throws, naming the lane and the key
         nlohmann::json partial = wetInst;

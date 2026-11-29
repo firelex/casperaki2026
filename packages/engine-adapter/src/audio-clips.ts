@@ -70,13 +70,20 @@ export function buildVocalClipsInsts(
   // A track's SoulX lanes: the wet lane, and a lifted wet lane per section type its genre lifts, each with the
   // sections it plays (in song order).
   const wetLanes = (track: string) => {
-    const out: { name: string; sends: Sends; segments: Set<string> }[] = [];
+    const out: { name: string; sends: Sends; lift: Sends | undefined; segments: Set<string> }[] = [];
     for (const seg of song.songStructure) {
       if (!takes.some((a) => trackOf(a) === track && a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === seg.name)) continue;
       const { lane, liftDb } = wetLaneOfSection(song, track, seg.name);
       let l = out.find((x) => x.name === lane);
       if (!l) {
-        l = { name: lane, sends: { reverb: WET_SENDS.reverb + liftDb.reverb, delay: WET_SENDS.delay + liftDb.delay, chorus: WET_SENDS.chorus }, segments: new Set() };
+        const lifted = lane !== wetLane(track);
+        l = {
+          name: lane,
+          sends: { reverb: WET_SENDS.reverb + liftDb.reverb, delay: WET_SENDS.delay + liftDb.delay, chorus: WET_SENDS.chorus },
+          // The engine raises a Pro-mode send level for the track by this much on the lifted lane (Mixer.h setProSend).
+          lift: lifted ? { reverb: liftDb.reverb, delay: liftDb.delay, chorus: 0 } : undefined,
+          segments: new Set(),
+        };
         out.push(l);
       }
       l.segments.add(seg.name);
@@ -84,9 +91,9 @@ export function buildVocalClipsInsts(
     // The wet lane before the lifted ones.
     return out.sort((a, b) => (a.name === wetLane(track) ? -1 : b.name === wetLane(track) ? 1 : 0));
   };
-  const lanes: { track: string; name: string; kind: string; sends: Sends | undefined; lowLevelType: string; segments?: Set<string> }[] = tracks.flatMap((track) => [
+  const lanes: { track: string; name: string; kind: string; sends: Sends | undefined; lift?: Sends | undefined; lowLevelType: string; segments?: Set<string> }[] = tracks.flatMap((track) => [
     { track, name: track, kind: 'yue2-vocal', sends: DRY_SENDS as Sends | undefined, lowLevelType: 'vocalsLaSinger' },
-    ...wetLanes(track).map((w) => ({ track, name: w.name, kind: 'soulx-vocal', sends: w.sends as Sends | undefined, lowLevelType: 'vocalsLaSinger', segments: w.segments })),
+    ...wetLanes(track).map((w) => ({ track, name: w.name, kind: 'soulx-vocal', sends: w.sends as Sends | undefined, lift: w.lift, lowLevelType: 'vocalsLaSinger', segments: w.segments })),
     ...(takes.some((a) => trackOf(a) === track && a.kind === ACE_LAYER_KIND) ? [{ track, name: track, kind: ACE_LAYER_KIND, sends: undefined, lowLevelType: aceType(track) }] : []),
   ]).filter((l) => takes.some((a) => trackOf(a) === l.track && a.kind === l.kind));
   return lanes.map((lane, i) => {
@@ -110,7 +117,7 @@ export function buildVocalClipsInsts(
     return {
       filename: `inst-${o.firstFilenameIndex + i}.json`,
       // ACE layers take their instrument type's own effect sends (no fxSends).
-      json: { id: o.firstId + i, name: lane.name, type: AUDIO_CLIPS_TYPE, lowLevelType: lane.lowLevelType, ...(lane.sends ? { fxSends: lane.sends } : {}), clips },
+      json: { id: o.firstId + i, name: lane.name, type: AUDIO_CLIPS_TYPE, lowLevelType: lane.lowLevelType, ...(lane.sends ? { fxSends: lane.sends } : {}), ...(lane.lift ? { fxSendsLift: lane.lift } : {}), clips },
     };
   });
 }
