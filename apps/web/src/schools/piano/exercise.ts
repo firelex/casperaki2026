@@ -19,7 +19,8 @@ export interface Allowed {
   /** Allowed note lengths, in beats. */
   lengths: readonly number[]
   rests: boolean
-  meter: 3 | 4
+  /** The time signatures learned so far (beats per bar); the exercise's meter must be one of them. */
+  meters: readonly (3 | 4)[]
   dynamics: boolean
   leaps: boolean
 }
@@ -34,6 +35,8 @@ export interface Exercise {
   notes: readonly SchoolNote[]
   allowed: Allowed
   newThing: string
+  /** Credit for a public-domain melody the exercise uses on purpose, e.g. "Traditional (France)". */
+  source?: string
 }
 
 export interface Volume {

@@ -43,7 +43,7 @@ const R = (start: number, items: readonly (Played | Rest)[]) => phrase('right', 
 const L = (start: number, items: readonly (Played | Rest)[]) => phrase('left', start, items)
 
 // What is allowed "so far", step by step. Each step changes one thing.
-const SO_FAR_1: Allowed = { right: [C], left: [], lengths: [1], rests: false, meter: 4, dynamics: false, leaps: false }
+const SO_FAR_1: Allowed = { right: [C], left: [], lengths: [1], rests: false, meters: [4], dynamics: false, leaps: false }
 const SO_FAR_2: Allowed = { ...SO_FAR_1, left: [C] }
 const SO_FAR_3: Allowed = { ...SO_FAR_2, right: [C, D] }
 const SO_FAR_4: Allowed = { ...SO_FAR_3, left: [C, B3] }
@@ -57,7 +57,7 @@ const SO_FAR_12: Allowed = { ...SO_FAR_11, right: [C, D, E, F, G], left: [C, B3,
 const SO_FAR_13: Allowed = { ...SO_FAR_12, rests: true }
 const SO_FAR_14: Allowed = { ...SO_FAR_13, leaps: true }
 const SO_FAR_15: Allowed = { ...SO_FAR_14, lengths: [1, 2, 3, 4] }
-const SO_FAR_16: Allowed = { ...SO_FAR_15, meter: 3 }
+const SO_FAR_16: Allowed = { ...SO_FAR_15, meters: [4, 3] }
 const SO_FAR_17: Allowed = { ...SO_FAR_16, dynamics: true }
 
 const EXERCISES: Exercise[] = [
@@ -170,8 +170,8 @@ const EXERCISES: Exercise[] = [
       ...R(0, [
         [C, 1, 1, 'Sun'], [D, 2, 1, 'is'], [E, 3, 2, 'up,'],
         [E, 3, 1, 'time'], [D, 2, 1, 'to'], [C, 1, 2, 'play,'],
-        [C, 1, 1, "let's"], [D, 2, 1, 'go'], [E, 3, 1, 'out-'], [D, 2, 1, 'side'],
-        [D, 2, 2, 'to-'], [C, 1, 2, 'day!'],
+        [C, 1, 1, 'Run'], [D, 2, 1, 'and'], [E, 3, 1, 'jump'], [D, 2, 1, 'and'],
+        [D, 2, 1, 'skip'], [D, 2, 1, 'all'], [C, 1, 2, 'day!'],
       ]),
       ...L(16, [
         [C, 1, 1, 'Moon'], [B3, 2, 1, 'is'], [A3, 3, 2, 'up,'],
@@ -286,7 +286,7 @@ const EXERCISES: Exercise[] = [
       ...R(0, [
         [C, 1, 1, 'Hide'], [D, 2, 1, 'and'], [E, 3, 1, 'seek,'], ['rest', 1],
         [F, 4, 1, "where's"], [E, 3, 1, 'the'], [D, 2, 1, 'cat?'], ['rest', 1],
-        [E, 3, 1, 'Un-'], [F, 4, 1, 'der'], [G, 5, 1, 'bed?'], ['rest', 1],
+        [E, 3, 1, 'In'], [F, 4, 1, 'the'], [G, 5, 1, 'shed?'], ['rest', 1],
         [F, 4, 2, 'Kit-'], [E, 3, 1, 'ty?'], ['rest', 1],
       ]),
       ...L(16, [
@@ -351,72 +351,96 @@ const EXERCISES: Exercise[] = [
     notes: [
       ...R(0, [[C, 1, 1, 'Swing-'], [D, 2, 1, 'ing'], [E, 3, 1, 'up'], [G, 5, 3, 'high,']]),
       ...L(6, [[C, 1, 1, 'swing-'], [B3, 2, 1, 'ing'], [A3, 3, 1, 'down'], [F3, 5, 3, 'low,']]),
-      ...R(12, [[E, 3, 1, 'up'], [F, 4, 1, 'to'], [G, 5, 1, 'the'], [G, 5, 2, 'sky'], [E, 3, 1, 'and']]),
-      ...L(18, [[G3, 4, 1, 'back'], [A3, 3, 1, 'to'], [B3, 2, 1, 'the'], [C, 1, 3, 'ground.']]),
+      ...R(12, [
+        [E, 3, 1, 'up'], [F, 4, 1, 'to'], [G, 5, 1, 'the'], [G, 5, 3, 'sky,'],
+        [F, 4, 1, 'back'], [E, 3, 1, 'to'], [D, 2, 1, 'the'], [C, 1, 3, 'ground.'],
+      ]),
     ],
   },
   {
     number: 17,
     title: 'Echo in the Cave',
-    teaches: 'f means loud and p means soft: call into the cave loudly, then answer softly like an echo.',
+    teaches: 'f means loud and p means soft: call into the cave loudly, then the echo answers softly.',
     meter: 3,
     bpm: 80,
     bars: 8,
     allowed: SO_FAR_17,
     newThing: 'dynamics',
     notes: [
-      ...R(0, [[E, 3, 2, 'Hel-', 'f'], [F, 4, 1, 'lo,'], [G, 5, 3, 'cave!']]),
-      ...R(6, [[E, 3, 2, 'hel-', 'p'], [F, 4, 1, 'lo,'], [G, 5, 3, 'cave.']]),
-      ...L(12, [[C, 1, 1, 'An-', 'f'], [B3, 2, 1, 'y-'], [A3, 3, 1, 'one'], [F3, 5, 3, 'home?']]),
-      ...L(18, [[G3, 4, 1, 'an-', 'p'], [A3, 3, 1, 'y-'], [B3, 2, 1, 'one'], [C, 1, 3, 'home.']]),
+      ...R(0, [[E, 3, 2, "Who's", 'f'], [F, 4, 1, 'in'], [G, 5, 3, 'there?']]),
+      ...R(6, [[E, 3, 2, "who's", 'p'], [F, 4, 1, 'in'], [G, 5, 3, 'there?']]),
+      ...L(12, [[C, 1, 1, 'Is', 'f'], [B3, 2, 1, 'it'], [A3, 3, 1, 'a'], [G3, 4, 3, 'bear?']]),
+      ...R(18, [[E, 3, 1, 'No,', 'p'], [E, 3, 1, "it's"], [D, 2, 1, 'just'], [C, 1, 3, 'me!']]),
     ],
   },
   {
     number: 18,
     title: 'Ice Cream',
-    teaches: 'A song with everything so far: take turns with your hands and sing along.',
-    meter: 3,
-    bpm: 80,
-    bars: 8,
-    allowed: SO_FAR_17,
-    newThing: 'review',
-    notes: [
-      ...R(0, [[C, 1, 1, 'Straw-'], [D, 2, 1, 'ber-'], [E, 3, 1, 'ry'], [G, 5, 2, 'ice'], [E, 3, 1, 'cream,']]),
-      ...L(6, [[C, 1, 1, 'choc-'], [B3, 2, 1, 'o-'], [A3, 3, 1, 'late'], [F3, 5, 2, 'ice'], [A3, 3, 1, 'cream,']]),
-      ...R(12, [[E, 3, 1, 'which', 'p'], [F, 4, 1, 'shall'], [G, 5, 1, 'I'], [E, 3, 3, 'choose?']]),
-      ...L(18, [[A3, 3, 1, 'All', 'f'], [B3, 2, 1, 'of'], [C, 1, 1, 'them,'], [C, 1, 3, 'please!']]),
-    ],
-  },
-  {
-    number: 19,
-    title: 'Rain on the Roof',
-    teaches: 'Soft little raindrops with quiet beats between them, then a big loud splash.',
-    meter: 3,
+    teaches: 'A song in four beats with everything so far: say it loud, wonder softly, then shout for all of them.',
+    meter: 4,
     bpm: 76,
     bars: 8,
     allowed: SO_FAR_17,
     newThing: 'review',
     notes: [
-      ...R(0, [[G, 5, 1, 'Drip,', 'p'], ['rest', 1], [E, 3, 1, 'drop,'], [F, 4, 1, 'drip,'], ['rest', 1], [D, 2, 1, 'drop,']]),
-      ...L(6, [[C, 1, 1, 'rain', 'p'], [B3, 2, 1, 'on'], [A3, 3, 1, 'the'], [G3, 4, 3, 'roof.']]),
-      ...R(12, [[E, 3, 1, 'Drip,'], ['rest', 1], [C, 1, 1, 'drop,'], [E, 3, 3, 'splash!', 'f']]),
-      ...L(18, [[G3, 4, 1, 'Jump', 'f'], [A3, 3, 1, 'in'], [B3, 2, 1, 'the'], [C, 1, 2, 'pud-'], [C, 1, 1, 'dle!']]),
+      ...R(0, [
+        [G, 5, 1, 'Straw-', 'f'], [F, 4, 1, 'ber-'], [E, 3, 2, 'ry,'],
+        [F, 4, 1, 'choc-'], [E, 3, 1, 'o-'], [D, 2, 2, 'late,'],
+      ]),
+      ...L(8, [
+        [C, 1, 1, 'pep-'], [B3, 2, 1, 'per-'], [A3, 3, 2, 'mint,'],
+        [G3, 4, 1, 'lem-'], [A3, 3, 1, 'on,'], [B3, 2, 2, 'lime?'],
+      ]),
+      ...R(16, [
+        [D, 2, 1, 'Which', 'p'], [E, 3, 1, 'is'], [F, 4, 2, 'best?'],
+        [G, 5, 4, 'Hmm...'],
+        [G, 5, 1, 'All', 'f'], [F, 4, 1, 'of'], [E, 3, 2, 'them,'],
+        [D, 2, 2, 'yes,'], [C, 1, 2, 'please!'],
+      ]),
+    ],
+  },
+  {
+    number: 19,
+    title: 'Rain and Thunder',
+    teaches: 'Soft raindrops with quiet beats between them, a loud thunder in the low hand, then warm and dry at home.',
+    meter: 4,
+    bpm: 72,
+    bars: 8,
+    allowed: SO_FAR_17,
+    newThing: 'review',
+    notes: [
+      ...R(0, [
+        [G, 5, 1, 'Drip,', 'p'], ['rest', 1], [E, 3, 1, 'drop,'], ['rest', 1],
+        [F, 4, 1, 'drip,'], ['rest', 1], [D, 2, 1, 'drop,'], ['rest', 1],
+        [E, 3, 1, 'drip,'], ['rest', 1], [C, 1, 1, 'drop,'], ['rest', 1],
+      ]),
+      ...L(12, [
+        [F3, 5, 4, 'BOOM!', 'f'],
+        [F3, 5, 1, 'Thun-'], [G3, 4, 1, 'der,'], [A3, 3, 1, 'thun-'], [B3, 2, 1, 'der!'],
+        [C, 1, 1, 'Run'], [C, 1, 1, 'in-'], [C, 1, 2, 'side!'],
+      ]),
+      ...R(24, [
+        [E, 3, 1, 'Warm', 'p'], [F, 4, 1, 'and'], [G, 5, 2, 'dry,'],
+        [E, 3, 1, 'hap-'], [D, 2, 1, 'py'], [C, 1, 2, 'me.'],
+      ]),
     ],
   },
   {
     number: 20,
     title: 'Goodnight, Keys',
-    teaches: 'The last song of the book: play the end softly and say goodnight to the piano.',
+    teaches: 'The last song of the book, a soft lullaby: say goodnight to the piano.',
     meter: 3,
     bpm: 66,
     bars: 8,
     allowed: SO_FAR_17,
     newThing: 'review',
     notes: [
-      ...R(0, [[E, 3, 1, 'Sleep-'], [F, 4, 1, 'y'], [G, 5, 1, 'white'], [E, 3, 3, 'keys,']]),
-      ...L(6, [[C, 1, 1, 'sleep-'], [B3, 2, 1, 'y'], [A3, 3, 1, 'black'], [F3, 5, 3, 'keys.']]),
-      ...R(12, [[F, 4, 1, 'Close', 'p'], [E, 3, 1, 'the'], [D, 2, 1, 'lid'], [E, 3, 2, 'soft-'], [D, 2, 1, 'ly,']]),
-      ...L(18, [[G3, 4, 1, 'now', 'p'], [A3, 3, 1, 'we'], [B3, 2, 1, 'all'], [C, 1, 3, 'sleep.']]),
+      ...R(0, [
+        [E, 3, 2, 'Sleep-', 'p'], [F, 4, 1, 'y'], [E, 3, 3, 'keys,'],
+        [G, 5, 2, 'close'], [F, 4, 1, 'your'], [E, 3, 3, 'eyes,'],
+      ]),
+      ...L(12, [[C, 1, 2, 'dream'], [B3, 2, 1, 'of'], [A3, 3, 3, 'stars.']]),
+      ...R(18, [[D, 2, 2, 'Night-'], [D, 2, 1, 'night,'], [C, 1, 3, 'keys.']]),
     ],
   },
 ]

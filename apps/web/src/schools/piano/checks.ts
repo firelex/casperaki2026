@@ -26,7 +26,7 @@ function changedFields(prev: Allowed, cur: Allowed): string[] {
   if (!sameSet(prev.right, cur.right) || !sameSet(prev.left, cur.left)) out.push('notes')
   if (prev.lengths.length !== cur.lengths.length || !prev.lengths.every((l) => lengthIn(cur.lengths, l))) out.push('lengths')
   if (prev.rests !== cur.rests) out.push('rests')
-  if (prev.meter !== cur.meter) out.push('meter')
+  if (!sameSet(prev.meters, cur.meters)) out.push('meter')
   if (prev.dynamics !== cur.dynamics) out.push('dynamics')
   if (prev.leaps !== cur.leaps) out.push('leaps')
   return out
@@ -48,7 +48,9 @@ export function checkExercise(e: Exercise, previous: Exercise | undefined): stri
     }
   }
 
-  if (e.allowed.meter !== meter) problems.push(`${at}: meter ${meter} but allowed meter is ${e.allowed.meter}`)
+  if (!e.allowed.meters.includes(meter)) {
+    problems.push(`${at}: meter ${meter} is not in the allowed meters (${e.allowed.meters.join(', ')})`)
+  }
 
   const bar = (n: SchoolNote) => Math.floor(n.start / meter + EPS) + 1
   const where = (n: SchoolNote, i: number) => `${at}, bar ${bar(n)}, note ${i + 1} (${n.hand} hand, pitch ${n.pitch})`

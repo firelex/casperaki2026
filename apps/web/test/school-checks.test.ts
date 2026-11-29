@@ -7,7 +7,7 @@ const allowed: Allowed = {
   left: [60, 59],
   lengths: [1, 2, 4],
   rests: false,
-  meter: 4,
+  meters: [4],
   dynamics: false,
   leaps: false,
 }
@@ -118,10 +118,16 @@ describe('school checks', () => {
   })
   it('accepts a single meter or leaps change named correctly', () => {
     const prev = ex(clean(), { number: 2 })
-    const three = ex([r(60, 1, 0, 2), r(62, 2, 2, 1), r(64, 3, 3, 2), r(62, 2, 5, 1)], { newThing: 'meter', meter: 3 }, { meter: 3 })
+    const three = ex([r(60, 1, 0, 2), r(62, 2, 2, 1), r(64, 3, 3, 2), r(62, 2, 5, 1)], { newThing: 'meter', meter: 3 }, { meters: [4, 3] })
     expect(checkExercise(three, prev)).toEqual([])
     expect(checkExercise(ex(clean(), { newThing: 'leaps' }, { leaps: true }), prev)).toEqual([])
-    expect(has(checkExercise(ex(clean(), { newThing: 'leaps' }, { meter: 3 }), prev), '"leaps"', 'meter')).toBe(true)
+    expect(has(checkExercise(ex(clean(), { newThing: 'leaps' }, { meters: [4, 3] }), prev), '"leaps"', 'meter')).toBe(true)
+  })
+  it('compares meters as a set and lets a later exercise go back to a learned meter', () => {
+    const prev = ex(clean(), { number: 2 }, { meters: [4, 3] })
+    expect(checkExercise(ex(clean(), { newThing: 'review' }, { meters: [3, 4] }), prev)).toEqual([])
+    const three = ex([r(60, 1, 0, 2), r(62, 2, 2, 1), r(64, 3, 3, 2), r(62, 2, 5, 1)], { newThing: 'review', meter: 3 }, { meters: [4, 3] })
+    expect(checkExercise(three, prev)).toEqual([])
   })
   it('with rests allowed still needs a note in every bar', () => {
     const p = checkExercise(ex([r(60, 1, 0, 2), r(62, 2, 2, 2)], { bars: 3 }, { rests: true }), undefined)
@@ -139,11 +145,11 @@ describe('school checks', () => {
     expect(has(cross, 'exercise 3, bar 1, note 2', 'crosses the bar line')).toBe(true)
   })
   it('checks a meter-3 exercise', () => {
-    const good = ex([r(60, 1, 0, 2), r(62, 2, 2, 1), r(64, 3, 3, 3)], { meter: 3 }, { meter: 3, lengths: [1, 2, 3] })
+    const good = ex([r(60, 1, 0, 2), r(62, 2, 2, 1), r(64, 3, 3, 3)], { meter: 3 }, { meters: [3], lengths: [1, 2, 3] })
     expect(checkExercise(good, undefined)).toEqual([])
-    const short = ex([r(60, 1, 0, 2), r(62, 2, 3, 3)], { meter: 3 }, { meter: 3, lengths: [1, 2, 3] })
+    const short = ex([r(60, 1, 0, 2), r(62, 2, 3, 3)], { meter: 3 }, { meters: [3], lengths: [1, 2, 3] })
     expect(checkExercise(short, undefined)).toContain('exercise 3, bar 1: 2 of 3 beats')
-    expect(has(checkExercise(ex(clean(), { meter: 3 }), undefined), 'meter 3 but allowed meter is 4')).toBe(true)
+    expect(has(checkExercise(ex(clean(), { meter: 3 }), undefined), 'meter 3 is not in the allowed meters (4)')).toBe(true)
   })
   it('validates number, bars and bpm', () => {
     const p = checkExercise(ex(clean(), { number: 0, bars: 1.5, bpm: 0 }), undefined)

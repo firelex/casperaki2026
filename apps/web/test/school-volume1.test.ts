@@ -42,6 +42,12 @@ describe('piano school volume 1', () => {
     expect(e.notes.every((n) => n.hand === 'left' && n.pitch === 60 && n.finger === 1 && n.length === 1)).toBe(true)
   })
 
+  it('brings the dotted half note first in exercise 15, still in 4/4', () => {
+    const first = VOLUME_1.exercises.find((e) => e.notes.some((n) => n.length === 3))
+    expect(first?.number).toBe(15)
+    expect(first?.meter).toBe(4)
+  })
+
   it('brings 3/4 time and the dotted half note in exercise 16', () => {
     const e = ex(16)
     expect(e.meter).toBe(3)
@@ -54,6 +60,17 @@ describe('piano school volume 1', () => {
       expect(hands, `exercise ${n}`).toEqual(new Set(['right', 'left']))
       expect(ex(n).newThing).toBe('review')
     }
+  })
+
+  it('opens every exercise from 17 on with a dynamic', () => {
+    for (const e of VOLUME_1.exercises.slice(16)) {
+      const first = [...e.notes].sort((a, b) => a.start - b.start)[0]
+      expect(first.dynamic, `exercise ${e.number}`).toBeDefined()
+    }
+  })
+
+  it('does not end the volume on three waltzes', () => {
+    expect([18, 19, 20].map((n) => ex(n).meter)).toContain(4)
   })
 
   it('ends every exercise on middle C', () => {
