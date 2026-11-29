@@ -3,7 +3,7 @@
 // with reverb and delay) and "<track> wet+<section type>" (its SoulX takes in sections its genre lifts: the wetter
 // chorus). The user sees one track: one mixer strip, one mute and solo, one stem for all its lanes.
 
-import { trackOfLane } from '@casperaki/song-schema';
+import { trackOfLane } from '@casperaki/song-schema/vocal-lanes';
 
 export { trackOfLane };
 

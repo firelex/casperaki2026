@@ -1,5 +1,5 @@
 import type { Song } from '@casperaki/song-schema';
-import { WET_VOCAL_SENDS, wetLane, wetLaneOfSection } from '@casperaki/song-schema';
+import { WET_VOCAL_SENDS, wetLane, wetLaneOfSection } from '@casperaki/song-schema/vocal-lanes';
 import { withVocalTrackLanes, type MixOverrides } from '@casperaki/song-schema/schemas';
 import { sectionStartSec, vocalFxOf } from '@casperaki/song-schema/vocal-fx';
 

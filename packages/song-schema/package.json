@@ -35,6 +35,10 @@
       "types": "./dist/vocal-fx.d.ts",
       "import": "./dist/vocal-fx.js"
     },
+    "./vocal-lanes": {
+      "types": "./dist/vocal-lanes.d.ts",
+      "import": "./dist/vocal-lanes.js"
+    },
     "./user-audio": {
       "types": "./dist/user-audio.d.ts",
       "import": "./dist/user-audio.js"
