@@ -151,6 +151,25 @@ export function Score({
         } else hi = mid - 1;
       }
     }
+    // One line: the strip glides with the playhead every frame (owner 2026-11-29: "can we make the scrolling smooth?"),
+    // its place between the note being played and the next in proportion to the time, a third of the way in.
+    const box = scroller.current;
+    const svg = ref.current?.querySelector('svg');
+    if (oneLine && box && svg && beat !== undefined) {
+      const evs = timings.current;
+      const ms = (beat * 60_000) / bpm;
+      const a = at >= 0 ? evs[at] : undefined;
+      const b = evs[at + 1];
+      const x0 = a?.left ?? 0;
+      const x1 = b?.left ?? x0;
+      const t0 = a?.milliseconds ?? 0;
+      const t1 = b?.milliseconds ?? t0;
+      const x = t1 > t0 ? x0 + ((x1 - x0) * Math.min(1, (ms - t0) / (t1 - t0))) : x0;
+      // (the drawing's units to pixels: abcjs may scale its view box)
+      const vb = svg.viewBox.baseVal;
+      const scale = vb && vb.width > 0 ? svg.getBoundingClientRect().width / vb.width : 1;
+      box.scrollLeft = Math.max(0, x * scale - box.clientWidth / 3);
+    }
     if (at === litAt.current) return;
     litAt.current = at;
     for (const e of lit.current) e.classList.remove(ON);
@@ -175,17 +194,7 @@ export function Score({
       e.classList.add(ON);
       lit.current.push(e);
     }
-    // One line: the note being played kept a third of the way in.
-    const box = scroller.current;
-    // (measured on screen: the drawing's own coordinates are scaled, so they drift from the scroll position)
-    const first = lit.current[0];
-    if (oneLine && box && first) {
-      const left = box.scrollLeft + first.getBoundingClientRect().left - box.getBoundingClientRect().left;
-      const want = Math.max(0, left - box.clientWidth / 3);
-      // Gliding from note to note; a jump (a seek) straight there.
-      box.scrollTo({ left: want, behavior: Math.abs(want - box.scrollLeft) > box.clientWidth ? 'auto' : 'smooth' });
-    }
-  }, [beat, bpm]);
+  }, [beat, bpm, oneLine]);
 
   return (
     <div className={oneLine ? 'px-4 py-2' : 'p-4'}>
