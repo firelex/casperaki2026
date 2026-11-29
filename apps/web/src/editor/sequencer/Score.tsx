@@ -28,7 +28,16 @@ export function Score({
   onPick,
   abc: abcText,
   oneLine = false,
+  meter,
+  staffOf,
+  grandStaff,
 }: {
+  /** Beats a bar (3/4 or 4/4; 4 when absent). */
+  meter?: 3 | 4;
+  /** The staff each note goes on (the piano school: the hand decides); by pitch at middle C when absent. */
+  staffOf?: (n: ScoreNote) => 'treble' | 'bass';
+  /** Always both staves, whole-bar rests in empty bars, each staff's words under it (the piano school). */
+  grandStaff?: boolean;
   /** Every bar on one line, scrolling sideways to keep the note being played in view (the band view). */
   oneLine?: boolean;
   /** Notation written elsewhere (drum-kit notation): engraved as it is, instead of `notes`. */
@@ -70,8 +79,8 @@ export function Score({
   const abc = useMemo(
     () =>
       abcText ??
-      notesToAbc(notes, { beats, key: songKey, bpm, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}) }),
-    [abcText, notes, beats, songKey, bpm, oneLine, marks, barNumbers, title, subtitle, chords],
+      notesToAbc(notes, { beats, key: songKey, bpm, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}), ...(meter ? { meter } : {}), ...(staffOf ? { staffOf } : {}), ...(grandStaff ? { grandStaff } : {}) }),
+    [abcText, notes, beats, songKey, bpm, oneLine, marks, barNumbers, title, subtitle, chords, meter, staffOf, grandStaff],
   );
   useEffect(() => {
     const el = ref.current;
@@ -79,7 +88,7 @@ export function Score({
     const [tune] = abcjs.renderAbc(el, abc, {
       // One line: drawn at its own width (about 170 px a bar) and scrolled; otherwise fitted to the width.
       ...(oneLine ? {} : { responsive: 'resize' as const }),
-      staffwidth: oneLine ? Math.max(600, (beats / 4) * 170) : Math.max(480, el.clientWidth - 48),
+      staffwidth: oneLine ? Math.max(600, (beats / (meter ?? 4)) * 170) : Math.max(480, el.clientWidth - 48),
       // Lines are broken in the ABC (four measures each), not by abcjs.
       // A short last line spans the width like the others.
       format: { stretchlast: 1 },
