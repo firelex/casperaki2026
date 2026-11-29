@@ -83,7 +83,7 @@ describe('the castingVideo task', () => {
     });
     const spoken = new Map(lineVoices(script, { description: 'x', seed: 1, referenceText: 'x' }, '/voices').map((r) => [r.id, { seconds: 2, levels: [0.1, 0.4, 0.2] }]));
     const sections = songTiming(song).sections;
-    timeline = layOut({ script, spoken, sections, exportSeconds: sections.at(-1)!.endSeconds, entranceSeconds: 6, binSeconds: 0.05, scriptTaskId: 'script-1' });
+    timeline = layOut({ script, spoken, sections, exportSeconds: sections.at(-1)!.endSeconds, entranceSeconds: 6, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'script-1' });
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 

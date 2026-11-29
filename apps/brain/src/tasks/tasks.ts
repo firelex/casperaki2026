@@ -1262,6 +1262,8 @@ export class BackgroundTasks {
         exportSeconds: exported.seconds,
         // The stage door lasts as long as its music is heard (the file ends with 1.5 s of silence).
         entranceSeconds: audibleSeconds(c.ffmpegBin, join(c.musicDir, CASTING_MUSIC.entrance)),
+        // The video ends as the closing music does (it plays from the end of the last line).
+        outroSeconds: audibleSeconds(c.ffmpegBin, join(c.musicDir, CASTING_MUSIC.outro)),
         binSeconds: CASTING_BIN_SECONDS,
         scriptTaskId: scriptTask.id,
       });

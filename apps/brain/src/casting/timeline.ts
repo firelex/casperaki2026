@@ -69,8 +69,6 @@ export const APPLAUSE_LEAD = 2.5;
 export const FANFARE_EARLY = 0.5;
 /** The first judge starts talking this long before the fanfare ends (the owner: "the judges' intro could come earlier"). */
 export const FANFARE_OVERLAP = 1.5;
-/** The video ends with applause this long after the last line (the owner: "another applause at the very end"). */
-export const FINAL_APPLAUSE = 5;
 /** The final applause comes in this long before the last line ends (the owner: "the final applause can start a bit
  *  earlier"). */
 export const FINAL_APPLAUSE_EARLY = 1.5;
@@ -83,6 +81,9 @@ export function layOut(args: {
   sections: readonly { name: string; startSeconds: number; endSeconds: number }[];
   exportSeconds: number;
   entranceSeconds: number;
+  /** How long the closing music is heard: it plays from the end of the last line, and the video ends with it (the
+   *  owner: cut with the end of the music). */
+  outroSeconds: number;
   binSeconds: number;
   scriptTaskId: string;
 }): CastingTimeline {
@@ -129,7 +130,7 @@ export function layOut(args: {
       speak('banter', 0, AIR);
       segments.push({ kind: 'performance', startSeconds: t, endSeconds: t + PERFORMANCE_LEAD + songTo + PERFORMANCE_FADE });
       t += PERFORMANCE_LEAD + songTo + PERFORMANCE_FADE;
-    } else speak('verdicts', APPLAUSE_LEAD, FINAL_APPLAUSE);
+    } else speak('verdicts', APPLAUSE_LEAD, args.outroSeconds);
   }
   const perf = segments.find((s) => s.kind === 'performance')!;
   return {
@@ -140,7 +141,7 @@ export function layOut(args: {
     performance: { songFromSeconds: 0, songToSeconds: songTo, fadeSeconds: PERFORMANCE_FADE, videoStartSeconds: perf.startSeconds + PERFORMANCE_LEAD },
     scriptTaskId: args.scriptTaskId,
     applauseStartSeconds: perf.startSeconds + PERFORMANCE_LEAD + songTo,
-    finalApplauseStartSeconds: Math.max(lines.at(-1)!.startSeconds, t - FINAL_APPLAUSE - FINAL_APPLAUSE_EARLY),
+    finalApplauseStartSeconds: Math.max(lines.at(-1)!.startSeconds, lines.at(-1)!.endSeconds - FINAL_APPLAUSE_EARLY),
     doorMusic: { startSeconds: doorStart - FANFARE_EARLY, seconds: args.entranceSeconds },
   };
 }
