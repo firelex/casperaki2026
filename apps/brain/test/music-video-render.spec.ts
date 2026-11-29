@@ -34,13 +34,24 @@ let renders: AvatarRenderRequest[];
 let tasks: BackgroundTasks;
 
 /** A finished shot list: one shot a bar over every chorus, the singer and one dancer. */
-function shotListTask(): string {
+function shotListTask(withRapper = false): string {
   const shots = facts.sections
     .filter((s) => /^chorus/u.test(s.name))
-    .flatMap((s) => Array.from({ length: s.bars }, (_, i) => ({ from: { bar: s.fromBar + i, beat: 0 }, to: { bar: s.fromBar + i + 1, beat: 0 }, set: 'neonChorus', cast: [{ who: 'singer', mark: 'front', action: 'sing' }, { who: 'dancer1', mark: 'left', action: 'dance' }], camera: 'auto' })));
-  store.insertTask({ id: 'list-1', ownerId: 'me', songId, kind: 'musicVideoShotList', input: '', startedAt: 't', options: { dancers: 1, title: 'Casper Pop' } });
-  store.setTaskState('list-1', { state: 'done', result: { treatment: { contact: 'Sam', sections: [] }, shotList: { shots }, dancers: 1 }, message: null, finishedAt: 't' });
-  return 'list-1';
+    .flatMap((s) =>
+      Array.from({ length: s.bars }, (_, i) => ({
+        from: { bar: s.fromBar + i, beat: 0 },
+        to: { bar: s.fromBar + i + 1, beat: 0 },
+        set: 'neonChorus',
+        cast: withRapper
+          ? [{ who: 'rapper', mark: 'front', action: 'rap' }, { who: 'singer', mark: 'right', action: 'dance' }, { who: 'dancer1', mark: 'left', action: 'dance' }]
+          : [{ who: 'singer', mark: 'front', action: 'sing' }, { who: 'dancer1', mark: 'left', action: 'dance' }],
+        camera: 'auto',
+      })),
+    );
+  const id = withRapper ? 'list-rap' : 'list-1';
+  store.insertTask({ id, ownerId: 'me', songId, kind: 'musicVideoShotList', input: '', startedAt: 't', options: { dancers: 1, title: 'Casper Pop' } });
+  store.setTaskState(id, { state: 'done', result: { treatment: { contact: 'Sam', sections: [] }, shotList: { shots }, dancers: 1 }, message: null, finishedAt: 't' });
+  return id;
 }
 function sung(singerId: string) {
   store.insertTask({ id: `sing-${singerId}`, ownerId: 'me', songId, kind: 'sing', input: '', startedAt: 't', options: { singerId } });
@@ -164,9 +175,42 @@ describe('the routes', () => {
       expect(render.status).toBe(202);
       const bad = await fetch(`${base}/api/songs/${songId}/music-video/render`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shotListTaskId: 'list-1', span: { fromBar: 'x' }, dancerIds: [], quality: 'preview' }) });
       expect(bad.status).toBe(400);
+      // The rapper is passed on (an avatar the owner does not have is refused by name).
+      const rapper = await fetch(`${base}/api/songs/${songId}/music-video/render`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shotListTaskId: 'list-1', span, dancerIds: [dancer.id], rapperId: 'nobody', quality: 'preview' }) });
+      expect(rapper.status).toBe(400);
+      expect(((await rapper.json()) as { error: string }).error).toBe('invalid_rapper');
     } finally {
       server.close();
       await tasks.idle();
     }
+  });
+});
+
+describe('the rapper (owner 2026-11-29: the rap performed on the stage)', () => {
+  it('needs a rapper when the span has him, and none when it does not', () => {
+    const list = shotListTask(true);
+    sung('cassie');
+    avatars.save('me', { style: 'anime', name: 'Cassie', recipe, singerId: 'cassie' }, PNG, 't');
+    const dancer = avatars.save('me', { style: 'anime', name: 'Kade', recipe, singerId: null }, PNG, 't');
+    const jun = avatars.save('me', { style: 'anime', name: 'Jun', recipe, singerId: null }, PNG, 't');
+    refused(() => tasks.startMusicVideoRender('me', songId, { shotListTaskId: list, span, dancerIds: [dancer.id], quality: 'preview' }), 400, 'invalid_span', /rapper/);
+    refused(() => tasks.startMusicVideoRender('me', songId, { shotListTaskId: list, span, dancerIds: [dancer.id], rapperId: dancer.id, quality: 'preview' }), 400, 'invalid_rapper');
+    const plain = shotListTask();
+    refused(() => tasks.startMusicVideoRender('me', songId, { shotListTaskId: plain, span, dancerIds: [dancer.id], rapperId: jun.id, quality: 'preview' }), 400, 'invalid_rapper');
+  });
+  it('films him rapping: his role, his avatar rapping, his own voice measured from the rap takes', async () => {
+    const list = shotListTask(true);
+    sung('cassie');
+    avatars.save('me', { style: 'anime', name: 'Cassie', recipe, singerId: 'cassie' }, PNG, 't');
+    const dancer = avatars.save('me', { style: 'anime', name: 'Kade', recipe, singerId: null }, PNG, 't');
+    const jun = avatars.save('me', { style: 'anime', name: 'Jun', recipe, singerId: null }, PNG, 't');
+    const task = tasks.startMusicVideoRender('me', songId, { shotListTaskId: list, span, dancerIds: [dancer.id], rapperId: jun.id, quality: 'preview' });
+    await tasks.idle();
+    expect(store.getTask('me', task.id)!.message).toBeNull();
+    const input = renders[0]!.input;
+    expect(input.roles!.rapper).toBe(jun.id.replace(/[^a-zA-Z0-9]/gu, ''));
+    expect(input.avatars.find((a) => a.raps)!.name).toBe('Jun');
+    expect(input.rapVoice!.length).toBe(input.master.length);
+    expect(input.rap).toEqual([]);
   });
 });
