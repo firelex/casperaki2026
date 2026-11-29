@@ -41,7 +41,8 @@ song's melody.
 ## Non-goals
 
 - No time-stretching. A tempo change marks the track out of date (shown as stale takes are, and left out of
-  playback), so it has to be uploaded or recorded again.
+  playback), so it has to be uploaded or recorded again, as AI-generated tracks are today. Owner 2026-11-29: "We can
+  add time stretching later" (for all audio tracks).
 - One clip per uploaded track; no cutting, trimming or fades inside it.
 - No Sing, Write lyrics or rap on "Vocal N" lanes. Their notes are never played by the vocal piano.
 - No automatic latency measurement for recordings: nudging fixes any offset.
@@ -67,9 +68,9 @@ song's melody.
     - `group` is the bus.
   - The artifact's fingerprint records the song's tempo at upload. A different tempo makes it out of date.
   - A new optional song field `trackOrder: string[]` (track names). Tracks not listed keep today's name ranking.
-- **Vocal lanes:** "Vocal N" is an instrument definition of the vocal type, with the transcribed notes per section
-  (as the lead Vocal's melody is stored), and the `user-audio` clip on it. When the clip is nudged, the notes are
-  re-placed from the transcription (kept on the artifact, in seconds from the clip's start).
+- **Vocal lanes:** "Vocal N" is the uploaded track itself. Its transcription (notes in seconds from the clip's start)
+  is kept on its artifact and shown as notes on the lane, so nudging moves them with the clip. There is no instrument
+  definition, so nothing can play its notes.
 - **Brain:**
   - `POST` upload with the file (any format ffmpeg reads; up to 100 MB and 10 minutes).
   - It converts to Ogg Vorbis (q6) in the takes directory under its sha256, levelled to -24 LUFS (the library's
@@ -82,7 +83,7 @@ song's melody.
     and a `sourceOffsetSec` (how far into the file to begin when the start is before 0).
   - The lane plays through the chosen group bus with that group's standard sends.
   - The WASM resolver and sampler honour both fields. Server renders and exports use the same path.
-- **Browser playback** gets the audio as MP3, as with step audio.
+- **Browser playback** loads the Ogg take as it loads other takes.
 
 ## Left to the builder
 
