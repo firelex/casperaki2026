@@ -215,9 +215,16 @@ def test_word_stutter_repeats_the_first_slice_then_the_word_ends_on_time(first_s
     for k in range(repeats):
         s = patch[n(ws + k * sixteenth + 0.01) - a:n(ws + k * sixteenth + 0.05) - a, 0]
         assert np.corrcoef(s, take[n(ws + 0.01):n(ws + 0.05), 0])[0, 1] > 0.99
-    # the compressed word ends where the dry word did
+    # the compressed word ends where the dry word did: measured on the patch up to the word's end, and on the body
+    # alone before its end crossfade into the take (which could hide an early end)
     thresh = 0.01 * np.abs(take).max()
-    assert abs(_last_sound(patch[:n(we) - a], thresh) + (ws - X) - _last_sound(take[:n(we)], thresh)) < 0.005
+    dry_end = _last_sound(take[:n(we)], thresh)
+    assert abs(_last_sound(patch[:n(we) - a], thresh) + (ws - X) - dry_end) < 0.005
+    body_only = patch[:n(we - X) - a]
+    if dry_end < we - X:  # the dry word's sound stops before the crossfade starts
+        assert abs(_last_sound(body_only, thresh) + (ws - X) - dry_end) < 0.005
+    else:  # it sounds into the crossfade: the body must too, right up to it
+        assert _last_sound(body_only, thresh) + (ws - X) > we - X - 0.002
     # and its second note starts where the compression puts it (the stretch adds no delay; the stretch blends the two
     # pitches over a few ms, so the first period on the new note reads 8-10 ms late, measured 2026-11-29, where the dry
     # take's reads 2 ms late)
@@ -238,6 +245,30 @@ def test_word_stutter_has_no_click_where_the_voice_goes_on_past_the_word():
     patch, start, end = fx.word_stutter(take, SR, ws, we, mid, BPM)
     out = played(take, patch, start, end)
     assert max_jump(out[n(ws - 0.05):n(we + 0.05)]) < 0.05
+
+
+@pytest.mark.parametrize("we", [1.375, 1.38, 1.40, 1.70])
+def test_word_stutter_compressed_past_its_limit_raises(we):
+    """At 120 bpm, a one-note word from 1.0 s gets 3 slices (0.375 s): what is left must take the word at most
+    WORD_STUTTER_MAX_FACTOR times faster. 1.375 s leaves nothing, 1.38 s less than the end crossfade, 1.40 s a 16x
+    stretch, 1.70 s 2.15x: each raises naming the word's times, the factor and the limit."""
+    take, _ = _word_take(0.9, 0.0)
+    with pytest.raises(ValueError, match=rf"word at 1\.0-{we:g} s.*limit {fx.WORD_STUTTER_MAX_FACTOR:g}"):
+        fx.word_stutter(take, SR, 1.0, we, we, BPM)
+
+
+def test_word_stutter_at_its_compression_limit_is_fine():
+    take, _ = _word_take(0.9, 0.0)
+    patch, _, _ = fx.word_stutter(take, SR, 1.0, 1.75, 1.75, BPM)  # 0.75 s into 0.375 s: exactly 2x
+    assert len(patch) == n(1.75 + X) - n(1.0 - X)
+
+
+def test_word_stutter_whose_body_is_shorter_than_its_end_crossfade_raises():
+    """Only reachable at an extreme tempo (6000 bpm: a 1/16 is 2.5 ms): a 15 ms word keeps 7.5 ms after its 3 slices,
+    within the compression limit but under the 10 ms crossfade into the take."""
+    take, _ = _word_take(0.9, 0.0)
+    with pytest.raises(ValueError, match=r"word at 1\.0-1\.015 s leaves 0\.0075 s .* crossfades"):
+        fx.word_stutter(take, SR, 1.0, 1.015, 1.015, 6000.0)
 
 
 def test_word_stutter_whose_first_note_is_shorter_than_its_slices_raises():
@@ -299,13 +330,18 @@ def test_echo_lands_in_the_gap_panned_and_quieter():
     word = TAKE[n(ws):n(we)]
     assert abs(db(patch[:n(we - ws)], word) - fx.ECHO_DB) < 1.0
     assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-3
-    # band-passed: little under 200 Hz (the word's 220-1320 Hz harmonics; noise shows it better below)
+
+
+def test_echo_on_a_mono_take_is_not_panned():
+    mono = TAKE[:, :1].copy()
+    patch, start = fx.echo(mono, SR, *SHORT, GAP[0], BPM)
+    assert patch.shape[1] == 1 and start >= GAP[0]
+    assert abs(db(patch[:n(SHORT[1] - SHORT[0])], mono[n(SHORT[0]):n(SHORT[1])]) - fx.ECHO_DB) < 1.0
 
 
 def test_echo_is_band_passed():
     take = np.concatenate([_noise(1.0), np.zeros((n(2.0), 2), np.float32)])
     patch, _ = fx.echo(take, SR, 0.0, 1.0, 1.0, BPM)
-    dry = take[:len(patch)]
     w = patch[:n(1.0)]
     assert _band_db(w, take[:n(1.0)], lambda f: f < 150) < -15
     assert _band_db(w, take[:n(1.0)], lambda f: f > 12000) < -15
@@ -1049,6 +1085,13 @@ def test_run_echo_and_throw_need_their_gap_params(tmp_path, effect, key):
         fx.run(_params([m]), tmp_path, FakeJob())
     m[key] = "soon"
     with pytest.raises(ValueError, match=f"param '{key}' must be a number"):
+        fx.run(_params([m]), tmp_path, FakeJob())
+
+
+def test_run_echo_words_must_start_by_its_word(tmp_path):
+    m = _echo_moment()
+    m["words_start_s"] = SHORT[0] + 0.1
+    with pytest.raises(ValueError, match="'words_start_s'"):
         fx.run(_params([m]), tmp_path, FakeJob())
 
 

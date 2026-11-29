@@ -60,6 +60,9 @@ STUTTER_SLICES_PER_BEAT, STUTTER_GATE, STUTTER_FADE_IN_S, STUTTER_FADE_OUT_S = 4
 BAND_STOP_FROM_HZ, BAND_STOP_TO_HZ, BAND_STOP_Q = 300.0, 3000.0, 4.0
 WORD_STUTTER_REPEATS, WORD_STUTTER_SHORT_REPEATS = 3, 2
 WORD_STUTTER_SHORT_BEATS = 0.75  # a first note under this many beats gets WORD_STUTTER_SHORT_REPEATS slices
+# The word after the slices is played at most this many times faster (at 4x its timing drifted 3-14 ms; 2x keeps the
+# voice natural). Mirrored in the brain's word-stutter rule.
+WORD_STUTTER_MAX_FACTOR = 2.0
 STRETCH_CONTEXT_S = 0.05  # audio either side of the word fed to the stretch with it, so its edges are not the stretch's
 ECHO_LOW_HZ, ECHO_HIGH_HZ, ECHO_DB, ECHO_PAN, ECHO_TAIL_S, ECHO_FADE_OUT_S = 400.0, 5000.0, -4.0, 0.3, 0.4, 0.15
 ECHO_REVERB = dict(room_size=0.2, damping=0.1, wet_level=0.3, dry_level=1.0, width=0.8)
@@ -234,15 +237,24 @@ def word_stutter(take: np.ndarray, sr: int, word_start_s: float, word_end_s: flo
                          f"{first_s:.3f} s, shorter than its {repeats} slices of a 1/16 note ({repeats * slice_s:.3f} s)")
     a, b = _bounds(len(take), sr, word_start_s, word_end_s, XFADE_S)
     w0, w1 = int(round(word_start_s * sr)), int(round(word_end_s * sr))
+    left_s = word_end_s - word_start_s - repeats * slice_s  # the time the whole word is compressed into
+    if left_s * WORD_STUTTER_MAX_FACTOR < word_end_s - word_start_s - 1e-9:
+        factor = f"{(word_end_s - word_start_s) / left_s:.2f} times" if left_s > 0 else "infinitely"
+        raise ValueError(f"vocal fx: word stutter: the word at {word_start_s}-{word_end_s} s would be played {factor} "
+                         f"faster after its {repeats} slices, over the limit {WORD_STUTTER_MAX_FACTOR:g}")
+    body = int(round((word_start_s + repeats * slice_s) * sr))
+    h = int(round(XFADE_S * sr))
+    if w1 - body < h:
+        raise ValueError(f"vocal fx: word stutter: the word at {word_start_s}-{word_end_s} s leaves "
+                         f"{(w1 - body) / sr:.4f} s after its {repeats} slices, shorter than the {XFADE_S} s it "
+                         f"crossfades into the take over")
     patch = np.array(take[a:b], dtype=np.float64)
     patch[w0 - a:w1 - a] = 0.0
     gate = int(round(slice_s * STUTTER_GATE * sr))
     for k in range(repeats):  # the first slice goes on from the handle (no fade in): it is the take there
         at = int(round((word_start_s + k * slice_s) * sr)) - a
         patch[at:at + gate] += _fade(take[w0:w0 + gate], sr, STUTTER_FADE_IN_S if k else 0.0, STUTTER_FADE_OUT_S)
-    body = int(round((word_start_s + repeats * slice_s) * sr))
     word = _fade(_stretch(take, sr, w0, w1, w1 - body), sr, STUTTER_FADE_IN_S, 0.0)
-    h = int(round(XFADE_S * sr))
     ramp = np.linspace(0, 1, h)[:, None]
     word[-h:] = word[-h:] * (1 - ramp) + take[w1 - h:w1] * ramp
     patch[body - a:w1 - a] += word
@@ -363,8 +375,9 @@ def echo(take: np.ndarray, sr: int, words_start_s: float, words_end_s: float, ga
          bpm: float) -> tuple[np.ndarray, float]:
     """The words at [words_start_s, words_end_s] copied into the gap after them, as a second voice: band-passed (400 Hz
     to 5 kHz), a short bright reverb of their own, ECHO_DB under the words, panned ECHO_PAN right on a stereo take.
-    They are moved a whole number of 1/8 notes later, the fewest that start them at or after gap_start_s, so they keep
-    their place on the beat grid. Returns (patch, start_s); the patch is the words and their reverb's tail, faded to
+    They are moved a whole number of 1/8 notes later from words_start_s (the words' refined start: their onset less
+    ONSET_LEAD_S), the fewest that start them at or after gap_start_s, so they keep their rhythm and their place on the
+    beat grid (their start itself is not snapped to the grid). Returns (patch, start_s); the patch is the words and their reverb's tail, faded to
     silence."""
     take = _check(take, sr, "take")
     if gap_start_s < words_end_s:
@@ -797,6 +810,9 @@ def run(params: dict, out_dir, job):
             _need(m, extra, f"sections[{si}].moments[{mi}] ({m['effect']})")
             for k in extra:
                 _number(m[k], k)
+            if m["effect"] == "echo" and m["words_start_s"] > m["word_start_s"]:
+                raise ValueError(f"fx: param 'words_start_s' of moment {m['id']} ({m['words_start_s']} s) must be at or "
+                                 f"before its last word's start, word_start_s ({m['word_start_s']} s)")
             if m["effect"] == "word_stutter":
                 ok = (m["notes"] and isinstance(m["notes"][0], list) and len(m["notes"][0]) == 3
                       and not isinstance(m["notes"][0][1], bool) and isinstance(m["notes"][0][1], (int, float)))
