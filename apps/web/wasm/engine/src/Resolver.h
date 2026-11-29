@@ -683,6 +683,19 @@ private:
         if (!inst.data.contains("clips") || !inst.data.at("clips").is_array())
             throw std::runtime_error("Resolver: audioClips '" + inst.name + "' has no clips array");
         for (const auto& cj : inst.data.at("clips")) {
+            // An uploaded track's clip (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md) plays
+            // from an absolute startSec instead (may be negative: the mixer skips what falls before 0 s).
+            if (cj.contains("segment") == cj.contains("startSec"))
+                throw std::runtime_error("Resolver: audioClips '" + inst.name + "' clip needs exactly one of segment or startSec");
+            if (cj.contains("startSec")) {
+                Clip c; c.name = "user"; c.type = "wave";
+                c.startSec = cj.at("startSec").get<double>();
+                c.endSec = c.startSec + cj.at("durationSec").get<double>();
+                c.source = cj.at("key").get<std::string>();
+                c.loop = false;
+                track.clips.push_back(std::move(c));
+                continue;
+            }
             const std::string segName = cj.at("segment").get<std::string>();
             const Segment* seg = nullptr;
             for (const auto& s : segments_) if (s.name == segName) { seg = &s; break; }

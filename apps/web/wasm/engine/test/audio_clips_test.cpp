@@ -267,6 +267,70 @@ int main() {
         check(threw, "an fxSends object missing a key throws, naming the lane and the key");
     }
 
+    // (6) uploaded tracks (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md): a clip at an absolute
+    // startSec (seconds from the song's start) instead of a section; before 0 s its start is not heard.
+    {
+        auto userInst = [&](double startSec) {
+            return nlohmann::json{
+                {"id", 60100}, {"name", "Guitar take"}, {"type", "audioClips"}, {"lowLevelType", "electricGuitarsStratDriveStereo"},
+                {"clips", nlohmann::json::array({{{"startSec", startSec}, {"key", "take-u.wav"}, {"sourcePath", take.string()}, {"durationSec", 2.0}}})},
+            };
+        };
+        // the dry peak over [from, to) seconds of a render of the clip alone
+        auto peakOf = [&](const nlohmann::json& inst, double from, double to) {
+            std::vector<std::string> strs = instStrings;
+            strs.push_back(inst.dump());
+            ResolvedEvents all = Resolver().resolve(songText, strs);
+            ResolvedEvents one;
+            one.lengthSec = all.lengthSec;
+            one.secPerBeat = all.secPerBeat;
+            for (const auto& t : all.tracks) if (t.name == "Guitar take") one.tracks.push_back(t);
+            check(one.tracks.size() == 1 && one.tracks[0].clips.size() == 1, "an uploaded track resolves to one clip");
+            std::vector<nlohmann::json> insts = {inst};
+            Mixer m(44100.0, 128, 0.5, stubs);
+            SampleLibrary lib("/");
+            lib.loadInto(m, genreDir, insts);
+            m.build(one, insts);
+            AudioBuffer block(2, 128);
+            double peak = 0;
+            long pos = 0;
+            while (pos < (long)(4.0 * 44100)) {
+                m.pullBlock(block, 128);
+                for (int i = 0; i < 128; ++i, ++pos)
+                    if (pos >= (long)(from * 44100) && pos < (long)(to * 44100)) peak = std::max(peak, (double)std::abs(block.getReadPointer(0)[i]));
+            }
+            return peak;
+        };
+        // clip at absolute startSec
+        {
+            std::vector<std::string> strs = instStrings;
+            strs.push_back(userInst(1.0).dump());
+            ResolvedEvents all = Resolver().resolve(songText, strs);
+            const Track* t = nullptr;
+            for (const auto& x : all.tracks) if (x.name == "Guitar take") t = &x;
+            check(t && std::abs(t->clips.front().startSec - 1.0) < 1e-9 && std::abs(t->clips.front().endSec - 3.0) < 1e-9, "a clip at startSec 1.0 runs 1.0-3.0 s");
+            check(peakOf(userInst(1.0), 0.05, 0.95) < 1e-6, "silent before its start");
+            check(peakOf(userInst(1.0), 1.1, 1.9) > 0.1, "sounding after its start");
+        }
+        // clip with negative startSec plays from its offset
+        {
+            check(peakOf(userInst(-1.0), 0.05, 0.95) > 0.1, "a clip at -1.0 s sounds from 0 s");
+            check(peakOf(userInst(-1.0), 1.05, 3.0) < 1e-6, "a clip at -1.0 s ends at 1.0 s");
+        }
+        // clip with segment and startSec throws
+        {
+            nlohmann::json both = userInst(0.0);
+            both["clips"][0]["segment"] = firstSeg;
+            std::vector<std::string> strs = instStrings;
+            strs.push_back(both.dump());
+            bool threw = false;
+            try { Resolver().resolve(songText, strs); } catch (const std::exception& e) {
+                threw = std::string(e.what()).find("exactly one of segment or startSec") != std::string::npos;
+            }
+            check(threw, "a clip with both segment and startSec throws");
+        }
+    }
+
     fs::remove_all(tmp);
     if (failures == 0) std::printf("PASS audio_clips_test\n");
     return failures == 0 ? 0 : 1;
