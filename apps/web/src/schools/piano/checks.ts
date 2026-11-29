@@ -37,6 +37,17 @@ export function checkExercise(e: Exercise, previous: Exercise | undefined): stri
   const at = `exercise ${e.number}`
   const meter = e.meter
 
+  if (!Number.isInteger(e.number) || e.number < 1) problems.push(`${at}: number ${e.number} must be a positive integer`)
+  if (!Number.isInteger(e.bars) || e.bars < 1) problems.push(`${at}: bars ${e.bars} must be a positive integer`)
+  if (!(e.bpm > 0)) problems.push(`${at}: bpm ${e.bpm} must be positive`)
+  for (const hand of ['right', 'left'] as const) {
+    for (const pitch of e.allowed[hand]) {
+      if (FINGER[hand][pitch] === undefined) {
+        problems.push(`${at}: allowed ${hand} pitch ${pitch} is outside the volume-1 position for the ${hand} hand`)
+      }
+    }
+  }
+
   if (e.allowed.meter !== meter) problems.push(`${at}: meter ${meter} but allowed meter is ${e.allowed.meter}`)
 
   const bar = (n: SchoolNote) => Math.floor(n.start / meter + EPS) + 1
@@ -49,7 +60,9 @@ export function checkExercise(e: Exercise, previous: Exercise | undefined): stri
     if (!a.includes(n.pitch)) problems.push(`${w}: pitch not allowed for the ${n.hand} hand`)
     if (!lengthIn(e.allowed.lengths, n.length)) problems.push(`${w}: length ${n.length} not allowed`)
     const expected = FINGER[n.hand][n.pitch]
-    if (expected !== undefined && expected !== n.finger) {
+    if (expected === undefined) {
+      problems.push(`${w}: pitch ${n.pitch} is outside the volume-1 position for the ${n.hand} hand`)
+    } else if (expected !== n.finger) {
       problems.push(`${w}: finger ${n.finger} but the position needs finger ${expected}`)
     }
     if (n.dynamic !== undefined && !e.allowed.dynamics) problems.push(`${w}: dynamic ${n.dynamic} not allowed`)
@@ -69,6 +82,8 @@ export function checkExercise(e: Exercise, previous: Exercise | undefined): stri
       if (m.start >= n.start + n.length - EPS) break
       if (n.hand !== m.hand) {
         problems.push(`${where(m, order[b])}: sounds together with note ${order[a] + 1} of the other hand`)
+      } else {
+        problems.push(`${where(m, order[b])}: overlaps note ${order[a] + 1} of the same hand`)
       }
     }
   }
@@ -81,15 +96,24 @@ export function checkExercise(e: Exercise, previous: Exercise | undefined): stri
       const c = e.notes[idx[k]]
       const fp = FINGER[hand][p.pitch]
       const fc = FINGER[hand][c.pitch]
-      if (fp === undefined || fc === undefined) continue // already reported as a pitch problem
-      if (!e.allowed.leaps && Math.abs(fp - fc) > 1) {
+      // A pitch outside the position has no finger; it is reported above as its own problem.
+      if (fp !== undefined && fc !== undefined && !e.allowed.leaps && Math.abs(fp - fc) > 1) {
         problems.push(`${where(c, idx[k])}: leap from pitch ${p.pitch}, only steps are allowed`)
       }
     }
   }
 
-  // Full bars. With rests allowed, a gap is a rest, so every bar is full by definition.
-  if (!e.allowed.rests) {
+  // Without rests, every bar must be filled exactly by notes. With rests, gaps are rests, but every
+  // bar still needs a note and the piece must end on a note.
+  if (e.allowed.rests) {
+    for (let b = 1; b <= e.bars; b++) {
+      if (!e.notes.some((n) => bar(n) === b)) problems.push(`${at}, bar ${b}: no notes`)
+    }
+    const end = Math.max(0, ...e.notes.map((n) => n.start + n.length))
+    if (Math.abs(end - e.bars * meter) > EPS) {
+      problems.push(`${at}: last note ends at beat ${end}, not at beat ${e.bars * meter}`)
+    }
+  } else {
     for (let b = 1; b <= e.bars; b++) {
       const inBar = e.notes.filter((n) => bar(n) === b)
       const beats = inBar.reduce((s, n) => s + n.length, 0)
@@ -100,14 +124,20 @@ export function checkExercise(e: Exercise, previous: Exercise | undefined): stri
   // Syllables: all or nothing, one per note.
   const syl = e.notes.filter((n) => n.syllable !== undefined).length
   if (syl > 0 && syl !== e.notes.length) {
-    problems.push(`${at}: ${syl} syllables for ${e.notes.length} notes`)
+    problems.push(`${at}: ${syl} syllable(s) for ${e.notes.length} notes`)
   }
 
-  // Lesson step: only one new thing at a time.
-  if (previous !== undefined) {
+  // Lesson step: exactly one new thing, named by newThing; 'review' means none; the first is 'start'.
+  if (previous === undefined) {
+    if (e.newThing !== 'start') problems.push(`${at}: the first exercise must have newThing "start", not "${e.newThing}"`)
+  } else {
     const changed = changedFields(previous.allowed, e.allowed)
-    if (changed.length > 1) {
-      problems.push(`${at}: ${changed.length} new things at once (${changed.join(', ')}); newThing names only "${e.newThing}"`)
+    if (changed.length === 0) {
+      if (e.newThing !== 'review') problems.push(`${at}: nothing changed, so newThing must be "review", not "${e.newThing}"`)
+    } else if (changed.length === 1) {
+      if (e.newThing !== changed[0]) problems.push(`${at}: newThing is "${e.newThing}" but the changed field is "${changed[0]}"`)
+    } else {
+      problems.push(`${at}: ${changed.length} new things at once (${changed.join(', ')}); newThing is "${e.newThing}"`)
     }
   }
 
