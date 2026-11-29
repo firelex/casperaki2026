@@ -49,22 +49,30 @@ const TREATMENT_SYSTEM = [
   'You are the director of a pop music video, writing its treatment: the story the video tells, section by section.',
   'Read the lyrics closely: they tell a story. A section can show the present ("now") or a memory of the past ("memory").',
   'For a pop song whose verses remember how a relationship happened and whose chorus is about the present, the verses are memories and the choruses are the present.',
-  'The present-day choruses are high-energy performance: the singer with backup dancers, dancing and singing, and her phone as a prop when the lyrics are about messages, blocking or checking.',
+  'The present-day choruses are pure high-energy performance: the singer with backup dancers, dancing and singing, with no props. Any story with her phone (messages, blocking, checking) belongs to the other sections.',
   'Also give the name of the other person as it would show at the top of a chat on the singer\'s phone (a short first name).',
   'Answer with JSON only, no other text: {"contact": "<name>", "sections": [{"name": "<the section name exactly as given>", "time": "now" or "memory", "setting": "<one sentence: where it happens>", "happens": "<one or two sentences: what we see>"}]}, one entry for every section, in the order given.',
 ].join('\n');
 
-function shotSystem(dancers: number): string {
+/** What a performance section (a chorus: all dancing and singing, owner 2026-11-29: "in the chorus we focus on the
+ *  dancing") may use: no phone, no close-up onto the phone. */
+const PERFORMANCE_ACTIONS = new Set(['sing', 'dance', 'idle']);
+const PERFORMANCE_FRAMINGS_LEFT_OUT = new Set(['closeHands']);
+
+function shotSystem(dancers: number, performance: boolean): string {
   const roles = SHOT_VOCABULARY.roles.slice(0, 1 + dancers);
+  const actions = performance ? SHOT_VOCABULARY.actions.filter((a) => PERFORMANCE_ACTIONS.has(a.id)) : SHOT_VOCABULARY.actions;
+  const framings = performance ? SHOT_VOCABULARY.framings.filter((f) => !PERFORMANCE_FRAMINGS_LEFT_OUT.has(f.id)) : SHOT_VOCABULARY.framings;
   return [
     'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
+    ...(performance ? ['This section is pure performance: everyone dances, the singer sings and dances; nobody holds a phone or any other prop.'] : []),
     'The style is a modern MTV pop video: very frequent cuts (a new shot every beat or two), slow, gentle camera movements in between (a slow push in, a slow drift, sometimes holding still), close-ups of the face and the hands, quick cuts to each of the backup dancers in turn (every backup dancer gets several close or medium shots of their own in each chorus, not only the singer), wide shots of everyone dancing, strobes and flashes only on the big moments.',
     'Times are bars and beats counted from the start of this section: bar 0 is its first bar, beats are 0 to 3 in a bar (a beat may be 0.25, 0.5 or 0.75 for an off-beat cut).',
     'Rules (an answer breaking one is thrown away):',
     '- The shots follow each other with no gap and no overlap: the first starts at bar 0 beat 0, each starts where the one before ends, the last ends at the end of the section (the bar after its last bar, beat 0).',
     '- Cut on a beat (often on every beat or every second beat), and where a sung line starts. Use at least five different framings in the section and never the same framing twice in a row. Most shots are one or two beats long; a few may last a bar.',
     '- Everyone in a shot stands on a different mark. The person the camera films ("on") is in that shot.',
-    '- closeHands only on someone whose action is "phone" (it is seen from their own eyes).',
+    ...(performance ? [] : ['- closeHands only on someone whose action is "phone" (it is seen from their own eyes).']),
     '- "camera" is either an object {"framing", "on", "move"} or the word "auto" to let the cinematographer choose (it cuts every beat or two with varied framings and slow moves).',
     'The sets (where a shot happens):',
     list(SHOT_VOCABULARY.sets),
@@ -73,16 +81,20 @@ function shotSystem(dancers: number): string {
     'The marks (where someone stands):',
     list(SHOT_VOCABULARY.marks),
     'The actions (what someone does):',
-    list(SHOT_VOCABULARY.actions),
+    list(actions),
     'The framings (what the camera shows):',
-    list(SHOT_VOCABULARY.framings),
+    list(framings),
     'The camera moves (during a shot):',
     list(SHOT_VOCABULARY.moves),
     'The effects (optional, per shot):',
     list(SHOT_VOCABULARY.effects),
-    'The phone screen: events in the chat on the singer\'s phone, at the bar and beat they happen (only while someone holds the phone):',
-    list(SHOT_VOCABULARY.phoneEvents),
-    'Answer with JSON only, no other text: {"shots": [{"from": {"bar": 0, "beat": 0}, "to": {"bar": 1, "beat": 0}, "set": "<set>", "cast": [{"who": "<person>", "mark": "<mark>", "action": "<action>"}], "camera": {"framing": "<framing>", "on": "<person>", "move": "<move>"}, "effects": ["<effect>"]}], "phone": [{"at": {"bar": 0, "beat": 0}, "kind": "<event>", "text": "<only for send and receive>"}]}.',
+    ...(performance
+      ? ['Answer with JSON only, no other text: {"shots": [{"from": {"bar": 0, "beat": 0}, "to": {"bar": 1, "beat": 0}, "set": "<set>", "cast": [{"who": "<person>", "mark": "<mark>", "action": "<action>"}], "camera": {"framing": "<framing>", "on": "<person>", "move": "<move>"}, "effects": ["<effect>"]}]}.']
+      : [
+          'The phone screen: events in the chat on the singer\'s phone, at the bar and beat they happen (only while someone holds the phone):',
+          list(SHOT_VOCABULARY.phoneEvents),
+          'Answer with JSON only, no other text: {"shots": [{"from": {"bar": 0, "beat": 0}, "to": {"bar": 1, "beat": 0}, "set": "<set>", "cast": [{"who": "<person>", "mark": "<mark>", "action": "<action>"}], "camera": {"framing": "<framing>", "on": "<person>", "move": "<move>"}, "effects": ["<effect>"]}], "phone": [{"at": {"bar": 0, "beat": 0}, "kind": "<event>", "text": "<only for send and receive>"}]}.',
+        ]),
   ].join('\n');
 }
 
@@ -104,7 +116,7 @@ function sectionUser(facts: MusicVideoFacts, treatment: Treatment, s: MusicVideo
 /** Moves a bar and beat from the section's own count to the song's. */
 const shift = (at: unknown, by: number): unknown => (at && typeof at === 'object' && 'bar' in at ? { ...(at as object), bar: (at as { bar: number }).bar + by } : at);
 
-export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o: { filmSections: (name: string) => boolean; dancers: number }): Promise<{ treatment: Treatment; shotList: ShotList }> {
+export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o: { filmSections: (name: string) => boolean; performanceSections: (name: string) => boolean; dancers: number }): Promise<{ treatment: Treatment; shotList: ShotList }> {
   if (!(Number.isInteger(o.dancers) && o.dancers >= 0 && o.dancers <= 4)) throw new Error(`writeShotList: dancers must be 0 to 4, got ${o.dancers}`);
   const filmed = facts.sections.filter((s) => o.filmSections(s.name));
   if (filmed.length === 0) throw new Error('writeShotList: no section of the song is to be filmed');
@@ -125,9 +137,10 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
   const shots: unknown[] = [];
   const events: unknown[] = [];
   for (const s of filmed) {
+    const performance = o.performanceSections(s.name);
     const answer = await model.complete(
       [
-        { role: 'system', content: shotSystem(o.dancers) },
+        { role: 'system', content: shotSystem(o.dancers, performance) },
         { role: 'user', content: sectionUser(facts, treatment, s) },
       ],
       { thinking: false },
@@ -145,6 +158,14 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
       checkShotList(parsed.data, { beatsPerBar: facts.beatsPerBar, span: { fromBar: s.fromBar, toBar: s.toBar }, boundRoles: roles });
     } catch (err) {
       throw new MusicVideoWriterError(`music video writer: the shots of ${s.name} break a rule (${(err as Error).message}; bars counted from the song's start): ${answer.slice(0, 400)}`);
+    }
+    if (performance) {
+      const prop = parsed.data.shots.flatMap((x) => x.cast).find((c) => !PERFORMANCE_ACTIONS.has(c.action));
+      const hands = parsed.data.shots.find((x) => x.camera !== 'auto' && PERFORMANCE_FRAMINGS_LEFT_OUT.has(x.camera.framing));
+      if (prop || hands || (parsed.data.phone?.events.length ?? 0) > 0) {
+        const what = prop ? `${prop.who} is "${prop.action}"` : hands ? 'a closeHands camera' : 'phone events';
+        throw new MusicVideoWriterError(`music video writer: ${s.name} is all dancing and singing, but its shots have ${what}: ${answer.slice(0, 400)}`);
+      }
     }
     shots.push(...parsed.data.shots);
     events.push(...(parsed.data.phone?.events ?? []));

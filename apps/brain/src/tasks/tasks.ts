@@ -102,6 +102,8 @@ type MusicVideoShotListResult = { treatment: unknown; shotList: ShotList; dancer
 export const MUSIC_VIDEO_NOT_SET_UP = 'Music videos are not set up: the brain needs ASSISTANT_LLM_URL and BRAIN_TASK_FILES_DIR.';
 /** The sections a music video films in this part: the choruses (docs/superpowers/specs/2026-11-29-music-video-shot-list-design.md). */
 export const filmsSection = (name: string): boolean => /^chorus/iu.test(name);
+/** The sections that are all dancing and singing, with no phone (owner 2026-11-29: "in the chorus we focus on the dancing"). */
+export const performanceSection = (name: string): boolean => /^chorus/iu.test(name);
 const MusicVideoShotListOptionsSchema = z.object({ dancers: z.number().int().min(0).max(4), title: z.string().min(1) }).strict();
 
 /** The user-facing refusal while a song is being sung. */
@@ -1629,7 +1631,7 @@ export class BackgroundTasks {
       const o = MusicVideoShotListOptionsSchema.parse(task.options);
       const facts = musicVideoFacts(parseSong(JSON.parse(task.input)), o.title);
       this.deps.store.setTaskSteps(task.id, [{ id: 'write', label: 'Writing the story and the shots', state: 'running', startedAt: this.deps.clock() }]);
-      const written = await writeShotList(m.chat, facts, { filmSections: filmsSection, dancers: o.dancers });
+      const written = await writeShotList(m.chat, facts, { filmSections: filmsSection, performanceSections: performanceSection, dancers: o.dancers });
       const result = { ...written, dancers: o.dancers };
       const dir = join(m.filesDir, task.id);
       mkdirSync(dir, { recursive: true });
