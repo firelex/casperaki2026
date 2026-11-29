@@ -96,7 +96,7 @@ HARD_TUNE_SCOOP_ST, HARD_TUNE_SCOOP_S, HARD_TUNE_VIBRATO_HZ, HARD_TUNE_VIBRATO_S
 SCALES = {"major": (0, 2, 4, 5, 7, 9, 11), "minor": (0, 2, 3, 5, 7, 8, 10)}  # semitones from the tonic
 HARD_TUNE_XFADE_PERIODS = 1  # where tuning starts or stops inside the voice, the tuned audio fades over a period
 HARD_TUNE_LEVEL_S = 0.04  # the tuned audio's loudness follows the input's, measured over this (Hann) window
-HARD_TUNE_MAX_OFF = 6.0  # semitones: a note whose median sung pitch is further off than this is an error
+HARD_TUNE_MAX_OFF = 6.0  # semitones: a note sung further than this from its score note is tuned to the key only
 HARD_TUNE_MAX_GAIN_DB = 6.0  # the level follower never lifts the tuned audio by more than this (it raises instead)
 HARD_TUNE_MIN_CORR = 0.5  # a period whose best normalised correlation is under this is not periodic: left untuned
 HARD_TUNE_SEARCH = 0.15  # each input period is found within +-15 % of the period before it (or the tracker's)
@@ -515,8 +515,8 @@ def _key_target(marks: np.ndarray, contour: np.ndarray, scale: tuple[int, ...], 
                 n: int) -> np.ndarray:
     """The target pitch (Hz) per sample over a run of analysis marks (NaN elsewhere, n samples): the voice's own pitch
     there (its period, measured mark to mark, interpolated between the periods' centres) plus the contour, snapped to the
-    nearest note of the scale or the score note playing then (note_of, MIDI per sample, NaN outside the notes;
-    coordinator's ruling 2026-11-29: a chromatic melody note keeps its pitch). Zero retune time: the target jumps where
+    nearest note of the scale or the score note playing then (note_of, MIDI per sample, NaN outside the notes and under
+    a note sung far from its score note; coordinator's ruling 2026-11-29: a chromatic melody note keeps its pitch). Zero retune time: the target jumps where
     the snapped note changes."""
     periods = np.diff(marks)
     centres = (marks[1:] + marks[:-1]) / 2
@@ -661,9 +661,11 @@ def _follow_level(y: np.ndarray, x: np.ndarray, lo: int, hi: int, pad: int) -> n
     return y
 
 
-def hard_tune(x: np.ndarray, sr: int, notes, key) -> np.ndarray:
+def hard_tune(x: np.ndarray, sr: int, notes, key) -> tuple[np.ndarray, list[tuple[int, float]]]:
     """x: samples x channels, a span with its XFADE_S handles. notes: [(start_s, end_s, midi)] relative to x's start.
-    key: the song's key, {"tonic": 0-11, "mode": "major" | "minor"}.
+    key: the song's key, {"tonic": 0-11, "mode": "major" | "minor"}. Returns (the tuned audio, the far notes): each
+    note sung more than HARD_TUNE_MAX_OFF semitones from its score note, as (its index in notes, its median sung
+    pitch in MIDI).
 
     The "Believe" warble (owner 2026-11-29): a synthetic singer is already on pitch, so snapping it to its notes is hardly
     heard. So a deliberate pitch contour is put on the voice inside each note (_contour: a scoop up from
@@ -674,10 +676,14 @@ def hard_tune(x: np.ndarray, sr: int, notes, key) -> np.ndarray:
     away) come out as stair steps, and so does any glide of the voice between notes. The pitch snapped is the voice's own,
     measured period by period (_marks), so where the singer moves the output steps through the scale's notes.
 
-    The notes say where the voice is tuned and where each scoop starts. A real disagreement between the score and the
-    take is an error: a note whose median sung pitch (over its voiced frames) is more than HARD_TUNE_MAX_OFF semitones
-    away raises. A pitch tracker's octave slip on a few frames is a tracking artefact, so inside a note the tracker's
-    reading is moved by whole octaves to the one nearest the note before it guides the period search; it moves nothing.
+    The notes say where the voice is tuned and where each scoop starts. A note whose median sung pitch (over its voiced
+    frames) is more than HARD_TUNE_MAX_OFF semitones from its score note was sung differently from the score (the
+    owner's run 2026-11-29: SoulX sang a 9-semitone drop as a step up): it is still tuned, but to the key's notes only
+    (its score note is not allowed there, as a real Auto-Tune knows no score), and it is returned among the far notes
+    so the caller can say so; it is not an error (coordinator's ruling 2026-11-29). A pitch tracker's octave slip on a
+    few frames is a tracking artefact, so inside a note the tracker's reading is moved by whole octaves to the one
+    nearest the note before it (for a far note, nearest its median sung pitch) guides the period search; it moves
+    nothing.
     If nothing at all could be tuned (every note over silence, breath or audio too short to hold three periods), that
     raises; one such note among others is fine (a syllable may be only consonants). Aperiodic moments (consonants,
     breaths: the period search finds no period there, whatever the tracker says), and moments no note covers (the
@@ -705,17 +711,21 @@ def hard_tune(x: np.ndarray, sr: int, notes, key) -> np.ndarray:
     if not voiced.any():
         raise ValueError("vocal fx: hard tune: no pitched singing found in the span")
     sung = np.interp(t, times[voiced], midi[voiced])
-    for start, end, m in notes:  # the score and the take must agree on the octave (folding below only fixes frames)
+    far = []
+    note_of = np.full(len(x), np.nan)  # the score note per sample (NaN outside the notes): where to tune
+    allowed = np.full(len(x), np.nan)  # the score note allowed besides the key's notes (NaN: none, a far note)
+    fold_to = np.full(len(x), np.nan)  # the pitch the tracker's octave slips are folded towards
+    for i, (start, end, m) in enumerate(notes):
         on = voiced & (times >= start) & (times < end)
-        if on.any():
-            median = float(np.median(midi[on]))
-            if abs(median - m) > HARD_TUNE_MAX_OFF:
-                raise ValueError(f"vocal fx: hard tune: the note ({start:g}, {end:g}, {m}) is {median - m:+.1f} "
-                                 f"semitones from the median sung pitch {median:.1f} (MIDI) over it, more than "
-                                 f"{HARD_TUNE_MAX_OFF:g}: the notes do not match the take")
-    note_of = np.full(len(x), np.nan)
-    for start, end, m in notes:
-        note_of[int(round(start * sr)):int(round(end * sr))] = m
+        median = float(np.median(midi[on])) if on.any() else None
+        i0, i1 = int(round(start * sr)), int(round(end * sr))
+        note_of[i0:i1] = m
+        if median is not None and abs(median - m) > HARD_TUNE_MAX_OFF:
+            far.append((i, median))
+            fold_to[i0:i1] = median
+        else:
+            allowed[i0:i1] = m
+            fold_to[i0:i1] = m
     # Every moment inside a note is tuned where its audio is periodic (_marks decides, period by period): the tracker
     # calls fast pitch changes unvoiced (on SoulX takes, up to 100 ms of a step between notes at full level), and those
     # are the moments a hard tune is heard at.
@@ -723,7 +733,7 @@ def hard_tune(x: np.ndarray, sr: int, notes, key) -> np.ndarray:
     # octave slips are folded to the note frame by frame, before interpolating (an interpolated slip has in-between
     # pitches that no folding can repair)
     at = np.clip(np.round(times * sr).astype(int), 0, len(x) - 1)
-    frame_note = note_of[at]
+    frame_note = fold_to[at]
     folded = np.where(np.isfinite(frame_note), midi + 12 * np.round((frame_note - midi) / 12), midi)
     guided = np.where(active, np.interp(t, times[voiced], folded[voiced]), sung)
 
@@ -734,7 +744,7 @@ def hard_tune(x: np.ndarray, sr: int, notes, key) -> np.ndarray:
     mono = xp.mean(axis=1)
     guide = np.pad(440 * 2 ** ((guided - 69) / 12), pad, mode="edge")
     contour = _contour(len(xp), notes, pad)
-    note_pad = np.pad(note_of, pad, constant_values=np.nan)
+    allowed_pad = np.pad(allowed, pad, constant_values=np.nan)
     out = xp.copy()
     tuned_any = False
     edges = np.flatnonzero(np.diff(np.concatenate([[0], active.astype(np.int8), [0]])))
@@ -742,7 +752,7 @@ def hard_tune(x: np.ndarray, sr: int, notes, key) -> np.ndarray:
         for marks in _marks(mono, a, b, guide):
             if len(marks) < 3:
                 continue  # fewer than three periods: nothing to tune here
-            y, lo, hi = _psola(xp, marks, _key_target(marks, contour, scale, note_pad, len(xp)))
+            y, lo, hi = _psola(xp, marks, _key_target(marks, contour, scale, allowed_pad, len(xp)))
             k0, k1 = (int(round(HARD_TUNE_XFADE_PERIODS * SR / guide[i])) for i in (lo, hi))
             if hi - lo < k0 + k1:
                 continue  # too short to fade in and out: nothing to tune here
@@ -756,7 +766,7 @@ def hard_tune(x: np.ndarray, sr: int, notes, key) -> np.ndarray:
     if not tuned_any:
         raise ValueError(f"vocal fx: hard tune: nothing could be tuned under the notes {notes}: no periodic singing "
                          f"of three periods or more lies under any of them")
-    return out[pad:pad + len(x)].astype(np.float32)
+    return out[pad:pad + len(x)].astype(np.float32), far
 
 
 # ---- the stage ----------------------------------------------------------------------------------------------------
@@ -800,15 +810,17 @@ def _refine(onsets: np.ndarray, word_start_s: float):
     return float(min(near, key=lambda t: abs(t - word_start_s))) - ONSET_LEAD_S
 
 
-def _tune_notes(notes, start_s: float, span_len: int) -> list:
-    """The moment's notes (s from the section start) as seconds in the span audio, kept inside its handles."""
+def _tune_notes(notes, start_s: float, span_len: int) -> tuple[list, list[int]]:
+    """The moment's notes (s from the section start) as seconds in the span audio, kept inside its handles, and each
+    kept note's index among `notes` (a note wholly outside the span is left out)."""
     lo, hi = XFADE_S, span_len / SR - XFADE_S
-    out = []
-    for s, e, m in notes:
+    out, idx = [], []
+    for i, (s, e, m) in enumerate(notes):
         s, e = max(s - start_s + XFADE_S, lo), min(e - start_s + XFADE_S, hi)
         if e > s:
             out.append((s, e, m))
-    return out
+            idx.append(i)
+    return out, idx
 
 
 def _onset_of(m: dict) -> float:
@@ -816,16 +828,19 @@ def _onset_of(m: dict) -> float:
     return m["words_start_s"] if m["effect"] == "echo" else m["word_start_s"]
 
 
-def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float, key: dict):
+def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float, key: dict, far_notes: list):
     """-> (patch, start_s, end_s, preview_start_s) of the effect on the moment's range, start_s being the refined start
     (of _onset_of: the onset found less ONSET_LEAD_S). preview_start_s is None for a replace effect; for an add effect
-    it is where its preview starts."""
+    it is where its preview starts. A hard tune appends to far_notes each note sung far from its score note (hard_tune),
+    as {"note": its index in the moment's notes, "sung": the median sung pitch, MIDI}."""
     effect, end_s = m["effect"], m["word_end_s"]
     onset_s = start_s + ONSET_LEAD_S  # the onset found: where the word's attack starts (a stutter's slices, a swell's end)
     if effect in ("telephone", "underwater", "hard_tune"):
         x = span(take, start_s, end_s)
         if effect == "hard_tune":
-            y = hard_tune(x, SR, _tune_notes(m["notes"], start_s, len(x)), key)
+            tune, idx = _tune_notes(m["notes"], start_s, len(x))
+            y, far = hard_tune(x, SR, tune, key)
+            far_notes.extend({"note": idx[i], "sung": round(sung, 2)} for i, sung in far)
         else:
             y = {"telephone": telephone, "underwater": underwater}[effect](x, SR)
         return y, start_s, end_s, None
@@ -954,8 +969,11 @@ def run(params: dict, out_dir, job):
                 lost.append(f"{m['id']} ({m['effect']}, '{m['words']}')")
                 continue
             try:
-                patch, p0, p1, from_s = _apply(m, take, start, bpm, key)
+                far_notes = []
+                patch, p0, p1, from_s = _apply(m, take, start, bpm, key, far_notes)
                 entry = {"id": m["id"], "segment": segment, "file": f"{m['id']}.wav"}
+                if m["effect"] == "hard_tune":
+                    entry["far_notes"] = far_notes
                 sf.write(out / entry["file"], patch, SR, subtype="FLOAT")
                 files.append(entry["file"])
                 if m["effect"] in ADD_EFFECTS:
