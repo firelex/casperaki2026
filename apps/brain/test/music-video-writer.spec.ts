@@ -219,6 +219,18 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     });
     await expect(writeRap(chat)).rejects.toThrow(/slow motion.*two bars/);
   });
+  it('takes a slow-motion moment of two bars cut into several consecutive shots', async () => {
+    const { chat } = model((name, bars) => {
+      if (name !== verse.name) return goodShots(bars);
+      const r = rapShots(bars) as { shots: { effects?: string[]; cast: { action: string }[] }[] };
+      for (const i of [2, 3]) {
+        r.shots[i]!.effects = ['slowMotion'];
+        r.shots[i]!.cast[0]!.action = 'dance';
+      }
+      return r;
+    });
+    await expect(writeRap(chat)).resolves.toBeTruthy();
+  });
   it('fails on the singer in the rapped section, a dancer not dancing slowly at the back, or another set', async () => {
     const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'singer', mark: 'left', action: 'dance' }]) : goodShots(bars)));
     await expect(writeRap(chat)).rejects.toThrow(/rapped.*singer/);

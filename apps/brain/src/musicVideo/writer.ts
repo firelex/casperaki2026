@@ -89,7 +89,7 @@ function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapp
     'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
     ...(performance && rapped
       ? [
-          `This section is rapped, on the night street: the rapper raps (action "rap") on the front mark, filmed from every angle with the same quick cuts. No singer.${dancers > 0 ? ' The backup dancers dance in an exaggerated, sultry way beside him (marks left and right) or just behind him (backLeft, backRight), action "slowDance", in many shots, with quick cuts to them.' : ''} Once, a long slow-motion moment of ${SLOW_MOTION_BARS} bars or more in a single shot (effect "slowMotion"): the rapper stops rapping and does big hip-hop dance moves (action "dance"). Some cuts come in through a black-and-white glitch (effect "monoGlitch"), an exaggerated zoom in (effect "crashZoom") or a camera shake (effect "shake"). Nobody holds a phone or any other prop.`,
+          `This section is rapped, on the night street: the rapper raps (action "rap") on the front mark, filmed from every angle with the same quick cuts. No singer.${dancers > 0 ? ' The backup dancers dance in an exaggerated, sultry way beside him (marks left and right) or just behind him (backLeft, backRight), action "slowDance", in many shots, with quick cuts to them.' : ''} Once, a long slow-motion moment of ${SLOW_MOTION_BARS} whole bars or more (effect "slowMotion" on every shot of it, one after another, which may cut between angles): the rapper stops rapping and does big hip-hop dance moves (action "dance"). The slow-motion shots together must last at least ${SLOW_MOTION_BARS} bars (${SLOW_MOTION_BARS * 4} beats). Some cuts come in through a black-and-white glitch (effect "monoGlitch"), an exaggerated zoom in (effect "crashZoom") or a camera shake (effect "shake"). Nobody holds a phone or any other prop.`,
         ]
       : performance
         ? [`This section is pure performance: everyone dances, the singer sings and dances; nobody holds a phone or any other prop.${rapper ? ' Nobody raps here; the rapper may dance in it or be left out.' : ''}`]
@@ -193,8 +193,19 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
     const cast = parsed.data.shots.flatMap((x) => x.cast);
     const rapEffect = rapped ? undefined : parsed.data.shots.flatMap((x) => x.effects ?? []).find((e) => RAP_EFFECTS.has(e));
     if (rapEffect) throw new MusicVideoWriterError(`music video writer: ${s.name} is not rapped, but its shots have the effect "${rapEffect}": ${answer.slice(0, 400)}`);
-    const shortSlow = parsed.data.shots.find((x) => x.effects?.includes('slowMotion') && (x.to.bar - x.from.bar) * facts.beatsPerBar + (x.to.beat - x.from.beat) < SLOW_MOTION_BARS * facts.beatsPerBar);
-    if (shortSlow) throw new MusicVideoWriterError(`music video writer: in ${s.name} a slow motion shot (bar ${shortSlow.from.bar}) is shorter than two bars (${SLOW_MOTION_BARS} bars or more, to show the effect): ${answer.slice(0, 400)}`);
+    // Each slow-motion moment (consecutive slow-motion shots) lasts at least SLOW_MOTION_BARS.
+    const beatsOf = (x: { from: { bar: number; beat: number }; to: { bar: number; beat: number } }) => (x.to.bar - x.from.bar) * facts.beatsPerBar + (x.to.beat - x.from.beat);
+    let run: { from: number; beats: number } | undefined;
+    for (const [i, x] of [...parsed.data.shots, undefined].entries()) {
+      if (x?.effects?.includes('slowMotion')) {
+        run = run ? { ...run, beats: run.beats + beatsOf(x) } : { from: x.from.bar, beats: beatsOf(x) };
+        continue;
+      }
+      if (run && run.beats < SLOW_MOTION_BARS * facts.beatsPerBar) {
+        throw new MusicVideoWriterError(`music video writer: in ${s.name} the slow motion from bar ${run.from} lasts ${run.beats} beats, shorter than two bars (${SLOW_MOTION_BARS} bars or more, to show the effect; shot ${i}): ${answer.slice(0, 400)}`);
+      }
+      run = undefined;
+    }
     if (!rapped && cast.some((c) => c.action === 'rap')) throw new MusicVideoWriterError(`music video writer: ${s.name} is not rapped, but its shots have someone "rap": ${answer.slice(0, 400)}`);
     // In a rap: the rapper, and the backup dancers only dancing slowly at the back.
     const other = cast.find((c) => c.who !== 'rapper' && !(/^dancer/u.test(c.who) && c.action === 'slowDance' && RAP_DANCER_MARKS.has(c.mark)));
