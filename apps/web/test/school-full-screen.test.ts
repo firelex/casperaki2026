@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseScoreLayout, fitScoreWidth, handsShown, INITIAL_VIEW, viewReducer } from '../src/schools/piano/fullScreen';
+import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_VIEW, viewReducer } from '../src/schools/piano/fullScreen';
 
 describe('the exercise page in full screen', () => {
   it('outside full screen the hands always show; entering full screen hides them', () => {
@@ -59,5 +59,27 @@ describe('the score’s layout in full screen', () => {
     expect(one.staffWidth).toBeGreaterThan(two.staffWidth);
     expect(one.staffWidth / one.barsPerLine).toBeLessThan(300);
     expect(() => chooseScoreLayout({ bars: 0, boxW: 100, boxH: 100 })).toThrow(/bars/u);
+  });
+});
+
+describe('Esc closes the lesson', () => {
+  const body = { tagName: 'BODY' };
+  it('in the normal view Esc closes the lesson', () => {
+    expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: undefined, target: body })).toBe(true);
+    expect(escapeCloses({ key: 'Enter', inFullScreen: false, msSinceLeftFullScreen: undefined, target: body })).toBe(false);
+  });
+  it('in full screen the first Esc is the browser’s (it leaves full screen), so the page does nothing with it', () => {
+    expect(escapeCloses({ key: 'Escape', inFullScreen: true, msSinceLeftFullScreen: undefined, target: body })).toBe(false);
+    // an Esc that arrives just after the browser left full screen is that same Esc
+    expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: 120, target: body })).toBe(false);
+    // the next Esc closes the lesson
+    expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: 2000, target: body })).toBe(true);
+  });
+  it('not while typing in a text field or on a slider; a checkbox or button with focus does not stop it', () => {
+    for (const target of [{ tagName: 'INPUT', type: 'text' }, { tagName: 'INPUT', type: 'range' }, { tagName: 'TEXTAREA' }, { tagName: 'SELECT' }, { tagName: 'DIV', isContentEditable: true }]) {
+      expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: undefined, target })).toBe(false);
+    }
+    expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: undefined, target: { tagName: 'INPUT', type: 'checkbox' } })).toBe(true);
+    expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: undefined, target: { tagName: 'BUTTON' } })).toBe(true);
   });
 });

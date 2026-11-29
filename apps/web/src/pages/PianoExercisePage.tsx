@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@teamsuzie/ui';
 
 import { playbackApi } from '../api/playback';
@@ -16,7 +16,7 @@ import { usePracticeTempo } from '../editor/sequencer/practiceTempo';
 import { Score } from '../editor/sequencer/Score';
 import { AppHeader } from '../layout/AppHeader';
 import type { Exercise, Volume } from '../schools/piano/exercise';
-import { chooseScoreLayout, fitScoreWidth, handsShown, INITIAL_VIEW, viewReducer } from '../schools/piano/fullScreen';
+import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_VIEW, viewReducer } from '../schools/piano/fullScreen';
 import { exerciseBeats, exerciseLoop, exerciseRequest, findExercise, schoolScoreNotes, staffOfHand } from '../schools/piano/playback';
 
 /** The exercises' songs in the detail player (patternPlayer) carry this key prefix. */
@@ -44,11 +44,36 @@ export function PianoExercisePage() {
   const [view, dispatch] = useReducer(viewReducer, INITIAL_VIEW);
   const [threeD, setThreeD] = useState(true);
   const [fullError, setFullError] = useState<string | undefined>(undefined);
+  const leftFullAt = useRef<number | undefined>(undefined);
+  /** In full screen as far as this page has been told (the browser may leave it before it says so). */
+  const inFullRef = useRef(false);
   useEffect(() => {
-    const onChange = () => dispatch({ type: document.fullscreenElement !== null && document.fullscreenElement === root.current ? 'enterFull' : 'leaveFull' });
+    const onChange = () => {
+      const inFull = document.fullscreenElement !== null && document.fullscreenElement === root.current;
+      if (!inFull) leftFullAt.current = performance.now();
+      inFullRef.current = inFull;
+      dispatch({ type: inFull ? 'enterFull' : 'leaveFull' });
+    };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
+  // Esc closes the lesson (owner 2026-11-29): back to the volume, which stops the exercise (its player stops when it
+  // goes). In full screen the first Esc is the browser's own, leaving full screen; the next one closes.
+  const navigate = useNavigate();
+  const volumePath = `/schools/piano/${params.volume}`;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target instanceof HTMLElement ? { tagName: e.target.tagName, type: (e.target as HTMLInputElement).type, isContentEditable: e.target.isContentEditable } : null;
+      const since = leftFullAt.current === undefined ? undefined : performance.now() - leftFullAt.current;
+      // (An Esc between the browser leaving full screen and its telling the page is the Esc that left it.)
+      const inFullScreen = document.fullscreenElement !== null || inFullRef.current;
+      if (!escapeCloses({ key: e.key, inFullScreen, msSinceLeftFullScreen: since, target })) return;
+      e.preventDefault();
+      navigate(volumePath);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navigate, volumePath]);
   const exerciseId = 'error' in found ? undefined : `${found.volume.number}/${found.exercise.number}`;
   useEffect(() => dispatch({ type: 'exerciseChanged' }), [exerciseId]);
   const toggleFull = () => {

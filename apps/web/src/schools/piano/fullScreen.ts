@@ -66,3 +66,28 @@ export function chooseScoreLayout(o: { bars: number; boxW: number; boxH: number 
   }
   return { barsPerLine: best!.barsPerLine, staffWidth: CLEF_UNITS + best!.barsPerLine * BAR_UNITS };
 }
+
+/** How long after the browser left full screen an Esc is still taken for the one that left it (ms). */
+export const ESC_AFTER_FULL_SCREEN_MS = 600;
+const TYPED_INPUTS = new Set(['text', 'search', 'email', 'number', 'password', 'tel', 'url', 'range']);
+
+/**
+ * Whether a key closes the lesson (owner 2026-11-29: "Escape should close out of a lesson"): Esc, except the Esc the
+ * browser uses to leave full screen (while in it, or arriving just after it left), and except while typing in a field
+ * or moving a slider.
+ */
+export function escapeCloses(o: {
+  key: string;
+  inFullScreen: boolean;
+  msSinceLeftFullScreen: number | undefined;
+  target: { tagName: string; type?: string; isContentEditable?: boolean } | null;
+}): boolean {
+  if (o.key !== 'Escape' || o.inFullScreen) return false;
+  if (o.msSinceLeftFullScreen !== undefined && o.msSinceLeftFullScreen < ESC_AFTER_FULL_SCREEN_MS) return false;
+  const t = o.target;
+  if (t) {
+    if (t.isContentEditable === true || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return false;
+    if (t.tagName === 'INPUT' && TYPED_INPUTS.has((t.type ?? 'text').toLowerCase())) return false;
+  }
+  return true;
+}
