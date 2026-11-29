@@ -133,6 +133,9 @@ describe('rendering a music video span', () => {
     expect(input.roles).toEqual({ singer: cassie.id.replace(/[^a-zA-Z0-9]/gu, ''), dancer1: dancer.id.replace(/[^a-zA-Z0-9]/gu, '') });
     expect(input.avatars.find((a) => a.sings)!.name).toBe('Cassie');
     expect(input.voice.length).toBe(input.master.length);
+    // The lead melody's note starts, in order (the camera sometimes cuts on every note of an evenly spaced run).
+    expect(input.melody!.length).toBeGreaterThan(10);
+    expect([...input.melody!].sort((x, y) => x - y)).toEqual(input.melody);
     expect(renders[0]!.outPath.endsWith(join('videos', songId, 'shots-landscape-preview.mp4.tmp.mp4'))).toBe(true);
     expect(existsSync(join(dir, 'videos', songId, 'shots-landscape-preview.mp4'))).toBe(true);
     expect(existsSync(join(dir, 'videos', songId, 'avatars-landscape-preview.mp4'))).toBe(false);
