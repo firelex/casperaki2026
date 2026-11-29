@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Song } from '@casperaki/song-schema';
 
 import { playbackApi } from '../../api/playback';
@@ -158,6 +158,15 @@ export function BandView({
   const at = beat ?? 0;
   const rap = rapAt(at);
   const rapIdx = rap && rap.lines.length ? Math.min(rap.lines.length - 1, Math.floor(((at - rap.start) / (rap.end - rap.start)) * rap.lines.length)) : 0;
+  // The rap's lines wrap (owner 2026-11-29: no ellipsis), so the current one is centred by its measured place.
+  const rapScroll = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = rapScroll.current;
+    if (!box) return;
+    const line = box.querySelector<HTMLElement>(`[data-rap-line="${rapIdx}"]`);
+    if (!line) throw new Error(`Band view: rap line ${rapIdx} is not drawn`);
+    box.style.transform = `translateY(${-(line.offsetTop + line.offsetHeight / 2)}px)`;
+  }, [rap, rapIdx]);
 
   return (
     <div className="fixed inset-0 z-[70] flex flex-col bg-[#111214] text-white" role="dialog" aria-label="Band view">
@@ -185,9 +194,9 @@ export function BandView({
             </div>
             {rap ? (
               <div className="absolute inset-0 overflow-hidden">
-                <div className="absolute inset-x-0 top-1/2 px-6 text-center transition-transform duration-500 ease-out" style={{ transform: `translateY(${-(rapIdx + 0.5) * 44}px)` }}>
+                <div ref={rapScroll} className="absolute inset-x-0 top-1/2 px-6 text-center transition-transform duration-500 ease-out">
                   {rap.lines.map((l, k) => (
-                    <p key={k} className={`h-[44px] truncate text-[24px] font-semibold leading-[44px] ${k === rapIdx ? 'text-[#ff2a2a]' : k < rapIdx ? 'text-white/25' : 'text-white/60'}`}>
+                    <p key={k} data-rap-line={k} className={`py-1.5 text-[24px] font-semibold leading-tight ${k === rapIdx ? 'text-[#ff2a2a]' : k < rapIdx ? 'text-white/25' : 'text-white/60'}`}>
                       {l}
                     </p>
                   ))}
