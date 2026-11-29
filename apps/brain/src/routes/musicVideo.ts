@@ -39,9 +39,9 @@ export function createMusicVideoRouter(deps: MusicVideoRouterDeps): Router {
   });
   router.post('/api/songs/:id/music-video/render', (req, res) => {
     if (!admin(req, res)) return;
-    const body = (req.body ?? {}) as { shotListTaskId?: unknown; span?: unknown; dancerIds?: unknown; rapperId?: unknown; quality?: unknown };
+    const body = (req.body ?? {}) as { shotListTaskId?: unknown; span?: unknown; dancerIds?: unknown; rapperId?: unknown; loveInterestId?: unknown; quality?: unknown };
     return answer(res, () =>
-      deps.tasks.startMusicVideoRender(deps.ownerOf(req), req.params.id, { shotListTaskId: body.shotListTaskId, span: body.span, dancerIds: body.dancerIds, rapperId: body.rapperId, quality: body.quality }),
+      deps.tasks.startMusicVideoRender(deps.ownerOf(req), req.params.id, { shotListTaskId: body.shotListTaskId, span: body.span, dancerIds: body.dancerIds, rapperId: body.rapperId, loveInterestId: body.loveInterestId, quality: body.quality }),
     );
   });
   return router;

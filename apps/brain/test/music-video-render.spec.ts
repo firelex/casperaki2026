@@ -34,7 +34,7 @@ let renders: AvatarRenderRequest[];
 let tasks: BackgroundTasks;
 
 /** A finished shot list: one shot a bar over every chorus, the singer and one dancer. */
-function shotListTask(withRapper = false): string {
+function shotListTask(withRapper = false, withLove = false): string {
   const shots = facts.sections
     .filter((s) => /^chorus/u.test(s.name))
     .flatMap((s) =>
@@ -42,13 +42,15 @@ function shotListTask(withRapper = false): string {
         from: { bar: s.fromBar + i, beat: 0 },
         to: { bar: s.fromBar + i + 1, beat: 0 },
         set: 'neonChorus',
-        cast: withRapper
+        cast: withLove
+          ? [{ who: 'singer', mark: 'front', action: 'laugh' }, { who: 'loveInterest', mark: 'besideRight', action: 'pickUp' }]
+          : withRapper
           ? [{ who: 'rapper', mark: 'front', action: 'rap' }, { who: 'singer', mark: 'right', action: 'dance' }, { who: 'dancer1', mark: 'left', action: 'slowDance' }]
           : [{ who: 'singer', mark: 'front', action: 'sing' }, { who: 'dancer1', mark: 'left', action: 'dance' }],
         camera: 'auto',
       })),
     );
-  const id = withRapper ? 'list-rap' : 'list-1';
+  const id = withLove ? 'list-love' : withRapper ? 'list-rap' : 'list-1';
   store.insertTask({ id, ownerId: 'me', songId, kind: 'musicVideoShotList', input: '', startedAt: 't', options: { dancers: 1, title: 'Casper Pop' } });
   store.setTaskState(id, { state: 'done', result: { treatment: { contact: 'Sam', sections: [] }, shotList: { shots }, dancers: 1 }, message: null, finishedAt: 't' });
   return id;
@@ -80,6 +82,7 @@ beforeEach(() => {
         avatars,
         packsDir: '/packs',
         danceClipsDir: '/clips',
+        actingClipsDir: '/acting',
         vocalTakesDir: join(dir, 'takes'),
         ffmpegBin: 'ffmpeg',
         videosDir: join(dir, 'videos'),
@@ -240,5 +243,20 @@ describe('the rapper (owner 2026-11-29: the rap performed on the stage)', () => 
     // She dances sultry, so she is dressed for it (the video only; her avatar stays as it is).
     expect(input.avatars.find((a) => a.name === 'Kade')!.recipe!.parts.legs).toBe('skirt');
     expect(avatars.get('me', dancer.id)!.recipe.parts.legs).toBeUndefined();
+  });
+});
+
+describe('the love interest (2026-11-29 design: the memory scenes)', () => {
+  it('needs the love interest bound when the span has him, and films him acting, with the acting clips', async () => {
+    const list = shotListTask(false, true);
+    sung('cassie');
+    avatars.save('me', { style: 'anime', name: 'Cassie', recipe, singerId: 'cassie' }, PNG, 't');
+    const jun = avatars.save('me', { style: 'anime', name: 'Jun', recipe, singerId: null }, PNG, 't');
+    refused(() => tasks.startMusicVideoRender('me', songId, { shotListTaskId: list, span, dancerIds: [], quality: 'preview' }), 400, 'invalid_span', /loveInterest/);
+    const task = tasks.startMusicVideoRender('me', songId, { shotListTaskId: list, span, dancerIds: [], loveInterestId: jun.id, quality: 'preview' });
+    await tasks.idle();
+    expect(store.getTask('me', task.id)!.message).toBeNull();
+    expect(renders[0]!.input.roles!.loveInterest).toBe(jun.id.replace(/[^a-zA-Z0-9]/gu, ''));
+    expect(renders[0]!.actingClipsDir).toBe('/acting');
   });
 });

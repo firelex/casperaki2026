@@ -268,3 +268,54 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     await expect(writeRap(chat)).rejects.toThrow(/rap/);
   });
 });
+
+describe('the memory scenes (2026-11-29 design: verses are memories, acted, intercut with her singing)', () => {
+  const memory = facts.sections.find((s) => !/^chorus/u.test(s.name) && s.bars > 0)!;
+  const all = () => true;
+  const memShots = (bars: number, over: Partial<{ who: string; mark: string; action: string; set: string }> = {}) => ({
+    shots: Array.from({ length: bars }, (_, i) => ({
+      from: { bar: i, beat: 0 },
+      to: { bar: i + 1, beat: 0 },
+      set: over.set ?? 'cornerStore',
+      cast: [
+        { who: 'singer', mark: 'front', action: i === 0 ? 'sing' : 'laugh' },
+        { who: over.who ?? 'loveInterest', mark: over.mark ?? 'besideRight', action: over.action ?? 'pickUp' },
+      ],
+      camera: 'auto',
+    })),
+  });
+  function model(shots: (name: string, bars: number) => unknown) {
+    const calls: ChatMessage[][] = [];
+    const chat: ChatModel = {
+      complete: async (messages) => {
+        calls.push([...messages]);
+        if (messages[0]!.content.includes('treatment')) return JSON.stringify(treatment(facts));
+        const name = /THE SECTION: ([A-Za-z0-9]+)/u.exec(messages[1]!.content)![1]!;
+        const s = facts.sections.find((x) => x.name === name)!;
+        return JSON.stringify(/^chorus/u.test(name) ? goodShots(s.bars) : shots(name, s.bars));
+      },
+    };
+    return { chat, calls };
+  }
+  const writeAll = (chat: ChatModel) => writeShotList(chat, facts, { filmSections: all, performanceSections: (s) => /^chorus/u.test(s.name) || s.rapped === true, dancers: 2 });
+  it('acts a memory with the singer and the love interest, intercut with her singing, the shots marked as a memory', async () => {
+    const { chat, calls } = model((_n, bars) => memShots(bars));
+    const out = await writeAll(chat);
+    const prompt = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${memory.name} `))!.map((m) => m.content).join('\n');
+    for (const id of ['walk', 'pickUp', 'laugh', 'openDoor', 'sitTalk', 'lie']) expect(prompt).toContain(SHOT_VOCABULARY.actions.find((a) => a.id === id)!.description);
+    expect(prompt).toContain(SHOT_VOCABULARY.roles.find((r) => r.id === 'loveInterest')!.description);
+    expect(prompt).toContain('This section is a memory');
+    expect(prompt).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'cornerStore')!.description);
+    expect(prompt).not.toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
+    expect(prompt).not.toContain('dancer1');
+    expect(out.loveInterest).toBe(true);
+    const mem = out.shotList.shots.filter((s) => s.from.bar >= memory.fromBar && s.to.bar <= memory.toBar);
+    expect(mem.length).toBe(memory.bars);
+    for (const s of mem) expect(s.look).toBe('memory');
+  });
+  it('fails on a dancer in a memory, sitting where there is no seat, or lying outside the bedroom', async () => {
+    await expect(writeAll(model((_n, bars) => memShots(bars, { who: 'dancer1' })).chat)).rejects.toThrow(/memory.*dancer1/);
+    await expect(writeAll(model((_n, bars) => memShots(bars, { action: 'sit' })).chat)).rejects.toThrow(/sit.*living room/);
+    await expect(writeAll(model((_n, bars) => memShots(bars, { action: 'lie', mark: 'besideRight', set: 'bedroom' })).chat)).rejects.toThrow(/lie.*front/);
+  });
+});

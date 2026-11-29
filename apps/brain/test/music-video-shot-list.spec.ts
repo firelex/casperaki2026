@@ -63,7 +63,7 @@ const refused = (f: () => unknown, status: number, code: string) => {
 };
 
 describe('writing a music video shot list', () => {
-  it('writes the treatment and the choruses in the background, done with the list, kept as shot-list.json', async () => {
+  it('writes the treatment and every section in the background, done with the list, kept as shot-list.json', async () => {
     const tasks = tasksWith(fakeChat());
     const task = tasks.startMusicVideoShotList('me', songId, { dancers: 2 });
     expect(task.kind).toBe('musicVideoShotList');
@@ -74,7 +74,8 @@ describe('writing a music video shot list', () => {
     const result = done.result as { treatment: { contact: string }; shotList: { shots: unknown[] }; dancers: number };
     expect(result.treatment.contact).toBe('Sam');
     expect(result.dancers).toBe(2);
-    expect(result.shotList.shots.length).toBe(facts.sections.filter((s) => /^chorus/u.test(s.name)).reduce((n, s) => n + s.bars, 0));
+    // The whole song is filmed (2026-11-29 design): one shot a bar in every section.
+    expect(result.shotList.shots.length).toBe(facts.sections.reduce((n, s) => n + s.bars, 0));
     const file = join(dir, task.id, 'shot-list.json');
     expect(existsSync(file)).toBe(true);
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(result);

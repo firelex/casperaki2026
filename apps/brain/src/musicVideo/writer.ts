@@ -4,7 +4,7 @@
 // what the video engine can film (its SHOT_VOCABULARY). The answers are checked with the engine's own schema and
 // checks; nothing is repaired: an answer that is not what was asked for fails, quoting it.
 
-import { checkShotList, ROLES, SHOT_VOCABULARY, ShotListSchema, type RoleId, type ShotList } from '@casperaki/video';
+import { ACTING, checkShotList, ROLES, SHOT_VOCABULARY, ShotListSchema, type RoleId, type ShotList } from '@casperaki/video';
 import { z } from 'zod';
 
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
@@ -79,6 +79,41 @@ const RAP_MAX_FAR = 3;
 const RAP_ASK_GLITCHES = 2;
 const RAP_ASK_FAR = 3;
 
+/** A memory section (2026-11-29 design: verses are memories, acted, intercut with her singing): where it may happen,
+ *  what the two may do, who is in it. */
+const MEMORY_SETS = new Set(['cornerStore', 'livingRoom', 'bedroom', 'nightStreet']);
+const MEMORY_ACTIONS = new Set<string>([...ACTING, 'sing', 'idle']);
+const MEMORY_ROLES = new Set(['singer', 'loveInterest']);
+const SEATED = new Set(['sit', 'sitTalk', 'sitLaugh']);
+const SEAT_MARKS = new Set(['front', 'besideLeft', 'besideRight']);
+
+function memorySystem(): string {
+  const roles = SHOT_VOCABULARY.roles.filter((r) => MEMORY_ROLES.has(r.id));
+  return [
+    'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
+    'This section is a memory: the story of this part of the song, acted out by the singer and the love interest (the acting actions below), on the set that fits what happens. Intercut a few shots of the singer singing straight to camera alone in the same place (action "sing"), on the key lines. The feeling is warm and tender: a new shot every two beats to a bar, slow gentle camera moves, close-ups of their faces and of the two of them together, over the shoulder from one to the other. No effects. Nobody else is in it.',
+    'Times are bars and beats counted from the start of this section: bar 0 is its first bar, beats are 0 to 3 in a bar (a beat may be 0.25, 0.5 or 0.75). There is no beat 4: a shot that runs to the end of a bar ends at the next bar, beat 0.',
+    'Rules (an answer breaking one is thrown away):',
+    '- The shots follow each other with no gap and no overlap: the first starts at bar 0 beat 0, each starts where the one before ends, the last ends at the end of the section (the bar after its last bar, beat 0).',
+    '- Everyone in a shot stands on a different mark; the two usually stand close (front and besideLeft or besideRight). The person the camera films ("on") is in that shot.',
+    '- Sitting actions (sit, sitTalk, sitLaugh) only in the living room, on the marks front, besideLeft or besideRight (the couch). Lying (lie) only in the bedroom, on the front mark (the mattress).',
+    '- "camera" is either an object {"framing", "on", "move"} or the word "auto" to let the cinematographer choose.',
+    'The sets (where a shot happens):',
+    list(SHOT_VOCABULARY.sets.filter((x) => MEMORY_SETS.has(x.id))),
+    'The people (use only these):',
+    list(roles),
+    'The marks (where someone stands):',
+    list(SHOT_VOCABULARY.marks),
+    'The actions (what someone does):',
+    list(SHOT_VOCABULARY.actions.filter((a) => MEMORY_ACTIONS.has(a.id))),
+    'The framings (what the camera shows):',
+    list(SHOT_VOCABULARY.framings.filter((f) => f.id !== 'closeHands')),
+    'The camera moves (during a shot):',
+    list(SHOT_VOCABULARY.moves),
+    'Answer with JSON only, no other text: {"shots": [{"from": {"bar": 0, "beat": 0}, "to": {"bar": 1, "beat": 0}, "set": "<set>", "cast": [{"who": "<person>", "mark": "<mark>", "action": "<action>"}], "camera": {"framing": "<framing>", "on": "<person>", "move": "<move>"}}]}.',
+  ].join('\n');
+}
+
 function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapped: boolean): string {
   const roles = [...SHOT_VOCABULARY.roles.slice(0, 1 + dancers), ...(rapper ? SHOT_VOCABULARY.roles.filter((r) => r.id === 'rapper') : [])];
   // Rapping only where the song is rapped.
@@ -149,7 +184,7 @@ function sectionUser(facts: MusicVideoFacts, treatment: Treatment, s: MusicVideo
 /** Moves a bar and beat from the section's own count to the song's. */
 const shift = (at: unknown, by: number): unknown => (at && typeof at === 'object' && 'bar' in at ? { ...(at as object), bar: (at as { bar: number }).bar + by } : at);
 
-export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o: { filmSections: (s: MusicVideoSection) => boolean; performanceSections: (s: MusicVideoSection) => boolean; dancers: number }): Promise<{ treatment: Treatment; shotList: ShotList; rapper: boolean }> {
+export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o: { filmSections: (s: MusicVideoSection) => boolean; performanceSections: (s: MusicVideoSection) => boolean; dancers: number }): Promise<{ treatment: Treatment; shotList: ShotList; rapper: boolean; loveInterest: boolean }> {
   if (!(Number.isInteger(o.dancers) && o.dancers >= 0 && o.dancers <= 4)) throw new Error(`writeShotList: dancers must be 0 to 4, got ${o.dancers}`);
   const filmed = facts.sections.filter((s) => o.filmSections(s));
   // A rapper is in the video when a filmed section is rapped.
@@ -168,15 +203,20 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
     throw new MusicVideoWriterError(`music video writer: the treatment must have one entry per section, in order (${names.join(', ')}); it has ${treatment.sections.map((s) => s.name).join(', ')}: ${storyAnswer.slice(0, 300)}`);
   }
 
-  const roles = [...ROLES.slice(0, 1 + o.dancers), ...(rapper ? ['rapper'] : [])] as RoleId[];
+  // A memory: a filmed section the story remembers (not a chorus or a rap, which are performed).
+  const isMemory = (s: MusicVideoSection) => !o.performanceSections(s) && treatment.sections.find((x) => x.name === s.name)!.time === 'memory';
+  const loveInterest = filmed.some(isMemory);
+  const roles = [...ROLES.slice(0, 1 + o.dancers), ...(rapper ? ['rapper'] : []), ...(loveInterest ? ['loveInterest'] : [])] as RoleId[];
   const shots: unknown[] = [];
   const events: unknown[] = [];
   for (const s of filmed) {
-    const performance = o.performanceSections(s);
+    const memory = isMemory(s);
+    // The sections that are neither a memory nor a chorus or rap (the intro, a bridge, the outro) are performed.
+    const performance = !memory;
     const rapped = s.rapped === true;
     const answer = await model.complete(
       [
-        { role: 'system', content: shotSystem(o.dancers, performance, rapper, rapped) },
+        { role: 'system', content: memory ? memorySystem() : shotSystem(o.dancers, performance, rapper, rapped) },
         { role: 'user', content: sectionUser(facts, treatment, s) },
       ],
       { thinking: false },
@@ -196,6 +236,22 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
       throw new MusicVideoWriterError(`music video writer: the shots of ${s.name} break a rule (${(err as Error).message}; bars counted from the song's start): ${answer.slice(0, 400)}`);
     }
     const cast = parsed.data.shots.flatMap((x) => x.cast);
+    if (memory) {
+      const where = (x: { from: { bar: number } }) => `bar ${x.from.bar}`;
+      for (const x of parsed.data.shots) {
+        if (!MEMORY_SETS.has(x.set)) throw new MusicVideoWriterError(`music video writer: ${s.name} is a memory, but a shot (${where(x)}) is on the set ${x.set}: ${answer.slice(0, 400)}`);
+        if (x.effects?.length) throw new MusicVideoWriterError(`music video writer: ${s.name} is a memory (no effects), but a shot (${where(x)}) has ${x.effects.join(', ')}: ${answer.slice(0, 400)}`);
+        for (const c of x.cast) {
+          if (!MEMORY_ROLES.has(c.who)) throw new MusicVideoWriterError(`music video writer: ${s.name} is a memory (the singer and the love interest only), but a shot (${where(x)}) has the ${c.who}: ${answer.slice(0, 400)}`);
+          if (!MEMORY_ACTIONS.has(c.action)) throw new MusicVideoWriterError(`music video writer: ${s.name} is a memory, but ${c.who} is "${c.action}" (${where(x)}): ${answer.slice(0, 400)}`);
+          if (SEATED.has(c.action) && (x.set !== 'livingRoom' || !SEAT_MARKS.has(c.mark))) throw new MusicVideoWriterError(`music video writer: ${c.who} is "${c.action}" (${where(x)}), but sitting is only on the living room couch (front, besideLeft, besideRight): ${answer.slice(0, 400)}`);
+          if (c.action === 'lie' && (x.set !== 'bedroom' || c.mark !== 'front')) throw new MusicVideoWriterError(`music video writer: ${c.who} is "lie" (${where(x)}), but lying is only on the bedroom mattress, the front mark: ${answer.slice(0, 400)}`);
+        }
+      }
+      // Marked a memory: the warm, faded look and the gentle cutting.
+      shots.push(...parsed.data.shots.map((x) => ({ ...x, look: 'memory' as const })));
+      continue;
+    }
     const rapEffect = rapped ? undefined : parsed.data.shots.flatMap((x) => x.effects ?? []).find((e) => RAP_EFFECTS.has(e));
     if (rapEffect) throw new MusicVideoWriterError(`music video writer: ${s.name} is not rapped, but its shots have the effect "${rapEffect}": ${answer.slice(0, 400)}`);
     // Slow motion is the cinematographer's (where the rap pauses), never written.
@@ -223,5 +279,5 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
     shots.push(...parsed.data.shots);
     events.push(...(parsed.data.phone?.events ?? []));
   }
-  return { treatment, shotList: ShotListSchema.parse({ shots, phone: { contact: treatment.contact, events } }), rapper };
+  return { treatment, shotList: ShotListSchema.parse({ shots, phone: { contact: treatment.contact, events } }), rapper, loveInterest };
 }

@@ -75,6 +75,8 @@ export interface MusicVideoRenderDeps {
   /** The Character Studio packs (BRAIN_AVATAR_PACKS_DIR) and the dance clips (BRAIN_DANCE_CLIPS_DIR). */
   readonly packsDir: string;
   readonly danceClipsDir: string;
+  /** The memory scenes' acting clips (BRAIN_ACTING_CLIPS_DIR): one folder of Mixamo FBX files per acting kind. */
+  readonly actingClipsDir: string;
   /** The sung takes (BRAIN_VOCAL_TAKES_DIR): the singer's mouth follows them. */
   readonly vocalTakesDir: string;
   readonly ffmpegBin: string;
@@ -88,7 +90,7 @@ export interface MusicVideoRenderDeps {
   readonly renderVideo: (request: AvatarRenderRequest) => Promise<void>;
   readonly renderConcurrency?: number | undefined;
 }
-export const MUSIC_VIDEO_RENDER_NOT_SET_UP = 'Music video rendering is not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_VOCAL_TAKES_DIR, BRAIN_VIDEOS_DIR and rendering.';
+export const MUSIC_VIDEO_RENDER_NOT_SET_UP = 'Music video rendering is not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_ACTING_CLIPS_DIR, BRAIN_VOCAL_TAKES_DIR, BRAIN_VIDEOS_DIR and rendering.';
 const MusicVideoRenderOptionsSchema = z
   .object({
     shotListTaskId: z.string().min(1),
@@ -96,6 +98,8 @@ const MusicVideoRenderOptionsSchema = z
     dancerIds: z.array(z.string().min(1)).max(4),
     // The avatar who raps the rapped parts (when the filmed bars have the rapper), else none.
     rapperId: z.string().min(1).nullable().optional(),
+    // The avatar who plays the love interest in the memory scenes (when the filmed bars have him), else none.
+    loveInterestId: z.string().min(1).nullable().optional(),
     quality: z.enum(['full', 'preview']),
     singerAvatarId: z.string().min(1),
   })
@@ -103,8 +107,8 @@ const MusicVideoRenderOptionsSchema = z
 type MusicVideoShotListResult = { treatment: unknown; shotList: ShotList; dancers: number; rapper?: boolean };
 export const MUSIC_VIDEO_NOT_SET_UP = 'Music videos are not set up: the brain needs ASSISTANT_LLM_URL and BRAIN_TASK_FILES_DIR.';
 /** The sections a music video films in this part: the choruses (docs/superpowers/specs/2026-11-29-music-video-shot-list-design.md). */
-/** The sections the music video films: the choruses and the rapped sections. */
-export const filmsSection = (s: { name: string; rapped?: boolean }): boolean => /^chorus/iu.test(s.name) || s.rapped === true;
+/** The sections the music video films: all of them (the whole song, 2026-11-29 design). */
+export const filmsSection = (_s: { name: string; rapped?: boolean }): boolean => true;
 /** The sections that are all dancing and singing, with no phone (owner 2026-11-29: "in the chorus we focus on the dancing"). */
 export const performanceSection = (s: { name: string; rapped?: boolean }): boolean => /^chorus/iu.test(s.name) || s.rapped === true;
 const MusicVideoShotListOptionsSchema = z.object({ dancers: z.number().int().min(0).max(4), title: z.string().min(1) }).strict();
@@ -672,7 +676,7 @@ export class BackgroundTasks {
 
   /** Starts rendering a span of bars of the owner's song as a music video from a written shot list (kind
    *  musicVideoRender), the singer the avatar whose voice sang the song's latest Sing, the dancers in role order. */
-  startMusicVideoRender(ownerId: string, songId: string, start: { shotListTaskId: unknown; span: unknown; dancerIds: unknown; rapperId?: unknown; quality: unknown }): TaskRow {
+  startMusicVideoRender(ownerId: string, songId: string, start: { shotListTaskId: unknown; span: unknown; dancerIds: unknown; rapperId?: unknown; loveInterestId?: unknown; quality: unknown }): TaskRow {
     const r = this.deps.musicVideo?.render;
     if (!r) throw new TaskError(503, 'no_music_video', MUSIC_VIDEO_RENDER_NOT_SET_UP);
     const { store } = this.deps;
@@ -709,7 +713,12 @@ export class BackgroundTasks {
       const raps = shotsInSpan(shotList, body.data.span).shots.some((s) => s.cast.some((c) => c.who === 'rapper'));
       if (!raps) throw new TaskError(400, 'invalid_rapper', `The shot list has no rapper in bars ${body.data.span.fromBar} to ${body.data.span.toBar}: choose no rapper.`);
     }
-    const roles = [...ROLES.slice(0, 1 + body.data.dancerIds.length), ...(rapperId !== null ? ['rapper'] : [])] as RoleId[];
+    const loveInterestId = body.data.loveInterestId ?? null;
+    if (loveInterestId !== null) {
+      if (!r.avatars.get(ownerId, loveInterestId)) throw new TaskError(400, 'invalid_love_interest', `You have no avatar "${loveInterestId}" to play the love interest.`);
+      if ([singerAvatar.id, rapperId, ...body.data.dancerIds].includes(loveInterestId)) throw new TaskError(400, 'invalid_love_interest', 'The love interest cannot also be the singer, the rapper or a dancer.');
+    }
+    const roles = [...ROLES.slice(0, 1 + body.data.dancerIds.length), ...(rapperId !== null ? ['rapper'] : []), ...(loveInterestId !== null ? ['loveInterest'] : [])] as RoleId[];
     try {
       checkShotList(shotsInSpan(shotList, body.data.span), { beatsPerBar: 4, span: body.data.span, boundRoles: roles });
     } catch (err) {
@@ -1638,6 +1647,7 @@ export class BackgroundTasks {
               rap: performedRap(song, exported.seconds).map((x) => ({ startSeconds: x.startSeconds, endSeconds: x.endSeconds })),
             }
           : {}),
+        ...(o.loveInterestId ? { loveInterest: person(o.loveInterestId) } : {}),
         shotList: (list.result as MusicVideoShotListResult).shotList,
         span: o.span,
       });
@@ -1652,6 +1662,7 @@ export class BackgroundTasks {
         input,
         packsDir: r.packsDir,
         clipsDir: r.danceClipsDir,
+        actingClipsDir: r.actingClipsDir,
         outPath: tmp,
         orientation: 'landscape',
         quality: o.quality,
