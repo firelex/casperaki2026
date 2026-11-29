@@ -44,10 +44,15 @@ export const VocalFxSchema = z
     words: z.string(),
     reason: z.string(),
     previewSha256: Sha256Schema.optional(),
+    /** An add effect only: where its preview (and the take heard "without" it) ends, seconds from the section start:
+     *  the end of the patch or of the sung word, whichever is later (a reverse swell's patch ends where its word starts). */
+    previewEndSec: z.number().finite().optional(),
   })
   .strict()
   .refine((f) => f.endSec > f.startSec, 'endSec must be greater than startSec')
-  .refine((f) => f.mode === VOCAL_FX_MODE[f.effect], 'mode must match the effect (VOCAL_FX_MODE)');
+  .refine((f) => f.mode === VOCAL_FX_MODE[f.effect], 'mode must match the effect (VOCAL_FX_MODE)')
+  .refine((f) => (f.mode === 'add') === (f.previewEndSec !== undefined), 'previewEndSec is required for an add effect and only for one')
+  .refine((f) => f.previewEndSec === undefined || f.previewEndSec >= f.endSec, 'previewEndSec must not be before endSec');
 export type VocalFx = z.infer<typeof VocalFxSchema>;
 
 export function vocalFxOf(song: Song): AIArtifact[] {

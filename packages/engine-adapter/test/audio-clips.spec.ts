@@ -157,7 +157,7 @@ describe('vocal fx patches', () => {
   const soulx = (segment: string, extra: object = {}) => ({ ...take(segment, 'Vocal', 'soulx-vocal'), ...extra });
   const fx = (segment: string, effect: 'hardTune' | 'stutter' | 'delayThrow' | 'reverseSwell', startSec: number, endSec: number, on = true, patchSha = sha('a'), takeSha = fpOf(segment)) => ({
     segment, sha256: patchSha, durationSeconds: effect === 'reverseSwell' ? 1.5 : endSec - startSec, takeSha256: takeSha as Sha256, on,
-    fx: { effect, mode: effect === 'delayThrow' || effect === 'reverseSwell' ? ('add' as const) : ('replace' as const), startSec, endSec, words: 'w', reason: 'r' },
+    fx: { effect, mode: effect === 'delayThrow' || effect === 'reverseSwell' ? ('add' as const) : ('replace' as const), startSec, endSec, words: 'w', reason: 'r', ...(effect === 'delayThrow' || effect === 'reverseSwell' ? { previewEndSec: endSec + 0.5 } : {}) },
   });
   const withFx = (patches: ReturnType<typeof fx>[], takes: object[] = [soulx(seg)]) =>
     applyVocalFx({ ...base(), aiArtifacts: takes } as Song, { patches, dropped: [] });

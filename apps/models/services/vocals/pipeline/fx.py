@@ -48,6 +48,10 @@ STFT_N = 2048
 STUTTER_SLICES_PER_BEAT, STUTTER_GATE, STUTTER_FADE_IN_S, STUTTER_FADE_OUT_S = 4, 0.75, 0.002, 0.008
 STUTTER_CLEAR_S = 0.005  # the take (a breath, a release) ramps to silence over this at the start of the cleared beat
 TAPE_STOP_BEATS, TAPE_FADE_FROM = 0.5, 0.65
+# soulx.py RELEASE_SEC: SoulX sings every phrase with this much rest after its score, and the phrase's last sound (a
+# final "s", its hiss, a fade) runs into it. A tape stop's span (silent after the stop) covers it, so no dry release is
+# heard after the stop. Mirrored in the brain (moments.ts RELEASE_SEC).
+TAPE_STOP_RELEASE_S = 0.3
 DELAY_BEATS, DELAY_REPEATS, DELAY_FIRST_DB, DELAY_FEEDBACK_DB = 0.75, 4, -4.0, -6.0
 DELAY_LOW_HZ, DELAY_HIGH_HZ, DELAY_PAN = 500.0, 4000.0, 0.6
 WORD_FADE_IN_S, WORD_FADE_OUT_S = 0.005, 0.03
@@ -179,8 +183,10 @@ def stutter(take: np.ndarray, sr: int, word_start_s: float, bpm: float) -> tuple
 def tape_stop(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float,
               bpm: float) -> tuple[np.ndarray, float, float]:
     """The word's last half beat slowed to a stop (the read rate falls linearly from 1 to 0, so pitch and speed fall
-    together and the half beat lasts a whole beat). Returns (patch, start_s, end_s): start_s is where the slowing
-    starts, end_s where it stops; the patch is silent from end_s."""
+    together and the half beat lasts a whole beat). word_end_s is where the voice stops singing the word. Returns
+    (patch, start_s, end_s): start_s is where the slowing starts; the slowing stops a beat later and the patch is silent
+    from there to end_s, which is at least TAPE_STOP_RELEASE_S after word_end_s (the word's release must not come
+    back dry after the stop)."""
     take = _check(take, sr, "take")
     _word(word_start_s, word_end_s)
     source_s = TAPE_STOP_BEATS * _beat(bpm)
@@ -188,7 +194,8 @@ def tape_stop(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float,
         raise ValueError(f"vocal fx: tape stop: the word at {word_start_s}-{word_end_s} s is shorter than the "
                          f"{source_s} s (half a beat) it slows")
     fall_s = 2 * source_s  # reading at a rate falling linearly to 0 consumes half the time it takes
-    start_s, end_s = word_end_s - source_s, word_end_s - source_s + fall_s
+    start_s = word_end_s - source_s
+    end_s = max(start_s + fall_s, word_end_s + TAPE_STOP_RELEASE_S)
     a, b = _bounds(len(take), sr, start_s, end_s, XFADE_S)
     t = (a + np.arange(b - a)) / sr
     u = np.clip(t - start_s, 0, fall_s)
@@ -541,16 +548,22 @@ def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float):
     return patch, at, at + len(patch) / SR
 
 
-def _preview(take: np.ndarray, patch: np.ndarray, start_s: float) -> np.ndarray:
-    """The take over the patch's extent with the patch mixed in (from 0 when the patch starts before the take)."""
+def _preview(take: np.ndarray, patch: np.ndarray, start_s: float, end_s: float) -> np.ndarray:
+    """The take from the patch's start (from 0 when the patch starts before the take) to end_s, with the patch mixed
+    in. end_s is the later of the patch's end and the word's sung end (a reverse swell's patch ends where its word
+    starts, and the word belongs in its preview)."""
     a = int(round(start_s * SR))
     skip = max(0, -a)
     a = max(a, 0)
     patch = patch[skip:]
-    seg = np.zeros((len(patch), take.shape[1]), dtype=np.float64)
-    have = take[a:a + len(patch)]
+    b = int(round(end_s * SR))
+    if b < a + len(patch):
+        raise ValueError(f"vocal fx: the preview ends ({end_s} s) before the patch does ({(a + len(patch)) / SR} s)")
+    seg = np.zeros((b - a, take.shape[1]), dtype=np.float64)
+    have = take[a:b]
     seg[:len(have)] = have
-    return (seg + patch).astype(np.float32)
+    seg[:len(patch)] += patch
+    return seg.astype(np.float32)
 
 
 def run(params: dict, out_dir, job):
@@ -620,8 +633,10 @@ def run(params: dict, out_dir, job):
                 files.append(entry["file"])
                 if m["effect"] in ADD_EFFECTS:
                     entry["preview_file"] = f"{m['id']}_preview.wav"
-                    sf.write(out / entry["preview_file"], _preview(take, patch, p0), SR, subtype="FLOAT")
+                    preview_end = max(p1, float(m["word_end_s"]))
+                    sf.write(out / entry["preview_file"], _preview(take, patch, p0, preview_end), SR, subtype="FLOAT")
                     files.append(entry["preview_file"])
+                    entry["preview_end_s"] = preview_end
             except Exception as e:
                 raise ValueError(f"fx: {m['id']} ({m['effect']}, {segment}, '{m['words']}'): {e}") from e
             entry["start_s"] = p0

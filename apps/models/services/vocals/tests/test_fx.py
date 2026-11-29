@@ -668,7 +668,7 @@ def test_run_writes_patches_and_json(tmp_path):
     data = json.loads((tmp_path / "fx.json").read_text())
     assert data["dropped"] == []
     p1, p2 = data["patches"]
-    assert p1["id"] == "m1" and p1["segment"] == "Chorus 1" and p1["file"] == "m1.wav" and "preview_file" not in p1
+    assert p1["id"] == "m1" and p1["segment"] == "Chorus 1" and p1["file"] == "m1.wav" and "preview_file" not in p1 and "preview_end_s" not in p1
     assert abs(p1["start_s"] - (LONG[0] - 0.03)) < 0.05 and p1["end_s"] == LONG[1]
     y, sr = sf.read(tmp_path / "m1.wav", always_2d=True)
     assert sr == SR and abs(len(y) / SR - (p1["end_s"] - p1["start_s"] + 2 * X)) < 2 / SR
@@ -782,7 +782,35 @@ def test_json_times_match_for_reverse_swell_with_a_negative_start(tmp_path):
     assert p["start_s"] < 0
     assert abs(n_patch - (p["end_s"] - p["start_s"]) * SR) <= 2
     pv, _ = sf.read(d / "m_preview.wav", always_2d=True)
-    assert len(pv) == n_patch - int(round(-p["start_s"] * SR))
+    # the preview runs from the take's start to the word's sung end (the swell, then the word itself)
+    assert p["preview_end_s"] == LONG[1]
+    assert len(pv) == n(LONG[1])
+    assert rms(pv[n(LONG[0] + 0.1):n(LONG[1] - 0.1)]) > 0.05  # the word is heard
+
+
+def test_tape_stop_span_covers_the_release_after_the_voice_stops():
+    ws, we = LONG
+    patch, start, end = fx.tape_stop(TAKE, SR, ws, we, BPM)
+    # at 120 bpm the stop ends a quarter second after the word: the span runs on to the release's end, silent
+    assert end == pytest.approx(we + fx.TAPE_STOP_RELEASE_S)
+    stop = start + 2 * fx.TAPE_STOP_BEATS * BEAT
+    assert stop < end
+    assert len(patch) == n(end + X) - n(start - X)
+    assert rms(patch[n(stop - start + X):]) == 0.0
+    slow = 60.0  # a slow tempo: the stop itself runs past the release
+    _, s2, e2 = fx.tape_stop(TAKE, SR, ws, we, slow)
+    assert e2 == pytest.approx(s2 + 2 * fx.TAPE_STOP_BEATS * 60.0 / slow)
+
+
+def test_add_preview_runs_to_the_later_of_patch_end_and_word_end(tmp_path):
+    fx.run(_params([_moment("s", "reverse_swell", SHORT[0], SHORT[1]), _moment("d", "delay_throw", LONG[0], LONG[1])]),
+           tmp_path, FakeJob())
+    swell, throw = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    assert swell["preview_end_s"] == SHORT[1] and swell["end_s"] < SHORT[0]
+    assert throw["preview_end_s"] == throw["end_s"] > LONG[1]
+    for p in (swell, throw):
+        pv, _ = sf.read(tmp_path / p["preview_file"], always_2d=True)
+        assert abs(len(pv) - (p["preview_end_s"] - max(0.0, p["start_s"])) * SR) <= 2
 
 
 def test_delay_throw_starts_at_the_refined_onset(tmp_path):
@@ -818,5 +846,8 @@ def test_add_effects_on_a_word_at_the_take_start(tmp_path, effect):
     if effect == "reverse_swell":
         assert p["end_s"] == pytest.approx(0.0)  # the swell ends where the word's audio starts
         assert p["start_s"] == pytest.approx(-fx.SWELL_BEATS * BEAT, abs=1 / SR)
+        # its preview (from the take's start) is not empty: it runs to the word's sung end, the word heard
+        pv, _ = sf.read(tmp_path / p["preview_file"], always_2d=True)
+        assert p["preview_end_s"] == 0.8 and len(pv) == n(0.8) and rms(pv[n(0.1):n(0.7)]) > 0.05
     else:
         assert p["start_s"] == 0.0
