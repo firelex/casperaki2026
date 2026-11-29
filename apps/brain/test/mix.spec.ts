@@ -108,7 +108,7 @@ describe('Pro-mode mix', () => {
     expect(((await again.json()) as { project: { mixOverrides: { lanes: Record<string, unknown> } } }).project.mixOverrides.lanes).toEqual({ 'Guitar take': { volumeDb: -4 } });
   });
 
-  it("keeps a sung vocal's mix on all its lanes, the wetter chorus's lifted wet lane too", async () => {
+  it("keeps a sung vocal's mix on all its lanes (the wetter chorus is off: a chorus take plays on the plain wet lane)", async () => {
     const { id, song } = await generate(h);
     const chorus = (song as unknown as { songStructure: { name: string }[] }).songStructure.find((s) => s.name.startsWith('chorus'))!.name;
     const sha = 'e'.repeat(64);
@@ -120,11 +120,13 @@ describe('Pro-mode mix', () => {
     const saved = await fetch(`${h.url}/api/songs/${id}`, json('PUT', { song: { ...song, aiArtifacts: [take] } }));
     expect(saved.status).toBe(200);
     const newId = ((await saved.json()) as { id: string }).id;
-    const lanes = { Vocal: { volumeDb: -2 }, 'Vocal wet': { volumeDb: -2 }, 'Vocal wet+chorus': { volumeDb: -2 } };
+    const lanes = { Vocal: { volumeDb: -2 }, 'Vocal wet': { volumeDb: -2 } };
     const put = await fetch(`${h.url}/api/songs/${newId}/mix`, json('PUT', { mixOverrides: { lanes } }));
     expect(put.status).toBe(200);
     const bad = await fetch(`${h.url}/api/songs/${newId}/mix`, json('PUT', { mixOverrides: { lanes: { 'Vocal wet+verse': { volumeDb: -2 } } } }));
     expect(bad.status).toBe(400);
+    const lifted = await fetch(`${h.url}/api/songs/${newId}/mix`, json('PUT', { mixOverrides: { lanes: { 'Vocal wet+chorus': { volumeDb: -2 } } } }));
+    expect(lifted.status).toBe(400);
   });
 
   // A SoulX take on section `segment` of the lead Vocal (its fingerprint does not matter for the lane names).
@@ -163,21 +165,17 @@ describe('Pro-mode mix', () => {
     expect((await fetch(`${h.url}/api/songs/${id}`, json('PUT', { song }))).status).toBe(200);
   });
 
-  it('a genre change that moves a take between wet lanes keeps its Pro change on the lane it moves to', async () => {
+  it('a genre change keeps a take on the plain wet lane and its Pro change there (no genre lifts a section)', async () => {
     const { id, song } = await generate(h, { genre: 'brightPop', seed: 'mix-lift' });
     const pre = (song as unknown as Sectioned).songStructure.find((s) => s.name.startsWith('preChorus'))!.name;
     type Saved = { id: string; project: { mixOverrides: { lanes: Record<string, unknown> } | null } };
     const save = async (from: string, genre: string) =>
       (await (await fetch(`${h.url}/api/songs/${from}`, json('PUT', { song: { ...song, genre, aiArtifacts: [soulxTake(pre)] } }))).json()) as Saved;
-    // Bright Pop lifts the pre-chorus: its take plays on "Vocal wet+preChorus", where the change is saved.
-    const lifted = await save(id, 'brightPop');
-    expect((await fetch(`${h.url}/api/songs/${lifted.id}/mix`, json('PUT', { mixOverrides: { lanes: { 'Vocal wet+preChorus': { volumeDb: -5 } } } }))).status).toBe(200);
-    // Dance does not: the take moves to "Vocal wet", and so does the change.
-    const plain = await save(lifted.id, 'edm');
+    const first = await save(id, 'brightPop');
+    expect((await fetch(`${h.url}/api/songs/${first.id}/mix`, json('PUT', { mixOverrides: { lanes: { 'Vocal wet': { volumeDb: -5 } } } }))).status).toBe(200);
+    expect((await fetch(`${h.url}/api/songs/${first.id}/mix`, json('PUT', { mixOverrides: { lanes: { 'Vocal wet+preChorus': { volumeDb: -5 } } } }))).status).toBe(400);
+    const plain = await save(first.id, 'edm');
     expect(plain.project.mixOverrides!.lanes).toEqual({ 'Vocal wet': { volumeDb: -5 } });
-    // And back: the change reaches the lifted lane again.
-    const back = await save(plain.id, 'brightPop');
-    expect(back.project.mixOverrides!.lanes).toEqual({ 'Vocal wet': { volumeDb: -5 }, 'Vocal wet+preChorus': { volumeDb: -5 } });
   });
 
   it("a Vocal change made before any take was sung reaches the takes' wet lanes once Sing adds them", async () => {
@@ -188,7 +186,7 @@ describe('Pro-mode mix', () => {
     const sung = (await (await fetch(`${h.url}/api/songs/${id}`, json('PUT', { song: { ...song, aiArtifacts: [soulxTake(chorus)] } }))).json()) as {
       project: { mixOverrides: { lanes: Record<string, unknown> } };
     };
-    expect(sung.project.mixOverrides.lanes).toEqual({ Vocal: { reverb: -8 }, 'Vocal wet': { reverb: -8 }, 'Vocal wet+chorus': { reverb: -8 } });
+    expect(sung.project.mixOverrides.lanes).toEqual({ Vocal: { reverb: -8 }, 'Vocal wet': { reverb: -8 } });
   });
 
   it('keeps the mix through an edit and drops changes for a removed track', async () => {

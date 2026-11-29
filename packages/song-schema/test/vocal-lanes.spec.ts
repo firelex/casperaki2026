@@ -31,19 +31,9 @@ describe('section types', () => {
 });
 
 describe('the vocal send lift per genre', () => {
-  it('Casperaki Pop and Bright Pop: chorus +4/+3 dB, preChorus +2/0 dB, verse 0', () => {
-    for (const g of ['brightPop', 'casperakiPop']) {
-      expect(vocalSendLiftDb(g, 'chorus')).toEqual({ reverb: 4, delay: 3 });
-      expect(vocalSendLiftDb(g, 'preChorus')).toEqual({ reverb: 2, delay: 0 });
-      expect(vocalSendLiftDb(g, 'verse')).toEqual({ reverb: 0, delay: 0 });
-    }
-  });
-  it('every other genre: chorus +3/+2 dB, the rest 0', () => {
-    const others = SongGenreSchema.options.filter((g) => g !== 'brightPop' && !(g in GENRE_RECIPES));
-    expect(others.length).toBeGreaterThan(3);
-    for (const g of others) {
-      expect(vocalSendLiftDb(g, 'chorus')).toEqual({ reverb: 3, delay: 2 });
-      for (const t of SONG_SECTION_TYPES.filter((t) => t !== 'chorus')) expect(vocalSendLiftDb(g, t)).toEqual({ reverb: 0, delay: 0 });
+  it('the wetter chorus is turned off (owner 2026-11-29): no genre lifts any section type', () => {
+    for (const g of [...SongGenreSchema.options, 'casperakiPop']) {
+      for (const t of SONG_SECTION_TYPES) expect(vocalSendLiftDb(g, t)).toEqual({ reverb: 0, delay: 0 });
     }
   });
   it('an unknown genre or section type throws', () => {
@@ -65,18 +55,20 @@ describe('the lanes of a vocal track', () => {
     expect(isVocalTrackLane('Vocal wet+chorus', 'Vocal')).toBe(true);
     expect(isVocalTrackLane('Vocal 2 wet', 'Vocal')).toBe(false);
   });
-  it('a section plays on its track\'s lifted lane when its type has a lift, else on the wet lane', () => {
+  it('every section plays on its track\'s wet lane, lift 0', () => {
     const structure = ['verse1', 'preChorus1', 'chorus2'].map((name) => ({ name }));
-    const song = { genre: 'brightPop', songStructure: structure };
-    expect(wetLaneOfSection(song, 'Vocal', 'chorus2')).toEqual({ lane: 'Vocal wet+chorus', liftDb: { reverb: 4, delay: 3 } });
-    expect(wetLaneOfSection(song, 'Vocal', 'preChorus1')).toEqual({ lane: 'Vocal wet+preChorus', liftDb: { reverb: 2, delay: 0 } });
-    expect(wetLaneOfSection(song, 'Backing vocals 1', 'verse1')).toEqual({ lane: 'Backing vocals 1 wet', liftDb: { reverb: 0, delay: 0 } });
-    expect(wetLaneOfSection({ genre: 'rock', songStructure: structure }, 'Vocal', 'preChorus1')).toEqual({ lane: 'Vocal wet', liftDb: { reverb: 0, delay: 0 } });
+    const none = { reverb: 0, delay: 0 };
+    for (const genre of ['brightPop', 'casperakiPop', 'rock']) {
+      const song = { genre, songStructure: structure };
+      expect(wetLaneOfSection(song, 'Vocal', 'chorus2')).toEqual({ lane: 'Vocal wet', liftDb: none });
+      expect(wetLaneOfSection(song, 'Vocal', 'preChorus1')).toEqual({ lane: 'Vocal wet', liftDb: none });
+      expect(wetLaneOfSection(song, 'Backing vocals 1', 'verse1')).toEqual({ lane: 'Backing vocals 1 wet', liftDb: none });
+    }
   });
   it('the lanes a track artifact may play on: its track, its wet lane, a SoulX take\'s section lane', () => {
     const song = { genre: 'brightPop', songStructure: [{ name: 'chorus1' }, { name: 'verse1' }] };
     const at = (segment: string, instrument = 'Vocal') => ({ scope: 'segment' as const, segment, instrument });
-    expect(lanesOfTrackArtifact(song, { kind: 'soulx-vocal', attachedTo: at('chorus1') })).toEqual(['Vocal', 'Vocal wet', 'Vocal wet+chorus']);
+    expect(lanesOfTrackArtifact(song, { kind: 'soulx-vocal', attachedTo: at('chorus1') })).toEqual(['Vocal', 'Vocal wet']);
     expect(lanesOfTrackArtifact(song, { kind: 'soulx-vocal', attachedTo: at('verse1') })).toEqual(['Vocal', 'Vocal wet']);
     expect(lanesOfTrackArtifact(song, { kind: 'yue2-vocal', attachedTo: at('chorus1') })).toEqual(['Vocal', 'Vocal wet']);
     expect(lanesOfTrackArtifact(song, { kind: 'soulx-vocal', attachedTo: { scope: 'song' } })).toEqual([]);
@@ -88,8 +80,8 @@ describe('the lanes of a vocal track', () => {
     const song = { genre: 'brightPop', songStructure: [{ name: 'Hook' }, { name: 'part1' }, { name: 'Refrain', type: 'chorus' }, { name: 'Chorus 2' }] };
     expect(wetLaneOfSection(song, 'Vocal', 'Hook')).toEqual({ lane: 'Vocal wet', liftDb: { reverb: 0, delay: 0 } });
     expect(wetLaneOfSection(song, 'Vocal', 'part1')).toEqual({ lane: 'Vocal wet', liftDb: { reverb: 0, delay: 0 } });
-    expect(wetLaneOfSection(song, 'Vocal', 'Refrain').lane).toBe('Vocal wet+chorus');
-    expect(wetLaneOfSection(song, 'Vocal', 'Chorus 2').lane).toBe('Vocal wet+chorus');
+    expect(wetLaneOfSection(song, 'Vocal', 'Refrain').lane).toBe('Vocal wet');
+    expect(wetLaneOfSection(song, 'Vocal', 'Chorus 2').lane).toBe('Vocal wet');
   });
   it('an unknown genre still throws', () => {
     expect(() => wetLaneOfSection({ genre: 'polka', songStructure: [{ name: 'chorus1' }] }, 'Vocal', 'chorus1')).toThrow(/polka/u);

@@ -134,20 +134,18 @@ export function baseGenre(genre: string): Genre {
   return genreRecipe(genre)?.base ?? (genre as Genre);
 }
 
-// The wetter chorus (docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md): choruses (and Bright Pop's
-// pre-choruses) get more reverb and delay on the sung vocals than verses. Defaults to be tuned by ear. The design also
-// names a postChorus type; it is left out because the generator has no such section type (SONG_SECTION_TYPES).
-const POP_LIFT: VocalSendLifts = { chorus: { reverb: 4, delay: 3 }, preChorus: { reverb: 2, delay: 0 } };
-const STANDARD_LIFT: VocalSendLifts = { chorus: { reverb: 3, delay: 2 } };
+// The wetter chorus (docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md) is turned off by the owner
+// (2026-11-29): no genre lifts any section type, so every sung take plays on the plain wet lane. The lift machinery
+// stays (a recipe's vocalSendLiftDb still works); a type a genre does not list gets 0.
 const BASE_VOCAL_SEND_LIFTS: Readonly<Record<Genre, VocalSendLifts>> = {
-  ballad: STANDARD_LIFT,
-  brightPop: POP_LIFT,
-  edm: STANDARD_LIFT,
-  latin: STANDARD_LIFT,
-  organicVibes: STANDARD_LIFT,
-  rock: STANDARD_LIFT,
-  schlager: STANDARD_LIFT,
-  urban: STANDARD_LIFT,
+  ballad: {},
+  brightPop: {},
+  edm: {},
+  latin: {},
+  organicVibes: {},
+  rock: {},
+  schlager: {},
+  urban: {},
 };
 
 const NO_LIFT: VocalSendLift = { reverb: 0, delay: 0 };

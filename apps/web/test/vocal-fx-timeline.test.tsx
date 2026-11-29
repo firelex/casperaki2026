@@ -48,7 +48,7 @@ function fx(id: string, segment: string, takeSha: string, o: { effect: string; m
 
 const bars = (n: number) => Array.from({ length: n }, () => ({}));
 
-/** 120 bpm: a bar is 2 s; verse1 0–16 s, chorus1 16–32 s, bridge1 32–48 s. Bright Pop lifts a chorus +4/+3 dB. */
+/** 120 bpm: a bar is 2 s; verse1 0–16 s, chorus1 16–32 s, bridge1 32–48 s. No genre lifts a chorus (turned off 2026-11-29). */
 function song(o: { genre?: string; verseMuted?: boolean; approveReverb?: boolean } = {}): Song {
   return {
     bpm: 120,
@@ -148,50 +148,40 @@ describe('the vocal effects on the timeline', () => {
 describe('the vocal send strip', () => {
   const pick = (ss: VocalSendSection[]) => ss.map((s) => [s.segment, s.reverb.db, s.delay.db, s.lifted]);
 
-  it('one per sung section: the wet sends, a chorus lifted by its genre (Bright Pop +4/+3 dB)', () => {
+  it('one per sung section: the wet sends, no lift in any genre (the wetter chorus is off, owner 2026-11-29)', () => {
     expect(pick(vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, NO_PRO))).toEqual([
       ['verse1', -14, -24, false],
-      ['chorus1', -10, -21, true],
+      ['chorus1', -14, -24, false],
     ]);
     const chorus = vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, NO_PRO)[1]!;
     expect([chorus.startSec, chorus.endSec, chorus.section]).toEqual([16, 32, 'Chorus 1']);
-    expect(chorus.reverb).toEqual({ db: -10, trackDb: -14, liftDb: 4, pro: false });
+    expect(chorus.reverb).toEqual({ db: -14, trackDb: -14, liftDb: 0, pro: false });
   });
 
-  it('a song without a genre has no lift', () => {
+  it('a song without a genre has no lift either', () => {
     expect(pick(vocalSendSections(song(), NO_STALE, NO_PRO))).toEqual([
       ['verse1', -14, -24, false],
       ['chorus1', -14, -24, false],
     ]);
   });
 
-  it('a Pro-mode send for the track replaces its level, the chorus keeping its lift above it', () => {
+  it('a Pro-mode send for the track replaces its level in every section', () => {
     const pro: MixOverrides = { lanes: { 'Vocal wet': { reverb: -8 } }, buses: {} };
     const ss = vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, pro);
     expect(pick(ss)).toEqual([
       ['verse1', -8, -24, false],
-      ['chorus1', -4, -21, true],
+      ['chorus1', -8, -24, false],
     ]);
-    expect(ss[1]!.reverb).toEqual({ db: -4, trackDb: -8, liftDb: 4, pro: true });
+    expect(ss[1]!.reverb).toEqual({ db: -8, trackDb: -8, liftDb: 0, pro: true });
     expect(ss[1]!.delay.pro).toBe(false);
-    // Lifted, it never goes above the send range's top (+12 dB), as in the engine.
-    const loud = vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, { lanes: { 'Vocal wet': { reverb: 10 } }, buses: {} });
-    expect(loud.map((x) => x.reverb.db)).toEqual([10, 12]);
   });
 
-  it('a lane\'s own Pro change wins; off stays off, lift or not', () => {
-    const pro: MixOverrides = { lanes: { 'Vocal wet': { delay: -100 }, 'Vocal wet+chorus': { reverb: -12 } }, buses: {} };
-    const ss = vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, pro);
-    expect(pick(ss)).toEqual([
-      ['verse1', -14, null, false],
-      ['chorus1', -8, -21, true],
-    ]);
+  it('off stays off; a change saved under the track\'s own name reaches its wet lane', () => {
     const off: MixOverrides = { lanes: { 'Vocal wet': { reverb: -100 } }, buses: {} };
     expect(pick(vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, off)).map((r) => r[1])).toEqual([null, null]);
-    expect(vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, off)[1]!.reverb).toEqual({ db: null, trackDb: null, liftDb: 4, pro: true });
-    // A change saved under the track's own name (made before it was sung) reaches its wet lanes (withVocalTrackLanes).
+    expect(vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, off)[1]!.reverb).toEqual({ db: null, trackDb: null, liftDb: 0, pro: true });
     const own: MixOverrides = { lanes: { Vocal: { reverb: -6 } }, buses: {} };
-    expect(pick(vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, own)).map((r) => r[1])).toEqual([-6, -2]);
+    expect(pick(vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, own)).map((r) => r[1])).toEqual([-6, -6]);
   });
 
   it('leaves out sections whose take does not play (muted, stale) and takes that are not sung SoulX takes', () => {
@@ -202,19 +192,13 @@ describe('the vocal send strip', () => {
     expect(vocalSendSections(s, NO_STALE, NO_PRO).map((x) => x.segment)).toEqual(['chorus1']);
   });
 
-  it('shows dB in the label and the hover, and the chorus bar steps up', () => {
+  it('shows dB in the label and the hover; every section has the same bar height', () => {
     const ss = vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, { lanes: { 'Vocal wet': { reverb: -8, delay: -100 } }, buses: {} });
-    expect(ss.map(sendLabel)).toEqual(['R −8 · D off', 'R −4 · D off']);
+    expect(ss.map(sendLabel)).toEqual(['R −8 · D off', 'R −8 · D off']);
     expect(sendTitle(ss[0]!)).toBe('Verse 1: reverb send −8 dB (Pro), delay send off (Pro)');
-    expect(sendTitle(ss[1]!)).toBe('Chorus 1 (lifted): reverb send −4 dB (−8 dB Pro + 4 dB lift), delay send off (Pro)');
     const plain = vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, NO_PRO);
-    expect(sendTitle(plain[1]!)).toBe('Chorus 1 (lifted): reverb send −10 dB (−14 dB + 4 dB lift), delay send −21 dB (−24 dB + 3 dB lift)');
-    const [verse, chorus] = plain.map((s) => sendBarFraction(s, plain));
-    expect(chorus).toBe(1);
-    expect(verse).toBeLessThan(chorus! - 0.3);
-    // All equal: one height; off: the lowest.
-    const flat = vocalSendSections(song(), NO_STALE, NO_PRO);
-    expect(new Set(flat.map((s) => sendBarFraction(s, flat))).size).toBe(1);
+    expect(sendTitle(plain[1]!)).toBe('Chorus 1: reverb send −14 dB, delay send −24 dB');
+    expect(new Set(plain.map((s) => sendBarFraction(s, plain))).size).toBe(1);
     const offSs = vocalSendSections(song({ genre: 'brightPop' }), NO_STALE, { lanes: { 'Vocal wet': { reverb: -100 } }, buses: {} });
     expect(offSs.map((s) => sendBarFraction(s, offSs))).toEqual([0, 0]);
   });
@@ -257,8 +241,8 @@ describe('the Pro-mode Vocal lane drawing', () => {
     expect(blocks).toContain('border:1px dashed #8a8d96');
     const strip = renderToStaticMarkup(createElement(VocalSendStrip, { sections: vocalSendSections(s, NO_STALE, NO_PRO), px: 40, secondsPerBar: 2, width: 960, color: '#3366ff' }));
     expect(strip).toContain('R −14 · D −24');
-    expect(strip).toContain('R −10 · D −21');
-    expect(strip).toContain('title="Chorus 1 (lifted): reverb send −10 dB (−14 dB + 4 dB lift), delay send −21 dB (−24 dB + 3 dB lift)"');
+    expect(strip).toContain('R −14 · D −24');
+    expect(strip).toContain('title="Chorus 1: reverb send −14 dB, delay send −24 dB"');
   });
 });
 

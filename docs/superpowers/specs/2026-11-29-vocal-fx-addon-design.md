@@ -60,6 +60,8 @@ parsing and playing, and an approved one is kept by later runs.*
 
 ## The wetter chorus (a mix setting, not a patch)
 
+**Turned off by the owner 2026-11-29: no genre lifts any section; every sung take plays on the plain wet lane (the lift machinery stays, unused).**
+
 Choruses get more reverb and delay on the lead vocal than verses, as a per-genre setting.
 
 - **The setting** lives in the genre data (`packages/song-schema/src/genres.ts`, the genre recipes and base genres):

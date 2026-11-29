@@ -248,7 +248,7 @@ describe('vocal fx patches', () => {
   });
 });
 
-describe('the wetter chorus: lifted sections play on a lifted wet lane of the same track', () => {
+describe('the wetter chorus is off: every sung take plays on the plain wet lane', () => {
   const soulx = (segment: string, track = 'Vocal') => take(segment, track, 'soulx-vocal');
   const lanes = (song: Song) => clipsInsts(lower(song, '/t'));
   const sends = (reverb: number, delay: number) => ({ reverb: WET_SENDS.reverb + reverb, delay: WET_SENDS.delay + delay, chorus: WET_SENDS.chorus });
@@ -257,33 +257,23 @@ describe('the wetter chorus: lifted sections play on a lifted wet lane of the sa
     expect([...SONG_SECTION_TYPES]).toEqual([...SECTION_TYPES]);
   });
 
-  it('Bright Pop: a chorus take gets the lifted sends (+4/+3 dB), a pre-chorus +2/0, a verse the wet lane\'s', () => {
+  it('Bright Pop: every take (verse, pre-chorus, chorus) plays on the plain wet lane, no lift (turned off by the owner 2026-11-29)', () => {
     const song = { ...base(), aiArtifacts: [soulx('verse1'), soulx('preChorus1'), soulx('chorus1'), soulx('chorus2')] } as Song;
     const insts = lanes(song);
-    expect(insts.map((j) => j.name)).toEqual(['Vocal wet', 'Vocal wet+preChorus', 'Vocal wet+chorus']);
-    expect(insts[0]).toMatchObject({ fxSends: WET_SENDS, lowLevelType: 'vocalsLaSinger', clips: [clip('verse1')] });
-    expect(insts[1]).toMatchObject({ fxSends: sends(2, 0), lowLevelType: 'vocalsLaSinger', clips: [clip('preChorus1')] });
-    expect(insts[2]).toMatchObject({ fxSends: sends(4, 3), lowLevelType: 'vocalsLaSinger', clips: [clip('chorus1'), clip('chorus2')] });
-    // The lift rides along for Pro mode: the engine plays a Pro send level for the track this much higher here.
+    expect(insts.map((j) => j.name)).toEqual(['Vocal wet']);
+    expect(insts[0]).toMatchObject({ fxSends: WET_SENDS, lowLevelType: 'vocalsLaSinger', clips: [clip('verse1'), clip('preChorus1'), clip('chorus1'), clip('chorus2')] });
     expect(insts[0]!.fxSendsLift).toBeUndefined();
-    expect(insts[1]!.fxSendsLift).toEqual({ reverb: 2, delay: 0, chorus: 0 });
-    expect(insts[2]!.fxSendsLift).toEqual({ reverb: 4, delay: 3, chorus: 0 });
-    expect(new Set(insts.map((j) => j.id)).size).toBe(3);
   });
 
-  it('Casperaki Pop lifts as Bright Pop; another genre lifts the chorus +3/+2 dB and not the pre-chorus', () => {
+  it('a Casperaki Pop song\'s chorus take lowers onto plain "Vocal wet" with WET_SENDS; so does any other genre\'s', () => {
     const takes = [soulx('preChorus1'), soulx('chorus1')];
-    expect(lanes({ ...base(), genre: 'casperakiPop', aiArtifacts: takes } as Song).map((j) => [j.name, j.fxSends])).toEqual([
-      ['Vocal wet+preChorus', sends(2, 0)],
-      ['Vocal wet+chorus', sends(4, 3)],
-    ]);
-    expect(lanes({ ...base(), genre: 'rock', aiArtifacts: takes } as Song).map((j) => [j.name, j.fxSends])).toEqual([
-      ['Vocal wet', WET_SENDS],
-      ['Vocal wet+chorus', sends(3, 2)],
-    ]);
+    for (const genre of ['casperakiPop', 'rock']) {
+      const insts = lanes({ ...base(), genre, aiArtifacts: takes } as Song);
+      expect(insts.map((j) => [j.name, j.fxSends, j.fxSendsLift])).toEqual([['Vocal wet', WET_SENDS, undefined]]);
+    }
   });
 
-  it('backings follow the same lift; YuE2 (dry) takes and ACE layers do not', () => {
+  it('backings play on their plain wet lanes; YuE2 (dry) takes and ACE layers are as before', () => {
     const song = {
       ...base(),
       aiArtifacts: [soulx('chorus1', 'Backing vocals 1'), take('chorus1', 'Vocal', 'yue2-vocal'), take('chorus1', 'ACE Guitar', 'ace-step-conditioned')],
@@ -291,12 +281,12 @@ describe('the wetter chorus: lifted sections play on a lifted wet lane of the sa
     const insts = lanes(song);
     expect(insts.map((j) => [j.name, j.fxSends])).toEqual([
       ['Vocal', DRY_SENDS],
-      ['Backing vocals 1 wet+chorus', sends(4, 3)],
+      ['Backing vocals 1 wet', WET_SENDS],
       ['ACE Guitar', undefined],
     ]);
   });
 
-  it('rule: a renamed sung section whose type cannot be told ("Hook", "part1") plays on the wet lane, unlifted', () => {
+  it('a renamed sung section ("Hook", "part1") plays on the wet lane like every other', () => {
     const renamed = (from: string, to: string, song: Song): Song => ({
       ...song,
       songStructure: song.songStructure.map((s) => (s.name === from ? { ...s, name: to } : s)),
@@ -308,12 +298,11 @@ describe('the wetter chorus: lifted sections play on a lifted wet lane of the sa
     song = { ...song, aiArtifacts: [t('Hook'), t('part1'), t('Chorus 3')] } as Song;
     const insts = lanes(song);
     expect(insts.map((j) => [j.name, j.fxSends, j.clips.map((c: { segment: string }) => c.segment)])).toEqual([
-      ['Vocal wet', WET_SENDS, ['Hook', 'part1']],
-      ['Vocal wet+chorus', sends(4, 3), ['Chorus 3']],
+      ['Vocal wet', WET_SENDS, ['Hook', 'part1', 'Chorus 3']],
     ]);
   });
 
-  it('rule: a song with no genre gets no lift', () => {
+  it('a song with no genre plays on the wet lane', () => {
     const { genre: _g, ...noGenre } = base();
     const insts = lanes({ ...noGenre, aiArtifacts: [soulx('chorus1')] } as Song);
     expect(insts.map((j) => [j.name, j.fxSends])).toEqual([['Vocal wet', WET_SENDS]]);
@@ -323,7 +312,7 @@ describe('the wetter chorus: lifted sections play on a lifted wet lane of the sa
     expect(() => lower({ ...base(), genre: 'polka', aiArtifacts: [soulx('verse1')] } as Song, '/t')).toThrow(/polka/u);
   });
 
-  it('a vocal FX patch plays on its take\'s lane: a chorus take\'s patches on the lifted lane', () => {
+  it('a vocal FX patch plays on its take\'s lane: a chorus take\'s patches on the wet lane', () => {
     const sha = 'c'.repeat(64) as Sha256;
     const patch = (segment: string) => ({
       segment, sha256: sha, durationSeconds: 1, takeSha256: fpOf(segment) as Sha256, on: true,
@@ -331,9 +320,8 @@ describe('the wetter chorus: lifted sections play on a lifted wet lane of the sa
     });
     const song = applyVocalFx({ ...base(), aiArtifacts: [soulx('verse1'), soulx('chorus1')] } as Song, { patches: [patch('chorus1')], dropped: [] });
     const insts = lanes(song);
-    expect(insts.map((j) => j.name)).toEqual(['Vocal wet', 'Vocal wet+chorus']);
-    expect(insts[0]!.clips).toEqual([clip('verse1')]);
-    expect(insts[1]!.clips).toEqual([clip('chorus1'), { startSec: sectionStartSec(SONG, 'chorus1') + 4, durationSec: 1, key: `take-${sha}.ogg`, sourcePath: `/t/${sha}.ogg` }]);
+    expect(insts.map((j) => j.name)).toEqual(['Vocal wet']);
+    expect(insts[0]!.clips).toEqual([clip('verse1'), clip('chorus1'), { startSec: sectionStartSec(SONG, 'chorus1') + 4, durationSec: 1, key: `take-${sha}.ogg`, sourcePath: `/t/${sha}.ogg` }]);
   });
 });
 
@@ -412,11 +400,11 @@ describe('a telephone or underwater line silences the section\'s backing vocals 
     expect(laneClips(mutedLead, 'Backing vocals 1 wet')).toEqual([clip(seg, 'Backing vocals 1')]);
   });
 
-  it('a lifted chorus: the backings on their lifted lanes are cut too', () => {
+  it('a chorus: the backings on their wet lanes are cut too', () => {
     const s = song([fx('chorus1', 'telephone', 2, 3)], [lead('chorus1'), back('chorus1', 1), back('chorus1', 2)]);
-    expect(clipsInsts(lower(s, '/t')).map((j) => j.name)).toEqual(['Vocal wet+chorus', 'Backing vocals 1 wet+chorus', 'Backing vocals 2 wet+chorus']);
-    cut(laneClips(s, 'Backing vocals 1 wet+chorus'), 'chorus1', 'Backing vocals 1', [[2, 3]]);
-    cut(laneClips(s, 'Backing vocals 2 wet+chorus'), 'chorus1', 'Backing vocals 2', [[2, 3]]);
+    expect(clipsInsts(lower(s, '/t')).map((j) => j.name)).toEqual(['Vocal wet', 'Backing vocals 1 wet', 'Backing vocals 2 wet']);
+    cut(laneClips(s, 'Backing vocals 1 wet'), 'chorus1', 'Backing vocals 1', [[2, 3]]);
+    cut(laneClips(s, 'Backing vocals 2 wet'), 'chorus1', 'Backing vocals 2', [[2, 3]]);
   });
 
   it('a backing take that ends inside the span stops there, and one that ends before it plays whole', () => {
