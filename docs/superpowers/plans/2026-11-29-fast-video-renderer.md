@@ -298,4 +298,39 @@ Remotion renderer on the RTX (GPU, GALLIUM_DRIVER=d3d12), `node scripts/bench-re
 
 ## Result
 
-(Task 7 fills this in.)
+Measured 2026-11-29 on datigator (RTX PRO 6000 Blackwell via WSL d3d12), `node scripts/bench-render.mjs`, the same
+inputs as the baseline (padded demo casting 37 s, avatar bars 4–14, 19 s, landscape), branch `feat/fast-renderer`
+at 3f9c2b3. Caveat: during every fast run another session's headless Chrome (a "Sheet Music" WebGL page on port
+9333) kept its GPU process at about 470 % CPU and shared the GPU; the baseline was measured without it.
+
+Default workers: **3** (sum of the four cases: 2 workers 139.2 s, 3 workers 133.4 s, 4 workers 144.0 s).
+
+| Case | Remotion (baseline) | Fast, 3 workers | Speed-up | 5× target | Met |
+|---|---|---|---|---|---|
+| casting preview | 92.28 s | 42.53 s (load 10.35, frames 29.04) | 2.17× | ≤ 18.5 s | no |
+| casting full | 96.28 s | 60.33 s (load 10.16, frames 46.63) | 1.60× | ≤ 19.3 s | no |
+| avatar preview | 28.10 s | 12.17 s (load 3.07, frames 7.60) | 2.31× | ≤ 5.6 s | no |
+| avatar full | 28.30 s | 18.36 s (load 2.98, frames 13.71) | 1.54× | ≤ 5.7 s | no |
+
+Worker sweep (total s; casting preview / casting full / avatar preview / avatar full): 1 worker (before the scene
+fixes) 87.9 / 101.7 / 14.1 / 19.3; 2 workers 48.2 / 63.5 / 11.3 / 16.2; 3 workers 42.5 / 60.3 / 12.2 / 18.4;
+4 workers 42.3 / 65.3 / 14.7 / 21.7; 6 workers (before the scene fixes) 47.1 / 70.0 / 18.3 / 23.4.
+
+Where the time goes now (one worker, casting, per frame): on stage the scene update (React render of the cast:
+posing and updating the 15 audience members, their 15 copies and the performers, each audience member 6–8 VRM parts
+with a full skeleton each) about 27 ms, three's render about 31 ms (matrix updates and skinning matrices for about
+60,000 objects, mostly audience bones); off stage 5 + 4 ms. Load is 8–11 s per worker (avatar building with
+hidden-face culling, shader compiles, texture uploads), done by every worker. With more workers the shared GPU path
+(WSL d3d12) saturates: at 6 workers the readback wait rises from 5 to 50–90 ms a frame. The 5× target is not reached;
+what it would take: one shared skeleton per avatar instead of one per part (the audience is ~70 % of all scene
+objects), loading the avatars once and sharing them between workers, and a GPU path without the WSL translation.
+
+Same-frame comparison (Remotion vs fast, full quality, `scripts/compare-frames.mjs`, images in
+`casperaki-video/out/compare/`): PSNR 33.5–46.6 dB on all 18 pairs (8 casting stages landscape and portrait, 2 avatar
+frames); visually the same (overlays, layout, light, colours, camera, who is where); the only visible differences
+are hair and cloth spring positions, expected.
+
+After the fix round (e35f55d: page files through the DevTools pipe, no local HTTP server): casting preview 45.6 s
+(2.0×, runs vary ±3 s); comparison PSNR 29.5–44.8 dB, casting judges the only pair under 30 dB (audience hair and
+cloth springs only; side by side the same). Owner ruling 2026-11-29: ship the 2× renderer now, then keep going
+(shared audience skeleton with natural per-seat clapping, avatars loaded once).
