@@ -11,6 +11,7 @@ import { Score } from './Score';
 import { noteAtBeat, useLyricEdit, type LyricEdit } from './lyricEdit';
 import { useNoteView } from './noteView';
 import { LearnView } from './LearnView';
+import { DrumLearnView } from './DrumLearnView';
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
 
@@ -110,6 +111,8 @@ export function ClipDetail({
 }) {
   const startBeat = clip.startBar * BEATS_PER_BAR;
   const notes = useMemo(() => clip.notes.map((n) => ({ ...n, start: n.start - startBeat })), [clip, startBeat]);
+  /** Drums: the one bar the preview loops (the first bar of each drum), for Learn. */
+  const drumPattern = useMemo(() => (track.isDrums ? drumBarPattern(notes, clip.bars) : new Map<number, Set<number>>()), [track.isDrums, notes, clip.bars]);
   const offSixteenth = notes.some((n) => Math.abs(n.start * 4 - Math.round(n.start * 4)) > 1e-6);
   const [grid, setGrid] = useState<Grid>(offSixteenth ? 32 : 16);
   const [pxPerBeat, setPxPerBeat] = useState(track.isDrums ? 255 : 88);
@@ -134,7 +137,7 @@ export function ClipDetail({
   }, [learn]);
   useEffect(() => () => learnChange.current(false), []);
   const showScore = !track.isDrums && (view === 'score' || learn);
-  const showLearn = !track.isDrums && learn;
+  const showLearn = learn;
   const shownNotes = useMemo(() => (engineNotes && 'notes' in engineNotes ? engineNotes.notes : []), [engineNotes]);
   // The lead's words edited on its notes, in the piano roll or the score (one edit shared by both views).
   const lyric = useLyricEdit(shownNotes, onEditLyrics);
@@ -269,8 +272,18 @@ export function ClipDetail({
                 if (v !== 'learn') setView(v);
               }}
             />
-          ) : null}
-          {showScore ? null : (
+          ) : (
+            <Segmented<'grid' | 'learn'>
+              label="View"
+              value={learn ? 'learn' : 'grid'}
+              options={[
+                { value: 'grid', label: 'Grid' },
+                { value: 'learn', label: 'Learn' },
+              ]}
+              onChange={(v) => setLearn(v === 'learn')}
+            />
+          )}
+          {showScore || showLearn ? null : (
           <>
           <Segmented<Grid>
             label="Grid"
@@ -305,7 +318,9 @@ export function ClipDetail({
         </div>
 
         <div ref={attachScroll} className={showLearn ? 'flex min-h-0 flex-1 flex-col bg-[#1a1b1e]' : 'max-h-[calc(88vh-190px)] overflow-auto bg-[#1a1b1e]'}>
-          {track.isDrums ? (
+          {track.isDrums && showLearn ? (
+            <DrumLearnView pattern={drumPattern} bpm={bpm} beat={playBeat} />
+          ) : track.isDrums ? (
             <DrumBar
               notes={notes}
               barCount={clip.bars}

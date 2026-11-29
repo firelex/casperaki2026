@@ -500,7 +500,9 @@ export function TimelineView() {
    *  grand piano"), the notes the engine plays for it. Sung parts play on the grand anyway. */
   const [learnMode, setLearnMode] = useState(false);
   const grand = useMemo(() => {
-    if (!preview || preview.isVocal || !learnMode || !engineNotes || !('notes' in engineNotes) || engineNotes.key !== preview.key) return undefined;
+    // (Drums keep their kit: Learn for drums plays the bar as it is.)
+    if (!preview || preview.isVocal || !learnMode || model?.tracks.find((t) => t.name === preview.track)?.isDrums) return undefined;
+    if (!engineNotes || !('notes' in engineNotes) || engineNotes.key !== preview.key) return undefined;
     const notes = engineNotes.notes.flatMap((n) => (n.pitch === null ? [] : [{ pitch: n.pitch, start: n.start, length: n.length }]));
     if (notes.length === 0) return undefined;
     const song = preview.song;
@@ -508,7 +510,7 @@ export function TimelineView() {
       key: `${preview.key}:grand`,
       fetch: async (signal: AbortSignal) => playbackApi.forSong((await tracksApi.notesAsPiano(song, notes, signal)).song, signal),
     };
-  }, [preview, learnMode, engineNotes]);
+  }, [preview, learnMode, engineNotes, model]);
   const playKey = grand?.key ?? preview?.key;
   const playFetch = grand?.fetch ?? fetchPreview;
 

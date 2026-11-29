@@ -26,7 +26,10 @@ export function Score({
   chords,
   caption = 'The notes the engine plays, rounded to 16ths; parts spanning middle C go on a grand staff.',
   onPick,
+  abc: abcText,
 }: {
+  /** Notation written elsewhere (drum-kit notation): engraved as it is, instead of `notes`. */
+  abc?: string;
   notes: readonly ScoreNote[];
   beats: number;
   songKey: string;
@@ -61,8 +64,10 @@ export function Score({
   // The notation as text: the score is engraved again only when it changes (notes handed in again unchanged, e.g. on a
   // re-render while playing, leave it and its highlight alone; owner 2026-11-29: the highlight "flickers").
   const abc = useMemo(
-    () => notesToAbc(notes, { beats, key: songKey, bpm, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}) }),
-    [notes, beats, songKey, bpm, marks, barNumbers, title, subtitle, chords],
+    () =>
+      abcText ??
+      notesToAbc(notes, { beats, key: songKey, bpm, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}) }),
+    [abcText, notes, beats, songKey, bpm, marks, barNumbers, title, subtitle, chords],
   );
   useEffect(() => {
     const el = ref.current;
