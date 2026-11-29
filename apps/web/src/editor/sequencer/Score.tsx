@@ -52,6 +52,8 @@ export function Score({
   const cursor = useRef<SVGLineElement | null>(null);
   /** A soft red band behind the notes sounding now (owner 2026-11-29: the score "highlighting the active notes in red"). */
   const band = useRef<SVGRectElement | null>(null);
+  /** The timing event lit now (its index), so the highlight is only redrawn when the note changes. */
+  const litAt = useRef<number | undefined>(undefined);
   const lit = useRef<Element[]>([]);
   const pick = useRef(onPick);
   pick.current = onPick;
@@ -84,6 +86,7 @@ export function Score({
     line.style.display = 'none';
     svg.appendChild(line);
     cursor.current = line;
+    litAt.current = undefined;
     const rect = document.createElementNS(SVG_NS, 'rect');
     rect.setAttribute('fill', 'rgba(255, 0, 0, 0.14)');
     rect.setAttribute('stroke', 'none');
@@ -107,31 +110,30 @@ export function Score({
     return () => el.removeEventListener('click', onClick);
   }, [notes, beats, songKey, bpm, marks, barNumbers, title, subtitle, chords]);
 
-  // Follow the player: cursor at the last note event at or before the position.
+  // Follow the player: cursor at the last note event at or before the position; redrawn only when that event changes.
   useEffect(() => {
     const line = cursor.current;
     const rect = band.current;
     if (!line || !rect) return;
+    let at = -1;
+    if (beat !== undefined) {
+      const ms = (beat * 60_000) / bpm;
+      const evs = timings.current;
+      let lo = 0;
+      let hi = evs.length - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (evs[mid]!.milliseconds <= ms) {
+          at = mid;
+          lo = mid + 1;
+        } else hi = mid - 1;
+      }
+    }
+    if (at === litAt.current) return;
+    litAt.current = at;
     for (const e of lit.current) e.classList.remove(ON);
     lit.current = [];
-    if (beat === undefined) {
-      line.style.display = 'none';
-      rect.style.display = 'none';
-      return;
-    }
-    const ms = (beat * 60_000) / bpm;
-    const evs = timings.current;
-    let lo = 0;
-    let hi = evs.length - 1;
-    let at = -1;
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      if (evs[mid]!.milliseconds <= ms) {
-        at = mid;
-        lo = mid + 1;
-      } else hi = mid - 1;
-    }
-    const ev = at >= 0 ? evs[at] : undefined;
+    const ev = at >= 0 ? timings.current[at] : undefined;
     if (!ev || ev.left === undefined || ev.top === undefined || ev.height === undefined) {
       line.style.display = 'none';
       rect.style.display = 'none';
