@@ -1,6 +1,6 @@
 // Upload and record tracks (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md): the dialog's rules.
 
-import type { UserAudioGroup } from '@casperaki/song-schema/user-audio';
+import { userAudioNameProblem, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 
 /** Count-in (one bar) and click while recording: both off at first. */
 export const DEFAULT_RECORD_OPTIONS = { countIn: false, click: false } as const;
@@ -19,7 +19,15 @@ export function defaultUserTrackName(kind: 'upload' | 'record', group: UserAudio
     for (let n = 1; ; n++) if (!taken.includes(`Recording ${n}`)) return `Recording ${n}`;
   }
   if (!fileName) throw new Error('an uploaded track needs its file to be named after');
-  const base = fileName.replace(/\.[^.]+$/u, '').trim() || 'Upload';
+  // Brackets and the endings the engine or the mixer would merge on ("-kicks", " wet") become spaces.
+  const base =
+    fileName
+      .replace(/\.[^.]+$/u, '')
+      .replace(/[()]/gu, ' ')
+      .replace(/-(kicks|snares|toms|rest)$/u, ' $1')
+      .replace(/ wet$/u, ' wet 1')
+      .replace(/\s+/gu, ' ')
+      .trim() || 'Upload';
   return free(base, taken, false);
 }
 
@@ -28,5 +36,5 @@ export function userTrackNameProblem(name: string, taken: readonly string[]): st
   const n = name.trim();
   if (!n) return 'Give the track a name.';
   if (taken.includes(n)) return `There is a track called "${n}" already.`;
-  return undefined;
+  return userAudioNameProblem(n);
 }

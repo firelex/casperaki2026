@@ -25,6 +25,7 @@ import { orchestrate } from '../orchestrate/index.js';
 import { familySoundPool, LANE_BASE_NAMES, laneFamilyOf, userSoundFor } from '../selection/index.js';
 import { InstrumentFamilySchema, type InstrumentFamily } from '../selection/types.js';
 import { recordedTrackEdits, TRACK_EDITS_PARAM, type RecordedTrackEdit } from './recorded.js';
+import { takenTrackNames } from './user-audio.js';
 import { DRUM_ROLES, DRUM_SOUNDS_DETAIL, drumSoundEntry, isDrumRole, songDrumSounds } from '../drums/kit.js';
 
 /** Thrown for a request the song cannot take; `status` is the HTTP status to answer with. */
@@ -114,6 +115,11 @@ function trackNames(song: Song): string[] {
   return [...names];
 }
 
+/** Every name a new track must not take: the tracks, and the tracks of clips (AI layers, uploads, Rap). */
+function namesTaken(song: Song): string[] {
+  return [...new Set([...trackNames(song), ...takenTrackNames(song)])];
+}
+
 /** The generator parameters of a song (409 when it has no generator block). */
 export function generatorParams(song: Song): GenerateParams {
   const g = song.generator;
@@ -150,7 +156,7 @@ export function editTrack(working: Song, op: TrackEditRequest): { song: Song; tr
   if (op.kind === 'setDrumSound') return setDrumSound(working, op.role, op.soundId);
   const params = generatorParams(working);
   const existing = recordedTrackEdits(params.params);
-  const names = new Set(trackNames(working));
+  const names = new Set(namesTaken(working));
   const sectionNames = working.songStructure.map((s) => s.name);
 
   let recorded: RecordedTrackEdit | undefined;

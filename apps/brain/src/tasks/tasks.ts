@@ -21,7 +21,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, setUserAudioNotes, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { canonicalStringifySong, parseSong, rapLineCount, userAudioTracks, type MixOverrides, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -34,7 +34,7 @@ import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, planSinging, SingError } from '../sing/plan.js';
 import { checkUnchanged, isPlainFileName, runSing, SingResultSchema, SONG_CHANGED, SongChangedError, TASK_FILE_STAGES } from '../sing/singTask.js';
 import type { VocalLevel } from '../sing/vocalLevel.js';
-import { runTranscribeTrack, TranscribeTrackOptionsSchema, TranscribeTrackResultSchema, type TranscribeTrackOptions } from '../sing/transcribeTrackTask.js';
+import { runTranscribeTrack, transcribedInto, TranscribeTrackOptionsSchema, TranscribeTrackResultSchema, type TranscribeTrackOptions } from '../sing/transcribeTrackTask.js';
 import { keepRecording, runTranscribe, TRANSCRIBE_CHANGED, transcribeNeeds, TranscribeOptionsSchema, type TranscribeOptions } from '../sing/transcribeTask.js';
 import type { VocalsClient } from '../sing/vocalsClient.js';
 import { AddSingerOptionsSchema, MAX_RECORDING_SECONDS, recordingSeconds, runAddSinger, type AddSingerOptions } from '../singers/addSingerTask.js';
@@ -1445,10 +1445,7 @@ function resultInto(task: TaskRow, song: Song): Song {
     return applySungVocals(song, result, { partial: true });
   }
   if (task.kind === 'aceLayer') return applyAceLayer(song, AceLayerResultSchema.parse(task.result));
-  if (task.kind === 'transcribeTrack') {
-    const r = TranscribeTrackResultSchema.parse(task.result);
-    return setUserAudioNotes(song, r.track, r.notes);
-  }
+  if (task.kind === 'transcribeTrack') return transcribedInto(song, TranscribeTrackResultSchema.parse(task.result));
   throw new Error(`unknown task kind ${String(task.kind)}`);
 }
 

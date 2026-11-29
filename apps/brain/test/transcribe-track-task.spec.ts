@@ -10,7 +10,8 @@ import { join } from 'node:path';
 import { addUserAudioTrack, orchestrate } from '@casperaki/arrangement';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { runTranscribeTrack, type TranscribeTrackContext } from '../src/sing/transcribeTrackTask.js';
+import { SongChangedError } from '../src/sing/singTask.js';
+import { runTranscribeTrack, transcribedInto, type TranscribeTrackContext } from '../src/sing/transcribeTrackTask.js';
 
 const FFMPEG = process.env.FFMPEG_BIN ?? 'ffmpeg';
 const SHA = 'f'.repeat(64);
@@ -90,5 +91,19 @@ describe('transcribeTrack', () => {
     } finally {
       await hum.stop();
     }
+  });
+});
+
+describe('transcribeTrack results going into the song', () => {
+  const notes = [{ onsetSec: 0.1, offsetSec: 0.6, midi: 64 }];
+
+  it('puts the notes on the uploaded vocal', () => {
+    const song = transcribedInto(upload('vocals'), { track: 'Vocal 2', notes });
+    expect(song.aiArtifacts.find((a) => a.kind === 'user-audio')!.transcription).toEqual(notes);
+  });
+
+  it('is a changed song (not a crash) when the track is gone or no longer a vocal', () => {
+    expect(() => transcribedInto(base, { track: 'Vocal 2', notes })).toThrow(SongChangedError);
+    expect(() => transcribedInto(upload('bass'), { track: 'Bass take', notes })).toThrow(SongChangedError);
   });
 });

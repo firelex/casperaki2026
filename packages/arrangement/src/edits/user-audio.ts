@@ -9,6 +9,7 @@ import {
   RAP_TRACK,
   Sha256Schema,
   USER_AUDIO_KIND,
+  userAudioNameProblem,
   userAudioTracks,
   type AIArtifact,
   type Song,
@@ -56,8 +57,9 @@ const replacing = (song: Song, track: string, f: (a: AIArtifact) => AIArtifact |
 
 /** The song with an uploaded track added (fresh at the song's tempo). Throws when the name is taken. */
 export function addUserAudioTrack(song: Song, t: UserAudioUpload): Song {
-  const name = t.track.trim();
-  if (name !== t.track || name === '') throw new Error(`an uploaded track needs a name without leading or trailing spaces (got "${t.track}")`);
+  const name = t.track;
+  const problem = userAudioNameProblem(name);
+  if (problem) throw new Error(problem);
   if (takenTrackNames(song).has(name)) throw new Error(`a track named "${name}" already exists`);
   const sha256 = Sha256Schema.parse(t.sha256);
   let trackOrder = song.trackOrder;
@@ -81,6 +83,9 @@ export function addUserAudioTrack(song: Song, t: UserAudioUpload): Song {
 /** The song with an uploaded track starting at `startSec` (seconds from the song's start; may be negative). */
 export function moveUserAudio(song: Song, track: string, startSec: number): Song {
   if (!Number.isFinite(startSec)) throw new Error(`moveUserAudio: startSec ${startSec} is not a number`);
+  const duration = uploadOf(song, track).output.durationSeconds;
+  if (duration === undefined) throw new Error(`moveUserAudio: "${track}" has no duration`);
+  if (startSec <= -duration) throw new Error(`moveUserAudio: "${track}" would lie wholly before the song (start ${startSec} s, ${duration} s long)`);
   return replacing(song, track, (a) => ({ ...a, attachedTo: { ...(a.attachedTo as Extract<AIArtifact['attachedTo'], { scope: 'track' }>), startSec } }));
 }
 

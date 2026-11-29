@@ -377,14 +377,19 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
   return { sections, totalBars: bar, tracks: orderTracks(tracks, song.trackOrder) };
 }
 
-/** The tracks in the order the user dragged them (song.trackOrder; names it does not know are skipped), then the
- *  tracks it does not list in their own order (by kind). */
+/** The tracks in the order the user dragged them (song.trackOrder; names it does not know are skipped). A track it
+ *  does not list (added since) keeps its place by kind: right after the track before it in `tracks` (their order by
+ *  kind), or first when none is before it. */
 export function orderTracks<T extends { readonly name: string }>(tracks: readonly T[], trackOrder: readonly string[] | undefined): T[] {
   if (!trackOrder) return [...tracks];
   const byName = new Map(tracks.map((t) => [t.name, t]));
-  const listed = trackOrder.filter((n) => byName.has(n));
-  const seen = new Set(listed);
-  return [...listed.map((n) => byName.get(n)!), ...tracks.filter((t) => !seen.has(t.name))];
+  const out: T[] = [...new Set(trackOrder)].filter((n) => byName.has(n)).map((n) => byName.get(n)!);
+  tracks.forEach((t, i) => {
+    if (out.includes(t)) return;
+    const before = tracks.slice(0, i).reverse().find((p) => out.includes(p));
+    out.splice(before ? out.indexOf(before) + 1 : 0, 0, t);
+  });
+  return out;
 }
 
 /** Whether a track's menu offers Write rap lyrics… and Rap…: the lead Vocal's, and the Rap track's own (owner

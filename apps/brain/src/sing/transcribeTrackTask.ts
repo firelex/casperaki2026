@@ -11,10 +11,11 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
+import { setUserAudioNotes } from '@casperaki/arrangement';
 import { userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import type { TaskStep } from '../store.js';
-import { CancelledError } from './singTask.js';
+import { CancelledError, SongChangedError } from './singTask.js';
 import { decodeToWav, snapToKey } from './transcribeTask.js';
 
 /** The shortest note kept (seconds): shorter ones are breaths and clicks. */
@@ -97,4 +98,17 @@ export async function runTranscribeTrack(ctx: TranscribeTrackContext): Promise<T
     return { value, text: `${value.length} notes (${heard.length} heard)` };
   });
   return TranscribeTrackResultSchema.parse({ track, notes });
+}
+
+/** The message a transcribeTrack result fails with when its track is gone (deleted, or no longer a vocal). */
+export const TRANSCRIBE_TRACK_GONE = 'The uploaded vocal was removed or changed while its notes were being written out: transcribe it again';
+
+/** The song with a transcribeTrack result's notes on its uploaded vocal. A changed song (SongChangedError: the task
+ *  fails, it is not tried again) when that track is gone or no longer in the Vocals group. */
+export function transcribedInto(song: Song, result: TranscribeTrackResult): Song {
+  const r = TranscribeTrackResultSchema.parse(result);
+  const upload = userAudioTracks(song).find((a) => a.attachedTo.instrument === r.track);
+  if (!upload) throw new SongChangedError(`the song has no uploaded track "${r.track}"`, TRANSCRIBE_TRACK_GONE);
+  if (upload.attachedTo.group !== 'vocals') throw new SongChangedError(`"${r.track}" is no longer in the Vocals group`, TRANSCRIBE_TRACK_GONE);
+  return setUserAudioNotes(song, r.track, r.notes);
 }

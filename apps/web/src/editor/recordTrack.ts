@@ -5,7 +5,7 @@
 // heard at the start and gives the take as a WAV.
 
 import { livePlayer } from '../audio/livePlayer';
-import { click, encodeWav, recordMicrophone, trimLeadIn } from '../audio/recorder';
+import { alignTake, click, encodeWav, recordMicrophone } from '../audio/recorder';
 
 const BEATS_PER_BAR = 4;
 
@@ -75,9 +75,8 @@ export async function startTrackRecording(o: RecordOptions): Promise<TrackRecord
   return {
     stop: async () => {
       end();
-      const first = mic.firstSampleAt();
-      if (first === undefined || mic.chunks.length === 0) throw new Error('Nothing was recorded. Check that the browser may use the microphone.');
-      return encodeWav(trimLeadIn(mic.chunks, ctx.sampleRate, first, songStartAt), ctx.sampleRate);
+      if (mic.blocks.length === 0) throw new Error('Nothing was recorded. Check that the browser may use the microphone.');
+      return encodeWav(alignTake(mic.blocks, ctx.sampleRate, songStartAt), ctx.sampleRate);
     },
     cancel: end,
   };

@@ -53,31 +53,33 @@ export function click(ctx: AudioContext, at: number, accent: boolean) {
   osc.stop(at + 0.08);
 }
 
+/** One recorded block: the context time of its first sample, and its samples. */
+export interface RecordedBlock {
+  readonly t: number;
+  readonly d: Float32Array;
+}
+
 /**
- * The samples from `songStartAt` on (the context time the song reached the take's start): the count-in and anything
- * recorded before the song got there are dropped. `firstSampleAt` is the context time of the first chunk's first
- * sample. Throws when the recording ended before the song reached its start.
+ * The take from `songStartAt` on (the context time the song was heard at the take's start), each block placed by its
+ * own time: what came before the start (the count-in) is dropped, a microphone that started late gets silence in
+ * front, and a block that never came is silence. Throws when nothing was recorded after the start.
  */
-export function trimLeadIn(chunks: readonly Float32Array[], sampleRate: number, firstSampleAt: number, songStartAt: number): Float32Array[] {
-  let drop = Math.max(0, Math.round((songStartAt - firstSampleAt) * sampleRate));
-  const total = chunks.reduce((s, c) => s + c.length, 0);
-  if (drop >= total) throw new Error('The recording stopped before the song reached the start: nothing was recorded.');
-  const out: Float32Array[] = [];
-  for (const c of chunks) {
-    if (drop >= c.length) {
-      drop -= c.length;
-      continue;
-    }
-    out.push(drop > 0 ? c.subarray(drop) : c);
-    drop = 0;
+export function alignTake(blocks: readonly RecordedBlock[], sampleRate: number, songStartAt: number): Float32Array[] {
+  const at = (b: RecordedBlock) => Math.round((b.t - songStartAt) * sampleRate);
+  const length = blocks.reduce((m, b) => Math.max(m, at(b) + b.d.length), 0);
+  if (length <= 0) throw new Error('The recording stopped before the song reached the start: nothing was recorded.');
+  const out = new Float32Array(length);
+  for (const b of blocks) {
+    const o = at(b);
+    const from = Math.max(0, -o);
+    if (from < b.d.length) out.set(b.d.subarray(from), o + from);
   }
-  return out;
+  return [out];
 }
 
 export interface MicTake {
-  readonly chunks: Float32Array[];
-  /** Context time of the first recorded sample (undefined until the first block arrives). */
-  readonly firstSampleAt: () => number | undefined;
+  /** The blocks recorded so far, each with the context time of its first sample. */
+  readonly blocks: RecordedBlock[];
   /** Stops the microphone and the worklet. */
   stop(): void;
 }
@@ -99,15 +101,12 @@ export async function recordMicrophone(ctx: AudioContext): Promise<MicTake> {
   const sink = ctx.createGain();
   sink.gain.value = 0;
   source.connect(node).connect(sink).connect(ctx.destination);
-  const chunks: Float32Array[] = [];
-  let first: number | undefined;
+  const blocks: RecordedBlock[] = [];
   node.port.onmessage = (e: MessageEvent<{ t: number; d: Float32Array }>) => {
-    if (first === undefined) first = e.data.t;
-    chunks.push(e.data.d);
+    blocks.push({ t: e.data.t, d: e.data.d });
   };
   return {
-    chunks,
-    firstSampleAt: () => first,
+    blocks,
     stop: () => {
       node.port.postMessage('stop');
       stream.getTracks().forEach((x) => x.stop());

@@ -63,3 +63,17 @@ export function isUserAudioFresh(song: Pick<Song, 'bpm'>, a: AIArtifact): boolea
   if (a.kind !== USER_AUDIO_KIND || a.attachedTo.scope !== 'track') throw new Error(`isUserAudioFresh: artifact "${a.id}" is not an uploaded track`);
   return a.attachedTo.bpm === song.bpm;
 }
+
+/** Endings the engine strips to group a drum kit's lanes (Mixer.h baseName), and the mixer's wet-lane ending. */
+const MERGING_ENDINGS = ['-kicks', '-snares', '-toms', '-rest', ' wet'] as const;
+
+/** Why a name cannot be an uploaded track's, or undefined: names the engine or the mixer would fold into another
+ *  track (a "(" cuts the engine's lane name there; "-kicks", "-snares", "-toms", "-rest" join a drum kit; " wet" joins
+ *  a vocal's strip). */
+export function userAudioNameProblem(name: string): string | undefined {
+  if (name.trim() === '' || name !== name.trim()) return 'A track name cannot be empty or start or end with a space.';
+  if (/[()]/u.test(name)) return `"${name}" cannot be used: track names cannot hold brackets.`;
+  const ending = MERGING_ENDINGS.find((e) => name.endsWith(e));
+  if (ending) return `"${name}" cannot be used: track names cannot end in "${ending.trim()}".`;
+  return undefined;
+}

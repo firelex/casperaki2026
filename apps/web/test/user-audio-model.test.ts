@@ -80,14 +80,13 @@ describe('uploaded tracks in the track model', () => {
   });
 
   it('trackOrder ignores unknown names and ranks unlisted tracks', () => {
-    const { song } = makeFixtureSong();
-    const tracks = buildSequencerModel(withUpload(song)).tracks;
-    const names = tracks.map((t) => t.name);
-    const last = names[names.length - 1]!;
-    const ordered = orderTracks(tracks, ['Guitar take', 'Gone track', last]).map((t) => t.name);
-    expect(ordered.slice(0, 2)).toEqual(['Guitar take', last]);
-    expect(ordered.slice(2)).toEqual(names.filter((n) => n !== 'Guitar take' && n !== last));
-    expect(orderTracks(tracks, undefined)).toEqual(tracks);
+    const t = (...names: string[]) => names.map((name) => ({ name }));
+    const names = (xs: { name: string }[]) => xs.map((x) => x.name);
+    // natural order A B C D; saved order C A (and a gone track): B keeps its place after A, D after C
+    expect(names(orderTracks(t('A', 'B', 'C', 'D'), ['C', 'Gone', 'A']))).toEqual(['C', 'D', 'A', 'B']);
+    // a track ranked before every saved one goes first
+    expect(names(orderTracks(t('Vocal', 'Drums', 'Bass'), ['Bass', 'Drums']))).toEqual(['Vocal', 'Bass', 'Drums']);
+    expect(orderTracks(t('A', 'B'), undefined)).toEqual(t('A', 'B'));
   });
 
   it('the model follows the song trackOrder', () => {
@@ -95,6 +94,8 @@ describe('uploaded tracks in the track model', () => {
     const up = withUpload(song);
     const first = buildSequencerModel(up).tracks[0]!.name;
     const m = buildSequencerModel({ ...up, trackOrder: ['Guitar take', first] });
-    expect(m.tracks.slice(0, 2).map((t) => t.name)).toEqual(['Guitar take', first]);
+    const names = m.tracks.map((t) => t.name);
+    expect(names.indexOf('Guitar take')).toBeLessThan(names.indexOf(first));
+    expect(names[0]).toBe('Guitar take');
   });
 });

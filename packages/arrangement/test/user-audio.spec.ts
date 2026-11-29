@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addUserAudioTrack,
   applyAceLayer,
+  editTrack,
   deleteUserAudioTrack,
   moveUserAudio,
   orchestrate,
@@ -76,5 +77,24 @@ describe('uploaded tracks: song edits', () => {
     expect(() => setUserAudioNotes(add(), 'Guitar take', notes)).toThrow(/Vocals group/u);
     const vocal = setUserAudioNotes(add({ track: 'Vocal 2', group: 'vocals' }), 'Vocal 2', notes);
     expect(userAudioTracks(vocal)[0]!.transcription).toEqual(notes);
+  });
+
+  it('refuses names the engine or the mixer would merge into another track', () => {
+    for (const name of ['Guitar(1)', 'Keys wet', 'Drums-kicks', 'Loop-rest']) expect(() => add({ track: name }), name).toThrow(/cannot be used/u);
+  });
+
+  it('a track added later does not take an upload name', () => {
+    // the name Add track would give a new track of a family whose next name is free
+    const seg = [SONG.songStructure[0]!.name];
+    const taken = new Set([...SONG.instrumentDefinitions.map((d) => d.name), 'Rap']);
+    const family = (['keys', 'pad', 'synths', 'guitar'] as const).find((f) => !taken.has(editTrack(SONG, { kind: 'addTrack', family: f, segments: seg }).track))!;
+    const next = editTrack(SONG, { kind: 'addTrack', family, segments: seg }).track;
+    const withUpload = addUserAudioTrack(SONG, { track: next, group: 'keys', startSec: 0, sha256: SHA, durationSeconds: 3, lufs: -24 });
+    expect(editTrack(withUpload, { kind: 'addTrack', family, segments: seg }).track).not.toBe(next);
+  });
+
+  it('moveUserAudio refuses a start that puts the whole clip before the song', () => {
+    expect(() => moveUserAudio(add(), 'Guitar take', -30)).toThrow(/before the song/u);
+    expect(userAudioTracks(moveUserAudio(add(), 'Guitar take', -29.5))[0]!.attachedTo.startSec).toBe(-29.5);
   });
 });

@@ -49,9 +49,11 @@ const TitleSchema = z.string().trim().min(1).max(120);
 
 const MixBodySchema = z.object({ mixOverrides: MixOverridesSchema.nullable() }).strict();
 
-/** The song's mixer lanes: its instruments, plus the shared transitions lane. */
+/** The song's mixer lanes: its instruments, the tracks of its clips (uploads, AI layers, sung takes, with a vocal's
+ *  " wet" lane), plus the shared transitions lane. */
 function songLaneNames(song: Song): string[] {
-  return [...song.instrumentDefinitions.map((d) => d.name), 'Sample Transitions FX'];
+  const clipTracks = song.aiArtifacts.flatMap((a) => (a.attachedTo.scope !== 'song' && a.attachedTo.instrument ? [a.attachedTo.instrument, `${a.attachedTo.instrument} wet`] : []));
+  return [...new Set([...song.instrumentDefinitions.map((d) => d.name), ...clipTracks, 'Sample Transitions FX'])];
 }
 
 const SaveBodySchema = z

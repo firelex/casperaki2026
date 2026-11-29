@@ -87,6 +87,27 @@ describe('Pro-mode mix', () => {
     expect((await put({ lanes: { Bass: { pan: 1 } } })).status).toBe(400);
   });
 
+  it("keeps an uploaded track's mix (its lane is the track's name)", async () => {
+    const { id, song } = await generate(h);
+    const sha = 'd'.repeat(64);
+    const upload = {
+      id: `user-audio:Guitar take:${sha.slice(0, 8)}`,
+      kind: 'user-audio',
+      modelId: 'user',
+      modelVersion: 'upload',
+      output: { uri: `vocal-take:${sha}.ogg`, sha256: sha, durationSeconds: 8, lufs: -24 },
+      attachedTo: { scope: 'track', instrument: 'Guitar take', group: 'electricGuitars', startSec: 0, bpm: 124 },
+    };
+    const withUpload = { ...song, aiArtifacts: [...((song as { aiArtifacts?: unknown[] }).aiArtifacts ?? []), upload] };
+    const saved = await fetch(`${h.url}/api/songs/${id}`, json('PUT', { song: withUpload }));
+    expect(saved.status).toBe(200);
+    const newId = ((await saved.json()) as { id: string }).id;
+    const put = await fetch(`${h.url}/api/songs/${newId}/mix`, json('PUT', { mixOverrides: { lanes: { 'Guitar take': { volumeDb: -4 } } } }));
+    expect(put.status).toBe(200);
+    const again = await fetch(`${h.url}/api/songs/${newId}`, json('PUT', { song: { ...withUpload, title: 'x' } }));
+    expect(((await again.json()) as { project: { mixOverrides: { lanes: Record<string, unknown> } } }).project.mixOverrides.lanes).toEqual({ 'Guitar take': { volumeDb: -4 } });
+  });
+
   it('keeps the mix through an edit and drops changes for a removed track', async () => {
     const { id, song } = await generate(h);
     const [first, second] = song.instrumentDefinitions;
