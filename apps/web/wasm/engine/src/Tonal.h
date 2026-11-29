@@ -40,6 +40,9 @@ struct TimeNote {
     double duration = 0;
     int velocity = 65;
     Kind kind = ntTonal;
+    // A single note written with its own velocity (piano school: p 50, f 100) plays at it, not by its position in
+    // the bar (set from a noteAbsolute event's "velocity"; every other note keeps the legacy by-position velocity).
+    bool fixedVelocity = false;
 };
 
 // SequencerUtils.h:25-29
@@ -407,7 +410,11 @@ inline std::vector<TimeNote> buildTonalNotes(const json& noteBars, const json& s
                     // add notes as they are — no chord breaking
                     Chord currentChord = getChordAtTime(segmentBars, barIndex, std::fmax(noteTime, 0.0));
                     auto realNotes = getRealNotes(noteData, currentChord, songKey, octaveAdjustment);
+                    const bool ownVelocity = ntype == "noteAbsolute" && noteData.contains("velocity");
+                    if (ownVelocity && !noteData.at("velocity").is_number())
+                        throw std::runtime_error("noteAbsolute \"velocity\" must be a number: " + noteData.dump());
                     for (auto rn : realNotes) {
+                        if (ownVelocity) { rn.velocity = asInt(noteData.at("velocity")); rn.fixedVelocity = true; }
                         rn.start += (barIndex * 4) + noteTime;
                         timeNotes.push_back(rn);
                     }
@@ -479,7 +486,9 @@ inline int legacyTonalVelocity(double beat, Random& rng) {
 // same pitch arrives). `clip` is the destination IR clip.
 inline void addNoteToClip(Clip& clip, const TimeNote& tn, VelocityMode mode, Random* rng = nullptr) {
     int velocity = tn.velocity;
-    if (mode == vmBeat) {
+    if (tn.fixedVelocity) {
+        // the note's own velocity: no position rule, no random draw
+    } else if (mode == vmBeat) {
         if (!rng) throw std::logic_error("addNoteToClip: velocity by position needs its random stream");
         velocity = legacyTonalVelocity(tn.start, *rng);
     } else if (mode == vmRandomised && rng) {
