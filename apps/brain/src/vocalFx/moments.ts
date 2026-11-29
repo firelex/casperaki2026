@@ -15,7 +15,9 @@ import {
   gapAfter,
   lineWords,
   MAX_ECHO_WORDS,
+  MIN_PITCH_CHANGES,
   momentWords,
+  pitchChanges,
   sameTypeMatches,
   sameTypeSections,
   sungLength,
@@ -49,12 +51,15 @@ const SECTION_STUTTER_STRENGTH = 1.25;
 export const LINE_END_EFFECTS: readonly VocalFxEffect[] = ['delayThrow', 'reverbThrow', 'tapeStop'];
 const LINE_END_OTHER = 0.25;
 const throwStrength = (gapBeats: number) => Math.min(gapBeats, 4) / 2;
+/** Hard tune ranks by the line's pitch changes (each one a jump the listener hears). */
+const tuneStrength = (changes: number) => changes / 2;
 
 export const MAX_SUGGESTIONS = 10;
 export const MAX_ON = 6;
 
-/** The moments the melody suggests (spec §4 and the add-on's "Who suggests what"; no hard tune or word stutter since
- *  owner 2026-11-29, RETIRED_EFFECTS): line ends before a gap (a delay throw, an echo of as many words as fit, a reverb throw, a tape stop, taking
+/** The moments the melody suggests (spec §4 and the add-on's "Who suggests what"; no word stutter since owner
+ *  2026-11-29, RETIRED_EFFECTS): lines whose pitch changes at least MIN_PITCH_CHANGES times (hard tune, ranked by the
+ *  changes; back since its WORLD rebuild); line ends before a gap (a delay throw, an echo of as many words as fit, a reverb throw, a tape stop, taking
  *  turns); a chorus's first word after another section (a reverse swell or a lead-in stutter, taking turns over the
  *  choruses), another section's first word (lead-in stutter).
  *  Not checked here against what the service needs, except to choose among a line's words: chooseMoments runs
@@ -69,6 +74,8 @@ export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[
   for (const line of lines) {
     const words = lineWords(line);
     const lastWord = words.at(-1)!;
+    const changes = pitchChanges(line, 0, line.notes.length - 1);
+    if (changes >= MIN_PITCH_CHANGES) add(line, { text: line.text, firstNote: 0, lastNote: line.notes.length - 1 }, 'hardTune', tuneStrength(changes), `The melody changes note ${changes} times in this line.`);
     const after = gapAfter(line, lines, line.notes.length - 1);
     if (after >= THROW_GAP_BEATS - EPS) {
       const probe: Candidate = { segment: line.segment, line: line.index, firstNote: lastWord.firstNote, lastNote: lastWord.lastNote, effect: 'echo', reason: '', source: 'melody', strength: 0, echoWords: MAX_ECHO_WORDS };

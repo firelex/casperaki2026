@@ -15,7 +15,6 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
-import { parseKey, type ParsedKey } from '@casperaki/music-theory';
 import { applyVocalFx, generatorParams, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
 import { isOldStutter, isTakeFresh, sectionStartSec, vocalFxTakeOf, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
@@ -33,6 +32,7 @@ import {
   existingMoments,
   fixedMoment,
   gapParams,
+  hardTuneEnd,
   isOlderVersionFx,
   lineWords,
   linesOf,
@@ -168,6 +168,7 @@ const PlannedSchema = z
     position: z.number().int().nonnegative(),
     takeSha256: Sha256Schema,
     wordStartSec: z.number().finite(),
+    /** Where the span ends: the last note's sung end; a hard tune's runs on through the release (moments.ts hardTuneEnd). */
     wordEndSec: z.number().finite(),
     notes: z.array(z.tuple([z.number().finite(), z.number().finite(), z.number().int()])),
     /** The word each note belongs to (one per note), to name a note in the step text. */
@@ -224,8 +225,8 @@ const FxJsonSchema = z
           end_s: z.number().finite(),
           preview_start_s: z.number().finite().optional(),
           preview_end_s: z.number().finite().optional(),
-          /** hard_tune only: the notes the singer sang far from their score notes (fx.py hard_tune), tuned to the key:
-           *  each its index in the moment's notes and its median sung pitch (MIDI). */
+          /** hard_tune only: the notes the singer sang far from their score notes (fx.py hard_tune), locked to the
+           *  written note all the same (an audible jump): each its index in the moment's notes and its median sung pitch (MIDI). */
           far_notes: z.array(z.object({ note: z.number().int().nonnegative(), sung: z.number().finite() }).strict()).optional(),
         })
         .strict(),
@@ -275,7 +276,8 @@ export function planMoment(
     position: c.position,
     takeSha256,
     wordStartSec: takeSec(first.start, bpm),
-    wordEndSec: takeSec(ends.at(-1)!, bpm),
+    // a hard tune's span runs on through the sung extension and the release (hardTuneEnd); its notes stay as sung
+    wordEndSec: takeSec(c.effect === 'hardTune' ? hardTuneEnd(line, lines, bpm) : ends.at(-1)!, bpm),
     notes: notes.map((n, k) => [takeSec(n.start, bpm), takeSec(ends[k]!, bpm), n.midi]),
     noteWords,
     ...(gap?.wordsStart !== undefined ? { wordsStartSec: takeSec(gap.wordsStart, bpm) } : {}),
@@ -300,18 +302,6 @@ export function serviceMoment(m: Planned): Record<string, unknown> {
     ...(m.gapStartSec !== undefined ? { gap_start_s: m.gapStartSec } : {}),
     ...(m.gapEndSec !== undefined ? { gap_end_s: m.gapEndSec } : {}),
   };
-}
-
-/** The song's key as the fx stage takes it (fx.py run's `key`: a hard tune snaps the voice to the notes of its scale):
- *  the tonic's pitch class (0 = C .. 11 = B) and the mode. Errors name a song without a key, or one that is not a key. */
-export function serviceKey(song: Song): ParsedKey {
-  const key = song.key;
-  if (typeof key !== 'string' || key.trim() === '') throw new Error('Add vocal FX: the song has no key, and a hard tune snaps the voice to the notes of the key');
-  try {
-    return parseKey(key.trim());
-  } catch (err) {
-    throw new Error(`Add vocal FX: the song's key "${key}" is not a key (want e.g. C, F#m): ${err instanceof Error ? err.message : String(err)}`);
-  }
 }
 
 /** The song's vocal-fx artifacts a new run keeps (owner 2026-11-29): the approved ones whose take is unchanged (the
@@ -480,7 +470,6 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     // A fresh start: no step file of an earlier attempt may be taken for this one's (followJob keeps files it has).
     rmSync(ctx.filesDir, { recursive: true, force: true });
     mkdirSync(ctx.filesDir, { recursive: true });
-    const key = serviceKey(ctx.input); // before the language model is asked: a song without a key fails at once
     const takes = playingLeadTakes(ctx.input);
     if (takes.size === 0) throw new Error(NO_TAKES);
     const place = ctx.options?.place;
@@ -529,7 +518,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       });
     }
     if (ctx.signal.aborted) throw new CancelledError();
-    job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, key, sections });
+    job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, sections });
     ctx.setJobs({ fx: job });
   } else {
     if (!existsSync(momentsPath)) throw new Error(`the task's chosen moments (${momentsPath}) are missing, so the running effects cannot be stored: run Add vocal FX again`);
@@ -573,7 +562,8 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     });
     const patches: VocalFxPatch[] = [];
     const placed: Planned[] = [];
-    /** The step text's notes on the hard-tuned notes the singer sang far from the melody (tuned to the key instead). */
+    /** The step text's notes on the hard-tuned notes the singer sang far from the melody (locked to the melody's note all
+     *  the same: an audible jump). */
     const farTexts: string[] = [];
     for (const p of fx.patches) {
       if (ctx.signal.aborted) throw new CancelledError();
@@ -591,7 +581,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
         for (const f of p.far_notes) {
           const note = m.notes[f.note];
           if (note === undefined) throw new Error(`the vocal service's patch ${p.id} names a far note ${f.note}, but the moment has notes 0-${m.notes.length - 1}`);
-          farTexts.push(`hard tune on "${m.words}" in ${sectionLabel(m.segment)}: the singer sang "${m.noteWords[f.note]!}" at ${f.sung} where the melody has ${note[2]}; it was tuned to the key`);
+          farTexts.push(`hard tune on "${m.words}" in ${sectionLabel(m.segment)}: the singer sang "${m.noteWords[f.note]!}" at ${f.sung} where the melody has ${note[2]}; it was locked to the melody's note`);
         }
       }
       const src = fileOf(p.file);

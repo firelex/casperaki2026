@@ -83,9 +83,9 @@ describe('the Add vocal effect menu', () => {
     if ('none' in menu) throw new Error(menu.none);
     expect(menu.title).toBe('“Me”');
     const byEffect = new Map(menu.items.map((it) => [it.effect, it]));
-    // the retired effects are not offered
+    // the retired word stutter is not offered; hard tune is again (rebuilt on WORLD), on the whole line
     expect(byEffect.has('wordStutter')).toBe(false);
-    expect(byEffect.has('hardTune')).toBe(false);
+    expect(byEffect.get('hardTune')!.label).toBe('Hard tune on “Notice Me”');
     expect(byEffect.get('delayThrow')).toMatchObject({ label: 'Delay throw', plan: { place: [{ segment: 'chorus1', line: 0, firstNote: 2, lastNote: 2, effect: 'delayThrow', reason: 'Added by hand.' }], warnings: [] } });
     // a reverse swell rises into a line's first word: greyed, with the rule's reason
     expect(byEffect.get('reverseSwell')!.plan).toBeUndefined();

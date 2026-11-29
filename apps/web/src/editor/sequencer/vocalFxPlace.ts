@@ -212,9 +212,9 @@ const REASON = 'Added by hand.';
 /**
  * The Add vocal effect menu for notes of section `segment`'s lead (`starts`: the notes' starts in beats from the section
  * start, as the piano roll shows them; one note, a word or a selection). The notes must lie on one sung line. Every
- * suggested effect (SUGGESTED_EFFECTS: no word stutter or hard tune) is listed: a line effect on the whole line, an
- * echo on the line's last word copying the most of its last words that fit, a word effect on the word the notes are
- * in; each enabled when the brain would place it (its warnings and displacements shown), greyed with why otherwise.
+ * suggested effect (SUGGESTED_EFFECTS: no word stutter; hard tune again since its WORLD rebuild) is listed: a line
+ * effect on the whole line, an echo on the line's last word copying the most of its last words that fit, a word effect
+ * on the word the notes are in; each enabled when the brain would place it (its warnings and displacements shown), greyed with why otherwise.
  */
 export function addEffectMenu(ctx: PlaceContext, segment: string, starts: readonly number[]): AddEffectMenu {
   if (starts.length === 0) throw new Error('addEffectMenu: no notes');

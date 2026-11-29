@@ -15,9 +15,10 @@ export const MAX_ROUNDS = 3;
 /** The most cues the model may give. */
 export const MAX_CUES = MAX_ON;
 
-/** What each effect the model may suggest (SUGGESTED_EFFECTS: not hard tune or the in-word stutter, owner 2026-11-29)
- *  sounds like and the words it suits. */
+/** What each effect the model may suggest (SUGGESTED_EFFECTS: not the in-word stutter, owner 2026-11-29) sounds like
+ *  and the words it suits. */
 const EFFECT_HELP: Partial<Record<VocalFxEffect, string>> = {
+  hardTune: 'every sung moment snapped to the melody\'s notes with instant jumps between them: the robotic Cher / T-Pain sound. Each note is held perfectly flat and the voice leaps to the next note with no slide, even at the ends of the phrases. On a whole line, and heard best on a line whose tune moves between several notes. Suits lines about robots, machines, electricity, computers, screens, being numb, cold or artificial.',
   delayThrow: 'the word repeats a few times as a fading echo after it is sung. On the last word of a line, with a pause after it. Suits words like "echo", "again", "calling", "away", "gone", names being called out.',
   stutter: 'a lead-in stutter: the start of the word is repeated quickly a few times in the beat just before the word is sung ("C-C-C-Casper", "g-g-g-go"), like a DJ scratch. On a short word that starts a line after a pause, best the first word of a chorus. Suits a name, or short punchy words like "go", "stop", "now", "break".',
   telephone: 'the whole line sounds thin and crackly, as if heard through a phone or an old radio. On a whole line. Suits lines about phones, calls, radios, messages, voices from far away, memories.',

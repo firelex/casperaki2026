@@ -63,17 +63,18 @@ export type Word = { text: string; firstNote: number; lastNote: number };
 
 const EPS = 1e-6;
 const BEATS_PER_BAR = 4;
-/** Effects that cover a whole line; every other effect covers one word. Hard tune is heard only where the pitch
- *  changes (SoulX already sings a held note on its pitch, so snapping it changes nothing): it covers a line. */
+/** Effects that cover a whole line; every other effect covers one word. Hard tune is heard most where the pitch
+ *  changes (it jumps from note to note at once): it covers a line, and is suggested on lines whose melody moves. */
 export const LINE_EFFECTS: readonly VocalFxEffect[] = ['telephone', 'underwater', 'hardTune'];
 
 /** hardTune: a line needs at least this many pitch changes (a note on another pitch than the note before it). */
 export const MIN_PITCH_CHANGES = 2;
 
-/** The effects no run suggests any more (owner 2026-11-29): the in-word stutter ("never makes any impact") and hard tune
- *  (it degrades the voice; to be rebuilt). They stay effects: the ones already in songs keep parsing and playing, and
- *  an approved one is kept by later runs (fitsMelody still checks them). */
-export const RETIRED_EFFECTS: readonly VocalFxEffect[] = ['wordStutter', 'hardTune'];
+/** The effects no run suggests any more (owner 2026-11-29): the in-word stutter ("never makes any impact"). It stays
+ *  an effect: the ones already in songs keep parsing and playing, and an approved one is kept by later runs (fitsMelody
+ *  still checks them). Hard tune, retired while it degraded the voice, is suggested again since its WORLD rebuild
+ *  (fx.py hard_tune, owner 2026-11-29). */
+export const RETIRED_EFFECTS: readonly VocalFxEffect[] = ['wordStutter'];
 /** The effects the rules and the language model may suggest: every effect but the retired ones (band stop was dropped
  *  from the effects altogether, owner 2026-11-29). */
 export const SUGGESTED_EFFECTS: readonly VocalFxEffect[] = VOCAL_FX_EFFECTS.filter((e) => !RETIRED_EFFECTS.includes(e));
@@ -134,6 +135,9 @@ export const ONSET_LATE_SEC = ONSET_SEARCH_SEC - ONSET_LEAD_SEC;
  *  every phrase's last sound (a final "s", its hiss) runs on this long after its score ends, so a tape stop's patch
  *  (silent at its end) runs at least this long past the word's sung end. */
 export const RELEASE_SEC = 0.3;
+/** Mirrors fx.py HARD_TUNE_REACH_S: a hard tune locks a voiced frame up to this far from the nearest written note (in
+ *  time) to that note; past it the voice stays as sung. */
+export const HARD_TUNE_REACH_SEC = 0.75;
 /** Mirrors soulx.py TAIL_S: every take lasts its section plus this long (room for a last phrase's release). A replace
  *  span with its crossfade handle must end inside the take (fx.py _bounds). */
 export const TAKE_TAIL_SEC = 2.0;
@@ -148,6 +152,32 @@ const end = (n: SungNote) => n.start + n.duration;
 /** The pitch changes of notes first..last of a line: each note on another pitch than the one before it. */
 export const pitchChanges = (line: Pick<Line, 'notes'>, first: number, last: number): number =>
   line.notes.slice(first + 1, last + 1).filter((n, i) => n.midi !== line.notes[first + i]!.midi).length;
+/**
+ * Where a hard tune's span ends (beats from the section start; owner 2026-11-29: the phrase ends are locked too, so the
+ * span runs past the line's last note through SoulX's sung extension and its release): the last note's sung end plus
+ * RELEASE_SEC, but no later than (a) MIN_REPLACE_GAP_SEC before the next sung note of the song (a replace effect there
+ * may start ONSET_SLACK_SEC early, and both spans keep their crossfade handles), (b) the take's end (its section plus
+ * TAKE_TAIL_SEC) less the crossfade handle (fx.py _bounds), and (c) HARD_TUNE_REACH_SEC past the last note's written
+ * end (fx.py locks nothing further from a note). It never ends before the voice stops singing the line (the notes sent
+ * end there, and fx.py refuses notes past the span): when the next note leaves less room, the span ends at the sung end,
+ * as before. The notes sent stay the line's notes (each ending at its sung end). Errors as sungEnd.
+ */
+export function hardTuneEnd(line: Line, lines: readonly Line[], bpm: number): number {
+  if (!(bpm > 0)) throw new Error(`hardTuneEnd: the tempo must be positive, got ${bpm}`);
+  const beatsOf = (sec: number) => (sec * bpm) / 60;
+  const last = line.notes.length - 1;
+  const sung = sungEnd(line, last);
+  const lastStart = line.sectionStart + line.notes[last]!.start;
+  const nextNote = songNotes(lines).filter((x) => x.start > lastStart + EPS).reduce<number | undefined>((m, x) => (m === undefined || x.start < m ? x.start : m), undefined);
+  const caps = [
+    sung + beatsOf(RELEASE_SEC),
+    line.sectionBeats + beatsOf(TAKE_TAIL_SEC - FX_XFADE_SEC),
+    end(line.notes[last]!) + beatsOf(HARD_TUNE_REACH_SEC),
+    ...(nextNote !== undefined ? [nextNote - line.sectionStart - beatsOf(MIN_REPLACE_GAP_SEC)] : []),
+  ];
+  return Math.max(sung, Math.min(...caps));
+}
+
 /** Where the voice stops singing the line's note i. */
 const sungEnd = (line: Pick<Line, 'notes' | 'sungEnds'>, i: number): number => {
   const e = line.sungEnds[i];
@@ -386,9 +416,10 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
   if (VOCAL_FX_MODE[c.effect] === 'replace' && first.start * beatSec < ONSET_SLACK_SEC + FX_XFADE_SEC - EPS) {
     return hard(`a ${c.effect} needs ${(ONSET_SLACK_SEC + FX_XFADE_SEC).toFixed(2)} s before its first word inside the section, and the word at beat ${first.start} has ${(first.start * beatSec).toFixed(3)} s`);
   }
-  // ...and its end (a tape stop's run-on included) with the handle after it too (a section's last word, at a slow tempo)
+  // ...and its end (a tape stop's run-on, a hard tune's span to hardTuneEnd included) with the handle after it too (a
+  // section's last word, at a slow tempo)
   if (VOCAL_FX_MODE[c.effect] === 'replace') {
-    const spanEnd = sungEnd(line, c.lastNote) + (c.effect === 'tapeStop' ? tapeStopRunOn(bpm) : 0);
+    const spanEnd = c.effect === 'hardTune' ? hardTuneEnd(line, lines, bpm) : sungEnd(line, c.lastNote) + (c.effect === 'tapeStop' ? tapeStopRunOn(bpm) : 0);
     const room = line.sectionBeats * beatSec + TAKE_TAIL_SEC - (spanEnd * beatSec + FX_XFADE_SEC);
     if (room < -EPS) return hard(`a ${c.effect} would run ${(-room).toFixed(3)} s past the end of the sung take (its section plus ${TAKE_TAIL_SEC} s)`);
   }
@@ -510,7 +541,8 @@ const tapeStopRunOn = (bpm: number) => Math.max(TAPE_STOP_SOURCE_BEATS, (RELEASE
 
 /** The beats of the song a moment takes: its notes as sung, plus the beat (and the onset slack) a lead-in stutter fills
  *  before its word, the SWELL_BEATS (and the onset slack: the swell ends at the onset as found) before a reverse
- *  swell's word, the half beat (at least RELEASE_SEC) a tape stop runs past its word, a delay throw's echoes after its
+ *  swell's word, the half beat (at least RELEASE_SEC) a tape stop runs past its word, a hard tune's span to hardTuneEnd
+ *  (through the sung extension and the release), a delay throw's echoes after its
  *  word, an echo's copied words and the gap after its line, and a reverb throw's ring to the gap's end. `againstAdd`:
  *  measured against another add effect, an echo and a reverb throw take what they really sound over, under the next
  *  line too: an echo to its copy's latest end plus ECHO_TAIL_SEC (not the gap's end: the silent rest of the gap is
@@ -524,6 +556,7 @@ export function extent(c: Candidate, lines: readonly Line[], bpm: number, agains
   if (c.effect === 'stutter') return [from - STUTTER_GAP_BEATS - beatsOf(ONSET_SLACK_SEC), to];
   if (c.effect === 'reverseSwell') return [from - SWELL_BEATS - beatsOf(ONSET_SLACK_SEC), to];
   if (c.effect === 'tapeStop') return [from, to + tapeStopRunOn(bpm)];
+  if (c.effect === 'hardTune') return [from, line.sectionStart + hardTuneEnd(line, lines, bpm)];
   if (c.effect === 'delayThrow') return [from, to + DELAY_REPEATS * DELAY_BEATS];
   const gap = line.sectionStart + gapEnd(line, lines, c.lastNote);
   if (c.effect === 'echo') {

@@ -14,7 +14,11 @@ import {
   sameTypeMatches,
   sameTypeSections,
   echoWordsThatFit,
+  extent,
   fitsMelody,
+  hardTuneEnd,
+  RETIRED_EFFECTS,
+  SUGGESTED_EFFECTS,
   fixedMoment,
   gapParams,
   linesOf,
@@ -75,7 +79,7 @@ describe('linesOf', () => {
 describe('melodyCandidates', () => {
   const kinds = (s: Song) => melodyCandidates(s, linesOf(s)).map((c) => [c.effect, c.segment, c.line, c.firstNote, c.lastNote, c.strength]);
 
-  it('suggests no hard tune, even on a line whose pitch changes often (owner 2026-11-29: rebuilt later)', () => {
+  it('hardTune covers a line with at least 2 pitch changes (strength = changes / 2), not one with 1 or a held note (WORLD rebuild, owner 2026-11-29)', () => {
     const s = song([
       {
         name: 'verse1',
@@ -90,7 +94,20 @@ describe('melodyCandidates', () => {
         ],
       },
     ]);
-    expect(kinds(s).filter((k) => k[0] === 'hardTune')).toEqual([]);
+    expect(kinds(s).filter((k) => k[0] === 'hardTune')).toEqual([['hardTune', 'verse1', 0, 0, 3, 1]]);
+    const c = melodyCandidates(s, linesOf(s)).find((x) => x.effect === 'hardTune')!;
+    expect(c.reason).toBe('The melody changes note 2 times in this line.');
+    // more changes rank higher
+    const busier = song([{ name: 'verse1', bars: 4, notes: [n(1, 0.5, 'A', 60), n(1.5, 0.5, 'B', 62), n(2, 0.5, 'C', 60), n(2.5, 0.5, 'D', 62), n(3, 1, 'E', 64)] }]);
+    expect(kinds(busier).filter((k) => k[0] === 'hardTune')).toEqual([['hardTune', 'verse1', 0, 0, 4, 2]]);
+  });
+
+  it('suggests no word stutter (still retired)', () => {
+    const s = song([{ name: 'chorus1', bars: 4, notes: [n(1, 1, 'Did'), n(2, 1, 'You'), n(3, 1, 'No-'), n(4, 1, 'Tice'), n(9, 1, 'Me')] }]);
+    expect(kinds(s).filter((k) => k[0] === 'wordStutter')).toEqual([]);
+    expect(SUGGESTED_EFFECTS).toContain('hardTune');
+    expect(SUGGESTED_EFFECTS).not.toContain('wordStutter');
+    expect(RETIRED_EFFECTS).toEqual(['wordStutter']);
   });
 
   it('delayThrow fires on the last word of a line with a 1-beat gap after the voice stops, not on a 0.75-beat gap', () => {
@@ -211,6 +228,62 @@ describe('fitsMelody', () => {
 
   it('throws on a candidate naming a line that does not exist', () => {
     expect(() => fitsMelody(cand({ segment: 'verse1', line: 7, firstNote: 0, lastNote: 0, effect: 'hardTune' }), lines, BPM)).toThrow(/verse1 line 7/u);
+  });
+});
+
+describe('hardTuneEnd (the hard tune span runs through the sung extension and the release, owner 2026-11-29)', () => {
+  // 120 bpm: a beat is 0.5 s. The release (0.3 s) is 0.6 beats, the service's lock reach (0.75 s) 1.5 beats past the
+  // last note's written end, the replace gap before a next note (0.13 s: 2 crossfades + the onset slack) 0.26 beats,
+  // the take's tail (2 s) 4 beats less the 0.02-beat crossfade handle.
+  /** "A B C" rising (2 changes), written 1..3 in a section of `beats` beats, the last note sung to `sungLast`. */
+  const line = (sungLast: number, beats = 16, segment = 'verse1', sectionStart = 0): Line => ({
+    segment, index: 0, notes: [n(1, 0.5, 'A', 60), n(1.5, 0.5, 'B', 62), n(2, 1, 'C', 64)],
+    sungEnds: [1.5, 2, sungLast], text: 'A B C', sectionBeats: beats, sectionStart,
+  });
+  const next = (at: number, segment = 'verse1', sectionStart = 0, beats = 16): Line => ({
+    segment, index: segment === 'verse1' ? 1 : 0, notes: [n(at, 1, 'D', 60)], sungEnds: [at + 1], text: 'D', sectionBeats: beats, sectionStart,
+  });
+  const tune = { segment: 'verse1', line: 0, firstNote: 0, lastNote: 2, effect: 'hardTune' as const };
+
+  it('is the last note\'s sung end plus the release', () => {
+    const l = line(3.4);
+    expect(hardTuneEnd(l, [l], BPM)).toBeCloseTo(4.0, 9);
+  });
+
+  it('is capped at the lock reach, 0.75 s past the last note\'s written end', () => {
+    const l = line(4);
+    expect(hardTuneEnd(l, [l], BPM)).toBeCloseTo(4.5, 9);
+  });
+
+  it('is capped 0.13 s before the next sung note, in the section or the next section', () => {
+    const l = line(3.6);
+    expect(hardTuneEnd(l, [l, next(4.2)], BPM)).toBeCloseTo(4.2 - 0.26, 9);
+    // the next section's first note at its beat 0 (song beat 4)
+    const short = line(3.5, 4);
+    expect(hardTuneEnd(short, [short, next(0, 'chorus1', 4, 8)], BPM)).toBeCloseTo(4 - 0.26, 9);
+  });
+
+  it('is capped by the take (its section plus 2 s, less the crossfade handle)', () => {
+    // a note written past the section end (2 beats): the take ends at 2 + 4 beats
+    const l: Line = { ...line(5.5, 2), notes: [n(1, 0.5, 'A', 60), n(1.5, 0.5, 'B', 62), n(2, 3, 'C', 64)] };
+    expect(hardTuneEnd(l, [l], BPM)).toBeCloseTo(6 - 0.02, 9);
+  });
+
+  it('never ends before the voice stops singing the line', () => {
+    const l = line(3.9);
+    expect(hardTuneEnd(l, [l, next(4)], BPM)).toBeCloseTo(3.9, 9);
+  });
+
+  it('is the end of a hard tune\'s extent, so spacing and overlap checks use it', () => {
+    const l = line(3.4);
+    expect(extent(cand(tune), [l], BPM)).toEqual([1, hardTuneEnd(l, [l], BPM)]);
+    // a telephone on the same line still ends where the voice stops
+    expect(extent(cand({ ...tune, effect: 'telephone' }), [l], BPM)).toEqual([1, 3.4]);
+  });
+
+  it('throws on a line whose sung ends do not match its notes', () => {
+    const l = line(3.4);
+    expect(() => hardTuneEnd({ ...l, sungEnds: [1.5, 2] }, [l], BPM)).toThrow(/3 notes but 2 sung ends/u);
   });
 });
 

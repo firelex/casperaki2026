@@ -20,9 +20,9 @@ import { openSongsStore, type SongsStore, type TaskJobs, type TaskStep } from '.
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
-import { chooseMoments, copyMoments, fitsMelody, fixedMoment, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
+import { chooseMoments, copyMoments, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
 import { approveVocalFx, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
-import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, runVocalFx, serviceKey, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
@@ -179,27 +179,15 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     return { ctx, steps: () => steps, jobs: () => jobs };
   };
 
-  it('sends the song key to the fx stage as a tonic pitch class and a mode, and a song without a key fails at once', async () => {
-    const at = (key: string) => serviceKey({ key } as Song);
-    expect(at('C')).toEqual({ tonic: 0, mode: 'major' });
-    expect(at('F#m')).toEqual({ tonic: 6, mode: 'minor' });
-    expect(at('Bb')).toEqual({ tonic: 10, mode: 'major' });
-    expect(at('Am')).toEqual({ tonic: 9, mode: 'minor' });
-    expect(() => at('')).toThrow(/the song has no key/u);
-    expect(() => serviceKey({} as Song)).toThrow(/the song has no key/u);
-    expect(() => at('H dorian')).toThrow(/the song's key "H dorian" is not a key/u);
-
+  it('sends no key to the fx stage (a hard tune locks to the written notes), and a song without a key still runs', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h, 'vocal-fx-key');
     const { client, submitted } = fakeClient();
-    const minor = { ...song, key: 'F#m' } as Song;
-    await runVocalFx(ctxOf(minor, client).ctx);
-    expect(submitted[0]!['key']).toEqual({ tonic: 6, mode: 'minor' });
-    // a song without a key fails before the language model is asked (noModel fails when asked) or the service is sent anything
     const keyless = { ...song, key: '' } as Song;
-    const { client: c2, submitted: s2 } = fakeClient();
-    await expect(runVocalFx(ctxOf(keyless, c2, { model: noModel }).ctx)).rejects.toThrow(/the song has no key/u);
-    expect(s2).toHaveLength(0);
+    await runVocalFx(ctxOf(keyless, client).ctx);
+    expect(submitted).toHaveLength(1);
+    expect(Object.keys(submitted[0]!).sort()).toEqual(['bpm', 'sections', 'stage']);
+    expect(submitted[0]!).not.toHaveProperty('key');
   });
 
   it('renders the chosen moments, stores two patches as takes and names the dropped ones', async () => {
@@ -214,9 +202,8 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const p = submitted[0]!;
     expect(p['stage']).toBe('fx');
     expect(p['bpm']).toBe(song.bpm);
-    // the song's key (C major here), which a hard tune snaps the voice to
-    expect(song.key).toBe('C');
-    expect(p['key']).toEqual({ tonic: 0, mode: 'major' });
+    // no key: the service's hard tune locks the voice to the moment's written notes
+    expect(p).not.toHaveProperty('key');
     const sections = p['sections'] as Section[];
     expect(sections.length).toBeGreaterThan(0);
     for (const s of sections) {
@@ -343,20 +330,28 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect((err as Error).message).toBe(bad);
   });
 
-  it('no run suggests a hard tune or a word stutter any more, even when the model cues one (owner 2026-11-29)', async () => {
+  it('a hard tune is suggested again (WORLD rebuild) and sent with its span through the sung release; never a word stutter', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
     const lines = linesOf(song);
     const tuned = lines.find((l) => fitsMelody({ segment: l.segment, line: l.index, firstNote: 0, lastNote: l.notes.length - 1, effect: 'hardTune', reason: 'r', source: 'lyrics', strength: 0 }, lines, song.bpm) === null)!;
     expect(tuned).toBeDefined();
-    // the model insists on a hard tune each time it is asked: its cues are refused, and the task then fails naming why
+    // the model may cue a hard tune again: it is sent, its span ending where hardTuneEnd says, its notes as sung
     fxCues = [{ section: sectionLabel(tuned.segment), line: tuned.index + 1, word: lineWords(tuned)[0]!.text, effect: 'hardTune', reason: 'A robot line.' }];
-    await expect(runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx)).rejects.toThrow(/"hardTune" is not one of the effects/u);
-    fxCues = [];
     const { client, submitted } = fakeClient((ids) => ids);
     await runVocalFx(ctxOf(song, client).ctx);
-    const effects = (submitted[0]!['sections'] as Section[]).flatMap((x) => x.moments.map((m) => m.effect));
-    expect(effects.filter((e) => e === 'hard_tune' || e === 'word_stutter')).toEqual([]);
+    fxCues = [];
+    const sent = (submitted[0]!['sections'] as Section[]).find((x) => x.segment === tuned.segment)!.moments.find((m) => m.effect === 'hard_tune')!;
+    expect(sent).toBeDefined();
+    const sec = (beats: number) => (beats * 60) / song.bpm + TAKE_DELAY_MS / 1000;
+    const last = tuned.notes.length - 1;
+    expect(sent.word_end_s).toBeCloseTo(sec(hardTuneEnd(tuned, lines, song.bpm)), 9);
+    expect(sent.word_end_s).toBeGreaterThan(sec(tuned.sungEnds[last]!));
+    expect(sent.notes).toEqual(tuned.notes.map((n, k) => [sec(n.start), sec(tuned.sungEnds[k]!), n.midi]));
+    // a word stutter cue is still refused (retired)
+    fxCues = [{ section: sectionLabel(tuned.segment), line: tuned.index + 1, word: lineWords(tuned)[0]!.text, effect: 'wordStutter', reason: 'x' }];
+    await expect(runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx)).rejects.toThrow(/"wordStutter" is not one of the effects/u);
+    fxCues = [];
   });
 
   it('names in the step text each hard-tuned note the singer sang far from the melody (a hard tune still rendered: resumed)', async () => {
@@ -384,7 +379,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const store = run.steps().find((st) => st.id === 'store')!;
     expect(store.state).toBe('done');
     expect(store.text).toContain(
-      `hard tune on "${tuned.text}" in ${sectionLabel(tuned.segment)}: the singer sang "${word.text}" at 66.5 where the melody has ${tuned.notes[0]!.midi}; it was tuned to the key`,
+      `hard tune on "${tuned.text}" in ${sectionLabel(tuned.segment)}: the singer sang "${word.text}" at 66.5 where the melody has ${tuned.notes[0]!.midi}; it was locked to the melody's note`,
     );
     // far notes naming a note the moment does not have, or on another effect, are the service's mistake
     const wrong = fakeClient((ids) => ids, undefined, (m) => (m.effect === 'hard_tune' ? { far_notes: [{ note: m.notes.length, sung: 60 }] } : {}));
@@ -620,7 +615,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const { id, song } = await sungSong(h, 'vocal-fx-place');
     const good = placeWhere(song, 'delayThrow');
     const post = (place: unknown) => send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song, place });
-    expect((await post([{ ...good, effect: 'hardTune' }])).status).toBe(400);
+    expect((await post([{ ...good, effect: 'wordStutter' }])).status).toBe(400);
     expect((await post([])).status).toBe(400);
     expect((await post([{ ...good, line: 99 }])).body).toMatchObject({ error: 'invalid_place', message: expect.stringMatching(/has no sung line 100/u) });
     expect((await post([{ ...good, replaces: 'nope' }])).body).toMatchObject({ error: 'invalid_place', message: '"nope" is not a vocal effect of the song' });
