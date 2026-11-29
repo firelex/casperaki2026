@@ -8,8 +8,7 @@
 //   503 when the brain has no takes directory (BRAIN_VOCAL_TAKES_DIR).
 
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -19,7 +18,7 @@ import { z } from 'zod';
 import { USER_AUDIO_GROUPS } from '@casperaki/song-schema';
 
 import { ACE_LAYER_LUFS } from '../ace/aceLayerTask.js';
-import { integratedLoudnessOf } from '../audio/loudness.js';
+import { storeLevelledTake } from '../audio/levelledTake.js';
 import { LEAD_TAKE_LUFS } from '../sing/singTask.js';
 
 export const MAX_TRACK_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -72,17 +71,9 @@ export function createUploadsRouter(deps: UploadsRouterDeps): Router {
       const seconds = (statSync(wav).size - 44) / (RATE * 4);
       if (seconds > MAX_TRACK_SECONDS) throw new UploadError(400, `The audio is ${Math.round(seconds)} s long: uploads can be at most 10 minutes.`);
       const target = q.data.group === 'vocals' ? LEAD_TAKE_LUFS : ACE_LAYER_LUFS;
-      const lufs = await integratedLoudnessOf(deps.ffmpegBin, [wav], 'the uploaded audio').catch((err: unknown) => {
+      const sha256 = await storeLevelledTake({ ffmpegBin: deps.ffmpegBin, src: wav, takesDir: deps.takesDir, targetLufs: target, workDir: work }).catch((err: unknown) => {
         throw new UploadError(400, err instanceof Error ? err.message : String(err));
       });
-      const ogg = join(work, 'levelled.ogg');
-      await ffmpeg(deps.ffmpegBin, ['-i', wav, '-af', `volume=${(target - lufs).toFixed(2)}dB`, '-c:a', 'libvorbis', '-q:a', '6', '-f', 'ogg', ogg], 'the levelled audio');
-      const data = readFileSync(ogg);
-      const sha256 = createHash('sha256').update(data).digest('hex');
-      mkdirSync(deps.takesDir, { recursive: true });
-      const dest = join(deps.takesDir, `${sha256}.ogg`);
-      if (existsSync(dest)) unlinkSync(ogg);
-      else renameSync(ogg, dest);
       return res.json({ sha256, durationSeconds: Math.round(seconds * 1e6) / 1e6, lufs: target });
     } catch (err) {
       if (err instanceof UploadError) return res.status(err.status).json({ error: 'bad_audio', message: err.message });

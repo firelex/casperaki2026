@@ -34,6 +34,7 @@ import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, planSinging, SingError } from '../sing/plan.js';
 import { checkUnchanged, isPlainFileName, runSing, SingResultSchema, SONG_CHANGED, SongChangedError, TASK_FILE_STAGES } from '../sing/singTask.js';
 import type { VocalLevel } from '../sing/vocalLevel.js';
+import { cleanedInto, CleanTrackOptionsSchema, CleanTrackResultSchema, runCleanTrack, type CleanTrackOptions } from '../sing/cleanTrackTask.js';
 import { runTranscribeTrack, transcribedInto, TranscribeTrackOptionsSchema, TranscribeTrackResultSchema, type TranscribeTrackOptions } from '../sing/transcribeTrackTask.js';
 import { keepRecording, runTranscribe, TRANSCRIBE_CHANGED, transcribeNeeds, TranscribeOptionsSchema, type TranscribeOptions } from '../sing/transcribeTask.js';
 import type { VocalsClient } from '../sing/vocalsClient.js';
@@ -305,6 +306,7 @@ export const WriteRapLyricsResultSchema = z.object({ rapLyrics: z.record(z.strin
 interface StartOptions {
   readonly transcribe?: TranscribeOptions;
   readonly transcribeTrack?: TranscribeTrackOptions;
+  readonly cleanTrack?: CleanTrackOptions;
   readonly lyrics?: WriteLyricsOptions;
   readonly ace?: AceLayerOptions;
   readonly sing?: SingOptions;
@@ -355,6 +357,19 @@ export class BackgroundTasks {
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
     this.enqueue(ownerId, id, kind);
     return store.getTask(ownerId, id)!;
+  }
+
+  /** Starts cleaning up an uploaded track (the vocals service's clean stage, with the ticked steps). */
+  startCleanTrack(ownerId: string, songId: string, song: Song, o: CleanTrackOptions): TaskRow {
+    const parsed = CleanTrackOptionsSchema.safeParse(o);
+    if (!parsed.success) throw new TaskError(400, 'invalid_options', parsed.error.issues[0]?.message ?? 'invalid options');
+    const options = parsed.data;
+    this.checkCanStart(ownerId, songId, 'cleanTrack', song, { cleanTrack: options });
+    const id = randomUUID();
+    this.deps.store.insertTask({ id, ownerId, songId, kind: 'cleanTrack', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), options });
+    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
+    this.enqueue(ownerId, id, 'cleanTrack');
+    return this.deps.store.getTask(ownerId, id)!;
   }
 
   /** Starts transcribing an uploaded vocal (its notes from the hum service). */
@@ -777,6 +792,15 @@ export class BackgroundTasks {
       const unknown = r.sections.filter((n) => !song.songStructure.some((s) => s.name === n));
       if (unknown.length) throw new TaskError(400, 'unknown_section', `The song has no section ${unknown.map((n) => `"${n}"`).join(', ')}.`);
     }
+    if (kind === 'cleanTrack') {
+      const o3 = o.cleanTrack;
+      if (!o3) throw new Error('checkCanStart: a clean track task without its options');
+      const t = this.deps.transcribe;
+      if (!t?.filesDir || !t.takesDir) throw new TaskError(503, 'no_task_files', 'Cleaning up a track needs BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.');
+      if (!t.client) throw new TaskError(503, 'no_vocals_service', 'Cleaning up a track needs the vocals service: the brain needs VOCALS_SERVICE_URL.');
+      if (!userAudioTracks(song).some((a) => a.attachedTo.instrument === o3.track)) throw new TaskError(400, 'unknown_track', `The song has no uploaded track "${o3.track}".`);
+      if (store.activeTask(ownerId, songId, kind)) throw new TaskError(409, 'already_running', 'A track of this song is being cleaned up already.');
+    }
     if (kind === 'transcribeTrack') {
       const o2 = o.transcribeTrack;
       if (!o2) throw new Error('checkCanStart: a transcribe track task without its options');
@@ -858,6 +882,7 @@ export class BackgroundTasks {
         ...(task.kind === 'transcribe' ? { transcribe: TranscribeOptionsSchema.parse(task.options) } : {}),
         ...(task.kind === 'aceLayer' ? { ace: AceLayerOptionsSchema.parse(task.options) } : {}),
         ...(task.kind === 'transcribeTrack' ? { transcribeTrack: TranscribeTrackOptionsSchema.parse(task.options) } : {}),
+        ...(task.kind === 'cleanTrack' ? { cleanTrack: CleanTrackOptionsSchema.parse(task.options) } : {}),
         ...(task.kind === 'sing' ? { sing: singOptionsOf(task) } : {}),
         ...(task.kind === 'writeRapLyrics' ? { rapLyrics: WriteRapLyricsOptionsSchema.parse(task.options) } : {}),
       },
@@ -939,7 +964,7 @@ export class BackgroundTasks {
     const task = this.deps.store.getTask(ownerId, id);
     if (!task) throw new TaskError(404, 'not_found', 'There is no such task.');
     const filesDir =
-      task.kind === 'transcribe' || task.kind === 'transcribeTrack'
+      task.kind === 'transcribe' || task.kind === 'transcribeTrack' || task.kind === 'cleanTrack'
         ? this.deps.transcribe?.filesDir
         : task.kind === 'aceLayer'
           ? this.deps.ace?.filesDir
@@ -1113,6 +1138,30 @@ export class BackgroundTasks {
         options: TranscribeOptionsSchema.parse(task.options),
         client: t.client,
         humServiceUrl: t.humServiceUrl,
+        filesDir: join(resolve(t.filesDir), task.id),
+        ffmpegBin: t.ffmpegBin,
+        pollMs: t.pollMs,
+        signal,
+        jobs: task.jobs,
+        setJobs: (jobs) => store.setTaskJobs(task.id, jobs),
+        setSteps: (steps) => {
+          const now = store.getTask(task.ownerId, task.id);
+          if (!now || now.state !== 'running') return;
+          store.setTaskSteps(task.id, steps);
+          events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: now.songId, state: 'running' });
+        },
+        now: clock,
+      });
+    }
+    if (task.kind === 'cleanTrack') {
+      const t = this.deps.transcribe;
+      if (!t?.filesDir || !t.takesDir || !t.client) throw new Error('the brain is not set up to clean up tracks (BRAIN_TASK_FILES_DIR, BRAIN_VOCAL_TAKES_DIR, VOCALS_SERVICE_URL)');
+      const { store, events, clock } = this.deps;
+      return await runCleanTrack({
+        input: parseSong(JSON.parse(task.input)),
+        options: CleanTrackOptionsSchema.parse(task.options),
+        client: t.client,
+        takesDir: t.takesDir,
         filesDir: join(resolve(t.filesDir), task.id),
         ffmpegBin: t.ffmpegBin,
         pollMs: t.pollMs,
@@ -1448,6 +1497,7 @@ function resultInto(task: TaskRow, song: Song): Song {
   }
   if (task.kind === 'aceLayer') return applyAceLayer(song, AceLayerResultSchema.parse(task.result));
   if (task.kind === 'transcribeTrack') return transcribedInto(song, TranscribeTrackResultSchema.parse(task.result));
+  if (task.kind === 'cleanTrack') return cleanedInto(song, CleanTrackResultSchema.parse(task.result));
   throw new Error(`unknown task kind ${String(task.kind)}`);
 }
 

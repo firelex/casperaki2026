@@ -109,3 +109,15 @@ export function setUserAudioNotes(song: Song, track: string, notes: readonly Tra
   if (a.attachedTo.group !== 'vocals') throw new Error(`"${track}" is not in the Vocals group: only vocals have notes`);
   return replacing(song, track, (x) => ({ ...x, transcription: notes.map((n) => ({ ...n })) }));
 }
+
+/** The song with an uploaded track's audio swapped (Clean up...: the cleaned take); its start, group and notes kept. */
+export function setUserAudioTake(song: Song, track: string, take: { readonly sha256: string; readonly durationSeconds: number; readonly lufs: number }): Song {
+  const sha256 = Sha256Schema.parse(take.sha256);
+  return coverUserAudio(
+    replacing(song, track, (a) => ({
+      ...a,
+      id: `${USER_AUDIO_KIND}:${track}:${sha256.slice(0, 8)}`,
+      output: { uri: `vocal-take:${sha256}.ogg`, sha256, durationSeconds: take.durationSeconds, lufs: LufsSchema.parse(take.lufs) },
+    })),
+  );
+}

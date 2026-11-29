@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { togglesFollow, type KeyPress } from '../src/editor/shortcuts';
+import { deletesSelection, togglesFollow, type KeyPress } from '../src/editor/shortcuts';
 
 const press = (over: Partial<KeyPress> = {}): KeyPress => ({ code: 'KeyF', ctrlKey: false, metaKey: false, altKey: false, repeat: false, target: { tagName: 'DIV' }, ...over });
 
@@ -18,4 +18,17 @@ describe('the F key toggles Follow playhead', () => {
     expect(togglesFollow(press({ target: { tagName: 'DIV', isContentEditable: true } }))).toBe(false);
   });
   it('holding the key toggles once', () => expect(togglesFollow(press({ repeat: true }))).toBe(false));
+});
+
+describe('Delete asks to delete the selected clip or track', () => {
+  it('Delete or Backspace alone', () => {
+    expect(deletesSelection(press({ code: 'Delete' }))).toBe(true);
+    expect(deletesSelection(press({ code: 'Backspace' }))).toBe(true);
+    expect(deletesSelection(press({ code: 'KeyD' }))).toBe(false);
+  });
+  it('not with Ctrl, Cmd or Alt, not held, not while typing', () => {
+    expect(deletesSelection(press({ code: 'Delete', ctrlKey: true }))).toBe(false);
+    expect(deletesSelection(press({ code: 'Delete', repeat: true }))).toBe(false);
+    expect(deletesSelection(press({ code: 'Backspace', target: { tagName: 'INPUT' } }))).toBe(false);
+  });
 });

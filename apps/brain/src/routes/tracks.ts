@@ -56,7 +56,7 @@ import {
   trackOptions,
 } from '@casperaki/arrangement';
 import { AceLayerResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
-import { addUserAudioTrack, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioNotes } from '@casperaki/arrangement';
+import { addUserAudioTrack, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioNotes, setUserAudioTake } from '@casperaki/arrangement';
 import { contentHash, parseSong, USER_AUDIO_GROUPS, type Song } from '@casperaki/song-schema';
 
 import { SingResultSchema } from '../sing/singTask.js';
@@ -95,6 +95,7 @@ const VocalEditSchema = z.union([
     .strict(),
   z.object({ kind: z.literal('moveUserAudio'), track: z.string().min(1), startSec: z.number().finite() }).strict(),
   z.object({ kind: z.literal('deleteUserAudio'), track: z.string().min(1) }).strict(),
+  z.object({ kind: z.literal('setUserAudioTake'), track: z.string().min(1), sha256: z.string().min(1), durationSeconds: z.number().positive(), lufs: z.number().finite() }).strict(),
   z.object({ kind: z.literal('setTrackOrder'), order: z.array(z.string().min(1)) }).strict(),
   z
     .object({
@@ -167,6 +168,7 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
       return run(res, () => ({ song: addUserAudioTrack(song, upload), track: op.track }));
     }
     if (op.kind === 'moveUserAudio') return run(res, () => ({ song: moveUserAudio(song, op.track, op.startSec), track: op.track }));
+    if (op.kind === 'setUserAudioTake') return run(res, () => ({ song: setUserAudioTake(song, op.track, op), track: op.track }));
     if (op.kind === 'deleteUserAudio') return run(res, () => ({ song: deleteUserAudioTrack(song, op.track), track: op.track }));
     if (op.kind === 'setTrackOrder') return run(res, () => ({ song: setTrackOrder(song, op.order), track: op.order[0] ?? '' }));
     if (op.kind === 'setUserAudioNotes') return run(res, () => ({ song: setUserAudioNotes(song, op.track, op.notes), track: op.track }));

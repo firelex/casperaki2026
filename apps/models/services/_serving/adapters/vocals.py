@@ -1,12 +1,14 @@
 """Adapter: vocals (sing a song's vocal arrangement in the background; transcribe a recording into the Vocal lane;
 make a new singer from a recording).
 
-One service, three stages chosen by params["stage"]:
+One service, four stages chosen by params["stage"]:
   sing        SoulX-Singer sings every section's lead from the Vocal lane, the backing vocals are the lead re-pitched
               with SoulX-Singer-SVC, every take through the vocal chain (Sing)
   transcribe  a recording the user brings of one section transcribed into notes for its Vocal lane (Transcribe melody)
   add_singer  a recording the user uploads made into a singer: cleaned, its silences cut, a ~10 s voice reference
               chosen and described for SoulX-Singer, and a test line sung in the new voice (Add a singer)
+  clean       an uploaded or recorded track cleaned with the ticked steps: voice separation, room de-reverb, the
+              vocal chain (Clean up...)
 Models load per job inside the stage and are released after it (one GPU); `load` loads nothing heavy.
 Code and weights are referenced by absolute path in vocals/pipeline/paths.py (see vocals/README.md).
 """
@@ -16,7 +18,7 @@ import sys
 from pathlib import Path
 
 SERVICE_DIR = Path(__file__).resolve().parents[2] / "vocals"
-STAGES = ("sing", "transcribe", "add_singer")
+STAGES = ("sing", "transcribe", "add_singer", "clean")
 
 MANIFEST = {
     "id": "vocals",
@@ -60,6 +62,8 @@ def generate(handle, params, out_dir, job):
         from pipeline import sing as module
     elif stage == "add_singer":
         from pipeline import add_singer as module
+    elif stage == "clean":
+        from pipeline import clean as module
     else:
         from pipeline import transcribe as module
     return module.run(params, out_dir, job)

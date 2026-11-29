@@ -55,3 +55,11 @@ describe('the upload and record dialog', () => {
     expect(DEFAULT_RECORD_OPTIONS).toEqual({ countIn: false, click: false });
   });
 });
+
+describe('Clean up…', () => {
+  it('a vocal loses its room and gets the vocal chain; anything else only loses its room', async () => {
+    const { defaultCleanUpSteps } = await import('../src/editor/sequencer/CleanUpDialog');
+    expect(defaultCleanUpSteps(true)).toEqual({ separate: false, dereverb: true, chain: true });
+    expect(defaultCleanUpSteps(false)).toEqual({ separate: false, dereverb: true, chain: false });
+  });
+});

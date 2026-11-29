@@ -10,6 +10,7 @@ import {
   orchestrate,
   setTrackOrder,
   setUserAudioNotes,
+  setUserAudioTake,
   type AceLayerResult,
 } from '../src/index.js';
 import { vocalTakeFingerprint } from '@casperaki/song-schema';
@@ -96,5 +97,16 @@ describe('uploaded tracks: song edits', () => {
   it('moveUserAudio refuses a start that puts the whole clip before the song', () => {
     expect(() => moveUserAudio(add(), 'Guitar take', -30)).toThrow(/before the song/u);
     expect(userAudioTracks(moveUserAudio(add(), 'Guitar take', -29.5))[0]!.attachedTo.startSec).toBe(-29.5);
+  });
+
+  it('setUserAudioTake swaps the audio and keeps the start, the group and the notes', () => {
+    const notes = [{ onsetSec: 0.2, offsetSec: 0.7, midi: 64 }];
+    const song = moveUserAudio(setUserAudioNotes(add({ track: 'Vocal 2', group: 'vocals' }), 'Vocal 2', notes), 'Vocal 2', 1.5);
+    const sha2 = '9'.repeat(64);
+    const [a] = userAudioTracks(setUserAudioTake(song, 'Vocal 2', { sha256: sha2, durationSeconds: 30, lufs: -16.8 }));
+    expect(a!.output).toEqual({ uri: `vocal-take:${sha2}.ogg`, sha256: sha2, durationSeconds: 30, lufs: -16.8 });
+    expect(a!.attachedTo).toMatchObject({ startSec: 1.5, group: 'vocals', instrument: 'Vocal 2' });
+    expect(a!.transcription).toEqual(notes);
+    expect(a!.id).toBe(`user-audio:Vocal 2:${sha2.slice(0, 8)}`);
   });
 });

@@ -23,7 +23,7 @@ import type { AceAdlibVoice, AceInstrument } from '@casperaki/song-schema/ace-la
 
 import { defaultBrainClient } from './client';
 
-export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'transcribe' | 'transcribeTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingSoundtrack' | 'castingVideo';
+export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingSoundtrack' | 'castingVideo';
 export type TaskState = 'running' | 'ready' | 'done' | 'failed';
 
 /** One step of a task (sing records every one), as the brain stores it. */
@@ -84,6 +84,9 @@ export const tasksApi = {
   /** An uploaded vocal's notes (the hum service hears them from its take). */
   startTranscribeTrack: (songId: string, song: Song, track: string) =>
     defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'transcribeTrack', songId, song, track }),
+  /** An uploaded track cleaned up with the ticked steps (voice separation, room de-reverb, the vocal chain). */
+  startCleanTrack: (songId: string, song: Song, o: { track: string; separate: boolean; dereverb: boolean; chain: boolean }) =>
+    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'cleanTrack', songId, song, ...o }),
   /** Add ACE layer: `range` in bars from the song's start (end exclusive); none = the whole song. */
   startAceLayer: (songId: string, song: Song, instrument: AceInstrument, words: string, range: { startBar: number; endBar: number } | undefined, sectionKinds: string[] | undefined) =>
     defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', {
@@ -107,4 +110,4 @@ export const tasksApi = {
 };
 
 /** What a task does, in words ("Write lyrics"). */
-export const TASK_LABELS: Readonly<Record<TaskKind, string>> = { writeLyrics: 'Write lyrics', writeRapLyrics: 'Write rap lyrics', sing: 'Sing', transcribe: 'Transcribe melody', transcribeTrack: 'Write out the notes', aceLayer: 'Add AI track', addSinger: 'Add a singer', speakingVoice: 'Speaking voice', avatarBuild: 'Build an avatar', castingScript: 'Casting script', castingSoundtrack: 'Casting soundtrack', castingVideo: 'Casting video' };
+export const TASK_LABELS: Readonly<Record<TaskKind, string>> = { writeLyrics: 'Write lyrics', writeRapLyrics: 'Write rap lyrics', sing: 'Sing', transcribe: 'Transcribe melody', transcribeTrack: 'Write out the notes', cleanTrack: 'Clean up', aceLayer: 'Add AI track', addSinger: 'Add a singer', speakingVoice: 'Speaking voice', avatarBuild: 'Build an avatar', castingScript: 'Casting script', castingSoundtrack: 'Casting soundtrack', castingVideo: 'Casting video' };

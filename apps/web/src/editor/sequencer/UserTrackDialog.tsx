@@ -27,6 +27,7 @@ export function UserTrackDialog({
   defaultGroup,
   taken,
   onRecord,
+  onPreview,
   onAdd,
   onClose,
 }: {
@@ -38,6 +39,8 @@ export function UserTrackDialog({
   /** Every track name the song uses. */
   taken: readonly string[];
   onRecord(o: { section: string; countIn: boolean; click: boolean }): Promise<TrackRecording>;
+  /** Plays the take (or the file) with the song from the section's start; the function it gives stops it. */
+  onPreview(o: { take: Blob; section: string; onEnded(): void }): Promise<() => void>;
   onAdd(audio: Blob, choice: UserTrackChoice): Promise<void>;
   onClose(): void;
 }) {
@@ -52,6 +55,8 @@ export function UserTrackDialog({
   const [take, setTake] = useState<Blob | undefined>(undefined);
   const [busy, setBusy] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
+  /** Stops the preview while it plays. */
+  const [previewing, setPreviewing] = useState<(() => void) | undefined>(undefined);
 
   // The name follows the group and the file until the user types one.
   const shownName = name ?? (group && (kind === 'record' || file) ? defaultUserTrackName(kind, group, file?.name, taken) : '');
@@ -71,10 +76,36 @@ export function UserTrackDialog({
     }
   };
 
+  const stopPreview = () => {
+    previewing?.();
+    setPreviewing(undefined);
+  };
   const close = () => {
+    stopPreview();
     recording?.cancel();
     onClose();
   };
+  const previewButton = audio ? (
+    previewing ? (
+      <button type="button" onClick={stopPreview} className="h-10 rounded-full bg-white px-5 text-[14px] font-semibold text-black">
+        Stop
+      </button>
+    ) : (
+      <button
+        type="button"
+        disabled={Boolean(recording || busy)}
+        onClick={() =>
+          void run('Playing', async () => {
+            const stop = await onPreview({ take: audio, section, onEnded: () => setPreviewing(undefined) });
+            setPreviewing(() => stop);
+          })
+        }
+        className="h-10 rounded-full border border-white/40 px-5 text-[14px] font-semibold text-white hover:border-white disabled:opacity-40"
+      >
+        ▶ Play with the song
+      </button>
+    )
+  ) : null;
 
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : close())}>
@@ -118,6 +149,7 @@ export function UserTrackDialog({
             <label className="flex flex-col gap-2">
               <span className="text-[13px] text-white/60">Audio file (at most 100 MB and 10 minutes)</span>
               <input type="file" accept="audio/*" onChange={(e) => setFile(e.target.files?.[0])} className="text-[13px] text-white/80" />
+              {previewButton ? <div>{previewButton}</div> : null}
             </label>
           ) : (
             <div className="flex flex-col gap-3">
@@ -147,7 +179,7 @@ export function UserTrackDialog({
                 ) : (
                   <button
                     type="button"
-                    disabled={Boolean(busy)}
+                    disabled={Boolean(busy || previewing)}
                     onClick={() =>
                       void run('Starting', async () => {
                         setTake(undefined);
@@ -159,6 +191,7 @@ export function UserTrackDialog({
                     {take ? 'Record again' : 'Record'}
                   </button>
                 )}
+                {take ? previewButton : null}
                 <span className="text-[12px] text-white/50" role="status">
                   {recording ? 'Recording…' : take ? 'Recorded: add it, or record again.' : ''}
                 </span>
@@ -183,7 +216,10 @@ export function UserTrackDialog({
           <button
             type="button"
             disabled={!ready}
-            onClick={() => void run('Adding', () => onAdd(audio!, { name: shownName.trim(), group: group!, section }))}
+            onClick={() => {
+              stopPreview();
+              void run('Adding', () => onAdd(audio!, { name: shownName.trim(), group: group!, section }));
+            }}
             className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"
           >
             {busy === 'Adding' ? 'Adding…' : 'Add track'}

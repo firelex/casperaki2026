@@ -1,4 +1,4 @@
-import { togglesFollow } from './shortcuts';
+import { deletesSelection, togglesFollow } from './shortcuts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
@@ -68,7 +68,9 @@ import { TransitionsWindow } from './sequencer/TransitionsWindow';
 import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
 import { nudgedStart, reordered } from './sequencer/dragging';
-import { startTrackRecording } from './recordTrack';
+import { DeleteTrackDialog } from './sequencer/DeleteTrackDialog';
+import { CleanUpDialog } from './sequencer/CleanUpDialog';
+import { playTakeWithSong, startTrackRecording } from './recordTrack';
 import { isEmptySong, USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 import { useTrackEdits } from './sequencer/useTrackEdits';
 
@@ -234,6 +236,17 @@ export function TimelineView() {
       if (!togglesFollow({ code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target: e.target as HTMLElement | null })) return;
       e.preventDefault();
       setFollow((f) => !f);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+  // Delete or Backspace asks to delete the selected track's clip in the selected section, or the whole track.
+  const deleteKey = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!deletesSelection({ code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target: e.target as HTMLElement | null })) return;
+      e.preventDefault();
+      deleteKey.current();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -671,6 +684,29 @@ export function TimelineView() {
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   };
+  /** Delete… (the key or the track menu): the track, and the section whose clip can go on its own. */
+  const [deleting, setDeleting] = useState<{ track: string; section: string | undefined } | undefined>(undefined);
+  /** Clean up… on an uploaded track. */
+  const [cleaning, setCleaning] = useState<{ track: string; vocal: boolean } | undefined>(undefined);
+  /** The section of a track's clip that can be deleted on its own: one it has a clip in (an uploaded track is one clip). */
+  const clipSectionOf = (track: SeqTrack, section: number | undefined): string | undefined =>
+    section === undefined || track.userAudio || !track.clips.some((c) => c.section === section) ? undefined : model.sections[section]!.name;
+  const startCleanUp = async (track: string, steps: { separate: boolean; dereverb: boolean; chain: boolean }) => {
+    setCleaning(undefined);
+    setTaskError(undefined);
+    try {
+      await onSaved((songId, song) => tasksApi.startCleanTrack(songId, song, { track, ...steps }));
+      await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
+    } catch (err) {
+      setTaskError(`Clean up failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+  deleteKey.current = () => {
+    const t = model.tracks.find((x) => x.name === selectedTrack);
+    if (!t) return;
+    const si = model.sections.findIndex((x) => x.name === activeSegment);
+    setDeleting({ track: t.name, section: clipSectionOf(t, si >= 0 ? si : undefined) });
+  };
   /** An uploaded vocal waiting to be transcribed once it is in the working song. */
   const [toTranscribe, setToTranscribe] = useState<string | undefined>(undefined);
   /** The group bus a track plays through (the engine's resolved mix), when it is one an upload can use. */
@@ -699,6 +735,20 @@ export function TimelineView() {
         livePlayer.seek(sec);
       },
       pause: () => void livePlayer.pause(),
+    });
+  };
+  const previewUserTrack = (o: { take: Blob; section: string; onEnded(): void }) => {
+    if (!liveKey) throw new Error('No song is open.');
+    const key = liveKey;
+    return playTakeWithSong({
+      take: o.take,
+      startSec: secondsOfSection(o.section),
+      play: async (sec) => {
+        await livePlayer.play(key, fetchPayload);
+        livePlayer.seek(sec);
+      },
+      pause: () => void livePlayer.pause(),
+      onEnded: o.onEnded,
     });
   };
   const addUserTrack = async (audio: Blob, choice: UserTrackChoice) => {
@@ -1067,7 +1117,8 @@ export function TimelineView() {
                     }
                   : undefined
               }
-              onRemove={() => (t.userAudio ? void edits.run({ kind: 'deleteUserAudio', track: t.name }, `Removing ${t.name}`) : edits.removeTrack(t.name))}
+              onRemove={(s) => setDeleting({ track: t.name, section: clipSectionOf(t, s) })}
+              onCleanUp={t.userAudio ? () => setCleaning({ track: t.name, vocal: t.userAudio!.group === 'vocals' }) : undefined}
               onUserTrack={(kind) => openUserTrack(kind, t.name)}
               noMidi={emptySong}
               aceLayer={aceLayerItem}
@@ -1242,6 +1293,22 @@ export function TimelineView() {
         </div>
       ) : null}
 
+      {deleting ? (
+        <DeleteTrackDialog
+          track={deleting.track}
+          section={deleting.section}
+          onClip={() => {
+            applyEdit({ kind: 'removeClip', track: deleting.track, segment: deleting.section! });
+            setDeleting(undefined);
+          }}
+          onTrack={() => {
+            edits.removeTrack(deleting.track);
+            setDeleting(undefined);
+          }}
+          onClose={() => setDeleting(undefined)}
+        />
+      ) : null}
+      {cleaning ? <CleanUpDialog track={cleaning.track} vocal={cleaning.vocal} onStart={(steps) => void startCleanUp(cleaning.track, steps)} onClose={() => setCleaning(undefined)} /> : null}
       {userTrack && viewSong ? (
         <UserTrackDialog
           kind={userTrack.kind}
@@ -1249,6 +1316,7 @@ export function TimelineView() {
           defaultGroup={userTrack.group}
           taken={[...model.tracks.map((t) => t.name), ...viewSong.instrumentDefinitions.map((d) => d.name), 'Rap']}
           onRecord={recordUserTrack}
+          onPreview={previewUserTrack}
           onAdd={addUserTrack}
           onClose={() => setUserTrack(undefined)}
         />
@@ -1516,6 +1584,7 @@ function TrackMenu({
   onNewRhythm,
   vocal,
   onRemove,
+  onCleanUp,
   onAdd,
   noMidi,
   onUserTrack,
@@ -1544,7 +1613,10 @@ function TrackMenu({
   onNewRhythm: ((section: number) => (() => void) | undefined) | undefined;
   /** The lead vocal's steps: Write melody, Write lyrics (with why they cannot be done now). */
   vocal: VocalSteps | undefined;
-  onRemove(): void;
+  /** Delete…: asks whether the clip in `section` or the whole track. */
+  onRemove(section: number | undefined): void;
+  /** Clean up… (uploaded tracks): voice separation, room de-reverb, the vocal chain. */
+  onCleanUp: (() => void) | undefined;
   onAdd(section: number | undefined): void;
   /** An empty song: no MIDI tracks (they are generated from the song's generator). */
   noMidi: boolean;
@@ -1663,8 +1735,16 @@ function TrackMenu({
             <ContextMenuSeparator className="my-1 h-px bg-line" />
           </>
         ) : null}
-        <ContextMenuItem className={`${ITEM} text-err`} disabled={busy} onSelect={onRemove}>
-          Remove track <span className="ml-auto pl-6 text-[12px] text-white/40">Undo: Ctrl+Z</span>
+        {onCleanUp ? (
+          <>
+            <ContextMenuItem className={ITEM} disabled={busy} onSelect={onCleanUp}>
+              Clean up… <span className="ml-auto pl-6 text-[12px] text-white/40">de-reverb, vocal chain</span>
+            </ContextMenuItem>
+            <ContextMenuSeparator className="my-1 h-px bg-line" />
+          </>
+        ) : null}
+        <ContextMenuItem className={`${ITEM} text-err`} disabled={busy} onSelect={() => onRemove(section)}>
+          Delete… <span className="ml-auto pl-6 text-[12px] text-white/40">Del</span>
         </ContextMenuItem>
         <ContextMenuSeparator className="my-1 h-px bg-line" />
         <ContextMenuItem className={ITEM} disabled={busy || noMidi} onSelect={() => onAdd(section)}>

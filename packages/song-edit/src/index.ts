@@ -66,6 +66,8 @@ export type EditCommand =
   | { kind: 'setDrumHit'; segments: string[]; pitch: number; step: number; on: boolean }
   /** Take a track out of every section and drop its instrument. */
   | { kind: 'removeTrack'; track: string }
+  /** One track's part in one section (and that section's takes on the track): the clip there. */
+  | { kind: 'removeClip'; track: string; segment: string }
   /** A whole new working song, e.g. the brain's answer to a track edit
    *  (new sound, new pattern, added track). Undoable like any edit. */
   | { kind: 'replaceSong'; song: Song }
@@ -269,6 +271,8 @@ function mutate(song: Song, command: EditCommand): Song {
       return renameSegment(song, command.segmentName, command.newName);
     case 'removeTrack':
       return removeTrack(song, command.track);
+    case 'removeClip':
+      return removeClip(song, command.track, command.segment);
     case 'setDrumHit':
       return setDrumHit(song, command.segments, command.pitch, command.step, command.on);
     case 'replaceSong':
@@ -350,8 +354,8 @@ function removeTrack(song: Song, track: string): Song {
     }
     arrangement[seg] = next;
   }
-  // Audio clips on the track (sung takes, ad-libs, ACE layers) go with it.
-  const onTrack = (a: Song['aiArtifacts'][number]) => a.attachedTo.scope === 'segment' && a.attachedTo.instrument === track;
+  // Audio clips on the track (sung takes, ad-libs, ACE layers, an uploaded track's audio) go with it.
+  const onTrack = (a: Song['aiArtifacts'][number]) => a.attachedTo.scope !== 'song' && a.attachedTo.instrument === track;
   if (song.aiArtifacts.some(onTrack)) found = true;
   // The Rap track shows the rap's words before anything is rapped (docs/superpowers/specs/
   // 2026-11-28-rap-like-singing-design.md): removing it removes them too.
@@ -371,7 +375,28 @@ function removeTrack(song: Song, track: string): Song {
     arrangement,
     instrumentDefinitions: song.instrumentDefinitions.filter((d) => d.name !== track),
     aiArtifacts: song.aiArtifacts.filter((a) => !onTrack(a)),
+    ...(song.trackOrder ? { trackOrder: song.trackOrder.filter((n) => n !== track) } : {}),
   };
+}
+
+function removeClip(song: Song, track: string, segment: string): Song {
+  const payload = song.arrangement[segment];
+  if (!payload) throw new Error(`section '${segment}' is not in this song`);
+  let found = false;
+  const next: SegmentPayload = { ...payload };
+  for (const field of TRACK_KEYED) {
+    const map = payload[field] as Record<string, unknown> | undefined;
+    if (map && track in map) {
+      found = true;
+      const copy = { ...map };
+      delete copy[track];
+      (next as Record<string, unknown>)[field] = copy;
+    }
+  }
+  const here = (a: Song['aiArtifacts'][number]) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment && a.attachedTo.instrument === track;
+  if (song.aiArtifacts.some(here)) found = true;
+  if (!found) throw new Error(`track '${track}' has nothing in section '${segment}'`);
+  return { ...song, arrangement: { ...song.arrangement, [segment]: next }, aiArtifacts: song.aiArtifacts.filter((a) => !here(a)) };
 }
 
 function duplicateSegment(song: Song, name: string): Song {

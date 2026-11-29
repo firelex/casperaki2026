@@ -18,3 +18,13 @@ export function togglesFollow(e: KeyPress): boolean {
   if (t && (t.isContentEditable || /^(input|textarea|select)$/iu.test(t.tagName ?? ''))) return false;
   return true;
 }
+
+/** Whether the key press asks to delete the selected clip or track (owner 2026-11-29: "Delete … should delete the
+ *  track but first ask whether just the item or the whole track"): Delete or Backspace alone, not held, not while
+ *  typing. */
+export function deletesSelection(e: KeyPress): boolean {
+  if ((e.code !== 'Delete' && e.code !== 'Backspace') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return false;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(input|textarea|select)$/iu.test(t.tagName ?? ''))) return false;
+  return true;
+}

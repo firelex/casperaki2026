@@ -63,6 +63,11 @@ export function mergeOp(kind: BackgroundTask['kind'], result: AppliedTask['resul
   }
   if (kind === 'transcribe') return { kind: 'applySung', result, sungOver: saved, partial: true };
   if (kind === 'aceLayer') return { kind: 'applyAceLayer', result };
+  if (kind === 'cleanTrack') {
+    const r = result as { track?: string; sha256?: string; durationSeconds?: number; lufs?: number } | null;
+    if (!r?.track || !r.sha256 || r.durationSeconds === undefined || r.lufs === undefined) throw new Error('a clean-up result without its track and take');
+    return { kind: 'setUserAudioTake', track: r.track, sha256: r.sha256, durationSeconds: r.durationSeconds, lufs: r.lufs };
+  }
   if (kind === 'transcribeTrack') {
     const r = result as { track?: string; notes?: { onsetSec: number; offsetSec: number; midi: number }[] } | null;
     if (!r?.track || !r.notes) throw new Error('a transcribe track result without its track and notes');

@@ -56,6 +56,8 @@ export type TrackEdit =
     }
   | { readonly kind: 'moveUserAudio'; readonly track: string; readonly startSec: number }
   | { readonly kind: 'deleteUserAudio'; readonly track: string }
+  /** A cleaned-up track's new audio (a finished Clean up task). */
+  | { readonly kind: 'setUserAudioTake'; readonly track: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number }
   | { readonly kind: 'setUserAudioNotes'; readonly track: string; readonly notes: readonly { onsetSec: number; offsetSec: number; midi: number }[] }
   /** The track list in the order the user dragged it. */
   | { readonly kind: 'setTrackOrder'; readonly order: readonly string[] }

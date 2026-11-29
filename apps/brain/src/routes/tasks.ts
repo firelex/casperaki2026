@@ -58,6 +58,7 @@ const StartBody = z.union([
     })
     .strict(),
   z.object({ kind: z.literal('transcribeTrack'), songId: z.string().min(1), song: z.unknown(), track: z.string().min(1) }).strict(),
+  z.object({ kind: z.literal('cleanTrack'), songId: z.string().min(1), song: z.unknown(), track: z.string().min(1), separate: z.boolean(), dereverb: z.boolean(), chain: z.boolean() }).strict(),
   // The ACE layer's own options (instrument, words, range) are checked by the task (AceLayerOptionsSchema).
   z.object({ kind: z.literal('aceLayer'), songId: z.string().min(1), song: z.unknown(), instrument: z.string(), words: z.string().optional(), range: z.unknown().optional(), sectionKinds: z.unknown().optional(), sections: z.unknown().optional(), lyrics: z.unknown().optional(), voice: z.unknown().optional(), rapWords: z.unknown().optional() }).strict(),
 ]);
@@ -116,6 +117,7 @@ export function createTasksRouter({ store, tasks, now, ffmpegBin }: { store: Son
         res.status(201).json({ task: titled(owner, tasks.start(owner, b.songId, b.kind, song, { segment: b.segment, recording, hasBacking: b.hasBacking })) }),
       );
     }
+    if (b.kind === 'cleanTrack') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startCleanTrack(owner, b.songId, song, { track: b.track, separate: b.separate, dereverb: b.dereverb, chain: b.chain })) }));
     if (b.kind === 'transcribeTrack') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startTranscribeTrack(owner, b.songId, song, b.track)) }));
     if (b.kind === 'aceLayer') {
       const { instrument, words, range, sectionKinds, sections, lyrics, voice, rapWords } = b;

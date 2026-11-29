@@ -515,3 +515,53 @@ describe('setDrumHit', () => {
     expect(s.lastError).toMatch(/nothing to change/);
   });
 });
+
+describe('removeClip', () => {
+  it("takes the track out of one section only (its part and that section's takes), undoably", () => {
+    const song = makeValidSong();
+    const [first, second] = song.songStructure.map((s) => s.name);
+    const track = Object.keys(song.arrangement[first!]!.instruments)[0]!;
+    const take = {
+      id: 't1',
+      kind: 'ace-step-conditioned' as const,
+      modelId: 'ace',
+      modelVersion: 'lego',
+      attachedTo: { scope: 'segment' as const, segment: first!, instrument: track },
+      output: { uri: `vocal-take:${'a'.repeat(64)}.ogg`, sha256: 'a'.repeat(64), durationSeconds: 8 },
+    };
+    const withTake = { ...song, aiArtifacts: [...song.aiArtifacts, take, { ...take, id: 't2', attachedTo: { ...take.attachedTo, segment: second! } }] } as typeof song;
+    const state = applyCommand(initEditState(withTake), { kind: 'removeClip', track, segment: first! });
+    expect(state.lastError).toBeUndefined();
+    expect(track in (state.working.arrangement[first!]!.instruments ?? {})).toBe(false);
+    expect(track in (state.working.arrangement[first!]!.overrides ?? {})).toBe(false);
+    if (second && track in (song.arrangement[second]!.instruments ?? {})) expect(track in state.working.arrangement[second]!.instruments).toBe(true);
+    expect(state.working.aiArtifacts.map((a) => a.id)).toEqual(['t2']);
+    expect(state.working.instrumentDefinitions).toEqual(song.instrumentDefinitions);
+    expect(applyCommand(state, { kind: 'undo' }).working).toBe(withTake);
+  });
+
+  it('reports a track with nothing in that section', () => {
+    const song = makeValidSong();
+    const state = applyCommand(initEditState(song), { kind: 'removeClip', track: 'Nope', segment: song.songStructure[0]!.name });
+    expect(state.lastError).toMatch(/nothing/);
+  });
+});
+
+describe('removeTrack: uploaded tracks', () => {
+  it('removes an uploaded track and its place in the track order', () => {
+    const song = makeValidSong();
+    const upload = {
+      id: 'user-audio:Backing:aaaaaaaa',
+      kind: 'user-audio' as const,
+      modelId: 'user',
+      modelVersion: 'upload',
+      attachedTo: { scope: 'track' as const, instrument: 'Backing', group: 'synths' as const, startSec: 0, bpm: song.bpm },
+      output: { uri: `vocal-take:${'a'.repeat(64)}.ogg`, sha256: 'a'.repeat(64), durationSeconds: 8 },
+    };
+    const withUpload = { ...song, aiArtifacts: [...song.aiArtifacts, upload], trackOrder: ['Backing', 'Bass'] } as typeof song;
+    const state = applyCommand(initEditState(withUpload), { kind: 'removeTrack', track: 'Backing' });
+    expect(state.lastError).toBeUndefined();
+    expect(state.working.aiArtifacts.some((a) => a.id === upload.id)).toBe(false);
+    expect(state.working.trackOrder).toEqual(['Bass']);
+  });
+});

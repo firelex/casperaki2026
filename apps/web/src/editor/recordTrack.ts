@@ -81,3 +81,33 @@ export async function startTrackRecording(o: RecordOptions): Promise<TrackRecord
     cancel: end,
   };
 }
+
+/** Plays a take (a recording or a file about to be uploaded) with the song from `startSec`, as it will sit: the song
+ *  from the start, the take's first sample heard with it. Resolves once both play; the function it gives stops both. */
+export async function playTakeWithSong(o: { take: Blob; startSec: number; play(sec: number): Promise<void>; pause(): void; onEnded(): void }): Promise<() => void> {
+  const ctx = livePlayer.audioContext();
+  const resumed = ctx.resume();
+  const buffer = await ctx.decodeAudioData(await o.take.arrayBuffer());
+  await resumed;
+  livePlayer.setLooping(false);
+  await o.play(o.startSec);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(ctx.destination);
+  // Scheduled where the engine renders the start, so both are heard together (they share the output's latency).
+  source.start(Math.max(ctx.currentTime, livePlayer.contextTimeOf(o.startSec)));
+  let stopped = false;
+  source.onended = () => {
+    if (stopped) return;
+    stopped = true;
+    o.pause();
+    o.onEnded();
+  };
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    source.stop();
+    source.disconnect();
+    o.pause();
+  };
+}
