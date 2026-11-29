@@ -1,0 +1,3179 @@
+{
+  "treatment": {
+    "contact": "Casper",
+    "sections": [
+      {
+        "name": "intro",
+        "time": "memory",
+        "setting": "A dim corner-store entrance at dusk before the first meeting.",
+        "happens": "We see small details: keys slipping, a cold glass door, and two hands reaching at the same moment. No one sings yet."
+      },
+      {
+        "name": "verse1",
+        "time": "memory",
+        "setting": "At the corner store entrance as the singer and Casper meet.",
+        "happens": "Casper drops his keys and they both laugh while grabbing the same cold door handle. The singer plays it cool, but her heart races and she feels unsteady on her feet."
+      },
+      {
+        "name": "verse2",
+        "time": "memory",
+        "setting": "Outside the corner store, across a parking lot, and later on Casper's couch at 2 a.m.",
+        "happens": "Their jackets brush and they walk slowly past the parking lot, ignoring anyone watching. Later, on the couch, they share a song and Casper draws a heart with his thumb as she forgets to breathe."
+      },
+      {
+        "name": "preChorus1",
+        "time": "memory",
+        "setting": "In the dark on a suddenly quiet street.",
+        "happens": "Their fingers find each other in the dark as if they know exactly where to be. The whole street goes silent around them, and sparks seem to fill the air."
+      },
+      {
+        "name": "chorus1",
+        "time": "now",
+        "setting": "A neon-lit performance stage with backup dancers.",
+        "happens": "The singer and her dancers hit high-energy choreography while she sings into a handheld mic. She uses her phone as a prop, tapping block and then sneaking a peek at the chat."
+      },
+      {
+        "name": "verse3",
+        "time": "memory",
+        "setting": "On Casper's couch at 2 a.m.",
+        "happens": "They share headphones, one side each, leaning close in the quiet. Casper draws a heart on the singer's palm with his thumb, and she forgets how to breathe."
+      },
+      {
+        "name": "verse4",
+        "time": "memory",
+        "setting": "Casper's living room at night, then the next morning.",
+        "happens": "Casper says stay, so she stays all night and wakes tangled in his sweater sleeve. When his mom knocks they jump apart, but his hand is still holding hers."
+      },
+      {
+        "name": "preChorus2",
+        "time": "memory",
+        "setting": "Back in the dark on the quiet street.",
+        "happens": "Their fingers find each other again in the dark, certain and electric. The street hushes until it feels like just the two of them and the sparks between them."
+      },
+      {
+        "name": "chorus2",
+        "time": "now",
+        "setting": "The same neon-lit stage, now with brighter lights and tighter choreography.",
+        "happens": "The singer dances with her backup crew, singing the hook with a phone in her hand. She blocks the chat, checks it, and sings to the screen as if daring Casper to notice."
+      },
+      {
+        "name": "bridge1",
+        "time": "now",
+        "setting": "A stripped-back spotlight at center stage with the singer alone.",
+        "happens": "The singer lowers the phone and sings the promise straight to camera, reaching out as if to find Casper's hand. She refuses to let go, repeating the vow as the lights pulse around her."
+      },
+      {
+        "name": "chorus3",
+        "time": "now",
+        "setting": "The full neon stage for a final high-energy chorus.",
+        "happens": "The singer and dancers deliver the biggest choreography yet, phone held like a prop as she blocks, checks, and sings. The performance ends with her looking at the chat screen and smiling."
+      },
+      {
+        "name": "outro",
+        "time": "now",
+        "setting": "The neon stage dimming to black.",
+        "happens": "The dancers freeze as the singer holds her phone to her chest and takes one last look at the chat. The lights fade out on her."
+      }
+    ]
+  },
+  "shotList": {
+    "shots": [
+      {
+        "from": {
+          "bar": 28,
+          "beat": 0
+        },
+        "to": {
+          "bar": 28,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 28,
+          "beat": 1
+        },
+        "to": {
+          "bar": 28,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "medium",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 28,
+          "beat": 2
+        },
+        "to": {
+          "bar": 28,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeFace",
+          "on": "singer",
+          "move": "drift"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 28,
+          "beat": 3
+        },
+        "to": {
+          "bar": 29,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 29,
+          "beat": 0
+        },
+        "to": {
+          "bar": 29,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "low",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "strobe"
+        ]
+      },
+      {
+        "from": {
+          "bar": 29,
+          "beat": 2
+        },
+        "to": {
+          "bar": 29,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "dancer1",
+          "move": "drift"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 29,
+          "beat": 3
+        },
+        "to": {
+          "bar": 30,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "faceFront",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 30,
+          "beat": 0
+        },
+        "to": {
+          "bar": 30,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 30,
+          "beat": 1
+        },
+        "to": {
+          "bar": 30,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "overShoulder",
+          "on": "singer",
+          "move": "orbit"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 30,
+          "beat": 3
+        },
+        "to": {
+          "bar": 31,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "high",
+          "on": "singer",
+          "move": "drift"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 31,
+          "beat": 0
+        },
+        "to": {
+          "bar": 31,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "medium",
+          "on": "dancer2",
+          "move": "pushIn"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 31,
+          "beat": 2
+        },
+        "to": {
+          "bar": 31,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeFace",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 31,
+          "beat": 3
+        },
+        "to": {
+          "bar": 32,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pullOut"
+        },
+        "effects": [
+          "strobe"
+        ]
+      },
+      {
+        "from": {
+          "bar": 32,
+          "beat": 0
+        },
+        "to": {
+          "bar": 32,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 32,
+          "beat": 1
+        },
+        "to": {
+          "bar": 32,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "low",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 32,
+          "beat": 2
+        },
+        "to": {
+          "bar": 32,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "faceFront",
+          "on": "singer",
+          "move": "drift"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 32,
+          "beat": 3
+        },
+        "to": {
+          "bar": 33,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "medium",
+          "on": "singer",
+          "move": "orbit"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 33,
+          "beat": 0
+        },
+        "to": {
+          "bar": 33,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "dancer1",
+          "move": "drift"
+        },
+        "effects": [
+          "strobe"
+        ]
+      },
+      {
+        "from": {
+          "bar": 33,
+          "beat": 2
+        },
+        "to": {
+          "bar": 33,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeFace",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 33,
+          "beat": 3
+        },
+        "to": {
+          "bar": 34,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "high",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 34,
+          "beat": 0
+        },
+        "to": {
+          "bar": 34,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 34,
+          "beat": 1
+        },
+        "to": {
+          "bar": 34,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "overShoulder",
+          "on": "singer",
+          "move": "drift"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 34,
+          "beat": 3
+        },
+        "to": {
+          "bar": 35,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "low",
+          "on": "singer",
+          "move": "orbit"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 35,
+          "beat": 0
+        },
+        "to": {
+          "bar": 35,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "strobe"
+        ]
+      },
+      {
+        "from": {
+          "bar": 35,
+          "beat": 2
+        },
+        "to": {
+          "bar": 35,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeFace",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 35,
+          "beat": 3
+        },
+        "to": {
+          "bar": 36,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 60,
+          "beat": 0
+        },
+        "to": {
+          "bar": 60,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 60,
+          "beat": 1
+        },
+        "to": {
+          "bar": 60,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeFace",
+          "on": "singer",
+          "move": "still"
+        }
+      },
+      {
+        "from": {
+          "bar": 60,
+          "beat": 2
+        },
+        "to": {
+          "bar": 60,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "medium",
+          "on": "dancer1",
+          "move": "drift"
+        }
+      },
+      {
+        "from": {
+          "bar": 60,
+          "beat": 3
+        },
+        "to": {
+          "bar": 61,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "low",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "strobe"
+        ]
+      },
+      {
+        "from": {
+          "bar": 61,
+          "beat": 0
+        },
+        "to": {
+          "bar": 61,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        }
+      },
+      {
+        "from": {
+          "bar": 61,
+          "beat": 1
+        },
+        "to": {
+          "bar": 61,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "faceFront",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 61,
+          "beat": 2
+        },
+        "to": {
+          "bar": 61,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "orbit"
+        }
+      },
+      {
+        "from": {
+          "bar": 61,
+          "beat": 3
+        },
+        "to": {
+          "bar": 62,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "high",
+          "on": "dancer2",
+          "move": "still"
+        }
+      },
+      {
+        "from": {
+          "bar": 62,
+          "beat": 0
+        },
+        "to": {
+          "bar": 62,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeFace",
+          "on": "singer",
+          "move": "pushIn"
+        }
+      },
+      {
+        "from": {
+          "bar": 62,
+          "beat": 1
+        },
+        "to": {
+          "bar": 62,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "overShoulder",
+          "on": "dancer1",
+          "move": "drift"
+        }
+      },
+      {
+        "from": {
+          "bar": 62,
+          "beat": 2
+        },
+        "to": {
+          "bar": 62,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "low",
+          "on": "dancer2",
+          "move": "pushIn"
+        }
+      },
+      {
+        "from": {
+          "bar": 62,
+          "beat": 3
+        },
+        "to": {
+          "bar": 63,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "medium",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 63,
+          "beat": 0
+        },
+        "to": {
+          "bar": 63,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pullOut"
+        }
+      },
+      {
+        "from": {
+          "bar": 63,
+          "beat": 1
+        },
+        "to": {
+          "bar": 63,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "pushIn"
+        }
+      },
+      {
+        "from": {
+          "bar": 63,
+          "beat": 2
+        },
+        "to": {
+          "bar": 63,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "faceFront",
+          "on": "singer",
+          "move": "still"
+        }
+      },
+      {
+        "from": {
+          "bar": 63,
+          "beat": 3
+        },
+        "to": {
+          "bar": 64,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "high",
+          "on": "singer",
+          "move": "orbit"
+        },
+        "effects": [
+          "strobe"
+        ]
+      },
+      {
+        "from": {
+          "bar": 64,
+          "beat": 0
+        },
+        "to": {
+          "bar": 64,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        }
+      },
+      {
+        "from": {
+          "bar": 64,
+          "beat": 1
+        },
+        "to": {
+          "bar": 64,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "faceFront",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 64,
+          "beat": 2
+        },
+        "to": {
+          "bar": 64,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "medium",
+          "on": "dancer1",
+          "move": "drift"
+        }
+      },
+      {
+        "from": {
+          "bar": 64,
+          "beat": 3
+        },
+        "to": {
+          "bar": 65,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "orbit"
+        }
+      },
+      {
+        "from": {
+          "bar": 65,
+          "beat": 0
+        },
+        "to": {
+          "bar": 65,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "low",
+          "on": "singer",
+          "move": "pushIn"
+        }
+      },
+      {
+        "from": {
+          "bar": 65,
+          "beat": 1
+        },
+        "to": {
+          "bar": 65,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "overShoulder",
+          "on": "dancer2",
+          "move": "still"
+        }
+      },
+      {
+        "from": {
+          "bar": 65,
+          "beat": 2
+        },
+        "to": {
+          "bar": 65,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "pushIn"
+        }
+      },
+      {
+        "from": {
+          "bar": 65,
+          "beat": 3
+        },
+        "to": {
+          "bar": 66,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeFace",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 66,
+          "beat": 0
+        },
+        "to": {
+          "bar": 66,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pullOut"
+        }
+      },
+      {
+        "from": {
+          "bar": 66,
+          "beat": 1
+        },
+        "to": {
+          "bar": 66,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "medium",
+          "on": "dancer1",
+          "move": "drift"
+        }
+      },
+      {
+        "from": {
+          "bar": 66,
+          "beat": 2
+        },
+        "to": {
+          "bar": 66,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "high",
+          "on": "dancer2",
+          "move": "pushIn"
+        }
+      },
+      {
+        "from": {
+          "bar": 66,
+          "beat": 3
+        },
+        "to": {
+          "bar": 67,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        }
+      },
+      {
+        "from": {
+          "bar": 67,
+          "beat": 0
+        },
+        "to": {
+          "bar": 67,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "faceFront",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 67,
+          "beat": 1
+        },
+        "to": {
+          "bar": 67,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "orbit"
+        }
+      },
+      {
+        "from": {
+          "bar": 67,
+          "beat": 2
+        },
+        "to": {
+          "bar": 67,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "low",
+          "on": "dancer1",
+          "move": "pushIn"
+        }
+      },
+      {
+        "from": {
+          "bar": 67,
+          "beat": 3
+        },
+        "to": {
+          "bar": 68,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 76,
+          "beat": 0
+        },
+        "to": {
+          "bar": 76,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 76,
+          "beat": 1
+        },
+        "to": {
+          "bar": 76,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 76,
+          "beat": 2
+        },
+        "to": {
+          "bar": 76,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "low",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 76,
+          "beat": 3
+        },
+        "to": {
+          "bar": 77,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "medium",
+          "on": "singer",
+          "move": "drift"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 77,
+          "beat": 0
+        },
+        "to": {
+          "bar": 77,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          },
+          {
+            "who": "dancer1",
+            "mark": "backLeft",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "backRight",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeFace",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": [
+          "strobe"
+        ]
+      },
+      {
+        "from": {
+          "bar": 77,
+          "beat": 1
+        },
+        "to": {
+          "bar": 77,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "high",
+          "on": "dancer1",
+          "move": "drift"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 77,
+          "beat": 2
+        },
+        "to": {
+          "bar": 77,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pullOut"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 77,
+          "beat": 3
+        },
+        "to": {
+          "bar": 78,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 78,
+          "beat": 0
+        },
+        "to": {
+          "bar": 78,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "medium",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 78,
+          "beat": 1
+        },
+        "to": {
+          "bar": 78,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "dancer1",
+            "mark": "backLeft",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "backRight",
+            "action": "dance"
+          },
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          }
+        ],
+        "camera": {
+          "framing": "overShoulder",
+          "on": "dancer1",
+          "move": "orbit"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 78,
+          "beat": 2
+        },
+        "to": {
+          "bar": 78,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          }
+        ],
+        "camera": {
+          "framing": "faceFront",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 78,
+          "beat": 3
+        },
+        "to": {
+          "bar": 79,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 79,
+          "beat": 0
+        },
+        "to": {
+          "bar": 79,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "low",
+          "on": "singer",
+          "move": "pullOut"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 79,
+          "beat": 1
+        },
+        "to": {
+          "bar": 79,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "drift"
+        },
+        "effects": [
+          "strobe"
+        ]
+      },
+      {
+        "from": {
+          "bar": 79,
+          "beat": 2
+        },
+        "to": {
+          "bar": 79,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          }
+        ],
+        "camera": {
+          "framing": "closeFace",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 79,
+          "beat": 3
+        },
+        "to": {
+          "bar": 80,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 80,
+          "beat": 0
+        },
+        "to": {
+          "bar": 80,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 80,
+          "beat": 1
+        },
+        "to": {
+          "bar": 80,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          }
+        ],
+        "camera": {
+          "framing": "medium",
+          "on": "singer",
+          "move": "drift"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 80,
+          "beat": 2
+        },
+        "to": {
+          "bar": 80,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "dancer1",
+            "mark": "backLeft",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "backRight",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "high",
+          "on": "dancer2",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 80,
+          "beat": 3
+        },
+        "to": {
+          "bar": 81,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 81,
+          "beat": 0
+        },
+        "to": {
+          "bar": 81,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "low",
+          "on": "singer",
+          "move": "orbit"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 81,
+          "beat": 1
+        },
+        "to": {
+          "bar": 81,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "overShoulder",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": [
+          "strobe"
+        ]
+      },
+      {
+        "from": {
+          "bar": 81,
+          "beat": 2
+        },
+        "to": {
+          "bar": 81,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 81,
+          "beat": 3
+        },
+        "to": {
+          "bar": 82,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          }
+        ],
+        "camera": {
+          "framing": "faceFront",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 82,
+          "beat": 0
+        },
+        "to": {
+          "bar": 82,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pullOut"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 82,
+          "beat": 1
+        },
+        "to": {
+          "bar": 82,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "drift"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 82,
+          "beat": 2
+        },
+        "to": {
+          "bar": 82,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "sing"
+          }
+        ],
+        "camera": {
+          "framing": "closeFace",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 82,
+          "beat": 3
+        },
+        "to": {
+          "bar": 83,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 83,
+          "beat": 0
+        },
+        "to": {
+          "bar": 83,
+          "beat": 1
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "medium",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": [
+          "strobe"
+        ]
+      },
+      {
+        "from": {
+          "bar": 83,
+          "beat": 1
+        },
+        "to": {
+          "bar": 83,
+          "beat": 2
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "closeHands",
+          "on": "singer",
+          "move": "still"
+        },
+        "effects": []
+      },
+      {
+        "from": {
+          "bar": 83,
+          "beat": 2
+        },
+        "to": {
+          "bar": 83,
+          "beat": 3
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "singPhone"
+          },
+          {
+            "who": "dancer1",
+            "mark": "left",
+            "action": "dance"
+          },
+          {
+            "who": "dancer2",
+            "mark": "right",
+            "action": "dance"
+          }
+        ],
+        "camera": {
+          "framing": "wide",
+          "on": "singer",
+          "move": "pullOut"
+        },
+        "effects": [
+          "flash"
+        ]
+      },
+      {
+        "from": {
+          "bar": 83,
+          "beat": 3
+        },
+        "to": {
+          "bar": 84,
+          "beat": 0
+        },
+        "set": "neonChorus",
+        "cast": [
+          {
+            "who": "singer",
+            "mark": "front",
+            "action": "phone"
+          }
+        ],
+        "camera": {
+          "framing": "faceFront",
+          "on": "singer",
+          "move": "pushIn"
+        },
+        "effects": []
+      }
+    ],
+    "phone": {
+      "contact": "Casper",
+      "events": [
+        {
+          "at": {
+            "bar": 28,
+            "beat": 3
+          },
+          "kind": "blockPress"
+        },
+        {
+          "at": {
+            "bar": 30,
+            "beat": 0
+          },
+          "kind": "unblock"
+        },
+        {
+          "at": {
+            "bar": 32,
+            "beat": 0
+          },
+          "kind": "blockPress"
+        },
+        {
+          "at": {
+            "bar": 33,
+            "beat": 3
+          },
+          "kind": "unblock"
+        },
+        {
+          "at": {
+            "bar": 34,
+            "beat": 0
+          },
+          "kind": "typing"
+        },
+        {
+          "at": {
+            "bar": 35,
+            "beat": 3
+          },
+          "kind": "stopTyping"
+        },
+        {
+          "at": {
+            "bar": 61,
+            "beat": 0
+          },
+          "kind": "blockPress"
+        },
+        {
+          "at": {
+            "bar": 63,
+            "beat": 0
+          },
+          "kind": "unblock"
+        },
+        {
+          "at": {
+            "bar": 64,
+            "beat": 0
+          },
+          "kind": "blockPress"
+        },
+        {
+          "at": {
+            "bar": 65,
+            "beat": 2
+          },
+          "kind": "unblock"
+        },
+        {
+          "at": {
+            "bar": 66,
+            "beat": 3
+          },
+          "kind": "blockPress"
+        },
+        {
+          "at": {
+            "bar": 67,
+            "beat": 0
+          },
+          "kind": "unblock"
+        },
+        {
+          "at": {
+            "bar": 76,
+            "beat": 2
+          },
+          "kind": "blockPress"
+        },
+        {
+          "at": {
+            "bar": 77,
+            "beat": 3
+          },
+          "kind": "unblock"
+        },
+        {
+          "at": {
+            "bar": 78,
+            "beat": 3
+          },
+          "kind": "typing"
+        },
+        {
+          "at": {
+            "bar": 79,
+            "beat": 3
+          },
+          "kind": "stopTyping"
+        },
+        {
+          "at": {
+            "bar": 80,
+            "beat": 3
+          },
+          "kind": "blockPress"
+        },
+        {
+          "at": {
+            "bar": 81,
+            "beat": 2
+          },
+          "kind": "unblock"
+        },
+        {
+          "at": {
+            "bar": 82,
+            "beat": 3
+          },
+          "kind": "receive",
+          "text": "Did you miss me?"
+        },
+        {
+          "at": {
+            "bar": 83,
+            "beat": 1
+          },
+          "kind": "blockPress"
+        }
+      ]
+    }
+  },
+  "dancers": 2
+}
