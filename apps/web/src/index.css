@@ -375,6 +375,12 @@ body {
   fill: #e0322b !important;
   stroke: #e0322b;
 }
+/* Words and finger numbers only change colour: an outline would make them look bold (owner 2026-11-29). */
+.score-sheet text.cs-note-on,
+.score-sheet .cs-note-on text,
+.score-sheet .cs-note-on tspan {
+  stroke: none;
+}
 
 /* Sign-in page: the landing's neon studio photo behind a dark glass card,
    with the photo's hot pink and violet as the accents. */
