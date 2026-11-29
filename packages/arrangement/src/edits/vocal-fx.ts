@@ -40,9 +40,9 @@ export const VocalFxResultSchema = z
 export type VocalFxResult = z.infer<typeof VocalFxResultSchema>;
 
 /** The song with this result's patches as its vocal-fx artifacts (pending: suggestions), beside the ones it kept
- *  (`kept`), as the song has them now; every other earlier one removed. A kept one the song no longer has (rejected,
- *  or undone, while the task ran) stays gone, and one no longer approved (un-approved while the task ran) is replaced
- *  like any suggestion: the person's later edit stands. Errors name a kept id that is not a vocal-fx artifact, and a new
+ *  (`kept`), exactly as the song has them now, approved or not (the run left room for them: one un-approved while the
+ *  task ran, or a ticked one a result from before approval kept, stays); every other earlier one removed. A kept one
+ *  the song no longer has (rejected, or undone, while the task ran) stays gone: the person's later edit stands. Errors name a kept id that is not a vocal-fx artifact, and a new
  *  patch whose id a kept one already has. */
 export function applyVocalFx(song: Song, result: VocalFxResult): Song {
   const r = VocalFxResultSchema.parse(result);
@@ -65,7 +65,7 @@ export function applyVocalFx(song: Song, result: VocalFxResult): Song {
     vocalFx: p.fx,
     ...(p.on ? {} : { muted: true }),
   }));
-  const kept = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND && keep.has(a.id) && a.vocalFx?.approved === true);
+  const kept = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND && keep.has(a.id));
   for (const a of artifacts) {
     if (kept.some((k) => k.id === a.id)) throw new Error(`applyVocalFx: a new patch has the id "${a.id}", which a kept effect already has`);
   }

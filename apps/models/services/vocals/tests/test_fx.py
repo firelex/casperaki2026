@@ -1564,3 +1564,22 @@ def test_a_previous_take_with_other_channels_or_rate_raises(tmp_path):
     with pytest.raises(ValueError, match="Hz"):
         fx.run(_params([_moment("m1", "delay_throw", LONG[0], LONG[1])], previous={"audio": _b64(_previous_take(1.0), 22050), "start_s": -1.0}),
                tmp_path, FakeJob())
+
+
+def test_a_preview_mixes_in_the_previous_takes_tail_past_the_section_start(tmp_path):
+    """The engine plays a take whole, past its section's end: its tail after 0 is heard under this section's take, in
+    the preview and its "without" too."""
+    take, prev = _take_from_zero(), _previous_take(4.5)  # starts at -4.0: its last 0.5 s run past 0
+    fx.run(_params([_moment("m1", "reverse_swell", 0.006, 0.8)], take=take, previous={"audio": _b64(prev), "start_s": -4.0}),
+           tmp_path, FakeJob())
+    (p,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    wo, _ = sf.read(tmp_path / p["without_file"], always_2d=True)
+    a = int(round(p["start_s"] * SR))
+    np.testing.assert_allclose(wo[:-a], prev[n(4.0) + a:n(4.0)], atol=1e-6)
+    np.testing.assert_allclose(wo[-a:-a + n(0.5)], take[:n(0.5)] + prev[n(4.0):n(4.5)], atol=1e-5)
+    np.testing.assert_allclose(wo[-a + n(0.5):], take[n(0.5):n(0.8)], atol=1e-6)
+
+
+def test_heard_needs_a_span_ending_after_the_section_start():
+    with pytest.raises(ValueError, match="ends at or before the section start"):
+        fx._heard(TAKE, None, -1.0, 0.0)

@@ -168,9 +168,10 @@ the backing mix sent to Add ACE layer. *(My call: an effect is part of the vocal
 Each `vocal-fx` artifact is in one of three states (owner 2026-11-29): **pending**, a suggestion (no marker; the default
 picks are ticked and play, and the person ticks it on and off by muting it); **approved** (`vocalFx.approved: true`,
 the `approveVocalFx` edit): it always plays (never muted) and later runs keep it; **rejected**: removed, and
-remembered (below). Running the task again keeps every `vocal-fx` artifact that is approved and still playing (its
-take unchanged and fresh) and replaces the others (pending ones, ticked or not, and ones whose take changed) with the
-new suggestions (owner 2026-11-29; this replaced "keeps the ticked ones"). The new run
+remembered (below). Running the task again keeps every `vocal-fx` artifact that is approved and whose take is unchanged and
+fresh (a take only muted, under a rap say, silences it but it is kept) and replaces the others (pending ones, ticked
+or not, and ones whose take was re-sung or went stale) with the new suggestions (owner 2026-11-29; this replaced
+"keeps the ticked ones"). A task result is applied with every effect it kept as the person has it then. The new run
 treats the kept effects as already chosen: no new effect overlaps one, and they count in the one-effect-per-line rule,
 the caps and the ticking rules (2026-11-29, owner 2026-11-29). Each row of the list also has **Reject**: it removes
 that artifact and records `{segment, effect, words}` in the generator params (`vocalFxRejected`), and no later run

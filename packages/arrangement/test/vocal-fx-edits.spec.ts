@@ -61,9 +61,14 @@ describe('applyVocalFx', () => {
     // edit stands
     const gone = applyVocalFx(rejectVocalFx(once, keep.id), { ...result(patch(s2, 'b', 'e', true)), kept: [keep.id] });
     expect(vocalFxOf(gone).map((a) => a.id)).toEqual([`vocal-fx:${s2}:hardTune:eeeeeeee`]);
-    // a kept effect the person un-approved while the task ran is a suggestion again: the new run replaces it
+    // a kept effect the person un-approved while the task ran stays as the person has it: the run left room for it
     const unapproved = applyVocalFx(unapproveVocalFx(once, keep.id), { ...result(patch(s2, 'b', 'e', true)), kept: [keep.id] });
-    expect(vocalFxOf(unapproved).map((a) => a.id)).toEqual([`vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    expect(vocalFxOf(unapproved).map((a) => a.id)).toEqual([keep.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    expect(vocalFxOf(unapproved)[0]!.vocalFx?.approved).toBeUndefined();
+    // a result made before approval existed keeps the ticked effects it names (pending): they stay, as they are
+    const old = applyVocalFx(made, { ...result(patch(s2, 'b', 'e', true)), kept: [vocalFxOf(made)[0]!.id] });
+    expect(vocalFxOf(old).map((a) => a.id)).toEqual([vocalFxOf(made)[0]!.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    expect(vocalFxOf(old)[0]).toEqual(vocalFxOf(made)[0]);
     // a kept id that is not a vocal-fx artifact, or a new patch taking a kept one's id, is an error
     const takeId = sung.aiArtifacts.find((a) => a.kind === 'soulx-vocal')!.id;
     expect(() => applyVocalFx(once, { ...result(patch(s2, 'b', 'e', true)), kept: [takeId] })).toThrow(takeId);

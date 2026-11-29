@@ -908,24 +908,26 @@ def _previous(sec: dict, channels: int):
 
 def _heard(take: np.ndarray, previous, from_s: float, end_s: float) -> np.ndarray:
     """The audio of the section from from_s to end_s (seconds from its start) as the song plays it: the take from 0,
-    and before 0 (from_s negative) the previous section's take at its place (previous: _previous), silence where it has
-    no audio or where none sang (previous None). Past the take's end: silence."""
+    and the previous section's take at its place (previous: _previous), which the engine plays whole: before 0 (from_s
+    negative) and its tail running past 0, mixed under the take. Silence where neither has audio, or where none sang
+    before (previous None). Past the take's end: silence."""
+    if not end_s > 0:
+        raise ValueError(f"vocal fx: the preview ends at or before the section start ({from_s}-{end_s} s)")
     a, b = int(round(from_s * SR)), int(round(end_s * SR))
     seg = np.zeros((b - a, take.shape[1]), dtype=np.float64)
     lo = max(0, a)
     have = take[lo:b]
     seg[lo - a:lo - a + len(have)] = have
-    if a < 0:
-        if previous is _NOT_SENT:
-            raise ValueError(f"vocal fx: the preview starts before the section ({from_s} s), but the section has no "
-                             f"'previous' (the previous section's take, or null where none sang)")
-        if previous is not None:
-            audio, start_s = previous
-            off = int(round(start_s * SR))  # the previous take's first sample, in this section's samples
-            # section sample i (a <= i < min(0, b)) is the previous take's sample i - off
-            j0, j1 = max(0, a - off), min(len(audio), min(0, b) - off)
-            if j1 > j0:
-                seg[j0 + off - a:j1 + off - a] = audio[j0:j1]
+    if a < 0 and previous is _NOT_SENT:
+        raise ValueError(f"vocal fx: the preview starts before the section ({from_s} s), but the section has no "
+                         f"'previous' (the previous section's take, or null where none sang)")
+    if previous is not _NOT_SENT and previous is not None:
+        audio, start_s = previous
+        off = int(round(start_s * SR))  # the previous take's first sample, in this section's samples
+        # section sample i (a <= i < b) is the previous take's sample i - off
+        j0, j1 = max(0, a - off), min(len(audio), b - off)
+        if j1 > j0:
+            seg[j0 + off - a:j1 + off - a] += audio[j0:j1]
     return seg
 
 

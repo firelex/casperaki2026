@@ -22,7 +22,7 @@ import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, fitsMelody, fixedMoment, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
 import { approveVocalFx, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
-import { FRESH_CHOICE, freshChoice, playingLeadTakes, planMoment, runVocalFx, serviceKey, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, runVocalFx, serviceKey, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
@@ -447,16 +447,36 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(vocalFxOf(vocalFxInto(all, again))).toEqual(vocalFxOf(all));
   });
 
-  it('a second run replaces an approved effect whose take does not play (muted under a rap, say)', async () => {
+  it('a second run keeps an approved effect whose take is only muted (under a rap, say), and drops it when re-sung', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
     const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
     const fx = vocalFxOf(once)[0]!;
-    // its take muted (as under a rap): it does not play, so it is not kept
     const seg = fx.attachedTo.scope === 'segment' ? fx.attachedTo.segment : '';
+    // its take muted (as under a rap): silent, but its take is unchanged and fresh, so it is kept, and no new moment is
+    // chosen in that section (its take does not play)
     const muted = setTakesMuted(approveVocalFx(once, fx.id), 'Vocal', seg, true);
-    const again = await runVocalFx(ctxOf(muted, fakeClient((ids) => ids).client).ctx);
-    expect(again.kept).toEqual([]);
+    const { client, submitted } = fakeClient((ids) => ids);
+    const again = await runVocalFx(ctxOf(muted, client).ctx);
+    expect(again.kept).toEqual([fx.id]);
+    expect((submitted[0]!['sections'] as Section[]).some((x) => x.segment === seg)).toBe(false);
+    expect(vocalFxOf(vocalFxInto(muted, again)).find((a) => a.id === fx.id)).toEqual(vocalFxOf(muted).find((a) => a.id === fx.id));
+    // re-sung (its take's audio changed): not kept
+    const resung: Song = {
+      ...muted,
+      aiArtifacts: muted.aiArtifacts.map((a) =>
+        a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === seg && a.attachedTo.instrument === 'Vocal'
+          ? { ...a, muted: false, output: { ...a.output, sha256: '9'.repeat(64), uri: `vocal-take:${'9'.repeat(64)}.ogg` } }
+          : a,
+      ),
+    };
+    const playingLines = (x: Song) => linesOf(x).filter((l) => playingLeadTakes(x).has(l.segment));
+    expect(keptEffects(muted, playingLines(muted))).toEqual({ fixed: [], silenced: [fx.id] });
+    expect(keptEffects(resung, playingLines(resung)).fixed.map((f) => f.id)).not.toContain(fx.id);
+    expect(keptEffects(resung, playingLines(resung)).silenced).toEqual([]);
+    // stale (the section's bars changed under its take): not kept either
+    const stale: Song = { ...muted, bpm: muted.bpm + 1 };
+    expect(keptEffects(stale, playingLines(stale))).toEqual({ fixed: [], silenced: [] });
   });
 
   it('resumes a running job after a restart (jobs.fx): the moments are read back, not chosen again', async () => {
@@ -475,7 +495,6 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
   it('an add patch the service sent without its preview\'s "without" audio fails naming it', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
-    const add = new Set(['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw']);
     const { client, fxJson } = fakeClient((ids) => ids);
     const broken = { ...(client as unknown as Record<string, unknown>), file: async (_job: string, name?: string) => {
       if (name !== undefined) return toneWav(0.4);
@@ -483,7 +502,6 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       return Buffer.from(JSON.stringify({ ...j, patches: j.patches.map(({ without_file: _w, ...p }: Record<string, unknown>) => p) }));
     } } as unknown as VocalsClient;
     await expect(runVocalFx(ctxOf(song, broken).ctx)).rejects.toThrow(/without_file/u);
-    expect(add.size).toBe(5);
   });
 
   it('a resumed task without its moments.json fails naming the file', async () => {
