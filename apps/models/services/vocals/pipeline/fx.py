@@ -19,9 +19,12 @@ The effects (settings below, tuned against the spec's table):
 - delay throw: the echoes only, dotted 1/8, 4 repeats 6 dB apart (the first 4 dB under the word), each repeat band-passed
   again (500 Hz to 4 kHz) so it darkens and thins as it fades, ping-ponged left and right on a stereo take;
 - reverse swell: the word reversed, high-passed at 250 Hz, through a big reverb (wet only, room size 0.9), and the reverb tail
-  reversed back, faded in over its first half: two beats of reverb rising into the word, ending where the word starts, its last quarter (plain RMS) 3 dB under the word's loudness.
+  reversed back, faded in over its first half: two beats of reverb rising into the word, ending where the word starts, its last quarter (plain RMS) 3 dB under the word's loudness;
+- hard tune: the sung pitch snapped to the melody's note playing at each moment, with zero retune time (see hard_tune).
 """
 from __future__ import annotations
+
+from functools import lru_cache
 
 import numpy as np
 from pedalboard import Pedalboard, Reverb
@@ -44,6 +47,9 @@ DELAY_BEATS, DELAY_REPEATS, DELAY_FIRST_DB, DELAY_FEEDBACK_DB = 0.75, 4, -4.0, -
 DELAY_LOW_HZ, DELAY_HIGH_HZ, DELAY_PAN = 500.0, 4000.0, 0.6
 WORD_FADE_IN_S, WORD_FADE_OUT_S = 0.005, 0.03
 SWELL_BEATS, SWELL_HIGH_PASS_HZ, SWELL_DB, SWELL_FADE_IN, SWELL_FADE_OUT_S = 2.0, 250.0, -3.0, 0.5, 0.015
+HARD_TUNE_XFADE_PERIODS = 1  # where tuning starts or stops inside the voice, the tuned audio fades over a period
+HARD_TUNE_LEVEL_S = 0.04  # the tuned audio's loudness follows the input's, measured over this (Hann) window
+HARD_TUNE_SEARCH = 0.15  # each input period is found within +-15 % of the pitch tracker's period there
 SWELL_REVERB = dict(room_size=0.9, damping=0.4, wet_level=1.0, dry_level=0.0, width=1.0)
 
 
@@ -241,3 +247,174 @@ def reverse_swell(take: np.ndarray, sr: int, word_start_s: float, word_end_s: fl
         raise ValueError(f"vocal fx: reverse swell: the reverb of the word at {word_start_s}-{word_end_s} s is silent")
     swell = swell * (loud(word) / top * 10 ** (SWELL_DB / 20))
     return swell.astype(np.float32), word_start_s - tail / sr
+
+
+@lru_cache(maxsize=1)
+def _tracker():
+    from .transcribe import PitchTracker
+
+    return PitchTracker()
+
+
+def _notes(notes, seconds: float) -> list[tuple[float, float, int]]:
+    if not notes:
+        raise ValueError("vocal fx: hard tune: no notes given")
+    out = []
+    for start, end, midi in notes:
+        if not end > start:
+            raise ValueError(f"vocal fx: hard tune: the note {midi} ends ({end} s) before it starts ({start} s)")
+        if start < 0 or end > seconds:
+            raise ValueError(f"vocal fx: hard tune: the note {midi} at {start}-{end} s lies outside the span "
+                             f"(0-{seconds} s)")
+        if int(midi) != midi:
+            raise ValueError(f"vocal fx: hard tune: the note at {start}-{end} s has a pitch {midi} that is not a "
+                             f"whole MIDI note")
+        out.append((float(start), float(end), int(midi)))
+    out.sort()
+    for (s0, e0, m0), (s1, e1, m1) in zip(out, out[1:]):
+        if s1 < e0:
+            raise ValueError(f"vocal fx: hard tune: the notes {m0} at {s0}-{e0} s and {m1} at {s1}-{e1} s overlap")
+    return out
+
+
+def _marks(mono: np.ndarray, a: int, b: int, guide: np.ndarray) -> np.ndarray:
+    """Analysis marks over mono[a:b], one input period apart (fractional samples): each next mark is where the waveform
+    best repeats the period starting at the last one (normalised cross-correlation, a lag within HARD_TUNE_SEARCH of the
+    tracker's period guide there, refined to a fraction of a sample). So the marks follow the true period, vibrato
+    included, not the tracker's smoothed, slightly biased reading."""
+    marks = [float(a)]
+    while True:
+        m = marks[-1]
+        i = int(round(m))
+        p0 = SR / guide[i]
+        lo, hi = int(np.floor(p0 * (1 - HARD_TUNE_SEARCH))), int(np.ceil(p0 * (1 + HARD_TUNE_SEARCH)))
+        w = int(round(p0))
+        ref = mono[i:i + w]
+        seg = mono[i + lo - 1:i + hi + 2 + w]
+        win = np.lib.stride_tricks.sliding_window_view(seg, w)  # lags lo-1 .. hi+1
+        num = win @ ref
+        den = np.sqrt(np.sum(win * win, axis=1) * np.dot(ref, ref)) + 1e-12
+        r = num / den
+        k = 1 + int(np.argmax(r[1:-1]))
+        d = r[k - 1] - 2 * r[k] + r[k + 1]
+        frac = 0.5 * (r[k - 1] - r[k + 1]) / d if d < 0 else 0.0
+        nxt = m + (lo - 1 + k + frac)
+        if nxt >= b:
+            return np.array(marks)
+        marks.append(nxt)
+
+
+def _grain(x: np.ndarray, centre: float, at: float, half: int) -> tuple[int, np.ndarray]:
+    """The grain of x centred on `centre` (fractional), Hann-windowed over +-half samples, laid on the output grid
+    centred on `at` (fractional): (first output index, samples x channels)."""
+    i0 = int(np.floor(at)) - half
+    u = np.arange(i0, i0 + 2 * half + 2) - at  # output offsets from the grain's centre
+    w = np.where(np.abs(u) < half, 0.5 * (1 + np.cos(np.pi * u / half)), 0.0)
+    pos = centre + u
+    j = np.floor(pos).astype(int)
+    f = (pos - j)[:, None]
+    return i0, (x[j] * (1 - f) + x[j + 1] * f) * w[:, None]
+
+
+def _psola(x: np.ndarray, mono: np.ndarray, a: int, b: int, guide: np.ndarray,
+           target_hz: np.ndarray) -> tuple[np.ndarray, int, int] | None:
+    """Pitch-synchronous overlap-add over the voiced run [a, b): grains two input periods long (Hann) cut at the
+    input's period marks, laid down one target period apart (zero retune time: the spacing follows target_hz sample by
+    sample), each scaled by (target period / input period) so the overlap keeps the level. Returns (tuned audio over
+    x, first and last sample where it is complete), or None when the run holds fewer than three periods. x is padded by
+    the caller, so every grain lies inside it."""
+    marks = _marks(mono, a, b, guide)
+    if len(marks) < 3:
+        return None
+    periods = np.diff(marks)
+    y = np.zeros_like(x)
+    s = marks[0]
+    while s <= marks[-1]:
+        j = int(np.clip(np.searchsorted(marks, s), 1, len(marks) - 1))
+        j = j if marks[j] - s < s - marks[j - 1] else j - 1
+        p_in = periods[min(j, len(periods) - 1)]
+        p_out = SR / target_hz[int(round(s))]
+        i0, g = _grain(x, marks[j], s, int(round(p_in)))
+        y[i0:i0 + len(g)] += g * (p_out / p_in)
+        last = s
+        s += p_out
+    return y, int(np.ceil(marks[0])), int(np.floor(last))
+
+
+def _follow_level(y: np.ndarray, x: np.ndarray, lo: int, hi: int) -> np.ndarray:
+    """y over [lo, hi] scaled so its loudness (RMS over a HARD_TUNE_LEVEL_S Hann window, all channels) follows x's:
+    re-pitched grains no longer sit on the voice's harmonics, so PSOLA loses a little level, more the larger the
+    shift."""
+    box = np.hanning(int(round(HARD_TUNE_LEVEL_S * SR)))
+    box /= box.sum()
+    ex = np.sqrt(np.convolve(np.mean(x[lo:hi + 1] ** 2, axis=1), box, "same"))
+    ey = np.sqrt(np.convolve(np.mean(y[lo:hi + 1] ** 2, axis=1), box, "same"))
+    if not (ey > 0).all():
+        raise ValueError(f"vocal fx: hard tune: the tuned audio is silent around {(lo + np.argmin(ey)) / SR:.3f} s of "
+                         f"the padded span while the voice is not")
+    y = y.copy()
+    y[lo:hi + 1] *= (ex / ey)[:, None]
+    return y
+
+
+def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
+    """x: samples x channels, a span with its XFADE_S handles. notes: [(start_s, end_s, midi)] relative to x's start.
+
+    Every voiced moment inside a note is re-pitched to that note with zero retune time: a step between notes jumps
+    at the note's boundary, and vibrato is flattened. The note's octave is the one nearest the sung pitch (whole octaves
+    dropped): the note names the pitch, the singer keeps the octave they sing in, and a pitch tracker's octave slip
+    moves nothing. Unvoiced moments, and moments no note covers (the handles, as the caller passes them), are x itself;
+    where tuning starts or stops inside the voice, the tuned audio crossfades with x over one period. The output is
+    sample-aligned with x (no latency); its loudness follows x's over 40 ms windows (_follow_level), so the span is
+    not level matched as a whole (that would alter the untouched handles).
+
+    Pitch: SwiftF0 (pipeline.transcribe.PitchTracker, 16 ms frames) says where the voice is pitched and roughly at what
+    pitch; it is steady to a few cents on sung tones, so RMVPE is not needed. Each input period is then located in the
+    waveform itself (_marks), since SwiftF0 reads a few cents off and smooths vibrato to about half its depth.
+
+    Shifting: our own TD-PSOLA (pitch-synchronous overlap-add, _psola), not python_stretch. The python_stretch 0.3.1
+    binding (Signalsmith Stretch) resets on every process() call (each call is a separate, latency-compensated
+    stretch), so a per-block transpose cannot be streamed through it, and independently stretched blocks do not line up
+    in phase (they comb when overlapped); it also has no formant control. PSOLA moves the period without resampling the
+    grains, so the formants (the vowel's colour) are kept, and its output lines up with its input by construction."""
+    x = _check(x, sr)
+    notes = _notes(notes, len(x) / sr)
+    from .transcribe import to_mono16k
+
+    times, midi = _tracker().track(to_mono16k(x.mean(axis=1), sr))
+    t = np.arange(len(x)) / sr
+    voiced = np.isfinite(midi)
+    if not voiced.any():
+        raise ValueError("vocal fx: hard tune: no pitched singing found in the span")
+    nearest = np.clip(np.searchsorted(times, t), 0, len(times) - 1)
+    prev = np.clip(nearest - 1, 0, len(times) - 1)
+    nearest = np.where(np.abs(times[prev] - t) < np.abs(times[nearest] - t), prev, nearest)
+    sung = np.interp(t, times[voiced], midi[voiced])
+    target = np.full(len(x), np.nan)
+    for start, end, m in notes:
+        target[int(round(start * sr)):int(round(end * sr))] = m
+    active = voiced[nearest] & np.isfinite(target)
+    target = np.where(active, target + 12 * np.round((sung - target) / 12), sung)
+
+    pad = int(np.ceil(2 * sr / (440 * 2 ** ((min(sung.min(), np.nanmin(target)) - 69) / 12)))) + 4
+    xp = np.pad(np.asarray(x, dtype=np.float64), ((pad, pad), (0, 0)))
+    mono = xp.mean(axis=1)
+    guide = np.pad(440 * 2 ** ((sung - 69) / 12), pad, mode="edge")
+    target_hz = np.pad(440 * 2 ** ((target - 69) / 12), pad, mode="edge")
+    out = xp.copy()
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], active.astype(np.int8), [0]])))
+    for a, b in zip(edges[::2] + pad, edges[1::2] + pad):
+        tuned = _psola(xp, mono, a, b, guide, target_hz)
+        if tuned is None:
+            continue  # fewer than three periods: nothing to tune
+        y, lo, hi = tuned
+        y = _follow_level(y, xp, lo, hi)
+        k0, k1 = (int(round(HARD_TUNE_XFADE_PERIODS * SR / guide[i])) for i in (lo, hi))
+        if hi - lo < k0 + k1:
+            continue  # too short to fade in and out: nothing to tune
+        c = np.zeros(len(xp))
+        c[lo:hi + 1] = 1.0
+        c[lo:lo + k0] = np.linspace(0, 1, k0)
+        c[hi + 1 - k1:hi + 1] = np.linspace(1, 0, k1)
+        out = out * (1 - c)[:, None] + y * c[:, None]
+    return out[pad:pad + len(x)].astype(np.float32)

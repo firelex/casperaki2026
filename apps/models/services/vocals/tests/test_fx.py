@@ -385,3 +385,144 @@ def test_delay_throw_of_a_word_with_nothing_in_the_echo_band_raises():
     take = np.stack([x, x], axis=1).astype(np.float32)
     with pytest.raises(ValueError, match="2.0-2.4 s"):
         fx.delay_throw(take, SR, 2.0, 2.4, BPM)
+
+
+# --- hard tune -------------------------------------------------------------------------------------------------------
+
+A3, C4 = 57, 60
+
+
+def _sung(f0, seconds=1.2):
+    """A stereo span (handles included) of a band-limited saw (6 harmonics) whose pitch follows f0(t) in Hz, with a
+    20 ms attack and 40 ms release, float32."""
+    t = np.arange(n(seconds)) / SR
+    phase = 2 * np.pi * np.cumsum(f0(t)) / SR
+    saw = sum(np.sin(k * phase) / k for k in range(1, 7)) * (2 / np.pi)
+    env = np.clip(t / 0.02, 0, 1) * np.clip((seconds - t) / 0.04, 0, 1)
+    x = 0.25 * saw * env
+    return np.stack([x, x], axis=1).astype(np.float32)
+
+
+@pytest.fixture(scope="module")
+def tracker():
+    from pipeline.transcribe import PitchTracker
+
+    return PitchTracker()
+
+
+def _pitch(x, tracker):
+    """SwiftF0 frames of x: (times in s, MIDI pitch, NaN where unvoiced)."""
+    from pipeline.transcribe import to_mono16k
+
+    return tracker.track(to_mono16k(np.asarray(x, dtype=np.float32).mean(axis=1), SR))
+
+
+def test_hard_tune_snaps_a_slide(tracker):
+    """A tone sliding from 215 Hz to 225 Hz under one A3 (220 Hz) comes out within 10 cents of 220 Hz in every voiced
+    frame inside the note."""
+    seconds = 1.2
+    x = _sung(lambda t: 215 + 10 * t / seconds, seconds)
+    note = (X, seconds - X, A3)
+    y = fx.hard_tune(x, SR, [note])
+    assert y.shape == x.shape and y.dtype == np.float32
+    t, m = _pitch(y, tracker)
+    inside = (t > note[0] + 0.05) & (t < note[1] - 0.05)
+    assert np.isfinite(m[inside]).mean() > 0.9
+    cents = np.abs(m[inside] - A3)[np.isfinite(m[inside])] * 100
+    assert cents.max() < 10, f"worst frame {cents.max():.1f} cents off A3"
+    t0, m0 = _pitch(x, tracker)  # the input really was off: up to about 39 cents
+    assert np.nanmax(np.abs(m0[inside] - A3)) * 100 > 30
+
+
+def _periods(x):
+    """(time in s, MIDI pitch) of every period of x's fundamental, from the rising zero crossings of x low-passed at
+    300 Hz (zero-phase): a pitch measure with one-period time resolution, unlike a tracker's frames."""
+    from scipy.signal import butter, sosfiltfilt
+
+    y = sosfiltfilt(butter(4, 300, btype="lowpass", fs=SR, output="sos"), np.asarray(x, dtype=np.float64).mean(1))
+    up = np.flatnonzero((y[:-1] < 0) & (y[1:] >= 0))
+    at = up + (-y[up]) / (y[up + 1] - y[up])  # sub-sample crossing
+    return (at[1:] + at[:-1]) / 2 / SR, 69 + 12 * np.log2(SR / np.diff(at) / 440)
+
+
+def test_hard_tune_steps_between_notes():
+    """A steady tone at 233 Hz (MIDI 57.99) under A3 then C4: every period ending more than 20 ms before the boundary
+    is on A3 and every one starting more than 20 ms after it is on C4 (within 10 cents), so the pitch jumps rather
+    than glides."""
+    seconds, boundary = 1.2, 0.6
+    x = _sung(lambda t: np.full_like(t, 233.0), seconds)
+    y = fx.hard_tune(x, SR, [(X, boundary, A3), (boundary, seconds - X, C4)])
+    t, m = _periods(y)
+    half = 0.5 / 250  # half a period, so a period's centre at t spans t +- half
+    before = (t > X + 0.05) & (t + half < boundary - 0.02)
+    after = (t - half > boundary + 0.02) & (t < seconds - X - 0.05)
+    for sel, midi in ((before, A3), (after, C4)):
+        cents = np.abs(m[sel] - midi) * 100
+        assert sel.sum() > 50 and cents.max() < 10, f"worst period {cents.max():.1f} cents off MIDI {midi}"
+
+
+def test_hard_tune_flattens_vibrato(tracker):
+    """A 0.3 semitone, 5.5 Hz vibrato around 233 Hz under one A3: the output stays within 20 cents of A3 (SwiftF0
+    reads only about half of the vibrato's depth, so what it misses stays as the hard-tune warble)."""
+    seconds = 1.2
+    x = _sung(lambda t: 233 * 2 ** (0.3 / 12 * np.sin(2 * np.pi * 5.5 * t)), seconds)
+    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)])
+    t, m = _periods(y)
+    sel = (t > X + 0.05) & (t < seconds - X - 0.05)
+    cents = np.abs(m[sel] - A3) * 100
+    assert cents.max() < 20, f"worst period {cents.max():.1f} cents off A3"
+
+
+def test_hard_tune_keeps_level():
+    seconds = 1.2
+    x = _sung(lambda t: 233 * 2 ** (0.3 / 12 * np.sin(2 * np.pi * 5.5 * t)), seconds)
+    y = fx.hard_tune(x, SR, [(X, 0.6, A3), (0.6, seconds - X, C4)])
+    assert abs(db(y, x)) < 1.0
+
+
+def test_hard_tune_adds_no_delay_and_leaves_the_handles():
+    """A tone a semitone above A3, pulsing in loudness five times a second, under one A3: its loudness envelope comes
+    out at the same time as the input's (no latency, within 1 ms), and the handles, which no note covers, are the input
+    itself."""
+    seconds = 1.0
+    x = _sung(lambda t: np.full_like(t, 233.0), seconds)
+    t = np.arange(len(x)) / SR
+    x = (x * (0.65 + 0.35 * np.sign(np.sin(2 * np.pi * 5 * t)))[:, None]).astype(np.float32)
+    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)])
+    hop = n(0.001)
+
+    def env(z):
+        z = np.asarray(z[n(0.1):n(0.9), 0], dtype=np.float64)
+        e = np.sqrt(np.convolve(z * z, np.ones(n(0.005)) / n(0.005), "same"))[::hop]
+        return e - e.mean()
+
+    ex, ey = env(x), env(y)
+    lags = range(-10, 11)
+    best = max(lags, key=lambda k: float(np.dot(np.roll(ey, -k), ex)))
+    assert abs(best) <= 1, f"the output lags the input by {best} ms"
+    assert np.array_equal(y[:n(X)], x[:n(X)]) and np.array_equal(y[-n(X):], x[-n(X):])
+
+
+def test_hard_tune_on_the_take_has_no_clicks_through_the_crossfades():
+    """On the synthetic take's long note, played with its crossfades: no jump larger than the take's own there."""
+    start, end = 0.7, 1.3
+    patch = fx.hard_tune(fx.span(TAKE, start, end), SR, [(X, end - start + X, A3)])
+    out = played(TAKE, patch, start, end)
+    assert max_jump(out) < 0.05
+
+
+@pytest.mark.parametrize("notes, what", [
+    ([], "no notes"),
+    ([(0.1, 0.1, A3)], "ends"),
+    ([(0.1, 0.5, A3), (0.4, 0.8, C4)], "overlap"),
+    ([(0.1, 5.0, A3)], "outside"),
+    ([(-0.1, 0.5, A3)], "outside"),
+])
+def test_hard_tune_bad_notes_raise(notes, what):
+    with pytest.raises(ValueError, match=what):
+        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), SR, notes)
+
+
+def test_hard_tune_other_sample_rates_raise():
+    with pytest.raises(ValueError, match="44100"):
+        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), 48000, [(0.1, 0.5, A3)])
