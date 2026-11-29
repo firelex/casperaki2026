@@ -180,7 +180,7 @@ class Steps {
 }
 
 /** Decodes any recording ffmpeg reads to 44.1 kHz mono 16-bit WAV. */
-function decodeToWav(ffmpegBin: string, src: string, dest: string): Promise<void> {
+export function decodeToWav(ffmpegBin: string, src: string, dest: string): Promise<void> {
   return new Promise((resolve, reject) => {
     execFile(ffmpegBin, ['-y', '-hide_banner', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', '44100', '-c:a', 'pcm_s16le', '-f', 'wav', dest], (err, _out, stderr) => {
       if (err) reject(new Error(`The recording could not be read (ffmpeg: ${stderr.trim() || err.message})`));

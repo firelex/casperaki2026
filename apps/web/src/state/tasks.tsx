@@ -63,6 +63,11 @@ export function mergeOp(kind: BackgroundTask['kind'], result: AppliedTask['resul
   }
   if (kind === 'transcribe') return { kind: 'applySung', result, sungOver: saved, partial: true };
   if (kind === 'aceLayer') return { kind: 'applyAceLayer', result };
+  if (kind === 'transcribeTrack') {
+    const r = result as { track?: string; notes?: { onsetSec: number; offsetSec: number; midi: number }[] } | null;
+    if (!r?.track || !r.notes) throw new Error('a transcribe track result without its track and notes');
+    return { kind: 'setUserAudioNotes', track: r.track, notes: r.notes };
+  }
   if (kind === 'addSinger') throw new Error('Add a singer has no result to put into a song');
   if (kind === 'speakingVoice') throw new Error('A speaking voice has no result to put into a song');
   // Lyrics written first ({ lyricsFirst }: section type → lines), or words written to a melody (section → lines).

@@ -3,6 +3,7 @@
 //   GET  /api/tasks                -> { tasks: TaskJson[] }  unfinished tasks and those finished in the last day
 //   POST /api/tasks { kind, songId, song } -> 201 { task }   song = the editor's working copy
 //   POST /api/tasks { kind: 'transcribe', songId, song, segment, recording: { name, type, data }, hasBacking }
+//   POST /api/tasks { kind: 'transcribeTrack', songId, song, track }   an uploaded vocal's notes (src/sing/transcribeTrackTask.ts)
 //                                  -> 201 { task }   Transcribe melody: a recording of one section (data: base64 of the
 //                                     file, any format ffmpeg reads, at most 10 MB decoded; 413 when larger), sung or
 //                                     hummed along from the section's first beat; hasBacking: music plays behind the voice
@@ -56,6 +57,7 @@ const StartBody = z.union([
       hasBacking: z.boolean(),
     })
     .strict(),
+  z.object({ kind: z.literal('transcribeTrack'), songId: z.string().min(1), song: z.unknown(), track: z.string().min(1) }).strict(),
   // The ACE layer's own options (instrument, words, range) are checked by the task (AceLayerOptionsSchema).
   z.object({ kind: z.literal('aceLayer'), songId: z.string().min(1), song: z.unknown(), instrument: z.string(), words: z.string().optional(), range: z.unknown().optional(), sectionKinds: z.unknown().optional(), sections: z.unknown().optional(), lyrics: z.unknown().optional(), voice: z.unknown().optional(), rapWords: z.unknown().optional() }).strict(),
 ]);
@@ -114,6 +116,7 @@ export function createTasksRouter({ store, tasks, now, ffmpegBin }: { store: Son
         res.status(201).json({ task: titled(owner, tasks.start(owner, b.songId, b.kind, song, { segment: b.segment, recording, hasBacking: b.hasBacking })) }),
       );
     }
+    if (b.kind === 'transcribeTrack') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startTranscribeTrack(owner, b.songId, song, b.track)) }));
     if (b.kind === 'aceLayer') {
       const { instrument, words, range, sectionKinds, sections, lyrics, voice, rapWords } = b;
       return answer(res, () =>

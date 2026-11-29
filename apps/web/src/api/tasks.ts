@@ -4,6 +4,7 @@
  *   GET  /api/tasks                         unfinished tasks and those finished in the last day
  *   POST /api/tasks { kind, songId, song }  start one (song = the editor's working copy)
  *   POST /api/tasks { kind: 'transcribe', songId, song, segment, recording: { name, type, data }, hasBacking }
+ *   POST /api/tasks { kind: 'transcribeTrack', songId, song, track }   an uploaded vocal's notes
  *                                           Transcribe melody: a recording of one section (data: base64, at most
  *                                           10 MB), sung or hummed along from the section's first beat
  *   POST /api/tasks { kind: 'aceLayer', songId, song, instrument, words?, range?: { startBar, endBar }, sectionKinds?: [kind] }
@@ -22,7 +23,7 @@ import type { AceAdlibVoice, AceInstrument } from '@casperaki/song-schema/ace-la
 
 import { defaultBrainClient } from './client';
 
-export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'transcribe' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingSoundtrack' | 'castingVideo';
+export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'transcribe' | 'transcribeTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingSoundtrack' | 'castingVideo';
 export type TaskState = 'running' | 'ready' | 'done' | 'failed';
 
 /** One step of a task (sing records every one), as the brain stores it. */
@@ -80,6 +81,9 @@ export const tasksApi = {
   /** Transcribe melody: `recording.data` is the file as base64. */
   startTranscribe: (songId: string, song: Song, segment: string, recording: { name: string; type: string; data: string }, hasBacking: boolean) =>
     defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'transcribe', songId, song, segment, recording, hasBacking }),
+  /** An uploaded vocal's notes (the hum service hears them from its take). */
+  startTranscribeTrack: (songId: string, song: Song, track: string) =>
+    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'transcribeTrack', songId, song, track }),
   /** Add ACE layer: `range` in bars from the song's start (end exclusive); none = the whole song. */
   startAceLayer: (songId: string, song: Song, instrument: AceInstrument, words: string, range: { startBar: number; endBar: number } | undefined, sectionKinds: string[] | undefined) =>
     defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', {

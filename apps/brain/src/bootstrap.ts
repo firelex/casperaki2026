@@ -358,6 +358,8 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     humServiceUrl: config.humServiceUrl,
     ffmpegBin: config.ffmpegBin,
     pollMs: deps.singPollMs ?? SING_POLL_MS,
+    // an uploaded vocal's take (transcribeTrack)
+    takesDir: config.vocalTakesDir,
   };
   // ACE layer: renders the working song (with the project's Pro-mode mix) into the task's folder, then the ace service
   // plays one instrument part over it; the clips are stored with the sung takes.

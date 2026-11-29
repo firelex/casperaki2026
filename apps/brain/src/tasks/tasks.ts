@@ -21,8 +21,8 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
-import { canonicalStringifySong, parseSong, rapLineCount, type MixOverrides, type Song } from '@casperaki/song-schema';
+import { AceLayerResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, setUserAudioNotes, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { canonicalStringifySong, parseSong, rapLineCount, userAudioTracks, type MixOverrides, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
 import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionLabel, songWordsOf, type AceLayerOptions } from '../ace/aceLayerTask.js';
@@ -34,6 +34,7 @@ import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, planSinging, SingError } from '../sing/plan.js';
 import { checkUnchanged, isPlainFileName, runSing, SingResultSchema, SONG_CHANGED, SongChangedError, TASK_FILE_STAGES } from '../sing/singTask.js';
 import type { VocalLevel } from '../sing/vocalLevel.js';
+import { runTranscribeTrack, TranscribeTrackOptionsSchema, TranscribeTrackResultSchema, type TranscribeTrackOptions } from '../sing/transcribeTrackTask.js';
 import { keepRecording, runTranscribe, TRANSCRIBE_CHANGED, transcribeNeeds, TranscribeOptionsSchema, type TranscribeOptions } from '../sing/transcribeTask.js';
 import type { VocalsClient } from '../sing/vocalsClient.js';
 import { AddSingerOptionsSchema, MAX_RECORDING_SECONDS, recordingSeconds, runAddSinger, type AddSingerOptions } from '../singers/addSingerTask.js';
@@ -265,6 +266,8 @@ export interface TranscribeDeps {
   readonly humServiceUrl: string | undefined;
   readonly ffmpegBin: string;
   readonly pollMs: number;
+  /** BRAIN_VOCAL_TAKES_DIR (an uploaded vocal's take, for transcribeTrack). */
+  readonly takesDir?: string | undefined;
 }
 
 /** A transcribe task's start: the section, the recording and whether music plays behind the voice. */
@@ -301,6 +304,7 @@ export const WriteRapLyricsResultSchema = z.object({ rapLyrics: z.record(z.strin
 /** The checks of a start or retry that depend on the task's options. */
 interface StartOptions {
   readonly transcribe?: TranscribeOptions;
+  readonly transcribeTrack?: TranscribeTrackOptions;
   readonly lyrics?: WriteLyricsOptions;
   readonly ace?: AceLayerOptions;
   readonly sing?: SingOptions;
@@ -351,6 +355,17 @@ export class BackgroundTasks {
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
     this.enqueue(ownerId, id, kind);
     return store.getTask(ownerId, id)!;
+  }
+
+  /** Starts transcribing an uploaded vocal (its notes from the hum service). */
+  startTranscribeTrack(ownerId: string, songId: string, song: Song, track: string): TaskRow {
+    const options: TranscribeTrackOptions = { track };
+    this.checkCanStart(ownerId, songId, 'transcribeTrack', song, { transcribeTrack: options });
+    const id = randomUUID();
+    this.deps.store.insertTask({ id, ownerId, songId, kind: 'transcribeTrack', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), options });
+    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
+    this.enqueue(ownerId, id, 'transcribeTrack');
+    return this.deps.store.getTask(ownerId, id)!;
   }
 
   /** Starts Write lyrics for these section kinds only (the others keep their words). */
@@ -762,6 +777,16 @@ export class BackgroundTasks {
       const unknown = r.sections.filter((n) => !song.songStructure.some((s) => s.name === n));
       if (unknown.length) throw new TaskError(400, 'unknown_section', `The song has no section ${unknown.map((n) => `"${n}"`).join(', ')}.`);
     }
+    if (kind === 'transcribeTrack') {
+      const o2 = o.transcribeTrack;
+      if (!o2) throw new Error('checkCanStart: a transcribe track task without its options');
+      const t = this.deps.transcribe;
+      if (!t?.filesDir || !t.takesDir) throw new TaskError(503, 'no_task_files', 'Transcribing an uploaded vocal needs BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.');
+      if (!t.humServiceUrl) throw new TaskError(503, 'no_hum_service', 'Transcribing an uploaded vocal needs the hum service: the brain needs HUM_SERVICE_URL.');
+      const upload = userAudioTracks(song).find((a) => a.attachedTo.instrument === o2.track);
+      if (!upload) throw new TaskError(400, 'unknown_track', `The song has no uploaded track "${o2.track}".`);
+      if (upload.attachedTo.group !== 'vocals') throw new TaskError(400, 'not_vocals', `"${o2.track}" is not in the Vocals group: only vocals are transcribed.`);
+    }
     if (kind === 'transcribe') {
       if (!options) throw new Error('checkCanStart: a transcribe task without its options');
       if (this.isSinging(ownerId, songId)) throw new TaskError(409, 'already_singing', ALREADY_SINGING);
@@ -832,6 +857,7 @@ export class BackgroundTasks {
       {
         ...(task.kind === 'transcribe' ? { transcribe: TranscribeOptionsSchema.parse(task.options) } : {}),
         ...(task.kind === 'aceLayer' ? { ace: AceLayerOptionsSchema.parse(task.options) } : {}),
+        ...(task.kind === 'transcribeTrack' ? { transcribeTrack: TranscribeTrackOptionsSchema.parse(task.options) } : {}),
         ...(task.kind === 'sing' ? { sing: singOptionsOf(task) } : {}),
         ...(task.kind === 'writeRapLyrics' ? { rapLyrics: WriteRapLyricsOptionsSchema.parse(task.options) } : {}),
       },
@@ -913,7 +939,7 @@ export class BackgroundTasks {
     const task = this.deps.store.getTask(ownerId, id);
     if (!task) throw new TaskError(404, 'not_found', 'There is no such task.');
     const filesDir =
-      task.kind === 'transcribe'
+      task.kind === 'transcribe' || task.kind === 'transcribeTrack'
         ? this.deps.transcribe?.filesDir
         : task.kind === 'aceLayer'
           ? this.deps.ace?.filesDir
@@ -1093,6 +1119,27 @@ export class BackgroundTasks {
         signal,
         jobs: task.jobs,
         setJobs: (jobs) => store.setTaskJobs(task.id, jobs),
+        setSteps: (steps) => {
+          const now = store.getTask(task.ownerId, task.id);
+          if (!now || now.state !== 'running') return;
+          store.setTaskSteps(task.id, steps);
+          events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: now.songId, state: 'running' });
+        },
+        now: clock,
+      });
+    }
+    if (task.kind === 'transcribeTrack') {
+      const t = this.deps.transcribe;
+      if (!t?.filesDir || !t.takesDir || !t.humServiceUrl) throw new Error('the brain is not set up to transcribe uploaded vocals (BRAIN_TASK_FILES_DIR, BRAIN_VOCAL_TAKES_DIR, HUM_SERVICE_URL)');
+      const { store, events, clock } = this.deps;
+      return await runTranscribeTrack({
+        input: parseSong(JSON.parse(task.input)),
+        options: TranscribeTrackOptionsSchema.parse(task.options),
+        takesDir: t.takesDir,
+        filesDir: join(resolve(t.filesDir), task.id, 'transcribe'),
+        humServiceUrl: t.humServiceUrl,
+        ffmpegBin: t.ffmpegBin,
+        signal,
         setSteps: (steps) => {
           const now = store.getTask(task.ownerId, task.id);
           if (!now || now.state !== 'running') return;
@@ -1395,6 +1442,10 @@ function resultInto(task: TaskRow, song: Song): Song {
     return applySungVocals(song, result, { partial: true });
   }
   if (task.kind === 'aceLayer') return applyAceLayer(song, AceLayerResultSchema.parse(task.result));
+  if (task.kind === 'transcribeTrack') {
+    const r = TranscribeTrackResultSchema.parse(task.result);
+    return setUserAudioNotes(song, r.track, r.notes);
+  }
   throw new Error(`unknown task kind ${String(task.kind)}`);
 }
 
