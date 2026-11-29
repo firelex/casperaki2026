@@ -8,7 +8,7 @@ export interface ExerciseView {
   readonly handsInFull: boolean;
 }
 
-export type ExerciseViewAction = { type: 'enterFull' } | { type: 'leaveFull' } | { type: 'toggleHands' } | { type: 'exerciseChanged' };
+export type ExerciseViewAction = { type: 'enterFull' } | { type: 'leaveFull' } | { type: 'toggleHands' };
 
 export const INITIAL_VIEW: ExerciseView = { full: false, handsInFull: false };
 
@@ -21,8 +21,6 @@ export function viewReducer(view: ExerciseView, action: ExerciseViewAction): Exe
     case 'toggleHands':
       if (!view.full) throw new Error('viewReducer: the Hands button is only in full screen');
       return { ...view, handsInFull: !view.handsInFull };
-    case 'exerciseChanged':
-      return view;
   }
 }
 
@@ -67,27 +65,51 @@ export function chooseScoreLayout(o: { bars: number; boxW: number; boxH: number 
   return { barsPerLine: best!.barsPerLine, staffWidth: CLEF_UNITS + best!.barsPerLine * BAR_UNITS };
 }
 
-/** How long after the browser left full screen an Esc is still taken for the one that left it (ms). */
-export const ESC_AFTER_FULL_SCREEN_MS = 600;
-const TYPED_INPUTS = new Set(['text', 'search', 'email', 'number', 'password', 'tel', 'url', 'range']);
+const TYPED_INPUTS = new Set(['text', 'search', 'email', 'number', 'password', 'tel', 'url']);
 
 /**
- * Whether a key closes the lesson (owner 2026-11-29: "Escape should close out of a lesson"): Esc, except the Esc the
- * browser uses to leave full screen (while in it, or arriving just after it left), and except while typing in a field
- * or moving a slider.
+ * Whether a keydown closes the lesson (owner 2026-11-29: "Escape should close out of a lesson"): Esc, once (not held
+ * down). Not while in full screen: an Esc pressed then is the browser's own, which leaves full screen (the next one
+ * closes). Not while typing in a field.
  */
-export function escapeCloses(o: {
-  key: string;
-  inFullScreen: boolean;
-  msSinceLeftFullScreen: number | undefined;
-  target: { tagName: string; type?: string; isContentEditable?: boolean } | null;
-}): boolean {
-  if (o.key !== 'Escape' || o.inFullScreen) return false;
-  if (o.msSinceLeftFullScreen !== undefined && o.msSinceLeftFullScreen < ESC_AFTER_FULL_SCREEN_MS) return false;
+export function escapeCloses(o: { key: string; repeat: boolean; inFullScreen: boolean; target: { tagName: string; type?: string; isContentEditable?: boolean } | null }): boolean {
+  if (o.key !== 'Escape' || o.repeat || o.inFullScreen) return false;
   const t = o.target;
   if (t) {
     if (t.isContentEditable === true || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return false;
     if (t.tagName === 'INPUT' && TYPED_INPUTS.has((t.type ?? 'text').toLowerCase())) return false;
   }
   return true;
+}
+
+/** The practice settings, kept above the exercise so Previous / Next keep them: the tempo as a share of the written
+ *  one (undefined: as written), the click, and Repeat (off by default; owner 2026-11-29: "no auto-repeat"). */
+export interface PracticeSettings {
+  readonly tempoFactor: number | undefined;
+  readonly click: boolean;
+  readonly repeat: boolean;
+}
+
+export type PracticeAction = { type: 'tempo'; bpm: number | undefined; writtenBpm: number } | { type: 'click'; on: boolean } | { type: 'repeat'; on: boolean };
+
+export const INITIAL_PRACTICE: PracticeSettings = { tempoFactor: undefined, click: false, repeat: false };
+
+export function practiceReducer(s: PracticeSettings, a: PracticeAction): PracticeSettings {
+  switch (a.type) {
+    case 'tempo':
+      if (!(a.writtenBpm > 0)) throw new Error(`practiceReducer: the written tempo must be positive, got ${a.writtenBpm}`);
+      return { ...s, tempoFactor: a.bpm === undefined || a.bpm === a.writtenBpm ? undefined : a.bpm / a.writtenBpm };
+    case 'click':
+      return { ...s, click: a.on };
+    case 'repeat':
+      return { ...s, repeat: a.on };
+  }
+}
+
+/** The practice tempo of an exercise written at `writtenBpm` (undefined: as written): the share carried over, a whole
+ *  BPM within the slider (40-120 % of the written tempo). */
+export function practiceBpmFor(writtenBpm: number, tempoFactor: number | undefined): number | undefined {
+  if (tempoFactor === undefined) return undefined;
+  const bpm = Math.round(writtenBpm * tempoFactor);
+  return Math.min(Math.round(writtenBpm * 1.2), Math.max(Math.round(writtenBpm * 0.4), bpm));
 }

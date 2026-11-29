@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_VIEW, viewReducer } from '../src/schools/piano/fullScreen';
+import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_PRACTICE, INITIAL_VIEW, practiceBpmFor, practiceReducer, viewReducer } from '../src/schools/piano/fullScreen';
 
 describe('the exercise page in full screen', () => {
   it('outside full screen the hands always show; entering full screen hides them', () => {
@@ -14,8 +14,6 @@ describe('the exercise page in full screen', () => {
     const full = viewReducer(INITIAL_VIEW, { type: 'enterFull' });
     const shown = viewReducer(full, { type: 'toggleHands' });
     expect(handsShown(shown)).toBe(true);
-    // moving to the next exercise keeps the state (it lives above the exercise)
-    expect(viewReducer(shown, { type: 'exerciseChanged' })).toBe(shown);
     expect(handsShown(viewReducer(shown, { type: 'toggleHands' }))).toBe(false);
   });
 
@@ -64,22 +62,42 @@ describe('the score’s layout in full screen', () => {
 
 describe('Esc closes the lesson', () => {
   const body = { tagName: 'BODY' };
-  it('in the normal view Esc closes the lesson', () => {
-    expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: undefined, target: body })).toBe(true);
-    expect(escapeCloses({ key: 'Enter', inFullScreen: false, msSinceLeftFullScreen: undefined, target: body })).toBe(false);
+  it('Esc closes the lesson; other keys and a held-down Esc do not', () => {
+    expect(escapeCloses({ key: 'Escape', repeat: false, inFullScreen: false, target: body })).toBe(true);
+    expect(escapeCloses({ key: 'Enter', repeat: false, inFullScreen: false, target: body })).toBe(false);
+    expect(escapeCloses({ key: 'Escape', repeat: true, inFullScreen: false, target: body })).toBe(false);
   });
-  it('in full screen the first Esc is the browser’s (it leaves full screen), so the page does nothing with it', () => {
-    expect(escapeCloses({ key: 'Escape', inFullScreen: true, msSinceLeftFullScreen: undefined, target: body })).toBe(false);
-    // an Esc that arrives just after the browser left full screen is that same Esc
-    expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: 120, target: body })).toBe(false);
-    // the next Esc closes the lesson
-    expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: 2000, target: body })).toBe(true);
+  it('an Esc pressed while in full screen is the browser’s (it leaves full screen): the page does nothing with it; the next one closes', () => {
+    expect(escapeCloses({ key: 'Escape', repeat: false, inFullScreen: true, target: body })).toBe(false);
+    expect(escapeCloses({ key: 'Escape', repeat: false, inFullScreen: false, target: body })).toBe(true);
   });
-  it('not while typing in a text field or on a slider; a checkbox or button with focus does not stop it', () => {
-    for (const target of [{ tagName: 'INPUT', type: 'text' }, { tagName: 'INPUT', type: 'range' }, { tagName: 'TEXTAREA' }, { tagName: 'SELECT' }, { tagName: 'DIV', isContentEditable: true }]) {
-      expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: undefined, target })).toBe(false);
+  it('not while typing in a text field; the tempo slider, a checkbox or a button with focus do not stop it', () => {
+    for (const target of [{ tagName: 'INPUT', type: 'text' }, { tagName: 'TEXTAREA' }, { tagName: 'SELECT' }, { tagName: 'DIV', isContentEditable: true }]) {
+      expect(escapeCloses({ key: 'Escape', repeat: false, inFullScreen: false, target })).toBe(false);
     }
-    expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: undefined, target: { tagName: 'INPUT', type: 'checkbox' } })).toBe(true);
-    expect(escapeCloses({ key: 'Escape', inFullScreen: false, msSinceLeftFullScreen: undefined, target: { tagName: 'BUTTON' } })).toBe(true);
+    for (const target of [{ tagName: 'INPUT', type: 'range' }, { tagName: 'INPUT', type: 'checkbox' }, { tagName: 'BUTTON' }]) {
+      expect(escapeCloses({ key: 'Escape', repeat: false, inFullScreen: false, target })).toBe(true);
+    }
+  });
+});
+
+describe('the practice settings carried from exercise to exercise', () => {
+  it('Tempo, Click and Repeat live above the exercise: set once, they stay for the next one', () => {
+    let s = INITIAL_PRACTICE;
+    expect(s).toEqual({ tempoFactor: undefined, click: false, repeat: false });
+    s = practiceReducer(s, { type: 'tempo', bpm: 54, writtenBpm: 72 });
+    s = practiceReducer(s, { type: 'click', on: true });
+    s = practiceReducer(s, { type: 'repeat', on: true });
+    expect(s).toEqual({ tempoFactor: 0.75, click: true, repeat: true });
+    // back to the written tempo
+    expect(practiceReducer(s, { type: 'tempo', bpm: 72, writtenBpm: 72 }).tempoFactor).toBeUndefined();
+  });
+  it('the tempo carries as a share of each exercise’s written tempo (the slider runs 40-120 % of it)', () => {
+    // 54 of 72 (75 %), then an exercise written at 80: 60
+    expect(practiceBpmFor(80, 0.75)).toBe(60);
+    expect(practiceBpmFor(80, undefined)).toBeUndefined();
+    // rounded to a whole BPM, and never outside the slider
+    expect(practiceBpmFor(76, 0.75)).toBe(57);
+    expect(practiceBpmFor(100, 0.4)).toBe(40);
   });
 });

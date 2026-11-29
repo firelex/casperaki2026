@@ -16,7 +16,7 @@ import { usePracticeTempo } from '../editor/sequencer/practiceTempo';
 import { Score } from '../editor/sequencer/Score';
 import { AppHeader } from '../layout/AppHeader';
 import type { Exercise, Volume } from '../schools/piano/exercise';
-import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_VIEW, viewReducer } from '../schools/piano/fullScreen';
+import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_PRACTICE, INITIAL_VIEW, practiceBpmFor, practiceReducer, viewReducer, type PracticeAction, type PracticeSettings } from '../schools/piano/fullScreen';
 import { exerciseBeats, exerciseLoop, exerciseRequest, findExercise, schoolScoreNotes, staffOfHand } from '../schools/piano/playback';
 
 /** The exercises' songs in the detail player (patternPlayer) carry this key prefix. */
@@ -42,16 +42,13 @@ export function PianoExercisePage() {
   // element stays the full-screen one) and keep the choice.
   const root = useRef<HTMLDivElement>(null);
   const [view, dispatch] = useReducer(viewReducer, INITIAL_VIEW);
+  // Tempo, Click and Repeat, kept from exercise to exercise like the hands and 3D/2D.
+  const [practice, setPractice] = useReducer(practiceReducer, INITIAL_PRACTICE);
   const [threeD, setThreeD] = useState(true);
   const [fullError, setFullError] = useState<string | undefined>(undefined);
-  const leftFullAt = useRef<number | undefined>(undefined);
-  /** In full screen as far as this page has been told (the browser may leave it before it says so). */
-  const inFullRef = useRef(false);
   useEffect(() => {
     const onChange = () => {
       const inFull = document.fullscreenElement !== null && document.fullscreenElement === root.current;
-      if (!inFull) leftFullAt.current = performance.now();
-      inFullRef.current = inFull;
       dispatch({ type: inFull ? 'enterFull' : 'leaveFull' });
     };
     document.addEventListener('fullscreenchange', onChange);
@@ -64,10 +61,8 @@ export function PianoExercisePage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target instanceof HTMLElement ? { tagName: e.target.tagName, type: (e.target as HTMLInputElement).type, isContentEditable: e.target.isContentEditable } : null;
-      const since = leftFullAt.current === undefined ? undefined : performance.now() - leftFullAt.current;
-      // (An Esc between the browser leaving full screen and its telling the page is the Esc that left it.)
-      const inFullScreen = document.fullscreenElement !== null || inFullRef.current;
-      if (!escapeCloses({ key: e.key, inFullScreen, msSinceLeftFullScreen: since, target })) return;
+      // (An Esc pressed while in full screen is the browser's own, which leaves full screen: decided at the keydown.)
+      if (!escapeCloses({ key: e.key, repeat: e.repeat, inFullScreen: document.fullscreenElement !== null, target })) return;
       e.preventDefault();
       navigate(volumePath);
     };
@@ -75,7 +70,6 @@ export function PianoExercisePage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [navigate, volumePath]);
   const exerciseId = 'error' in found ? undefined : `${found.volume.number}/${found.exercise.number}`;
-  useEffect(() => dispatch({ type: 'exerciseChanged' }), [exerciseId]);
   const toggleFull = () => {
     setFullError(undefined);
     const why = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -117,6 +111,8 @@ export function PianoExercisePage() {
           fullError={fullError}
           threeD={threeD}
           onThreeD={setThreeD}
+          practice={practice}
+          onPractice={setPractice}
         />
       )}
     </div>
@@ -149,6 +145,8 @@ function ExercisePractice({
   fullError,
   threeD,
   onThreeD,
+  practice,
+  onPractice,
 }: {
   volume: Volume;
   exercise: Exercise;
@@ -159,10 +157,11 @@ function ExercisePractice({
   fullError: string | undefined;
   threeD: boolean;
   onThreeD(threeD: boolean): void;
+  practice: PracticeSettings;
+  onPractice(action: PracticeAction): void;
 }) {
-  const [practiceBpm, setPracticeBpm] = useState<number | undefined>(undefined);
-  const [click, setClick] = useState(false);
-  const [repeat, setRepeat] = useState(false);
+  const practiceBpm = practiceBpmFor(exercise.bpm, practice.tempoFactor);
+  const { click, repeat } = practice;
   const playBpm = practiceBpm ?? exercise.bpm;
   const meter = exercise.meter;
 
@@ -209,7 +208,7 @@ function ExercisePractice({
   };
   // Repeat (off by default; owner 2026-11-29: "no auto-repeat"): applies at once to the exercise playing.
   const changeRepeat = (on: boolean) => {
-    setRepeat(on);
+    onPractice({ type: 'repeat', on });
     if (ours && patternPlayer.getState().loopRange) patternPlayer.setLooping(on);
   };
 
@@ -246,13 +245,13 @@ function ExercisePractice({
       {loading ? 'Loading…' : playing ? 'Stop' : 'Play'}
     </Button>
   );
-  const practice = (
+  const practiceControls = (
     <PracticeControls
       songBpm={exercise.bpm}
       practiceBpm={practiceBpm}
-      onPracticeBpm={setPracticeBpm}
+      onPracticeBpm={(bpm) => onPractice({ type: 'tempo', bpm, writtenBpm: exercise.bpm })}
       click={click}
-      onClick={setClick}
+      onClick={(on) => onPractice({ type: 'click', on })}
       repeat={{ on: repeat, onChange: changeRepeat }}
       tempoName="exercise"
       size="touch"
@@ -329,7 +328,7 @@ function ExercisePractice({
             <span className="mr-1.5 font-mono text-accent">{exercise.number}</span>
             {exercise.title}
           </span>
-          {practice}
+          {practiceControls}
           <span className="ml-auto flex flex-wrap items-center gap-2">
             {exerciseLinks}
             <button
@@ -366,7 +365,7 @@ function ExercisePractice({
 
       <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-line/60 px-4 py-1.5">
         {playButton}
-        {practice}
+        {practiceControls}
         <span className="ml-auto flex items-center gap-3">
           {pianoName ? <span className="hidden text-[12px] text-white/40 lg:inline">Piano: {pianoName}</span> : null}
           {handMode}
