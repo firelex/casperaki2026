@@ -1,7 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { addSection, editTrack, orchestrate, type GenerateParams } from '../src/index.js';
 import { familySoundPool } from '../src/selection/index.js';
+import { withoutApprovedPatterns } from './without-approved-patterns.js';
+
+// Some tests below guard the legacy generators and switch the approved pattern-lab patterns off
+// (see without-approved-patterns.ts); the rest of the file sees the repo's approved patterns.
+vi.mock('../src/patterns/authored-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockAuthoredBank(await orig()));
+vi.mock('../src/patterns/bass-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockBassBank(await orig()));
+vi.mock('../src/patterns/drums-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockDrumsBank(await orig()));
 
 // "Sunlit Sidewalk" (song ba189d1762d0d253): verses with a one-note pad and a lead whose every other bar is almost
 // empty.
@@ -48,6 +55,10 @@ describe('thin sections in orchestrate', () => {
 });
 
 describe('partner tracks are recorded with the song and replayed', () => {
+  // Sunlit Sidewalk was heard before the pattern lab approvals (6221abf, 4b21085), which changed the seed's partner
+  // tracks (now Guitar 2, Pad 2, Pad 3); the partner-track tests keep that song by switching the approved patterns
+  // off.
+  withoutApprovedPatterns();
   it('a new song records its partner tracks (none recorded as none) in the generator params', () => {
     const params = orchestrate(SUNLIT).generator!.params as { params?: { thinPartners?: { lane: string }[] } };
     expect([...new Set(params.params?.thinPartners?.map((p) => p.lane))].sort()).toEqual(['Pad 2', 'Synths 2']);

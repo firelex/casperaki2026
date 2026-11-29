@@ -9,7 +9,7 @@
 //     i.e. semitone offset 0;
 //   - ballad routes through SimpleBass end-to-end (busyness forced to 1).
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createRng } from '@casperaki/music-theory';
 
@@ -22,6 +22,14 @@ import {
   _resetRealBassBankCache,
 } from '../src/patterns/bass-generators.js';
 import type { FamilyPattern } from '../src/patterns/types.js';
+import { withoutApprovedPatterns } from './without-approved-patterns.js';
+
+// The register checks below are for the legacy generators (HipHopBass, SimpleBass). Approved pattern-lab bass
+// lines (bass/bank-index.json `authored`, owner 2026-11-24) are chord-relative lines of their own and may sit
+// outside MIDI 31..42, so those tests switch the approved patterns off.
+vi.mock('../src/patterns/authored-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockAuthoredBank(await orig()));
+vi.mock('../src/patterns/bass-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockBassBank(await orig()));
+vi.mock('../src/patterns/drums-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockDrumsBank(await orig()));
 
 /** Build a 2-bar drum FamilyPattern with bassDrum1 (MIDI 36) hits at the given
  *  beats per bar. */
@@ -187,32 +195,36 @@ describe('HipHopBass (urban) — derived from drum kicks', () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
 
-  it('urban bass derives from drums end-to-end (roots around C2: MIDI 31..42)', () => {
-    let sawBass = false;
-    for (let seed = 0; seed < 12; seed++) {
-      const song = orchestrate({ genre: 'urban', key: 'C', bpm: 95, seed });
-      for (const seg of Object.values(song.arrangement)) {
-        const bass = (seg as { overrides?: Record<string, { bars: { notes: Record<string, { note?: number }[]> }[] }> })
-          .overrides?.Bass;
-        if (!bass) continue;
-        for (const bar of bass.bars) {
-          for (const evs of Object.values(bar.notes)) {
-            for (const e of evs) {
-              if (typeof e.note === 'number') {
-                sawBass = true;
-                expect(e.note).toBeGreaterThanOrEqual(31);
-                expect(e.note).toBeLessThanOrEqual(42);
+  describe('without approved pattern-lab patterns', () => {
+    withoutApprovedPatterns();
+    it('urban bass derives from drums end-to-end (roots around C2: MIDI 31..42)', () => {
+      let sawBass = false;
+      for (let seed = 0; seed < 12; seed++) {
+        const song = orchestrate({ genre: 'urban', key: 'C', bpm: 95, seed });
+        for (const seg of Object.values(song.arrangement)) {
+          const bass = (seg as { overrides?: Record<string, { bars: { notes: Record<string, { note?: number }[]> }[] }> })
+            .overrides?.Bass;
+          if (!bass) continue;
+          for (const bar of bass.bars) {
+            for (const evs of Object.values(bar.notes)) {
+              for (const e of evs) {
+                if (typeof e.note === 'number') {
+                  sawBass = true;
+                  expect(e.note).toBeGreaterThanOrEqual(31);
+                  expect(e.note).toBeLessThanOrEqual(42);
+                }
               }
             }
           }
         }
       }
-    }
-    expect(sawBass).toBe(true);
+      expect(sawBass).toBe(true);
+    });
   });
 });
 
 describe('ballad bass routes through SimpleBass end-to-end', () => {
+  withoutApprovedPatterns();
   it('every ballad bass note is a chord root around C2 (MIDI 31..42)', () => {
     let sawBass = false;
     for (let seed = 0; seed < 12; seed++) {

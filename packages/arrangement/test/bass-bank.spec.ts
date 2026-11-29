@@ -5,7 +5,7 @@
 // lowering the legacy SMBassPatternGeneratorClass.createBassPattern
 // performs. See docs/53v.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   beatsPerBar,
@@ -36,6 +36,13 @@ import {
   type GeneratorContext,
 } from '../src/index.js';
 import { _resetBassBankCache } from '../src/patterns/bass-bank.js';
+import { withoutApprovedPatterns } from './without-approved-patterns.js';
+
+// Some tests below guard the legacy generators and switch the approved pattern-lab patterns off
+// (see without-approved-patterns.ts); the rest of the file sees the repo's approved patterns.
+vi.mock('../src/patterns/authored-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockAuthoredBank(await orig()));
+vi.mock('../src/patterns/bass-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockBassBank(await orig()));
+vi.mock('../src/patterns/drums-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockDrumsBank(await orig()));
 
 function makeCtx(seed: string | number, genre: Genre = 'brightPop'): GeneratorContext {
   const params: GenerateParams = { genre, key: 'C', bpm: 120, seed };
@@ -313,6 +320,9 @@ describe('generateBassPattern invariants', () => {
 });
 
 describe('cross-family fork-salt independence (drums golden invariance)', () => {
+  // The step-10 invariant is the legacy popTight drums; approved drum styles (6221abf) add a style draw to the drum
+  // stream.
+  withoutApprovedPatterns();
   // The bass generator forks `patterns/bass`; the drum generator forks
   // `patterns/drums`. Because Rng.fork creates a derived stream without
   // advancing the parent (music-theory/rng.ts), the drum bytes for the

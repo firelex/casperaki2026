@@ -1,6 +1,6 @@
 // Sequencer track edits: change sound, new pattern, add track (edits/track-edits.ts).
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { canonicalStringifySong, type Song } from '@casperaki/song-schema';
 
@@ -13,6 +13,13 @@ import {
   TrackEditError,
   trackOptions,
 } from '../src/index.js';
+import { withoutApprovedPatterns } from './without-approved-patterns.js';
+
+// Some tests below guard the legacy generators and switch the approved pattern-lab patterns off
+// (see without-approved-patterns.ts); the rest of the file sees the repo's approved patterns.
+vi.mock('../src/patterns/authored-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockAuthoredBank(await orig()));
+vi.mock('../src/patterns/bass-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockBassBank(await orig()));
+vi.mock('../src/patterns/drums-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockDrumsBank(await orig()));
 
 const base = (): Song => orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'track-edits-1' });
 
@@ -185,6 +192,10 @@ describe('brass in every style', () => {
 });
 
 describe('track edits on a song with thin-section partner tracks', () => {
+  // Sunlit Sidewalk was heard before the pattern lab approvals (6221abf, 4b21085), which changed the seed's partner
+  // tracks (now Guitar 2, Pad 2, Pad 3); the partner-track tests keep that song by switching the approved patterns
+  // off.
+  withoutApprovedPatterns();
   // Sunlit Sidewalk's seed: its verses get Pad 2 and Synths 2 (thin-sections.ts).
   const sunlit = (): Song => orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'seed-19ptbn' });
 

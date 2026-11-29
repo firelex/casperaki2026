@@ -5,7 +5,7 @@
 // legacy ChordsAndNotesPadPatternGeneratorClass.createPadPattern
 // 9 voicing styles. See docs/53x.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   beatsPerBar,
@@ -37,6 +37,13 @@ import {
   type GeneratorContext,
 } from '../src/index.js';
 import { _resetPadBankCache } from '../src/patterns/pad-bank.js';
+import { withoutApprovedPatterns } from './without-approved-patterns.js';
+
+// Some tests below guard the legacy generators and switch the approved pattern-lab patterns off
+// (see without-approved-patterns.ts); the rest of the file sees the repo's approved patterns.
+vi.mock('../src/patterns/authored-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockAuthoredBank(await orig()));
+vi.mock('../src/patterns/bass-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockBassBank(await orig()));
+vi.mock('../src/patterns/drums-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockDrumsBank(await orig()));
 
 const ALL_LEGACY_STYLES = [
   'chordsOneOctaveHigh',
@@ -122,6 +129,8 @@ describe('selectPadStyle determinism', () => {
 });
 
 describe('generatePadPattern × per-genre coverage', () => {
+  // The legacy pad bank: approved pad styles (6221abf, 4b21085) play chord-tone patterns of their own.
+  withoutApprovedPatterns();
   const SYNTHETIC_SEGMENT = {
     name: 'chorus1',
     bars: [
@@ -173,6 +182,8 @@ describe('generatePadPattern × per-genre coverage', () => {
 });
 
 describe('generatePadPattern invariants', () => {
+  // The legacy pad bank shape (one full-bar hit): approved pad styles (6221abf, 4b21085) play on more beats.
+  withoutApprovedPatterns();
   function padFor(seed: string | number): {
     structure: ReturnType<typeof generateSongStructure>;
     patterns: ReturnType<typeof generatePatterns>;
@@ -350,6 +361,9 @@ describe('generatePadPattern invariants', () => {
 });
 
 describe('cross-family fork-salt independence (drums/bass goldens stay byte-stable)', () => {
+  // The step-10 invariant is the legacy popTight drums; approved drum styles (6221abf) add a style draw to the drum
+  // stream.
+  withoutApprovedPatterns();
   // The pad generator forks `patterns/pad`. Drum and bass streams stay
   // untouched. Reproduce step-10 / step-11 invariants for the canonical
   // seed exactly.

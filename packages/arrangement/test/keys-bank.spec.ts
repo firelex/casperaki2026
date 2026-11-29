@@ -6,7 +6,7 @@
 // ChordsPianoPatternGeneratorClass.createPianoPattern (classic + straight
 // substyles × busyness 1/2/3 × longChords/shortChords). See docs/53x.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   beatsPerBar,
@@ -37,6 +37,13 @@ import {
   type GeneratorContext,
 } from '../src/index.js';
 import { _resetKeysBankCache } from '../src/patterns/keys-bank.js';
+import { withoutApprovedPatterns } from './without-approved-patterns.js';
+
+// Some tests below guard the legacy generators and switch the approved pattern-lab patterns off
+// (see without-approved-patterns.ts); the rest of the file sees the repo's approved patterns.
+vi.mock('../src/patterns/authored-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockAuthoredBank(await orig()));
+vi.mock('../src/patterns/bass-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockBassBank(await orig()));
+vi.mock('../src/patterns/drums-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockDrumsBank(await orig()));
 
 function makeCtx(seed: string | number, genre: Genre = 'brightPop'): GeneratorContext {
   const params: GenerateParams = { genre, key: 'C', bpm: 120, seed };
@@ -358,6 +365,9 @@ describe('generateKeysPattern invariants', () => {
 });
 
 describe('cross-family fork-salt independence (drums/bass goldens stay byte-stable)', () => {
+  // The step-10 invariant is the legacy popTight drums; approved drum styles (6221abf) add a style draw to the drum
+  // stream. Approved bass lines (6221abf) are left out too.
+  withoutApprovedPatterns();
   // Adding the keys bank fork (`patterns/keys`) must not shift the drum
   // or bass streams. Reproduce step-10 / step-11 invariants for the
   // canonical seed exactly.

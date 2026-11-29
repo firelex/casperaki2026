@@ -112,8 +112,12 @@ describe('chord-tone patterns', () => {
     expect(() => previewParamsFor(p, p.patterns.length)).toThrow(/no pattern/);
   });
 
+  // The repo's bank has approved styles since 6221abf, so the no-approval case reads an empty bank of its own.
   it('songs are unchanged while no style is approved', () => {
-    expect(authoredStylesFor('keys', 'ballad')).toEqual([]);
+    const dir = mkdtempSync(join(tmpdir(), 'authored-'));
+    writeFileSync(join(dir, 'index.json'), JSON.stringify({ $schemaVersion: 1, styles: {} }));
+    expect(authoredStylesFor('keys', 'ballad', dir)).toEqual([]);
+    expect(authoredStylesForSong('keys', generatorContext({ genre: 'ballad', key: 'C', bpm: 90, seed: 'x' } as never), dir)).toEqual([]);
   });
 
   // Owner 2026-11-28: our own short, choppy patterns for Casperaki Pop, proposed and approved in the pattern lab.

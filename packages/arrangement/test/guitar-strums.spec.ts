@@ -1,11 +1,18 @@
 // Guitar strums (pattern lab kind `guitarStrums`) and guitar in more genres
 // (docs/superpowers/specs/2026-11-25-guitar-strums-design.md).
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { familySoundPool, orchestrate } from '../src/index.js';
 import { GuitarStrumPatternSchema } from '../src/patterns/chord-tones.js';
 import { virtualGuitaristBankHasPatterns } from '../src/patterns/virtual-guitarist-bank.js';
+import { withoutApprovedPatterns } from './without-approved-patterns.js';
+
+// Some tests below guard the legacy generators and switch the approved pattern-lab patterns off
+// (see without-approved-patterns.ts); the rest of the file sees the repo's approved patterns.
+vi.mock('../src/patterns/authored-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockAuthoredBank(await orig()));
+vi.mock('../src/patterns/bass-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockBassBank(await orig()));
+vi.mock('../src/patterns/drums-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockDrumsBank(await orig()));
 
 const STRUMS = {
   family: 'guitar',
@@ -59,8 +66,12 @@ describe('guitar in more genres', () => {
     expect(withGuitar).toBeLessThan(32);
   });
 
-  it('EDM gets no guitar while it has no approved guitar style', () => {
-    for (let seed = 1; seed <= 20; seed++) expect(guitarDefs(orchestrate({ genre: 'edm', key: 'C', bpm: 124, seed }))).toHaveLength(0);
+  // EDM has approved guitar styles since 4b21085, so the no-approval case switches the approved patterns off.
+  describe('with no approved patterns', () => {
+    withoutApprovedPatterns();
+    it('EDM gets no guitar while it has no approved guitar style', () => {
+      for (let seed = 1; seed <= 20; seed++) expect(guitarDefs(orchestrate({ genre: 'edm', key: 'C', bpm: 124, seed }))).toHaveLength(0);
+    });
   });
 
   it('the legacy bank has patterns for rock and none for urban', () => {

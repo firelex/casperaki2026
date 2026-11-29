@@ -1,7 +1,7 @@
 // Step 6 — pattern generator tests (docs/58i lane model).
 
 import { readFile } from 'node:fs/promises';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { beatsPerBar, createRng, parseChord, parseBarBeat } from '@casperaki/music-theory';
 import { ChordSymbolSchema, NoteRefSchema, stableStringify } from '@casperaki/song-schema';
@@ -19,6 +19,13 @@ import {
   type PatternResult,
 } from '../src/index.js';
 import { patternsGoldenPath } from './fixtures.js';
+import { withoutApprovedPatterns } from './without-approved-patterns.js';
+
+// Some tests below guard the legacy generators and switch the approved pattern-lab patterns off
+// (see without-approved-patterns.ts); the rest of the file sees the repo's approved patterns.
+vi.mock('../src/patterns/authored-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockAuthoredBank(await orig()));
+vi.mock('../src/patterns/bass-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockBassBank(await orig()));
+vi.mock('../src/patterns/drums-bank.js', async (orig) => (await import('./without-approved-patterns.js')).mockDrumsBank(await orig()));
 
 function makeCtx(seed: string | number, key = 'C', genre = 'brightPop'): GeneratorContext {
   const params: GenerateParams = { genre, key, bpm: 120, seed };
@@ -260,24 +267,28 @@ describe('generatePatterns (brightPop)', () => {
     expect(inspected).toBeGreaterThan(0);
   });
 
-  it('pad events fire on beat 0 of every pad bar with full-bar duration (post-53x bank wiring)', () => {
-    const { result } = pipeline('pad-shape');
-    let inspected = 0;
-    for (const segment of result.segments) {
-      for (const pad of lanesFor(segment, 'Pad')) {
-        for (const bar of pad.bars) {
-          expect(Object.keys(bar.notes)).toEqual(['0.0']);
-          const events = bar.notes['0.0']!;
-          expect(events.length).toBe(1);
-          const ev = events[0]!;
-          if (ev.type === 'chord' || ev.type === 'note') {
-            expect(ev.duration).toBe(4);
+  describe('legacy pad bank', () => {
+    // The legacy pad bank shape (one full-bar hit): approved pad styles (6221abf, 4b21085) play on more beats.
+    withoutApprovedPatterns();
+    it('pad events fire on beat 0 of every pad bar with full-bar duration (post-53x bank wiring)', () => {
+      const { result } = pipeline('pad-shape');
+      let inspected = 0;
+      for (const segment of result.segments) {
+        for (const pad of lanesFor(segment, 'Pad')) {
+          for (const bar of pad.bars) {
+            expect(Object.keys(bar.notes)).toEqual(['0.0']);
+            const events = bar.notes['0.0']!;
+            expect(events.length).toBe(1);
+            const ev = events[0]!;
+            if (ev.type === 'chord' || ev.type === 'note') {
+              expect(ev.duration).toBe(4);
+            }
+            inspected++;
           }
-          inspected++;
         }
       }
-    }
-    expect(inspected).toBeGreaterThan(0);
+      expect(inspected).toBeGreaterThan(0);
+    });
   });
 
   it('drum events all carry valid MIDI numbers drawn from the bank lane manifest', () => {
