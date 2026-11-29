@@ -155,16 +155,13 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
   const verse = facts.sections.find((s) => !/^chorus/u.test(s.name) && s.bars > 0)!;
   const rapFacts: MusicVideoFacts = { ...facts, sections: facts.sections.map((s) => (s === verse ? { ...s, rapped: true, rapLines: ['Saw you first, my heart skipped', 'You dropped keys, I froze'] } : s)) };
   const filmed = (s: { name: string; rapped?: boolean }) => /^chorus/u.test(s.name) || s.rapped === true;
-  const rapShots = (bars: number, singer = 'dance') => ({
+  // The rap: the rapper alone on the night street (owner 2026-11-29: "a street scene, dark, no background dancers").
+  const rapShots = (bars: number, others: { who: string; mark: string; action: string }[] = [], set = 'nightStreet') => ({
     shots: Array.from({ length: bars }, (_, i) => ({
       from: { bar: i, beat: 0 },
       to: { bar: i + 1, beat: 0 },
-      set: 'neonChorus',
-      cast: [
-        { who: 'rapper', mark: 'front', action: 'rap' },
-        { who: 'singer', mark: 'left', action: singer },
-        { who: 'dancer1', mark: 'right', action: 'dance' },
-      ],
+      set,
+      cast: [{ who: 'rapper', mark: 'front', action: 'rap' }, ...others],
       camera: 'auto',
     })),
   });
@@ -190,16 +187,23 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     expect(rapPrompt).toContain(SHOT_VOCABULARY.roles.find((r) => r.id === 'rapper')!.description);
     expect(rapPrompt).toContain(rapAction);
     expect(rapPrompt).toContain('This section is rapped');
-    // Only the neon set (the others are not lit for the film's bloom: the concert stage burned out white, 2026-11-29).
-    expect(rapPrompt).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
-    expect(rapPrompt).not.toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'stage')!.description);
+    // Only the night street, the rapper alone.
+    expect(rapPrompt).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'nightStreet')!.description);
+    expect(rapPrompt).not.toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
+    expect(rapPrompt).toContain('only the rapper is in the shots');
+    // The choruses: only the neon set (the others are not lit for the film's bloom: the concert stage burned out white).
+    const chorusSets = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${choruses[0]!.name} `))!.map((m) => m.content).join('\n');
+    expect(chorusSets).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
+    expect(chorusSets).not.toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'nightStreet')!.description);
     const chorusPrompt = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${choruses[0]!.name} `))!.map((m) => m.content).join('\n');
     expect(chorusPrompt).not.toContain(rapAction);
     expect(out.shotList.shots.some((s) => s.cast.some((c) => c.who === 'rapper' && c.action === 'rap'))).toBe(true);
   });
-  it('fails on the singer singing in the rapped section', async () => {
-    const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, 'sing') : goodShots(bars)));
-    await expect(writeRap(chat)).rejects.toThrow(/rapped.*singer.*sing/);
+  it('fails on anyone but the rapper in the rapped section, or another set', async () => {
+    const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'singer', mark: 'left', action: 'dance' }]) : goodShots(bars)));
+    await expect(writeRap(chat)).rejects.toThrow(/rapped.*only the rapper.*singer/);
+    const neon = model((name, bars) => (name === verse.name ? rapShots(bars, [], 'neonChorus') : goodShots(bars)));
+    await expect(writeRap(neon.chat)).rejects.toThrow(/neonChorus/);
   });
   it('fails on rapping outside the rapped section', async () => {
     const { chat } = model((_name, bars) => rapShots(bars));

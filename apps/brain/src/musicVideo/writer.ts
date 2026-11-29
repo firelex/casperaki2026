@@ -50,7 +50,7 @@ const TREATMENT_SYSTEM = [
   'Read the lyrics closely: they tell a story. A section can show the present ("now") or a memory of the past ("memory").',
   'For a pop song whose verses remember how a relationship happened and whose chorus is about the present, the verses are memories and the choruses are the present.',
   'The present-day choruses are pure high-energy performance: the singer with backup dancers, dancing and singing, with no props. Any story with her phone (messages, blocking, checking) belongs to the other sections.',
-  'A rapped section (one with rapped lines) is performed on the same stage by a guest rapper, rapping front and centre while the singer and the backup dancers dance around him: present-day performance, time "now".',
+  'A rapped section (one with rapped lines) is performed by a guest rapper alone on a dark, rainy city street at night, rapping straight to the camera, with no singer and no dancers.',
   'Also give the name of the other person as it would show at the top of a chat on the singer\'s phone (a short first name).',
   'Answer with JSON only, no other text: {"contact": "<name>", "sections": [{"name": "<the section name exactly as given>", "time": "now" or "memory", "setting": "<one sentence: where it happens>", "happens": "<one or two sentences: what we see>"}]}, one entry for every section, in the order given.',
 ].join('\n');
@@ -63,17 +63,21 @@ const PERFORMANCE_FRAMINGS_LEFT_OUT = new Set(['closeHands', 'overShoulder']);
 /** The sets a performance section is filmed on: the neon set, the one lit for the film's bloom and blur (the dance
  *  floor's concert stage burned out white under it, 2026-11-29). */
 const PERFORMANCE_SETS = new Set(['neonChorus']);
+/** Where a rapped section is filmed: the rapper alone on the rainy night street (owner 2026-11-29: "a street scene,
+ *  dark, no background dancers"). */
+const RAP_SETS = new Set(['nightStreet']);
 
 function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapped: boolean): string {
   const roles = [...SHOT_VOCABULARY.roles.slice(0, 1 + dancers), ...(rapper ? SHOT_VOCABULARY.roles.filter((r) => r.id === 'rapper') : [])];
   // Rapping only where the song is rapped.
-  const sets = performance ? SHOT_VOCABULARY.sets.filter((x) => PERFORMANCE_SETS.has(x.id)) : SHOT_VOCABULARY.sets;
+  const allowed = performance ? (rapped ? RAP_SETS : PERFORMANCE_SETS) : undefined;
+  const sets = allowed ? SHOT_VOCABULARY.sets.filter((x) => allowed.has(x.id)) : SHOT_VOCABULARY.sets;
   const actions = (performance ? SHOT_VOCABULARY.actions.filter((a) => PERFORMANCE_ACTIONS.has(a.id)) : SHOT_VOCABULARY.actions).filter((a) => rapped || a.id !== 'rap');
   const framings = performance ? SHOT_VOCABULARY.framings.filter((f) => !PERFORMANCE_FRAMINGS_LEFT_OUT.has(f.id)) : SHOT_VOCABULARY.framings;
   return [
     'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
     ...(performance && rapped
-      ? ['This section is rapped: the rapper raps (action "rap") front and centre in most shots and is filmed the most; the singer does not sing here (she dances, action "dance"); the backup dancers dance; quick cuts to the singer and the dancers in between. Nobody holds a phone or any other prop.']
+      ? ['This section is rapped, on the night street: only the rapper is in the shots, rapping (action "rap") on the front mark, filmed from every angle with the same quick cuts; no singer and no dancers. Nobody holds a phone or any other prop.']
       : performance
         ? [`This section is pure performance: everyone dances, the singer sings and dances; nobody holds a phone or any other prop.${rapper ? ' Nobody raps here; the rapper may dance in it or be left out.' : ''}`]
         : []),
@@ -175,11 +179,12 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
     }
     const cast = parsed.data.shots.flatMap((x) => x.cast);
     if (!rapped && cast.some((c) => c.action === 'rap')) throw new MusicVideoWriterError(`music video writer: ${s.name} is not rapped, but its shots have someone "rap": ${answer.slice(0, 400)}`);
-    if (rapped && cast.some((c) => c.who === 'singer' && c.action === 'sing')) throw new MusicVideoWriterError(`music video writer: ${s.name} is rapped, but its shots have the singer "sing": ${answer.slice(0, 400)}`);
+    const other = cast.find((c) => c.who !== 'rapper');
+    if (rapped && other) throw new MusicVideoWriterError(`music video writer: ${s.name} is rapped, with only the rapper in it, but its shots have the ${other.who}: ${answer.slice(0, 400)}`);
     if (performance) {
       const prop = parsed.data.shots.flatMap((x) => x.cast).find((c) => !PERFORMANCE_ACTIONS.has(c.action));
       const hands = parsed.data.shots.find((x) => x.camera !== 'auto' && PERFORMANCE_FRAMINGS_LEFT_OUT.has(x.camera.framing));
-      const elsewhere = parsed.data.shots.find((x) => !PERFORMANCE_SETS.has(x.set));
+      const elsewhere = parsed.data.shots.find((x) => !(rapped ? RAP_SETS : PERFORMANCE_SETS).has(x.set));
       if (prop || hands || elsewhere || (parsed.data.phone?.events.length ?? 0) > 0) {
         const what = prop ? `${prop.who} is "${prop.action}"` : hands && hands.camera !== 'auto' ? `a ${hands.camera.framing} camera` : elsewhere ? `the set ${elsewhere.set}` : 'phone events';
         throw new MusicVideoWriterError(`music video writer: ${s.name} is all dancing and singing, but its shots have ${what}: ${answer.slice(0, 400)}`);
