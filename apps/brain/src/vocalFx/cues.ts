@@ -1,0 +1,129 @@
+// Add vocal FX: effect cues from the language model reading the lyrics (docs/superpowers/specs/2026-11-29-vocal-fx-design.md
+// §4). The model reads every sung line and suggests a few effects whose sound fits the words' meaning. Its JSON answer
+// is checked; a wrong one goes back to it with what is wrong, and after MAX_ROUNDS wrong answers the task fails.
+// The prompt is plain English for the model (owner's rule). Whether a cue fits the melody is checked later
+// (moments.ts fitsMelody), and a cue that does not is dropped and named.
+
+import { VOCAL_FX_EFFECTS, type VocalFxEffect } from '@casperaki/song-schema';
+import { z } from 'zod';
+
+import { sectionLabel } from '../ace/aceLayerTask.js';
+import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
+import { LINE_EFFECTS, lineWords, MAX_ON, type Candidate, type Line } from './moments.js';
+
+export const MAX_ROUNDS = 3;
+/** The most cues the model may give. */
+export const MAX_CUES = MAX_ON;
+
+/** What each effect sounds like and the words it suits, for the model. */
+const EFFECT_HELP: Record<VocalFxEffect, string> = {
+  hardTune: 'the voice snapped hard onto the notes, robotic and electronic, like a famous pop "auto-tune" sound. On one word. Suits words about robots, machines, electricity, computers, being numb or artificial.',
+  delayThrow: 'the word repeats a few times as a fading echo after it is sung. On one word at the end of a line. Suits words like "echo", "again", "calling", "away", "gone", names being called out.',
+  stutter: 'the start of the word is repeated quickly a few times just before the word ("g-g-g-go"), like a DJ scratch. On one short word at the start of a line. Suits words like "go", "stop", "again", "now", "break", short punchy words.',
+  telephone: 'the whole line sounds thin and crackly, as if heard through a phone or an old radio. On a whole line. Suits lines about phones, calls, radios, messages, voices from far away, memories.',
+  underwater: 'the whole line sounds muffled and dark, as if heard underwater or through a wall. On a whole line. Suits lines about water, drowning, sinking, dreams, "far away", "in my head", being lost.',
+  reverseSwell: 'a ghostly reversed echo rises up into the word, like a breath sucked in. On the first word of a line. Suits a big entrance: the first word of a chorus, words like "rise", "here", "now", "wake".',
+  tapeStop: 'the voice slows down and drops in pitch to a stop, like a record or tape losing power. On the last word of a part, before the singing pauses. Suits words like "falling", "slowing", "stop", "down", "dying", "the end".',
+};
+
+const AnswerSchema = z.object({
+  cues: z.array(
+    z.object({
+      section: z.string(),
+      line: z.number().int(),
+      word: z.string(),
+      effect: z.string(),
+      reason: z.string().trim().min(1),
+    }),
+  ),
+});
+
+const norm = (w: string) => w.toLowerCase().replace(/[‘’`]/gu, "'").replace(/[^a-z']/gu, '');
+
+function brief(lines: readonly Line[], title: string): string {
+  const sung = lines.map((l) => `- ${sectionLabel(l.segment)}, line ${l.index + 1}: ${l.text}`);
+  return [
+    `Here are the sung lines of a pop song called "${title}", in order. Each line is named by its part of the song (verse, chorus and so on) and its line number in that part.`,
+    ...sung,
+    '',
+    'A music producer wants to add a few vocal effects to the lead singer\'s voice, on the moments where the sound of the effect matches what the words mean ("word painting"). These are the effects, each with the name to use in your answer:',
+    ...VOCAL_FX_EFFECTS.map((e) => `- "${e}": ${EFFECT_HELP[e]}`),
+    '',
+    `Choose at most ${MAX_CUES} moments in the whole song, the best ones first. Most lines should get no effect at all: an effect only belongs where the words really call for it, and fewer good moments are better than many. If no line calls for an effect, give an empty list.`,
+    'For each moment give:',
+    '- "section": the part of the song, written exactly as above (for example "Chorus 1");',
+    '- "line": the line number in that part, as above;',
+    '- "word": one word of that line, copied exactly as it is written there (for an effect on a whole line, the word that suggested it);',
+    `- "effect": one of the effect names above (${VOCAL_FX_EFFECTS.map((e) => `"${e}"`).join(', ')});`,
+    '- "reason": one short sentence saying why this effect suits these words.',
+    `Answer with JSON only, in this form: ${JSON.stringify({ cues: [{ section: 'Chorus 1', line: 2, word: 'echo', effect: 'delayThrow', reason: 'The echo repeats the word "echo".' }] })}`,
+  ].join('\n');
+}
+
+/** The candidates of an answer, or what is wrong with it (for the model). */
+function parse(text: string, lines: readonly Line[]): Candidate[] | string {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text.trim().replace(/^```(?:json)?\s*/u, '').replace(/\s*```$/u, ''));
+  } catch {
+    return 'Your last answer was not JSON.';
+  }
+  const a = AnswerSchema.safeParse(raw);
+  if (!a.success) return 'Your last answer did not have a list "cues" of moments, each with a "section", a whole-number "line", a "word", an "effect" and a "reason" (one short sentence).';
+  if (a.data.cues.length > MAX_CUES) return `Your last answer had ${a.data.cues.length} cues, but at most ${MAX_CUES} are wanted: keep only the best ones.`;
+  const problems: string[] = [];
+  const out: Candidate[] = [];
+  for (const cue of a.data.cues) {
+    const sectionLines = lines.filter((l) => sectionLabel(l.segment).toLowerCase() === cue.section.trim().toLowerCase());
+    if (sectionLines.length === 0) {
+      problems.push(`There is no section "${cue.section}"; use the parts exactly as they are named in the list of lines.`);
+      continue;
+    }
+    const label = sectionLabel(sectionLines[0]!.segment);
+    const line = sectionLines.find((l) => l.index === cue.line - 1);
+    if (!line) {
+      problems.push(`${label} has no line ${cue.line}; it has lines 1 to ${sectionLines.length}.`);
+      continue;
+    }
+    if (!(VOCAL_FX_EFFECTS as readonly string[]).includes(cue.effect)) {
+      problems.push(`"${cue.effect}" is not one of the effects; use one of ${VOCAL_FX_EFFECTS.map((e) => `"${e}"`).join(', ')}.`);
+      continue;
+    }
+    const effect = cue.effect as VocalFxEffect;
+    const word = lineWords(line).find((w) => norm(w.text) === norm(cue.word) && norm(w.text) !== '');
+    if (!word) {
+      problems.push(`"${cue.word}" is not a word of ${label}, line ${cue.line} ("${line.text}"); copy one word of that line exactly.`);
+      continue;
+    }
+    const whole = LINE_EFFECTS.includes(effect);
+    out.push({
+      segment: line.segment,
+      line: line.index,
+      firstNote: whole ? 0 : word.firstNote,
+      lastNote: whole ? line.notes.length - 1 : word.lastNote,
+      effect,
+      reason: cue.reason.trim(),
+      source: 'lyrics',
+      strength: 0,
+    });
+  }
+  return problems.length ? problems.join('\n') : out;
+}
+
+/** The model's effect cues for the song's sung lines, as candidates (source 'lyrics'), best first. */
+export async function lyricCues(model: ChatModel, lines: readonly Line[], title: string): Promise<Candidate[]> {
+  if (lines.length === 0) throw new Error('Add vocal FX: there are no sung lines to read');
+  const messages: ChatMessage[] = [
+    { role: 'system', content: 'You are a music producer who chooses vocal effects for pop songs. You answer in JSON.' },
+    { role: 'user', content: brief(lines, title) },
+  ];
+  let wrong = '';
+  for (let round = 1; round <= MAX_ROUNDS; round++) {
+    const text = await model.complete(messages, { thinking: round === MAX_ROUNDS });
+    const parsed = parse(text, lines);
+    if (typeof parsed !== 'string') return parsed;
+    wrong = parsed;
+    messages.push({ role: 'assistant', content: text }, { role: 'user', content: `Your last answer needs fixing:\n${parsed}\nAnswer again with the whole list, as JSON in exactly the form asked for.` });
+  }
+  throw new Error(`Add vocal FX: the language model gave no usable answer: ${wrong}`);
+}
