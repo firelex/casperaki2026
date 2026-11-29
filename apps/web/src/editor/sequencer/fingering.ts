@@ -124,6 +124,9 @@ function fingerPhrase(groups: readonly Group[], bias: (gi: number, state: readon
   };
   // The move from one group to the next: its top notes and its bottom notes (one pair for single notes).
   const move = (a: Group, sa: readonly number[], b: Group, sb: readonly number[]) => {
+    // A note repeated by the same finger is no harder on a weak finger: its weakness is not charged again (owner
+    // 2026-11-29: "did you type back" went to the thumb to save it).
+    if (sa.length === 1 && sb.length === 1 && sa[0] === sb[0] && a.pitches[0] === b.pitches[0]) return -noteCost(sb[0]!, b.pitches[0]!, false) + (isBlack(b.pitches[0]!) && (sb[0] === 1 || sb[0] === 5) ? 1 : 0);
     const top = pairCost(sa[sa.length - 1]!, a.pitches[a.pitches.length - 1]!, sb[sb.length - 1]!, b.pitches[b.pitches.length - 1]!);
     const bottom = a.pitches.length > 1 || b.pitches.length > 1 ? pairCost(sa[0]!, a.pitches[0]!, sb[0]!, b.pitches[0]!) : 0;
     return (top + bottom) * (b.start - a.end >= 1 ? WEIGHTS.acrossRest : 1);

@@ -69,6 +69,7 @@ import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
 import { fadeFromDrag, nudgedStart, reordered, trimmedEdge } from './sequencer/dragging';
 import { DeleteTrackDialog } from './sequencer/DeleteTrackDialog';
+import { learnKind } from './sequencer/fretboard';
 import { CleanUpDialog } from './sequencer/CleanUpDialog';
 import { playTakeWithSong, startTrackRecording } from './recordTrack';
 import { isEmptySong, USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
@@ -507,6 +508,8 @@ export function TimelineView() {
   const grand = useMemo(() => {
     // (Drums keep their kit: Learn for drums plays the bar as it is.)
     if (!preview || preview.isVocal || !learnMode || model?.tracks.find((t) => t.name === preview.track)?.isDrums) return undefined;
+    // (Guitar and bass are learnt on their own sound, on the fretboard.)
+    if (learnKind(defs.get(preview.track)?.lowLevelType) !== 'piano') return undefined;
     if (!engineNotes || !('notes' in engineNotes) || engineNotes.key !== preview.key) return undefined;
     const notes = engineNotes.notes.flatMap((n) => (n.pitch === null ? [] : [{ pitch: n.pitch, start: n.start, length: n.length }]));
     if (notes.length === 0) return undefined;
@@ -515,7 +518,7 @@ export function TimelineView() {
       key: `${preview.key}:grand`,
       fetch: async (signal: AbortSignal) => playbackApi.forSong((await tracksApi.notesAsPiano(song, notes, signal)).song, signal),
     };
-  }, [preview, learnMode, engineNotes, model]);
+  }, [preview, learnMode, engineNotes, model, defs]);
   const playKey = grand?.key ?? preview?.key;
   const playFetch = grand?.fetch ?? fetchPreview;
 
@@ -535,13 +538,22 @@ export function TimelineView() {
   );
 
   // An edit while the pattern plays (or Learn switched on or off): render the new version and switch to it at the
-  // same position, without stopping.
+  // same position, without stopping. A new practice tempo stretches the loop and the position with it (owner
+  // 2026-11-29: the drums lost "coordination" when the tempo changed: the loop kept the old tempo's length).
+  const playedBpm = useRef(practiceBpm ?? bpm);
   useEffect(() => {
     if (!playKey) return;
+    const nowBpm = practiceBpm ?? bpm;
+    const factor = playedBpm.current / nowBpm;
+    playedBpm.current = nowBpm;
     const st = patternPlayer.getState();
+    if (factor !== 1 && st.loopRange) patternPlayer.setLoopRange({ start: st.loopRange.start * factor, end: st.loopRange.end * factor });
     if (st.status !== 'playing' || st.key === playKey) return;
-    void patternPlayer.play(playKey, playFetch, { seamless: true });
-  }, [playKey, playFetch]);
+    const pos = patternPlayer.renderPosition() * factor;
+    void patternPlayer.play(playKey, playFetch, { seamless: true }).then(() => {
+      if (factor !== 1) patternPlayer.seek(pos);
+    });
+  }, [playKey, playFetch, practiceBpm, bpm]);
 
   /** Leaving the detail window: stop its player. The song's is untouched. */
   const endPreview = useCallback(() => {
@@ -1584,6 +1596,7 @@ export function TimelineView() {
             if (!on) setPracticeBpm(undefined);
           }}
           songBpm={bpm}
+          learnKind={learnKind(defs.get(detailTrack.name)?.lowLevelType)}
           practiceBpm={practiceBpm}
           onPracticeBpm={setPracticeBpm}
           previewBeat={previewLoaded ? (previewSeconds / previewSecondsPerBar) * BEATS_PER_BAR : undefined}

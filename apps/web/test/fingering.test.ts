@@ -90,4 +90,12 @@ describe('right-hand fingering', () => {
     expect(at(f, 16, 19)).toEqual(at(f, 0, 3));
     expect(at(f, 0, 3)).toEqual([1, 2, 3, 2, 1]);
   });
+
+  // Owner 2026-11-29: "did you type back should not get 1 ... I have 3 before and 5 after so almost any finger would be
+  // preferable": a repeated note is no harder on a weak finger, so the six A's keep the finger they come to.
+  it('did you type back, did you: one finger, not the thumb', () => {
+    const f = at(fingerRightHand(CHORUS), 24, 27.5);
+    expect(new Set(f).size).toBe(1);
+    expect(f[0]).not.toBe(1);
+  });
 });

@@ -11,6 +11,7 @@ import { Score } from './Score';
 import { noteAtBeat, useLyricEdit, type LyricEdit } from './lyricEdit';
 import { useNoteView } from './noteView';
 import { LearnView } from './LearnView';
+import { FretboardLearnView } from './FretboardLearnView';
 import { DrumLearnView, DrumScore } from './DrumLearnView';
 import { useMetronome } from './metronome';
 import { patternPlayer } from '../../audio/livePlayer';
@@ -50,6 +51,7 @@ export function ClipDetail({
   onSetDrumHit,
   previewPlaying,
   onLearnChange,
+  learnKind = 'piano',
   songBpm,
   practiceBpm,
   onPracticeBpm,
@@ -88,6 +90,8 @@ export function ClipDetail({
   onLearnChange(on: boolean): void;
   /** Loop beats `fromBeat`–`toBeat` of the pattern shown (played on its own); `resume`: on from where it was paused. */
   onPlay(fromBeat: number, toBeat: number, resume?: boolean): void;
+  /** How the part is learnt: on the piano, or on a guitar's or a bass's fretboard (by its sound). */
+  learnKind?: 'piano' | 'guitar' | 'bass';
   /** The song's tempo, and Learn's practice tempo (undefined: the song's) with its setter. */
   songBpm: number;
   practiceBpm: number | undefined;
@@ -389,6 +393,8 @@ export function ClipDetail({
             <p className="px-5 py-10 text-[14px] text-white/55">Reading the notes the engine plays…</p>
           ) : 'error' in engineNotes ? (
             <p className="px-5 py-10 text-[14px] text-err">{engineNotes.error}</p>
+          ) : engineNotes.notes.length > 0 && showLearn && learnKind !== 'piano' ? (
+            <FretboardLearnView notes={scoreNotes} beats={beats} songKey={songKey} bpm={bpm} beat={playBeat} kind={learnKind} />
           ) : engineNotes.notes.length > 0 && showLearn ? (
             <LearnView
               notes={scoreNotes}
