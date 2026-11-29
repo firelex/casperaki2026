@@ -67,3 +67,17 @@ export function wideKeyboardRange(pitches: readonly number[]): { low: number; hi
   }
   return { low, high };
 }
+
+/** The piano school's keyboard (owner 2026-11-29: "middle C centred on the keyboard"): whole octaves either side of
+ *  middle C, as many below as above, so middle C is the centre key; at least two each side, and one more beyond the
+ *  note farthest from middle C. Throws with no notes, or when that does not fit a real piano (A0 to C8). */
+export function middleCKeyboardRange(pitches: readonly number[]): { low: number; high: number } {
+  if (pitches.length === 0) throw new Error('middleCKeyboardRange: no notes to show');
+  const far = Math.max(...pitches.map((p) => Math.abs(p - 60)));
+  const octaves = Math.max(2, Math.ceil(far / 12) + 1);
+  const range = { low: 60 - 12 * octaves, high: 60 + 12 * octaves };
+  if (range.low < 21 || range.high > 108) {
+    throw new Error(`middleCKeyboardRange: ${octaves} octaves either side of middle C (${range.low}-${range.high}) is more than a real piano (21-108)`);
+  }
+  return range;
+}

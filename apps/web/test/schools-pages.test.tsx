@@ -88,6 +88,11 @@ describe('an exercise page', () => {
     expect(html).toContain('aria-label="Practice tempo"');
     expect(text(html)).toContain('Click');
     expect(text(html)).toContain('Repeat');
+    // Repeat is off by default (owner: "no auto-repeat"); no count-in
+    const boxes = [...html.matchAll(/<input type="checkbox"[^>]*>/gu)].map((m) => m[0]);
+    expect(boxes).toHaveLength(2); // Click, then Repeat
+    expect(boxes[1]).not.toMatch(/ checked=""/u);
+    expect(text(html)).not.toContain('Count-in');
     expect(text(html)).toContain('Play');
     // the 3D / 2D choice, as in Learn
     expect(text(html)).toContain('3D');

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { isBlackKey, keyboardRange, keysOf, soundingAt, wideKeyboardRange } from '../src/editor/sequencer/keyboard';
+import { isBlackKey, keyboardRange, keysOf, middleCKeyboardRange, soundingAt, wideKeyboardRange } from '../src/editor/sequencer/keyboard';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Keyboard } from '../src/editor/sequencer/LearnView';
 
 describe('the learn view keyboard', () => {
   it('spans whole octaves (C to B) around the notes, at least two', () => {
@@ -46,5 +49,31 @@ describe('the learn view keyboard', () => {
     expect(wideKeyboardRange([62, 67])).toEqual({ low: 48, high: 95 }); // C3..B6: four octaves around the notes' C4 octave
     expect(wideKeyboardRange([40, 88])).toEqual({ low: 24, high: 107 });
     expect(wideKeyboardRange([22, 30])).toEqual({ low: 21, high: 71 }); // the piano starts at A0
+  });
+
+  it('the piano school’s range: middle C in the centre, as many octaves each side, wide enough for the notes', () => {
+    // volume 1 (F3..G4): two octaves each side, C2..C6
+    expect(middleCKeyboardRange([53, 60, 67])).toEqual({ low: 36, high: 84 });
+    // a note an octave and more away: three octaves each side
+    expect(middleCKeyboardRange([45, 60])).toEqual({ low: 24, high: 96 });
+    expect(middleCKeyboardRange([60, 76])).toEqual({ low: 24, high: 96 });
+    // middle C is the middle white key
+    const whites = keysOf(middleCKeyboardRange([53, 67])).filter((k) => !k.black);
+    expect(whites.findIndex((k) => k.midi === 60)).toBe((whites.length - 1) / 2);
+    expect(() => middleCKeyboardRange([])).toThrow(/no notes/u);
+    expect(() => middleCKeyboardRange([20, 60])).toThrow(/real piano/u);
+  });
+
+  it('the flat keyboard centred on middle C when asked (the piano school), as before otherwise', () => {
+    const notes = [{ pitch: 62, start: 0, length: 1 }];
+    const centred = renderToStaticMarkup(createElement(Keyboard, { notes, beat: undefined, bpm: 60, middleC: true }));
+    const width = Number(/width="([\d.]+)"/u.exec(centred)![1]);
+    // the C4 label sits at the centre of its key, which is the keyboard's centre
+    const c4 = /<text x="([\d.]+)"[^>]*>C4<\/text>/u.exec(centred)!;
+    expect(Number(c4[1])).toBeCloseTo(width / 2, 6);
+    const plain = renderToStaticMarkup(createElement(Keyboard, { notes, beat: undefined, bpm: 60 }));
+    // without it: the wide range around the notes (C3..B6), not centred
+    expect(plain).toContain('>C3<');
+    expect(plain).not.toContain('>C2<');
   });
 });

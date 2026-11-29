@@ -101,8 +101,9 @@ this order. The owner reviews the 20 exercises once they are playable.
 
 ## Calls made after the builder check (correctable)
 
-- **Following along:** as in the Learn view, the pressed keys light up and the score follows the playhead. Before
-  each play there is a one-bar count-in of metronome clicks.
+- **Following along:** as in the Learn view, the pressed keys light up and the score follows the playhead. No
+  count-in: Play starts the music at once. Repeat is off by default (a toggle). Middle C is in the centre of the
+  keyboard, 3D and 2D, with a symmetric range around it (owner, 2026-11-29).
 - **The resting hand's staff** shows proper rests (a whole-bar rest per bar), as a printed book does.
 - **Taking turns** is written per exercise in the data, by bar or by phrase as the music suits. The checks do not
   constrain it beyond "never both hands at once" in volume 1.

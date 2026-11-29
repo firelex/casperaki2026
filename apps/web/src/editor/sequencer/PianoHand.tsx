@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { wideKeyboardRange } from './keyboard';
+import { middleCKeyboardRange, wideKeyboardRange } from './keyboard';
 import type { FingeredNote } from './pianoHandMotion';
 import { PianoHandScene } from './pianoHandScene';
 
@@ -10,7 +10,18 @@ const LEFT_URL = '/hands/left.glb';
 
 /** The learn view's 3D keyboard with the right hand playing the part (pianoHandScene.ts); the left hand joins when some
  *  note is the left hand's (the piano school). Fills its container. */
-export function PianoHand({ notes, beat, bpm }: { notes: readonly FingeredNote[]; beat: number | undefined; bpm: number }) {
+export function PianoHand({
+  notes,
+  beat,
+  bpm,
+  middleC = false,
+}: {
+  notes: readonly FingeredNote[];
+  beat: number | undefined;
+  bpm: number;
+  /** Middle C in the centre, a symmetric range around it (the piano school); else the wide range around the notes. */
+  middleC?: boolean;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const scene = useRef<PianoHandScene | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -56,9 +67,10 @@ export function PianoHand({ notes, beat, bpm }: { notes: readonly FingeredNote[]
   const notesText = JSON.stringify(notes);
   useEffect(() => {
     if (!ready || notes.length === 0) return;
-    scene.current!.setNotes(notes, wideKeyboardRange(notes.map((n) => n.pitch)));
+    const pitches = notes.map((n) => n.pitch);
+    scene.current!.setNotes(notes, middleC ? middleCKeyboardRange(pitches) : wideKeyboardRange(pitches));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by content, not identity
-  }, [ready, notesText]);
+  }, [ready, notesText, middleC]);
 
   useEffect(() => {
     scene.current?.setBeat(beat, bpm, beat !== undefined);

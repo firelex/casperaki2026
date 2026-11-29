@@ -1,21 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
-import { exerciseLoop, exerciseRequest, findExercise, findVolume, musicPosition, schoolScoreNotes, staffOfHand } from '../src/schools/piano/playback';
+import type { Exercise } from '../src/schools/piano/exercise';
+import { exerciseLoop, exerciseRequest, findExercise, findVolume, schoolScoreNotes, staffOfHand } from '../src/schools/piano/playback';
 import { VOLUME_1 } from '../src/schools/piano/volume1';
 
-const ex = (n: number) => VOLUME_1.exercises.find((e) => e.number === n)!;
+/** A made-up exercise (the volume's data is written elsewhere): one right-hand C a beat, `bars` bars of `meter`. */
+const synthetic = (meter: 3 | 4, bars: number): Exercise => ({
+  number: 99,
+  title: 'T',
+  teaches: 't',
+  meter,
+  bpm: 72,
+  bars,
+  newThing: 'x',
+  allowed: { right: [60], left: [], lengths: [1], rests: false, meters: [meter], dynamics: false, leaps: false },
+  notes: Array.from({ length: bars * meter }, (_, i) => ({ hand: 'right' as const, pitch: 60, start: i, length: 1, finger: 1 as const })),
+});
 
 describe('playing a piano-school exercise', () => {
-  it('asks for the notes one bar later: the first bar of the song is the count-in', () => {
-    const e = ex(1);
+  it('asks for the notes as written: no count-in, the music starts at once (owner: "no count-in")', () => {
+    const e = synthetic(4, 4);
     const body = exerciseRequest(e, 60);
-    expect(body.bpm).toBe(60);
-    expect(body.meter).toBe(4);
-    expect(body.notes).toHaveLength(e.notes.length);
-    expect(body.notes[0]).toEqual({ pitch: 60, start: 4, length: 1 });
-    const three = ex(16);
-    expect(three.meter).toBe(3);
-    expect(exerciseRequest(three, three.bpm).notes[0]!.start).toBe(three.notes[0]!.start + 3);
+    expect(body).toEqual({ bpm: 60, meter: 4, notes: e.notes.map((n) => ({ pitch: n.pitch, start: n.start, length: n.length })) });
+    expect(exerciseRequest(synthetic(3, 2), 90).notes[0]!.start).toBe(0);
   });
 
   it('passes each note’s dynamic, so p and f are heard', () => {
@@ -27,14 +34,13 @@ describe('playing a piano-school exercise', () => {
     expect(body.notes.filter((n) => 'dynamic' in n).length).toBe(e.notes.filter((n) => n.dynamic !== undefined).length);
   });
 
-  it('loops the exercise’s own length after the count-in (bars × meter beats), not the 4/4 song around it', () => {
-    // 4/4, 4 bars at 60 bpm: the count-in is 4 s, the exercise 16 s
-    expect(exerciseLoop(ex(1), 60)).toEqual({ start: 4, end: 20 });
-    // 3/4 at 90 bpm: a beat is 2/3 s; the count-in is 3 beats, the exercise bars × 3 beats
-    const three = ex(16);
-    const loop = exerciseLoop(three, 90);
-    expect(loop.start).toBeCloseTo(2, 9);
-    expect(loop.end).toBeCloseTo(2 + (three.bars * 3 * 2) / 3, 9);
+  it('loops the exercise’s own length from its start (bars × meter beats), not the 4/4 song around it', () => {
+    // 4/4, 4 bars at 60 bpm: 16 s
+    expect(exerciseLoop(synthetic(4, 4), 60)).toEqual({ start: 0, end: 16 });
+    // 3/4, 3 bars at 90 bpm: 9 beats of 2/3 s
+    const loop = exerciseLoop(synthetic(3, 3), 90);
+    expect(loop.start).toBe(0);
+    expect(loop.end).toBeCloseTo(6, 9);
   });
 
   it('the score notes carry the hand (for the staff), the finger, the syllable and the dynamic', () => {
@@ -54,13 +60,5 @@ describe('playing a piano-school exercise', () => {
     expect(findExercise('1', '21')).toEqual({ error: 'Volume 1 of the piano school has no exercise "21".' });
     expect(findExercise('2', '1')).toEqual({ error: 'Volume 2 of the piano school has no exercise "1".' });
     expect(findExercise('x', '1')).toEqual({ error: 'The piano school has no volume "x".' });
-  });
-
-  it('the song beat as the music’s beat: still and counting during the count-in bar, then from 0', () => {
-    expect(musicPosition(undefined, 4)).toEqual({ beat: undefined, countingIn: false, count: undefined });
-    expect(musicPosition(0, 4)).toEqual({ beat: undefined, countingIn: true, count: 1 });
-    expect(musicPosition(2.5, 3)).toEqual({ beat: undefined, countingIn: true, count: 3 });
-    expect(musicPosition(3, 3)).toEqual({ beat: 0, countingIn: false, count: undefined });
-    expect(musicPosition(5.5, 4)).toEqual({ beat: 1.5, countingIn: false, count: undefined });
   });
 });

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
 import { fingerRightHand } from './fingering';
 
-import { keysOf, soundingAt, wideKeyboardRange } from './keyboard';
+import { keysOf, middleCKeyboardRange, soundingAt, wideKeyboardRange } from './keyboard';
 import type { ScoreNote } from './notation';
 import { PianoHand } from './PianoHand';
 import type { Hand } from './pianoHandMotion';
@@ -20,8 +20,22 @@ const RELEASE_SEC = 0.08;
 /** A piano keyboard over the notes' range; the keys sounding at the playhead lit in Casperaki red, with the finger
  *  pressing them, of whichever hand plays the note (the piano school's notes say which hand; the others are the right
  *  hand's). */
-export function Keyboard({ notes, beat, bpm, scale = 1 }: { notes: readonly (ScoreNote & { readonly hand?: Hand })[]; beat: number | undefined; bpm: number; scale?: number }) {
-  const keys = keysOf(wideKeyboardRange(notes.map((n) => n.pitch)));
+export function Keyboard({
+  notes,
+  beat,
+  bpm,
+  scale = 1,
+  middleC = false,
+}: {
+  notes: readonly (ScoreNote & { readonly hand?: Hand })[];
+  beat: number | undefined;
+  bpm: number;
+  scale?: number;
+  /** Middle C in the centre, a symmetric range around it (the piano school); else the wide range around the notes. */
+  middleC?: boolean;
+}) {
+  const pitches = notes.map((n) => n.pitch);
+  const keys = keysOf(middleC ? middleCKeyboardRange(pitches) : wideKeyboardRange(pitches));
   const on = soundingAt(notes, beat, (RELEASE_SEC * bpm) / 60);
   // The finger on each sounding key: of the note struck last on it (both hands may hold the same key, e.g. middle C);
   // struck at the same moment with different fingers cannot be shown as one number.
