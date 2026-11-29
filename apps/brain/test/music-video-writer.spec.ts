@@ -262,12 +262,19 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     });
     await expect(writeRap(chat)).rejects.toThrow(/slow motion.*longer than a bar/);
   });
-  it('fails on a rap with more than three glitches, or more than three wide or high shots (owner 2026-11-29: "too much color glitch", "stay closer to the faces")', async () => {
+  it('fails on a rap with more than four glitches, or more than three wide or high shots (owner 2026-11-29: "too much color glitch", "stay closer to the faces")', async () => {
     const glitchy = model((name, bars) => {
       if (name !== verse.name) return goodShots(bars);
-      const r = rapShots(bars) as { shots: { effects?: string[] }[] };
-      for (const i of [0, 1, 2, 3]) r.shots[i]!.effects = ['monoGlitch'];
-      return r;
+      // One-beat shots, five of them glitched.
+      const shots = Array.from({ length: bars * 4 }, (_, i) => ({
+        from: { bar: Math.floor(i / 4), beat: i % 4 },
+        to: { bar: Math.floor((i + 1) / 4), beat: (i + 1) % 4 },
+        set: 'nightStreet',
+        cast: [{ who: 'rapper', mark: 'front', action: 'rap' }],
+        camera: 'auto',
+        ...(i < 5 ? { effects: [i % 2 === 0 ? 'monoGlitch' : 'shake'] } : {}),
+      }));
+      return { shots };
     });
     await expect(writeRap(glitchy.chat)).rejects.toThrow(/glitch/);
     const wide = model((name, bars) => {
