@@ -43,7 +43,7 @@ function shotListTask(withRapper = false): string {
         to: { bar: s.fromBar + i + 1, beat: 0 },
         set: 'neonChorus',
         cast: withRapper
-          ? [{ who: 'rapper', mark: 'front', action: 'rap' }, { who: 'singer', mark: 'right', action: 'dance' }, { who: 'dancer1', mark: 'left', action: 'dance' }]
+          ? [{ who: 'rapper', mark: 'front', action: 'rap' }, { who: 'singer', mark: 'right', action: 'dance' }, { who: 'dancer1', mark: 'left', action: 'slowDance' }]
           : [{ who: 'singer', mark: 'front', action: 'sing' }, { who: 'dancer1', mark: 'left', action: 'dance' }],
         camera: 'auto',
       })),
@@ -212,5 +212,8 @@ describe('the rapper (owner 2026-11-29: the rap performed on the stage)', () => 
     expect(input.avatars.find((a) => a.raps)!.name).toBe('Jun');
     expect(input.rapVoice!.length).toBe(input.master.length);
     expect(input.rap).toEqual([]);
+    // She dances sultry, so she is dressed for it (the video only; her avatar stays as it is).
+    expect(input.avatars.find((a) => a.name === 'Kade')!.recipe!.parts.legs).toBe('skirt');
+    expect(avatars.get('me', dancer.id)!.recipe.parts.legs).toBeUndefined();
   });
 });
