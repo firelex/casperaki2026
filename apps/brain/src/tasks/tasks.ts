@@ -12,7 +12,8 @@
 // applied only while the sung sections are as they were sung), transcribe (src/sing/transcribeTask.ts: a recording of
 // one section back into its Vocal lane; the same steps, cancel and apply check, for that section only), aceLayer
 // (src/ace/aceLayerTask.ts), addSinger (src/singers/addSingerTask.ts: a new singer from an uploaded recording; on no
-// song, so it has nothing to apply: it is done when the singer is stored).
+// song, so it has nothing to apply: it is done when the singer is stored), vocalFx (src/vocalFx/vocalFxTask.ts: Add vocal
+// FX, effect patches on the sung lead; applied only while the takes they were made from are the song's).
 
 import { randomInt, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -21,7 +22,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { canonicalStringifySong, parseSong, rapLineCount, userAudioTracks, type MixOverrides, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -60,6 +61,7 @@ import { musicVideoFacts } from '../musicVideo/facts.js';
 import { musicVideoInput, shotsInSpan } from '../musicVideo/input.js';
 import { checkShotList, ROLES, type AvatarRenderRequest, type RoleId, type ShotList } from '@casperaki/video';
 import { writeShotList } from '../musicVideo/writer.js';
+import { NO_TAKES, playingLeadTakes, runVocalFx, VOCAL_FX_CHANGED, vocalFxInto } from '../vocalFx/vocalFxTask.js';
 
 export interface MusicVideoDeps {
   readonly chat: ChatModel;
@@ -112,6 +114,9 @@ export const ALREADY_WRITING_LYRICS = 'Already writing lyrics';
 /** Why a Sing (or Transcribe) that failed because the song changed is not started again: it would redo the old song. */
 export const RETRY_SONG_CHANGED = 'The song changed since this sing started, so it cannot be started again: Sing again instead.';
 export const RETRY_TRANSCRIBE_CHANGED = 'The song changed since this transcription started, so it cannot be started again: Transcribe melody again instead.';
+export const RETRY_VOCAL_FX_CHANGED = 'The vocal was sung again since these effects were started, so they cannot be started again: run Add vocal FX again instead.';
+/** Add vocal FX needs the vocals service and the folders Sing needs. */
+export const VOCAL_FX_NOT_SET_UP = 'Add vocal FX is not set up: the brain needs VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.';
 
 /** Why a task cannot start or be applied: an HTTP status, a code and a message for the user. */
 export class TaskError extends Error {
@@ -417,6 +422,16 @@ export class BackgroundTasks {
     this.deps.store.insertTask({ id, ownerId, songId, kind: 'cleanTrack', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), options });
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
     this.enqueue(ownerId, id, 'cleanTrack');
+    return this.deps.store.getTask(ownerId, id)!;
+  }
+
+  /** Starts Add vocal FX on the owner's project `songId` from the posted working song (its sung lead takes). */
+  startVocalFx(ownerId: string, songId: string, song: Song): TaskRow {
+    this.checkCanStart(ownerId, songId, 'vocalFx', song, {});
+    const id = randomUUID();
+    this.deps.store.insertTask({ id, ownerId, songId, kind: 'vocalFx', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock() });
+    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
+    this.enqueue(ownerId, id, 'vocalFx');
     return this.deps.store.getTask(ownerId, id)!;
   }
 
@@ -897,6 +912,12 @@ export class BackgroundTasks {
       const unknown = r.sections.filter((n) => !song.songStructure.some((s) => s.name === n));
       if (unknown.length) throw new TaskError(400, 'unknown_section', `The song has no section ${unknown.map((n) => `"${n}"`).join(', ')}.`);
     }
+    if (kind === 'vocalFx') {
+      if (!this.deps.sing) throw new TaskError(503, 'no_vocals_service', VOCAL_FX_NOT_SET_UP);
+      if (!this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'Add vocal FX cannot read the lyrics: the brain has no language model (ASSISTANT_LLM_URL).');
+      if (store.activeTask(ownerId, songId, kind)) throw new TaskError(409, 'already_running', 'Vocal effects are already being added to this song.');
+      if (playingLeadTakes(song).size === 0) throw new TaskError(400, 'no_takes', NO_TAKES);
+    }
     if (kind === 'cleanTrack') {
       const o3 = o.cleanTrack;
       if (!o3) throw new Error('checkCanStart: a clean track task without its options');
@@ -955,6 +976,7 @@ export class BackgroundTasks {
     if (task.state !== 'failed') throw new TaskError(409, 'not_failed', 'Only a failed task can be started again.');
     if (task.kind === 'sing' && task.message === SONG_CHANGED) throw new TaskError(409, 'song_changed', RETRY_SONG_CHANGED);
     if (task.kind === 'transcribe' && task.message === TRANSCRIBE_CHANGED) throw new TaskError(409, 'song_changed', RETRY_TRANSCRIBE_CHANGED);
+    if (task.kind === 'vocalFx' && task.message === VOCAL_FX_CHANGED) throw new TaskError(409, 'song_changed', RETRY_VOCAL_FX_CHANGED);
     if (task.kind === 'speakingVoice') {
       const sv = this.deps.speakingVoice;
       if (!sv) throw new TaskError(503, 'no_speech_service', SPEAKING_NOT_SET_UP);
@@ -1272,6 +1294,35 @@ export class BackgroundTasks {
         filesDir: join(resolve(t.filesDir), task.id),
         ffmpegBin: t.ffmpegBin,
         pollMs: t.pollMs,
+        signal,
+        jobs: task.jobs,
+        setJobs: (jobs) => store.setTaskJobs(task.id, jobs),
+        setSteps: (steps) => {
+          const now = store.getTask(task.ownerId, task.id);
+          if (!now || now.state !== 'running') return;
+          store.setTaskSteps(task.id, steps);
+          events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: now.songId, state: 'running' });
+        },
+        now: clock,
+      });
+    }
+    if (task.kind === 'vocalFx') {
+      const sing = this.deps.sing;
+      if (!sing) throw new Error(VOCAL_FX_NOT_SET_UP);
+      const model = this.deps.lyricModel;
+      if (!model) throw new Error('the brain has no language model to read the lyrics for vocal effects with (ASSISTANT_LLM_URL)');
+      const project = this.deps.store.getProject(task.ownerId, songIdOf(task));
+      if (!project) throw new Error(`the owner has no project for song ${songIdOf(task)}`);
+      const { store, events, clock } = this.deps;
+      return await runVocalFx({
+        input: parseSong(JSON.parse(task.input)),
+        model,
+        title: project.title,
+        client: sing.client,
+        takesDir: resolve(sing.takesDir),
+        filesDir: join(resolve(sing.filesDir), task.id),
+        ffmpegBin: sing.ffmpegBin,
+        pollMs: sing.pollMs,
         signal,
         jobs: task.jobs,
         setJobs: (jobs) => store.setTaskJobs(task.id, jobs),
@@ -1684,6 +1735,7 @@ function resultInto(task: TaskRow, song: Song): Song {
   if (task.kind === 'aceLayer') return applyAceLayer(song, AceLayerResultSchema.parse(task.result));
   if (task.kind === 'transcribeTrack') return transcribedInto(song, TranscribeTrackResultSchema.parse(task.result));
   if (task.kind === 'cleanTrack') return cleanedInto(song, CleanTrackResultSchema.parse(task.result));
+  if (task.kind === 'vocalFx') return vocalFxInto(song, VocalFxResultSchema.parse(task.result));
   throw new Error(`unknown task kind ${String(task.kind)}`);
 }
 

@@ -169,7 +169,7 @@ const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
 export const SING_STAGE = 'sing';
 /** Every service stage a task runs (Sing's, Transcribe melody's, the ACE layer's, Add a singer's): the subfolders step files are
  *  served from. "lead" and "repeats" are the folders of Sing tasks run before 2026-11-25 (YuE2), still served. */
-export const TASK_FILE_STAGES = [SING_STAGE, 'transcribe', 'clean', 'ace', 'singer', 'lead', 'repeats', 'speaking', 'build', 'voices', 'soundtrack', 'video'] as const;
+export const TASK_FILE_STAGES = [SING_STAGE, 'transcribe', 'clean', 'ace', 'singer', 'lead', 'repeats', 'speaking', 'build', 'voices', 'soundtrack', 'video', 'fx'] as const;
 export type TaskFileStage = (typeof TASK_FILE_STAGES)[number];
 
 /** A step's files as the task lists them: "<stage>/<name>" (GET /api/tasks/:id/files/<stage>/<name>). */
@@ -364,6 +364,18 @@ export const TAKE_DELAY_MS = 6;
 /** A take's WAV encoded as Ogg Vorbis, `gainDb` louder (or quieter) and TAKE_DELAY_MS later. */
 export function encodeTake(ffmpegBin: string, src: string, dest: string, gainDb: number): Promise<void> {
   const args = ['-y', '-hide_banner', '-loglevel', 'error', '-i', src, '-af', `adelay=${TAKE_DELAY_MS}:all=1,volume=${gainDb.toFixed(2)}dB`, '-c:a', 'libvorbis', '-q:a', '6', '-f', 'ogg', dest];
+  return new Promise((resolve, reject) => {
+    execFile(ffmpegBin, args, (err, _out, stderr) => {
+      if (err) reject(new Error(`ffmpeg could not encode ${src}: ${stderr.trim() || err.message}`));
+      else resolve();
+    });
+  });
+}
+
+/** A vocal FX patch's WAV (apps/models/services/vocals/pipeline/fx.py) encoded as a take is stored: Ogg Vorbis q6,
+ *  44.1 kHz stereo, with no delay and no gain (the patch was made from the stored take, which carries both). */
+export function encodePatch(ffmpegBin: string, src: string, dest: string): Promise<void> {
+  const args = ['-y', '-hide_banner', '-loglevel', 'error', '-i', src, '-ar', '44100', '-ac', '2', '-c:a', 'libvorbis', '-q:a', '6', '-f', 'ogg', dest];
   return new Promise((resolve, reject) => {
     execFile(ffmpegBin, args, (err, _out, stderr) => {
       if (err) reject(new Error(`ffmpeg could not encode ${src}: ${stderr.trim() || err.message}`));

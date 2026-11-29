@@ -179,10 +179,10 @@ class Steps {
   }
 }
 
-/** Decodes any recording ffmpeg reads to 44.1 kHz mono 16-bit WAV. */
-export function decodeToWav(ffmpegBin: string, src: string, dest: string): Promise<void> {
+/** Decodes any recording ffmpeg reads to 44.1 kHz 16-bit WAV with `channels` channels (1: mono, 2: stereo). */
+export function decodeToWav(ffmpegBin: string, src: string, dest: string, channels: 1 | 2): Promise<void> {
   return new Promise((resolve, reject) => {
-    execFile(ffmpegBin, ['-y', '-hide_banner', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', '44100', '-c:a', 'pcm_s16le', '-f', 'wav', dest], (err, _out, stderr) => {
+    execFile(ffmpegBin, ['-y', '-hide_banner', '-loglevel', 'error', '-i', src, '-ac', String(channels), '-ar', '44100', '-c:a', 'pcm_s16le', '-f', 'wav', dest], (err, _out, stderr) => {
       if (err) reject(new Error(`The recording could not be read (ffmpeg: ${stderr.trim() || err.message})`));
       else resolve();
     });
@@ -249,7 +249,7 @@ export async function runTranscribe(ctx: TranscribeContext): Promise<SingResult>
     const src = join(inputDir, options.recording);
     if (!existsSync(src)) throw new Error(`the task's recording ${options.recording} is missing from its files`);
     const dest = join(inputDir, 'recording.wav');
-    await decodeToWav(ctx.ffmpegBin, src, dest);
+    await decodeToWav(ctx.ffmpegBin, src, dest, 1);
     const data = readFileSync(dest);
     const seconds = wavSeconds(data, 'the recording');
     return { value: { path: dest, data }, text: `${seconds.toFixed(1)} s`, numbers: { seconds: Math.round(seconds * 100) / 100 } };

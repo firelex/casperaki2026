@@ -1,7 +1,7 @@
 // An in-process stand-in for the vocals service (svc-vocals on the serving harness): the harness's job contract
 // (POST /generate, GET /result, GET /file, POST /cancel; an unknown job answers 404 {"error": "unknown job"}) with
 // scripted stages. Each poll of /result finishes one more step; a held stage stays on its first step until released.
-// Steps and their files are named as pipeline/sing.py, pipeline/transcribe.py and pipeline/add_singer.py name them; the sing stage makes one
+// Steps and their files are named as pipeline/sing.py, pipeline/transcribe.py, pipeline/add_singer.py and pipeline/fx.py name them; the sing stage makes one
 // take per sung section's lead and per backing line.
 
 import { createServer, type IncomingMessage, type Server } from 'node:http';
@@ -130,6 +130,29 @@ function addSingerScript(params: Record<string, unknown>) {
   return { script, result };
 }
 
+/** The fx stage (pipeline/fx.py run): one step per section, rendering every moment (a preview too for an add effect);
+ *  fx.json places each patch at its word's start less the onset lead (0.03 s). */
+function fxScript(params: Record<string, unknown>) {
+  const sections = params['sections'] as { segment: string; moments: { id: string; effect: string; word_start_s: number; word_end_s: number }[] }[];
+  const add = (effect: string) => effect === 'delay_throw' || effect === 'reverse_swell';
+  const patches = sections.flatMap((s) =>
+    s.moments.map((m) => ({
+      id: m.id,
+      segment: s.segment,
+      file: `${m.id}.wav`,
+      ...(add(m.effect) ? { preview_file: `${m.id}_preview.wav` } : {}),
+      start_s: m.word_start_s - 0.03,
+      end_s: m.word_end_s,
+    })),
+  );
+  const script: Job['script'] = sections.map((s) => ({
+    id: s.segment,
+    label: `${s.segment}: ${s.moments.length} effects`,
+    files: patches.filter((p) => p.segment === s.segment).flatMap((p) => [p.file, ...(p.preview_file ? [p.preview_file] : [])]),
+  }));
+  return { script, result: { patches, dropped: [] } };
+}
+
 async function body(req: IncomingMessage): Promise<string> {
   let s = '';
   for await (const chunk of req) s += chunk;
@@ -172,8 +195,8 @@ export async function startFakeVocalsService(): Promise<FakeVocalsService & { se
       if (req.method === 'POST' && u.pathname === '/generate') {
         const params = JSON.parse(await body(req)) as Record<string, unknown>;
         const stage = String(params['stage']);
-        if (stage !== 'sing' && stage !== 'transcribe' && stage !== 'add_singer') return send(400, { error: `unknown stage ${stage}` });
-        const { script, result } = stage === 'sing' ? singScript(params) : stage === 'add_singer' ? addSingerScript(params) : transcribeScript(params, transcribeMidi);
+        if (stage !== 'sing' && stage !== 'transcribe' && stage !== 'add_singer' && stage !== 'fx') return send(400, { error: `unknown stage ${stage}` });
+        const { script, result } = stage === 'sing' ? singScript(params) : stage === 'add_singer' ? addSingerScript(params) : stage === 'fx' ? fxScript(params) : transcribeScript(params, transcribeMidi);
         const job: Job = { id: `job${++n}`, stage, params, state: 'running', error: null, script, shown: [], result };
         jobs.push(job);
         return send(202, { job_id: job.id });

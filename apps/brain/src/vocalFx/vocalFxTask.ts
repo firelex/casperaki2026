@@ -1,0 +1,321 @@
+// Add vocal FX (docs/superpowers/specs/2026-11-29-vocal-fx-design.md §5): word-painting effects on the sung lead.
+// The moments are chosen on the sections whose lead take plays (the melody's rules and a language model reading the
+// lyrics: moments.ts, cues.ts), sent with the takes to the vocals service's fx stage
+// (apps/models/services/vocals/pipeline/fx.py), and the patches it renders are stored as takes
+// (<takes dir>/<sha256>.ogg). The result becomes the song's vocal-fx artifacts (applyVocalFx) while the takes the
+// patches were made from are still the song's.
+//
+// Steps: moments (chosen, and what was left out and why), the service's own steps, store (the patches stored).
+// The language model's answer cannot be repeated, so the chosen moments are written to <files>/moments.json before the
+// service job is submitted; a task resumed after a restart reads them back instead of choosing again.
+
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, unlinkSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { z } from 'zod';
+
+import { applyVocalFx, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
+import { isTakeFresh, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+
+import { sectionLabel } from '../ace/aceLayerTask.js';
+import type { ChatModel } from '../llm/chatModel.js';
+import { CancelledError, encodePatch, followJob, isPlainFileName, SongChangedError, TAKE_DELAY_MS, wavSeconds, writeAtomic } from '../sing/singTask.js';
+import { decodeToWav } from '../sing/transcribeTask.js';
+import { JobLostError, type VocalsClient } from '../sing/vocalsClient.js';
+import type { TaskJobs, TaskStep } from '../store.js';
+import { lyricCues } from './cues.js';
+import { chooseMoments, linesOf, melodyCandidates, momentWords, type Candidate, type Line } from './moments.js';
+
+/** The message an Add vocal FX result fails with when a take it was made from was sung again. */
+export const VOCAL_FX_CHANGED = 'The vocal was sung again while effects were added: run Add vocal FX again';
+/** Why a section has no take to add effects to. */
+export const NO_TAKES = 'Sing the lead vocal first: Add vocal FX needs a sung take';
+
+/** The fx stage's names of the effects (fx.py EFFECTS). */
+const SERVICE_EFFECT: Record<VocalFxEffect, string> = {
+  hardTune: 'hard_tune',
+  delayThrow: 'delay_throw',
+  stutter: 'stutter',
+  telephone: 'telephone',
+  underwater: 'underwater',
+  reverseSwell: 'reverse_swell',
+  tapeStop: 'tape_stop',
+};
+
+export interface VocalFxContext {
+  /** The song as it was when the task started. */
+  readonly input: Song;
+  /** The language model that reads the lyrics for effect cues. */
+  readonly model: ChatModel;
+  /** The song's title (the model is told it). */
+  readonly title: string;
+  readonly client: VocalsClient;
+  /** BRAIN_VOCAL_TAKES_DIR. */
+  readonly takesDir: string;
+  /** The task's own files folder. */
+  readonly filesDir: string;
+  readonly ffmpegBin: string;
+  readonly pollMs: number;
+  readonly signal: AbortSignal;
+  /** The service job recorded before a restart (resumed), or null for a fresh start. */
+  readonly jobs: TaskJobs | null;
+  readonly setJobs: (jobs: TaskJobs) => void;
+  readonly setSteps: (steps: TaskStep[]) => void;
+  readonly now: () => string;
+}
+
+/** The lead take of each section that plays: a fresh, unmuted soulx-vocal take on Vocal (section → take). */
+export function playingLeadTakes(song: Song): Map<string, AIArtifact> {
+  const out = new Map<string, AIArtifact>();
+  for (const a of song.aiArtifacts) {
+    if (a.kind !== 'soulx-vocal' || a.attachedTo.scope !== 'segment' || a.attachedTo.instrument !== 'Vocal') continue;
+    if (a.muted === true || !isTakeFresh(song, a)) continue;
+    const segment = a.attachedTo.segment;
+    if (out.has(segment)) throw new Error(`Add vocal FX: ${segment} has more than one playing lead take (${out.get(segment)!.id}, ${a.id})`);
+    out.set(segment, a);
+  }
+  return out;
+}
+
+const DroppedSchema = z.object({ segment: z.string().min(1), words: z.string(), effect: z.enum(VOCAL_FX_EFFECTS), why: z.string().min(1) }).strict();
+type Dropped = z.infer<typeof DroppedSchema>;
+
+/** A moment sent to the service, with what the result needs of it. Times in seconds from the section start in the
+ *  take (the score time plus the take's delay). */
+const PlannedSchema = z
+  .object({
+    id: z.string().regex(/^m\d+$/u),
+    segment: z.string().min(1),
+    effect: z.enum(VOCAL_FX_EFFECTS),
+    words: z.string(),
+    reason: z.string(),
+    on: z.boolean(),
+    takeSha256: Sha256Schema,
+    wordStartSec: z.number().finite(),
+    wordEndSec: z.number().finite(),
+    notes: z.array(z.tuple([z.number().finite(), z.number().finite(), z.number().int()])),
+  })
+  .strict();
+type Planned = z.infer<typeof PlannedSchema>;
+
+/** <files>/moments.json: the chosen moments, the candidates left out, and the moments step's text. */
+const MomentsFileSchema = z.object({ moments: z.array(PlannedSchema).min(1), dropped: z.array(DroppedSchema), text: z.string().min(1) }).strict();
+type MomentsFile = z.infer<typeof MomentsFileSchema>;
+
+/** fx.json of the service's fx stage (fx.py run). */
+const FxJsonSchema = z
+  .object({
+    patches: z.array(
+      z
+        .object({
+          id: z.string().min(1),
+          segment: z.string().min(1),
+          file: z.string().min(1),
+          preview_file: z.string().min(1).optional(),
+          start_s: z.number().finite(),
+          end_s: z.number().finite(),
+        })
+        .strict(),
+    ),
+    dropped: z.array(z.object({ id: z.string().min(1), why: z.string().min(1) }).strict()),
+  })
+  .strict();
+
+const LABELS = { moments: 'Choosing the moments', store: 'Storing the effects' } as const;
+type StepId = keyof typeof LABELS;
+
+/** Score beats from the section start as seconds in the take. */
+const takeSec = (beats: number, bpm: number) => (beats * 60) / bpm + TAKE_DELAY_MS / 1000;
+
+const droppedText = (d: Dropped) => `${d.effect} on "${d.words}" in ${sectionLabel(d.segment)}: ${d.why}`;
+
+/** The moments to render: chosen on the sections whose lead take plays. */
+async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): Promise<MomentsFile> {
+  const song = ctx.input;
+  const lines: Line[] = linesOf(song).filter((l) => takes.has(l.segment));
+  if (lines.length === 0) throw new Error('Add vocal FX: no section with a playing lead take has sung words');
+  const cues = await lyricCues(ctx.model, lines, ctx.title, song.bpm);
+  const { chosen, dropped } = chooseMoments([...cues, ...melodyCandidates(song, lines)], lines, song.bpm);
+  const left: Dropped[] = dropped.map(({ c, why }) => ({ segment: c.segment, words: momentWords(c, lines), effect: c.effect, why }));
+  if (chosen.length === 0) {
+    throw new Error(`Add vocal FX found no moment for an effect${left.length ? `: ${left.map(droppedText).join('; ')}` : ' (no candidate at all)'}`);
+  }
+  const moments = chosen.map((c: Candidate & { on: boolean }, i): Planned => {
+    const line = lines.find((l) => l.segment === c.segment && l.index === c.line)!;
+    const notes = line.notes.slice(c.firstNote, c.lastNote + 1);
+    const first = notes[0]!;
+    const last = notes.at(-1)!;
+    return {
+      id: `m${i}`,
+      segment: c.segment,
+      effect: c.effect,
+      words: momentWords(c, lines),
+      reason: c.reason,
+      on: c.on,
+      takeSha256: takes.get(c.segment)!.output.sha256,
+      wordStartSec: takeSec(first.start, song.bpm),
+      wordEndSec: takeSec(last.start + last.duration, song.bpm),
+      notes: notes.map((n) => [takeSec(n.start, song.bpm), takeSec(n.start + n.duration, song.bpm), n.midi]),
+    };
+  });
+  const ticked = moments.filter((m) => m.on).length;
+  const text = [`${moments.length} moments, ${ticked} ticked`, ...(left.length ? [`left out: ${left.map(droppedText).join('; ')}`] : [])].join('; ');
+  return { moments, dropped: left, text };
+}
+
+/** Encodes a patch WAV and stores it as a take: its sha256. */
+async function storePatch(ctx: VocalFxContext, src: string, name: string): Promise<z.infer<typeof Sha256Schema>> {
+  mkdirSync(ctx.takesDir, { recursive: true });
+  const tmp = join(ctx.takesDir, `.${createHash('sha256').update(ctx.filesDir).digest('hex').slice(0, 12)}-fx-${name}.ogg`);
+  await encodePatch(ctx.ffmpegBin, src, tmp);
+  const sha256 = createHash('sha256').update(readFileSync(tmp)).digest('hex');
+  const dest = join(ctx.takesDir, `${sha256}.ogg`);
+  if (existsSync(dest)) unlinkSync(tmp);
+  else renameSync(tmp, dest);
+  return Sha256Schema.parse(sha256);
+}
+
+/** Runs Add vocal FX on the song: the patches, and the moments left out. */
+export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
+  const brain = new Map<StepId, TaskStep>((Object.keys(LABELS) as StepId[]).map((id) => [id, { id, label: LABELS[id], state: 'waiting' }]));
+  let service: TaskStep[] = [];
+  const publish = () => ctx.setSteps([brain.get('moments')!, ...service, brain.get('store')!]);
+  const run = async <T>(id: StepId, fn: () => Promise<{ value: T; text: string }>): Promise<T> => {
+    if (ctx.signal.aborted) throw new CancelledError();
+    const startedAt = ctx.now();
+    brain.set(id, { id, label: LABELS[id], state: 'running', startedAt });
+    publish();
+    try {
+      const { value, text } = await fn();
+      brain.set(id, { id, label: LABELS[id], state: 'done', startedAt, finishedAt: ctx.now(), text });
+      publish();
+      return value;
+    } catch (err) {
+      brain.set(id, { id, label: LABELS[id], state: 'failed', startedAt, finishedAt: ctx.now(), text: err instanceof Error ? err.message : String(err) });
+      publish();
+      throw err;
+    }
+  };
+  const momentsPath = join(ctx.filesDir, 'moments.json');
+
+  let job = ctx.jobs?.fx;
+  let plan: MomentsFile;
+  if (job === undefined) {
+    // A fresh start: no step file of an earlier attempt may be taken for this one's (followJob keeps files it has).
+    rmSync(ctx.filesDir, { recursive: true, force: true });
+    mkdirSync(ctx.filesDir, { recursive: true });
+    const takes = playingLeadTakes(ctx.input);
+    if (takes.size === 0) throw new Error(NO_TAKES);
+    const chosen = await run('moments', async () => {
+      const value = await chooseFor(ctx, takes);
+      writeAtomic(momentsPath, Buffer.from(JSON.stringify(value, null, 2)));
+      return { value, text: value.text };
+    });
+    plan = chosen;
+    const segments = [...new Set(plan.moments.map((m) => m.segment))];
+    const sections = [];
+    for (const [i, segment] of segments.entries()) {
+      if (ctx.signal.aborted) throw new CancelledError();
+      const sha = takes.get(segment)!.output.sha256;
+      const src = join(ctx.takesDir, `${sha}.ogg`);
+      if (!existsSync(src)) throw new Error(`the lead take of ${segment} (${sha}.ogg) is missing from the takes`);
+      const wav = join(ctx.filesDir, `take-${i}.wav`);
+      await decodeToWav(ctx.ffmpegBin, src, wav, 2);
+      sections.push({
+        segment,
+        audio: readFileSync(wav).toString('base64'),
+        moments: plan.moments
+          .filter((m) => m.segment === segment)
+          .map((m) => ({ id: m.id, effect: SERVICE_EFFECT[m.effect], words: m.words, word_start_s: m.wordStartSec, word_end_s: m.wordEndSec, notes: m.notes })),
+      });
+    }
+    if (ctx.signal.aborted) throw new CancelledError();
+    job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, sections });
+    ctx.setJobs({ fx: job });
+  } else {
+    if (!existsSync(momentsPath)) throw new Error(`the task's chosen moments (${momentsPath}) are missing, so the running effects cannot be stored: run Add vocal FX again`);
+    plan = MomentsFileSchema.parse(JSON.parse(readFileSync(momentsPath, 'utf8')));
+    brain.set('moments', { id: 'moments', label: LABELS.moments, state: 'done', text: plan.text });
+    publish();
+  }
+
+  let fxJson: Buffer;
+  try {
+    fxJson = await followJob({ client: ctx.client, filesDir: ctx.filesDir, pollMs: ctx.pollMs, signal: ctx.signal }, 'fx', job, (steps) => {
+      service = steps;
+      publish();
+    });
+  } catch (err) {
+    if (err instanceof JobLostError) throw new Error('the vocal service lost the job: run Add vocal FX again');
+    throw err;
+  }
+
+  return run('store', async () => {
+    const fx = FxJsonSchema.parse(JSON.parse(fxJson.toString('utf8')));
+    const byId = new Map(plan.moments.map((m) => [m.id, m]));
+    const seen = new Set<string>();
+    const momentOf = (id: string) => {
+      const m = byId.get(id);
+      if (!m) throw new Error(`the vocal service's fx.json names a moment "${id}" that was not asked for`);
+      if (seen.has(id)) throw new Error(`the vocal service's fx.json names the moment "${id}" more than once`);
+      seen.add(id);
+      return m;
+    };
+    const fileOf = (name: string) => {
+      if (!isPlainFileName(name)) throw new Error(`the vocal service's fx.json names a file "${name}" that is not a plain file name`);
+      const path = join(ctx.filesDir, 'fx', name);
+      if (!existsSync(path)) throw new Error(`the patch ${name} was not among the files the vocal service's steps made`);
+      return path;
+    };
+    const lost: Dropped[] = fx.dropped.map((d) => {
+      const m = momentOf(d.id);
+      return { segment: m.segment, words: m.words, effect: m.effect, why: d.why };
+    });
+    const patches: VocalFxPatch[] = [];
+    for (const p of fx.patches) {
+      if (ctx.signal.aborted) throw new CancelledError();
+      const m = momentOf(p.id);
+      if (p.segment !== m.segment) throw new Error(`the vocal service placed the moment ${p.id} in ${p.segment}, but it was asked for in ${m.segment}`);
+      const mode = VOCAL_FX_MODE[m.effect];
+      if ((mode === 'add') !== (p.preview_file !== undefined)) {
+        throw new Error(`the vocal service's patch ${p.id} (${m.effect}) ${mode === 'add' ? 'has no preview, which an add effect needs' : 'has a preview, which only an add effect has'}`);
+      }
+      const src = fileOf(p.file);
+      const durationSeconds = wavSeconds(readFileSync(src), p.file);
+      const sha256 = await storePatch(ctx, src, p.id);
+      const previewSha256 = p.preview_file === undefined ? undefined : await storePatch(ctx, fileOf(p.preview_file), `${p.id}-preview`);
+      patches.push({
+        segment: m.segment,
+        sha256,
+        durationSeconds,
+        takeSha256: m.takeSha256,
+        on: m.on,
+        fx: { effect: m.effect, mode, startSec: p.start_s, endSec: p.end_s, words: m.words, reason: m.reason, ...(previewSha256 !== undefined ? { previewSha256 } : {}) },
+      });
+    }
+    const missing = plan.moments.filter((m) => !seen.has(m.id)).map((m) => m.id);
+    if (missing.length) throw new Error(`the vocal service's fx.json neither placed nor dropped the moments ${missing.join(', ')}`);
+    if (patches.length === 0) throw new Error(`the vocal service placed no effect: ${lost.map(droppedText).join('; ')}`);
+    if (lost.length) {
+      // The moments step names every moment left out, the service's too.
+      const step = brain.get('moments')!;
+      brain.set('moments', { ...step, text: `${plan.text}; the vocal service left out: ${lost.map(droppedText).join('; ')}` });
+    }
+    const value = VocalFxResultSchema.parse({ patches, dropped: [...plan.dropped, ...lost] });
+    return { value, text: `${patches.length} effects stored` };
+  });
+}
+
+/** The song with an Add vocal FX result's patches as its vocal-fx artifacts. A changed song (SongChangedError) when a
+ *  take a patch was made from is no longer one of the song's. */
+export function vocalFxInto(song: Song, result: VocalFxResult): Song {
+  const r = VocalFxResultSchema.parse(result);
+  for (const p of r.patches) {
+    const take = song.aiArtifacts.some(
+      (a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === p.segment && a.attachedTo.instrument === 'Vocal' && a.output.sha256 === p.takeSha256,
+    );
+    if (!take) throw new SongChangedError(`the lead take of ${p.segment} was re-sung (no take ${p.takeSha256} any more)`, VOCAL_FX_CHANGED);
+  }
+  return applyVocalFx(song, r);
+}

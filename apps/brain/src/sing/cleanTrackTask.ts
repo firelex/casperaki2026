@@ -91,7 +91,7 @@ export async function runCleanTrack(ctx: CleanTrackContext): Promise<CleanTrackR
       const src = join(ctx.takesDir, `${upload.output.sha256}.ogg`);
       if (!existsSync(src)) throw new Error(`the audio of "${track}" (${upload.output.sha256}.ogg) is missing from the takes`);
       const dest = join(ctx.filesDir, 'track.wav');
-      await decodeToWav(ctx.ffmpegBin, src, dest);
+      await decodeToWav(ctx.ffmpegBin, src, dest, 1);
       const data = readFileSync(dest);
       return { value: data, text: `${wavSeconds(data, 'the track').toFixed(1)} s` };
     });
@@ -115,7 +115,7 @@ export async function runCleanTrack(ctx: CleanTrackContext): Promise<CleanTrackR
     writeFileSync(src, cleaned);
     const lufs = upload.attachedTo.group === 'vocals' ? LEAD_TAKE_LUFS : ACE_LAYER_LUFS;
     const decoded = join(ctx.filesDir, 'clean', 'decoded.wav');
-    await decodeToWav(ctx.ffmpegBin, src, decoded);
+    await decodeToWav(ctx.ffmpegBin, src, decoded, 1);
     const durationSeconds = Math.round(wavSeconds(readFileSync(decoded), 'the cleaned track') * 1e6) / 1e6;
     const sha256 = await storeLevelledTake({ ffmpegBin: ctx.ffmpegBin, src, takesDir: ctx.takesDir, targetLufs: lufs, workDir: join(ctx.filesDir, 'clean') });
     return { value: CleanTrackResultSchema.parse({ track, sha256, durationSeconds, lufs }), text: `levelled to ${lufs} LUFS` };

@@ -61,6 +61,7 @@ import { RenderService } from './render/renderService.js';
 import { renderAvatarVideo, renderCastingVideo, type CastingRenderRequest } from '@casperaki/video';
 import { videoAvatars } from './avatars/videoAvatars.js';
 import { createVideoRouter } from './routes/video.js';
+import { createVocalFxRouter } from './routes/vocalFx.js';
 import { createLabRouter } from './routes/lab.js';
 import { createHumRouter } from './routes/hum.js';
 import { OpenAiCompatibleLlm, type AssistantLlm } from './assistant/llm.js';
@@ -486,6 +487,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   app.use(createUploadsRouter({ takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   (app.locals as { tasks?: BackgroundTasks }).tasks = tasks;
   app.use(createTasksRouter({ store, tasks, now: () => new Date(), ffmpegBin: config.ffmpegBin }));
+  app.use(createVocalFxRouter({ store, ownerOf, takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   app.use(createMusicVideoRouter({ store, tasks, ownerOf, isAdminRequest: (req) => (demoSecret ? Boolean(req.user) : auth ? Boolean(req.user && isAdmin(req.user.email)) : true) }));
   app.use(createCastingRouter({ store, tasks, ownerOf, isAdminRequest: (req) => (demoSecret ? Boolean(req.user) : auth ? Boolean(req.user && isAdmin(req.user.email)) : true) }));
   app.use(createLabRouter({ ffmpegBin: config.ffmpegBin, beatThisPython: config.beatThisPython, humLabDir: config.humLabDir }));

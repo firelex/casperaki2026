@@ -78,7 +78,7 @@ export async function runTranscribeTrack(ctx: TranscribeTrackContext): Promise<T
     if (!existsSync(src)) throw new Error(`the recording of "${track}" (${upload.output.sha256}.ogg) is missing from the takes`);
     mkdirSync(ctx.filesDir, { recursive: true });
     const dest = join(ctx.filesDir, 'recording.wav');
-    await decodeToWav(ctx.ffmpegBin, src, dest);
+    await decodeToWav(ctx.ffmpegBin, src, dest, 1);
     return { value: dest, text: `${upload.output.durationSeconds?.toFixed(1) ?? '?'} s` };
   });
 
