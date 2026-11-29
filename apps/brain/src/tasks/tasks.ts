@@ -75,6 +75,8 @@ export interface MusicVideoRenderDeps {
   /** The Character Studio packs (BRAIN_AVATAR_PACKS_DIR) and the dance clips (BRAIN_DANCE_CLIPS_DIR). */
   readonly packsDir: string;
   readonly danceClipsDir: string;
+  /** The memory scenes' acting clips (BRAIN_ACTING_CLIPS_DIR): one folder of Mixamo FBX files per acting kind. */
+  readonly actingClipsDir: string;
   /** The sung takes (BRAIN_VOCAL_TAKES_DIR): the singer's mouth follows them. */
   readonly vocalTakesDir: string;
   readonly ffmpegBin: string;
@@ -88,20 +90,27 @@ export interface MusicVideoRenderDeps {
   readonly renderVideo: (request: AvatarRenderRequest) => Promise<void>;
   readonly renderConcurrency?: number | undefined;
 }
-export const MUSIC_VIDEO_RENDER_NOT_SET_UP = 'Music video rendering is not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_VOCAL_TAKES_DIR, BRAIN_VIDEOS_DIR and rendering.';
+export const MUSIC_VIDEO_RENDER_NOT_SET_UP = 'Music video rendering is not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_ACTING_CLIPS_DIR, BRAIN_VOCAL_TAKES_DIR, BRAIN_VIDEOS_DIR and rendering.';
 const MusicVideoRenderOptionsSchema = z
   .object({
     shotListTaskId: z.string().min(1),
     span: z.object({ fromBar: z.number().int().nonnegative(), toBar: z.number().int().positive() }).strict(),
     dancerIds: z.array(z.string().min(1)).max(4),
+    // The avatar who raps the rapped parts (when the filmed bars have the rapper), else none.
+    rapperId: z.string().min(1).nullable().optional(),
+    // The avatar who plays the love interest in the memory scenes (when the filmed bars have him), else none.
+    loveInterestId: z.string().min(1).nullable().optional(),
     quality: z.enum(['full', 'preview']),
     singerAvatarId: z.string().min(1),
   })
   .strict();
-type MusicVideoShotListResult = { treatment: unknown; shotList: ShotList; dancers: number };
+type MusicVideoShotListResult = { treatment: unknown; shotList: ShotList; dancers: number; rapper?: boolean };
 export const MUSIC_VIDEO_NOT_SET_UP = 'Music videos are not set up: the brain needs ASSISTANT_LLM_URL and BRAIN_TASK_FILES_DIR.';
 /** The sections a music video films in this part: the choruses (docs/superpowers/specs/2026-11-29-music-video-shot-list-design.md). */
-export const filmsSection = (name: string): boolean => /^chorus/iu.test(name);
+/** The sections the music video films: all of them (the whole song, 2026-11-29 design). */
+export const filmsSection = (_s: { name: string; rapped?: boolean }): boolean => true;
+/** The sections that are all dancing and singing, with no phone (owner 2026-11-29: "in the chorus we focus on the dancing"). */
+export const performanceSection = (s: { name: string; rapped?: boolean }): boolean => /^chorus/iu.test(s.name) || s.rapped === true;
 const MusicVideoShotListOptionsSchema = z.object({ dancers: z.number().int().min(0).max(4), title: z.string().min(1) }).strict();
 
 /** The user-facing refusal while a song is being sung. */
@@ -655,7 +664,7 @@ export class BackgroundTasks {
     const dancers = start.dancers;
     if (typeof dancers !== 'number' || !Number.isInteger(dancers) || dancers < 0 || dancers > 4) throw new TaskError(400, 'invalid_dancers', 'Choose 0 to 4 backup dancers.');
     const song = parseSong(JSON.parse(stored.canonical));
-    if (!song.songStructure.some((s) => filmsSection(s.name))) throw new TaskError(400, 'no_chorus', 'The song has no chorus, which the music video films first.');
+    if (!song.songStructure.some((s) => /^chorus/iu.test(s.name))) throw new TaskError(400, 'no_chorus', 'The song has no chorus, which the music video films first.');
     if (store.runningTask(ownerId, songId, 'musicVideoShotList')) throw new TaskError(409, 'already_running', 'A shot list for this song is already being written.');
     const options = MusicVideoShotListOptionsSchema.parse({ dancers, title: project.title });
     const id = randomUUID();
@@ -667,7 +676,7 @@ export class BackgroundTasks {
 
   /** Starts rendering a span of bars of the owner's song as a music video from a written shot list (kind
    *  musicVideoRender), the singer the avatar whose voice sang the song's latest Sing, the dancers in role order. */
-  startMusicVideoRender(ownerId: string, songId: string, start: { shotListTaskId: unknown; span: unknown; dancerIds: unknown; quality: unknown }): TaskRow {
+  startMusicVideoRender(ownerId: string, songId: string, start: { shotListTaskId: unknown; span: unknown; dancerIds: unknown; rapperId?: unknown; loveInterestId?: unknown; quality: unknown }): TaskRow {
     const r = this.deps.musicVideo?.render;
     if (!r) throw new TaskError(503, 'no_music_video', MUSIC_VIDEO_RENDER_NOT_SET_UP);
     const { store } = this.deps;
@@ -677,8 +686,18 @@ export class BackgroundTasks {
     const body = MusicVideoRenderOptionsSchema.omit({ singerAvatarId: true }).safeParse(start);
     if (!body.success) throw new TaskError(400, 'invalid_body', `The request is not right: ${body.error.issues[0]!.path.join('.')}: ${body.error.issues[0]!.message}.`);
     const list = store.getTask(ownerId, body.data.shotListTaskId);
-    if (!list || list.kind !== 'musicVideoShotList' || list.state !== 'done' || list.songId !== songId) {
-      throw new TaskError(400, 'no_shot_list', 'There is no finished shot list of this version of the song with that id: write the shot list first.');
+    if (!list || list.kind !== 'musicVideoShotList' || list.state !== 'done') {
+      throw new TaskError(400, 'no_shot_list', 'There is no finished shot list of this song with that id: write the shot list first.');
+    }
+    // A list written for an earlier version of the song films a newer one with the same sections and bars (owner
+    // 2026-11-29: "only minor sound changes ... use the same shot list").
+    if (list.songId !== songId) {
+      const written = list.songId ? store.get(list.songId) : undefined;
+      const shape = (s: Song) => s.songStructure.map((x) => `${x.name}:${x.lengthInBars ?? x.bars.length}`).join(',');
+      const now = parseSong(JSON.parse(stored.canonical));
+      if (!written || shape(parseSong(JSON.parse(written.canonical))) !== shape(now)) {
+        throw new TaskError(400, 'no_shot_list', 'The shot list was written for a version of the song whose sections or bars differ from this one: write the shot list again.');
+      }
     }
     const singerId = songSinger(store, ownerId, songId);
     if (singerId === undefined) throw new TaskError(400, 'not_sung', 'The song has no sung lead take: Sing it first.');
@@ -687,7 +706,19 @@ export class BackgroundTasks {
     for (const id of body.data.dancerIds) if (!r.avatars.get(ownerId, id)) throw new TaskError(400, 'unknown_avatar', `You have no avatar "${id}" to dance.`);
     if (body.data.dancerIds.includes(singerAvatar.id)) throw new TaskError(400, 'invalid_body', `${singerAvatar.name} sings, so cannot also dance.`);
     const { shotList } = list.result as MusicVideoShotListResult;
-    const roles = ROLES.slice(0, 1 + body.data.dancerIds.length) as RoleId[];
+    const rapperId = body.data.rapperId ?? null;
+    if (rapperId !== null) {
+      if (!r.avatars.get(ownerId, rapperId)) throw new TaskError(400, 'invalid_rapper', `You have no avatar "${rapperId}" to rap.`);
+      if (rapperId === singerAvatar.id || body.data.dancerIds.includes(rapperId)) throw new TaskError(400, 'invalid_rapper', 'The rapper cannot also be the singer or a dancer.');
+      const raps = shotsInSpan(shotList, body.data.span).shots.some((s) => s.cast.some((c) => c.who === 'rapper'));
+      if (!raps) throw new TaskError(400, 'invalid_rapper', `The shot list has no rapper in bars ${body.data.span.fromBar} to ${body.data.span.toBar}: choose no rapper.`);
+    }
+    const loveInterestId = body.data.loveInterestId ?? null;
+    if (loveInterestId !== null) {
+      if (!r.avatars.get(ownerId, loveInterestId)) throw new TaskError(400, 'invalid_love_interest', `You have no avatar "${loveInterestId}" to play the love interest.`);
+      if ([singerAvatar.id, rapperId, ...body.data.dancerIds].includes(loveInterestId)) throw new TaskError(400, 'invalid_love_interest', 'The love interest cannot also be the singer, the rapper or a dancer.');
+    }
+    const roles = [...ROLES.slice(0, 1 + body.data.dancerIds.length), ...(rapperId !== null ? ['rapper'] : []), ...(loveInterestId !== null ? ['loveInterest'] : [])] as RoleId[];
     try {
       checkShotList(shotsInSpan(shotList, body.data.span), { beatsPerBar: 4, span: body.data.span, boundRoles: roles });
     } catch (err) {
@@ -1608,6 +1639,15 @@ export class BackgroundTasks {
         voice: takeLevels(song, isLeadTake, { takesDir: r.vocalTakesDir, ffmpegBin: r.ffmpegBin, binSeconds: bins, toSeconds: exported.seconds }),
         singer: person(o.singerAvatarId),
         dancers: o.dancerIds.map(person),
+        // The rapper raps with his own voice, from the rap takes, where the song is rapped.
+        ...(o.rapperId
+          ? {
+              rapper: person(o.rapperId),
+              rapVoice: takeLevels(song, isRapTake, { takesDir: r.vocalTakesDir, ffmpegBin: r.ffmpegBin, binSeconds: bins, toSeconds: exported.seconds }),
+              rap: performedRap(song, exported.seconds).map((x) => ({ startSeconds: x.startSeconds, endSeconds: x.endSeconds })),
+            }
+          : {}),
+        ...(o.loveInterestId ? { loveInterest: person(o.loveInterestId) } : {}),
         shotList: (list.result as MusicVideoShotListResult).shotList,
         span: o.span,
       });
@@ -1622,6 +1662,7 @@ export class BackgroundTasks {
         input,
         packsDir: r.packsDir,
         clipsDir: r.danceClipsDir,
+        actingClipsDir: r.actingClipsDir,
         outPath: tmp,
         orientation: 'landscape',
         quality: o.quality,
@@ -1646,7 +1687,7 @@ export class BackgroundTasks {
       const o = MusicVideoShotListOptionsSchema.parse(task.options);
       const facts = musicVideoFacts(parseSong(JSON.parse(task.input)), o.title);
       this.deps.store.setTaskSteps(task.id, [{ id: 'write', label: 'Writing the story and the shots', state: 'running', startedAt: this.deps.clock() }]);
-      const written = await writeShotList(m.chat, facts, { filmSections: filmsSection, dancers: o.dancers });
+      const written = await writeShotList(m.chat, facts, { filmSections: filmsSection, performanceSections: performanceSection, dancers: o.dancers });
       const result = { ...written, dancers: o.dancers };
       const dir = join(m.filesDir, task.id);
       mkdirSync(dir, { recursive: true });

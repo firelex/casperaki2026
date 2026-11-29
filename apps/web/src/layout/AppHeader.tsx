@@ -29,7 +29,8 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
         <Link to="/" className="shrink-0" aria-label="Casperaki: your songs">
           <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={140} height={16} className="block h-[16px] w-auto" />
         </Link>
-        <nav className="hidden h-full items-center gap-6 text-[15px] sm:flex" aria-label="Main">
+        {/* The page links from 1024 px up (a tablet held upright has them in the account menu: they do not fit beside the actions). */}
+        <nav className="hidden h-full items-center gap-6 text-[15px] lg:flex" aria-label="Main">
           <HeaderLink to="/">Songs</HeaderLink>
           {activeSong && songPath ? (
             <HeaderLink to={songPath} lit={inSong} title={`Back to ${activeSong.project.title}`}>
@@ -40,6 +41,7 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
           <HeaderLink to="/singers">Singers</HeaderLink>
           <HeaderLink to="/avatars" lit={pathname.startsWith('/avatars/')}>Avatars</HeaderLink>
           <HeaderLink to="/melodies">Melodies</HeaderLink>
+          <HeaderLink to="/schools" lit={pathname.startsWith('/schools/')}>Schools</HeaderLink>
           {user?.isAdmin ? <HeaderLink to="/suggestions">Suggestions</HeaderLink> : null}
         </nav>
         <div className="ml-auto flex items-center gap-3">
@@ -58,7 +60,7 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
           >
             New song
           </button>
-          <AccountMenu />
+          <AccountMenu song={activeSong && songPath ? { to: songPath, title: activeSong.project.title } : undefined} />
         </div>
       </div>
     </header>

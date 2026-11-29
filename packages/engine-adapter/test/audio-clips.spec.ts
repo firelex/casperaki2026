@@ -417,3 +417,96 @@ describe('a telephone or underwater line silences the section\'s backing vocals 
     expect(before).toEqual([{ ...clip(seg, 'Backing vocals 1'), durationSec: 1.5 }]);
   });
 });
+
+describe('a telephone or underwater line silences the section\'s backing vocals (owner 2026-11-29)', () => {
+  const X = 0.01;
+  const pSha = 'd'.repeat(64) as Sha256;
+  type Effect = 'telephone' | 'underwater' | 'hardTune' | 'delayThrow';
+  const lead = (segment: string, extra: object = {}) => ({ ...take(segment, 'Vocal', 'soulx-vocal'), ...extra });
+  const back = (segment: string, n: 1 | 2) => take(segment, `Backing vocals ${n}`, 'soulx-vocal');
+  const fx = (segment: string, effect: Effect, startSec: number, endSec: number, on = true, patchSha = pSha) => {
+    const add = effect === 'delayThrow';
+    return {
+      segment, sha256: patchSha, durationSeconds: endSec - startSec, takeSha256: fpOf(segment) as Sha256, on,
+      fx: { effect, mode: add ? ('add' as const) : ('replace' as const), startSec, endSec, words: 'w', reason: 'r', ...(add ? { previewEndSec: endSec + 0.5 } : {}) },
+    };
+  };
+  const song = (patches: ReturnType<typeof fx>[], takes: object[]) => applyVocalFx({ ...base(), aiArtifacts: takes } as Song, { patches, dropped: [] });
+  const laneClips = (s: Song, name: string) => {
+    const l = clipsInsts(lower(s, '/t')).find((j) => j.name === name);
+    if (!l) throw new Error(`no lane ${name}`);
+    return l.clips as Record<string, any>[];
+  };
+  const close = (got: Record<string, any>, want: Record<string, any>) => {
+    expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort());
+    for (const k of Object.keys(want)) typeof want[k] === 'number' ? expect(got[k]).toBeCloseTo(want[k], 9) : expect(got[k]).toEqual(want[k]);
+  };
+  const src = (segment: string, track: string) => ({ key: `take-${fpOf(segment, track)}.ogg`, sourcePath: `/t/${fpOf(segment, track)}.ogg` });
+  /** The take cut around [s, e] (seconds from the section start): fades out into s, silent, fades in from e. */
+  const cut = (got: Record<string, any>[], segment: string, track: string, spans: [number, number][]) => {
+    const S = sectionStartSec(SONG, segment);
+    const want: Record<string, any>[] = [];
+    let from = 0;
+    for (const [s, e] of spans) {
+      want.push({ startSec: S + from, ...(from > 0 ? { offsetSec: from, fadeInSec: X } : {}), durationSec: s - from, fadeOutSec: X, ...src(segment, track) });
+      from = e;
+    }
+    want.push({ startSec: S + from, offsetSec: from, durationSec: 9.6 - from, fadeInSec: X, ...src(segment, track) });
+    expect(got).toHaveLength(want.length);
+    want.forEach((w, i) => close(got[i]!, w));
+  };
+  const seg = SONG.songStructure[1]!.name;
+  const other = SONG.songStructure[2]!.name;
+
+  it('telephone: each backing take of the section is cut around the span with no patch in the gap; other sections untouched', () => {
+    const s = song([fx(seg, 'telephone', 2, 3)], [lead(seg), back(seg, 1), back(seg, 2), back(other, 1)]);
+    // The lead still plays its patch as before.
+    expect(laneClips(s, 'Vocal wet')).toHaveLength(3);
+    const b1 = laneClips(s, 'Backing vocals 1 wet');
+    cut(b1.filter((c) => c.segment !== other), seg, 'Backing vocals 1', [[2, 3]]);
+    expect(b1.filter((c) => c.segment === other)).toEqual([clip(other, 'Backing vocals 1')]);
+    cut(laneClips(s, 'Backing vocals 2 wet'), seg, 'Backing vocals 2', [[2, 3]]);
+    expect([...laneClips(s, 'Backing vocals 1 wet'), ...laneClips(s, 'Backing vocals 2 wet')].some((c) => c.key === `take-${pSha}.ogg`)).toBe(false);
+  });
+
+  it('underwater too, and two line patches cut the backings twice', () => {
+    const s = song([fx(seg, 'underwater', 5, 6.5, true, 'e'.repeat(64) as Sha256), fx(seg, 'telephone', 2, 3)], [lead(seg), back(seg, 1)]);
+    cut(laneClips(s, 'Backing vocals 1 wet'), seg, 'Backing vocals 1', [[2, 3], [5, 6.5]]);
+  });
+
+  it('only the line effects: a hard tune (replace) or a delay throw (add) leaves the backings whole', () => {
+    for (const e of ['hardTune', 'delayThrow'] as const) {
+      const s = song([fx(seg, e, 2, 3)], [lead(seg), back(seg, 1)]);
+      expect(laneClips(s, 'Backing vocals 1 wet')).toEqual([clip(seg, 'Backing vocals 1')]);
+    }
+  });
+
+  it('a hard tune next to a telephone: the backings are cut only under the telephone', () => {
+    const s = song([fx(seg, 'hardTune', 5, 6, true, 'e'.repeat(64) as Sha256), fx(seg, 'telephone', 2, 3)], [lead(seg), back(seg, 1)]);
+    cut(laneClips(s, 'Backing vocals 1 wet'), seg, 'Backing vocals 1', [[2, 3]]);
+  });
+
+  it('an unticked patch, or one whose lead take is muted, leaves the backings whole', () => {
+    const off = song([fx(seg, 'telephone', 2, 3, false)], [lead(seg), back(seg, 1)]);
+    expect(laneClips(off, 'Backing vocals 1 wet')).toEqual([clip(seg, 'Backing vocals 1')]);
+    const mutedLead = song([fx(seg, 'telephone', 2, 3)], [lead(seg, { muted: true }), back(seg, 1)]);
+    expect(laneClips(mutedLead, 'Backing vocals 1 wet')).toEqual([clip(seg, 'Backing vocals 1')]);
+  });
+
+  it('a lifted chorus: the backings on their lifted lanes are cut too', () => {
+    const s = song([fx('chorus1', 'telephone', 2, 3)], [lead('chorus1'), back('chorus1', 1), back('chorus1', 2)]);
+    expect(clipsInsts(lower(s, '/t')).map((j) => j.name)).toEqual(['Vocal wet+chorus', 'Backing vocals 1 wet+chorus', 'Backing vocals 2 wet+chorus']);
+    cut(laneClips(s, 'Backing vocals 1 wet+chorus'), 'chorus1', 'Backing vocals 1', [[2, 3]]);
+    cut(laneClips(s, 'Backing vocals 2 wet+chorus'), 'chorus1', 'Backing vocals 2', [[2, 3]]);
+  });
+
+  it('a backing take that ends inside the span stops there, and one that ends before it plays whole', () => {
+    const short = (dur: number) => ({ ...back(seg, 1), output: { ...back(seg, 1).output, durationSeconds: dur } });
+    const S = sectionStartSec(SONG, seg);
+    const inside = laneClips(song([fx(seg, 'telephone', 2, 3)], [lead(seg), short(2.5)]), 'Backing vocals 1 wet');
+    expect(inside).toHaveLength(1);
+    close(inside[0]!, { startSec: S, durationSec: 2, fadeOutSec: X, ...src(seg, 'Backing vocals 1') });
+    const before = laneClips(song([fx(seg, 'telephone', 2, 3)], [lead(seg), short(1.5)]), 'Backing vocals 1 wet');
+    expect(before).toEqual([{ ...clip(seg, 'Backing vocals 1'), durationSec: 1.5 }]);
+  });
+});

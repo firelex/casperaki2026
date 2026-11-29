@@ -1,5 +1,6 @@
 // Learn's click (owner 2026-11-29: "we should have a click/metronome optional"): a click on every beat of the player's
 // own audio clock (an accent on each bar's first beat), scheduled a little ahead, following the loop back to its start.
+// The piano school uses it too, in 3/4 or 4/4.
 
 import { useEffect } from 'react';
 
@@ -7,14 +8,24 @@ import type { LivePlayer } from '../../audio/livePlayer';
 import { click } from '../../audio/recorder';
 
 const AHEAD_SEC = 0.15;
-const BEATS_PER_BAR = 4;
 
-/** The beats (song seconds and beat numbers) that fall within the next `ahead` seconds from `pos`, a loop running
- *  from `loop.start` to `loop.end` wrapping round; each with how far from now it is. */
-export function beatsAhead(pos: number, ahead: number, secPerBeat: number, loop: { start: number; end: number } | undefined): { beat: number; inSec: number }[] {
-  const out: { beat: number; inSec: number }[] = [];
+/** The beats (beat numbers from the song's start) that fall within the next `ahead` seconds from `pos` (song
+ *  seconds), a loop running from `loop.start` to `loop.end` wrapping round; each with how far from now it is and whether
+ *  it starts a bar of `meter` beats. */
+export function beatsAhead(
+  pos: number,
+  ahead: number,
+  secPerBeat: number,
+  loop: { start: number; end: number } | undefined,
+  meter: 3 | 4,
+): { beat: number; inSec: number; accent: boolean }[] {
+  if (meter !== 3 && meter !== 4) throw new Error(`beatsAhead: meter ${String(meter)} is not 3 or 4`);
+  const out: { beat: number; inSec: number; accent: boolean }[] = [];
   const upTo = (from: number, to: number, offset: number) => {
-    for (let k = Math.ceil(from / secPerBeat - 1e-9) + 0; k * secPerBeat < to - 1e-9; k++) out.push({ beat: k, inSec: offset + k * secPerBeat - from });
+    for (let k = Math.ceil(from / secPerBeat - 1e-9); k * secPerBeat < to - 1e-9; k++) {
+      const beat = k + 0; // (+0: no -0 from Math.ceil of a hair below 0)
+      out.push({ beat, inSec: offset + k * secPerBeat - from, accent: beat % meter === 0 });
+    }
   };
   if (!loop || pos + ahead <= loop.end) upTo(pos, pos + ahead, 0);
   else {
@@ -24,8 +35,8 @@ export function beatsAhead(pos: number, ahead: number, secPerBeat: number, loop:
   return out;
 }
 
-/** Clicks on the player's beats while `on`. */
-export function useMetronome(on: boolean, bpm: number, player: LivePlayer): void {
+/** Clicks on the player's beats while it plays and `click` is on. */
+export function useMetronome({ click: on, meter, bpm, player }: { click: boolean; meter: 3 | 4; bpm: number; player: LivePlayer }): void {
   useEffect(() => {
     if (!on) return;
     const ctx = player.audioContext();
@@ -35,15 +46,15 @@ export function useMetronome(on: boolean, bpm: number, player: LivePlayer): void
       const st = player.getState();
       if (st.status !== 'playing') return;
       const loop = st.looping ? st.loopRange : undefined;
-      for (const b of beatsAhead(player.renderPosition(), AHEAD_SEC, spb, loop)) {
+      for (const b of beatsAhead(player.renderPosition(), AHEAD_SEC, spb, loop, meter)) {
         const at = ctx.currentTime + b.inSec;
         const key = Math.round(at * 200);
         if (scheduled.has(key)) continue;
         scheduled.add(key);
-        click(ctx, at, b.beat % BEATS_PER_BAR === 0);
+        click(ctx, at, b.accent);
       }
       if (scheduled.size > 512) scheduled.clear();
     }, 25);
     return () => window.clearInterval(id);
-  }, [on, bpm, player]);
+  }, [on, meter, bpm, player]);
 }

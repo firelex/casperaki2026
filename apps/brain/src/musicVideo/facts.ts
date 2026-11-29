@@ -2,7 +2,7 @@
 // the title, genre and tempo, and every section in order with its bars, its length, its sung lines (each at the bar
 // and beat it starts on, counted from the section's start) and its rap lines.
 
-import { rapLyricsOf } from '@casperaki/arrangement';
+import { rapLyricsOf, rapSections } from '@casperaki/arrangement';
 import type { Song } from '@casperaki/song-schema';
 
 import { lyricLinesWithWords } from '../video/videoInput.js';
@@ -20,6 +20,8 @@ export interface MusicVideoSection {
   /** The sung lines, at the bar (0-based from the section's start) and beat each starts on. */
   readonly lines: readonly { text: string; bar: number; beat: number }[];
   readonly rapLines: readonly string[];
+  /** Whether the section is rapped (a rap take plays there, or it is marked for rap). */
+  readonly rapped?: boolean;
 }
 
 export interface MusicVideoFacts {
@@ -34,6 +36,7 @@ export function musicVideoFacts(song: Song, title: string): MusicVideoFacts {
   const secPerBeat = 60 / song.bpm;
   const lines = lyricLinesWithWords(song);
   const rap = rapLyricsOf(song);
+  const rapped = new Set(rapSections(song));
   let bar = 0;
   const sections = song.songStructure.map((seg) => {
     const bars = seg.lengthInBars ?? seg.bars.length;
@@ -47,7 +50,7 @@ export function musicVideoFacts(song: Song, title: string): MusicVideoFacts {
         const q = Math.floor(Math.max(0, l.beats) * 4 + 1e-6) / 4;
         return { text: l.text, bar: Math.floor(q / BEATS_PER_BAR), beat: q % BEATS_PER_BAR };
       });
-    return { name: seg.name, fromBar, toBar: fromBar + bars, bars, seconds: Math.round(bars * BEATS_PER_BAR * secPerBeat * 10) / 10, lines: inside, rapLines: rap[seg.name] ?? [] };
+    return { name: seg.name, fromBar, toBar: fromBar + bars, bars, seconds: Math.round(bars * BEATS_PER_BAR * secPerBeat * 10) / 10, lines: inside, rapLines: rap[seg.name] ?? [], rapped: rapped.has(seg.name) };
   });
   return { title, ...(song.genre ? { genre: song.genre } : {}), bpm: song.bpm, beatsPerBar: BEATS_PER_BAR, sections };
 }

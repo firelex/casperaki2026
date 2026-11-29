@@ -15,6 +15,7 @@ import { LearnView } from './LearnView';
 import { FretboardLearnView, GuitarChordChart } from './FretboardLearnView';
 import { DrumLearnView, DrumScore } from './DrumLearnView';
 import { useMetronome } from './metronome';
+import { PracticeControls } from './PracticeControls';
 import { patternPlayer } from '../../audio/livePlayer';
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
@@ -152,7 +153,7 @@ export function ClipDetail({
   const [drumScore, setDrumScore] = useState(false);
   /** Learn's click (owner 2026-11-29: "a click/metronome optional"). */
   const [clickOn, setClickOn] = useState(false);
-  useMetronome(learn && clickOn && previewPlaying, bpm, patternPlayer);
+  useMetronome({ click: learn && clickOn && previewPlaying, meter: 4, bpm, player: patternPlayer });
   // The player's position as a beat that moves every frame (the score, the keys and the hand follow one clock).
   const playBeat = usePlayClock(previewPlaying ? previewBeat : undefined, bpm);
   const learnChange = useRef(onLearnChange);
@@ -327,31 +328,7 @@ export function ClipDetail({
           )}
           {showLearn ? (
             // Practice: a slower (or faster) tempo, and a click.
-            <span className="flex items-center gap-2 text-[12px] text-white/70">
-              <span>Tempo</span>
-              <input
-                type="range"
-                min={Math.round(songBpm * 0.4)}
-                max={Math.round(songBpm * 1.2)}
-                step={1}
-                value={practiceBpm ?? songBpm}
-                onChange={(e) => onPracticeBpm(Number(e.target.value) === songBpm ? undefined : Number(e.target.value))}
-                className="w-28 accent-[#ff0000]"
-                aria-label="Practice tempo"
-              />
-              <span className="w-[74px] font-mono">
-                {practiceBpm ?? songBpm} BPM
-              </span>
-              {practiceBpm !== undefined ? (
-                <button type="button" onClick={() => onPracticeBpm(undefined)} className="h-6 rounded-[6px] border border-line px-2 text-[11px] hover:border-white/50" title={`Back to the song's ${songBpm} BPM`}>
-                  {songBpm}
-                </button>
-              ) : null}
-              <label className="ml-2 flex items-center gap-1.5">
-                <input type="checkbox" checked={clickOn} onChange={(e) => setClickOn(e.target.checked)} />
-                <span>Click</span>
-              </label>
-            </span>
+            <PracticeControls songBpm={songBpm} practiceBpm={practiceBpm} onPracticeBpm={onPracticeBpm} click={clickOn} onClick={setClickOn} tempoName="song" size="compact" />
           ) : null}
           {showScore || showLearn || (track.isDrums && drumScore) ? null : (
           <>

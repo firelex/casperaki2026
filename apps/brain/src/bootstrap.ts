@@ -32,6 +32,7 @@ import { createPlaybackRouter } from './routes/playback.js';
 import { songMixConfig } from './render/songVersion.js';
 import { createPatternsRouter } from './routes/patterns.js';
 import { createSuggestionsRouter } from './routes/suggestions.js';
+import { createSchoolsRouter } from './routes/schools.js';
 import { createTracksRouter } from './routes/tracks.js';
 import { createUploadsRouter } from './routes/uploads.js';
 import { createSoundsRouter } from './routes/sounds.js';
@@ -467,11 +468,12 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   if (!castingVideo) console.warn('[brain] BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_VOCAL_TAKES_DIR (with BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR) not set — casting videos answer 503.');
   // Music videos told shot by shot (src/musicVideo): the assistant's language model writes the shot lists.
   const musicVideoRender =
-    renders && videos && userAvatars && avatarPacks && config.danceClipsDir && config.vocalTakesDir
+    renders && videos && userAvatars && avatarPacks && config.danceClipsDir && config.actingClipsDir && config.vocalTakesDir
       ? {
           avatars: userAvatars,
           packsDir: avatarPacks.root,
           danceClipsDir: resolve(config.danceClipsDir),
+          actingClipsDir: resolve(config.actingClipsDir),
           vocalTakesDir: resolve(config.vocalTakesDir),
           ffmpegBin: config.ffmpegBin,
           videosDir: join(dirname(resolve(config.rendersDir)), 'videos'),
@@ -481,10 +483,11 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
           renderConcurrency: config.videoRenderConcurrency,
         }
       : undefined;
-  if (!musicVideoRender) console.warn('[brain] rendering, BRAIN_AVATAR_PACKS_DIR, BRAIN_DANCE_CLIPS_DIR and BRAIN_VOCAL_TAKES_DIR (with BRAIN_SINGERS_DATA_DIR) not set — music video renders answer 503.');
+  if (!musicVideoRender) console.warn('[brain] rendering, BRAIN_AVATAR_PACKS_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_ACTING_CLIPS_DIR and BRAIN_VOCAL_TAKES_DIR (with BRAIN_SINGERS_DATA_DIR) not set — music video renders answer 503.');
   const musicVideo = lyricModel && config.taskFilesDir ? { chat: lyricModel, filesDir: resolve(config.taskFilesDir), ...(musicVideoRender ? { render: musicVideoRender } : {}) } : undefined;
   if (!musicVideo) console.warn('[brain] ASSISTANT_LLM_URL and BRAIN_TASK_FILES_DIR not set — music video shot lists answer 503.');
   const tasks = new BackgroundTasks({ store, events, ...(musicVideo ? { musicVideo } : {}), ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), ...(castingVideo ? { castingVideo } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
+  app.use(createSchoolsRouter());
   app.use(createTracksRouter({ isSinging: (owner, songId) => tasks.isSinging(owner, songId) }));
   app.use(createUploadsRouter({ takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   (app.locals as { tasks?: BackgroundTasks }).tasks = tasks;

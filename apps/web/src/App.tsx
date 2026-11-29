@@ -24,6 +24,9 @@ const CatalogPage = lazy(() => import('./pages/CatalogPage').then((m) => ({ defa
 const WasmTonePage = lazy(() => import('./pages/WasmTonePage').then((m) => ({ default: m.WasmTonePage })));
 const WasmRenderPage = lazy(() => import('./pages/WasmRenderPage').then((m) => ({ default: m.WasmRenderPage })));
 const HumLabPage = lazy(() => import('./pages/HumLabPage').then((m) => ({ default: m.HumLabPage })));
+const SchoolsPage = lazy(() => import('./pages/SchoolsPage').then((m) => ({ default: m.SchoolsPage })));
+const PianoVolumePage = lazy(() => import('./pages/PianoVolumePage').then((m) => ({ default: m.PianoVolumePage })));
+const PianoExercisePage = lazy(() => import('./pages/PianoExercisePage').then((m) => ({ default: m.PianoExercisePage })));
 const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ default: m.HumSongPage })));
 
 /**
@@ -35,6 +38,9 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
  *   /avatars                   → Avatars (the user's characters for music videos)
  *   /avatars/new, /avatars/:id → the dressing room (a new avatar, or one to edit)
  *   /avatars/realistic/new, /avatars/realistic/:id → the realistic dressing room (admins)
+ *   /schools                   → Schools (the piano school's volumes)
+ *   /schools/piano/:volume     → a volume's exercises (an unknown one: an error naming it)
+ *   /schools/piano/:volume/:exercise → an exercise: score, hands, practice controls
  *   /editor                    → redirect to Projects
  *   /editor/:songId            → redirect to Timeline tab
  *   /editor/:songId/sound      → redirects to the track view (the library is /sounds)
@@ -78,6 +84,10 @@ export function App() {
         {user.isAdmin ? <Route path="/avatars/realistic/:avatarId" element={<RealisticDressingRoomPage />} /> : null}
         <Route path="/avatars/:avatarId" element={<DressingRoomPage />} />
         <Route path="/melodies" element={<MelodyLibraryPage />} />
+        {/* Schools: the piano school (an address naming no volume or exercise shows an error naming it). */}
+        <Route path="/schools" element={<SchoolsPage />} />
+        <Route path="/schools/piano/:volume" element={<PianoVolumePage />} />
+        <Route path="/schools/piano/:volume/:exercise" element={<PianoExercisePage />} />
         {user.isAdmin ? <Route path="/catalog" element={<CatalogPage />} /> : null}
         {/* Suggestions (admins): the pattern lab and the Pro-mode mix changes. */}
         {user.isAdmin ? <Route path="/suggestions" element={<SuggestionsPage />} /> : null}

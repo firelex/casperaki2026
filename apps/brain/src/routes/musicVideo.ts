@@ -1,7 +1,7 @@
 // Music videos told shot by shot (docs/superpowers/specs/2026-11-29-music-video-shot-list-design.md), admins only:
 //   POST /api/songs/:id/music-video/shot-list { dancers: 0-4 } → 202 { task } (kind musicVideoShotList: DeepSeek writes
 //        the treatment and the choruses' shots; 400 naming a missing precondition, 409 while one runs)
-//   POST /api/songs/:id/music-video/render { shotListTaskId, span: { fromBar, toBar }, dancerIds, quality: 'full' | 'preview' }
+//   POST /api/songs/:id/music-video/render { shotListTaskId, span: { fromBar, toBar }, dancerIds, rapperId?, quality: 'full' | 'preview' }
 //        → 202 { task } (kind musicVideoRender: those bars filmed into <videos>/<songId>/shots-landscape-<quality>.mp4)
 
 import { Router, type Request, type Response } from 'express';
@@ -39,8 +39,10 @@ export function createMusicVideoRouter(deps: MusicVideoRouterDeps): Router {
   });
   router.post('/api/songs/:id/music-video/render', (req, res) => {
     if (!admin(req, res)) return;
-    const body = (req.body ?? {}) as { shotListTaskId?: unknown; span?: unknown; dancerIds?: unknown; quality?: unknown };
-    return answer(res, () => deps.tasks.startMusicVideoRender(deps.ownerOf(req), req.params.id, { shotListTaskId: body.shotListTaskId, span: body.span, dancerIds: body.dancerIds, quality: body.quality }));
+    const body = (req.body ?? {}) as { shotListTaskId?: unknown; span?: unknown; dancerIds?: unknown; rapperId?: unknown; loveInterestId?: unknown; quality?: unknown };
+    return answer(res, () =>
+      deps.tasks.startMusicVideoRender(deps.ownerOf(req), req.params.id, { shotListTaskId: body.shotListTaskId, span: body.span, dancerIds: body.dancerIds, rapperId: body.rapperId, loveInterestId: body.loveInterestId, quality: body.quality }),
+    );
   });
   return router;
 }

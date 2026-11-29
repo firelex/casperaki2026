@@ -6,6 +6,8 @@ import { parseSong, type Song } from '@casperaki/song-schema';
 
 import { loadValidatedCatalog, type ValidatedCatalogEntry } from '../catalog/validated-catalog.js';
 import { instrumentDefinitionFromCatalog } from '../orchestrate/index.js';
+import { publicNameOf } from '../catalog/public-names.js';
+import { emptySong } from './empty-song.js';
 import { TrackEditError } from './track-edits.js';
 import { LEAD_VOCAL_TRACK } from './vocal-edits.js';
 
@@ -121,17 +123,17 @@ export function wordlessMelodyAsPiano(song: Song): Song {
  * part on a piano (owner 2026-11-29: "Always a grand piano"). The notes are the ones the engine plays for the part
  * (beats from the section's start).
  */
-export function notesAsPiano(song: Song, notes: readonly { pitch: number; start: number; length: number }[]): { song: Song; piano: ValidatedCatalogEntry } {
+export function notesAsPiano(song: Song, notes: readonly { pitch: number; start: number; length: number; velocity?: number }[]): { song: Song; piano: ValidatedCatalogEntry } {
   if (song.songStructure.length !== 1) throw new TrackEditError(400, 'not_a_preview', 'Send a preview song of one section.');
   if (notes.length === 0) throw new TrackEditError(400, 'no_notes', 'There are no notes to play.');
   const seg = song.songStructure[0]!;
-  const bars = seg.bars.map(() => ({ notes: {} as Record<string, { type: 'note'; note: number; duration: number }[]> }));
+  const bars = seg.bars.map(() => ({ notes: {} as Record<string, { type: 'note'; note: number; duration: number; velocity?: number }[]> }));
   for (const n of notes) {
     const bar = Math.floor(n.start / 4 + 1e-9);
     if (bar < 0 || bar >= bars.length) throw new TrackEditError(400, 'outside', `A note at beat ${n.start} lies outside the section's ${bars.length} bars.`);
     const beat = Math.round((n.start - bar * 4) * 1e6) / 1e6;
     const key = Number.isInteger(beat) ? beat.toFixed(1) : String(beat);
-    (bars[bar]!.notes[key] ??= []).push({ type: 'note', note: n.pitch, duration: n.length });
+    (bars[bar]!.notes[key] ??= []).push({ type: 'note', note: n.pitch, duration: n.length, ...(n.velocity === undefined ? {} : { velocity: n.velocity }) });
   }
   const piano = previewPiano();
   const payload = song.arrangement[seg.name];
@@ -142,4 +144,60 @@ export function notesAsPiano(song: Song, notes: readonly { pitch: number; start:
     instrumentDefinitions: [instrumentDefinitionFromCatalog(LANE, piano)],
   });
   return { song: out, piano };
+}
+
+/** The loudness of a piano-school note by its dynamic (MIDI velocity); a note under no dynamic plays at 75. */
+export const SCHOOL_VELOCITY = { p: 50, f: 100, none: 75 } as const;
+const LOWEST_PIANO_KEY = 21;
+const HIGHEST_PIANO_KEY = 108;
+/** The longest exercise: 64 bars of 4 beats. */
+export const MAX_EXERCISE_BEATS = 256;
+
+export interface PianoExerciseNote {
+  readonly pitch: number;
+  /** Beats from the exercise's start. */
+  readonly start: number;
+  /** Beats. */
+  readonly length: number;
+  /** A dynamic on a note applies from it onward (to later notes of either hand) until the next one. */
+  readonly dynamic?: 'p' | 'f';
+}
+
+/**
+ * A piano-school exercise as a song of its own: one track, the concert grand, playing the exercise's notes at their
+ * dynamics' velocities (p 50, f 100, none 75). The song model counts 4-beat bars, so a 3/4 exercise keeps its notes at
+ * their beats and the song is long enough for them (whole 4-beat bars); the page loops and clicks by the meter.
+ * Throws, naming the field, for anything that cannot be played.
+ */
+export function pianoExerciseSong(o: { bpm: number; meter: 3 | 4; notes: readonly PianoExerciseNote[] }): { song: Song; pianoName: string } {
+  if (!Number.isFinite(o.bpm) || o.bpm <= 0) throw new TrackEditError(400, 'invalid_bpm', `bpm must be a positive number, got ${o.bpm}.`);
+  if (o.meter !== 3 && o.meter !== 4) throw new TrackEditError(400, 'invalid_meter', `meter must be 3 or 4 beats per bar, got ${o.meter}.`);
+  if (o.notes.length === 0) throw new TrackEditError(400, 'no_notes', 'notes is empty: there is nothing to play.');
+  let end = 0;
+  o.notes.forEach((n, i) => {
+    if (!Number.isInteger(n.pitch) || n.pitch < LOWEST_PIANO_KEY || n.pitch > HIGHEST_PIANO_KEY)
+      throw new TrackEditError(400, 'invalid_pitch', `notes[${i}].pitch ${n.pitch} is not a piano key (${LOWEST_PIANO_KEY}-${HIGHEST_PIANO_KEY}).`);
+    if (!Number.isFinite(n.start) || n.start < 0) throw new TrackEditError(400, 'invalid_start', `notes[${i}].start must be 0 or more beats, got ${n.start}.`);
+    if (!Number.isFinite(n.length) || n.length <= 0) throw new TrackEditError(400, 'invalid_length', `notes[${i}].length must be more than 0 beats, got ${n.length}.`);
+    if (n.dynamic !== undefined && n.dynamic !== 'p' && n.dynamic !== 'f') throw new TrackEditError(400, 'invalid_dynamic', `notes[${i}].dynamic must be "p" or "f", got ${String(n.dynamic)}.`);
+    end = Math.max(end, n.start + n.length);
+    if (n.start + n.length > MAX_EXERCISE_BEATS)
+      throw new TrackEditError(400, 'too_long', `notes[${i}] ends at beat ${n.start + n.length}: an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars (${MAX_EXERCISE_BEATS} beats).`);
+  });
+  const bars = Math.ceil(end / 4 - 1e-9);
+  // A dynamic holds from its start time onward and covers every note that starts then, whichever hand lists it.
+  const dynamicAt = new Map<number, 'p' | 'f'>();
+  for (const n of o.notes) if (n.dynamic !== undefined) dynamicAt.set(n.start, n.dynamic);
+  const velocityOf = new Map<PianoExerciseNote, number>();
+  let dynamic: 'p' | 'f' | undefined;
+  for (const n of [...o.notes].sort((a, b) => a.start - b.start)) {
+    dynamic = dynamicAt.get(n.start) ?? dynamic;
+    velocityOf.set(n, dynamic === undefined ? SCHOOL_VELOCITY.none : SCHOOL_VELOCITY[dynamic]);
+  }
+  const base = emptySong({ genre: 'ballad', key: 'C', bpm: o.bpm, seed: 'piano-school' });
+  const section = { name: 'exercise', type: 'part', bars: Array.from({ length: bars }, () => ({ chords: ['C', 'C', 'C', 'C'] })) };
+  const empty = { instruments: {}, overrides: {}, fills: {}, mutes: {}, signalProcessors: {}, transitions: {} };
+  const preview = parseSong({ ...base, songStructure: [section], arrangement: { exercise: empty } });
+  const out = notesAsPiano(preview, o.notes.map((n) => ({ pitch: n.pitch, start: n.start, length: n.length, velocity: velocityOf.get(n)! })));
+  return { song: out.song, pianoName: publicNameOf(out.piano) };
 }

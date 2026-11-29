@@ -56,6 +56,7 @@ const ConfigSchema = z.object({
   /** Avatar videos: a folder of Mixamo dance clips (FBX; outside git, Adobe's terms forbid passing the files on) the
    *  dancers mix in with the built-in moves. Unset → only the built-in moves. */
   danceClipsDir: z.string().min(1).optional(),
+  actingClipsDir: z.string().min(1).optional(),
   /** Casting soundtracks' music: "Poised and Ready.mp3" and "The Grand Entrance.mp3". */
   castingMusicDir: z.string().min(1).optional(),
   /** Casting videos: the casting clips (a folder of Mixamo FBX files per kind: walk, sitting-talking, ...), the sets'
@@ -162,6 +163,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     singersDataDir: env.BRAIN_SINGERS_DATA_DIR || undefined,
     avatarPacksDir: env.BRAIN_AVATAR_PACKS_DIR || undefined,
     danceClipsDir: env.BRAIN_DANCE_CLIPS_DIR || undefined,
+    actingClipsDir: env.BRAIN_ACTING_CLIPS_DIR || undefined,
     castingMusicDir: env.BRAIN_CASTING_MUSIC_DIR || undefined,
     castingClipsDir: env.BRAIN_CASTING_CLIPS_DIR || undefined,
     castingAssetsDir: env.BRAIN_CASTING_ASSETS_DIR || undefined,

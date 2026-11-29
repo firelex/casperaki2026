@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+
+import type { Exercise } from '../src/schools/piano/exercise';
+import { exerciseLoop, exerciseRequest, findExercise, findVolume, schoolScoreNotes, staffOfHand } from '../src/schools/piano/playback';
+import { VOLUME_1 } from '../src/schools/piano/volume1';
+
+/** A made-up exercise (the volume's data is written elsewhere): one right-hand C a beat, `bars` bars of `meter`. */
+const synthetic = (meter: 3 | 4, bars: number): Exercise => ({
+  number: 99,
+  title: 'T',
+  teaches: 't',
+  meter,
+  bpm: 72,
+  bars,
+  newThing: 'x',
+  allowed: { right: [60], left: [], lengths: [1], rests: false, meters: [meter], dynamics: false, leaps: false },
+  notes: Array.from({ length: bars * meter }, (_, i) => ({ hand: 'right' as const, pitch: 60, start: i, length: 1, finger: 1 as const })),
+});
+
+describe('playing a piano-school exercise', () => {
+  it('asks for the notes as written: no count-in, the music starts at once (owner: "no count-in")', () => {
+    const e = synthetic(4, 4);
+    const body = exerciseRequest(e, 60);
+    expect(body).toEqual({ bpm: 60, meter: 4, notes: e.notes.map((n) => ({ pitch: n.pitch, start: n.start, length: n.length })) });
+    expect(exerciseRequest(synthetic(3, 2), 90).notes[0]!.start).toBe(0);
+  });
+
+  it('passes each note’s dynamic, so p and f are heard', () => {
+    const e = VOLUME_1.exercises.find((x) => x.notes.some((n) => n.dynamic === 'p') && x.notes.some((n) => n.dynamic === 'f'))!;
+    const body = exerciseRequest(e, e.bpm);
+    expect(body.notes.filter((n) => n.dynamic === 'p').length).toBe(e.notes.filter((n) => n.dynamic === 'p').length);
+    expect(body.notes.filter((n) => n.dynamic === 'f').length).toBe(e.notes.filter((n) => n.dynamic === 'f').length);
+    // no dynamic key on the notes without one
+    expect(body.notes.filter((n) => 'dynamic' in n).length).toBe(e.notes.filter((n) => n.dynamic !== undefined).length);
+  });
+
+  it('loops the exercise’s own length from its start (bars × meter beats), not the 4/4 song around it', () => {
+    // 4/4, 4 bars at 60 bpm: 16 s
+    expect(exerciseLoop(synthetic(4, 4), 60)).toEqual({ start: 0, end: 16 });
+    // 3/4, 3 bars at 90 bpm: 9 beats of 2/3 s
+    const loop = exerciseLoop(synthetic(3, 3), 90);
+    expect(loop.start).toBe(0);
+    expect(loop.end).toBeCloseTo(6, 9);
+  });
+
+  it('the score notes carry the hand (for the staff), the finger, the syllable and the dynamic', () => {
+    const e = VOLUME_1.exercises.find((x) => x.notes.some((n) => n.hand === 'left') && x.notes.some((n) => n.dynamic))!;
+    const notes = schoolScoreNotes(e);
+    const i = e.notes.findIndex((n) => n.dynamic !== undefined);
+    expect(notes[i]).toMatchObject({ pitch: e.notes[i]!.pitch, hand: e.notes[i]!.hand, finger: e.notes[i]!.finger, dynamic: e.notes[i]!.dynamic });
+    expect(notes[0]!.lyric).toBe(e.notes[0]!.syllable);
+    expect(notes.map(staffOfHand)).toEqual(e.notes.map((n) => (n.hand === 'right' ? 'treble' : 'bass')));
+  });
+
+  it('finds a volume and an exercise by the address, and names what is not there', () => {
+    expect(findVolume('1')).toMatchObject({ volume: { number: 1 } });
+    expect(findVolume('9')).toEqual({ error: 'The piano school has no volume "9".' });
+    expect(findVolume('one')).toEqual({ error: 'The piano school has no volume "one".' });
+    expect(findExercise('1', '20')).toMatchObject({ exercise: { number: 20 } });
+    expect(findExercise('1', '21')).toEqual({ error: 'Volume 1 of the piano school has no exercise "21".' });
+    expect(findExercise('2', '1')).toEqual({ error: 'Volume 2 of the piano school has no exercise "1".' });
+    expect(findExercise('x', '1')).toEqual({ error: 'The piano school has no volume "x".' });
+  });
+});
