@@ -75,7 +75,8 @@ export const TAPE_STOP_SOURCE_BEATS = 0.5;
  *  beat (fx.py SWELL_BEATS, owner 2026-11-29). */
 export const SWELL_BEATS = 2;
 /** Mirrors fx.py ECHO_TAIL_S (owner 2026-11-29: 1.2 s): an echo's patch is its copied words plus this tail, moved
- *  whole 1/8 notes later into the gap. */
+ *  whole 1/8 notes later into the gap. The copy must end by the gap's end; the tail may ring on under the next line,
+ *  at most ECHO_TAIL_SEC past the gap's end (coordinator's ruling 2026-11-29). */
 export const ECHO_TAIL_SEC = 1.2;
 /** The sample rounding of a patch's length (fx.py allows half a sample; this is the brain's margin for it). */
 export const PATCH_ROUNDING_SEC = 0.001;
@@ -283,21 +284,22 @@ const songNotes = (lines: readonly Line[]) => lines.flatMap((l) => l.notes.map((
 /** A word's sung length in beats: from its first note's start to where the voice stops its last note. */
 const sungLength = (line: Line, c: Pick<Candidate, 'firstNote' | 'lastNote'>) => sungEnd(line, c.lastNote) - line.notes[c.firstNote]!.start;
 
-/** The beat (from the section start) where an echo of `count` of the line's last words ends at the latest: fx.py moves
- *  the copied words whole 1/8 notes later from their start as found (up to ONSET_SLACK_SEC before the score, which
- *  moves them furthest), the fewest that start them at or after the gap's start (the line's sung end), and adds
- *  ECHO_TAIL_SEC. */
+/** The beat (from the section start) where the copy of an echo of `count` of the line's last words ends at the latest
+ *  (its ECHO_TAIL_SEC tail not counted): fx.py moves the copied words whole 1/8 notes later from their start as found
+ *  (up to ONSET_SLACK_SEC before the score, which moves them furthest), the fewest that start them at or after the
+ *  gap's start (the line's sung end). */
 function echoEnd(line: Line, words: readonly Word[], count: number, bpm: number): number {
   const beatsOf = (sec: number) => (sec * bpm) / 60;
   const from = line.notes[words[words.length - count]!.firstNote]!.start - beatsOf(ONSET_SLACK_SEC);
   const end = sungEnd(line, line.notes.length - 1);
   const eighth = 0.5;
   const shift = eighth * Math.ceil((end - from) / eighth - 1e-9);
-  return end + shift + beatsOf(ECHO_TAIL_SEC + PATCH_ROUNDING_SEC);
+  return end + shift + beatsOf(PATCH_ROUNDING_SEC);
 }
 
 /** The most of the line's last words (up to the candidate's echoWords and the line's words) an echo on the line's last
- *  word can copy into the gap after the line; 0 when not even one fits. */
+ *  word can copy into the gap after the line, the copy ending by the gap's end (its tail rings on under the next
+ *  line); 0 when not even one fits. */
 export function echoWordsThatFit(c: Candidate, lines: readonly Line[], bpm: number): number {
   const line = lineOf(c, lines);
   const words = lineWords(line);
@@ -416,7 +418,7 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
       if (gap !== null) return `an echo ${gap}`;
       if (echoWordsThatFit({ ...c, echoWords: 1 }, lines, bpm) === 0) {
         const end = echoEnd(line, words, 1, bpm);
-        return `an echo of 1 word needs ${(end - sungEnd(line, c.lastNote)).toFixed(2)} beats after the voice stops (moved to the next 1/8 note, with its ${ECHO_TAIL_SEC} s tail), and the gap ends at beat ${gapEnd(line, lines, c.lastNote)}`;
+        return `an echo of 1 word needs ${(end - sungEnd(line, c.lastNote)).toFixed(2)} beats after the voice stops for its copy (moved to the next 1/8 note), and the gap ends at beat ${gapEnd(line, lines, c.lastNote)}`;
       }
       return null;
     }
@@ -503,8 +505,8 @@ export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[
  *  before its word, the SWELL_BEATS before a reverse swell's word, the half beat (at least RELEASE_SEC) a tape stop runs past
  *  its word, a delay throw's echoes after its word, an echo's copied words and their copy in the gap, and a reverb
  *  throw's ring to the gap's end. `overhang`: measured against an add effect on a line's first word, a reverb throw
- *  also takes the REVERB_THROW_OVERHANG_SEC it rings on under the next line (two add effects would pile up on that
- *  word; anything else under the ring does not clash). */
+ *  also takes the REVERB_THROW_OVERHANG_SEC and an echo the ECHO_TAIL_SEC they ring on under the next line (two add
+ *  effects would pile up on that word; anything else under the ring does not clash). */
 function extent(c: Candidate, lines: readonly Line[], bpm: number, overhang = false): [number, number] {
   const line = lineOf(c, lines);
   const from = line.sectionStart + line.notes[c.firstNote]!.start;
@@ -516,7 +518,7 @@ function extent(c: Candidate, lines: readonly Line[], bpm: number, overhang = fa
   if (c.effect === 'delayThrow') return [from, to + DELAY_REPEATS * DELAY_BEATS];
   if (c.effect === 'echo') {
     const words = lineWords(line);
-    return [line.sectionStart + line.notes[echoFirstNote(c, words)]!.start, line.sectionStart + echoEnd(line, words, echoBound(c), bpm)];
+    return [line.sectionStart + line.notes[echoFirstNote(c, words)]!.start, line.sectionStart + gapEnd(line, lines, c.lastNote) + (overhang ? beatsOf(ECHO_TAIL_SEC) : 0)];
   }
   if (c.effect === 'reverbThrow') return [from, line.sectionStart + gapEnd(line, lines, c.lastNote) + (overhang ? beatsOf(REVERB_THROW_OVERHANG_SEC) : 0)];
   return [from, to];

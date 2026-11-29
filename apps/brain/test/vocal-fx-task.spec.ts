@@ -422,8 +422,8 @@ describe('the service params of the add-on effects', () => {
   it('sends an echo its copied words\' start (the most that fit) and its gap, in take time', () => {
     const { chosen } = chooseMoments([cand('echo')], lines, 120);
     const m = serviceMoment(planMoment(chosen[0]!, 0, lines, 120, sha));
-    expect(m).toMatchObject({ effect: 'echo', words: 'You Know', word_start_s: sec(2), word_end_s: sec(4) });
-    expect(m['words_start_s']).toBeCloseTo(sec(1.5), 9);
+    expect(m).toMatchObject({ effect: 'echo', words: 'Did You Know', word_start_s: sec(2), word_end_s: sec(4) });
+    expect(m['words_start_s']).toBeCloseTo(sec(1), 9);
     expect(m['gap_start_s']).toBeCloseTo(sec(4), 9);
     expect(m['gap_end_s']).toBeCloseTo(sec(9.5), 9);
   });

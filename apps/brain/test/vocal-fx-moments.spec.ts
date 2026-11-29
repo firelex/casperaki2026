@@ -527,27 +527,37 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
   });
 
   describe('echo (Review Focus 2) and reverb throw', () => {
-    // "Did You Know" 1..3, sung to 4; "Yes" at 9.5: a gap of 5.5 beats (2.75 s, from 2 s to 4.75 s)
-    const s = song([{ name: 'verse1', bars: 4, notes: [n(1, 0.5, 'Did'), n(1.5, 0.5, 'You'), n(2, 1, 'Know'), n(9.5, 1, 'Yes')] }]);
+    // "Did You Know" 1..3, sung to 4; "Yes" at 7.25: a gap of 3.25 beats (from 2 s to 3.625 s)
+    const s = song([{ name: 'verse1', bars: 4, notes: [n(1, 0.5, 'Did'), n(1.5, 0.5, 'You'), n(2, 1, 'Know'), n(7.25, 1, 'Yes')] }]);
     const lines = linesOf(s);
     const echo = (echoWords: number, note = 2) => cand({ segment: 'verse1', line: 0, firstNote: note, lastNote: note, effect: 'echo', echoWords });
 
-    it('copies the most of the line\'s last words whose copy, 1.2 s tail and shift to the next 1/8 fit the gap', () => {
-      // 2 words (from 0.75 s, perhaps found 0.11 s early): moved 6 eighths, ending 2 + 1.5 + 1.2 = 4.7 s, before 4.75
-      // s; 3 words (from 0.5 s): moved 7 eighths, ending 4.95 s, after it
+    it('copies the most of the line\'s last words whose copy, moved to the next 1/8, ends by the gap end (the tail rings on)', () => {
+      // 2 words (from 0.75 s, perhaps found 0.11 s early): moved 6 eighths, the copy ending 2 + 1.5 = 3.5 s, before
+      // 3.625 s; 3 words (from 0.5 s): moved 7 eighths, ending 3.75 s, after it
       expect(echoWordsThatFit(echo(3), lines, BPM)).toBe(2);
       expect(echoWordsThatFit(echo(1), lines, BPM)).toBe(1);
       expect(fitsMelody(echo(3), lines, BPM)).toBeNull();
       const { chosen } = chooseMoments([echo(3)], lines, BPM);
       expect(chosen.map((c) => c.echoWords)).toEqual([2]);
       expect(momentWords(chosen[0]!, lines)).toBe('You Know');
-      // with "Yes" at 8 (4 s) not even one word fits: 2 + 1.25 + 1.2 = 4.45 s
-      const near = linesOf(song([{ name: 'verse1', bars: 4, notes: [n(1, 0.5, 'Did'), n(1.5, 0.5, 'You'), n(2, 1, 'Know'), n(8, 1, 'Yes')] }]));
-      expect(fitsMelody(echo(3), near, BPM)).toMatch(/an echo of 1 word needs .* the gap ends at beat 8/u);
+      // with "Yes" at 6 (3 s) not even one word fits: its copy ends at 2 + 1.25 = 3.25 s
+      const near = linesOf(song([{ name: 'verse1', bars: 4, notes: [n(1, 0.5, 'Did'), n(1.5, 0.5, 'You'), n(2, 1, 'Know'), n(6, 1, 'Yes')] }]));
+      expect(fitsMelody(echo(3), near, BPM)).toMatch(/an echo of 1 word needs .* the gap ends at beat 6/u);
+    });
+
+    it('its tail (1.2 s) under the next line clashes with an add effect on that line\'s first word only', () => {
+      // the gap ends at "Yes" (7.25), the tail rings on to 9.65
+      const dt = cand({ segment: 'verse1', line: 1, firstNote: 0, lastNote: 0, effect: 'delayThrow', strength: 1 });
+      const r = chooseMoments([{ ...echo(3), strength: 3 }, dt], lines, BPM);
+      expect(r.chosen.map((c) => c.effect)).toEqual(['echo']);
+      expect(r.dropped[0]!.why).toMatch(/too close to the echo/u);
+      const tel = cand({ segment: 'verse1', line: 1, firstNote: 0, lastNote: 0, effect: 'telephone', strength: 1 });
+      expect(chooseMoments([{ ...echo(3), strength: 3 }, tel], lines, BPM).chosen).toHaveLength(2);
     });
 
     it('is suggested on a line end with up to 3 words', () => {
-      expect(kinds(s, 'echo')).toEqual([['verse1', 0, 2, 2, 3]]);
+      expect(kinds(s, 'echo').filter((k) => k[1] === 0)).toEqual([['verse1', 0, 2, 2, 3]]);
     });
 
     it('refuses a word that is not the line\'s last, and a gap under a beat', () => {
@@ -577,8 +587,8 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
     });
 
     it('gapParams: an echo\'s copied words\' start, the gap from the line\'s sung end to the next note', () => {
-      expect(gapParams(echo(2), lines)).toEqual({ wordsStart: 1.5, gapStart: 4, gapEnd: 9.5 });
-      expect(gapParams(cand({ segment: 'verse1', line: 0, firstNote: 2, lastNote: 2, effect: 'reverbThrow' }), lines)).toEqual({ gapEnd: 9.5 });
+      expect(gapParams(echo(2), lines)).toEqual({ wordsStart: 1.5, gapStart: 4, gapEnd: 7.25 });
+      expect(gapParams(cand({ segment: 'verse1', line: 0, firstNote: 2, lastNote: 2, effect: 'reverbThrow' }), lines)).toEqual({ gapEnd: 7.25 });
       expect(() => gapParams(cand({ segment: 'verse1', line: 0, firstNote: 2, lastNote: 2, effect: 'delayThrow' }), lines)).toThrow(/delayThrow/u);
     });
 
