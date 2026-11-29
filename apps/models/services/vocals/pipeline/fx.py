@@ -89,7 +89,7 @@ def span(take: np.ndarray, start_s: float, end_s: float, handle_s: float = XFADE
 
 def match_level(wet: np.ndarray, dry: np.ndarray) -> np.ndarray:
     """wet scaled to dry's loudness (levels.loud: the RMS of the singing parts), float32."""
-    return match(wet, dry, 0.0, name="vocal fx").astype(np.float32)
+    return match(wet, dry, 0.0, name="vocal fx: level matching").astype(np.float32)  # raises when either is silent
 
 
 def _filt(x: np.ndarray, sr: int, btype: str, hz, order: int) -> np.ndarray:
@@ -193,7 +193,7 @@ def _word_audio(take: np.ndarray, sr: int, word_start_s: float, word_end_s: floa
     a, b = _bounds(len(take), sr, word_start_s, word_end_s, 0.0)
     w = _fade(take[a:b], sr, WORD_FADE_IN_S, WORD_FADE_OUT_S)
     if not np.isfinite(loud(w)):
-        raise ValueError(f"vocal fx: the word at {word_start_s}-{word_end_s} s is silent")
+        raise ValueError(f"vocal fx: the word at {word_start_s}-{word_end_s} s is silent (nothing above -60 dBFS)")
     return w
 
 
@@ -204,7 +204,11 @@ def delay_throw(take: np.ndarray, sr: int, word_start_s: float, word_end_s: floa
     delay = int(round(DELAY_BEATS * _beat(bpm) * sr))
     word = _word_audio(take, sr, word_start_s, word_end_s)
     out = np.zeros((delay * DELAY_REPEATS + len(word), take.shape[1]))
-    echo = match(_filt(word, sr, "bandpass", (DELAY_LOW_HZ, DELAY_HIGH_HZ), 2), word, DELAY_FIRST_DB, "delay throw")
+    band = _filt(word, sr, "bandpass", (DELAY_LOW_HZ, DELAY_HIGH_HZ), 2)
+    if not np.isfinite(loud(band)):
+        raise ValueError(f"vocal fx: delay throw: the word at {word_start_s}-{word_end_s} s is silent between "
+                         f"{DELAY_LOW_HZ} and {DELAY_HIGH_HZ} Hz (nothing above -60 dBFS)")
+    echo = match(band, word, DELAY_FIRST_DB, "delay throw")
     for k in range(1, DELAY_REPEATS + 1):
         if k > 1:
             echo = _filt(echo, sr, "bandpass", (DELAY_LOW_HZ, DELAY_HIGH_HZ), 2) * 10 ** (DELAY_FEEDBACK_DB / 20)

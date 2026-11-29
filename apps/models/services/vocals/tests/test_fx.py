@@ -350,3 +350,38 @@ def test_other_sample_rates_raise():
 def test_tape_stop_of_a_word_shorter_than_half_a_beat_raises():
     with pytest.raises(ValueError):
         fx.tape_stop(TAKE, SR, 2.5, 2.7, BPM)
+
+
+def _faint_take():
+    """The synthetic take scaled so its peak is about -70 dBFS: nonzero, but under levels.loud's -60 dBFS gate."""
+    return (TAKE * (10 ** (-70 / 20) / np.abs(TAKE).max())).astype(np.float32)
+
+
+@pytest.mark.parametrize("call", [
+    lambda t: fx.reverse_swell(t, SR, *SHORT, BPM),
+    lambda t: fx.delay_throw(t, SR, *SHORT, BPM),
+    lambda t: fx.telephone(fx.span(t, 0.6, 1.4), SR),
+    lambda t: fx.underwater(fx.span(t, 0.6, 1.4), SR),
+    lambda t: fx.match_level(fx.span(TAKE, 0.6, 1.4), fx.span(t, 0.6, 1.4)),
+    lambda t: fx.match_level(fx.span(t, 0.6, 1.4), fx.span(TAKE, 0.6, 1.4)),
+])
+def test_a_word_under_the_gate_raises_instead_of_nan(call):
+    t = _faint_take()
+    assert 0 < np.abs(t).max() < 10 ** (-60 / 20)
+    with pytest.raises(ValueError, match="silent"):
+        call(t)
+
+
+def test_the_faint_word_error_names_its_time():
+    with pytest.raises(ValueError, match=r"2\.5-2\.8 s"):
+        fx.reverse_swell(_faint_take(), SR, *SHORT, BPM)
+    with pytest.raises(ValueError, match=r"2\.5-2\.8 s"):
+        fx.delay_throw(_faint_take(), SR, *SHORT, BPM)
+
+
+def test_delay_throw_of_a_word_with_nothing_in_the_echo_band_raises():
+    t = np.arange(int(4.0 * SR)) / SR
+    x = _note(t, 2.0, 2.4, f0=60.0) * 0.004 / 0.25  # a faint 60 Hz hum: over the gate, gone after the band-pass
+    take = np.stack([x, x], axis=1).astype(np.float32)
+    with pytest.raises(ValueError, match="2.0-2.4 s"):
+        fx.delay_throw(take, SR, 2.0, 2.4, BPM)
