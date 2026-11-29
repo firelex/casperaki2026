@@ -293,12 +293,12 @@ export class PianoHandScene {
     const width = Math.max(1, whites) * WHITE_W;
     const vfov = (this.camera.fov * Math.PI) / 180;
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
-    // The keyboard plus room for the hand at either end, seen from high in front (about 65 degrees down), so the
-    // fingers show over the keys rather than the back of the hand.
-    const d = ((width + 0.12) * 0.55) / Math.tan(hfov / 2);
+    // The keyboard plus room at either end, seen from steeply above (about 75 degrees down; owner 2026-11-29: "make
+    // the zoom smaller on the piano hand and adjust the viewport so it's a steeper angle").
+    const d = ((width + 0.3) * 0.55) / Math.tan(hfov / 2);
     const cx = width / 2;
-    this.camera.position.set(cx, d * 0.9, d * 0.42);
-    this.camera.lookAt(cx, 0, -0.045);
+    this.camera.position.set(cx, d * 0.96, d * 0.27);
+    this.camera.lookAt(cx, 0, -0.06);
     this.camera.updateProjectionMatrix();
   }
 }

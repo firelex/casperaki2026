@@ -50,6 +50,8 @@ export function Score({
   const ref = useRef<HTMLDivElement>(null);
   const timings = useRef<NoteTimingEvent[]>([]);
   const cursor = useRef<SVGLineElement | null>(null);
+  /** A soft red band behind the notes sounding now (owner 2026-11-29: the score "highlighting the active notes in red"). */
+  const band = useRef<SVGRectElement | null>(null);
   const lit = useRef<Element[]>([]);
   const pick = useRef(onPick);
   pick.current = onPick;
@@ -82,6 +84,13 @@ export function Score({
     line.style.display = 'none';
     svg.appendChild(line);
     cursor.current = line;
+    const rect = document.createElementNS(SVG_NS, 'rect');
+    rect.setAttribute('fill', 'rgba(255, 0, 0, 0.14)');
+    rect.setAttribute('stroke', 'none');
+    rect.setAttribute('rx', '3');
+    rect.style.display = 'none';
+    svg.insertBefore(rect, svg.firstChild);
+    band.current = rect;
     lit.current = [];
     // A click on a note or its word: the beat of the timing event the clicked element belongs to.
     const onClick = (e: MouseEvent) => {
@@ -101,11 +110,13 @@ export function Score({
   // Follow the player: cursor at the last note event at or before the position.
   useEffect(() => {
     const line = cursor.current;
-    if (!line) return;
+    const rect = band.current;
+    if (!line || !rect) return;
     for (const e of lit.current) e.classList.remove(ON);
     lit.current = [];
     if (beat === undefined) {
       line.style.display = 'none';
+      rect.style.display = 'none';
       return;
     }
     const ms = (beat * 60_000) / bpm;
@@ -123,8 +134,14 @@ export function Score({
     const ev = at >= 0 ? evs[at] : undefined;
     if (!ev || ev.left === undefined || ev.top === undefined || ev.height === undefined) {
       line.style.display = 'none';
+      rect.style.display = 'none';
       return;
     }
+    rect.setAttribute('x', String(ev.left - 6));
+    rect.setAttribute('y', String(ev.top - 4));
+    rect.setAttribute('width', String((ev.width ?? 10) + 12));
+    rect.setAttribute('height', String(ev.height + 8));
+    rect.style.display = '';
     line.setAttribute('x1', String(ev.left - 3));
     line.setAttribute('x2', String(ev.left - 3));
     line.setAttribute('y1', String(ev.top));
