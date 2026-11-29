@@ -109,3 +109,17 @@ describe('the writer', () => {
     await expect(write(fakeModel({ treatment: t }).chat)).rejects.toThrow(/treatment.*section/);
   });
 });
+
+describe('the Casper Pop shot list DeepSeek wrote (2026-11-29, the first real one)', () => {
+  it('parses and tiles each of its choruses', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { ShotListSchema, checkShotList } = await import('@casperaki/video');
+    const written = JSON.parse(readFileSync(new URL('./fixtures/shot-lists/casper-pop.json', import.meta.url), 'utf8')) as { shotList: unknown };
+    const list = ShotListSchema.parse(written.shotList);
+    // Casper Pop's choruses: bars 28-36, 60-68 and 76-84.
+    for (const [fromBar, toBar] of [[28, 36], [60, 68], [76, 84]] as const) {
+      const shots = list.shots.filter((s) => s.from.bar >= fromBar && s.to.bar <= toBar);
+      expect(() => checkShotList({ shots }, { beatsPerBar: 4, span: { fromBar, toBar }, boundRoles: ['singer', 'dancer1', 'dancer2'] })).not.toThrow();
+    }
+  });
+});
