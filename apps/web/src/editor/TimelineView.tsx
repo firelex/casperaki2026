@@ -45,7 +45,7 @@ import { AdlibsDialog } from './sequencer/AdlibsDialog';
 import { SingerDialog } from './sequencer/SingerDialog';
 import { useSession } from '../state/session';
 import { LyricsDialog, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
-import { BEATS_PER_BAR, buildSequencerModel, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
+import { BEATS_PER_BAR, buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
 import { ClipDetail } from './sequencer/ClipDetail';
 import { ADD_ROW_H, BARS_H, CHORD_H, HEADER_W, LOOP_H, MARKERS_H, MAX_PX_PER_BAR, MAX_ROW_H, MIN_PX_PER_BAR, MIN_ROW_H, RULER_H, TIME_H, TRACK_DIVIDER_H } from './sequencer/layout';
 import { beginRangeDrag } from './sequencer/rangeDrag';
@@ -967,7 +967,7 @@ export function TimelineView() {
     if (!viewSong) return undefined;
     const name = model?.sections[section]?.name;
     if (!name) return undefined;
-    const takes = viewSong.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === name && a.attachedTo.instrument === track.name);
+    const takes = clipTakes(viewSong, track.name, name);
     if (takes.length === 0) return undefined;
     const muted = takes.every((a) => a.muted === true);
     return {

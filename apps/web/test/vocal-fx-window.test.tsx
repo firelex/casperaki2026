@@ -12,6 +12,8 @@ import { VocalFxRow } from '../src/editor/sequencer/VocalFxWindow';
 import { editTicks, inSongSec, sameRows, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from '../src/editor/sequencer/vocalFxList';
 import { vocalFxMenu } from '../src/editor/singing';
 import { vocalFxPreviewUrl } from '../src/api/vocalFx';
+import { buildSequencerModel, clipTakes } from '../src/editor/sequencerModel';
+import { makeFixtureSong } from './fixture';
 
 const sha = (c: string) => c.repeat(64);
 
@@ -197,5 +199,18 @@ describe('Add vocal FX as a background task', () => {
     expect(takeJustApplied('vocalFx', 'other')).toBe(false);
     expect(takeJustApplied('vocalFx', 'new')).toBe(true);
     expect(takeJustApplied('vocalFx', 'new')).toBe(false);
+  });
+});
+
+describe('a muted take with ticked vocal effects (the timeline clip and its Mute clip menu)', () => {
+  it('counts only the takes: the clip shows muted, and Mute clip / Unmute clip sees the take alone', () => {
+    const { song } = makeFixtureSong();
+    const segment = song.songStructure[0]!.name;
+    const muted = { ...take(segment, sha('a')), muted: true } as AIArtifact;
+    const ticked = fx('vocal-fx:1', segment, sha('a'), { effect: 'hardTune', mode: 'replace', startSec: 1, words: 'w', reason: 'r' });
+    const withFx = { ...song, aiArtifacts: [muted, ticked] } as Song;
+    expect(clipTakes(withFx, 'Vocal', segment)).toEqual([muted]);
+    const vocal = buildSequencerModel(withFx).tracks.find((t) => t.name === 'Vocal')!;
+    expect(vocal.clips.find((c) => c.section === 0)!.muted).toBe(true);
   });
 });

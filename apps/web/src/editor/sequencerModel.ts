@@ -5,7 +5,8 @@
  * placed in beats from the start of the song. Pure, so it can be tested.
  */
 
-import type { Song } from '@casperaki/song-schema';
+import type { AIArtifact, Song } from '@casperaki/song-schema';
+import { VOCAL_FX_KIND } from '@casperaki/song-schema/vocal-fx';
 import { RAP_TRACK } from '@casperaki/song-schema/ace-layer';
 import { isUserAudioFresh, userAudioTracks, userAudioWindow, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 
@@ -243,6 +244,12 @@ export function trackColor(name: string): string {
  * `stale`: `takeKey(instrument, section)` of the sung takes that no longer fit their section (editor/singing.ts
  * `staleTakes`); their clips are marked.
  */
+/** The takes of a track in a section (what Mute clip mutes, as setTakesMuted does): every artifact attached there but a
+ *  vocal effect's patch, whose muted flag is its tick. */
+export function clipTakes(song: Song, track: string, segment: string): AIArtifact[] {
+  return song.aiArtifacts.filter((a) => a.kind !== VOCAL_FX_KIND && a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment && a.attachedTo.instrument === track);
+}
+
 export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new Set()): SequencerModel {
   const sections: SeqSection[] = [];
   let bar = 0;
@@ -357,10 +364,11 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
     audioOnly.add(RAP_TRACK);
   }
 
-  // Clips whose takes are all muted (docs/superpowers/specs/2026-11-28-rap-like-singing-design.md).
+  // Clips whose takes are all muted (docs/superpowers/specs/2026-11-28-rap-like-singing-design.md). A vocal effect's
+  // patch is not a take: its tick is not the clip's mute.
   const takesOf = new Map<string, boolean[]>();
   for (const a of song.aiArtifacts) {
-    if (a.attachedTo.scope !== 'segment' || !a.attachedTo.instrument) continue;
+    if (a.attachedTo.scope !== 'segment' || !a.attachedTo.instrument || a.kind === VOCAL_FX_KIND) continue;
     const key = takeKey(a.attachedTo.instrument, a.attachedTo.segment);
     takesOf.set(key, [...(takesOf.get(key) ?? []), a.muted === true]);
   }
