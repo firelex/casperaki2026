@@ -136,24 +136,220 @@ def test_underwater_band_stop_sweeps():
 
 
 def test_stutter_fills_the_beat_before():
+    """The lead-in stutter is an add patch: the word's first 1/16 retriggered four times through the beat before the
+    word, slices only (the take is not in it), starting and ending at silence."""
     ws = SHORT[0]
     patch, start, end = fx.stutter(TAKE, SR, ws, BPM)
     assert start == pytest.approx(ws - BEAT)
     assert end == pytest.approx(ws)
-    assert len(patch) == n(end + X) - n(start - X)
-    t0 = n(start - X)
+    assert len(patch) == n(end) - n(start)
+    t0 = n(start)
     sixteenth = BEAT / 4
     for k in range(4):
         onset = start + k * sixteenth
-        before = patch[n(onset - 0.004) - t0:n(onset) - t0]
+        before = patch[max(n(onset - 0.004) - t0, 0):n(onset) - t0]
         after = patch[n(onset + 0.01) - t0:n(onset + 0.04) - t0]
-        assert rms(before) < 0.1 * rms(after), f"no retrigger at {onset:.3f} s"
+        assert (len(before) == 0 or rms(before) < 0.1 * rms(after)), f"no retrigger at {onset:.3f} s"
     # each retrigger is the word's first 1/16
-    first = patch[n(start) - t0:n(start + 0.05) - t0]
+    first = patch[:n(0.05)]
     word = TAKE[n(ws):n(ws + 0.05)]
     assert np.corrcoef(first[n(0.01):, 0], word[n(0.01):, 0])[0, 1] > 0.99
-    # the handle before is the (empty) take, the handle after is the word itself
-    assert np.allclose(patch[-n(X):], TAKE[n(end):n(end + X)], atol=1e-6)
+    # slices only: silent between the slices (the take, with the long word's tail before 2.5 s, is not in it)
+    gate = n(sixteenth * fx.STUTTER_GATE)
+    for k in range(4):
+        at = n(start + k * sixteenth) - t0
+        assert np.abs(patch[at + gate + 2:n(start + (k + 1) * sixteenth) - t0]).max() == 0.0
+    assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-3
+
+
+def test_stutter_may_start_before_the_section():
+    """A word 0.3 s into its section: the beat before it lies in the previous section (C-C-C-Casper on a chorus)."""
+    patch, start, end = fx.stutter(TAKE, SR, 0.3, BPM)
+    assert start == pytest.approx(0.3 - BEAT) and start < 0
+    assert end == pytest.approx(0.3)
+    assert len(patch) == n(end) - n(start)
+
+
+# --- word stutter: a two-note word ("no-tice") in its own take ---
+WS_A = 1.0  # the word starts here
+
+
+def _word_take(first_s, second_s, tail_s=0.0):
+    """A take with one two-note word at WS_A: 220 Hz for first_s, then 262 Hz for second_s (phase continuous), a 20 ms
+    attack and a 40 ms release ending at the word's end; tail_s: the voice goes on at 262 Hz past the word's end (the
+    next word, legato), its release then at the end of the tail."""
+    t = np.arange(int((WS_A + first_s + second_s + tail_s + 1.5) * SR)) / SR
+    ws, mid, we = WS_A, WS_A + first_s, WS_A + first_s + second_s
+    stop = we + tail_s
+    f0 = np.where(t < mid, 220.0, 262.0)
+    phase = 2 * np.pi * np.cumsum(f0) / SR
+    saw = sum(np.sin(k * phase) / k for k in range(1, 7)) * (2 / np.pi)
+    env = np.clip((t - ws) / 0.02, 0, 1) * np.clip((stop - t) / 0.04, 0, 1)
+    x = 0.25 * saw * env
+    return np.stack([x, x], axis=1).astype(np.float32), (ws, mid, we)
+
+
+def _last_sound(x, thresh):
+    m = np.abs(np.asarray(x, dtype=np.float64)).max(axis=1)
+    return (int(np.flatnonzero(m > thresh)[-1]) + 1) / SR
+
+
+@pytest.mark.parametrize("first_s, repeats", [(0.4, 3), (0.3, 2)])
+def test_word_stutter_repeats_the_first_slice_then_the_word_ends_on_time(first_s, repeats):
+    """n-n-notice: the first 1/16 slice played `repeats` times (3, or 2 when the first note is under 3/4 of a beat),
+    then the whole word time-compressed so it ends where it ended (within 5 ms); the handles are the take."""
+    take, (ws, mid, we) = _word_take(first_s, 0.35)
+    patch, start, end = fx.word_stutter(take, SR, ws, we, mid, BPM)
+    assert (start, end) == (ws, we)
+    a = n(ws - X)
+    assert len(patch) == n(we + X) - a
+    assert patch.dtype == np.float32
+    assert np.array_equal(patch[:n(X)], take[a:n(ws)]) and np.allclose(patch[-n(X):], take[n(we):n(we + X)], atol=1e-6)
+    sixteenth = BEAT / 4
+    for k in range(1, repeats + 1):  # a retrigger after each slice's gap, and the word itself after the last
+        onset = ws + k * sixteenth
+        before = patch[n(onset - 0.004) - a:n(onset) - a]
+        after = patch[n(onset + 0.01) - a:n(onset + 0.03) - a]
+        assert rms(before) < 0.1 * rms(after), f"no retrigger at {onset:.3f} s"
+    # each slice is the word's start
+    for k in range(repeats):
+        s = patch[n(ws + k * sixteenth + 0.01) - a:n(ws + k * sixteenth + 0.05) - a, 0]
+        assert np.corrcoef(s, take[n(ws + 0.01):n(ws + 0.05), 0])[0, 1] > 0.99
+    # the compressed word ends where the dry word did
+    thresh = 0.01 * np.abs(take).max()
+    assert abs(_last_sound(patch[:n(we) - a], thresh) + (ws - X) - _last_sound(take[:n(we)], thresh)) < 0.005
+    # and its second note starts where the compression puts it (the stretch adds no delay; the stretch blends the two
+    # pitches over a few ms, so the first period on the new note reads 8-10 ms late, measured 2026-11-29, where the dry
+    # take's reads 2 ms late)
+    body = ws + repeats * sixteenth
+    factor = (we - ws) / (we - body)
+    want = body + (mid - ws) / factor
+    t, m = _periods(patch)
+    t = t + ws - X
+    on_second = t[(m > 59.5) & (m < 60.5) & (t > body) & (t < we - 0.02)]  # 262 Hz is MIDI 60
+    assert abs(on_second.min() - want) < 0.015
+    assert abs(db(patch, fx.span(take, ws, we))) < 1.0
+
+
+def test_word_stutter_has_no_click_where_the_voice_goes_on_past_the_word():
+    """The next word is sung legato: the voice is loud at the word's end. The compressed word meets the take there
+    without a jump, and the patch through its crossfades adds none."""
+    take, (ws, mid, we) = _word_take(0.4, 0.35, tail_s=0.5)
+    patch, start, end = fx.word_stutter(take, SR, ws, we, mid, BPM)
+    out = played(take, patch, start, end)
+    assert max_jump(out[n(ws - 0.05):n(we + 0.05)]) < 0.05
+
+
+def test_word_stutter_whose_first_note_is_shorter_than_its_slices_raises():
+    take, (ws, mid, we) = _word_take(0.2, 0.35)  # under 3/4 beat: 2 slices of 0.125 s, 0.25 s
+    with pytest.raises(ValueError, match="first note"):
+        fx.word_stutter(take, SR, ws, we, mid, BPM)
+    with pytest.raises(ValueError, match="first note"):
+        fx.word_stutter(take, SR, ws, we, we + 0.1, BPM)  # the first note ends after the word
+
+
+# --- band stop ---
+def test_band_stop_notch_sweeps_up_and_back():
+    """A notch sweeping 300 Hz to 3 kHz and back across the span: in short frames, the frequency the output loses most
+    against the input is near 300 Hz at the start and the end, near 3 kHz in the middle, and near the log-frequency
+    sweep's centre between."""
+    dry = _noise(4.0)
+    wet = fx.band_stop(dry, SR)
+    assert wet.shape == dry.shape and wet.dtype == np.float32
+    frame = 4096
+
+    def deepest(at):
+        i = n(at) - frame // 2
+        w = np.hanning(frame)
+        pd = np.abs(np.fft.rfft(dry[i:i + frame, 0] * w)) ** 2
+        pw = np.abs(np.fft.rfft(wet[i:i + frame, 0] * w)) ** 2
+        f = np.fft.rfftfreq(frame, 1 / SR)
+        k = np.ones(9) / 9  # smoothed over 9 bins (about 100 Hz), noise is spiky bin by bin
+        ratio = np.convolve(pw, k, "same") / np.convolve(pd, k, "same")
+        band = (f > 200) & (f < 4500)
+        return float(f[band][np.argmin(ratio[band])])
+
+    for pos in (0.08, 0.25, 0.5, 0.75, 0.92):
+        want = 300 * 10 ** (1 - abs(2 * pos - 1))
+        got = deepest(pos * 4.0)
+        assert abs(np.log2(got / want)) < 0.25, f"at {pos:.0%} of the span the notch is at {got:.0f} Hz, want {want:.0f}"
+
+
+def test_band_stop_keeps_length_and_level():
+    dry = fx.span(TAKE, 0.6, 1.4)
+    wet = fx.band_stop(dry, SR)
+    assert wet.shape == dry.shape
+    assert abs(db(wet, dry)) < 1.0
+
+
+# --- echo ---
+GAP = (SHORT[1] + 0.05, TAKE_S - 0.1)  # the gap after the short word: from its sung end (plus a little) to the take end
+
+
+def test_echo_lands_in_the_gap_panned_and_quieter():
+    ws, we = SHORT
+    patch, start = fx.echo(TAKE, SR, ws, we, GAP[0], BPM)
+    eighth = BEAT / 2
+    assert start >= GAP[0]
+    k = (start - ws) / eighth
+    assert abs(k - round(k)) < 1e-9 and start - eighth < GAP[0]  # a whole number of 1/8 later: the first that fits
+    assert patch.dtype == np.float32 and patch.shape[1] == 2
+    left, right = rms(patch[:, 0]), rms(patch[:, 1])
+    assert abs(20 * np.log10(right / left) - 20 * np.log10(np.tan((0.3 + 1) * np.pi / 4))) < 0.3  # 30 % off centre
+    word = TAKE[n(ws):n(we)]
+    assert abs(db(patch[:n(we - ws)], word) - fx.ECHO_DB) < 1.0
+    assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-3
+    # band-passed: little under 200 Hz (the word's 220-1320 Hz harmonics; noise shows it better below)
+
+
+def test_echo_is_band_passed():
+    take = np.concatenate([_noise(1.0), np.zeros((n(2.0), 2), np.float32)])
+    patch, _ = fx.echo(take, SR, 0.0, 1.0, 1.0, BPM)
+    dry = take[:len(patch)]
+    w = patch[:n(1.0)]
+    assert _band_db(w, take[:n(1.0)], lambda f: f < 150) < -15
+    assert _band_db(w, take[:n(1.0)], lambda f: f > 12000) < -15
+
+
+def test_echo_into_the_words_raises():
+    with pytest.raises(ValueError, match="gap"):
+        fx.echo(TAKE, SR, *SHORT, SHORT[1] - 0.1, BPM)
+
+
+# --- reverb throw ---
+def test_reverb_throw_is_wet_and_fades_to_silence_by_its_end():
+    ws, we = SHORT
+    end = we + 1.0
+    patch, start, p_end = fx.reverb_throw(TAKE, SR, ws, we, end, BPM)
+    assert (start, p_end) == (ws, end)
+    assert len(patch) == n(end) - n(ws)
+    assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-6
+    after = patch[n(we - ws + 0.1):n(we - ws + 0.3)]
+    assert rms(after) > 0.1 * rms(patch[:n(we - ws)])  # the reverb rings on after the word
+    assert max_jump(patch) < 0.05
+    # wet only: the word's direct sound is not in it (it correlates poorly with the dry word)
+    dry = TAKE[n(ws):n(we), 0].astype(np.float64)
+    assert abs(np.corrcoef(patch[:len(dry), 0], dry)[0, 1]) < 0.5
+
+
+def test_reverb_throw_decays_over_about_3_seconds():
+    """The throw's reverb (impulse response): its decay from -5 dB to -35 dB, doubled (RT60), is about 3 s."""
+    from pedalboard import Pedalboard, Reverb
+
+    x = np.zeros((2, SR * 8), np.float32)
+    x[:, 100] = 1
+    y = Pedalboard([Reverb(**fx.THROW_REVERB)])(x, SR)[0].astype(np.float64)
+    e = np.convolve(y * y, np.ones(n(0.05)) / n(0.05), "same")
+    d = 10 * np.log10(e / e.max() + 1e-30)
+    pk = int(np.argmax(e))
+    rt60 = (np.argmax(d[pk:] < -35) - np.argmax(d[pk:] < -5)) / SR * 2
+    assert 2.5 < rt60 < 3.5, rt60
+
+
+@pytest.mark.parametrize("end", [SHORT[1], SHORT[1] + 0.4])  # no tail; under a beat
+def test_reverb_throw_without_a_beat_after_the_word_raises(end):
+    with pytest.raises(ValueError, match="beat"):
+        fx.reverb_throw(TAKE, SR, *SHORT, end, BPM)
 
 
 def _f0(x, at_s):
@@ -217,19 +413,26 @@ def _patches():
     ws, we = SHORT
     tele = fx.telephone(fx.span(TAKE, 0.6, 1.4), SR)
     under = fx.underwater(fx.span(TAKE, 0.6, 1.4), SR)
+    band = fx.band_stop(fx.span(TAKE, 0.6, 1.4), SR)
     st, s0, s1 = fx.stutter(TAKE, SR, ws, BPM)
     tp, t0, t1 = fx.tape_stop(TAKE, SR, *LONG, BPM)
+    wst, w0, w1 = fx.word_stutter(TAKE, SR, LONG[0], LONG[0] + 0.8, LONG[0] + 0.8, BPM)
     return {
         "telephone": (tele, (0.6, 1.4)),
         "underwater": (under, (0.6, 1.4)),
-        "stutter": (st, (s0, s1)),
+        "band_stop": (band, (0.6, 1.4)),
+        "word_stutter": (wst, (w0, w1)),
+        "stutter": (st, None),
         "tape_stop": (tp, (t0, t1)),
         "delay_throw": (fx.delay_throw(TAKE, SR, ws, we, BPM), None),
         "reverse_swell": (fx.reverse_swell(TAKE, SR, ws, we, BPM)[0], None),
+        "echo": (fx.echo(TAKE, SR, ws, we, GAP[0], BPM)[0], None),
+        "reverb_throw": (fx.reverb_throw(TAKE, SR, ws, we, we + 1.0, BPM)[0], None),
     }
 
 
-EFFECTS = ["telephone", "underwater", "stutter", "tape_stop", "delay_throw", "reverse_swell"]
+EFFECTS = ["telephone", "underwater", "band_stop", "word_stutter", "stutter", "tape_stop", "delay_throw",
+           "reverse_swell", "echo", "reverb_throw"]
 
 
 @pytest.fixture(scope="module")
@@ -237,7 +440,8 @@ def patches():
     return _patches()
 
 
-@pytest.mark.parametrize("effect", ["stutter", "tape_stop", "delay_throw", "reverse_swell"])
+@pytest.mark.parametrize("effect", ["word_stutter", "stutter", "tape_stop", "delay_throw", "reverse_swell", "echo",
+                                    "reverb_throw"])
 def test_no_clicks(effect, patches):
     """Patches whose edges are silence or the dry take: the largest sample-to-sample jump in the first and last 10 ms
     is below 0.05 (the take's own largest jump is about 0.034)."""
@@ -249,7 +453,7 @@ def test_no_clicks(effect, patches):
         assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-3
 
 
-@pytest.mark.parametrize("effect", ["telephone", "underwater", "stutter", "tape_stop"])
+@pytest.mark.parametrize("effect", ["telephone", "underwater", "band_stop", "word_stutter", "tape_stop"])
 def test_no_clicks_through_the_crossfades(effect, patches):
     """A replace patch as played: through each crossfade the jump is no larger than the larger of the take's and the
     patch's own there (the crossfade adds no step). A fixed 0.05 does not fit telephone: its band-passed, level-matched
@@ -277,7 +481,8 @@ def test_match_level():
 
 
 @pytest.mark.parametrize("call", [
-    lambda: fx.stutter(TAKE, SR, 0.3, BPM),  # no beat before the word
+    lambda: fx.stutter(TAKE, SR, TAKE_S - 0.05, BPM),  # its slice runs past the take
+    lambda: fx.stutter(TAKE, SR, -0.1, BPM),  # the word starts before the take
     lambda: fx.stutter(TAKE, SR, 2.5, 0),
     lambda: fx.tape_stop(TAKE, SR, 1.5, 0.5, BPM),
     lambda: fx.tape_stop(TAKE, SR, 3.5, TAKE_S, BPM),  # the stop runs past the take
@@ -307,30 +512,7 @@ def test_reverse_swell_of_silence_raises():
         fx.reverse_swell(take, SR, 1.5, 2.0, BPM)
 
 
-def test_stutter_ramps_out_a_breath_in_the_gap():
-    """Low-level breath noise (-40 dBFS RMS, low-passed at 2 kHz like a breath; white noise at that level has
-    sample jumps of 0.05 of its own) in the beat before the word: clearing it does not click."""
-    from scipy.signal import butter, sosfiltfilt
-
-    breath = sosfiltfilt(butter(4, 2000, fs=SR, output="sos"), np.random.default_rng(8).normal(0, 1, len(TAKE)))
-    breath = breath / rms(breath) * 0.01
-    take = TAKE + np.stack([breath, breath], axis=1).astype(np.float32)
-    ws = SHORT[0]
-    patch, start, _ = fx.stutter(take, SR, ws, BPM)
-    a = n(start - X)
-    near = patch[n(start - 0.002) - a:n(start + 0.008) - a]
-    assert max_jump(near) < 0.05
-    first_slice = fx._fade(take[n(ws):n(ws) + n(0.008)], SR, fx.STUTTER_FADE_IN_S, 0.0)
-    cleared = near[n(0.002):] - first_slice[:len(near) - n(0.002)]  # the take's own part after the slice is taken out
-    level = abs(breath[n(start)])
-    assert level > 0.01  # the breath is audible where the beat is cleared (seed chosen for it)
-    assert abs(cleared[0, 0]) == pytest.approx(level, abs=1e-6)  # starts at the take
-    assert np.abs(cleared[n(fx.STUTTER_CLEAR_S):]).max() < 1e-6  # then silence
-    steps = np.abs(np.diff(cleared[:n(fx.STUTTER_CLEAR_S) + 2, 0]))
-    assert steps.max() < 0.5 * level  # a ramp, not a step to zero
-
-
-@pytest.mark.parametrize("effect", ["telephone", "underwater"])
+@pytest.mark.parametrize("effect", ["telephone", "underwater", "band_stop"])
 def test_filters_keep_the_timing(effect):
     """Zero-phase: the cross-correlation of input and output peaks at lag 0."""
     dry = fx.span(TAKE, 0.6, 1.4)
@@ -363,6 +545,9 @@ def _faint_take():
     lambda t: fx.delay_throw(t, SR, *SHORT, BPM),
     lambda t: fx.telephone(fx.span(t, 0.6, 1.4), SR),
     lambda t: fx.underwater(fx.span(t, 0.6, 1.4), SR),
+    lambda t: fx.band_stop(fx.span(t, 0.6, 1.4), SR),
+    lambda t: fx.echo(t, SR, *SHORT, GAP[0], BPM),
+    lambda t: fx.reverb_throw(t, SR, *SHORT, SHORT[1] + 1.0, BPM),
     lambda t: fx.match_level(fx.span(TAKE, 0.6, 1.4), fx.span(t, 0.6, 1.4)),
     lambda t: fx.match_level(fx.span(t, 0.6, 1.4), fx.span(TAKE, 0.6, 1.4)),
 ])
@@ -792,7 +977,84 @@ def test_run_runs_every_effect(tmp_path):
     fx.run(_params(ms), tmp_path, FakeJob())
     data = json.loads((tmp_path / "fx.json").read_text())
     assert [p["id"] for p in data["patches"]] == list("abcde")
-    assert "preview_file" in data["patches"][4] and "preview_file" not in data["patches"][1]
+    assert "preview_file" in data["patches"][4] and "preview_file" in data["patches"][1]  # the stutter is an add effect
+    assert "preview_file" not in data["patches"][0]
+
+
+def _echo_moment(i="m", gap=GAP):
+    m = _moment(i, "echo", *SHORT, words="yet")
+    m.update(words_start_s=SHORT[0], gap_start_s=gap[0], gap_end_s=gap[1])
+    return m
+
+
+def test_run_new_effects(tmp_path):
+    """Each new effect through the fx stage: replace ones without previews, add ones with a preview, its start and its
+    end."""
+    ws = _moment("w", "word_stutter", LONG[0], LONG[0] + 0.8, [(LONG[0], LONG[0] + 0.8, 57)])
+    bs = _moment("b", "band_stop", LONG[0], LONG[1])
+    rt = _moment("r", "reverb_throw", LONG[0], LONG[1])
+    rt["gap_end_s"] = SHORT[0] - 0.1
+    st = _moment("s", "stutter", SHORT[0], SHORT[1])
+    (tmp_path / "1").mkdir()
+    (tmp_path / "2").mkdir()
+    fx.run(_params([ws]), tmp_path / "1", FakeJob())
+    w = json.loads((tmp_path / "1" / "fx.json").read_text())["patches"][0]
+    assert "preview_file" not in w and "preview_start_s" not in w
+    y, _ = sf.read(tmp_path / "1" / "w.wav", always_2d=True)
+    assert abs(len(y) - (w["end_s"] - w["start_s"] + 2 * X) * SR) <= 2
+    fx.run(_params([bs]), tmp_path / "2", FakeJob())
+    b = json.loads((tmp_path / "2" / "fx.json").read_text())["patches"][0]
+    assert "preview_file" not in b and b["end_s"] == LONG[1]
+    fx.run(_params([rt, st, _echo_moment("e")]), tmp_path, FakeJob())
+    r, s, e = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    # the reverb throw runs from its word into the gap and fades out by the gap's end (or after its 3 s of decay)
+    assert abs(r["start_s"] - (LONG[0] - 0.03)) < 0.05 and r["end_s"] == pytest.approx(SHORT[0] - 0.1)
+    assert r["preview_start_s"] == r["start_s"] and r["preview_end_s"] == r["end_s"]
+    # the lead-in stutter: the beat before the word, its preview to the word's sung end
+    assert s["end_s"] == pytest.approx(s["start_s"] + BEAT) and s["preview_end_s"] == SHORT[1]
+    assert s["preview_start_s"] == s["start_s"]
+    # the echo: in the gap; its preview from the copied words to the echo's end
+    assert e["start_s"] >= GAP[0] and e["end_s"] <= GAP[1]
+    assert abs(e["preview_start_s"] - (SHORT[0] - 0.03)) < 0.05 and e["preview_end_s"] == e["end_s"]
+    for p in (r, s, e):
+        pv, _ = sf.read(tmp_path / p["preview_file"], always_2d=True)
+        assert abs(len(pv) - (p["preview_end_s"] - p["preview_start_s"]) * SR) <= 2
+    pv, _ = sf.read(tmp_path / e["preview_file"], always_2d=True)
+    assert rms(pv[n(0.05):n(0.25)]) > 0.05  # the copied words are heard first
+
+
+def test_run_reverb_throw_ends_after_its_decay_in_a_long_gap(tmp_path):
+    rt = _moment("r", "reverb_throw", *SHORT)
+    rt["gap_end_s"] = TAKE_S + 20.0
+    fx.run(_params([rt]), tmp_path, FakeJob())
+    (r,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    assert r["end_s"] == pytest.approx(SHORT[1] + fx.THROW_TAIL_S)
+
+
+def test_run_echo_or_throw_past_the_gap_end_raises(tmp_path):
+    with pytest.raises(ValueError, match=r"fx: m \(echo.*gap_end_s"):
+        fx.run(_params([_echo_moment(gap=(GAP[0], GAP[0] + 0.2))]), tmp_path, FakeJob())
+    rt = _moment("m", "reverb_throw", *SHORT)
+    rt["gap_end_s"] = SHORT[1] + 0.2  # under a beat
+    with pytest.raises(ValueError, match=r"fx: m \(reverb_throw"):
+        fx.run(_params([rt]), tmp_path, FakeJob())
+
+
+@pytest.mark.parametrize("effect, key", [("echo", "words_start_s"), ("echo", "gap_start_s"), ("echo", "gap_end_s"),
+                                         ("reverb_throw", "gap_end_s")])
+def test_run_echo_and_throw_need_their_gap_params(tmp_path, effect, key):
+    m = _echo_moment() if effect == "echo" else {**_moment("m", "reverb_throw", *SHORT), "gap_end_s": GAP[1]}
+    del m[key]
+    with pytest.raises(ValueError, match=f"missing param '{key}'"):
+        fx.run(_params([m]), tmp_path, FakeJob())
+    m[key] = "soon"
+    with pytest.raises(ValueError, match=f"param '{key}' must be a number"):
+        fx.run(_params([m]), tmp_path, FakeJob())
+
+
+def test_run_word_stutter_needs_its_notes(tmp_path):
+    with pytest.raises(ValueError, match="notes"):
+        fx.run(_params([_moment("m", "word_stutter", LONG[0], LONG[1])]), tmp_path, FakeJob())
 
 
 def test_run_drops_a_moment_without_onset(tmp_path):
@@ -874,7 +1136,7 @@ def _run_one(tmp_path, effect, ws, we):
     return p, len(y), tmp_path
 
 
-@pytest.mark.parametrize("effect", ["stutter", "tape_stop"])
+@pytest.mark.parametrize("effect", ["tape_stop", "band_stop"])
 def test_json_times_match_the_patch_length_for_replace_effects(effect, tmp_path):
     p, n_patch, _ = _run_one(tmp_path, effect, *SHORT)
     assert abs(n_patch - (p["end_s"] - p["start_s"] + 2 * X) * SR) <= 2

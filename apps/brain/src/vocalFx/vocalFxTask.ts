@@ -47,6 +47,10 @@ const SERVICE_EFFECT: Record<VocalFxEffect, string> = {
   underwater: 'underwater',
   reverseSwell: 'reverse_swell',
   tapeStop: 'tape_stop',
+  wordStutter: 'word_stutter',
+  bandStop: 'band_stop',
+  echo: 'echo',
+  reverbThrow: 'reverb_throw',
 };
 
 export interface VocalFxContext {
@@ -125,6 +129,7 @@ const FxJsonSchema = z
           preview_file: z.string().min(1).optional(),
           start_s: z.number().finite(),
           end_s: z.number().finite(),
+          preview_start_s: z.number().finite().optional(),
           preview_end_s: z.number().finite().optional(),
         })
         .strict(),
@@ -293,9 +298,9 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       const m = momentOf(p.id);
       if (p.segment !== m.segment) throw new Error(`the vocal service placed the moment ${p.id} in ${p.segment}, but it was asked for in ${m.segment}`);
       const mode = VOCAL_FX_MODE[m.effect];
-      if ((mode === 'add') !== (p.preview_file !== undefined) || (mode === 'add') !== (p.preview_end_s !== undefined)) {
+      if ((mode === 'add') !== (p.preview_file !== undefined) || (mode === 'add') !== (p.preview_end_s !== undefined) || (mode === 'add') !== (p.preview_start_s !== undefined)) {
         throw new Error(
-          `the vocal service's patch ${p.id} (${m.effect}) ${mode === 'add' ? 'lacks a preview or its end (preview_end_s), which an add effect needs' : 'has a preview, which only an add effect has'}`,
+          `the vocal service's patch ${p.id} (${m.effect}) ${mode === 'add' ? 'lacks a preview or its start or end (preview_start_s, preview_end_s), which an add effect needs' : 'has a preview, which only an add effect has'}`,
         );
       }
       const src = fileOf(p.file);
@@ -317,6 +322,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
           words: m.words,
           reason: m.reason,
           ...(previewSha256 !== undefined ? { previewSha256 } : {}),
+          ...(p.preview_start_s !== undefined ? { previewStartSec: p.preview_start_s } : {}),
           ...(p.preview_end_s !== undefined ? { previewEndSec: p.preview_end_s } : {}),
         },
       });

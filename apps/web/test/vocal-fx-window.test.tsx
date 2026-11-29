@@ -7,10 +7,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { AIArtifactSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
-import { OLD_VOCAL_FX_PREVIEW } from '@casperaki/song-schema/vocal-fx';
+import { OLD_STUTTER_VOCAL_FX, OLD_VOCAL_FX_PREVIEW } from '@casperaki/song-schema/vocal-fx';
 
 import { VocalFxRow } from '../src/editor/sequencer/VocalFxWindow';
-import { editTicks, inSongSec, sameRows, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from '../src/editor/sequencer/vocalFxList';
+import { editTicks, inSongSec, sameRows, saveOp, toggleTick, VOCAL_FX_LABELS, vocalFxRows, type VocalFxRowData } from '../src/editor/sequencer/vocalFxList';
 import { vocalFxMenu } from '../src/editor/singing';
 import { vocalFxPreviewUrl } from '../src/api/vocalFx';
 import { buildSequencerModel, clipTakes } from '../src/editor/sequencerModel';
@@ -107,6 +107,30 @@ describe('the Vocal FX list', () => {
     expect(html).not.toContain('▶ with');
     expect(html).not.toContain('▶ without');
     expect(html).toContain('▶ in song');
+  });
+
+  it('names the new effects, and the lead-in stutter apart from the in-word one', () => {
+    expect([VOCAL_FX_LABELS.stutter, VOCAL_FX_LABELS.wordStutter, VOCAL_FX_LABELS.bandStop, VOCAL_FX_LABELS.echo, VOCAL_FX_LABELS.reverbThrow]).toEqual([
+      'Lead-in stutter',
+      'Stutter',
+      'Band stop',
+      'Echo',
+      'Reverb throw',
+    ]);
+  });
+
+  it('an old stutter (made when it replaced the take) is out of date, and its row says why', () => {
+    const old = fx('fx-old-stutter', 'chorus1', sha('b'), { effect: 'stutter', mode: 'replace', startSec: 3, words: 'go', reason: 'r' });
+    expect(AIArtifactSchema.parse(old).vocalFx?.mode).toBe('replace');
+    const withOld = { ...song(), aiArtifacts: [...song().aiArtifacts, old] } as Song;
+    const row = vocalFxRows(withOld, NO_STALE).find((r) => r.id === 'fx-old-stutter')!;
+    expect([row.state, row.outOfDateNote]).toEqual(['outOfDate', OLD_STUTTER_VOCAL_FX]);
+    expect(vocalFxRows(song(), NO_STALE).map((r) => r.outOfDateNote)).toEqual([undefined, undefined, undefined, undefined]);
+    const html = renderToStaticMarkup(createElement(VocalFxRow, { row, editing: true, ticked: false, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    expect(html).toContain('This stutter was made before stutters changed: run Add vocal FX again.');
+    expect(html).not.toContain('out of date: run Add vocal FX again');
+    expect(html).not.toContain('▶');
+    expect(html).toMatch(/<input[^>]*type="checkbox"[^>]*disabled=""/u);
   });
 
   it('marks a row whose take is gone as out of date, with no play buttons', () => {

@@ -1,5 +1,5 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
-import { OLD_VOCAL_FX_PREVIEW, sectionStartSec, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
+import { isOldStutter, OLD_STUTTER_VOCAL_FX, OLD_VOCAL_FX_PREVIEW, sectionStartSec, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 
 import { takeKey } from '../singing';
 import { rapSectionLabel } from './RapDialog';
@@ -10,19 +10,25 @@ import { rapSectionLabel } from './RapDialog';
 export const VOCAL_FX_LABELS: Readonly<Record<VocalFxEffect, string>> = {
   hardTune: 'Hard tune',
   delayThrow: 'Delay throw',
-  stutter: 'Stutter',
+  stutter: 'Lead-in stutter',
   telephone: 'Telephone',
   underwater: 'Underwater',
   reverseSwell: 'Reverse swell',
   tapeStop: 'Tape stop',
+  wordStutter: 'Stutter',
+  bandStop: 'Band stop',
+  echo: 'Echo',
+  reverbThrow: 'Reverb throw',
 };
 
 export type VocalFxRowState = 'playing' | 'outOfDate' | 'takeMuted';
 
 /** Whether a patch's take lets it play: the same checks as isVocalFxPlaying in @casperaki/song-schema (which hashes
- *  in node; here `stale` is staleTakes of the song), the tick aside. */
+ *  in node; here `stale` is staleTakes of the song), the tick aside. An old stutter (isOldStutter) never plays. */
 export function vocalFxRowState(song: Song, fx: AIArtifact, stale: ReadonlySet<string>): VocalFxRowState {
   if (fx.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${fx.id}" is not attached to a section`);
+  if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
+  if (isOldStutter(fx.vocalFx)) return 'outOfDate';
   const take = vocalFxTakeOf(song, fx);
   if (take === undefined || stale.has(takeKey('Vocal', fx.attachedTo.segment))) return 'outOfDate';
   return take.muted === true ? 'takeMuted' : 'playing';
@@ -48,6 +54,8 @@ export interface VocalFxRowData {
   /** Shown instead of the "with" and "without" buttons when the effect has no previews: an add effect made before
    *  previews ran to the word's end (OLD_VOCAL_FX_PREVIEW). */
   readonly previewNote?: string;
+  /** Shown for an out-of-date row in place of the usual "out of date" words: why this one is (OLD_STUTTER_VOCAL_FX). */
+  readonly outOfDateNote?: string;
 }
 
 /** One bar before an effect (seconds from the song start), never before the song starts. */
@@ -77,6 +85,7 @@ export function vocalFxRows(song: Song, stale: ReadonlySet<string>): VocalFxRowD
       state: vocalFxRowState(song, a, stale),
       inSongSec: inSongSec(song, segment, v.startSec),
       ...(v.mode === 'add' && v.previewEndSec === undefined ? { previewNote: OLD_VOCAL_FX_PREVIEW } : {}),
+      ...(isOldStutter(v) ? { outOfDateNote: OLD_STUTTER_VOCAL_FX } : {}),
     };
     return { row, index, startSec: v.startSec };
   });

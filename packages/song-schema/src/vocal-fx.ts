@@ -17,19 +17,38 @@ export const VOCAL_FX_EFFECTS = [
   'underwater',
   'reverseSwell',
   'tapeStop',
+  // docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md
+  'wordStutter',
+  'bandStop',
+  'echo',
+  'reverbThrow',
 ] as const;
 export type VocalFxEffect = (typeof VOCAL_FX_EFFECTS)[number];
 
-/** replace: the patch plays instead of the take under it; add: it plays on top of the take. */
+/** replace: the patch plays instead of the take under it; add: it plays on top of the take. The lead-in stutter was a
+ *  replace effect until the add-on design: see isOldStutter. */
 export const VOCAL_FX_MODE: Record<VocalFxEffect, 'replace' | 'add'> = {
   hardTune: 'replace',
   delayThrow: 'add',
-  stutter: 'replace',
+  stutter: 'add',
   telephone: 'replace',
   underwater: 'replace',
   reverseSwell: 'add',
   tapeStop: 'replace',
+  wordStutter: 'replace',
+  bandStop: 'replace',
+  echo: 'add',
+  reverbThrow: 'add',
 };
+
+/** A lead-in stutter made when it replaced the take (before the add-on design made it an add effect): it still parses,
+ *  so songs that hold one load, but it never plays (isVocalFxPlaying) and its row says why (OLD_STUTTER_VOCAL_FX). */
+export function isOldStutter(v: { readonly effect: VocalFxEffect; readonly mode: 'replace' | 'add' }): boolean {
+  return v.effect === 'stutter' && v.mode === 'replace';
+}
+
+/** Why an old stutter (isOldStutter) does not play. */
+export const OLD_STUTTER_VOCAL_FX = 'This stutter was made before stutters changed: run Add vocal FX again.';
 
 /** Crossfade at each edge of a replace patch (seconds). */
 export const FX_XFADE_SEC = 0.01;
@@ -49,12 +68,20 @@ export const VocalFxSchema = z
      *  Always written for a new add effect; an add effect made before it has none (it still plays: the clip does not
      *  use it), and its previews are refused (OLD_VOCAL_FX_PREVIEW). */
     previewEndSec: z.number().finite().optional(),
+    /** An add effect only: where its preview (and the take heard "without" it) starts, seconds from the section start:
+     *  the patch's start (0 for one starting before the section), or an echo's copied words, which come before it.
+     *  Written with previewEndSec for a new add effect; one made before it has none, and its preview starts at the
+     *  patch's start (not before 0), as such previews were made. */
+    previewStartSec: z.number().finite().nonnegative().optional(),
   })
   .strict()
   .refine((f) => f.endSec > f.startSec, 'endSec must be greater than startSec')
-  .refine((f) => f.mode === VOCAL_FX_MODE[f.effect], 'mode must match the effect (VOCAL_FX_MODE)')
+  .refine((f) => f.mode === VOCAL_FX_MODE[f.effect] || isOldStutter(f), 'mode must match the effect (VOCAL_FX_MODE)')
   .refine((f) => f.mode === 'add' || f.previewEndSec === undefined, 'previewEndSec is only for an add effect')
-  .refine((f) => f.previewEndSec === undefined || f.previewEndSec >= f.endSec, 'previewEndSec must not be before endSec');
+  .refine((f) => f.previewEndSec === undefined || f.previewEndSec >= f.endSec, 'previewEndSec must not be before endSec')
+  .refine((f) => f.mode === 'add' || f.previewStartSec === undefined, 'previewStartSec is only for an add effect')
+  .refine((f) => f.previewStartSec === undefined || f.previewEndSec !== undefined, 'previewStartSec needs previewEndSec')
+  .refine((f) => f.previewStartSec === undefined || f.previewEndSec === undefined || f.previewStartSec < f.previewEndSec, 'previewStartSec must be before previewEndSec');
 export type VocalFx = z.infer<typeof VocalFxSchema>;
 
 /** Why an add effect made before previews ran to the word's end (no previewEndSec) has no previews. */

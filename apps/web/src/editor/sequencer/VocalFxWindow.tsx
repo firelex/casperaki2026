@@ -64,7 +64,7 @@ export function VocalFxRow({
       <span className="w-[100px] shrink-0 font-medium text-white">{row.effect}</span>
       <span className="min-w-0 flex-1 truncate text-white/55">{row.reason}</span>
       {row.state === 'outOfDate' ? (
-        <span className="shrink-0 text-[12px] text-white/45">out of date: run Add vocal FX again</span>
+        <span className="shrink-0 text-[12px] text-white/45">{row.outOfDateNote !== undefined ? row.outOfDateNote : 'out of date: run Add vocal FX again'}</span>
       ) : (
         <span className="flex shrink-0 items-center gap-1">
           {row.state === 'takeMuted' ? <span className="mr-1 text-[12px] text-white/45">silent: its take is muted here (for example under the rap)</span> : null}

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   AIArtifactSchema,
+  OLD_STUTTER_VOCAL_FX,
   VOCAL_FX_EFFECTS,
   VOCAL_FX_MODE,
+  isOldStutter,
   isVocalFxPlaying,
   sectionStartSec,
   vocalFxOf,
@@ -47,16 +49,59 @@ const fxArtifact = (over: Record<string, unknown> = {}) => ({
 
 describe('vocal-fx artifact schema', () => {
   it('pins the effect ids and their modes exactly', () => {
-    expect([...VOCAL_FX_EFFECTS]).toEqual(['hardTune', 'delayThrow', 'stutter', 'telephone', 'underwater', 'reverseSwell', 'tapeStop']);
+    expect([...VOCAL_FX_EFFECTS]).toEqual([
+      'hardTune',
+      'delayThrow',
+      'stutter',
+      'telephone',
+      'underwater',
+      'reverseSwell',
+      'tapeStop',
+      'wordStutter',
+      'bandStop',
+      'echo',
+      'reverbThrow',
+    ]);
     expect(VOCAL_FX_MODE).toEqual({
       hardTune: 'replace',
       delayThrow: 'add',
-      stutter: 'replace',
+      stutter: 'add',
       telephone: 'replace',
       underwater: 'replace',
       reverseSwell: 'add',
       tapeStop: 'replace',
+      wordStutter: 'replace',
+      bandStop: 'replace',
+      echo: 'add',
+      reverbThrow: 'add',
     });
+  });
+  it('the new effects parse in their modes; a lead-in stutter (add) may start before the section', () => {
+    const v = (effect: string, mode: string, startSec: number, extra: object = {}) => ({ effect, mode, startSec, endSec: startSec + 0.5, words: 'w', reason: 'r', ...extra });
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('wordStutter', 'replace', 1) })).vocalFx?.effect).toBe('wordStutter');
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('bandStop', 'replace', 1) })).vocalFx?.effect).toBe('bandStop');
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('echo', 'add', 3, { previewStartSec: 2, previewEndSec: 3.5 }) })).vocalFx?.previewStartSec).toBe(2);
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('reverbThrow', 'add', 1, { previewStartSec: 1, previewEndSec: 1.5 }) })).vocalFx?.effect).toBe('reverbThrow');
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('stutter', 'add', -0.4, { previewStartSec: 0, previewEndSec: 0.6 }) })).vocalFx?.startSec).toBe(-0.4);
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: v('echo', 'replace', 1) }))).toThrow(/mode must match/);
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: v('wordStutter', 'add', 1) }))).toThrow(/mode must match/);
+  });
+  it('previewStartSec is only for an add effect, not negative, and before previewEndSec', () => {
+    const add = { effect: 'echo', mode: 'add', startSec: 3, endSec: 3.5, words: 'w', reason: 'r', previewEndSec: 3.5 };
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...add, previewStartSec: -0.1 } }))).toThrow();
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...add, previewStartSec: 3.5 } }))).toThrow(/previewStartSec must be before previewEndSec/);
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...add, previewEndSec: undefined, previewStartSec: 2 } }))).toThrow(/previewStartSec needs previewEndSec/);
+    const replace = { effect: 'bandStop', mode: 'replace', startSec: 1, endSec: 2, words: 'w', reason: 'r', previewStartSec: 1 };
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: replace }))).toThrow(/previewStartSec is only for an add effect/);
+  });
+  it('an old stutter (made when it replaced the take) still parses, and is known as one', () => {
+    const old = { effect: 'stutter', mode: 'replace', startSec: 1.5, endSec: 2, words: 'go', reason: 'r' };
+    const parsed = AIArtifactSchema.parse(fxArtifact({ vocalFx: old })).vocalFx!;
+    expect(parsed.mode).toBe('replace');
+    expect(isOldStutter(parsed)).toBe(true);
+    expect(isOldStutter({ ...old, mode: 'add' } as never)).toBe(false);
+    expect(isOldStutter({ ...old, effect: 'wordStutter' } as never)).toBe(false);
+    expect(OLD_STUTTER_VOCAL_FX).toBe('This stutter was made before stutters changed: run Add vocal FX again.');
   });
   it('a reverseSwell may start before the section (negative startSec)', () => {
     const v = { effect: 'reverseSwell', mode: 'add', startSec: -1.5, endSec: 0.1, previewEndSec: 0.6, words: 'w', reason: 'r' };
@@ -132,6 +177,13 @@ describe('isVocalFxPlaying', () => {
     const { song, fx, take } = setup();
     song.aiArtifacts = [{ ...take, output: { ...take.output, sha256: 'd'.repeat(64) as never } }, fx];
     expect(isVocalFxPlaying(song, fx)).toBe(false);
+  });
+  it('is false for an old stutter (made when it replaced the take): it no longer plays', () => {
+    const { song, fx } = setup();
+    const old = AIArtifactSchema.parse(fxArtifact({ vocalFx: { effect: 'stutter', mode: 'replace', startSec: 1.5, endSec: 2, words: 'go', reason: 'r' } }));
+    song.aiArtifacts = [...song.aiArtifacts, old];
+    expect(isVocalFxPlaying(song, old)).toBe(false);
+    expect(isVocalFxPlaying(song, fx)).toBe(true);
   });
   it('is false when the take is stale', () => {
     const { song, fx } = setup();

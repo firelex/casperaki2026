@@ -98,7 +98,7 @@ type Section = { segment: string; audio: string; moments: Moment[] };
  *  each, and a preview for an add effect) and drops the others for having no clear start; `error` fails the job. */
 function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 2), error?: string) {
   const submitted: Record<string, unknown>[] = [];
-  const add = new Set(['delay_throw', 'reverse_swell']);
+  const add = new Set(['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw']);
   const fxJson = () => {
     const sections = submitted[0]!['sections'] as Section[];
     const every = sections.flatMap((s) => s.moments.map((m) => ({ s, m })));
@@ -109,7 +109,7 @@ function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 
         id: m.id,
         segment: s.segment,
         file: `${m.id}.wav`,
-        ...(add.has(m.effect) ? { preview_file: `${m.id}_preview.wav`, preview_end_s: m.word_end_s + 0.5 } : {}),
+        ...(add.has(m.effect) ? { preview_file: `${m.id}_preview.wav`, preview_start_s: Math.max(0, m.word_start_s - 0.03), preview_end_s: m.word_end_s + 0.5 } : {}),
         start_s: m.word_start_s - 0.03,
         end_s: m.word_end_s,
       })),
@@ -344,14 +344,18 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
         expect([v.effect, which, res.status, res.headers.get('content-type')]).toEqual([v.effect, which, 200, 'audio/mpeg']);
         expect(Buffer.from(await res.arrayBuffer()).length).toBeGreaterThan(0);
       }
-      // "without" plays the take over what "with" plays: a replace patch with its handles; an add effect to its
-      // previewEndSec (past the word)
-      expect(withoutSpan(v, a.id)).toEqual(v.mode === 'replace' ? [v.startSec - 0.01, v.endSec + 0.01] : [Math.max(0, v.startSec), v.previewEndSec]);
+      // "without" plays the take over what "with" plays: a replace patch with its handles; an add effect from its
+      // previewStartSec to its previewEndSec (past the word)
+      expect(withoutSpan(v, a.id)).toEqual(v.mode === 'replace' ? [v.startSec - 0.01, v.endSec + 0.01] : [v.previewStartSec, v.previewEndSec]);
+      if (v.mode === 'add') expect(v.previewStartSec).toBe(Math.max(0, v.startSec));
     }
     expect(add!.vocalFx!.previewEndSec).toBeGreaterThan(add!.vocalFx!.startSec);
     // a reverse swell on a beat-0 word: its "without" runs from the take's start to the word's end, not empty
     const swell = { effect: 'reverseSwell', mode: 'add', startSec: -1, endSec: 0, previewEndSec: 0.6, words: 'w', reason: 'r' } as const;
     expect(withoutSpan(swell, 'x')).toEqual([0, 0.6]);
+    // an echo's preview starts at the words it copies, before the patch: "without" starts there too
+    const echo = { effect: 'echo', mode: 'add', startSec: 3, endSec: 4, previewStartSec: 1.5, previewEndSec: 4, words: 'w', reason: 'r' } as const;
+    expect(withoutSpan(echo, 'x')).toEqual([1.5, 4]);
     expect(() => withoutSpan({ ...swell, previewEndSec: undefined }, 'x')).toThrow(OLD_VOCAL_FX_PREVIEW);
     // a new add effect always has its previewEndSec
     for (const a of fx) if (a.vocalFx!.mode === 'add') expect(a.vocalFx!.previewEndSec).toBeGreaterThan(a.vocalFx!.startSec);
@@ -362,8 +366,9 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const other = await fetch(`${h.url}/api/songs/nosuchsong/vocal-fx/${encodeURIComponent(fx[0]!.id)}/with`);
     expect(other.status).toBe(404);
     // an add effect made before previewEndSec: the song loads, and both previews answer 409 naming why
-    const old: Song = { ...saved, aiArtifacts: saved.aiArtifacts.map((a) => (a.id === add!.id ? { ...a, vocalFx: { ...a.vocalFx!, previewEndSec: undefined } } : a)) };
+    const old: Song = { ...saved, aiArtifacts: saved.aiArtifacts.map((a) => (a.id === add!.id ? { ...a, vocalFx: { ...a.vocalFx!, previewEndSec: undefined, previewStartSec: undefined } } : a)) };
     delete (old.aiArtifacts.find((a) => a.id === add!.id)!.vocalFx as { previewEndSec?: number }).previewEndSec;
+    delete (old.aiArtifacts.find((a) => a.id === add!.id)!.vocalFx as { previewStartSec?: number }).previewStartSec;
     const put = await send('PUT', `${h.url}/api/songs/${sid}`, { song: old });
     expect(put.status).toBeLessThan(300);
     const oldId = put.body.id as string;

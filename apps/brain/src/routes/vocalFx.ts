@@ -50,14 +50,16 @@ function mp3Of(ffmpegBin: string, src: string, cut?: { from: number; seconds: nu
 }
 
 /** Seconds of the take (from the section start) that "without" plays: the span "with" plays, a replace patch with its
- *  crossfade handles, an add effect's preview from the take's start (0 for a swell rising before the section) to its
- *  previewEndSec (the later of the patch's end and the word's sung end). */
+ *  crossfade handles, an add effect's preview from its previewStartSec (the patch's start, or an echo's copied words)
+ *  to its previewEndSec (the later of the patch's end and the word's sung end). An add effect made before
+ *  previewStartSec was written has its preview from the patch's start (0 for a swell rising before the section), as
+ *  those previews were made. */
 export function withoutSpan(v: VocalFx, fxId: string): [number, number] {
   let span: [number, number];
   if (v.mode === 'replace') span = [v.startSec - FX_XFADE_SEC, v.endSec + FX_XFADE_SEC];
   else {
     if (v.previewEndSec === undefined) throw new PreviewError(409, 'old_vocal_fx', OLD_VOCAL_FX_PREVIEW);
-    span = [Math.max(0, v.startSec), v.previewEndSec];
+    span = [v.previewStartSec !== undefined ? v.previewStartSec : Math.max(0, v.startSec), v.previewEndSec];
   }
   if (!(span[1] > span[0])) throw new Error(`the vocal effect "${fxId}" has an empty span to play without it (${span[0]}-${span[1]} s)`);
   return span;

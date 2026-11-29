@@ -24,6 +24,10 @@ const EFFECT_HELP: Record<VocalFxEffect, string> = {
   underwater: 'the whole line sounds muffled and dark, as if heard underwater or through a wall. On a whole line. Suits lines about water, drowning, sinking, dreams, "far away", "in my head", being lost.',
   reverseSwell: 'a ghostly reversed echo rises up into the word, like a breath sucked in. On the first word of a line. Suits a big entrance: the first word of a chorus, words like "rise", "here", "now", "wake".',
   tapeStop: 'the voice slows down and drops in pitch to a stop, like a record or tape losing power. On the last word of a part, before the singing pauses. Suits words like "falling", "slowing", "stop", "down", "dying", "the end".',
+  wordStutter: 'the start of the word is repeated two or three times inside the line, then the word itself ("did you n-n-notice"). On one word of two or more syllables, or a long one-syllable word. Suits a word worth stressing, or a name.',
+  bandStop: 'the word sounds hollow, as if a narrow slice of its sound were swept out and back. On one word, best the last word of a line. Suits a word that hangs or drops away, like "yet", "gone", "away".',
+  echo: 'the last word or words of the line are sung again in the pause after it, quieter and thinner, like a second voice answering from the side. In the pause after a line. Suits a hook, or a question worth answering.',
+  reverbThrow: 'the word rings on into a big, bright hall after it is sung, then fades before the next line. On the last word of a line with a pause after it. Suits a word that drifts or fades, like "away", "gone", "forever".',
 };
 
 const AnswerSchema = z.object({

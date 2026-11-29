@@ -155,7 +155,7 @@ describe('vocal fx patches', () => {
   const first = SONG.songStructure[0]!.name;
   const S = (name: string) => sectionStartSec(SONG, name);
   const soulx = (segment: string, extra: object = {}) => ({ ...take(segment, 'Vocal', 'soulx-vocal'), ...extra });
-  const fx = (segment: string, effect: 'hardTune' | 'stutter' | 'delayThrow' | 'reverseSwell', startSec: number, endSec: number, on = true, patchSha = sha('a'), takeSha = fpOf(segment)) => ({
+  const fx = (segment: string, effect: 'hardTune' | 'wordStutter' | 'delayThrow' | 'reverseSwell', startSec: number, endSec: number, on = true, patchSha = sha('a'), takeSha = fpOf(segment)) => ({
     segment, sha256: patchSha, durationSeconds: effect === 'reverseSwell' ? 1.5 : endSec - startSec, takeSha256: takeSha as Sha256, on,
     fx: { effect, mode: effect === 'delayThrow' || effect === 'reverseSwell' ? ('add' as const) : ('replace' as const), startSec, endSec, words: 'w', reason: 'r', ...(effect === 'delayThrow' || effect === 'reverseSwell' ? { previewEndSec: endSec + 0.5 } : {}) },
   });
@@ -198,7 +198,7 @@ describe('vocal fx patches', () => {
   });
 
   it('two replace patches: five clips with the right offsets', () => {
-    const c = wet(withFx([fx(seg, 'stutter', 5, 6, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]));
+    const c = wet(withFx([fx(seg, 'wordStutter', 5, 6, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]));
     expect(c).toHaveLength(5);
     close(c[0]!, { startSec: S(seg), durationSec: 2, fadeOutSec: X, key: whole.key, sourcePath: whole.sourcePath });
     close(c[1]!, { startSec: S(seg) + 2 - X, durationSec: 1 + 2 * X, fadeInSec: X, fadeOutSec: X, key: `take-${sha('a')}.ogg`, sourcePath: `/t/${sha('a')}.ogg` });
@@ -208,16 +208,16 @@ describe('vocal fx patches', () => {
   });
 
   it('overlapping replace patches throw', () => {
-    const song = withFx([fx(seg, 'stutter', 2, 4, true, sha('b')), fx(seg, 'hardTune', 3, 5, true, sha('a'))]);
+    const song = withFx([fx(seg, 'wordStutter', 2, 4, true, sha('b')), fx(seg, 'hardTune', 3, 5, true, sha('a'))]);
     expect(() => wet(song)).toThrow(`engine-adapter: vocal FX patches overlap in ${seg}`);
   });
 
   it('replace patches closer than 2 x the crossfade throw, touching or just under', () => {
-    const touching = withFx([fx(seg, 'stutter', 3, 4, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]);
-    expect(() => wet(touching)).toThrow(new RegExp(`vocal FX patches in ${seg} are too close \\(vocal-fx:${seg}:hardTune:\\w+, vocal-fx:${seg}:stutter:\\w+\\): they need at least 0.02 s`));
-    const under = withFx([fx(seg, 'stutter', 3.019, 4, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]);
+    const touching = withFx([fx(seg, 'wordStutter', 3, 4, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]);
+    expect(() => wet(touching)).toThrow(new RegExp(`vocal FX patches in ${seg} are too close \\(vocal-fx:${seg}:hardTune:\\w+, vocal-fx:${seg}:wordStutter:\\w+\\): they need at least 0.02 s`));
+    const under = withFx([fx(seg, 'wordStutter', 3.019, 4, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]);
     expect(() => wet(under)).toThrow(/are too close/);
-    const ok = withFx([fx(seg, 'stutter', 3.021, 4, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]);
+    const ok = withFx([fx(seg, 'wordStutter', 3.021, 4, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]);
     expect(wet(ok)).toHaveLength(5);
   });
 
@@ -232,6 +232,13 @@ describe('vocal fx patches', () => {
 
   it('a re-sung take (sha mismatch): its old patches do not play and do not throw', () => {
     const song = withFx([fx(seg, 'hardTune', 2, 3, true, sha('a'), sha('9'))]);
+    expect(wet(song)).toEqual([whole]);
+  });
+
+  it('an old stutter (made when it replaced the take) parses but does not play: the take stays whole', () => {
+    const old = { ...fx(seg, 'hardTune', 2, 3), fx: { effect: 'stutter' as const, mode: 'replace' as const, startSec: 2, endSec: 3, words: 'go', reason: 'r' } };
+    const song = applyVocalFx({ ...base(), aiArtifacts: [soulx(seg)] } as Song, { patches: [old], dropped: [] });
+    expect(song.aiArtifacts.find((a) => a.kind === 'vocal-fx')?.vocalFx?.mode).toBe('replace');
     expect(wet(song)).toEqual([whole]);
   });
 
