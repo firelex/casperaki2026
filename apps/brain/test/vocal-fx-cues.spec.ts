@@ -118,3 +118,41 @@ describe('lyricCues', () => {
     await expect(lyricCues(m, [], 'Night Call', 120)).rejects.toThrow(/no sung lines/u);
   });
 });
+
+describe('lyricCues: the add-on effects', () => {
+  it('offers the new effects but not band stop, and asks for echoWords on an echo only', async () => {
+    const { m, sent } = model([answer([])]);
+    await lyricCues(m, LINES, 'Night Call', 120);
+    const prompt = sent[0]!.map((x) => x.content).join('\n');
+    for (const effect of ['wordStutter', 'echo', 'reverbThrow', 'tapeStop', 'stutter']) expect(prompt).toContain(`"${effect}":`);
+    expect(prompt).not.toContain('bandStop');
+    expect(prompt).toMatch(/"echoWords": only for an "echo"/u);
+    expect(prompt).toMatch(/C-C-C-Casper/u);
+    expect(prompt).toMatch(/n-n-notice/u);
+    expect(prompt).toMatch(/speed and pitch of the voice wind down to a stop/u);
+  });
+
+  it('parses an echo cue with its echoWords as the most it may copy', async () => {
+    const { m } = model([answer([{ section: 'Verse 1', line: 2, word: 'Down', effect: 'echo', reason: 'An answer.', echoWords: 2 }])]);
+    expect(await lyricCues(m, LINES, 'Night Call', 120)).toEqual([
+      { segment: 'verse1', line: 1, firstNote: 2, lastNote: 2, effect: 'echo', reason: 'An answer.', source: 'lyrics', strength: 0, echoWords: 2 },
+    ]);
+  });
+
+  it('re-asks on an echo without echoWords, with echoWords out of 1 to 3, and on another effect with echoWords', async () => {
+    const { m, sent } = model([
+      answer([{ section: 'Verse 1', line: 2, word: 'Down', effect: 'echo', reason: 'x' }]),
+      answer([{ section: 'Verse 1', line: 2, word: 'Down', effect: 'echo', reason: 'x', echoWords: 4 }]),
+      answer([{ section: 'Verse 1', line: 2, word: 'Down', effect: 'reverbThrow', reason: 'x', echoWords: 1 }]),
+    ]);
+    await expect(lyricCues(m, LINES, 'Night Call', 120)).rejects.toThrow(/only an "echo" has/u);
+    expect(sent[1]!.at(-1)!.content).toMatch(/echo on Verse 1, line 2 needs "echoWords", a whole number from 1 to 3\./u);
+    expect(sent[2]!.at(-1)!.content).toMatch(/a whole number from 1 to 3, not 4/u);
+  });
+
+  it('refuses band stop as an effect name', async () => {
+    const { m, sent } = model([answer([{ section: 'Verse 1', line: 2, word: 'Down', effect: 'bandStop', reason: 'x' }]), answer([])]);
+    expect(await lyricCues(m, LINES, 'Night Call', 120)).toEqual([]);
+    expect(sent[1]!.at(-1)!.content).toMatch(/"bandStop" is not one of the effects/u);
+  });
+});

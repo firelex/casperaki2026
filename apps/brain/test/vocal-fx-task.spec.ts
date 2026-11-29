@@ -21,7 +21,7 @@ import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, fitsMelody, lineWords, linesOf, melodyCandidates, tickMoments } from '../src/vocalFx/moments.js';
-import { FRESH_CHOICE, runVocalFx, VOCAL_FX_CHANGED, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { FRESH_CHOICE, planMoment, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
@@ -91,7 +91,7 @@ async function sungSong(h: Harness, seed = 'vocal-fx'): Promise<{ id: string; so
   return { id: sid, song: (await send('GET', `${h.url}/api/songs/${sid}`)).body.song as Song };
 }
 
-type Moment = { id: string; effect: string; words: string; word_start_s: number; word_end_s: number; notes: [number, number, number][] };
+type Moment = { id: string; effect: string; words: string; word_start_s: number; word_end_s: number; notes: [number, number, number][]; words_start_s?: number; gap_start_s?: number; gap_end_s?: number };
 type Section = { segment: string; audio: string; moments: Moment[] };
 
 /** An in-process vocals service: the fx stage renders the moments `places` picks (by default the first two: a tone
@@ -402,5 +402,48 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(applied.status).toBe(409);
     expect(applied.body).toEqual({ error: 'song_changed', message: VOCAL_FX_CHANGED });
     expect(VOCAL_FX_CHANGED).toBe('The vocal was sung again while effects were added: run Add vocal FX again');
+  });
+});
+
+describe('the service params of the add-on effects', () => {
+  const n = (start: number, duration: number, word: string) => ({ start, duration, midi: 64, word, phonemes: ['ah'] });
+  // 120 bpm, verse1 (16 beats): "Did You Know" 1..3, sung to 4; "Yes" at 9.5, sung to the section end
+  const song = {
+    bpm: 120,
+    songStructure: [{ name: 'verse1', bars: Array.from({ length: 4 }, () => ({})) }],
+    generator: { seed: 1, params: { genre: 'pop', key: 'C', bpm: 120, params: { sungMelody: { verse1: [n(1, 0.5, 'Did'), n(1.5, 0.5, 'You'), n(2, 1, 'Know'), n(9.5, 1, 'Yes')] } } } },
+  } as unknown as Song;
+  const lines = linesOf(song);
+  const sec = (beats: number) => beats * 0.5 + TAKE_DELAY_MS / 1000;
+  const sha = 'a'.repeat(64);
+  const cand = (effect: 'echo' | 'reverbThrow' | 'telephone', line = 0, note = 2) =>
+    ({ segment: 'verse1', line, firstNote: note, lastNote: note, effect, reason: 'x', source: 'lyrics' as const, strength: 0, ...(effect === 'echo' ? { echoWords: 3 } : {}) });
+
+  it('sends an echo its copied words\' start (the most that fit) and its gap, in take time', () => {
+    const { chosen } = chooseMoments([cand('echo')], lines, 120);
+    const m = serviceMoment(planMoment(chosen[0]!, 0, lines, 120, sha));
+    expect(m).toMatchObject({ effect: 'echo', words: 'You Know', word_start_s: sec(2), word_end_s: sec(4) });
+    expect(m['words_start_s']).toBeCloseTo(sec(1.5), 9);
+    expect(m['gap_start_s']).toBeCloseTo(sec(4), 9);
+    expect(m['gap_end_s']).toBeCloseTo(sec(9.5), 9);
+  });
+
+  it('sends a reverb throw its gap end only, and other effects no gap params', () => {
+    const { chosen } = chooseMoments([cand('reverbThrow'), cand('telephone', 1, 0)], lines, 120);
+    const [rt, dt] = chosen.map((c, i) => serviceMoment(planMoment(c, i, lines, 120, sha)));
+    expect(rt).toMatchObject({ effect: 'reverb_throw' });
+    expect(rt!['gap_end_s']).toBeCloseTo(sec(9.5), 9);
+    expect(rt!['words_start_s']).toBeUndefined();
+    expect(rt!['gap_start_s']).toBeUndefined();
+    expect(dt).toMatchObject({ effect: 'telephone' });
+    expect(Object.keys(dt!).filter((k) => k.startsWith('gap') || k === 'words_start_s')).toEqual([]);
+  });
+
+  it('a word stutter is sent its word\'s notes with sung ends (the first note\'s end is where fx.py measures its slices)', () => {
+    const ws = linesOf({ ...song, generator: { ...song.generator, params: { ...song.generator.params, params: { sungMelody: { verse1: [n(1, 1, 'No-'), n(2, 1, 'Tice')] } } } } } as unknown as Song);
+    const { chosen } = chooseMoments([{ segment: 'verse1', line: 0, firstNote: 0, lastNote: 1, effect: 'wordStutter', reason: 'x', source: 'lyrics', strength: 0 }], ws, 120);
+    const m = serviceMoment(planMoment(chosen[0]!, 0, ws, 120, sha));
+    expect(m).toMatchObject({ effect: 'word_stutter', word_start_s: sec(1), word_end_s: sec(4) });
+    expect(m['notes']).toEqual([[sec(1), sec(2), 64], [sec(2), sec(4), 64]]);
   });
 });

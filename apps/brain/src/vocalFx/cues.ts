@@ -4,30 +4,34 @@
 // The prompt is plain English for the model (owner's rule). Whether a cue fits the melody is checked later
 // (moments.ts fitsMelody), and a cue that does not is dropped and named.
 
-import { VOCAL_FX_EFFECTS, type VocalFxEffect } from '@casperaki/song-schema';
+import type { VocalFxEffect } from '@casperaki/song-schema';
 import { z } from 'zod';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
-import { fitsMelody, LINE_EFFECTS, lineWords, MAX_ON, type Candidate, type Line } from './moments.js';
+import { fitsMelody, LINE_EFFECTS, lineWords, MAX_ECHO_WORDS, MAX_ON, SUGGESTED_EFFECTS, type Candidate, type Line } from './moments.js';
 
 export const MAX_ROUNDS = 3;
 /** The most cues the model may give. */
 export const MAX_CUES = MAX_ON;
 
-/** What each effect sounds like and the words it suits, for the model. */
-const EFFECT_HELP: Record<VocalFxEffect, string> = {
+/** What each effect the model may suggest sounds like and the words it suits (band stop is not suggested). */
+const EFFECT_HELP: Record<Exclude<VocalFxEffect, 'bandStop'>, string> = {
   hardTune: 'the voice snapped hard onto the notes, robotic and electronic, like a famous pop "auto-tune" sound: it jumps from note to note with no slide between them. On a whole line, and only heard on a line whose tune moves between several notes. Suits lines about robots, machines, electricity, computers, being numb or artificial.',
-  delayThrow: 'the word repeats a few times as a fading echo after it is sung. On one word at the end of a line. Suits words like "echo", "again", "calling", "away", "gone", names being called out.',
-  stutter: 'the start of the word is repeated quickly a few times just before the word ("g-g-g-go"), like a DJ scratch. On one short word at the start of a line. Suits words like "go", "stop", "again", "now", "break", short punchy words.',
+  delayThrow: 'the word repeats a few times as a fading echo after it is sung. On the last word of a line, with a pause after it. Suits words like "echo", "again", "calling", "away", "gone", names being called out.',
+  stutter: 'a lead-in stutter: the start of the word is repeated quickly a few times in the beat just before the word is sung ("C-C-C-Casper", "g-g-g-go"), like a DJ scratch. On a short word that starts a line after a pause, best the first word of a chorus. Suits a name, or short punchy words like "go", "stop", "now", "break".',
   telephone: 'the whole line sounds thin and crackly, as if heard through a phone or an old radio. On a whole line. Suits lines about phones, calls, radios, messages, voices from far away, memories.',
   underwater: 'the whole line sounds muffled and dark, as if heard underwater or through a wall. On a whole line. Suits lines about water, drowning, sinking, dreams, "far away", "in my head", being lost.',
-  reverseSwell: 'a ghostly reversed echo rises up into the word, like a breath sucked in. On the first word of a line. Suits a big entrance: the first word of a chorus, words like "rise", "here", "now", "wake".',
-  tapeStop: 'the voice slows down and drops in pitch to a stop, like a record or tape losing power. On the last word of a part, before the singing pauses. Suits words like "falling", "slowing", "stop", "down", "dying", "the end".',
-  wordStutter: 'the start of the word is repeated two or three times inside the line, then the word itself ("did you n-n-notice"). On one word of two or more syllables, or a long one-syllable word. Suits a word worth stressing, or a name.',
-  bandStop: 'the word sounds hollow, as if a narrow slice of its sound were swept out and back. On one word, best the last word of a line. Suits a word that hangs or drops away, like "yet", "gone", "away".',
-  echo: 'the last word or words of the line are sung again in the pause after it, quieter and thinner, like a second voice answering from the side. In the pause after a line. Suits a hook, or a question worth answering.',
-  reverbThrow: 'the word rings on into a big, bright hall after it is sung, then fades before the next line. On the last word of a line with a pause after it. Suits a word that drifts or fades, like "away", "gone", "forever".',
+  reverseSwell: 'a ghostly reversed echo rises up into the word, like a breath sucked in. On the first word of a line that starts on the first beat of a bar. Suits a big entrance: the first word of a chorus, words like "rise", "here", "now", "wake".',
+  tapeStop: 'the speed and pitch of the voice wind down to a stop, like a record or tape losing power. On a word that ends a line, with a pause after it. Suits a word that hangs or drops away, like "yet", "gone", "down", "falling", "stop".',
+  wordStutter: 'a stutter inside the line: the start of the word is repeated two or three times, then the word itself follows on time ("did you n-n-notice"). On one word of two or more syllables, or a long one-syllable word. Suits a word worth stressing, or a name.',
+  echo: 'the last word or last few words of the line are sung again in the pause after it, quieter and thinner, like a second voice answering from the side. On the last word of a line, with a pause after it. Suits a hook, or a question worth answering.',
+  reverbThrow: 'the word rings on into a big, bright hall after it is sung, and the ring fades away slowly, even under the next line. On the last word of a line, with a pause after it. Suits a word that drifts or fades, like "away", "gone", "forever".',
+};
+
+const helpOf = (e: VocalFxEffect): string => {
+  if (e === 'bandStop') throw new Error('Add vocal FX: a band stop is not offered to the language model');
+  return EFFECT_HELP[e];
 };
 
 const AnswerSchema = z.object({
@@ -38,6 +42,7 @@ const AnswerSchema = z.object({
       word: z.string(),
       effect: z.string(),
       reason: z.string().trim().min(1),
+      echoWords: z.unknown().optional(),
     }),
   ),
 });
@@ -51,16 +56,22 @@ function brief(lines: readonly Line[], title: string): string {
     ...sung,
     '',
     'A music producer wants to add a few vocal effects to the lead singer\'s voice, on the moments where the sound of the effect matches what the words mean ("word painting"). These are the effects, each with the name to use in your answer:',
-    ...VOCAL_FX_EFFECTS.map((e) => `- "${e}": ${EFFECT_HELP[e]}`),
+    ...SUGGESTED_EFFECTS.map((e) => `- "${e}": ${helpOf(e)}`),
     '',
     `Choose at most ${MAX_CUES} moments in the whole song, the best ones first. Most lines should get no effect at all: an effect only belongs where the words really call for it, and fewer good moments are better than many. If no line calls for an effect, give an empty list.`,
     'For each moment give:',
     '- "section": the part of the song, written exactly as above (for example "Chorus 1");',
     '- "line": the line number in that part, as above;',
-    '- "word": one word of that line, copied exactly as it is written there (for an effect on a whole line, the word that suggested it);',
-    `- "effect": one of the effect names above (${VOCAL_FX_EFFECTS.map((e) => `"${e}"`).join(', ')});`,
-    '- "reason": one short sentence saying why this effect suits these words.',
-    `Answer with JSON only, in this form: ${JSON.stringify({ cues: [{ section: 'Chorus 1', line: 2, word: 'echo', effect: 'delayThrow', reason: 'The echo repeats the word "echo".' }] })}`,
+    '- "word": one word of that line, copied exactly as it is written there (for an effect on a whole line, the word that suggested it; for an "echo", the last word of the line);',
+    `- "effect": one of the effect names above (${SUGGESTED_EFFECTS.map((e) => `"${e}"`).join(', ')});`,
+    '- "reason": one short sentence saying why this effect suits these words;',
+    `- "echoWords": only for an "echo", and then always: the most of the line's last words the echo may repeat, a whole number from 1 to ${MAX_ECHO_WORDS} (1 for a short answer such as "yet", 2 or 3 for a hook or a question). The echo repeats as many of them as fit in the pause. Leave "echoWords" out for every other effect.`,
+    `Answer with JSON only, in this form: ${JSON.stringify({
+      cues: [
+        { section: 'Chorus 1', line: 2, word: 'echo', effect: 'delayThrow', reason: 'The echo repeats the word "echo".' },
+        { section: 'Chorus 1', line: 3, word: 'me', effect: 'echo', reason: 'A second voice answers "call me".', echoWords: 2 },
+      ],
+    })}`,
   ].join('\n');
 }
 
@@ -89,11 +100,20 @@ function parse(text: string, lines: readonly Line[], bpm: number): Candidate[] |
       problems.push(`${label} has no line ${cue.line}; it has lines 1 to ${sectionLines.length}.`);
       continue;
     }
-    if (!(VOCAL_FX_EFFECTS as readonly string[]).includes(cue.effect)) {
-      problems.push(`"${cue.effect}" is not one of the effects; use one of ${VOCAL_FX_EFFECTS.map((e) => `"${e}"`).join(', ')}.`);
+    if (!(SUGGESTED_EFFECTS as readonly string[]).includes(cue.effect)) {
+      problems.push(`"${cue.effect}" is not one of the effects; use one of ${SUGGESTED_EFFECTS.map((e) => `"${e}"`).join(', ')}.`);
       continue;
     }
     const effect = cue.effect as VocalFxEffect;
+    const n = cue.echoWords;
+    if (effect === 'echo' && !(typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= MAX_ECHO_WORDS)) {
+      problems.push(`The echo on ${label}, line ${cue.line} needs "echoWords", a whole number from 1 to ${MAX_ECHO_WORDS}${n === undefined ? '' : `, not ${JSON.stringify(n)}`}.`);
+      continue;
+    }
+    if (effect !== 'echo' && n !== undefined) {
+      problems.push(`The ${effect} on ${label}, line ${cue.line} has "echoWords", which only an "echo" has; leave it out.`);
+      continue;
+    }
     const whole = LINE_EFFECTS.includes(effect);
     const matches = lineWords(line).filter((w) => norm(w.text) !== '' && norm(w.text) === norm(cue.word));
     if (matches.length === 0) {
@@ -109,6 +129,7 @@ function parse(text: string, lines: readonly Line[], bpm: number): Candidate[] |
       reason: cue.reason.trim(),
       source: 'lyrics',
       strength: 0,
+      ...(effect === 'echo' ? { echoWords: n as number } : {}),
     });
     // A word sung more than once in the line: the first place where the effect fits the melody, else the first
     // (chooseMoments then drops it, naming why).

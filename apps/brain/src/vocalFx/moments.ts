@@ -6,15 +6,18 @@
 // line's notes. A word effect covers all the notes of one word; a line effect (telephone, underwater, hard tune) covers
 // the whole line. The vocals service (apps/models/services/vocals/pipeline/fx.py) fails the whole task on a moment it cannot
 // render. Checked here first, allowing for the service moving a word's start by its onset search: a replace effect's
-// span (with its crossfade handle) must start inside the take; a stutter's extra beat too; a tape stop's word must
-// still hold the half beat it slows; two replace spans of a section must leave room for both crossfades. Other
-// refusals of the service (a silent span, notes that do not match the take) depend on the audio and are not checked.
+// span (with its crossfade handle) must start inside the take; a tape stop's word must still hold the half beat it
+// slows; a word stutter's first note must hold its slices and its word be played at most twice as fast; an echo's copy
+// and a reverb throw must fit the gap after their line; a lead-in stutter's beat (which may lie in the section before)
+// must be silent; two replace spans of a section must leave room for both crossfades. Other refusals of the service (a
+// silent span, notes that do not match the take) depend on the audio and are not checked. The add-on's numbers
+// (owner 2026-11-29) are mirrored from fx.py below, each named after its fx.py constant: change both together.
 //
 // Every end and gap is measured from where the voice really stops (Line.sungEnds, sung.ts): SoulX sings a phrase's
 // last note up to a beat past its written end.
 
 import { generatorParams, segmentType, sungMelodyOf, type SungNote } from '@casperaki/arrangement';
-import { FX_XFADE_SEC, VOCAL_FX_MODE, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { FX_XFADE_SEC, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 import { sungEnds } from './sung.js';
 
@@ -37,6 +40,9 @@ export type Candidate = {
   source: 'melody' | 'lyrics';
   /** How strong a melody moment is (higher first); lyric cues carry 0 and rank in the model's order. */
   strength: number;
+  /** echo only: how many of the line's last words it copies (1 to MAX_ECHO_WORDS). On a candidate it is the most it
+   *  may copy; chooseMoments sets it to the most that fit the gap (echoWordsThatFit). */
+  echoWords?: number;
 };
 
 /** A word of a line: its text (syllables joined) and its notes. */
@@ -53,21 +59,63 @@ export const MIN_PITCH_CHANGES = 2;
 /** At most this many suggestions of one effect, and this many of them ticked (variety: owner 2026-11-29). */
 export const MAX_PER_EFFECT = 3;
 export const MAX_ON_PER_EFFECT = 2;
-/** delayThrow and stutter: the gap after (before) the word, in beats. */
+/** The effects that are not suggested (owner 2026-11-29: band stop is dropped; the song data still knows the id). */
+export const NOT_SUGGESTED: readonly VocalFxEffect[] = ['bandStop'];
+/** The effects the rules and the language model may suggest. */
+export const SUGGESTED_EFFECTS: readonly VocalFxEffect[] = VOCAL_FX_EFFECTS.filter((e) => !NOT_SUGGESTED.includes(e));
+
+/** delayThrow, echo, reverbThrow and tapeStop: the gap after the line's last word; stutter: the gap before its word.
+ *  In beats. */
 export const THROW_GAP_BEATS = 1;
 export const STUTTER_GAP_BEATS = 1;
-/** tapeStop: the vocal gap to the section end, and the least length of the word (the service slows its last half beat,
- *  which then lasts a whole beat: half a beat past the word's end). */
-export const TAPE_STOP_GAP_BEATS = 4;
+/** tapeStop: the least length of the word (the service slows its last half beat, which then lasts a whole beat: half
+ *  a beat past the word's end). */
 export const TAPE_STOP_SOURCE_BEATS = 0.5;
-/** reverseSwell: the swell rises over this many beats before the word (fx.py SWELL_BEATS). */
+/** reverseSwell: the swell rises over this many beats (half a bar) before the word, which starts on a bar's first
+ *  beat (fx.py SWELL_BEATS, owner 2026-11-29). */
 export const SWELL_BEATS = 2;
-/** Ranking weights of the melody moments (builder's call, to be tuned by ear). */
-export const SWELL_STRENGTH = 2;
+/** Mirrors fx.py ECHO_TAIL_S (owner 2026-11-29: 1.2 s): an echo's patch is its copied words plus this tail, moved
+ *  whole 1/8 notes later into the gap. */
+export const ECHO_TAIL_SEC = 1.2;
+/** The sample rounding of a patch's length (fx.py allows half a sample; this is the brain's margin for it). */
+export const PATCH_ROUNDING_SEC = 0.001;
+export const MAX_ECHO_WORDS = 3;
+/** Mirrors fx.py REVERB_THROW_OVERHANG_S (owner 2026-11-29): a reverb throw rings on this long past the gap's end,
+ *  under the next line. */
+export const REVERB_THROW_OVERHANG_SEC = 2.0;
+/** Mirrors fx.py STUTTER_SLICE_S and the 1/16 grid (owner 2026-11-29): each stutter slice is STUTTER_SLICE_SEC of the
+ *  word's start, repeated every 1/16 note. */
+export const STUTTER_SLICE_SEC = 0.06;
+export const SIXTEENTH_BEATS = 0.25;
+/** Mirror fx.py WORD_STUTTER_REPEATS, WORD_STUTTER_SHORT_REPEATS, WORD_STUTTER_SHORT_BEATS and
+ *  WORD_STUTTER_MAX_FACTOR: a word stutter repeats its first slice 3 times (2 when the first note is under 3/4 of a
+ *  beat), one per 1/16 note, then plays the whole word in the time left, at most 2 times faster. */
+export const WORD_STUTTER_REPEATS = 3;
+export const WORD_STUTTER_SHORT_REPEATS = 2;
+export const WORD_STUTTER_SHORT_BEATS = 0.75;
+export const WORD_STUTTER_MAX_FACTOR = 2;
+/** wordStutter's shape (spec): a word of 2 or more syllables, or one of 1 syllable sung for at least a beat, whose
+ *  first note is at least half a beat long. */
+export const WORD_STUTTER_ONE_SYLLABLE_BEATS = 1;
+export const WORD_STUTTER_FIRST_NOTE_BEATS = 0.5;
+
+/** Ranking weights of the melody moments (builder's call, to be tuned by ear). A chorus's first word gets a reverse
+ *  swell or a lead-in stutter, the two taking turns over the choruses; either outranks a line end's effect. */
+export const ENTRY_STRENGTH = 2.5;
+export const ENTRY_SECOND_STRENGTH = 2.25;
+/** A lead-in stutter on another section's first word. */
+const SECTION_STUTTER_STRENGTH = 1.25;
+/** A line end's effect: a delay throw, an echo, a reverb throw and a tape stop take turns over the line ends with a
+ *  gap (LINE_END_EFFECTS, in song order); the one whose turn it is ranks by the gap, the others LINE_END_OTHER lower.
+ *  An echo of a single word ranks ECHO_ONE_WORD lower (2 or 3 words are preferred). */
+export const LINE_END_EFFECTS: readonly VocalFxEffect[] = ['delayThrow', 'echo', 'reverbThrow', 'tapeStop'];
+const LINE_END_OTHER = 0.25;
+const ECHO_ONE_WORD = 0.25;
 const throwStrength = (gapBeats: number) => Math.min(gapBeats, 4) / 2;
-/** Hard tune ranks by the line's pitch changes: 4 changes weigh as a swell. */
+/** Hard tune ranks by the line's pitch changes. */
 const tuneStrength = (changes: number) => changes / 2;
-const tapeStopStrength = (gapBeats: number) => Math.min(gapBeats, 8) / 4;
+/** wordStutter: the earlier in the line the stronger, a chorus line's above another's. */
+const wordStutterStrength = (chorus: boolean, wordIndex: number) => Math.max(0.25, (chorus ? 1.75 : 1) - 0.25 * wordIndex);
 
 /** Mirrors fx.py ONSET_SEARCH_S and ONSET_LEAD_S (apps/models/services/vocals/pipeline/fx.py): the service looks for
  *  each word's start up to ONSET_SEARCH_SEC either side of the score and starts the span ONSET_LEAD_SEC before the
@@ -185,42 +233,122 @@ function lineOf(c: Pick<Candidate, 'segment' | 'line'>, lines: readonly Line[]):
   return line;
 }
 
-/** The words the list shows: the word, or the whole line for a line effect. */
+/** The words the list shows: the word, the whole line for a line effect, an echo's copied words. */
 export function momentWords(c: Candidate, lines: readonly Line[]): string {
   const line = lineOf(c, lines);
   if (LINE_EFFECTS.includes(c.effect)) return line.text;
-  return lineWords(line)
-    .filter((w) => w.firstNote >= c.firstNote && w.lastNote <= c.lastNote)
+  const words = lineWords(line);
+  const from = c.effect === 'echo' ? echoFirstNote(c, words) : c.firstNote;
+  return words
+    .filter((w) => w.firstNote >= from && w.lastNote <= c.lastNote)
     .map((w) => w.text)
     .join(' ');
+}
+
+/** The first note of an echo's copied words: the last `echoWords` words of the line (fewer when the line has fewer). */
+function echoFirstNote(c: Candidate, words: readonly Word[]): number {
+  const n = echoBound(c);
+  return words[Math.max(0, words.length - n)]!.firstNote;
+}
+
+/** An echo's word count (1 to MAX_ECHO_WORDS); errors name a candidate without one, or another effect with one. */
+function echoBound(c: Candidate): number {
+  if (c.effect !== 'echo') {
+    if (c.echoWords !== undefined) throw new Error(`Add vocal FX: a ${c.effect} on ${c.segment} line ${c.line} carries echoWords, which only an echo has`);
+    return 0;
+  }
+  const n = c.echoWords;
+  if (n === undefined || !Number.isInteger(n) || n < 1 || n > MAX_ECHO_WORDS) throw new Error(`Add vocal FX: an echo on ${c.segment} line ${c.line} needs echoWords, a whole number from 1 to ${MAX_ECHO_WORDS}, got ${n}`);
+  return n;
 }
 
 /** The notes of a section over all its lines: start and sung end. */
 const sectionNotes = (segment: string, lines: readonly Line[]) =>
   lines.filter((l) => l.segment === segment).flatMap((l) => l.notes.map((n, i) => ({ start: n.start, sungEnd: sungEnd(l, i) })));
 
-/** Beats of silence after the voice stops singing the line's note i, to the next note of the section or to the section
- *  end. */
-function gapAfter(line: Line, lines: readonly Line[], i: number): number {
-  const at = sungEnd(line, i);
+/** Where the silence after the line's note i ends: the next note of the section, or the section end (an effect in
+ *  the gap never runs into the next section). */
+function gapEnd(line: Line, lines: readonly Line[], i: number): number {
   const next = sectionNotes(line.segment, lines).find((n) => n.start > line.notes[i]!.start + EPS);
-  return (next ? next.start : line.sectionBeats) - at;
+  return next ? next.start : line.sectionBeats;
 }
 
-/** Beats of silence before the beat `at`, back to where the voice stops singing the previous note of the section;
- *  undefined when none comes before. */
-function gapBefore(line: Line, lines: readonly Line[], at: number): number | undefined {
-  const prev = sectionNotes(line.segment, lines).filter((n) => n.start < at - EPS).at(-1);
-  return prev ? at - prev.sungEnd : undefined;
-}
+/** Beats of silence after the voice stops singing the line's note i, to the next note of the section or to the section
+ *  end. */
+const gapAfter = (line: Line, lines: readonly Line[], i: number): number => gapEnd(line, lines, i) - sungEnd(line, i);
+
+/** The notes of every line in song time (beats from the song start): start and sung end. */
+const songNotes = (lines: readonly Line[]) => lines.flatMap((l) => l.notes.map((n, i) => ({ segment: l.segment, start: l.sectionStart + n.start, sungEnd: l.sectionStart + sungEnd(l, i) })));
 
 /** A word's sung length in beats: from its first note's start to where the voice stops its last note. */
 const sungLength = (line: Line, c: Pick<Candidate, 'firstNote' | 'lastNote'>) => sungEnd(line, c.lastNote) - line.notes[c.firstNote]!.start;
 
+/** The beat (from the section start) where an echo of `count` of the line's last words ends at the latest: fx.py moves
+ *  the copied words whole 1/8 notes later from their start as found (up to ONSET_SLACK_SEC before the score, which
+ *  moves them furthest), the fewest that start them at or after the gap's start (the line's sung end), and adds
+ *  ECHO_TAIL_SEC. */
+function echoEnd(line: Line, words: readonly Word[], count: number, bpm: number): number {
+  const beatsOf = (sec: number) => (sec * bpm) / 60;
+  const from = line.notes[words[words.length - count]!.firstNote]!.start - beatsOf(ONSET_SLACK_SEC);
+  const end = sungEnd(line, line.notes.length - 1);
+  const eighth = 0.5;
+  const shift = eighth * Math.ceil((end - from) / eighth - 1e-9);
+  return end + shift + beatsOf(ECHO_TAIL_SEC + PATCH_ROUNDING_SEC);
+}
+
+/** The most of the line's last words (up to the candidate's echoWords and the line's words) an echo on the line's last
+ *  word can copy into the gap after the line; 0 when not even one fits. */
+export function echoWordsThatFit(c: Candidate, lines: readonly Line[], bpm: number): number {
+  const line = lineOf(c, lines);
+  const words = lineWords(line);
+  const until = gapEnd(line, lines, line.notes.length - 1);
+  for (let n = Math.min(echoBound(c), words.length); n >= 1; n--) if (echoEnd(line, words, n, bpm) <= until + EPS) return n;
+  return 0;
+}
+
+/** The gap params the vocals service needs (fx.py GAP_PARAMS), in beats from the section start: an echo's copied
+ *  words' start, the gap's start (the line's sung end) and end; a reverb throw's gap end. Errors name another effect. */
+export function gapParams(c: Candidate, lines: readonly Line[]): { wordsStart?: number; gapStart?: number; gapEnd: number } {
+  const line = lineOf(c, lines);
+  const last = line.notes.length - 1;
+  if (c.effect === 'reverbThrow') return { gapEnd: gapEnd(line, lines, last) };
+  if (c.effect === 'echo') return { wordsStart: line.notes[echoFirstNote(c, lineWords(line))]!.start, gapStart: sungEnd(line, last), gapEnd: gapEnd(line, lines, last) };
+  throw new Error(`gapParams: a ${c.effect} has no gap params (only an echo and a reverb throw do)`);
+}
+
+/** Why a word stutter's word is refused by fx.py word_stutter, or null: its first note must hold its slices (one per
+ *  1/16 note) and the word, after them, is played at most WORD_STUTTER_MAX_FACTOR times faster. The service may find
+ *  the word's start up to ONSET_LATE_SEC late (shorter) or ONSET_SLACK_SEC early (perhaps a long first note, so 3
+ *  slices): both are checked where they are worst. Seconds. */
+function wordStutterRefusal(firstSec: number, wordSec: number, beatSec: number): string | null {
+  const step = SIXTEENTH_BEATS * beatSec;
+  const at = (late: number): string | null => {
+    const first = firstSec - late;
+    const word = wordSec - late;
+    const repeats = first < WORD_STUTTER_SHORT_BEATS * beatSec - EPS ? WORD_STUTTER_SHORT_REPEATS : WORD_STUTTER_REPEATS;
+    const slices = repeats * step;
+    if (first < Math.max(slices, STUTTER_SLICE_SEC) - EPS) return `a stutter's first note must hold its slices, and the first note of this word may last ${first.toFixed(3)} s, shorter than its ${repeats} slices of a 1/16 note (${slices.toFixed(3)} s)`;
+    const left = word - slices;
+    if (left * WORD_STUTTER_MAX_FACTOR < word - EPS) return `this word would be played ${left > 0 ? `${(word / left).toFixed(2)} times` : 'infinitely'} faster after its ${repeats} slices, over the limit ${WORD_STUTTER_MAX_FACTOR}`;
+    return null;
+  };
+  // the latest start is the shortest; a start late enough to leave a first note of exactly 3/4 beat is the shortest
+  // with 3 slices
+  const threshold = firstSec - WORD_STUTTER_SHORT_BEATS * beatSec;
+  const checks = [ONSET_LATE_SEC, ...(threshold >= -ONSET_SLACK_SEC - EPS && threshold <= ONSET_LATE_SEC + EPS ? [threshold] : [])];
+  for (const late of checks) {
+    const why = at(late);
+    if (why !== null) return why;
+  }
+  return null;
+}
+
 /** Null when the candidate's effect fits the melody, otherwise why not (for the step text). Errors name a candidate
- *  that points at no line or notes of the song. */
+ *  that points at no line or notes of the song, an effect that is not suggested, and an echo without its word count. */
 export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): string | null {
   if (!(bpm > 0)) throw new Error(`fitsMelody: the tempo must be positive, got ${bpm}`);
+  if (NOT_SUGGESTED.includes(c.effect)) throw new Error(`fitsMelody: the effect "${c.effect}" is not suggested any more`);
+  echoBound(c);
   const line = lineOf(c, lines);
   const last = line.notes.length - 1;
   if (!Number.isInteger(c.firstNote) || !Number.isInteger(c.lastNote) || c.firstNote < 0 || c.lastNote > last || c.firstNote > c.lastNote) {
@@ -228,9 +356,8 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
   }
   const first = line.notes[c.firstNote]!;
   const beatSec = 60 / bpm;
-  // the service may start the span ONSET_SLACK_SEC early, and its crossfade handle before that must lie in the take
-  // (a stutter is measured from its extra beat, below)
-  if (VOCAL_FX_MODE[c.effect] === 'replace' && c.effect !== 'stutter' && first.start * beatSec < ONSET_SLACK_SEC + FX_XFADE_SEC - EPS) {
+  // the service may start a replace span ONSET_SLACK_SEC early, and its crossfade handle before that must lie in the take
+  if (VOCAL_FX_MODE[c.effect] === 'replace' && first.start * beatSec < ONSET_SLACK_SEC + FX_XFADE_SEC - EPS) {
     return `a ${c.effect} needs ${(ONSET_SLACK_SEC + FX_XFADE_SEC).toFixed(2)} s before its first word inside the section, and the word at beat ${first.start} has ${(first.start * beatSec).toFixed(3)} s`;
   }
   if (LINE_EFFECTS.includes(c.effect)) {
@@ -245,50 +372,95 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
   const words = lineWords(line);
   const wi = words.findIndex((w) => w.firstNote === c.firstNote && w.lastNote === c.lastNote);
   if (wi < 0) return `${c.effect} covers one whole word, not notes ${c.firstNote}-${c.lastNote} of the line`;
+  const isLineEnd = wi === words.length - 1;
+  const lineEndGap = () => {
+    const after = gapAfter(line, lines, c.lastNote);
+    return after >= THROW_GAP_BEATS - EPS ? null : `needs a gap of at least 1 beat after the word, and this one has ${after} beats after the voice stops`;
+  };
   switch (c.effect) {
     case 'stutter': {
       const syllables = c.lastNote - c.firstNote + 1;
-      if (syllables > 2) return `a stutter needs a word of 1 or 2 syllables, and this one has ${syllables}`;
-      if (Math.abs(first.start * 2 - Math.round(first.start * 2)) > EPS) return `a stutter needs a word starting on a beat or half beat, and this one starts at beat ${first.start}`;
-      // the beat it fills must be free of the previous word's voice, even when the service starts it ONSET_SLACK_SEC early
-      const before = gapBefore(line, lines, first.start);
-      if (before !== undefined && before * beatSec < STUTTER_GAP_BEATS * beatSec + ONSET_SLACK_SEC - EPS) {
-        return `a stutter needs a beat plus ${ONSET_SLACK_SEC.toFixed(2)} s without singing before the word, and this one has ${before} beats after the voice stops`;
+      if (syllables > 2) return `a lead-in stutter needs a word of 1 or 2 syllables, and this one has ${syllables}`;
+      if (Math.abs(first.start * 2 - Math.round(first.start * 2)) > EPS) return `a lead-in stutter needs a word starting on a beat or half beat, and this one starts at beat ${first.start}`;
+      // its slices are cut from the word's start, which may be found ONSET_LATE_SEC late
+      if (sungLength(line, c) * beatSec < STUTTER_SLICE_SEC + ONSET_LATE_SEC - EPS) return `a lead-in stutter needs a word sung for at least ${(STUTTER_SLICE_SEC + ONSET_LATE_SEC).toFixed(2)} s, its slice`;
+      // an add patch over the beat before the word, which may lie in the previous section (song time): that beat must
+      // be silent in the takes, the sung extension included, even when the service starts it ONSET_SLACK_SEC early
+      const word = line.sectionStart + first.start;
+      const need = STUTTER_GAP_BEATS + (ONSET_SLACK_SEC * bpm) / 60;
+      const prev = songNotes(lines)
+        .filter((x) => x.start < word - EPS)
+        .reduce<{ segment: string; sungEnd: number } | undefined>((m, x) => (m === undefined || x.sungEnd > m.sungEnd ? x : m), undefined);
+      if (prev !== undefined && word - prev.sungEnd < need - EPS) {
+        return `a lead-in stutter needs a beat plus ${ONSET_SLACK_SEC.toFixed(2)} s without singing before the word, and this one has ${word - prev.sungEnd} beats after the voice stops${prev.segment !== line.segment ? ' (in the section before)' : ''}`;
       }
-      if ((first.start - STUTTER_GAP_BEATS) * beatSec < ONSET_SLACK_SEC + FX_XFADE_SEC - EPS) {
-        return `a stutter fills the beat before the word, and the word at beat ${first.start} leaves no full beat after the section start`;
+      if (word - need < -EPS) return `a lead-in stutter fills the beat before the word, and the word at beat ${first.start} of the song's first section leaves no beat before the song starts`;
+      return null;
+    }
+    case 'wordStutter': {
+      const syllables = line.notes.slice(c.firstNote, c.lastNote + 1).filter((x) => x.word !== '-').length;
+      const length = sungLength(line, c);
+      if (syllables < 2 && length < WORD_STUTTER_ONE_SYLLABLE_BEATS - EPS) return `a stutter needs a word of at least 2 syllables, or one lasting at least a beat, and this one has 1 syllable sung for ${length} beats`;
+      // the word's notes as sent to the service: the first ends where the voice stops singing it
+      const firstLen = sungEnd(line, c.firstNote) - first.start;
+      if (firstLen < WORD_STUTTER_FIRST_NOTE_BEATS - EPS) return `a stutter needs a word whose first note lasts at least half a beat, and this one's lasts ${firstLen} beats`;
+      return wordStutterRefusal(firstLen * beatSec, length * beatSec, beatSec);
+    }
+    case 'delayThrow': {
+      const gap = lineEndGap();
+      return gap === null ? null : `a delay throw ${gap}`;
+    }
+    case 'echo': {
+      if (!isLineEnd) return 'an echo goes on the last word of a line (it copies the line\'s last words into the gap after it)';
+      const gap = lineEndGap();
+      if (gap !== null) return `an echo ${gap}`;
+      if (echoWordsThatFit({ ...c, echoWords: 1 }, lines, bpm) === 0) {
+        const end = echoEnd(line, words, 1, bpm);
+        return `an echo of 1 word needs ${(end - sungEnd(line, c.lastNote)).toFixed(2)} beats after the voice stops (moved to the next 1/8 note, with its ${ECHO_TAIL_SEC} s tail), and the gap ends at beat ${gapEnd(line, lines, c.lastNote)}`;
       }
       return null;
     }
-    case 'delayThrow': {
-      const after = gapAfter(line, lines, c.lastNote);
-      return after >= THROW_GAP_BEATS - EPS ? null : `a delay throw needs a gap of at least 1 beat after the word, and this one has ${after} beats after the voice stops`;
+    case 'reverbThrow': {
+      if (!isLineEnd) return 'a reverb throw goes on the last word of a line';
+      const gap = lineEndGap();
+      return gap === null ? null : `a reverb throw ${gap}`;
     }
     case 'tapeStop': {
-      const isLast = lines.filter((l) => l.segment === c.segment).at(-1) === line && wi === words.length - 1;
-      if (!isLast) return 'a tape stop goes on the last word of the section';
-      const after = line.sectionBeats - sungEnd(line, c.lastNote);
-      if (after < TAPE_STOP_GAP_BEATS - EPS) return `a tape stop needs ${TAPE_STOP_GAP_BEATS} beats without singing to the section end, and this word leaves ${after} after the voice stops`;
+      if (!isLineEnd) return 'a tape stop goes on the last word of a line';
+      const gap = lineEndGap();
+      if (gap !== null) return `a tape stop ${gap}`;
+      // its patch runs half a beat (at least RELEASE_SEC) past the word: inside the gap
+      const runOn = tapeStopRunOn(bpm);
+      const after = gapAfter(line, lines, c.lastNote);
+      if (after < runOn - EPS) return `a tape stop runs ${runOn.toFixed(2)} beats past the word, and this one has ${after} beats after the voice stops`;
       const length = sungLength(line, c);
       if (!tapeStopWordFits(length, bpm)) return `a tape stop needs a word of at least half a beat plus ${ONSET_LATE_SEC.toFixed(2)} s, and this one is sung for ${length} beats`;
       return null;
     }
     case 'reverseSwell':
-      return wi === 0 ? null : 'a reverse swell rises into the first word of a line';
+      if (wi !== 0) return 'a reverse swell rises into the first word of a line';
+      return Math.abs(first.start / 4 - Math.round(first.start / 4)) < EPS ? null : `a reverse swell rises into a word on a bar's first beat, and this one starts at beat ${first.start}`;
     default:
       throw new Error(`fitsMelody: no rule for the effect "${c.effect}"`);
   }
 }
 
-/** The moments the melody suggests (spec §4): lines whose pitch changes most (hard tune), line ends before a gap (delay
- *  throw), a chorus's first word after another section (reverse swell), a section's last word before a long vocal gap
- *  (tape stop). Not checked here against what the service needs (a word too near the section start): chooseMoments
- *  runs fitsMelody on every candidate. */
+/** Beats a tape stop's patch runs past its word's sung end. */
+const tapeStopRunOn = (bpm: number) => Math.max(TAPE_STOP_SOURCE_BEATS, (RELEASE_SEC * bpm) / 60);
+
+/** The moments the melody suggests (spec §4 and the add-on's "Who suggests what"): lines whose pitch changes most (hard
+ *  tune); line ends before a gap (a delay throw, an echo of as many words as fit, a reverb throw, a tape stop, taking
+ *  turns); a chorus's first word after another section (a reverse swell or a lead-in stutter, taking turns over the
+ *  choruses), another section's first word (lead-in stutter); the earliest word of a line that fits a word stutter.
+ *  Not checked here against what the service needs, except to choose among a line's words: chooseMoments runs
+ *  fitsMelody on every candidate. */
 export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[] {
   const out: Candidate[] = [];
-  const add = (line: Line, w: Word, effect: VocalFxEffect, strength: number, reason: string) =>
-    out.push({ segment: line.segment, line: line.index, firstNote: w.firstNote, lastNote: w.lastNote, effect, reason, source: 'melody', strength });
+  const add = (line: Line, w: Word, effect: VocalFxEffect, strength: number, reason: string, extra: Partial<Candidate> = {}) =>
+    out.push({ segment: line.segment, line: line.index, firstNote: w.firstNote, lastNote: w.lastNote, effect, reason, source: 'melody', strength, ...extra });
   const order = song.songStructure.map((s) => s.name);
+  let lineEnds = 0;
+  let choruses = 0;
   for (const line of lines) {
     const words = lineWords(line);
     const all: Word = { text: line.text, firstNote: 0, lastNote: line.notes.length - 1 };
@@ -297,32 +469,56 @@ export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[
 
     const lastWord = words.at(-1)!;
     const after = gapAfter(line, lines, line.notes.length - 1);
-    if (after >= THROW_GAP_BEATS - EPS) add(line, lastWord, 'delayThrow', throwStrength(after), `The line ends with ${after} beats of space after it.`);
+    if (after >= THROW_GAP_BEATS - EPS) {
+      const turn = LINE_END_EFFECTS[lineEnds % LINE_END_EFFECTS.length]!;
+      lineEnds++;
+      const strength = (e: VocalFxEffect) => throwStrength(after) - (e === turn ? 0 : LINE_END_OTHER);
+      const space = `The line ends with ${after} beats of space after it.`;
+      add(line, lastWord, 'delayThrow', strength('delayThrow'), space);
+      const probe: Candidate = { segment: line.segment, line: line.index, firstNote: lastWord.firstNote, lastNote: lastWord.lastNote, effect: 'echo', reason: '', source: 'melody', strength: 0, echoWords: MAX_ECHO_WORDS };
+      const fit = echoWordsThatFit(probe, lines, song.bpm);
+      if (fit > 0) add(line, lastWord, 'echo', strength('echo') - (fit === 1 ? ECHO_ONE_WORD : 0), `${space} An echo answers its last ${fit === 1 ? 'word' : `${fit} words`}.`, { echoWords: MAX_ECHO_WORDS });
+      add(line, lastWord, 'reverbThrow', strength('reverbThrow'), space);
+      if (tapeStopWordFits(sungLength(line, lastWord), song.bpm)) add(line, lastWord, 'tapeStop', strength('tapeStop'), space);
+    }
 
     const sectionIndex = order.indexOf(line.segment);
-    if (line.index === 0 && segmentType(line.segment) === 'chorus' && sectionIndex > 0) {
-      add(line, words[0]!, 'reverseSwell', SWELL_STRENGTH, 'The first word of a chorus.');
+    const chorus = segmentType(line.segment) === 'chorus';
+    if (line.index === 0 && chorus && sectionIndex > 0) {
+      const swellFirst = choruses % 2 === 0;
+      choruses++;
+      add(line, words[0]!, 'reverseSwell', swellFirst ? ENTRY_STRENGTH : ENTRY_SECOND_STRENGTH, 'The first word of a chorus.');
+      add(line, words[0]!, 'stutter', swellFirst ? ENTRY_SECOND_STRENGTH : ENTRY_STRENGTH, 'The first word of a chorus.');
+    } else if (line.index === 0) {
+      add(line, words[0]!, 'stutter', SECTION_STUTTER_STRENGTH, 'The first word of a section.');
     }
 
-    const isLastLine = lines.filter((l) => l.segment === line.segment).at(-1) === line;
-    if (isLastLine && after >= TAPE_STOP_GAP_BEATS - EPS && tapeStopWordFits(sungLength(line, lastWord), song.bpm)) {
-      add(line, lastWord, 'tapeStop', tapeStopStrength(after), `The last word of the section, before ${after} beats without singing.`);
-    }
+    const wi = words.findIndex((w) => fitsMelody({ segment: line.segment, line: line.index, firstNote: w.firstNote, lastNote: w.lastNote, effect: 'wordStutter', reason: '', source: 'melody', strength: 0 }, lines, song.bpm) === null);
+    if (wi >= 0) add(line, words[wi]!, 'wordStutter', wordStutterStrength(chorus, wi), `A word near the start of a ${chorus ? 'chorus ' : ''}line to stress.`);
   }
   return out;
 }
 
-/** The beats of the song a moment takes: its notes as sung, plus the beat a stutter fills before its word, the swell
- *  before a reverse swell's word, the half beat (at least RELEASE_SEC) a tape stop runs past its word, and a delay
- *  throw's echoes after its word. */
-function extent(c: Candidate, lines: readonly Line[], bpm: number): [number, number] {
+/** The beats of the song a moment takes: its notes as sung, plus the beat (and the onset slack) a lead-in stutter fills
+ *  before its word, the SWELL_BEATS before a reverse swell's word, the half beat (at least RELEASE_SEC) a tape stop runs past
+ *  its word, a delay throw's echoes after its word, an echo's copied words and their copy in the gap, and a reverb
+ *  throw's ring to the gap's end. `overhang`: measured against an add effect on a line's first word, a reverb throw
+ *  also takes the REVERB_THROW_OVERHANG_SEC it rings on under the next line (two add effects would pile up on that
+ *  word; anything else under the ring does not clash). */
+function extent(c: Candidate, lines: readonly Line[], bpm: number, overhang = false): [number, number] {
   const line = lineOf(c, lines);
   const from = line.sectionStart + line.notes[c.firstNote]!.start;
   const to = line.sectionStart + sungEnd(line, c.lastNote);
-  if (c.effect === 'stutter') return [from - STUTTER_GAP_BEATS, to];
+  const beatsOf = (sec: number) => (sec * bpm) / 60;
+  if (c.effect === 'stutter') return [from - STUTTER_GAP_BEATS - beatsOf(ONSET_SLACK_SEC), to];
   if (c.effect === 'reverseSwell') return [from - SWELL_BEATS, to];
-  if (c.effect === 'tapeStop') return [from, to + Math.max(TAPE_STOP_SOURCE_BEATS, (RELEASE_SEC * bpm) / 60)];
+  if (c.effect === 'tapeStop') return [from, to + tapeStopRunOn(bpm)];
   if (c.effect === 'delayThrow') return [from, to + DELAY_REPEATS * DELAY_BEATS];
+  if (c.effect === 'echo') {
+    const words = lineWords(line);
+    return [line.sectionStart + line.notes[echoFirstNote(c, words)]!.start, line.sectionStart + echoEnd(line, words, echoBound(c), bpm)];
+  }
+  if (c.effect === 'reverbThrow') return [from, line.sectionStart + gapEnd(line, lines, c.lastNote) + (overhang ? beatsOf(REVERB_THROW_OVERHANG_SEC) : 0)];
   return [from, to];
 }
 
@@ -360,7 +556,8 @@ export function chooseMoments(
   const fitting: Candidate[] = [];
   for (const c of cands) {
     const why = fitsMelody(c, lines, bpm);
-    if (why === null) fitting.push(c);
+    // an echo copies the most of its words that fit (its echoWords is the most it may copy)
+    if (why === null) fitting.push(c.effect === 'echo' ? { ...c, echoWords: echoWordsThatFit(c, lines, bpm) } : c);
     else dropped.push({ c, why });
   }
   const kept: Candidate[] = [];
@@ -377,10 +574,11 @@ export function chooseMoments(
       dropped.push({ c, why: `at most ${MAX_PER_EFFECT} ${c.effect} effects are suggested per song` });
       continue;
     }
-    const [a0, a1] = extent(c, lines, bpm);
     // in song time, across section boundaries; replace pairs split the same take only within a section
     const clash = kept.find((k) => {
-      const [b0, b1] = extent(k, lines, bpm);
+      const onFirstWord = (x: Candidate) => VOCAL_FX_MODE[x.effect] === 'add' && x.firstNote === 0;
+      const [a0, a1] = extent(c, lines, bpm, onFirstWord(k));
+      const [b0, b1] = extent(k, lines, bpm, onFirstWord(c));
       const gapBeats = Math.max(b0 - a1, a0 - b1);
       if (k.segment === c.segment && VOCAL_FX_MODE[c.effect] === 'replace' && VOCAL_FX_MODE[k.effect] === 'replace') return gapBeats * beatSec < MIN_REPLACE_GAP_SEC - EPS;
       return gapBeats < -EPS;

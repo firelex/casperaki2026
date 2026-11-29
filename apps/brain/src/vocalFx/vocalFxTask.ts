@@ -25,7 +25,7 @@ import { decodeToWav } from '../sing/transcribeTask.js';
 import { JobLostError, type VocalsClient } from '../sing/vocalsClient.js';
 import type { TaskJobs, TaskStep } from '../store.js';
 import { lyricCues } from './cues.js';
-import { chooseMoments, linesOf, melodyCandidates, momentWords, tickMoments, type Line } from './moments.js';
+import { chooseMoments, gapParams, linesOf, melodyCandidates, momentWords, tickMoments, type Line } from './moments.js';
 
 /** The message an Add vocal FX result fails with when a take it was made from was sung again. */
 export const VOCAL_FX_CHANGED = 'The vocal was sung again while effects were added: run Add vocal FX again';
@@ -38,8 +38,9 @@ export const FRESH_CHOICE = ' Run Add vocal FX again for a fresh choice of momen
  *  ..."), or no moment placed at all. Its other failures (bad params, an unreadable take) would fail again. */
 const AUDIO_FAILURE = /^fx: (m\d+ \(|no moment could be placed)/u;
 
-/** The fx stage's names of the effects (fx.py EFFECTS). */
-const SERVICE_EFFECT: Record<VocalFxEffect, string> = {
+/** The fx stage's names of the effects it is sent (fx.py EFFECTS): every effect but band stop, which is not suggested
+ *  any more (moments.ts NOT_SUGGESTED). */
+const SERVICE_EFFECT: Record<Exclude<VocalFxEffect, 'bandStop'>, string> = {
   hardTune: 'hard_tune',
   delayThrow: 'delay_throw',
   stutter: 'stutter',
@@ -48,10 +49,14 @@ const SERVICE_EFFECT: Record<VocalFxEffect, string> = {
   reverseSwell: 'reverse_swell',
   tapeStop: 'tape_stop',
   wordStutter: 'word_stutter',
-  bandStop: 'band_stop',
   echo: 'echo',
   reverbThrow: 'reverb_throw',
 };
+
+function serviceEffect(effect: VocalFxEffect): string {
+  if (effect === 'bandStop') throw new Error('Add vocal FX: a band stop is not suggested any more, so it is never sent to the vocal service');
+  return SERVICE_EFFECT[effect];
+}
 
 export interface VocalFxContext {
   /** The song as it was when the task started. */
@@ -109,9 +114,13 @@ const PlannedSchema = z
     wordStartSec: z.number().finite(),
     wordEndSec: z.number().finite(),
     notes: z.array(z.tuple([z.number().finite(), z.number().finite(), z.number().int()])),
+    /** echo: where its copied words start; echo and reverb throw: the gap after the line (moments.ts gapParams). */
+    wordsStartSec: z.number().finite().optional(),
+    gapStartSec: z.number().finite().optional(),
+    gapEndSec: z.number().finite().optional(),
   })
   .strict();
-type Planned = z.infer<typeof PlannedSchema>;
+export type Planned = z.infer<typeof PlannedSchema>;
 
 /** <files>/moments.json: the chosen moments, the candidates left out, and the moments step's text. */
 const MomentsFileSchema = z.object({ moments: z.array(PlannedSchema).min(1), dropped: z.array(DroppedSchema), text: z.string().min(1) }).strict();
@@ -146,6 +155,49 @@ const takeSec = (beats: number, bpm: number) => (beats * 60) / bpm + TAKE_DELAY_
 
 const droppedText = (d: Dropped) => `${d.effect} on "${d.words}" in ${sectionLabel(d.segment)}: ${d.why}`;
 
+/** A chosen moment as planned for the service (`i`: its index, its id is m<i>): times in take time; an echo's copied
+ *  words' start and its gap, a reverb throw's gap end (moments.ts gapParams). */
+export function planMoment(c: ReturnType<typeof chooseMoments>['chosen'][number], i: number, lines: readonly Line[], bpm: number, takeSha256: string): Planned {
+  const line = lines.find((l) => l.segment === c.segment && l.index === c.line);
+  if (!line) throw new Error(`Add vocal FX: a chosen moment names ${c.segment} line ${c.line}, which is not a sung line`);
+  const notes = line.notes.slice(c.firstNote, c.lastNote + 1);
+  const ends = line.sungEnds.slice(c.firstNote, c.lastNote + 1);
+  const first = notes[0]!;
+  const gap = c.effect === 'echo' || c.effect === 'reverbThrow' ? gapParams(c, lines) : undefined;
+  return PlannedSchema.parse({
+    id: `m${i}`,
+    segment: c.segment,
+    effect: c.effect,
+    words: momentWords(c, lines),
+    reason: c.reason,
+    on: c.on,
+    rank: c.rank,
+    position: c.position,
+    takeSha256,
+    wordStartSec: takeSec(first.start, bpm),
+    wordEndSec: takeSec(ends.at(-1)!, bpm),
+    notes: notes.map((n, k) => [takeSec(n.start, bpm), takeSec(ends[k]!, bpm), n.midi]),
+    ...(gap?.wordsStart !== undefined ? { wordsStartSec: takeSec(gap.wordsStart, bpm) } : {}),
+    ...(gap?.gapStart !== undefined ? { gapStartSec: takeSec(gap.gapStart, bpm) } : {}),
+    ...(gap !== undefined ? { gapEndSec: takeSec(gap.gapEnd, bpm) } : {}),
+  });
+}
+
+/** A planned moment as the fx stage takes it (fx.py run). */
+export function serviceMoment(m: Planned): Record<string, unknown> {
+  return {
+    id: m.id,
+    effect: serviceEffect(m.effect),
+    words: m.words,
+    word_start_s: m.wordStartSec,
+    word_end_s: m.wordEndSec,
+    notes: m.notes,
+    ...(m.wordsStartSec !== undefined ? { words_start_s: m.wordsStartSec } : {}),
+    ...(m.gapStartSec !== undefined ? { gap_start_s: m.gapStartSec } : {}),
+    ...(m.gapEndSec !== undefined ? { gap_end_s: m.gapEndSec } : {}),
+  };
+}
+
 /** The moments to render: chosen on the sections whose lead take plays. */
 async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): Promise<MomentsFile> {
   const song = ctx.input;
@@ -157,26 +209,7 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): P
   if (chosen.length === 0) {
     throw new Error(`Add vocal FX found no moment for an effect${left.length ? `: ${left.map(droppedText).join('; ')}` : ' (no candidate at all)'}`);
   }
-  const moments = chosen.map((c, i): Planned => {
-    const line = lines.find((l) => l.segment === c.segment && l.index === c.line)!;
-    const notes = line.notes.slice(c.firstNote, c.lastNote + 1);
-    const ends = line.sungEnds.slice(c.firstNote, c.lastNote + 1);
-    const first = notes[0]!;
-    return {
-      id: `m${i}`,
-      segment: c.segment,
-      effect: c.effect,
-      words: momentWords(c, lines),
-      reason: c.reason,
-      on: c.on,
-      rank: c.rank,
-      position: c.position,
-      takeSha256: takes.get(c.segment)!.output.sha256,
-      wordStartSec: takeSec(first.start, song.bpm),
-      wordEndSec: takeSec(ends.at(-1)!, song.bpm),
-      notes: notes.map((n, k) => [takeSec(n.start, song.bpm), takeSec(ends[k]!, song.bpm), n.midi]),
-    };
-  });
+  const moments = chosen.map((c, i) => planMoment(c, i, lines, song.bpm, takes.get(c.segment)!.output.sha256));
   const ticked = moments.filter((m) => m.on).length;
   const text = [`${moments.length} moments, ${ticked} ticked`, ...(left.length ? [`left out: ${left.map(droppedText).join('; ')}`] : [])].join('; ');
   return { moments, dropped: left, text };
@@ -245,7 +278,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
         audio: readFileSync(wav).toString('base64'),
         moments: plan.moments
           .filter((m) => m.segment === segment)
-          .map((m) => ({ id: m.id, effect: SERVICE_EFFECT[m.effect], words: m.words, word_start_s: m.wordStartSec, word_end_s: m.wordEndSec, notes: m.notes })),
+          .map(serviceMoment),
       });
     }
     if (ctx.signal.aborted) throw new CancelledError();
