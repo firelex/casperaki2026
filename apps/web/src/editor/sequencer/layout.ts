@@ -29,6 +29,9 @@ export function snapUnit(pxPerBar: number): number {
   return pxPerBar >= 28 ? 0.25 : 1;
 }
 
+/** A clip or effect that does not play (stale, muted, silent) is drawn in this grey (TrackCanvas, VocalFxLane). */
+export const SILENT_CLIP_COLOR = '#8a8d96';
+
 /** Resolve a `var(--x)` colour for canvas drawing. */
 export function resolveColor(css: string): string {
   const m = /^var\((--[\w-]+)\)$/u.exec(css);

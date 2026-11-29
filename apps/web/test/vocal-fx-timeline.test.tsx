@@ -13,7 +13,7 @@ import type { MixOverrides } from '@casperaki/song-schema/schemas';
 import { VocalFxRow } from '../src/editor/sequencer/VocalFxWindow';
 import { VocalFxBlocks, VocalSendStrip } from '../src/editor/sequencer/VocalFxLane';
 import { vocalFxRows } from '../src/editor/sequencer/vocalFxList';
-import { fxBlockLevels, sendBarFraction, sendLabel, sendTitle, vocalFxBlocks, vocalSendSections, type VocalSendSection } from '../src/editor/sequencer/vocalFxTimeline';
+import { fxBlockLevels, fxBlockRect, sendBarFraction, sendLabel, sendTitle, vocalFxBlocks, vocalSendSections, type VocalSendSection } from '../src/editor/sequencer/vocalFxTimeline';
 import { takeKey } from '../src/editor/singing';
 
 const sha = (c: string) => c.repeat(64);
@@ -233,7 +233,7 @@ describe('the Pro-mode Vocal lane drawing', () => {
   it('draws a labelled, clickable block per effect and a send bar per sung section with its dB', () => {
     const s = song({ genre: 'brightPop' });
     // 120 bpm: 2 s a bar; 40 px a bar.
-    const blocks = renderToStaticMarkup(createElement(VocalFxBlocks, { blocks: vocalFxBlocks(s, NO_STALE), px: 40, secondsPerBar: 2, rowH: 60, color: '#3366ff', onOpen: () => {} }));
+    const blocks = renderToStaticMarkup(createElement(VocalFxBlocks, { blocks: vocalFxBlocks(s, NO_STALE), px: 40, secondsPerBar: 2, rowH: 60, laneW: 960, color: '#3366ff', onOpen: () => {} }));
     expect(blocks.match(/<button/gu)).toHaveLength(5);
     expect(blocks).toContain('>Reverb throw</button>');
     expect(blocks).toContain('border:1px dashed #8a8d96');
@@ -241,5 +241,34 @@ describe('the Pro-mode Vocal lane drawing', () => {
     expect(strip).toContain('R −14 · D −24');
     expect(strip).toContain('R −10 · D −21');
     expect(strip).toContain('title="Chorus 1 (lifted): reverb send −10 dB (−14 dB + 4 dB lift), delay send −21 dB (−24 dB + 3 dB lift)"');
+  });
+});
+
+describe('an effect block stays inside the Vocal lane', () => {
+  const b = (startSec: number, endSec: number) => ({ startSec, endSec });
+  // 40 px a bar, 2 s a bar: 20 px a second; a 60 px row, 400 px lane.
+  const g = { px: 40, secondsPerBar: 2, rowH: 60, laneW: 400 };
+
+  it('places a block by time, its level from the bottom', () => {
+    expect(fxBlockRect(b(1, 2), 0, 1, g)).toEqual({ left: 20, width: 20, top: 43, height: 14 });
+    expect(fxBlockRect(b(1, 2), 1, 2, g)).toEqual({ left: 20, width: 20, top: 28, height: 14 });
+  });
+
+  it('one starting before the song starts at the lane\'s left edge, one past its end stops at the right edge', () => {
+    expect(fxBlockRect(b(-0.8, 0.5), 0, 1, g)).toEqual({ left: 0, width: 10, top: 43, height: 14 });
+    // A reverse swell into the first word (−0.8 … 0 s): still a sliver to click.
+    expect(fxBlockRect(b(-0.8, 0), 0, 1, g).left).toBe(0);
+    expect(fxBlockRect(b(-0.8, 0), 0, 1, g).width).toBe(3);
+    expect(fxBlockRect(b(19, 22), 0, 1, g)).toMatchObject({ left: 380, width: 20 });
+    expect(fxBlockRect(b(20.5, 21), 0, 1, g)).toMatchObject({ left: 397, width: 3 });
+  });
+
+  it('many levels in a low row never go above the lane\'s top', () => {
+    const low = { ...g, rowH: 24 };
+    for (let level = 0; level < 6; level++) {
+      const r = fxBlockRect(b(1, 2), level, 6, low);
+      expect(r.top).toBeGreaterThanOrEqual(0);
+      expect(r.top + r.height).toBeLessThanOrEqual(24);
+    }
   });
 });

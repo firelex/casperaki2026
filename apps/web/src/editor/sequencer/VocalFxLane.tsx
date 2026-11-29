@@ -1,4 +1,7 @@
-import { fxBlockLevels, sendBarFraction, sendLabel, sendTitle, type VocalFxBlock, type VocalSendSection } from './vocalFxTimeline';
+import { useRef } from 'react';
+
+import { SILENT_CLIP_COLOR } from './layout';
+import { fxBlockLevels, fxBlockRect, sendBarFraction, sendLabel, sendTitle, type VocalFxBlock, type VocalSendSection } from './vocalFxTimeline';
 
 // Pro mode, on the Vocal track (Task V of docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md): the vocal
 // effects as small labelled blocks over the time they sound, and a strip under the track with each sung section's
@@ -7,18 +10,18 @@ import { fxBlockLevels, sendBarFraction, sendLabel, sendTitle, type VocalFxBlock
 /** The send strip's height under the Vocal track (px). */
 export const SEND_STRIP_H = 16;
 
-/** Greyed like a clip that does not play (TrackCanvas). */
-const SILENT = '#8a8d96';
-const PAD = 3;
-const MAX_BLOCK_H = 14;
-const MIN_BLOCK_H = 6;
+/** Movement (px) between press and release past which a press on a block was a drag (a range selection under it),
+ *  not a click (as rangeDrag's threshold). */
+const CLICK_SLOP = 4;
 
-/** The effects over the Vocal lane, along its bottom (overlapping ones stacked); click one to see it in Vocal FX. */
+/** The effects over the Vocal lane, along its bottom (overlapping ones stacked), inside the lane. A click on one shows
+ *  it in Vocal FX; a press goes on to the lane under it, so dragging there still selects a range. */
 export function VocalFxBlocks({
   blocks,
   px,
   secondsPerBar,
   rowH,
+  laneW,
   color,
   onOpen,
 }: {
@@ -26,41 +29,47 @@ export function VocalFxBlocks({
   px: number;
   secondsPerBar: number;
   rowH: number;
+  /** The lane's width (px). */
+  laneW: number;
   /** The Vocal track's colour (a CSS colour or token). */
   color: string;
   onOpen(id: string): void;
 }) {
   const levels = fxBlockLevels(blocks);
   const n = levels.length ? Math.max(...levels) + 1 : 1;
-  const h = Math.max(MIN_BLOCK_H, Math.min(MAX_BLOCK_H, Math.floor((rowH - 2 * PAD - 13) / n) - 1));
+  const down = useRef<{ x: number; y: number } | undefined>(undefined);
   return (
     <>
       {blocks.map((b, i) => {
-        const left = (b.startSec / secondsPerBar) * px;
-        const w = Math.max(3, ((b.endSec - b.startSec) / secondsPerBar) * px);
-        const top = rowH - PAD - (levels[i]! + 1) * (h + 1);
+        const r = fxBlockRect(b, levels[i]!, n, { px, secondsPerBar, rowH, laneW });
         const look =
           b.look === 'solid'
-            ? { background: color, border: `1px solid ${color}`, color: '#ffffff' }
+            ? { className: 'text-fg', style: { background: color, border: `1px solid ${color}` } }
             : b.look === 'outline'
-              ? { background: 'rgba(0,0,0,0.45)', border: `1px solid ${color}`, color: 'rgba(255,255,255,0.85)' }
-              : { background: 'rgba(138,141,150,0.25)', border: `1px dashed ${SILENT}`, color: 'rgba(255,255,255,0.55)' };
+              ? { className: 'bg-black/45 text-fg/85', style: { border: `1px solid ${color}` } }
+              : { className: 'text-fg/55', style: { background: `color-mix(in srgb, ${SILENT_CLIP_COLOR} 25%, transparent)`, border: `1px dashed ${SILENT_CLIP_COLOR}` } };
         return (
           <button
             key={b.id}
             type="button"
-            className="absolute z-[5] cursor-pointer overflow-hidden whitespace-nowrap rounded-[3px] px-[3px] text-left text-[9px] font-semibold leading-none hover:brightness-125 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white"
-            style={{ left, width: w, top, height: h, ...look }}
+            className={`absolute z-[5] cursor-pointer overflow-hidden whitespace-nowrap rounded-[3px] px-[3px] text-left text-[9px] font-semibold leading-none hover:brightness-125 focus-visible:outline focus-visible:outline-1 focus-visible:outline-fg ${look.className}`}
+            style={{ ...r, ...look.style }}
             title={b.title}
             aria-label={b.title}
-            onPointerDown={(e) => e.stopPropagation()}
+            onPointerDown={(e) => {
+              down.current = { x: e.clientX, y: e.clientY };
+            }}
             onDoubleClick={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
+              const d = down.current;
+              down.current = undefined;
+              // A drag that started on the block selected a range: not a click.
+              if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_SLOP) return;
               onOpen(b.id);
             }}
           >
-            {w >= 22 && h >= 9 ? b.label : null}
+            {r.width >= 22 && r.height >= 9 ? b.label : null}
           </button>
         );
       })}
@@ -83,7 +92,7 @@ export function VocalSendStrip({ sections, px, secondsPerBar, width, color }: { 
           <div key={s.segment} className="absolute top-0 bottom-0" style={{ left: left + 1, width: Math.max(1, w - 2) }} title={title} aria-label={title}>
             <div className="absolute inset-x-0 bottom-0 rounded-t-[2px]" style={{ height: Math.max(1, Math.round(f * (SEND_STRIP_H - 2))), background: color, opacity: s.lifted ? 0.75 : 0.4 }} />
             {w >= label.length * 5 + 8 ? (
-              <span className="pointer-events-none absolute inset-0 flex items-center px-1 font-mono text-[9px] leading-none text-white/90">{label}</span>
+              <span className="pointer-events-none absolute inset-0 flex items-center px-1 font-mono text-[9px] leading-none text-fg/90">{label}</span>
             ) : null}
           </div>
         );

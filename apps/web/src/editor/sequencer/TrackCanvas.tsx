@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import { BEATS_PER_BAR, type SeqTrack, type SequencerModel } from '../sequencerModel';
 import type { SampledAutomation } from '../../audio/livePlayer';
-import { colorHex, gridStep, resolveColor } from './layout';
+import { colorHex, gridStep, resolveColor, SILENT_CLIP_COLOR } from './layout';
 
 const CLIP_HEADER_H = 13;
 
@@ -89,7 +89,7 @@ export function TrackCanvas({
       const x = clip.startBar * px + 1;
       const w = Math.max(2, clip.bars * px - 2);
       // A take sung over something that has since changed is greyed (not sung).
-      const clipColor = clip.stale || clip.muted ? '#8a8d96' : color;
+      const clipColor = clip.stale || clip.muted ? SILENT_CLIP_COLOR : color;
       // Words only (the Rap track before anything is rapped): a faint body and a dashed outline.
       g.globalAlpha = (clip.wordsOnly ? 0.07 : 0.2) * alpha;
       g.fillStyle = clipColor;

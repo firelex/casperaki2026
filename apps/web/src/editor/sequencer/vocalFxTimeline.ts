@@ -78,6 +78,31 @@ export function fxBlockLevels(blocks: readonly { readonly startSec: number; read
   });
 }
 
+const BLOCK_PAD = 3;
+const MAX_BLOCK_H = 14;
+const MIN_BLOCK_H = 6;
+/** The narrowest block (px): still something to click. */
+const MIN_BLOCK_W = 3;
+
+/** Where a block is drawn in the Vocal lane (px; `level` of `levels`, fxBlockLevels): along the bottom, level 0
+ *  lowest, and always inside the lane: one starting before the song (a reverse swell into the first word) starts at
+ *  the left edge, one ringing past the end stops at the right edge, and levels that do not fit a low row stop at its
+ *  top. `laneW`: the lane's width. */
+export function fxBlockRect(
+  b: { readonly startSec: number; readonly endSec: number },
+  level: number,
+  levels: number,
+  g: { readonly px: number; readonly secondsPerBar: number; readonly rowH: number; readonly laneW: number },
+): { left: number; width: number; top: number; height: number } {
+  if (level < 0 || level >= levels) throw new Error(`fxBlockRect: level ${level} is not one of ${levels}`);
+  const height = Math.max(MIN_BLOCK_H, Math.min(MAX_BLOCK_H, Math.floor((g.rowH - 2 * BLOCK_PAD - 13) / levels) - 1));
+  const top = Math.max(0, g.rowH - BLOCK_PAD - height - level * (height + 1));
+  const x = (sec: number) => (sec / g.secondsPerBar) * g.px;
+  const left = Math.max(0, Math.min(g.laneW - MIN_BLOCK_W, x(b.startSec)));
+  const right = Math.min(g.laneW, x(b.endSec));
+  return { left, width: Math.max(MIN_BLOCK_W, right - left), top, height };
+}
+
 /** One send of a section's sung take. */
 export interface SendLevel {
   /** What it plays at (dB), null when off. */

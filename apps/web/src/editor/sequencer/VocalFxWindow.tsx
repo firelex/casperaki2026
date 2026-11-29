@@ -146,12 +146,17 @@ export function VocalFxWindow({
   useEffect(() => stopPreview, []);
   const rows = stale.data ? vocalFxRows(song, stale.data) : undefined;
   const listRef = useRef<HTMLUListElement>(null);
-  const focusMissing = focusId !== undefined && rows !== undefined && !rows.some((r) => r.id === focusId);
+  /** The effect clicked on the timeline was not in the list when it opened (decided once: rejecting that effect
+   *  afterwards removes its row, which is not this). */
+  const [focusMissing, setFocusMissing] = useState(false);
   // Scroll to the row clicked on the timeline once the list is there.
   const rowsShown = rows !== undefined;
   useEffect(() => {
     if (focusId === undefined || !rowsShown) return;
-    listRef.current?.querySelector(`[data-fx-id="${CSS.escape(focusId)}"]`)?.scrollIntoView({ block: 'center' });
+    const el = listRef.current?.querySelector(`[data-fx-id="${CSS.escape(focusId)}"]`);
+    setFocusMissing(el === null || el === undefined);
+    el?.scrollIntoView({ block: 'center' });
+    // Once, when the list first shows (or the focus changes): not again when its rows change.
   }, [focusId, rowsShown]);
   const ticks = edit?.ticks;
   const editing = edit !== undefined;
@@ -258,8 +263,8 @@ export function VocalFxWindow({
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-line/60 px-5 py-3 text-[12px]">
-          <span className={error || focusMissing ? 'text-err' : 'text-white/55'} role={error || focusMissing ? 'alert' : 'status'}>
-            {error ?? (focusMissing ? 'The effect clicked on the timeline is no longer in the song.' : saving ? (editing ? 'Choosing vocal FX…' : 'Rejecting…') : '')}
+          <span className={error || (focusMissing && !saving) ? 'text-err' : 'text-white/55'} role={error || (focusMissing && !saving) ? 'alert' : 'status'}>
+            {error ?? (saving ? (editing ? 'Choosing vocal FX…' : 'Rejecting…') : focusMissing ? 'The effect clicked on the timeline is no longer in the song.' : '')}
           </span>
           <button type="button" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
             Done

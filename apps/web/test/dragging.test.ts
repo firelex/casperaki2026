@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fadeFromDrag, nudgedStart, reordered, trimmedEdge } from '../src/editor/sequencer/dragging';
+import { dragTargetIndex, fadeFromDrag, nudgedStart, reordered, rowTops, trackIndexAt, trimmedEdge } from '../src/editor/sequencer/dragging';
 
 describe('dragging uploaded clips and tracks', () => {
   // 120 bpm: a bar is 2 s, a 16th 0.125 s; 40 px per bar
@@ -51,5 +51,40 @@ describe('trimming and fading an uploaded clip', () => {
     expect(fadeFromDrag(0, 10, px, secPerBar, 3)).toBeCloseTo(0.5, 9);
     expect(fadeFromDrag(1, -100, px, secPerBar, 3)).toBe(0);
     expect(fadeFromDrag(1, 1000, px, secPerBar, 3)).toBe(3);
+  });
+});
+
+describe('dragging a track when one row is taller (the Vocal row with its Pro-mode send strip)', () => {
+  // Rows of 24 px + a 4 px divider; the second row (Vocal) has a 16 px send strip.
+  const heights = [28, 44, 28, 28];
+  const tops = rowTops(heights);
+
+  it('rowTops: each row\'s top, then the bottom of the last', () => {
+    expect(tops).toEqual([0, 28, 72, 100, 128]);
+    expect(rowTops([])).toEqual([0]);
+  });
+
+  it('a drag lands on the row under the dragged row\'s middle', () => {
+    // From the first row down past Vocal to the third row's middle (86 px): two rows, not three (72 / 28 rounds to 3).
+    expect(dragTargetIndex(tops, 0, 72)).toBe(2);
+    expect(Math.round(72 / 28)).toBe(3);
+    // One row: from the first into Vocal, and from Vocal into the next.
+    expect(dragTargetIndex(tops, 0, 36)).toBe(1);
+    expect(dragTargetIndex(tops, 1, 36)).toBe(2);
+    // Not far enough: it stays.
+    expect(dragTargetIndex(tops, 2, -10)).toBe(2);
+    // Up from the third into Vocal.
+    expect(dragTargetIndex(tops, 2, -36)).toBe(1);
+  });
+
+  it('past either end: the first or the last row', () => {
+    expect(dragTargetIndex(tops, 1, -500)).toBe(0);
+    expect(dragTargetIndex(tops, 1, 500)).toBe(3);
+    expect(trackIndexAt(tops, 128)).toBe(3);
+    expect(trackIndexAt(tops, -1)).toBe(0);
+  });
+
+  it('a row index outside the list throws', () => {
+    expect(() => dragTargetIndex(tops, 4, 0)).toThrow(/row 4/u);
   });
 });

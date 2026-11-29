@@ -70,7 +70,7 @@ import { SEND_STRIP_H, VocalFxBlocks, VocalSendStrip } from './sequencer/VocalFx
 import { vocalFxBlocks, vocalSendSections } from './sequencer/vocalFxTimeline';
 import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
-import { fadeFromDrag, nudgedStart, reordered, trimmedEdge } from './sequencer/dragging';
+import { dragTargetIndex, fadeFromDrag, nudgedStart, reordered, rowTops, trimmedEdge } from './sequencer/dragging';
 import { DeleteTrackDialog } from './sequencer/DeleteTrackDialog';
 import { BandView } from './bandView/BandView';
 import { usePlayClock } from './sequencer/playClock';
@@ -246,6 +246,8 @@ export function TimelineView() {
     ? Math.max(MIN_ROW_H, Math.min(MAX_ROW_H, Math.floor((areaH - RULER_H - ADD_ROW_H - CHORD_H - 14 - sendStripH) / trackCount) - TRACK_DIVIDER_H))
     : MAX_ROW_H;
   const rowH = Math.max(18, Math.min(220, Math.round(fittedRowH * vZoom)));
+  /** A track's row height with its divider: the Vocal row also holds the Pro-mode send strip. */
+  const rowHeightOf = (t: SeqTrack) => rowH + (t.name === LEAD_VOCAL_NAME ? sendStripH : 0) + TRACK_DIVIDER_H;
   const [follow, setFollow] = useState(true);
   // F toggles Follow playhead (owner 2026-11-28).
   useEffect(() => {
@@ -696,7 +698,8 @@ export function TimelineView() {
   const [userTrack, setUserTrack] = useState<{ kind: 'upload' | 'record'; after: string | undefined; group: UserAudioGroup | undefined } | undefined>(undefined);
   /** An uploaded clip being dragged left or right (px so far), or a track being dragged up or down (rows so far). */
   const [clipDrag, setClipDrag] = useState<{ track: string; dx: number } | undefined>(undefined);
-  const [trackDrag, setTrackDrag] = useState<{ track: string; rows: number } | undefined>(undefined);
+  /** A track being dragged: how far its handle is drawn moved (px). */
+  const [trackDrag, setTrackDrag] = useState<{ track: string; dy: number } | undefined>(undefined);
   /** An uploaded clip's edge or fade handle being dragged: the window and fades it would have. */
   const [clipEdit, setClipEdit] = useState<{ track: string; startSec: number; offsetSec: number; lengthSec: number; fadeInSec: number; fadeOutSec: number } | undefined>(undefined);
   /** Press on an edge or a fade handle of an uploaded clip: dragging trims it (snapped to 16ths; Shift: freely) or sets
@@ -761,16 +764,19 @@ export function TimelineView() {
     e.preventDefault();
     e.stopPropagation();
     const y0 = e.clientY;
-    const rowsOf = (ev: PointerEvent) => Math.round((ev.clientY - y0) / (rowH + TRACK_DIVIDER_H));
-    const move = (ev: PointerEvent) => setTrackDrag({ track: t.name, rows: rowsOf(ev) });
+    // Rows differ in height (the Vocal row with its send strip): where each starts, as drawn now.
+    const tops = rowTops(model.tracks.map(rowHeightOf));
+    const names = model.tracks.map((x) => x.name);
+    const from = names.indexOf(t.name);
+    const targetOf = (ev: PointerEvent) => dragTargetIndex(tops, from, ev.clientY - y0);
+    const move = (ev: PointerEvent) => setTrackDrag({ track: t.name, dy: tops[targetOf(ev)]! - tops[from]! });
     const up = (ev: PointerEvent) => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       setTrackDrag(undefined);
-      const rows = rowsOf(ev);
-      if (rows === 0) return;
-      const names = model.tracks.map((x) => x.name);
-      void edits.run({ kind: 'setTrackOrder', order: reordered(names, t.name, names.indexOf(t.name) + rows) }, `Moving ${t.name}`);
+      const target = targetOf(ev);
+      if (target === from) return;
+      void edits.run({ kind: 'setTrackOrder', order: reordered(names, t.name, target) }, `Moving ${t.name}`);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -1272,7 +1278,7 @@ export function TimelineView() {
             >
               <div
                 className={`relative flex flex-col ${i % 2 ? 'bg-white/[0.015]' : ''}`}
-                style={{ height: rowH + (t.name === LEAD_VOCAL_NAME ? sendStripH : 0) + TRACK_DIVIDER_H }}
+                style={{ height: rowHeightOf(t) }}
                 onContextMenu={(e) => {
                   const lane = (e.target as HTMLElement).closest('[data-lane]');
                   const bar = lane ? (e.clientX - lane.getBoundingClientRect().left) / px : undefined;
@@ -1296,7 +1302,7 @@ export function TimelineView() {
                   <span className="h-full w-[4px] shrink-0" style={{ background: t.color }} aria-hidden="true" />
                   <span
                     className={`w-4 shrink-0 cursor-grab select-none text-right font-mono text-[11px] ${trackDrag?.track === t.name ? 'text-accent' : 'text-white/35'}`}
-                    style={trackDrag?.track === t.name ? { transform: `translateY(${trackDrag.rows * (rowH + TRACK_DIVIDER_H)}px)` } : undefined}
+                    style={trackDrag?.track === t.name ? { transform: `translateY(${trackDrag.dy}px)` } : undefined}
                     title="Drag up or down to move the track"
                     onPointerDown={(e) => beginTrackDrag(e, t)}
                   >
@@ -1347,7 +1353,7 @@ export function TimelineView() {
                     automation={automationByTrack.get(t.name)}
                   />
                   {t.name === LEAD_VOCAL_NAME && fxBlocks && fxBlocks.length > 0 ? (
-                    <VocalFxBlocks blocks={fxBlocks} px={px} secondsPerBar={secondsPerBar} rowH={rowH} color={t.color} onOpen={openVocalFx} />
+                    <VocalFxBlocks blocks={fxBlocks} px={px} secondsPerBar={secondsPerBar} rowH={rowH} laneW={width} color={t.color} onOpen={openVocalFx} />
                   ) : null}
                   {t.clips
                     .filter((c) => c.stale || c.muted)
@@ -1407,7 +1413,7 @@ export function TimelineView() {
                 {t.name === LEAD_VOCAL_NAME && sendSections && sendSections.length > 0 ? (
                   <div className="flex" style={{ height: SEND_STRIP_H }}>
                     <div
-                      className="sticky left-0 z-10 flex shrink-0 items-center justify-end border-r border-b border-line/40 bg-[#25262b] pr-3 text-[10px] text-white/55"
+                      className="sticky left-0 z-10 flex shrink-0 items-center justify-end border-r border-b border-line/40 bg-panel-2 pr-3 text-[10px] text-white/55"
                       style={{ width: HEADER_W }}
                       title="The Vocal track's reverb (R) and delay (D) sends per sung section, in dB: hover a section for how each is made up"
                     >

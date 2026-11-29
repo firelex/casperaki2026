@@ -49,3 +49,26 @@ export function trimmedEdge(w: ClipWindow, edge: 'left' | 'right', dxPx: number,
 export function fadeFromDrag(fadeSec: number, dxPx: number, pxPerBar: number, secPerBar: number, maxSec: number): number {
   return Math.min(maxSec, Math.max(0, fadeSec + (dxPx / pxPerBar) * secPerBar));
 }
+
+/** The track rows' tops (px from the first row's top) from their heights, then the bottom of the last row. Rows can
+ *  differ in height (the Vocal row with its Pro-mode send strip). */
+export function rowTops(heights: readonly number[]): number[] {
+  const tops = [0];
+  for (const h of heights) tops.push(tops[tops.length - 1]! + h);
+  return tops;
+}
+
+/** The row at `y` (px, as rowTops measures), the first or the last row past either end. */
+export function trackIndexAt(tops: readonly number[], y: number): number {
+  const n = tops.length - 1;
+  if (n < 1) throw new Error('trackIndexAt: there are no rows');
+  for (let i = 0; i < n; i++) if (y < tops[i + 1]!) return i;
+  return n - 1;
+}
+
+/** Where a track dragged `dy` px from row `from` lands: the row under the dragged row's middle. With rows of one
+ *  height this is Math.round(dy / height) rows away; a taller row takes a longer drag to cross. */
+export function dragTargetIndex(tops: readonly number[], from: number, dy: number): number {
+  if (!Number.isInteger(from) || from < 0 || from >= tops.length - 1) throw new Error(`dragTargetIndex: there is no row ${from}`);
+  return trackIndexAt(tops, (tops[from]! + tops[from + 1]!) / 2 + dy);
+}
