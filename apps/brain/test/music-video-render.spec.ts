@@ -186,6 +186,31 @@ describe('the routes', () => {
   });
 });
 
+describe('a shot list written for an earlier version of the song (owner 2026-11-29: "only minor sound changes ... use the same shot list")', () => {
+  it('films a newer version with the same sections and bars, and refuses one whose sections changed', () => {
+    const list = shotListTask();
+    sung('cassie');
+    avatars.save('me', { style: 'anime', name: 'Cassie', recipe, singerId: 'cassie' }, PNG, 't');
+    const dancer = avatars.save('me', { style: 'anime', name: 'Kade', recipe, singerId: null }, PNG, 't');
+    // A newer version: only the tempo nudged (the sound), the same sections and bars.
+    const newer = { ...song, bpm: song.bpm + 1 };
+    const canonical = canonicalStringifySong(newer, 2);
+    const newerId = 'fedcba9876543210';
+    store.put({ id: newerId, song: newer, canonical, hash: hashCanonical(canonical), createdAt: 't' });
+    store.upsertProject({ ownerId: 'me', songId: newerId, title: 'Casper Pop', createdAt: 't', updatedAt: 't' });
+    store.insertTask({ id: 'sing-new', ownerId: 'me', songId: newerId, kind: 'sing', input: '', startedAt: 't', options: { singerId: 'cassie' } });
+    store.setTaskState('sing-new', { state: 'done', result: {}, message: null, finishedAt: 't' });
+    const task = tasks.startMusicVideoRender('me', newerId, { shotListTaskId: list, span, dancerIds: [dancer.id], quality: 'preview' });
+    expect(task.kind).toBe('musicVideoRender');
+    // A version whose sections changed: refused, naming why.
+    const other = { ...song, songStructure: song.songStructure.slice(1) };
+    const oc = canonicalStringifySong(other, 2);
+    store.put({ id: 'aaaabbbbccccdddd', song: other, canonical: oc, hash: hashCanonical(oc), createdAt: 't' });
+    store.upsertProject({ ownerId: 'me', songId: 'aaaabbbbccccdddd', title: 'Casper Pop', createdAt: 't', updatedAt: 't' });
+    refused(() => tasks.startMusicVideoRender('me', 'aaaabbbbccccdddd', { shotListTaskId: list, span, dancerIds: [dancer.id], quality: 'preview' }), 400, 'no_shot_list', /sections/);
+  });
+});
+
 describe('the rapper (owner 2026-11-29: the rap performed on the stage)', () => {
   it('needs a rapper when the span has him, and none when it does not', () => {
     const list = shotListTask(true);

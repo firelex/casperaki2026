@@ -674,8 +674,18 @@ export class BackgroundTasks {
     const body = MusicVideoRenderOptionsSchema.omit({ singerAvatarId: true }).safeParse(start);
     if (!body.success) throw new TaskError(400, 'invalid_body', `The request is not right: ${body.error.issues[0]!.path.join('.')}: ${body.error.issues[0]!.message}.`);
     const list = store.getTask(ownerId, body.data.shotListTaskId);
-    if (!list || list.kind !== 'musicVideoShotList' || list.state !== 'done' || list.songId !== songId) {
-      throw new TaskError(400, 'no_shot_list', 'There is no finished shot list of this version of the song with that id: write the shot list first.');
+    if (!list || list.kind !== 'musicVideoShotList' || list.state !== 'done') {
+      throw new TaskError(400, 'no_shot_list', 'There is no finished shot list of this song with that id: write the shot list first.');
+    }
+    // A list written for an earlier version of the song films a newer one with the same sections and bars (owner
+    // 2026-11-29: "only minor sound changes ... use the same shot list").
+    if (list.songId !== songId) {
+      const written = list.songId ? store.get(list.songId) : undefined;
+      const shape = (s: Song) => s.songStructure.map((x) => `${x.name}:${x.lengthInBars ?? x.bars.length}`).join(',');
+      const now = parseSong(JSON.parse(stored.canonical));
+      if (!written || shape(parseSong(JSON.parse(written.canonical))) !== shape(now)) {
+        throw new TaskError(400, 'no_shot_list', 'The shot list was written for a version of the song whose sections or bars differ from this one: write the shot list again.');
+      }
     }
     const singerId = songSinger(store, ownerId, songId);
     if (singerId === undefined) throw new TaskError(400, 'not_sung', 'The song has no sung lead take: Sing it first.');

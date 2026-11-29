@@ -8,11 +8,14 @@ import { sultryOutfit } from '../src/musicVideo/costume.js';
 const rio = { pack: 'drophunter', parts: { body: '0', eyes: 'regulareyes', head: 'longspike', chest: 'tanktop', legs: 'sportshorts', feet: 'hightop' }, textures: {}, colors: { head: '#5193FF' } };
 
 describe('the sultry outfit', () => {
-  it('a mini skirt and a crop top in bright colours, tall boots and wild bright hair, the rest of her kept', () => {
+  it('a mini skirt and a crop top in bright colours (the pack\'s own texture variants), tall boots and wild bright hair (its own colours), the rest of her kept', () => {
     const o = sultryOutfit(rio, 0);
     expect(o.parts).toMatchObject({ body: '0', eyes: 'regulareyes', chest: 'croptop', legs: 'skirt', feet: 'designertallboots' });
     expect(['longspike', 'curledbangs', 'buns']).toContain(o.parts.head);
-    for (const part of ['head', 'chest', 'legs']) expect(o.colors[part]).toMatch(/^#[0-9A-F]{6}$/u);
+    expect(o.textures).toMatchObject({ chest: expect.stringMatching(/^top_[0-6]$/u), legs: expect.stringMatching(/^skirt_[0-6]$/u), feet: expect.stringMatching(/^boots_[0-6]$/u) });
+    // Only the hair takes a colour, one of the pack's "Basic Colors".
+    expect(['#FF49E1', '#1FFFFE', '#FF4600']).toContain(o.colors.head);
+    expect(o.colors.chest).toBeUndefined();
   });
   it('dresses two dancers differently', () => {
     expect(sultryOutfit(rio, 0)).not.toEqual(sultryOutfit(rio, 1));

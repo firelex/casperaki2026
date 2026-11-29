@@ -7,10 +7,12 @@ import type { AvatarVideoInput } from '@casperaki/video';
 
 type Recipe = NonNullable<AvatarVideoInput['avatars'][number]['recipe']>;
 
+/** The looks, from the pack's own choices: the clothes' colours are its texture variants (the crop top's top_N, the
+ *  skirt's skirt_N, the boots' boots_N), the hair's a colour of its "Basic Colors" (lilac, light cyan, fire). */
 const LOOKS = [
-  { head: 'longspike', hair: '#FF2FD0', chest: '#FF1F6E', legs: '#FFE14D' },
-  { head: 'curledbangs', hair: '#3DF5FF', chest: '#B03DFF', legs: '#FF7A1F' },
-  { head: 'buns', hair: '#7CFF3D', chest: '#FFE14D', legs: '#FF2FA8' },
+  { head: 'longspike', hair: '#FF49E1', top: 'top_5', skirt: 'skirt_2', boots: 'boots_0' },
+  { head: 'curledbangs', hair: '#1FFFFE', top: 'top_6', skirt: 'skirt_6', boots: 'boots_2' },
+  { head: 'buns', hair: '#FF4600', top: 'top_3', skirt: 'skirt_2', boots: 'boots_1' },
 ] as const;
 
 export function sultryOutfit(recipe: Recipe, index: number): Recipe {
@@ -20,6 +22,7 @@ export function sultryOutfit(recipe: Recipe, index: number): Recipe {
     ...recipe,
     // No jacket over the crop top.
     parts: { ...Object.fromEntries(Object.entries(recipe.parts).filter(([k]) => k !== 'outer')), head: look.head, chest: 'croptop', legs: 'skirt', feet: 'designertallboots' },
-    colors: { ...recipe.colors, head: look.hair, chest: look.chest, legs: look.legs },
+    textures: { ...recipe.textures, chest: look.top, legs: look.skirt, feet: look.boots },
+    colors: { ...recipe.colors, head: look.hair },
   };
 }
