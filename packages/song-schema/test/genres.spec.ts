@@ -15,7 +15,7 @@ describe('genre recipes', () => {
     expect(baseGenre('edm')).toBe('edm');
     expect(() => baseGenre('polka')).toThrow(/polka/u);
     expect(genreRecipe('brightPop')).toBeUndefined();
-    expect(genreRecipe('casperakiPop')).toMatchObject({ base: 'brightPop', drumLibrary: { library: 'drLuke' }, alwaysPlays: ['electricGuitarClean'] });
+    expect(genreRecipe('casperakiPop')).toMatchObject({ base: 'brightPop', drumLibrary: { library: 'drLuke' }, alwaysPlays: ['electricGuitarClean', 'synthsPlucked'] });
     expect(genreRecipe('casperakiPop')!.drumStyles.verse).toContain('authored-urban-boom-bap');
   });
 

@@ -38,6 +38,8 @@ export const SongSchema = z
 
     instrumentDefinitions: z.array(InstrumentDefinitionSchema).default([]),
     aiArtifacts: z.array(AIArtifactSchema).default([]),
+    /** The track list's order as the user dragged it (track names); tracks not listed follow by their kind. */
+    trackOrder: z.array(z.string().min(1)).optional(),
 
     generator: GeneratorBlockSchema.optional(),
   })

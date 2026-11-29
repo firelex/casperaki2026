@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LufsSchema, Sha256Schema } from './common.js';
+import { USER_AUDIO_GROUPS, USER_AUDIO_KIND } from '../user-audio.js';
 
 export const AIArtifactKindSchema = z.enum([
   'ace-step-conditioned',
@@ -7,6 +8,8 @@ export const AIArtifactKindSchema = z.enum([
   'yue2-vocal',
   'sam-stem',
   'matchering-master',
+  // An uploaded or recorded track (src/user-audio.ts).
+  'user-audio',
 ]);
 export type AIArtifactKind = z.infer<typeof AIArtifactKindSchema>;
 
@@ -17,6 +20,17 @@ export const AIArtifactAttachmentSchema = z.union([
     segment: z.string(),
     instrument: z.string().optional(),
   }),
+  // An uploaded track (src/user-audio.ts): one clip from startSec (seconds from the song's start, may be negative)
+  // through a group bus; bpm is the tempo it was added at.
+  z
+    .object({
+      scope: z.literal('track'),
+      instrument: z.string().min(1),
+      group: z.enum(USER_AUDIO_GROUPS),
+      startSec: z.number().finite(),
+      bpm: z.number().positive(),
+    })
+    .strict(),
 ]);
 export type AIArtifactAttachment = z.infer<typeof AIArtifactAttachmentSchema>;
 
@@ -51,6 +65,12 @@ export const AIArtifactSchema = z
     /** Muted by the user or under a rap (docs/superpowers/specs/2026-11-28-rap-like-singing-design.md): shown, but left
      *  out of playback, render and export. Absent when the take plays. */
     muted: z.boolean().optional(),
+    /** An uploaded vocal's notes as the hum service heard them (seconds from the clip's start, key-snapped MIDI). */
+    transcription: z
+      .array(z.object({ onsetSec: z.number().min(0), offsetSec: z.number().min(0), midi: z.number().int().min(0).max(127) }).strict())
+      .optional(),
   })
-  .strict();
+  .strict()
+  .refine((a) => (a.kind === USER_AUDIO_KIND) === (a.attachedTo.scope === 'track'), 'uploaded tracks (user-audio), and only they, are attached to a track')
+  .refine((a) => a.transcription === undefined || a.kind === USER_AUDIO_KIND, 'only uploaded tracks carry a transcription');
 export type AIArtifact = z.infer<typeof AIArtifactSchema>;
