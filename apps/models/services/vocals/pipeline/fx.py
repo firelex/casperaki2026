@@ -27,6 +27,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -509,7 +510,7 @@ def _tune_notes(notes, start_s: float, span_len: int) -> list:
     lo, hi = XFADE_S, span_len / SR - XFADE_S
     out = []
     for s, e, m in notes:
-        s, e = max(s - start_s, lo), min(e - start_s, hi)
+        s, e = max(s - start_s + XFADE_S, lo), min(e - start_s + XFADE_S, hi)
         if e > s:
             out.append((s, e, m))
     return out
@@ -558,12 +559,24 @@ def run(params: dict, out_dir, job):
     sections = params["sections"]
     if not isinstance(sections, list) or not sections:
         raise ValueError("fx: param 'sections' must be a non-empty list")
+    seen = set()
     for si, sec in enumerate(sections):
+        if not isinstance(sec, dict):
+            raise ValueError(f"fx: sections[{si}] must be an object, got {type(sec).__name__}")
         _need(sec, ("segment", "audio", "moments"), f"sections[{si}]")
         if not isinstance(sec["moments"], list) or not sec["moments"]:
             raise ValueError(f"fx: param 'moments' of section {sec['segment']!r} must be a non-empty list")
         for mi, m in enumerate(sec["moments"]):
+            if not isinstance(m, dict):
+                raise ValueError(f"fx: sections[{si}].moments[{mi}] must be an object, got {type(m).__name__}")
             _need(m, ("id", "effect", "word_start_s", "word_end_s", "notes", "words"), f"sections[{si}].moments[{mi}]")
+            mid = m["id"]
+            if not isinstance(mid, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]+", mid) or ".." in mid:
+                raise ValueError(f"fx: param 'id' must be a non-empty string of letters, digits and _ . : - "
+                                 f"(no '..'), got {mid!r}")
+            if mid in seen:
+                raise ValueError(f"fx: param 'id' {mid!r} is used by more than one moment")
+            seen.add(mid)
             if m["effect"] not in EFFECTS:
                 raise ValueError(f"fx: unknown effect {m['effect']!r} (moment {m['id']}); expected one of {list(EFFECTS)}")
             _number(m["word_start_s"], "word_start_s")

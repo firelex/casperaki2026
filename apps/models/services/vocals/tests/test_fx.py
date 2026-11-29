@@ -728,3 +728,73 @@ def test_run_rejects_missing_param_and_wrong_rate(tmp_path):
 def test_run_names_the_moment_when_an_effect_fails(tmp_path):
     with pytest.raises(ValueError, match=r"fx: m1 \(tape_stop, Chorus 1, 'la'\): "):
         fx.run(_params([_moment("m1", "tape_stop", SHORT[0], SHORT[0] + 0.1)]), tmp_path, FakeJob())
+
+
+# ---- review fixes ---------------------------------------------------------------------------------------------------
+def test_hard_tune_notes_are_relative_to_the_span_with_its_handles(tmp_path, monkeypatch):
+    got = {}
+
+    def fake(x, sr, notes):
+        got["x"], got["notes"] = len(x), notes
+        return x
+
+    monkeypatch.setattr(fx, "hard_tune", fake)
+    start = fx._refine(fx._onsets(TAKE), LONG[0])
+    fx.run(_params([_moment("t", "hard_tune", LONG[0], LONG[1], [(0.0, 0.9, 57), (0.9, 5.0, 59)])]), tmp_path, FakeJob())
+    s0 = got["notes"]
+    span_s = got["x"] / SR
+    assert len(s0) == 2
+    assert s0[0][0] == pytest.approx(X) and s0[0][1] == pytest.approx(0.9 - start + X)
+    assert s0[1][0] == pytest.approx(0.9 - start + X) and s0[1][1] == pytest.approx(span_s - X)
+
+
+def test_run_rejects_bad_ids_duplicates_and_non_objects(tmp_path):
+    for bad in ("", "../x", "a/b", "a..b", 5):
+        with pytest.raises(ValueError, match="'id'"):
+            fx.run(_params([_moment(bad, "telephone", LONG[0], LONG[1])]), tmp_path, FakeJob())
+    with pytest.raises(ValueError, match="more than one"):
+        fx.run(_params([_moment("a", "telephone", LONG[0], LONG[1]), _moment("a", "underwater", LONG[0], LONG[1])]),
+               tmp_path, FakeJob())
+    p = _params([_moment("a", "telephone", LONG[0], LONG[1])])
+    p["sections"][0]["moments"] = ["x"]
+    with pytest.raises(ValueError, match=r"moments\[0\]"):
+        fx.run(p, tmp_path, FakeJob())
+    p["sections"] = [3]
+    with pytest.raises(ValueError, match=r"sections\[0\]"):
+        fx.run(p, tmp_path, FakeJob())
+
+
+def _run_one(tmp_path, effect, ws, we):
+    fx.run(_params([_moment("m", effect, ws, we)]), tmp_path, FakeJob())
+    p = json.loads((tmp_path / "fx.json").read_text())["patches"][0]
+    y, _ = sf.read(tmp_path / "m.wav", always_2d=True)
+    return p, len(y), tmp_path
+
+
+@pytest.mark.parametrize("effect", ["stutter", "tape_stop"])
+def test_json_times_match_the_patch_length_for_replace_effects(effect, tmp_path):
+    p, n_patch, _ = _run_one(tmp_path, effect, *SHORT)
+    assert abs(n_patch - (p["end_s"] - p["start_s"] + 2 * X) * SR) <= 2
+
+
+def test_json_times_match_for_reverse_swell_with_a_negative_start(tmp_path):
+    p, n_patch, d = _run_one(tmp_path, "reverse_swell", LONG[0], LONG[1])
+    assert p["start_s"] < 0
+    assert abs(n_patch - (p["end_s"] - p["start_s"]) * SR) <= 2
+    pv, _ = sf.read(d / "m_preview.wav", always_2d=True)
+    assert len(pv) == n_patch - int(round(-p["start_s"] * SR))
+
+
+def test_delay_throw_starts_at_the_refined_onset(tmp_path):
+    p, n_patch, _ = _run_one(tmp_path, "delay_throw", SHORT[0], SHORT[1])
+    onset = fx._refine(fx._onsets(TAKE), SHORT[0])
+    assert abs(p["start_s"] - onset) < 0.001
+    assert abs(n_patch - (p["end_s"] - p["start_s"]) * SR) <= 2
+
+
+def test_refine_search_window_and_nearest_onset():
+    on = np.array([1.0, 1.05])
+    assert fx._refine(np.array([1.0]), 1.081) is None
+    assert fx._refine(np.array([1.0]), 1.079) == pytest.approx(1.0 - fx.ONSET_LEAD_S)
+    assert fx._refine(on, 1.04) == pytest.approx(1.05 - fx.ONSET_LEAD_S)
+    assert fx._refine(on, 1.01) == pytest.approx(1.0 - fx.ONSET_LEAD_S)
