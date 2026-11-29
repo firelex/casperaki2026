@@ -54,7 +54,9 @@ describe('lyricCues', () => {
     expect(prompt).toMatch(/at most 6/u);
     expect(prompt).toMatch(/most lines should get no effect/iu);
     expect(prompt).toMatch(/one short sentence/u);
-    for (const effect of ['hardTune', 'delayThrow', 'stutter', 'telephone', 'underwater', 'reverseSwell', 'tapeStop']) expect(prompt).toContain(`"${effect}"`);
+    for (const effect of ['delayThrow', 'stutter', 'telephone', 'underwater', 'reverseSwell', 'tapeStop']) expect(prompt).toContain(`"${effect}"`);
+    // hard tune and the in-word stutter are no longer suggested (owner 2026-11-29)
+    for (const effect of ['hardTune', 'wordStutter']) expect(prompt).not.toContain(effect);
   });
 
   it('puts a cue on a repeated word where its effect fits the melody', async () => {
@@ -124,11 +126,11 @@ describe('lyricCues: the add-on effects', () => {
     const { m, sent } = model([answer([])]);
     await lyricCues(m, LINES, 'Night Call', 120);
     const prompt = sent[0]!.map((x) => x.content).join('\n');
-    for (const effect of ['wordStutter', 'echo', 'reverbThrow', 'tapeStop', 'stutter']) expect(prompt).toContain(`"${effect}":`);
+    for (const effect of ['echo', 'reverbThrow', 'tapeStop', 'stutter']) expect(prompt).toContain(`"${effect}":`);
     expect(prompt).not.toContain('bandStop');
     expect(prompt).toMatch(/"echoWords": only for an "echo"/u);
     expect(prompt).toMatch(/C-C-C-Casper/u);
-    expect(prompt).toMatch(/n-n-notice/u);
+    expect(prompt).not.toMatch(/n-n-notice/u);
     expect(prompt).toMatch(/speed and pitch of the voice wind down to a stop/u);
   });
 
@@ -154,5 +156,13 @@ describe('lyricCues: the add-on effects', () => {
     const { m, sent } = model([answer([{ section: 'Verse 1', line: 2, word: 'Down', effect: 'bandStop', reason: 'x' }]), answer([])]);
     expect(await lyricCues(m, LINES, 'Night Call', 120)).toEqual([]);
     expect(sent[1]!.at(-1)!.content).toMatch(/"bandStop" is not one of the effects/u);
+  });
+
+  it('refuses hard tune and the in-word stutter, which are no longer suggested (owner 2026-11-29)', async () => {
+    for (const effect of ['hardTune', 'wordStutter']) {
+      const { m, sent } = model([answer([{ section: 'Verse 1', line: 2, word: 'Down', effect, reason: 'x' }]), answer([])]);
+      expect(await lyricCues(m, LINES, 'Night Call', 120)).toEqual([]);
+      expect(sent[1]!.at(-1)!.content).toMatch(new RegExp(`"${effect}" is not one of the effects`, 'u'));
+    }
   });
 });

@@ -85,5 +85,6 @@ export const AIArtifactSchema = z
   .refine((a) => (a.kind === USER_AUDIO_KIND) === (a.attachedTo.scope === 'track'), 'uploaded tracks (user-audio), and only they, are attached to a track')
   .refine((a) => (a.kind === VOCAL_FX_KIND) === (a.vocalFx !== undefined), 'vocal-fx artifacts, and only they, carry vocalFx')
   .refine((a) => a.kind !== VOCAL_FX_KIND || (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal'), 'a vocal-fx artifact is attached to a section and the Vocal track')
-  .refine((a) => a.transcription === undefined || a.kind === USER_AUDIO_KIND, 'only uploaded tracks carry a transcription');
+  .refine((a) => a.transcription === undefined || a.kind === USER_AUDIO_KIND, 'only uploaded tracks carry a transcription')
+  .refine((a) => a.vocalFx?.approved !== true || a.muted !== true, 'an approved vocal effect is never muted');
 export type AIArtifact = z.infer<typeof AIArtifactSchema>;

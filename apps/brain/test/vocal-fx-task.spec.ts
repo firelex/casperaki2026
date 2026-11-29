@@ -3,13 +3,13 @@
 // with the sung takes, and the patches it renders are stored as takes; the result goes in only while the takes it was
 // made from are still the song's; the preview route plays a patch with and without its effect.
 
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { OLD_VOCAL_FX_PREVIEW, VOCAL_FX_KIND, VOCAL_FX_MODE, vocalFxOf, type Song } from '@casperaki/song-schema';
+import { OLD_VOCAL_FX_PREVIEW, sectionStartSec, VOCAL_FX_KIND, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -21,8 +21,8 @@ import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, fitsMelody, fixedMoment, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
-import { rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
-import { FRESH_CHOICE, freshChoice, planMoment, runVocalFx, serviceKey, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { approveVocalFx, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
+import { FRESH_CHOICE, freshChoice, playingLeadTakes, planMoment, runVocalFx, serviceKey, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
@@ -93,7 +93,7 @@ async function sungSong(h: Harness, seed = 'vocal-fx'): Promise<{ id: string; so
 }
 
 type Moment = { id: string; effect: string; words: string; word_start_s: number; word_end_s: number; notes: [number, number, number][]; words_start_s?: number; gap_start_s?: number; gap_end_s?: number };
-type Section = { segment: string; audio: string; moments: Moment[] };
+type Section = { segment: string; audio: string; moments: Moment[]; previous?: { audio: string; start_s: number } | null };
 
 /** An in-process vocals service: the fx stage renders the moments `places` picks (by default the first two: a tone
  *  each, and a preview for an add effect) and drops the others for having no clear start; `error` fails the job. */
@@ -110,7 +110,7 @@ function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 
         id: m.id,
         segment: s.segment,
         file: `${m.id}.wav`,
-        ...(add.has(m.effect) ? { preview_file: `${m.id}_preview.wav`, preview_start_s: Math.max(0, m.word_start_s - 0.03), preview_end_s: m.word_end_s + 0.5 } : {}),
+        ...(add.has(m.effect) ? { preview_file: `${m.id}_preview.wav`, without_file: `${m.id}_without.wav`, preview_start_s: m.word_start_s - 0.03, preview_end_s: m.word_end_s + 0.5 } : {}),
         start_s: m.word_start_s - 0.03,
         end_s: m.word_end_s,
         ...extra(m),
@@ -126,7 +126,7 @@ function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 
     result: async (): Promise<ServiceResult> => {
       if (error !== undefined) return { state: 'error', error, steps: [] } as unknown as ServiceResult;
       const { patches } = fxJson();
-      const files = patches.flatMap((p) => [p.file, ...('preview_file' in p ? [p.preview_file as string] : [])]);
+      const files = patches.flatMap((p) => [p.file, ...('preview_file' in p ? [p.preview_file as string] : []), ...('without_file' in p ? [p.without_file as string] : [])]);
       return {
         state: 'done',
         error: null,
@@ -223,6 +223,27 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       expect(wav.readUInt32LE(24)).toBe(44100);
       for (const m of s.moments) expect(m.id).toMatch(/^[A-Za-z0-9_.:-]+$/u);
     }
+    // A section with an effect that may start before it (a reverse swell, a lead-in stutter) is sent the previous
+    // section's playing lead take, decoded the same, with its start from this section's; null where none sang there.
+    // Other sections are sent none (their previews start inside the section).
+    const takes = playingLeadTakes(song);
+    const order = song.songStructure.map((x) => x.name);
+    for (const s of sections) {
+      const early = s.moments.some((m) => m.effect === 'reverse_swell' || m.effect === 'stutter');
+      if (!early) {
+        expect(s.previous).toBeUndefined();
+        continue;
+      }
+      const prev = order[order.indexOf(s.segment) - 1];
+      if (prev === undefined || !takes.has(prev)) {
+        expect(s.previous).toBeNull();
+        continue;
+      }
+      expect(s.previous!.start_s).toBeCloseTo(sectionStartSec(song, prev) - sectionStartSec(song, s.segment), 9);
+      const wav = Buffer.from(s.previous!.audio, 'base64');
+      expect([wav.toString('ascii', 0, 4), wav.readUInt16LE(22), wav.readUInt32LE(24)]).toEqual(['RIFF', 2, 44100]);
+    }
+    expect(sections.some((s) => s.previous != null)).toBe(true);
     // The times: beats from the section start in seconds, plus the take's delay; a note ends where the voice stops.
     const lines = linesOf(song);
     const { chosen } = chooseMoments(melodyCandidates(song, lines), lines, song.bpm);
@@ -248,8 +269,12 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       expect(patch.fx.startSec).toBe(fx.patches[i]!.start_s);
       expect(patch.fx.endSec).toBe(fx.patches[i]!.end_s);
       expect(patch.fx.mode).toBe(VOCAL_FX_MODE[patch.fx.effect]);
-      if (patch.fx.mode === 'add') expect(existsSync(join(dir, 'takes', `${patch.fx.previewSha256!}.ogg`))).toBe(true);
-      else expect(patch.fx.previewSha256).toBeUndefined();
+      if (patch.fx.mode === 'add') {
+        expect(existsSync(join(dir, 'takes', `${patch.fx.previewSha256!}.ogg`))).toBe(true);
+        // the preview's span without the effect, as the service made it (before 0: the previous section's take)
+        expect(existsSync(join(dir, 'takes', `${patch.fx.previewWithoutSha256!}.ogg`))).toBe(true);
+        expect(patch.fx.previewStartSec).toBe(fx.patches[i]!.preview_start_s);
+      } else expect([patch.fx.previewSha256, patch.fx.previewWithoutSha256]).toEqual([undefined, undefined]);
       const take = song.aiArtifacts.find((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === patch.segment && a.attachedTo.instrument === 'Vocal')!;
       expect(patch.takeSha256).toBe(take.output.sha256);
     }
@@ -313,33 +338,55 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect((err as Error).message).toBe(bad);
   });
 
-  it('names in the step text each hard-tuned note the singer sang far from the melody (tuned to the key, not failed)', async () => {
+  it('no run suggests a hard tune or a word stutter any more, even when the model cues one (owner 2026-11-29)', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
     const lines = linesOf(song);
-    // the model cues a hard tune on a line where one fits; the service says its first note was sung at 66.5
     const tuned = lines.find((l) => fitsMelody({ segment: l.segment, line: l.index, firstNote: 0, lastNote: l.notes.length - 1, effect: 'hardTune', reason: 'r', source: 'lyrics', strength: 0 }, lines, song.bpm) === null)!;
     expect(tuned).toBeDefined();
+    // the model insists on a hard tune each time it is asked: its cues are refused, and the task then fails naming why
+    fxCues = [{ section: sectionLabel(tuned.segment), line: tuned.index + 1, word: lineWords(tuned)[0]!.text, effect: 'hardTune', reason: 'A robot line.' }];
+    await expect(runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx)).rejects.toThrow(/"hardTune" is not one of the effects/u);
+    fxCues = [];
+    const { client, submitted } = fakeClient((ids) => ids);
+    await runVocalFx(ctxOf(song, client).ctx);
+    const effects = (submitted[0]!['sections'] as Section[]).flatMap((x) => x.moments.map((m) => m.effect));
+    expect(effects.filter((e) => e === 'hard_tune' || e === 'word_stutter')).toEqual([]);
+  });
+
+  it('names in the step text each hard-tuned note the singer sang far from the melody (a hard tune still rendered: resumed)', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const lines = linesOf(song);
+    // a hard tune is no longer chosen, but a job sent before (resumed: its moments read back) may still render one
+    const tuned = lines.find((l) => fitsMelody({ segment: l.segment, line: l.index, firstNote: 0, lastNote: l.notes.length - 1, effect: 'hardTune', reason: 'r', source: 'lyrics', strength: 0 }, lines, song.bpm) === null)!;
     const word = lineWords(tuned)[0]!;
-    fxCues = [{ section: sectionLabel(tuned.segment), line: tuned.index + 1, word: word.text, effect: 'hardTune', reason: 'A robot line.' }];
-    const far = (m: Moment) => (m.effect === 'hard_tune' ? { far_notes: [{ note: 0, sung: 66.5 }] } : {});
-    const run = ctxOf(song, fakeClient((ids) => ids, undefined, far).client);
+    const { chosen } = chooseMoments([{ segment: tuned.segment, line: tuned.index, firstNote: 0, lastNote: tuned.notes.length - 1, effect: 'hardTune', reason: 'A robot line.', source: 'lyrics', strength: 0 }], lines, song.bpm);
+    const take = playingLeadTakes(song).get(tuned.segment)!;
+    const planned = planMoment(chosen[0]!, 0, lines, song.bpm, take.output.sha256);
+    const resume = (client: VocalsClient) => {
+      const run = ctxOf(song, client, { jobs: { fx: 'job-1' }, model: noModel });
+      mkdirSync(run.ctx.filesDir, { recursive: true });
+      writeFileSync(join(run.ctx.filesDir, 'moments.json'), JSON.stringify({ moments: [planned], kept: [], dropped: [], text: '1 moment' }));
+      return run;
+    };
+    // the fake service renders what it was sent: the resumed job's moments
+    const sent = (c: ReturnType<typeof fakeClient>) => (c.submitted.push({ sections: [{ segment: tuned.segment, audio: '', moments: [serviceMoment(planned)] }] }), c.client);
+    const far = fakeClient((ids) => ids, undefined, (m) => (m.effect === 'hard_tune' ? { far_notes: [{ note: 0, sung: 66.5 }] } : {}));
+    const run = resume(sent(far));
     const result = await runVocalFx(run.ctx);
-    const tunes = result.patches.filter((p) => p.fx.effect === 'hardTune');
-    expect(tunes.some((p) => p.segment === tuned.segment && p.fx.words === tuned.text)).toBe(true);
-    const store = run.steps().find((s) => s.id === 'store')!;
+    expect(result.patches.map((p) => [p.segment, p.fx.effect, p.fx.words])).toEqual([[tuned.segment, 'hardTune', tuned.text]]);
+    const store = run.steps().find((st) => st.id === 'store')!;
     expect(store.state).toBe('done');
     expect(store.text).toContain(
       `hard tune on "${tuned.text}" in ${sectionLabel(tuned.segment)}: the singer sang "${word.text}" at 66.5 where the melody has ${tuned.notes[0]!.midi}; it was tuned to the key`,
     );
     // far notes naming a note the moment does not have, or on another effect, are the service's mistake
     const wrong = fakeClient((ids) => ids, undefined, (m) => (m.effect === 'hard_tune' ? { far_notes: [{ note: m.notes.length, sung: 60 }] } : {}));
-    await expect(runVocalFx(ctxOf(song, wrong.client).ctx)).rejects.toThrow(/far note .*has notes 0-/u);
-    const onOther = fakeClient((ids) => ids, undefined, (m) => (m.effect !== 'hard_tune' ? { far_notes: [] } : {}));
-    await expect(runVocalFx(ctxOf(song, onOther.client).ctx)).rejects.toThrow(/far notes, which only a hard tune has/u);
+    await expect(runVocalFx(resume(sent(wrong)).ctx)).rejects.toThrow(/far note .*has notes 0-/u);
   });
 
-  it('a second run keeps the ticked effects that play, counts them as chosen, replaces the rest and skips rejected ones', async () => {
+  it('a second run keeps the approved effects that play, counts them as chosen, replaces the rest (ticked or not) and skips rejected ones', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
     const first = await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx);
@@ -347,10 +394,12 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const once = vocalFxInto(song, first);
     const ids = vocalFxOf(once).map((a) => a.id);
     expect(ids.length).toBeGreaterThan(2);
-    // the person keeps the first effect ticked, unticks every other one, and rejects the second
+    // the person approves the first effect, leaves the third ticked (a suggestion), unticks every other one, and
+    // rejects the second
     const keep = vocalFxOf(once)[0]!;
     const reject = vocalFxOf(once)[1]!;
-    const chosenSong = rejectVocalFx(setVocalFxOn(once, [keep.id]), reject.id);
+    const ticked = vocalFxOf(once)[2]!;
+    const chosenSong = rejectVocalFx(approveVocalFx(setVocalFxOn(once, [keep.id, ticked.id]), keep.id), reject.id);
 
     const { client, submitted } = fakeClient((all) => all);
     const run = ctxOf(chosenSong, client);
@@ -372,7 +421,8 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(second.patches.map((p) => p.on)).toEqual(chosen.map((c) => c.on));
     expect(second.patches.filter((p) => p.on).length + 1).toBeLessThanOrEqual(6);
     expect(run.steps()[0]!.text).toContain('1 kept');
-    // applied: the kept artifact as it was, the unticked ones replaced by the new patches
+    // applied: the kept (approved) artifact as it was, the others (the ticked suggestion too) replaced by the new
+    // patches
     const twice = vocalFxInto(chosenSong, second);
     expect(vocalFxOf(twice)[0]).toEqual(vocalFxOf(chosenSong).find((a) => a.id === keep.id));
     expect(vocalFxOf(twice).map((a) => a.id).filter((id) => ids.includes(id) && id !== keep.id)).toEqual([]);
@@ -383,8 +433,8 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
     const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
-    // every effect ticked: each line with one is taken, and every other candidate clashes or is over a cap
-    const all = setVocalFxOn(once, vocalFxOf(once).map((a) => a.id));
+    // every effect approved: each line with one is taken, and every other candidate clashes or is over a cap
+    const all = vocalFxOf(once).reduce((s, a) => approveVocalFx(s, a.id), once);
     const { client, submitted } = fakeClient((ids) => ids);
     const run = ctxOf(all, client);
     const again = await runVocalFx(run.ctx);
@@ -397,14 +447,14 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(vocalFxOf(vocalFxInto(all, again))).toEqual(vocalFxOf(all));
   });
 
-  it('a second run replaces a ticked effect whose take does not play (muted under a rap, say)', async () => {
+  it('a second run replaces an approved effect whose take does not play (muted under a rap, say)', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
     const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
     const fx = vocalFxOf(once)[0]!;
     // its take muted (as under a rap): it does not play, so it is not kept
     const seg = fx.attachedTo.scope === 'segment' ? fx.attachedTo.segment : '';
-    const muted = setTakesMuted(setVocalFxOn(once, [fx.id]), 'Vocal', seg, true);
+    const muted = setTakesMuted(approveVocalFx(once, fx.id), 'Vocal', seg, true);
     const again = await runVocalFx(ctxOf(muted, fakeClient((ids) => ids).client).ctx);
     expect(again.kept).toEqual([]);
   });
@@ -417,9 +467,23 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const resumedClient = { ...(client as unknown as Record<string, unknown>), submit: () => Promise.reject(new Error('submitted again')) } as unknown as VocalsClient;
     const again = await runVocalFx(ctxOf(song, resumedClient, { jobs: { fx: 'job-1' }, model: noModel }).ctx);
     // The same moments and patches (an Ogg encode differs in its stream serial number, so the files' hashes differ).
-    const shaless = (r: typeof first) => ({ ...r, patches: r.patches.map(({ sha256: _s, fx: { previewSha256: _p, ...fx }, ...p }) => ({ ...p, fx })) });
+    const shaless = (r: typeof first) => ({ ...r, patches: r.patches.map(({ sha256: _s, fx: { previewSha256: _p, previewWithoutSha256: _w, ...fx }, ...p }) => ({ ...p, fx })) });
     expect(shaless(again)).toEqual(shaless(first));
     for (const p of again.patches) expect(existsSync(join(dir, 'takes', `${p.sha256}.ogg`))).toBe(true);
+  });
+
+  it('an add patch the service sent without its preview\'s "without" audio fails naming it', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const add = new Set(['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw']);
+    const { client, fxJson } = fakeClient((ids) => ids);
+    const broken = { ...(client as unknown as Record<string, unknown>), file: async (_job: string, name?: string) => {
+      if (name !== undefined) return toneWav(0.4);
+      const j = fxJson();
+      return Buffer.from(JSON.stringify({ ...j, patches: j.patches.map(({ without_file: _w, ...p }: Record<string, unknown>) => p) }));
+    } } as unknown as VocalsClient;
+    await expect(runVocalFx(ctxOf(song, broken).ctx)).rejects.toThrow(/without_file/u);
+    expect(add.size).toBe(5);
   });
 
   it('a resumed task without its moments.json fails naming the file', async () => {
@@ -473,9 +537,19 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       }
       // "without" plays the take over what "with" plays: a replace patch with its handles; an add effect from its
       // previewStartSec to its previewEndSec (past the word)
-      expect(withoutSpan(v, a.id)).toEqual(v.mode === 'replace' ? [v.startSec - 0.01, v.endSec + 0.01] : [v.previewStartSec, v.previewEndSec]);
-      if (v.mode === 'add') expect(v.previewStartSec).toBe(Math.max(0, v.startSec));
+      // an add effect's "without" is its stored previewWithoutSha256 (the same audio its preview mixed the effect
+      // into, the previous section's before 0): it plays with its take gone
+      if (v.mode === 'replace') expect(withoutSpan(v, a.id)).toEqual([v.startSec - 0.01, v.endSec + 0.01]);
+      else {
+        expect(v.previewStartSec).toBe(v.startSec);
+        expect(v.previewWithoutSha256).toBeDefined();
+      }
     }
+    const takeOfAdd = vocalFxTakeOf(saved, add!)!.output.sha256;
+    renameSync(join(dir, 'takes', `${takeOfAdd}.ogg`), join(dir, 'takes', 'aside.ogg'));
+    expect((await fetch(`${h.url}/api/songs/${sid}/vocal-fx/${encodeURIComponent(add!.id)}/without`)).status).toBe(200);
+    renameSync(join(dir, 'takes', 'aside.ogg'), join(dir, 'takes', `${takeOfAdd}.ogg`));
+
     expect(add!.vocalFx!.previewEndSec).toBeGreaterThan(add!.vocalFx!.startSec);
     // a reverse swell on a beat-0 word: its "without" runs from the take's start to the word's end, not empty
     const swell = { effect: 'reverseSwell', mode: 'add', startSec: -1, endSec: 0, previewEndSec: 0.6, words: 'w', reason: 'r' } as const;
@@ -493,9 +567,10 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const other = await fetch(`${h.url}/api/songs/nosuchsong/vocal-fx/${encodeURIComponent(fx[0]!.id)}/with`);
     expect(other.status).toBe(404);
     // an add effect made before previewEndSec: the song loads, and both previews answer 409 naming why
-    const old: Song = { ...saved, aiArtifacts: saved.aiArtifacts.map((a) => (a.id === add!.id ? { ...a, vocalFx: { ...a.vocalFx!, previewEndSec: undefined, previewStartSec: undefined } } : a)) };
+    const old: Song = { ...saved, aiArtifacts: saved.aiArtifacts.map((a) => (a.id === add!.id ? { ...a, vocalFx: { ...a.vocalFx!, previewEndSec: undefined, previewStartSec: undefined, previewWithoutSha256: undefined } } : a)) };
     delete (old.aiArtifacts.find((a) => a.id === add!.id)!.vocalFx as { previewEndSec?: number }).previewEndSec;
     delete (old.aiArtifacts.find((a) => a.id === add!.id)!.vocalFx as { previewStartSec?: number }).previewStartSec;
+    delete (old.aiArtifacts.find((a) => a.id === add!.id)!.vocalFx as { previewWithoutSha256?: string }).previewWithoutSha256;
     const put = await send('PUT', `${h.url}/api/songs/${sid}`, { song: old });
     expect(put.status).toBeLessThan(300);
     const oldId = put.body.id as string;
@@ -506,6 +581,17 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       const res = await fetch(`${h.url}/api/songs/${oldId}/vocal-fx/${encodeURIComponent(add!.id)}/${which}`);
       expect([which, res.status, await res.json()]).toEqual([which, 409, { error: 'old_vocal_fx', message: OLD_VOCAL_FX_PREVIEW }]);
     }
+    // an add effect made before previewWithoutSha256 was written (its preview from 0 on): "without" is cut from its take
+    const cutSong: Song = { ...saved, aiArtifacts: saved.aiArtifacts.map((a) => (a.id === add!.id ? { ...a, vocalFx: { ...a.vocalFx!, previewStartSec: Math.max(0, a.vocalFx!.startSec) } } : a)) };
+    delete (cutSong.aiArtifacts.find((a) => a.id === add!.id)!.vocalFx as { previewWithoutSha256?: string }).previewWithoutSha256;
+    const cutPut = await send('PUT', `${h.url}/api/songs/${oldId}`, { song: cutSong });
+    expect(cutPut.status).toBeLessThan(300);
+    const cut = await fetch(`${h.url}/api/songs/${cutPut.body.id as string}/vocal-fx/${encodeURIComponent(add!.id)}/without`);
+    expect([cut.status, cut.headers.get('content-type')]).toEqual([200, 'audio/mpeg']);
+    const cv = cutSong.aiArtifacts.find((a) => a.id === add!.id)!.vocalFx!;
+    expect(withoutSpan(cv, add!.id)).toEqual([cv.previewStartSec, cv.previewEndSec]);
+    // a span before the section cannot be cut from the take
+    expect(() => withoutSpan({ ...cv, previewStartSec: -0.5 }, 'x')).toThrow(/before the section/u);
   });
 
   it('apply fails when the take was re-sung', async () => {

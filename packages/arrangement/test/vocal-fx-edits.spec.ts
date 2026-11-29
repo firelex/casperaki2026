@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import {
   applySungVocals,
   applyVocalFx,
+  approveVocalFx,
+  unapproveVocalFx,
   generatorParams,
   orchestrate,
   rejectVocalFx,
@@ -47,8 +49,9 @@ describe('applyVocalFx', () => {
     expect(twice.aiArtifacts.filter((x) => x.kind !== VOCAL_FX_KIND)).toEqual(sung.aiArtifacts);
   });
 
-  it('keeps the artifacts the result names as kept, as they are now, and replaces every other one', () => {
-    const once = applyVocalFx(sung, result(patch(s1, 'a', 'c', true), patch(s2, 'b', 'd', false)));
+  it('keeps the approved artifacts the result names as kept, as they are now, and replaces every other one', () => {
+    const made = applyVocalFx(sung, result(patch(s1, 'a', 'c', true), patch(s2, 'b', 'd', false)));
+    const once = approveVocalFx(made, vocalFxOf(made)[0]!.id);
     const [keep, drop] = vocalFxOf(once) as [AIArtifact, AIArtifact];
     const out = applyVocalFx(once, { ...result(patch(s2, 'b', 'e', true)), kept: [keep.id] });
     expect(vocalFxOf(out).map((a) => a.id)).toEqual([keep.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
@@ -58,6 +61,9 @@ describe('applyVocalFx', () => {
     // edit stands
     const gone = applyVocalFx(rejectVocalFx(once, keep.id), { ...result(patch(s2, 'b', 'e', true)), kept: [keep.id] });
     expect(vocalFxOf(gone).map((a) => a.id)).toEqual([`vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    // a kept effect the person un-approved while the task ran is a suggestion again: the new run replaces it
+    const unapproved = applyVocalFx(unapproveVocalFx(once, keep.id), { ...result(patch(s2, 'b', 'e', true)), kept: [keep.id] });
+    expect(vocalFxOf(unapproved).map((a) => a.id)).toEqual([`vocal-fx:${s2}:hardTune:eeeeeeee`]);
     // a kept id that is not a vocal-fx artifact, or a new patch taking a kept one's id, is an error
     const takeId = sung.aiArtifacts.find((a) => a.kind === 'soulx-vocal')!.id;
     expect(() => applyVocalFx(once, { ...result(patch(s2, 'b', 'e', true)), kept: [takeId] })).toThrow(takeId);
@@ -86,6 +92,43 @@ describe('setVocalFxOn', () => {
     expect(() => setVocalFxOn(fx, ['vocal-fx:nope'])).toThrow(/vocal-fx:nope/u);
     const takeId = sung.aiArtifacts.find((a) => a.kind === 'soulx-vocal')!.id;
     expect(() => setVocalFxOn(fx, [takeId])).toThrow(takeId);
+  });
+});
+
+describe('approveVocalFx', () => {
+  const fx = applyVocalFx(sung, result(patch(s1, 'a', 'c', true), patch(s2, 'b', 'd', false)));
+  const [idA, idB] = vocalFxOf(fx).map((a) => a.id) as [string, string];
+
+  it('marks the effect approved and unmutes it; the others stay as they were', () => {
+    const out = approveVocalFx(fx, idB);
+    const [a, b] = vocalFxOf(out) as [AIArtifact, AIArtifact];
+    expect(b.vocalFx?.approved).toBe(true);
+    expect(b.muted).toBeUndefined();
+    expect(a).toEqual(vocalFxOf(fx)[0]);
+    // approving twice changes nothing
+    expect(approveVocalFx(out, idB)).toEqual(out);
+  });
+
+  it('un-approving makes it a suggestion again, still playing', () => {
+    const out = unapproveVocalFx(approveVocalFx(fx, idB), idB);
+    const b = vocalFxOf(out)[1]!;
+    expect(b.vocalFx?.approved).toBeUndefined();
+    expect(b.muted).toBeUndefined();
+    expect(() => unapproveVocalFx(fx, idA)).toThrow(/not approved/u);
+  });
+
+  it('throws on an id that is not a vocal-fx artifact of the song', () => {
+    expect(() => approveVocalFx(fx, 'vocal-fx:nope')).toThrow(/vocal-fx:nope/u);
+    const takeId = sung.aiArtifacts.find((a) => a.kind === 'soulx-vocal')!.id;
+    expect(() => approveVocalFx(fx, takeId)).toThrow(takeId);
+    expect(() => unapproveVocalFx(fx, takeId)).toThrow(takeId);
+  });
+
+  it('setVocalFxOn may not mute an approved effect', () => {
+    const out = approveVocalFx(fx, idA);
+    expect(() => setVocalFxOn(out, [idB])).toThrow(idA);
+    expect(() => setVocalFxOn(out, [idB])).toThrow(/approved/u);
+    expect(vocalFxOf(setVocalFxOn(out, [idA])).map((a) => a.muted === true)).toEqual([false, true]);
   });
 });
 

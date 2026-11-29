@@ -59,6 +59,34 @@ describe('track editing routes', () => {
     expect(vocalFxOf(((await ticked.json()) as { song: Song }).song)[0]!.muted).toBeUndefined();
   });
 
+  it('POST /api/tracks/edit approveVocalFx and unapproveVocalFx: approved (and unmuted), then a suggestion again', async () => {
+    const base = song();
+    const section = sungSections(base)[0]!.name;
+    const takeSha = 'a'.repeat(64);
+    const sung = applySungVocals(base, { melody: {}, takes: [{ segment: section, track: 'Vocal', kind: 'soulx-vocal', sha256: takeSha, durationSeconds: 8, modelId: 'soulx', modelVersion: 'v1', seed: 1 }] });
+    const result = {
+      patches: [{ segment: section, sha256: 'c'.repeat(64), durationSeconds: 1.5, takeSha256: takeSha, on: false, fx: { effect: 'telephone', mode: 'replace', startSec: 1, endSec: 2, words: 'la', reason: 'because' } }],
+      dropped: [],
+      kept: [],
+    };
+    const applied = (await (await post(`${h.url}/api/tracks/edit`, { song: sung, op: { kind: 'applyVocalFx', result } })).json()) as { song: Song };
+    const [fx] = vocalFxOf(applied.song);
+    expect(fx!.muted).toBe(true);
+    const approved = await post(`${h.url}/api/tracks/edit`, { song: applied.song, op: { kind: 'approveVocalFx', id: fx!.id } });
+    expect(approved.status).toBe(200);
+    const body = (await approved.json()) as { song: Song; track: string };
+    expect(body.track).toBe('Vocal');
+    expect([vocalFxOf(body.song)[0]!.vocalFx!.approved, vocalFxOf(body.song)[0]!.muted]).toEqual([true, undefined]);
+    // an approved effect cannot be ticked off
+    const off = await post(`${h.url}/api/tracks/edit`, { song: body.song, op: { kind: 'setVocalFxOn', onIds: [] } });
+    expect(off.status).toBeGreaterThanOrEqual(400);
+    const pending = await post(`${h.url}/api/tracks/edit`, { song: body.song, op: { kind: 'unapproveVocalFx', id: fx!.id } });
+    expect(pending.status).toBe(200);
+    expect(vocalFxOf(((await pending.json()) as { song: Song }).song)[0]!.vocalFx!.approved).toBeUndefined();
+    const unknown = await post(`${h.url}/api/tracks/edit`, { song: applied.song, op: { kind: 'approveVocalFx', id: 'vocal-fx:nope' } });
+    expect(unknown.status).toBeGreaterThanOrEqual(400);
+  });
+
   it('POST /api/tracks/edit rejectVocalFx: the effect is removed and its section, effect and words recorded', async () => {
     const base = song();
     const section = sungSections(base)[0]!.name;

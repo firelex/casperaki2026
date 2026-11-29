@@ -6,7 +6,10 @@ All audio is samples x channels, float32. The app plays the patches as clips on 
   each XFADE_S handle, so its handles are either the dry take or the effect over audio that lines up with the take
   (every filter here is zero-phase, so the crossfade never combs);
 - an add patch (lead-in stutter, delay throw, reverse swell, echo, reverb throw) plays on top of the whole take and
-  starts and ends at silence.
+  starts and ends at silence. Its preview (and the "without" heard against it) runs from the patch's start, or an
+  echo's copied words, to the later of the patch's end and the word's sung end; before the section start (a swell or a
+  lead-in stutter rising into a word on beat 0, owner 2026-11-29) it plays the previous section's take at its place in
+  the song (the section's "previous"), silence where none sang.
 
 The effects (settings below, tuned against the spec's table):
 - telephone: band-pass 300 Hz to 3.4 kHz (4th-order Butterworth, forward and back), light tanh saturation, the band-pass
@@ -850,10 +853,10 @@ def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float, key: dict, far
         return (*word_stutter(take, SR, start_s, end_s, m["notes"][0][1], bpm, onset_s), None)
     if effect == "stutter":
         patch, at, to = stutter(take, SR, onset_s, bpm)
-        return patch, at, to, max(0.0, at)
+        return patch, at, to, at
     if effect == "reverse_swell":
         patch, at = reverse_swell(take, SR, onset_s, end_s, bpm)
-        return patch, at, at + len(patch) / SR, max(0.0, at)
+        return patch, at, at + len(patch) / SR, at
     # These add effects read the word's audio from its refined start. A word on the section's first beat can have its
     # refined start (the onset less ONSET_LEAD_S) before the take's first sample, where no audio exists: the word's
     # audio then starts at the take's real start, 0.
@@ -871,23 +874,77 @@ def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float, key: dict, far
     return patch, at, p1, start_s
 
 
-def _preview(take: np.ndarray, patch: np.ndarray, start_s: float, from_s: float, end_s: float) -> np.ndarray:
-    """The take from from_s (not before 0) to end_s, with the patch (starting at start_s, which may be before from_s
-    when it starts before the take) mixed in. end_s is the later of the patch's end and the word's sung end (a reverse
-    swell's patch ends where its word starts, and the word belongs in its preview); from_s is the patch's start, or an
-    echo's copied words."""
-    if from_s < 0:
-        raise ValueError(f"vocal fx: the preview starts before the take ({from_s} s)")
+# A section's "previous" left out of the params (not null): a preview that starts before the section raises.
+_NOT_SENT = object()
+
+
+def _previous(sec: dict, channels: int):
+    """The section's "previous" param: _NOT_SENT when it is left out, None (null: no take sang in the section before
+    it), or (audio, start_s): the previous section's take and its start in seconds from this section's (negative)."""
+    if "previous" not in sec:
+        return _NOT_SENT
+    prev = sec["previous"]
+    if prev is None:
+        return None
+    where = f"the 'previous' of section {sec['segment']!r}"
+    if not isinstance(prev, dict):
+        raise ValueError(f"fx: {where} must be an object {{audio, start_s}} or null, got {type(prev).__name__}")
+    _need(prev, ("audio", "start_s"), where)
+    start_s = _number(prev["start_s"], "start_s")
+    if not start_s < 0:
+        raise ValueError(f"fx: param 'start_s' of {where} must be negative (the previous section starts before this "
+                         f"one), got {start_s}")
+    import soundfile as sf
+    try:
+        audio, sr = sf.read(io.BytesIO(base64.b64decode(prev["audio"], validate=True)), dtype="float32", always_2d=True)
+    except Exception as e:
+        raise ValueError(f"fx: the audio of {where} is not a readable WAV file: {e}") from e
+    if sr != SR:
+        raise ValueError(f"fx: the audio of {where} must be at {SR} Hz, got {sr}")
+    if audio.shape[1] != channels:
+        raise ValueError(f"fx: the audio of {where} has {audio.shape[1]} channels, the section's take {channels}")
+    return audio, start_s
+
+
+def _heard(take: np.ndarray, previous, from_s: float, end_s: float) -> np.ndarray:
+    """The audio of the section from from_s to end_s (seconds from its start) as the song plays it: the take from 0,
+    and before 0 (from_s negative) the previous section's take at its place (previous: _previous), silence where it has
+    no audio or where none sang (previous None). Past the take's end: silence."""
+    a, b = int(round(from_s * SR)), int(round(end_s * SR))
+    seg = np.zeros((b - a, take.shape[1]), dtype=np.float64)
+    lo = max(0, a)
+    have = take[lo:b]
+    seg[lo - a:lo - a + len(have)] = have
+    if a < 0:
+        if previous is _NOT_SENT:
+            raise ValueError(f"vocal fx: the preview starts before the section ({from_s} s), but the section has no "
+                             f"'previous' (the previous section's take, or null where none sang)")
+        if previous is not None:
+            audio, start_s = previous
+            off = int(round(start_s * SR))  # the previous take's first sample, in this section's samples
+            # section sample i (a <= i < min(0, b)) is the previous take's sample i - off
+            j0, j1 = max(0, a - off), min(len(audio), min(0, b) - off)
+            if j1 > j0:
+                seg[j0 + off - a:j1 + off - a] = audio[j0:j1]
+    return seg
+
+
+def _preview(take: np.ndarray, patch: np.ndarray, start_s: float, from_s: float, end_s: float,
+             previous=_NOT_SENT) -> tuple[np.ndarray, np.ndarray]:
+    """-> (with, without): the section's audio from from_s to end_s (_heard: the previous section's take before 0), with
+    the patch (starting at start_s) mixed in, and without it. end_s is the later of the patch's end and the word's sung
+    end (a reverse swell's patch ends where its word starts, and the word belongs in its preview); from_s is the
+    patch's start, or an echo's copied words (before it)."""
     a, p = int(round(from_s * SR)), int(round(start_s * SR))
     b = int(round(end_s * SR))
+    if p < a:
+        raise ValueError(f"vocal fx: the preview starts ({from_s} s) after the patch does ({start_s} s)")
     if b < p + len(patch):
         raise ValueError(f"vocal fx: the preview ends ({end_s} s) before the patch does ({(p + len(patch)) / SR} s)")
-    seg = np.zeros((b - a, take.shape[1]), dtype=np.float64)
-    have = take[a:b]
-    seg[:len(have)] = have
-    skip = max(0, a - p)
-    seg[p + skip - a:p + len(patch) - a] += patch[skip:]
-    return seg.astype(np.float32)
+    dry = _heard(take, previous, from_s, end_s)
+    wet = dry.copy()
+    wet[p - a:p - a + len(patch)] += patch
+    return wet.astype(np.float32), dry.astype(np.float32)
 
 
 def run(params: dict, out_dir, job):
@@ -958,6 +1015,7 @@ def run(params: dict, out_dir, job):
             raise ValueError(f"fx: the take of {segment!r} must be at {SR} Hz, got {sr}")
         if len(take) == 0:
             raise ValueError(f"fx: the take of {segment!r} is empty")
+        previous = _previous(sec, take.shape[1])
         st = job.step(segment, f"{segment}: {len(moments)} effects")
         onsets = _onsets(take)
         files, placed, lost = [], 0, []
@@ -978,10 +1036,12 @@ def run(params: dict, out_dir, job):
                 files.append(entry["file"])
                 if m["effect"] in ADD_EFFECTS:
                     entry["preview_file"] = f"{m['id']}_preview.wav"
+                    entry["without_file"] = f"{m['id']}_without.wav"
                     preview_end = max(p1, float(m["word_end_s"]))
-                    sf.write(out / entry["preview_file"], _preview(take, patch, p0, from_s, preview_end), SR,
-                             subtype="FLOAT")
-                    files.append(entry["preview_file"])
+                    wet, dry = _preview(take, patch, p0, from_s, preview_end, previous)
+                    sf.write(out / entry["preview_file"], wet, SR, subtype="FLOAT")
+                    sf.write(out / entry["without_file"], dry, SR, subtype="FLOAT")
+                    files += [entry["preview_file"], entry["without_file"]]
                     entry["preview_start_s"] = from_s
                     entry["preview_end_s"] = preview_end
             except Exception as e:

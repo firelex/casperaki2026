@@ -4,8 +4,11 @@
 //   GET /api/songs/:songId/vocal-fx/:fxId/with     -> audio/mpeg: the patch (a replace effect, with its crossfade
 //                                                     handles), or the take's span with the effect mixed in (an add
 //                                                     effect's previewSha256)
-//   GET /api/songs/:songId/vocal-fx/:fxId/without  -> audio/mpeg: the take the patch was made from, cut to the same span
-//                                                     (an add effect's: to its previewEndSec, past the word it is on)
+//   GET /api/songs/:songId/vocal-fx/:fxId/without  -> audio/mpeg: the same span without the effect: an add effect's
+//                                                     previewWithoutSha256 (the audio its preview mixed the effect into,
+//                                                     the previous section's take before the section start), else the
+//                                                     take the patch was made from, cut to the span (an add effect's:
+//                                                     to its previewEndSec, past the word it is on)
 //   409 for an add effect made before previews ran to the word's end (no previewEndSec: OLD_VOCAL_FX_PREVIEW);
 //   404 for a song the owner has no project for, an unknown effect, or audio that is gone (the message names it);
 //   400 for another :which; 503 when the brain has no takes directory (BRAIN_VOCAL_TAKES_DIR).
@@ -49,11 +52,12 @@ function mp3Of(ffmpegBin: string, src: string, cut?: { from: number; seconds: nu
   });
 }
 
-/** Seconds of the take (from the section start) that "without" plays: the span "with" plays, a replace patch with its
- *  crossfade handles, an add effect's preview from its previewStartSec (the patch's start, or an echo's copied words)
- *  to its previewEndSec (the later of the patch's end and the word's sung end). An add effect made before
+/** Seconds of the take (from the section start) that "without" cuts from it, for an effect with no stored "without"
+ *  (a replace effect, and an add effect made before previewWithoutSha256): the span "with" plays, a replace patch with
+ *  its crossfade handles, an add effect's preview from its previewStartSec (the patch's start, or an echo's copied
+ *  words) to its previewEndSec (the later of the patch's end and the word's sung end). An add effect made before
  *  previewStartSec was written has its preview from the patch's start (0 for a swell rising before the section), as
- *  those previews were made. */
+ *  those previews were made. A span starting before the section is not in the take: an error. */
 export function withoutSpan(v: VocalFx, fxId: string): [number, number] {
   let span: [number, number];
   if (v.mode === 'replace') span = [v.startSec - FX_XFADE_SEC, v.endSec + FX_XFADE_SEC];
@@ -61,6 +65,7 @@ export function withoutSpan(v: VocalFx, fxId: string): [number, number] {
     if (v.previewEndSec === undefined) throw new PreviewError(409, 'old_vocal_fx', OLD_VOCAL_FX_PREVIEW);
     span = [v.previewStartSec !== undefined ? v.previewStartSec : Math.max(0, v.startSec), v.previewEndSec];
   }
+  if (span[0] < -FX_XFADE_SEC) throw new Error(`the vocal effect "${fxId}" has its "without" span start before the section (${span[0]} s), where its take has no audio, and no stored "without" (previewWithoutSha256)`);
   if (!(span[1] > span[0])) throw new Error(`the vocal effect "${fxId}" has an empty span to play without it (${span[0]}-${span[1]} s)`);
   return span;
 }
@@ -94,6 +99,8 @@ export function createVocalFxRouter(deps: VocalFxRouterDeps): Router {
         } else {
           mp3 = await mp3Of(deps.ffmpegBin, takeFile(fx.output.sha256, `The audio of the vocal effect "${fxId}"`));
         }
+      } else if (v.previewWithoutSha256 !== undefined) {
+        mp3 = await mp3Of(deps.ffmpegBin, takeFile(v.previewWithoutSha256, `The audio without the vocal effect "${fxId}"`));
       } else {
         const take = vocalFxTakeOf(song, fx);
         if (!take) throw new PreviewError(404, 'no_take', `The take the vocal effect "${fxId}" was made from is no longer in the song.`);

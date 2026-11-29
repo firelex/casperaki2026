@@ -1,5 +1,6 @@
 // Add vocal FX (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, section 2): the finished task's patches become
-// `vocal-fx` artifacts on the Vocal track, and the person ticks them on and off by muting them.
+// `vocal-fx` artifacts on the Vocal track. Each is pending (a suggestion, ticked on and off by muting it), approved
+// (vocalFx.approved: plays, and every later run keeps it) or rejected (removed, and remembered): owner 2026-11-29.
 
 import { z } from 'zod';
 
@@ -30,16 +31,18 @@ export const VocalFxResultSchema = z
     /** Moments that could not be made (no onset found, etc.), named so the person sees why. */
     dropped: z
       .array(z.object({ segment: z.string().min(1), words: z.string(), effect: z.enum(VOCAL_FX_EFFECTS), why: z.string().min(1) }).strict()),
-    /** The ids of the song's vocal-fx artifacts this run kept (ticked and playing when it started: owner 2026-11-29);
-     *  every other one is replaced. A result made before runs kept any has none: it replaces them all, as it did. */
+    /** The ids of the song's vocal-fx artifacts this run kept (approved and playing when it started: owner
+     *  2026-11-29); every other one is replaced. A result made before runs kept any has none: it replaces them all, as
+     *  it did. */
     kept: z.array(z.string().min(1)).optional(),
   })
   .strict();
 export type VocalFxResult = z.infer<typeof VocalFxResultSchema>;
 
-/** The song with this result's patches as its vocal-fx artifacts, beside the ones it kept (`kept`), as the song has
- *  them now; every other earlier one removed. A kept one the song no longer has (rejected, or undone, while the task
- *  ran) stays gone: the person's later edit stands. Errors name a kept id that is not a vocal-fx artifact, and a new
+/** The song with this result's patches as its vocal-fx artifacts (pending: suggestions), beside the ones it kept
+ *  (`kept`), as the song has them now; every other earlier one removed. A kept one the song no longer has (rejected,
+ *  or undone, while the task ran) stays gone, and one no longer approved (un-approved while the task ran) is replaced
+ *  like any suggestion: the person's later edit stands. Errors name a kept id that is not a vocal-fx artifact, and a new
  *  patch whose id a kept one already has. */
 export function applyVocalFx(song: Song, result: VocalFxResult): Song {
   const r = VocalFxResultSchema.parse(result);
@@ -62,26 +65,66 @@ export function applyVocalFx(song: Song, result: VocalFxResult): Song {
     vocalFx: p.fx,
     ...(p.on ? {} : { muted: true }),
   }));
-  const kept = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND && keep.has(a.id));
+  const kept = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND && keep.has(a.id) && a.vocalFx?.approved === true);
   for (const a of artifacts) {
     if (kept.some((k) => k.id === a.id)) throw new Error(`applyVocalFx: a new patch has the id "${a.id}", which a kept effect already has`);
   }
   return parseSong({ ...song, aiArtifacts: [...song.aiArtifacts.filter((a) => a.kind !== VOCAL_FX_KIND), ...kept, ...artifacts] });
 }
 
-/** The song with exactly the vocal-fx artifacts in `onIds` ticked (unmuted) and every other one muted. */
+/** The song with exactly the vocal-fx artifacts in `onIds` ticked (unmuted) and every other one muted. Errors name an
+ *  id that is not a vocal-fx artifact, and an approved one left out (an approved effect always plays). */
 export function setVocalFxOn(song: Song, onIds: readonly string[]): Song {
   const fxIds = new Set(song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND).map((a) => a.id));
   for (const id of onIds) {
     if (!fxIds.has(id)) throw new Error(`setVocalFxOn: "${id}" is not a vocal-fx artifact of the song`);
   }
   const on = new Set(onIds);
+  const off = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND && a.vocalFx?.approved === true && !on.has(a.id)).map((a) => a.id);
+  if (off.length) throw new Error(`setVocalFxOn: the approved vocal effects ${off.map((id) => `"${id}"`).join(', ')} always play and cannot be ticked off (un-approve them first)`);
   return parseSong({
     ...song,
     aiArtifacts: song.aiArtifacts.map((a) => {
       if (a.kind !== VOCAL_FX_KIND) return a;
       const { muted: _old, ...rest } = a;
       return on.has(a.id) ? rest : { ...rest, muted: true };
+    }),
+  });
+}
+
+/** The vocal-fx artifact `id` of the song, or an error naming the edit and the id. */
+function vocalFxArtifact(song: Song, id: string, edit: string): AIArtifact {
+  const fx = song.aiArtifacts.find((a) => a.id === id);
+  if (!fx || fx.kind !== VOCAL_FX_KIND) throw new Error(`${edit}: "${id}" is not a vocal-fx artifact of the song`);
+  if (fx.vocalFx === undefined) throw new Error(`${edit}: the vocal-fx artifact "${id}" has no vocalFx`);
+  return fx;
+}
+
+/** The song with the vocal-fx artifact `id` approved (owner 2026-11-29): it plays (unmuted), and every later run of Add
+ *  vocal FX keeps it while it plays. */
+export function approveVocalFx(song: Song, id: string): Song {
+  vocalFxArtifact(song, id, 'approveVocalFx');
+  return parseSong({
+    ...song,
+    aiArtifacts: song.aiArtifacts.map((a) => {
+      if (a.id !== id) return a;
+      const { muted: _old, ...rest } = a;
+      return { ...rest, vocalFx: { ...a.vocalFx!, approved: true as const } };
+    }),
+  });
+}
+
+/** The song with the approved vocal-fx artifact `id` a suggestion (pending) again, still playing: the next run of Add
+ *  vocal FX replaces it. Errors name an id that is not an approved vocal-fx artifact. */
+export function unapproveVocalFx(song: Song, id: string): Song {
+  const fx = vocalFxArtifact(song, id, 'unapproveVocalFx');
+  if (fx.vocalFx!.approved !== true) throw new Error(`unapproveVocalFx: the vocal-fx artifact "${id}" is not approved`);
+  return parseSong({
+    ...song,
+    aiArtifacts: song.aiArtifacts.map((a) => {
+      if (a.id !== id) return a;
+      const { approved: _a, ...vocalFx } = a.vocalFx!;
+      return { ...a, vocalFx };
     }),
   });
 }

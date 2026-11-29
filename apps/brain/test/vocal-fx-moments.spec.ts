@@ -69,7 +69,7 @@ describe('linesOf', () => {
 describe('melodyCandidates', () => {
   const kinds = (s: Song) => melodyCandidates(s, linesOf(s)).map((c) => [c.effect, c.segment, c.line, c.firstNote, c.lastNote, c.strength]);
 
-  it('hardTune covers a line with at least 2 pitch changes (strength = changes / 2), not one with 1 or a held note', () => {
+  it('suggests no hard tune, even on a line whose pitch changes often (owner 2026-11-29: rebuilt later)', () => {
     const s = song([
       {
         name: 'verse1',
@@ -84,7 +84,7 @@ describe('melodyCandidates', () => {
         ],
       },
     ]);
-    expect(kinds(s).filter((k) => k[0] === 'hardTune')).toEqual([['hardTune', 'verse1', 0, 0, 3, 1]]);
+    expect(kinds(s).filter((k) => k[0] === 'hardTune')).toEqual([]);
   });
 
   it('delayThrow fires on the last word of a line with a 1-beat gap after the voice stops, not on a 0.75-beat gap', () => {
@@ -489,12 +489,11 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
       expect(fitsMelody(ws(0, 1), at([n(0, 1, 'No-'), n(1, 1, 'Tice')]), BPM)).toMatch(/before its first word inside the section/u);
     });
 
-    it('is suggested on the earliest word of a line that fits, stronger in a chorus', () => {
+    it('is no longer suggested, even on a word that fits (owner 2026-11-29: in-word stutters make no impact)', () => {
       const notes = [n(1, 0.5, 'Did'), n(1.5, 0.5, 'You'), n(2, 1, 'No-'), n(3, 1, 'Tice')];
       const s = song([{ name: 'verse1', bars: 4, notes }, { name: 'chorus1', bars: 4, notes }]);
-      const c = melodyCandidates(s, linesOf(s)).filter((x) => x.effect === 'wordStutter');
-      expect(c.map((x) => [x.segment, x.firstNote, x.lastNote])).toEqual([['verse1', 2, 3], ['chorus1', 2, 3]]);
-      expect(c[1]!.strength).toBeGreaterThan(c[0]!.strength);
+      expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 2, lastNote: 3, effect: 'wordStutter' }), linesOf(s), BPM)).toBeNull();
+      expect(melodyCandidates(s, linesOf(s)).filter((x) => x.effect === 'wordStutter')).toEqual([]);
     });
   });
 
@@ -672,7 +671,7 @@ describe('review fixes (2026-11-29)', () => {
     // "Far" keeps an effect that does not ring under the swell, or none, each refusal named
     const farEnd = dropped.filter((d) => d.c.segment === 'verse1' && d.c.line === 1 && /leads into the chorus/u.test(d.why)).map((d) => d.c.effect);
     expect(farEnd.length).toBeGreaterThan(0);
-    for (const c of chosen.filter((x) => x.segment === 'verse1' && x.line === 1)) expect(['tapeStop', 'wordStutter', 'hardTune']).toContain(c.effect);
+    for (const c of chosen.filter((x) => x.segment === 'verse1' && x.line === 1)) expect(['tapeStop']).toContain(c.effect);
   });
 
   it('widens a reverse swell\'s extent by the onset slack (it ends at the onset as found)', () => {

@@ -1132,10 +1132,16 @@ def _moment(i, effect, ws, we, notes=(), words="la"):
             "words": words}
 
 
-def _params(moments, take=None, sr=SR):
+_NO_PREVIOUS = object()
+
+
+def _params(moments, take=None, sr=SR, previous=None):
+    """previous: the section's "previous" (None: no take sang before it; _NO_PREVIOUS: the key left out)."""
     take = TAKE if take is None else take
-    return {"stage": "fx", "bpm": BPM, "key": C_MAJOR,
-            "sections": [{"segment": "Chorus 1", "audio": _b64(take, sr), "moments": moments}]}
+    sec = {"segment": "Chorus 1", "audio": _b64(take, sr), "moments": moments}
+    if previous is not _NO_PREVIOUS:
+        sec["previous"] = previous
+    return {"stage": "fx", "bpm": BPM, "key": C_MAJOR, "sections": [sec]}
 
 
 def test_run_writes_patches_and_json(tmp_path):
@@ -1156,7 +1162,10 @@ def test_run_writes_patches_and_json(tmp_path):
     pv, _ = sf.read(tmp_path / "m2_preview.wav", always_2d=True)
     assert len(pv) == len(d) and np.abs(pv).max() > 0
     assert len(job.steps) == 1 and job.steps[0][2].startswith("Chorus 1: 2 effects")
-    assert set(job.steps[0][3]) == {"m1.wav", "m2.wav", "m2_preview.wav"}
+    assert p2["without_file"] == "m2_without.wav" and "without_file" not in p1
+    wo, _ = sf.read(tmp_path / "m2_without.wav", always_2d=True)
+    assert len(wo) == len(pv)
+    assert set(job.steps[0][3]) == {"m1.wav", "m2.wav", "m2_preview.wav", "m2_without.wav"}
 
 
 def test_run_runs_every_effect(tmp_path):
@@ -1393,10 +1402,11 @@ def test_json_times_match_for_reverse_swell_with_a_negative_start(tmp_path):
     assert p["start_s"] < 0
     assert abs(n_patch - (p["end_s"] - p["start_s"]) * SR) <= 2
     pv, _ = sf.read(d / "m_preview.wav", always_2d=True)
-    # the preview runs from the take's start to the word's sung end (the swell, then the word itself)
-    assert p["preview_end_s"] == LONG[1]
-    assert len(pv) == n(LONG[1])
-    assert rms(pv[n(LONG[0] + 0.1):n(LONG[1] - 0.1)]) > 0.05  # the word is heard
+    # the preview runs from the swell's start (before the section) to the word's sung end (the swell, then the word)
+    assert p["preview_start_s"] == p["start_s"] and p["preview_end_s"] == LONG[1]
+    assert abs(len(pv) - (LONG[1] - p["start_s"]) * SR) <= 1
+    k = n(LONG[0] - p["start_s"])
+    assert rms(pv[k + n(0.1):k + n(LONG[1] - LONG[0] - 0.1)]) > 0.05  # the word is heard
 
 
 def test_tape_stop_span_covers_the_release_after_the_voice_stops():
@@ -1421,7 +1431,8 @@ def test_add_preview_runs_to_the_later_of_patch_end_and_word_end(tmp_path):
     assert throw["preview_end_s"] == throw["end_s"] > LONG[1]
     for p in (swell, throw):
         pv, _ = sf.read(tmp_path / p["preview_file"], always_2d=True)
-        assert abs(len(pv) - (p["preview_end_s"] - max(0.0, p["start_s"])) * SR) <= 2
+        assert p["preview_start_s"] == p["start_s"]
+        assert abs(len(pv) - (p["preview_end_s"] - p["start_s"]) * SR) <= 2
 
 
 def test_delay_throw_starts_at_the_refined_onset(tmp_path):
@@ -1458,9 +1469,11 @@ def test_add_effects_on_a_word_at_the_take_start(tmp_path, effect):
         onset = fx._refine(fx._onsets(take), 0.006) + fx.ONSET_LEAD_S
         assert p["end_s"] == pytest.approx(onset)  # the swell ends at the word's onset
         assert p["start_s"] == pytest.approx(onset - fx.SWELL_BEATS * BEAT, abs=1 / SR)
-        # its preview (from the take's start) is not empty: it runs to the word's sung end, the word heard
+        # its preview starts where the swell starts, before the section, and runs to the word's sung end, the word heard
         pv, _ = sf.read(tmp_path / p["preview_file"], always_2d=True)
-        assert p["preview_end_s"] == 0.8 and len(pv) == n(0.8) and rms(pv[n(0.1):n(0.7)]) > 0.05
+        k = -n(p["start_s"])
+        assert p["preview_start_s"] == p["start_s"] and p["preview_end_s"] == 0.8
+        assert abs(len(pv) - (k + n(0.8))) <= 1 and rms(pv[k + n(0.1):k + n(0.7)]) > 0.05
     else:
         assert p["start_s"] == 0.0
 
@@ -1476,3 +1489,78 @@ def test_echo_at_a_slow_tempo_whose_repeats_fall_past_the_tail():
 def test_stutter_faster_than_its_slices_raises():
     with pytest.raises(ValueError, match=r"at 300 bpm a 1/16 note \(0\.050 s\) is shorter than a slice"):
         fx.stutter(TAKE, SR, SHORT[0], 300.0)
+
+
+def _previous_take(seconds=4.0):
+    """The previous section's take: noise (easy to tell from the synthetic take's tones) over its whole length."""
+    rng = np.random.default_rng(7)
+    return (0.2 * rng.standard_normal((n(seconds), 2))).astype(np.float32)
+
+
+def test_a_beat_0_swell_preview_plays_the_previous_sections_take_before_the_section(tmp_path):
+    """Owner 2026-11-29: "the preview starts too late, the reverse swell starts before the chorus". The preview runs from
+    the swell's start; before 0 it plays the previous section's take at its place in the song, and "without" is the
+    same audio without the swell."""
+    take, prev = _take_from_zero(), _previous_take(4.0)
+    fx.run(_params([_moment("m1", "reverse_swell", 0.006, 0.8)], take=take, previous={"audio": _b64(prev), "start_s": -4.0}),
+           tmp_path, FakeJob())
+    (p,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    assert p["start_s"] < -0.5 and p["preview_start_s"] == p["start_s"] and p["preview_end_s"] == 0.8
+    pv, _ = sf.read(tmp_path / p["preview_file"], always_2d=True)
+    wo, _ = sf.read(tmp_path / p["without_file"], always_2d=True)
+    patch, _ = sf.read(tmp_path / p["file"], always_2d=True)
+    a = int(round(p["start_s"] * SR))  # the preview's first sample, in section samples (negative)
+    assert len(pv) == len(wo) == n(0.8) - a
+    # before 0: the previous take, from its own time 4.0 + start_s on; from 0: this section's take
+    np.testing.assert_allclose(wo[:-a], prev[n(4.0) + a:n(4.0)], atol=1e-6)
+    np.testing.assert_allclose(wo[-a:], take[:n(0.8)], atol=1e-6)
+    # "with" is "without" plus the swell, from its start
+    np.testing.assert_allclose(pv[:len(patch)] - wo[:len(patch)], patch, atol=1e-5)
+    np.testing.assert_allclose(pv[len(patch):], wo[len(patch):], atol=1e-6)
+
+
+def test_a_preview_before_the_section_is_silent_where_no_take_sang(tmp_path):
+    take = _take_from_zero()
+    fx.run(_params([_moment("m1", "reverse_swell", 0.006, 0.8)], take=take, previous=None), tmp_path, FakeJob())
+    (p,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    wo, _ = sf.read(tmp_path / p["without_file"], always_2d=True)
+    a = int(round(p["start_s"] * SR))
+    assert a < 0 and np.all(wo[:-a] == 0) and rms(wo[-a + n(0.1):-a + n(0.7)]) > 0.05
+    # a previous take shorter than the time before the section: silence where it has no audio
+    short = _previous_take(0.5)
+    (tmp_path / "2").mkdir()
+    fx.run(_params([_moment("m1", "reverse_swell", 0.006, 0.8)], take=take, previous={"audio": _b64(short), "start_s": -4.0}),
+           tmp_path / "2", FakeJob())
+    wo2, _ = sf.read(tmp_path / "2" / p["without_file"], always_2d=True)
+    assert np.all(wo2[:-a] == 0)  # the previous take (0.5 s from -4.0) ends before the swell starts
+
+
+def test_a_preview_before_the_section_needs_the_previous_take_named(tmp_path):
+    take = _take_from_zero()
+    with pytest.raises(ValueError, match="previous"):
+        fx.run(_params([_moment("m1", "reverse_swell", 0.006, 0.8)], take=take, previous=_NO_PREVIOUS), tmp_path, FakeJob())
+    # a preview from 0 on needs none
+    fx.run(_params([_moment("m1", "delay_throw", LONG[0], LONG[1])], previous=_NO_PREVIOUS), tmp_path, FakeJob())
+
+
+@pytest.mark.parametrize("previous, what", [
+    ({"audio": "x", "start_s": -4.0}, "not a readable WAV"),
+    ({"start_s": -4.0}, "audio"),
+    ({"audio": None, "start_s": 1.0}, "start_s"),
+    ("nope", "object"),
+])
+def test_a_bad_previous_raises(tmp_path, previous, what):
+    if isinstance(previous, dict) and previous.get("audio") is None and "audio" in previous:
+        previous = {**previous, "audio": _b64(_previous_take(1.0))}
+    with pytest.raises(ValueError, match=what):
+        fx.run(_params([_moment("m1", "delay_throw", LONG[0], LONG[1])], previous=previous), tmp_path, FakeJob())
+
+
+def test_a_previous_take_with_other_channels_or_rate_raises(tmp_path):
+    mono = _previous_take(1.0)[:, :1]
+    with pytest.raises(ValueError, match="channels"):
+        fx.run(_params([_moment("m1", "delay_throw", LONG[0], LONG[1])], previous={"audio": _b64(mono), "start_s": -1.0}),
+               tmp_path, FakeJob())
+    with pytest.raises(ValueError, match="Hz"):
+        fx.run(_params([_moment("m1", "delay_throw", LONG[0], LONG[1])], previous={"audio": _b64(_previous_take(1.0), 22050), "start_s": -1.0}),
+               tmp_path, FakeJob())

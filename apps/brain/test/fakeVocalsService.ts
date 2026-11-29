@@ -130,7 +130,8 @@ function addSingerScript(params: Record<string, unknown>) {
   return { script, result };
 }
 
-/** The fx stage (pipeline/fx.py run): one step per section, rendering every moment (a preview too for an add effect);
+/** The fx stage (pipeline/fx.py run): one step per section, rendering every moment (a preview and its "without" too
+ *  for an add effect);
  *  fx.json places each patch at its word's start less the onset lead (0.03 s). */
 function fxScript(params: Record<string, unknown>) {
   const sections = params['sections'] as { segment: string; moments: { id: string; effect: string; word_start_s: number; word_end_s: number }[] }[];
@@ -140,7 +141,7 @@ function fxScript(params: Record<string, unknown>) {
       id: m.id,
       segment: s.segment,
       file: `${m.id}.wav`,
-      ...(add(m.effect) ? { preview_file: `${m.id}_preview.wav`, preview_start_s: Math.max(0, m.word_start_s - 0.03), preview_end_s: m.word_end_s } : {}),
+      ...(add(m.effect) ? { preview_file: `${m.id}_preview.wav`, without_file: `${m.id}_without.wav`, preview_start_s: m.word_start_s - 0.03, preview_end_s: m.word_end_s } : {}),
       start_s: m.word_start_s - 0.03,
       end_s: m.word_end_s,
     })),
@@ -148,7 +149,7 @@ function fxScript(params: Record<string, unknown>) {
   const script: Job['script'] = sections.map((s) => ({
     id: s.segment,
     label: `${s.segment}: ${s.moments.length} effects`,
-    files: patches.filter((p) => p.segment === s.segment).flatMap((p) => [p.file, ...(p.preview_file ? [p.preview_file] : [])]),
+    files: patches.filter((p) => p.segment === s.segment).flatMap((p) => [p.file, ...(p.preview_file ? [p.preview_file] : []), ...(p.without_file ? [p.without_file] : [])]),
   }));
   return { script, result: { patches, dropped: [] } };
 }

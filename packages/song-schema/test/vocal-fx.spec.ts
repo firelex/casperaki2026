@@ -85,13 +85,30 @@ describe('vocal-fx artifact schema', () => {
     expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: v('echo', 'replace', 1) }))).toThrow(/mode must match/);
     expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: v('wordStutter', 'add', 1) }))).toThrow(/mode must match/);
   });
-  it('previewStartSec is only for an add effect, not negative, and before previewEndSec', () => {
+  it('previewStartSec is only for an add effect, and before previewEndSec', () => {
     const add = { effect: 'echo', mode: 'add', startSec: 3, endSec: 3.5, words: 'w', reason: 'r', previewEndSec: 3.5 };
-    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...add, previewStartSec: -0.1 } }))).toThrow();
     expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...add, previewStartSec: 3.5 } }))).toThrow(/previewStartSec must be before previewEndSec/);
     expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...add, previewEndSec: undefined, previewStartSec: 2 } }))).toThrow(/previewStartSec needs previewEndSec/);
     const replace = { effect: 'telephone', mode: 'replace', startSec: 1, endSec: 2, words: 'w', reason: 'r', previewStartSec: 1 };
     expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: replace }))).toThrow(/previewStartSec is only for an add effect/);
+  });
+  it('a preview may start before the section (at a swell start, owner 2026-11-29), and then has its own "without" audio', () => {
+    const swell = { effect: 'reverseSwell', mode: 'add', startSec: -1.5, endSec: 0.1, previewStartSec: -1.5, previewEndSec: 0.6, words: 'w', reason: 'r' };
+    const W = 'd'.repeat(64);
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...swell, previewWithoutSha256: W } })).vocalFx?.previewStartSec).toBe(-1.5);
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: swell }))).toThrow(/previewWithoutSha256/);
+    // a preview from 0 on may have one too, and only an add effect has one
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...swell, previewStartSec: 0, previewWithoutSha256: W } })).vocalFx?.previewWithoutSha256).toBe(W);
+    const replace = { effect: 'telephone', mode: 'replace', startSec: 1, endSec: 2, words: 'w', reason: 'r', previewWithoutSha256: W };
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: replace }))).toThrow(/previewWithoutSha256 is only for an add effect/);
+  });
+  it('approved: absent is pending, true is approved; an approved effect is never muted', () => {
+    expect(AIArtifactSchema.parse(fxArtifact()).vocalFx?.approved).toBeUndefined();
+    const approved = { ...fxArtifact().vocalFx, approved: true };
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: approved })).vocalFx?.approved).toBe(true);
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...approved, approved: false } }))).toThrow();
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: approved, muted: true }))).toThrow(/approved vocal effect is never muted/);
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: approved, muted: false })).muted).toBe(false);
   });
   it('an old stutter (made when it replaced the take) still parses, and is known as one', () => {
     const old = { effect: 'stutter', mode: 'replace', startSec: 1.5, endSec: 2, words: 'go', reason: 'r' };

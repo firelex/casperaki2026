@@ -17,7 +17,7 @@ import { z } from 'zod';
 
 import { parseKey, type ParsedKey } from '@casperaki/music-theory';
 import { applyVocalFx, generatorParams, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
-import { isTakeFresh, isVocalFxPlaying, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { isTakeFresh, isVocalFxPlaying, sectionStartSec, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatModel } from '../llm/chatModel.js';
@@ -151,6 +151,8 @@ const FxJsonSchema = z
           segment: z.string().min(1),
           file: z.string().min(1),
           preview_file: z.string().min(1).optional(),
+          /** An add effect: its preview's span without the effect (the audio the preview mixed it into). */
+          without_file: z.string().min(1).optional(),
           start_s: z.number().finite(),
           end_s: z.number().finite(),
           preview_start_s: z.number().finite().optional(),
@@ -235,11 +237,12 @@ export function serviceKey(song: Song): ParsedKey {
   }
 }
 
-/** The song's vocal-fx artifacts a new run keeps (owner 2026-11-29): the ticked ones that play (isVocalFxPlaying:
- *  their take unchanged, fresh and unmuted), as moments on their lines (fixedMoment). Every other one is replaced. */
+/** The song's vocal-fx artifacts a new run keeps (owner 2026-11-29): the approved ones that play (isVocalFxPlaying:
+ *  their take unchanged, fresh and unmuted), as moments on their lines (fixedMoment). Every other one (a suggestion,
+ *  ticked or not) is replaced. */
 export function keptMoments(song: Song, lines: readonly Line[]): FixedMoment[] {
   return vocalFxOf(song)
-    .filter((a) => isVocalFxPlaying(song, a))
+    .filter((a) => a.vocalFx?.approved === true && isVocalFxPlaying(song, a))
     .map((a) => {
       if (a.attachedTo.scope !== 'segment') throw new Error(`Add vocal FX: the vocal-fx artifact "${a.id}" is not attached to a section`);
       return fixedMoment({ id: a.id, segment: a.attachedTo.segment, ...a.vocalFx! }, lines, song.bpm);
@@ -248,6 +251,17 @@ export function keptMoments(song: Song, lines: readonly Line[]): FixedMoment[] {
 
 /** The moments step's text when the kept effects leave no place for a new one. */
 const fillText = (n: number) => `Your ${n} kept effects fill the song; nothing new to add.`;
+
+/** The effects whose patch may start before its section (a reverse swell rising into a word on beat 0, a lead-in
+ *  stutter's beat): their previews then play the previous section's take before 0 (fx.py _heard). */
+const STARTS_BEFORE_SECTION: ReadonlySet<VocalFxEffect> = new Set<VocalFxEffect>(['reverseSwell', 'stutter']);
+
+/** The section before `segment` in the song's order, or undefined for the first. Errors name a section the song lacks. */
+function sectionBefore(song: Song, segment: string): string | undefined {
+  const i = song.songStructure.findIndex((s) => s.name === segment);
+  if (i < 0) throw new Error(`Add vocal FX: the song has no section "${segment}"`);
+  return i === 0 ? undefined : song.songStructure[i - 1]!.name;
+}
 
 /** The moments to render: chosen on the sections whose lead take plays, around the effects kept from before
  *  (keptMoments) and never one the person rejected (generator params vocalFxRejected). */
@@ -268,7 +282,7 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): P
   const moments = chosen.map((c, i) => planMoment(c, i, lines, song.bpm, takes.get(c.segment)!.output.sha256));
   const ticked = moments.filter((m) => m.on).length;
   const text = [
-    `${moments.length} moments, ${ticked} ticked${kept.length ? `; ${kept.length} kept from before (ticked and playing)` : ''}`,
+    `${moments.length} moments, ${ticked} ticked${kept.length ? `; ${kept.length} kept from before (approved and playing)` : ''}`,
     ...(left.length ? [`left out: ${left.map(droppedText).join('; ')}`] : []),
   ].join('; ');
   return { moments, kept, dropped: left, text };
@@ -330,20 +344,34 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       return run('store', async () => ({ value: VocalFxResultSchema.parse({ patches: [], dropped: plan.dropped, kept }), text: 'nothing new to store' }));
     }
     const segments = [...new Set(plan.moments.map((m) => m.segment))];
-    const sections = [];
-    for (const [i, segment] of segments.entries()) {
-      if (ctx.signal.aborted) throw new CancelledError();
+    /** A section's lead take decoded for the service (stereo 44.1 kHz WAV, base64). */
+    const decoded = async (segment: string, name: string): Promise<string> => {
       const sha = takes.get(segment)!.output.sha256;
       const src = join(ctx.takesDir, `${sha}.ogg`);
       if (!existsSync(src)) throw new Error(`the lead take of ${segment} (${sha}.ogg) is missing from the takes`);
-      const wav = join(ctx.filesDir, `take-${i}.wav`);
+      const wav = join(ctx.filesDir, `${name}.wav`);
       await decodeToWav(ctx.ffmpegBin, src, wav, 2);
+      return readFileSync(wav).toString('base64');
+    };
+    const sections = [];
+    for (const [i, segment] of segments.entries()) {
+      if (ctx.signal.aborted) throw new CancelledError();
+      const moments = plan.moments.filter((m) => m.segment === segment);
+      // A preview starting before the section plays the previous section's lead take there (owner 2026-11-29: the
+      // swell's preview started too late), or silence where none plays (null).
+      let previous: { audio: string; start_s: number } | null | undefined;
+      if (moments.some((m) => STARTS_BEFORE_SECTION.has(m.effect))) {
+        const before = sectionBefore(ctx.input, segment);
+        previous =
+          before === undefined || !takes.has(before)
+            ? null
+            : { audio: await decoded(before, `previous-${i}`), start_s: sectionStartSec(ctx.input, before) - sectionStartSec(ctx.input, segment) };
+      }
       sections.push({
         segment,
-        audio: readFileSync(wav).toString('base64'),
-        moments: plan.moments
-          .filter((m) => m.segment === segment)
-          .map(serviceMoment),
+        audio: await decoded(segment, `take-${i}`),
+        moments: moments.map(serviceMoment),
+        ...(previous !== undefined ? { previous } : {}),
       });
     }
     if (ctx.signal.aborted) throw new CancelledError();
@@ -398,9 +426,10 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       const m = momentOf(p.id);
       if (p.segment !== m.segment) throw new Error(`the vocal service placed the moment ${p.id} in ${p.segment}, but it was asked for in ${m.segment}`);
       const mode = VOCAL_FX_MODE[m.effect];
-      if ((mode === 'add') !== (p.preview_file !== undefined) || (mode === 'add') !== (p.preview_end_s !== undefined) || (mode === 'add') !== (p.preview_start_s !== undefined)) {
+      const add = mode === 'add';
+      if (add !== (p.preview_file !== undefined) || add !== (p.without_file !== undefined) || add !== (p.preview_end_s !== undefined) || add !== (p.preview_start_s !== undefined)) {
         throw new Error(
-          `the vocal service's patch ${p.id} (${m.effect}) ${mode === 'add' ? 'lacks a preview or its start or end (preview_start_s, preview_end_s), which an add effect needs' : 'has a preview, which only an add effect has'}`,
+          `the vocal service's patch ${p.id} (${m.effect}) ${add ? 'lacks a preview, its audio without the effect or its start or end (preview_file, without_file, preview_start_s, preview_end_s), which an add effect needs' : 'has a preview, which only an add effect has'}`,
         );
       }
       if (p.far_notes !== undefined) {
@@ -415,6 +444,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       const durationSeconds = wavSeconds(readFileSync(src), p.file);
       const sha256 = await storePatch(ctx, src, p.id);
       const previewSha256 = p.preview_file === undefined ? undefined : await storePatch(ctx, fileOf(p.preview_file), `${p.id}-preview`);
+      const previewWithoutSha256 = p.without_file === undefined ? undefined : await storePatch(ctx, fileOf(p.without_file), `${p.id}-without`);
       placed.push(m);
       patches.push({
         segment: m.segment,
@@ -430,6 +460,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
           words: m.words,
           reason: m.reason,
           ...(previewSha256 !== undefined ? { previewSha256 } : {}),
+          ...(previewWithoutSha256 !== undefined ? { previewWithoutSha256 } : {}),
           ...(p.preview_start_s !== undefined ? { previewStartSec: p.preview_start_s } : {}),
           ...(p.preview_end_s !== undefined ? { previewEndSec: p.preview_end_s } : {}),
         },

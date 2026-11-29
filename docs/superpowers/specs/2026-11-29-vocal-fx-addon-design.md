@@ -37,6 +37,10 @@ holds it up to 1 beat past the written end). All the new effects use sung ends.
 
 ## Who suggests what
 
+*Owner 2026-11-29: `wordStutter` and `hardTune` are no longer suggested (the in-word stutter "never makes any
+impact"; hard tune degrades the voice and will be rebuilt). They stay valid effects, so the ones already in songs keep
+parsing and playing, and an approved one is kept by later runs.*
+
 - **Melody rules (brain):**
   - `wordStutter`: words that fit its shape, ranked by how early in a chorus line they are;
   - `stutter`: the first word of a section, most of all a chorus, when the beat before is silent;

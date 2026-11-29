@@ -153,7 +153,9 @@ moment:
   - `reason`: one short sentence;
   - `mode`: `replace` or `add`.
 - **Previews:** for a replace effect, the patch itself is the "with" preview. For an add effect, the task also stores
-  `previewUri`: the take's span with the effect mixed in.
+  `previewUri`: the take's span with the effect mixed in, and the same span without it (`previewWithoutSha256`). The
+  span starts where the patch starts (owner 2026-11-29: a reverse swell starts before its chorus): before the section
+  start it plays the previous section's lead take at its place in the song, silence where none sang.
 
 `buildVocalClipsInsts` (`packages/engine-adapter/src/audio-clips.ts`) handles patches only while their take is
 playing:
@@ -163,8 +165,12 @@ playing:
 So patches play wherever the take plays: the web player, the server render, the stem and DAW exports, the videos, and
 the backing mix sent to Add ACE layer. *(My call: an effect is part of the vocal.)*
 
-Running the task again keeps every `vocal-fx` artifact that is ticked on and still playing (its take unchanged and
-fresh) and replaces the others (unticked ones, and ones whose take changed) with the new suggestions. The new run
+Each `vocal-fx` artifact is in one of three states (owner 2026-11-29): **pending**, a suggestion (no marker; the default
+picks are ticked and play, and the person ticks it on and off by muting it); **approved** (`vocalFx.approved: true`,
+the `approveVocalFx` edit): it always plays (never muted) and later runs keep it; **rejected**: removed, and
+remembered (below). Running the task again keeps every `vocal-fx` artifact that is approved and still playing (its
+take unchanged and fresh) and replaces the others (pending ones, ticked or not, and ones whose take changed) with the
+new suggestions (owner 2026-11-29; this replaced "keeps the ticked ones"). The new run
 treats the kept effects as already chosen: no new effect overlaps one, and they count in the one-effect-per-line rule,
 the caps and the ticking rules (2026-11-29, owner 2026-11-29). Each row of the list also has **Reject**: it removes
 that artifact and records `{segment, effect, words}` in the generator params (`vocalFxRejected`), and no later run

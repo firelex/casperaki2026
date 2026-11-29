@@ -15,21 +15,24 @@ export const MAX_ROUNDS = 3;
 /** The most cues the model may give. */
 export const MAX_CUES = MAX_ON;
 
-/** What each effect the model may suggest sounds like and the words it suits. */
-const EFFECT_HELP: Record<VocalFxEffect, string> = {
-  hardTune: 'the voice snapped hard onto the notes, robotic and electronic, like a famous pop "auto-tune" sound: it jumps from note to note with no slide between them. On a whole line, and only heard on a line whose tune moves between several notes. Suits lines about robots, machines, electricity, computers, being numb or artificial.',
+/** What each effect the model may suggest (SUGGESTED_EFFECTS: not hard tune or the in-word stutter, owner 2026-11-29)
+ *  sounds like and the words it suits. */
+const EFFECT_HELP: Partial<Record<VocalFxEffect, string>> = {
   delayThrow: 'the word repeats a few times as a fading echo after it is sung. On the last word of a line, with a pause after it. Suits words like "echo", "again", "calling", "away", "gone", names being called out.',
   stutter: 'a lead-in stutter: the start of the word is repeated quickly a few times in the beat just before the word is sung ("C-C-C-Casper", "g-g-g-go"), like a DJ scratch. On a short word that starts a line after a pause, best the first word of a chorus. Suits a name, or short punchy words like "go", "stop", "now", "break".',
   telephone: 'the whole line sounds thin and crackly, as if heard through a phone or an old radio. On a whole line. Suits lines about phones, calls, radios, messages, voices from far away, memories.',
   underwater: 'the whole line sounds muffled and dark, as if heard underwater or through a wall. On a whole line. Suits lines about water, drowning, sinking, dreams, "far away", "in my head", being lost.',
   reverseSwell: 'a ghostly reversed echo rises up into the word, like a breath sucked in. On the first word of a line that starts on the first beat of a bar. Suits a big entrance: the first word of a chorus, words like "rise", "here", "now", "wake".',
   tapeStop: 'the speed and pitch of the voice wind down to a stop, like a record or tape losing power. On a word that ends a line, with a pause after it. Suits a word that hangs or drops away, like "yet", "gone", "down", "falling", "stop".',
-  wordStutter: 'a stutter inside the line: the start of the word is repeated two or three times, then the word itself follows on time ("did you n-n-notice"). On one word of two or more syllables, or a long one-syllable word. Suits a word worth stressing, or a name.',
   echo: 'the last word or last few words of the line are sung again in the pause after it, quieter and thinner, like a second voice answering from the side. On the last word of a line, with a pause after it. Suits a hook, or a question worth answering.',
   reverbThrow: 'the word rings on into a big, bright hall after it is sung, and the ring fades away slowly, even under the next line. On the last word of a line, with a pause after it. Suits a word that drifts or fades, like "away", "gone", "forever".',
 };
 
-const helpOf = (e: VocalFxEffect): string => EFFECT_HELP[e];
+function helpOf(e: VocalFxEffect): string {
+  const help = EFFECT_HELP[e];
+  if (help === undefined) throw new Error(`Add vocal FX: the effect "${e}" is suggested but has no description for the language model`);
+  return help;
+}
 
 const AnswerSchema = z.object({
   cues: z.array(

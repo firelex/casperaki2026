@@ -67,10 +67,20 @@ export const VocalFxSchema = z
      *  use it), and its previews are refused (OLD_VOCAL_FX_PREVIEW). */
     previewEndSec: z.number().finite().optional(),
     /** An add effect only: where its preview (and the take heard "without" it) starts, seconds from the section start:
-     *  the patch's start (0 for one starting before the section), or an echo's copied words, which come before it.
-     *  Written with previewEndSec for a new add effect; one made before it has none, and its preview starts at the
-     *  patch's start (not before 0), as such previews were made. */
-    previewStartSec: z.number().finite().nonnegative().optional(),
+     *  the patch's start, or an echo's copied words, which come before it. Negative for a patch starting before the
+     *  section (a reverse swell, a lead-in stutter: owner 2026-11-29), its preview then playing the previous section's
+     *  take before 0 (silence where none sang). Effects made before 2026-11-29 have 0 there (their previews were cut at
+     *  the section start). Written with previewEndSec for a new add effect; one made before it has none, and its
+     *  preview starts at the patch's start (not before 0), as such previews were made. */
+    previewStartSec: z.number().finite().optional(),
+    /** An add effect only: the audio of its preview's span without the effect (stored as vocal-take:<sha256>.ogg), the
+     *  same take audio its preview mixes the patch into (the previous section's before 0). Written for every new add
+     *  effect; required for a preview starting before the section, which the take alone cannot play. One made before
+     *  it has none, and "without" is cut from its take. */
+    previewWithoutSha256: Sha256Schema.optional(),
+    /** The person approved the effect (owner 2026-11-29): it plays (is never muted) and every later run of Add vocal FX
+     *  keeps it. Absent: a suggestion (pending), which the next run replaces. A rejected one is removed (rejectVocalFx). */
+    approved: z.literal(true).optional(),
   })
   .strict()
   .refine((f) => f.endSec > f.startSec, 'endSec must be greater than startSec')
@@ -79,7 +89,9 @@ export const VocalFxSchema = z
   .refine((f) => f.previewEndSec === undefined || f.previewEndSec >= f.endSec, 'previewEndSec must not be before endSec')
   .refine((f) => f.mode === 'add' || f.previewStartSec === undefined, 'previewStartSec is only for an add effect')
   .refine((f) => f.previewStartSec === undefined || f.previewEndSec !== undefined, 'previewStartSec needs previewEndSec')
-  .refine((f) => f.previewStartSec === undefined || f.previewEndSec === undefined || f.previewStartSec < f.previewEndSec, 'previewStartSec must be before previewEndSec');
+  .refine((f) => f.previewStartSec === undefined || f.previewEndSec === undefined || f.previewStartSec < f.previewEndSec, 'previewStartSec must be before previewEndSec')
+  .refine((f) => f.mode === 'add' || f.previewWithoutSha256 === undefined, 'previewWithoutSha256 is only for an add effect')
+  .refine((f) => f.previewStartSec === undefined || f.previewStartSec >= 0 || f.previewWithoutSha256 !== undefined, 'a preview starting before the section (negative previewStartSec) needs previewWithoutSha256');
 export type VocalFx = z.infer<typeof VocalFxSchema>;
 
 /** Why an add effect made before previews ran to the word's end (no previewEndSec) has no previews. */

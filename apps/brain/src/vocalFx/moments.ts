@@ -46,7 +46,7 @@ export type Candidate = {
   echoWords?: number;
 };
 
-/** A moment already in the song that a new run keeps (ticked and playing: owner 2026-11-29), as a candidate on its
+/** A moment already in the song that a new run keeps (approved and playing: owner 2026-11-29), as a candidate on its
  *  line (fixedMoment), with its artifact's id. chooseMoments counts it as chosen. */
 export type FixedMoment = Candidate & { id: string };
 
@@ -64,9 +64,13 @@ export const MIN_PITCH_CHANGES = 2;
 /** At most this many suggestions of one effect, and this many of them ticked (variety: owner 2026-11-29). */
 export const MAX_PER_EFFECT = 3;
 export const MAX_ON_PER_EFFECT = 2;
-/** The effects the rules and the language model may suggest: every effect (owner 2026-11-29: band stop was dropped
- *  from the effects altogether). */
-export const SUGGESTED_EFFECTS: readonly VocalFxEffect[] = VOCAL_FX_EFFECTS;
+/** The effects no run suggests any more (owner 2026-11-29): the in-word stutter ("never makes any impact") and hard tune
+ *  (it degrades the voice; to be rebuilt). They stay effects: the ones already in songs keep parsing and playing, and
+ *  an approved one is kept by later runs (fitsMelody still checks them). */
+export const RETIRED_EFFECTS: readonly VocalFxEffect[] = ['wordStutter', 'hardTune'];
+/** The effects the rules and the language model may suggest: every effect but the retired ones (band stop was dropped
+ *  from the effects altogether, owner 2026-11-29). */
+export const SUGGESTED_EFFECTS: readonly VocalFxEffect[] = VOCAL_FX_EFFECTS.filter((e) => !RETIRED_EFFECTS.includes(e));
 
 /** delayThrow, echo, reverbThrow and tapeStop: the gap after the line's last word; stutter: the gap before its word.
  *  In beats. */
@@ -124,10 +128,6 @@ const SECTION_STUTTER_STRENGTH = 1.25;
 export const LINE_END_EFFECTS: readonly VocalFxEffect[] = ['delayThrow', 'reverbThrow', 'tapeStop'];
 const LINE_END_OTHER = 0.25;
 const throwStrength = (gapBeats: number) => Math.min(gapBeats, 4) / 2;
-/** Hard tune ranks by the line's pitch changes. */
-const tuneStrength = (changes: number) => changes / 2;
-/** wordStutter: the earlier in the line the stronger, a chorus line's above another's. */
-const wordStutterStrength = (chorus: boolean, wordIndex: number) => Math.max(0.25, (chorus ? 1.75 : 1) - 0.25 * wordIndex);
 
 /** Mirrors fx.py ONSET_SEARCH_S and ONSET_LEAD_S (apps/models/services/vocals/pipeline/fx.py): the service looks for
  *  each word's start up to ONSET_SEARCH_SEC either side of the score and starts the span ONSET_LEAD_SEC before the
@@ -465,10 +465,10 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
 /** Beats a tape stop's patch runs past its word's sung end. */
 const tapeStopRunOn = (bpm: number) => Math.max(TAPE_STOP_SOURCE_BEATS, (RELEASE_SEC * bpm) / 60);
 
-/** The moments the melody suggests (spec §4 and the add-on's "Who suggests what"): lines whose pitch changes most (hard
- *  tune); line ends before a gap (a delay throw, an echo of as many words as fit, a reverb throw, a tape stop, taking
+/** The moments the melody suggests (spec §4 and the add-on's "Who suggests what"; no hard tune or word stutter since
+ *  owner 2026-11-29, RETIRED_EFFECTS): line ends before a gap (a delay throw, an echo of as many words as fit, a reverb throw, a tape stop, taking
  *  turns); a chorus's first word after another section (a reverse swell or a lead-in stutter, taking turns over the
- *  choruses), another section's first word (lead-in stutter); the earliest word of a line that fits a word stutter.
+ *  choruses), another section's first word (lead-in stutter).
  *  Not checked here against what the service needs, except to choose among a line's words: chooseMoments runs
  *  fitsMelody on every candidate. */
 export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[] {
@@ -480,10 +480,6 @@ export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[
   let choruses = 0;
   for (const line of lines) {
     const words = lineWords(line);
-    const all: Word = { text: line.text, firstNote: 0, lastNote: line.notes.length - 1 };
-    const changes = pitchChanges(line, 0, line.notes.length - 1);
-    if (changes >= MIN_PITCH_CHANGES) add(line, all, 'hardTune', tuneStrength(changes), `The melody changes note ${changes} times in this line.`);
-
     const lastWord = words.at(-1)!;
     const after = gapAfter(line, lines, line.notes.length - 1);
     if (after >= THROW_GAP_BEATS - EPS) {
@@ -512,9 +508,6 @@ export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[
     } else if (line.index === 0) {
       add(line, words[0]!, 'stutter', SECTION_STUTTER_STRENGTH, 'The first word of a section.');
     }
-
-    const wi = words.findIndex((w) => fitsMelody({ segment: line.segment, line: line.index, firstNote: w.firstNote, lastNote: w.lastNote, effect: 'wordStutter', reason: '', source: 'melody', strength: 0 }, lines, song.bpm) === null);
-    if (wi >= 0) add(line, words[wi]!, 'wordStutter', wordStutterStrength(chorus, wi), `A word near the start of a ${chorus ? 'chorus ' : ''}line to stress.`);
   }
   return out;
 }
