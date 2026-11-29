@@ -196,6 +196,9 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     for (const id of ['slowMotion', 'monoGlitch']) expect(rapPrompt).toContain(SHOT_VOCABULARY.effects.find((e) => e.id === id)!.description);
     expect(rapPrompt).toContain('right beside him (marks besideLeft and besideRight, nowhere else)');
     expect(rapPrompt).toContain('Stay close on the faces');
+    // The craziness (owner 2026-11-29: "more craziness and fast cuts").
+    expect(rapPrompt).toContain('a new shot on nearly every beat');
+    expect(rapPrompt).toContain('crash zooms often');
     // The choruses: only the neon set (the others are not lit for the film's bloom: the concert stage burned out white).
     const chorusSets = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${choruses[0]!.name} `))!.map((m) => m.content).join('\n');
     expect(chorusSets).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
@@ -295,6 +298,16 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
       return r;
     });
     await expect(writeRap(chat)).rejects.toThrow(/slow motion.*rapper/);
+  });
+  it('fails on a slow-motion shot that does not show the rapper whole (owner 2026-11-29: "we should see his whole body")', async () => {
+    const { chat } = model((name, bars) => {
+      if (name !== verse.name) return goodShots(bars);
+      const r = rapShots(bars) as { shots: Record<string, unknown>[] };
+      r.shots[2] = { ...r.shots[2]!, to: { bar: 2, beat: 2 }, effects: ['slowMotion'], cast: [{ who: 'rapper', mark: 'front', action: 'dance' }], camera: { framing: 'closeFace', on: 'rapper', move: 'still' } };
+      r.shots.splice(3, 0, { ...r.shots[2]!, from: { bar: 2, beat: 2 }, to: { bar: 3, beat: 0 }, effects: [], cast: [{ who: 'rapper', mark: 'front', action: 'rap' }], camera: 'auto' });
+      return r;
+    });
+    await expect(writeRap(chat)).rejects.toThrow(/slow motion.*whole/);
   });
   it('fails on rapping outside the rapped section', async () => {
     const { chat } = model((_name, bars) => rapShots(bars));

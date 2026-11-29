@@ -80,7 +80,9 @@ const RAP_MAX_FAR = 3;
 /** What the prompt asks for, below the limits (DeepSeek miscounts: it wrote 4 glitches three times when asked for at
  *  most 3). */
 const RAP_ASK_GLITCHES = 2;
-const RAP_ASK_FAR = 2;
+const RAP_ASK_FAR = 3;
+/** How a slow-motion shot frames the rapper: whole (owner 2026-11-29: "we should see his whole body"). */
+const SLOW_FRAMINGS = new Set(['fullBody', 'low', 'wide']);
 
 function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapped: boolean): string {
   const roles = [...SHOT_VOCABULARY.roles.slice(0, 1 + dancers), ...(rapper ? SHOT_VOCABULARY.roles.filter((r) => r.id === 'rapper') : [])];
@@ -96,7 +98,7 @@ function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapp
     'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
     ...(performance && rapped
       ? [
-          `This section is rapped, on the night street: the rapper raps (action "rap") on the front mark, filmed from every angle with the same quick cuts. No singer.${dancers > 0 ? ' The backup dancers dance in an exaggerated, sultry way right beside him (marks besideLeft and besideRight, nowhere else), action "slowDance", in many shots, with quick cuts to them.' : ''} Once, a slow-motion moment of exactly half a bar (effect "slowMotion" on every shot of it, one after another, which may cut between angles; the camera stays on the rapper): the rapper stops rapping and does big hip-hop dance moves (action "dance"). The slow-motion shots together last exactly half a bar (${SLOW_MOTION_BARS * 4} beats), no more and no less. Stay close on the faces: mostly face close-ups, full-face shots and medium shots, at most ${RAP_ASK_FAR} wide or high shots in the section. Use glitches rarely: at most ${RAP_ASK_GLITCHES} shots in the whole section with a black-and-white glitch (effect "monoGlitch") or a camera shake (effect "shake"), counted together; a few exaggerated zooms in (effect "crashZoom"). Nobody holds a phone or any other prop.`,
+          `This section is rapped, on the night street: the rapper raps (action "rap") on the front mark, filmed from every angle with the same quick cuts. No singer.${dancers > 0 ? ' The backup dancers dance in an exaggerated, sultry way right beside him (marks besideLeft and besideRight, nowhere else), action "slowDance", in many shots, with quick cuts to them.' : ''} Once, a slow-motion moment of exactly half a bar (effect "slowMotion" on every shot of it, one after another, which may cut between angles; the camera stays on the rapper and shows him whole, head to toe: framing fullBody, low or wide): the rapper stops rapping and does big hip-hop dance moves (action "dance"). The slow-motion shots together last exactly half a bar (${SLOW_MOTION_BARS * 4} beats), no more and no less. Make it wild: a new shot on nearly every beat (most shots one beat long), crash zooms often (effect "crashZoom" on many cuts), big fast camera moves, low angles. Stay close on the faces: mostly face close-ups, full-face shots, medium and low shots, at most ${RAP_ASK_FAR} wide or high shots in the section. Use glitches rarely: at most ${RAP_ASK_GLITCHES} shots in the whole section with a black-and-white glitch (effect "monoGlitch") or a camera shake (effect "shake"), counted together. Nobody holds a phone or any other prop.`,
         ]
       : performance
         ? [`This section is pure performance: everyone dances, the singer sings and dances; nobody holds a phone or any other prop.${rapper ? ' Nobody raps here; the rapper may dance in it or be left out.' : ''}`]
@@ -224,6 +226,8 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
       // In slow motion the camera stays on the rapper (owner 2026-11-29: "in slow mode, the rapper needs to be in focus").
       const offRapper = parsed.data.shots.find((x) => x.effects?.includes('slowMotion') && x.camera !== 'auto' && x.camera.on !== 'rapper');
       if (offRapper && offRapper.camera !== 'auto') throw new MusicVideoWriterError(`music video writer: in ${s.name} a slow motion shot (bar ${offRapper.from.bar}) films ${offRapper.camera.on}; in slow motion the camera stays on the rapper: ${answer.slice(0, 400)}`);
+      const tight = parsed.data.shots.find((x) => x.effects?.includes('slowMotion') && x.camera !== 'auto' && !SLOW_FRAMINGS.has(x.camera.framing));
+      if (tight && tight.camera !== 'auto') throw new MusicVideoWriterError(`music video writer: in ${s.name} a slow motion shot (bar ${tight.from.bar}) is framed ${tight.camera.framing}; slow motion shows the rapper whole (fullBody, low or wide): ${answer.slice(0, 400)}`);
       const glitches = parsed.data.shots.filter((x) => (x.effects ?? []).some((e) => e === 'monoGlitch' || e === 'shake')).length;
       if (glitches > RAP_MAX_GLITCHES) throw new MusicVideoWriterError(`music video writer: ${s.name} has ${glitches} shots with a glitch (black and white or shake), at most ${RAP_MAX_GLITCHES}: ${answer.slice(0, 400)}`);
       const far = parsed.data.shots.filter((x) => x.camera !== 'auto' && (x.camera.framing === 'wide' || x.camera.framing === 'high')).length;
