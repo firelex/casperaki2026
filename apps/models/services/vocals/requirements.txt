@@ -34,3 +34,8 @@ datasets==5.0.1
 swift-f0==0.3.0
 # torchaudio 2.10 decodes through TorchCodec (SoulX-Singer's load_wav calls torchaudio.load); needs FFmpeg 4-7 libs
 torchcodec==0.10.0
+# Hard tune (pipeline/fx.py hard_tune): the WORLD vocoder. pyworld is MIT; the WORLD library it bundles is modified BSD.
+# 0.3.5 has no wheel for Python 3.10 on Linux: it builds from source (needs a C++ compiler). It imports pkg_resources,
+# which setuptools deprecates for removal from 81 on (its warning says to pin under 81), so setuptools is pinned under 81.
+pyworld==0.3.5
+setuptools==80.9.0

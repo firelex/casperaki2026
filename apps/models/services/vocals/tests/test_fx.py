@@ -465,7 +465,7 @@ def _patches():
         "reverse_swell": (fx.reverse_swell(TAKE, SR, ws, we, BPM)[0], None),
         "echo": (fx.echo(TAKE, SR, ws, we, GAP[0], BPM)[0], None),
         "reverb_throw": (fx.reverb_throw(TAKE, SR, ws, we, we + 1.0, BPM)[0], None),
-        "hard_tune": (fx.hard_tune(fx.span(TAKE, 0.7, 1.3), SR, [(X, 0.6 + X, A3)], C_MAJOR)[0], (0.7, 1.3)),
+        "hard_tune": (fx.hard_tune(fx.span(TAKE, 0.7, 1.3), SR, [(X, 0.6 + X, A3)])[0], (0.7, 1.3)),
     }
 
 
@@ -611,15 +611,12 @@ def test_delay_throw_of_a_word_with_nothing_in_the_echo_band_raises():
 
 
 # --- hard tune -------------------------------------------------------------------------------------------------------
-# Hard tune (owner 2026-11-29): a deliberate scoop and a wide vibrato are put on the voice, then its pitch is snapped to
-# the nearest note of the song's key with zero retune time, so the scoops and the vibrato come out as stair steps.
+# Hard tune (owner 2026-11-29, "B3-hard-steps" of the listening spike): WORLD analysis and resynthesis at 1 ms frames,
+# every voiced frame's pitch locked to a note (inside a written note that note; in gaps and past the notes the nearest
+# written note in time), so each note change is an instant step: no scoop, no vibrato.
 
 A3, C4, D4, E4 = 57, 60, 62, 64
-C_MAJOR = {"tonic": 0, "mode": "major"}
-E_MAJOR = {"tonic": 4, "mode": "major"}
-EB_MAJOR = {"tonic": 3, "mode": "major"}
-C_SCALE = (0, 2, 4, 5, 7, 9, 11)
-SCOOP = fx.HARD_TUNE_SCOOP_S  # each note's first SCOOP seconds rise from below: periods there are not on its note
+EDGE = fx.HARD_TUNE_EDGE_S  # the tuned audio fades in and out over this, just inside the handles
 
 
 def _sung(f0, seconds=1.2):
@@ -637,139 +634,150 @@ def _hz(m):
     return 440 * 2 ** ((m - 69) / 12)
 
 
-A3_LOW = _hz(57.16)  # 222 Hz: 16 cents over A3; with the +-70 cent vibrato it stays nearest A3 of C major
+def _steady(midi, seconds=1.2, vib_cents=30.0):
+    """A voice held near `midi` (fractional) with a +-vib_cents vibrato at 5.5 Hz."""
+    return _sung(lambda t: _hz(midi) * 2 ** (vib_cents / 1200 * np.sin(2 * np.pi * 5.5 * t)), seconds)
 
 
-@pytest.fixture(scope="module")
-def tracker():
-    from pipeline.transcribe import PitchTracker
+def _world_pitch(y, frame_ms=5.0):
+    """WORLD's (harvest) re-measured pitch of y: (frame times in s, MIDI, NaN where unvoiced)."""
+    import pyworld as pw
 
-    return PitchTracker()
-
-
-def _pitch(x, tracker):
-    """SwiftF0 frames of x: (times in s, MIDI pitch, NaN where unvoiced)."""
-    from pipeline.transcribe import to_mono16k
-
-    return tracker.track(to_mono16k(np.asarray(x, dtype=np.float32).mean(axis=1), SR))
+    mono = np.ascontiguousarray(np.asarray(y, dtype=np.float64).mean(axis=1))
+    f0, t = pw.harvest(mono, SR, f0_floor=70.0, f0_ceil=1000.0, frame_period=frame_ms)
+    return t, np.where(f0 > 0, 69 + 12 * np.log2(np.maximum(f0, 1e-9) / 440), np.nan)
 
 
-def _periods(x, hi_hz=300.0):
+def _cents_off(y, target, lo, hi):
+    """|cents| from `target` (MIDI) of every voiced re-measured frame of y between lo and hi seconds."""
+    t, m = _world_pitch(y)
+    sel = (t >= lo) & (t <= hi) & np.isfinite(m)
+    assert sel.sum() >= 10, f"only {sel.sum()} voiced frames between {lo} and {hi} s"
+    return np.abs(m[sel] - target) * 100
+
+
+def _periods(x, hi_hz=400.0, every=1):
     """(time in s, MIDI pitch) of every period of x's fundamental, from the rising zero crossings of x low-passed at
-    hi_hz (zero-phase): a pitch measure with one-period time resolution, unlike a tracker's frames."""
+    hi_hz (zero-phase): a pitch measure with one-period time resolution, unlike a tracker's frames (every: the pitch
+    over that many periods at a time, sliding by one)."""
     from scipy.signal import butter, sosfiltfilt
 
     y = sosfiltfilt(butter(4, hi_hz, btype="lowpass", fs=SR, output="sos"), np.asarray(x, dtype=np.float64).mean(1))
     up = np.flatnonzero((y[:-1] < 0) & (y[1:] >= 0))
     at = up + (-y[up]) / (y[up + 1] - y[up])  # sub-sample crossing
-    return (at[1:] + at[:-1]) / 2 / SR, 69 + 12 * np.log2(SR / np.diff(at) / 440)
+    return (at[every:] + at[:-every]) / 2 / SR, 69 + 12 * np.log2(SR * every / (at[every:] - at[:-every]) / 440)
 
 
-def _off_scale(m, scale):
-    """Cents from each MIDI pitch to the nearest note of the scale (pitch classes)."""
-    near = np.round(m)[:, None] + np.arange(-2, 3)[None, :]
-    ok = np.isin(np.mod(near, 12), scale)
-    return np.min(np.where(ok, np.abs(near - m[:, None]), np.inf), axis=1) * 100
-
-
-def _steps(m):
-    """The number of changes between runs (of 2 periods or more) of one semitone in a per-period pitch sequence."""
-    q = np.round(m)
-    runs, i = [], 0
-    while i < len(q):
-        j = i
-        while j < len(q) and q[j] == q[i]:
-            j += 1
-        if j - i >= 2:
-            runs.append(q[i])
-        i = j
-    return sum(1 for a, b in zip(runs, runs[1:]) if a != b)
-
-
-def test_hard_tune_snaps_to_the_key_not_the_score():
-    """A steady 222 Hz (16 cents over A3) under a C4 note: after the scoop every period is on A3, the nearest note of C
-    major (not the note C4); in E flat major, which has no A, every period is on A flat or B flat."""
+def test_hard_tune_locks_every_voiced_frame_to_its_note():
+    """A voice 40 cents sharp of A3 with a +-30 cent vibrato, under one A3: every voiced frame comes out within 10 cents
+    of A3 (the vibrato is gone: no scoop, no vibrato is added)."""
     seconds = 1.2
-    x = _sung(lambda t: np.full_like(t, A3_LOW), seconds)
-    y = fx.hard_tune(x, SR, [(X, seconds - X, C4)], C_MAJOR)[0]
-    assert y.shape == x.shape and y.dtype == np.float32
-    t, m = _periods(y)
-    sel = (t > X + SCOOP + 0.01) & (t < seconds - X - 0.05)
-    cents = np.abs(m[sel] - A3) * 100
-    assert sel.sum() > 150 and cents.max() < 10, f"worst period {cents.max():.1f} cents off A3"
-    y = fx.hard_tune(x, SR, [(X, seconds - X, C4)], EB_MAJOR)[0]
-    t, m = _periods(y)
-    sel = (t > X + SCOOP + 0.01) & (t < seconds - X - 0.05)
-    on = np.minimum(np.abs(m[sel] - 56), np.abs(m[sel] - 58)) * 100
-    # (a period or two at each step between them lies between: the grains there carry both)
-    assert np.percentile(on, 90) < 20, f"90th percentile {np.percentile(on, 90):.1f} cents off A flat or B flat"
-    assert np.mean(np.abs(m[sel] - A3) < 0.2) < 0.03
+    x = _steady(57.4, seconds)
+    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)])[0]
+    cents = _cents_off(y, A3, X + EDGE + 0.02, seconds - X - EDGE - 0.05)
+    assert cents.max() < 10, f"worst frame {cents.max():.1f} cents off A3"
+    dry = _cents_off(x, A3, X + EDGE + 0.02, seconds - X - EDGE - 0.05)
+    assert dry.max() > 60  # the input really was off
 
 
-def test_hard_tune_snaps_a_slide():
-    """A tone sliding from 218 Hz to 222 Hz (16 cents either side of A3) under one A3: after the scoop, every period
-    is within 10 cents of A3 (C major), where the input was up to 16 cents off."""
+def test_hard_tune_takes_the_written_note_even_far_from_the_voice():
+    """A voice on A3 under a C4 note: it is moved the 3 semitones to C4 (the written note, not the nearest note of any
+    key)."""
     seconds = 1.2
-    x = _sung(lambda t: 218 + 4 * t / seconds, seconds)
-    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)], C_MAJOR)[0]
-    sel = lambda t: (t > X + SCOOP + 0.01) & (t < seconds - X - 0.05)
-    t, m = _periods(y)
-    cents = np.abs(m[sel(t)] - A3) * 100
-    assert cents.max() < 10, f"worst period {cents.max():.1f} cents off A3"
-    t0, m0 = _periods(x)
-    assert np.abs(m0[sel(t0)] - A3).max() * 100 > 12
+    y = fx.hard_tune(_steady(57.0, seconds), SR, [(X, seconds - X, C4)])[0]
+    cents = _cents_off(y, C4, X + EDGE + 0.02, seconds - X - EDGE - 0.05)
+    assert cents.max() < 10, f"worst frame {cents.max():.1f} cents off C4"
 
 
-def test_hard_tune_vibrato_becomes_stair_steps():
-    """A steady E4 under one E4 note, in C major (F is a semitone above E, D a whole tone below): the +-70 cent, 5.5 Hz
-    vibrato put on the voice comes out as steps between E4 and F4 (each period within 20 cents of one of them), about
-    once a vibrato cycle each way, where the dry voice holds E4 with no step."""
+def test_hard_tune_targets_step_at_the_note_boundary_within_a_frame():
+    """The per-frame target (1 ms frames): the note playing at each frame, so the step between two touching notes falls
+    within one frame (1 ms) of their boundary."""
+    t = np.arange(0, 1.2, fx.HARD_TUNE_FRAME_MS / 1000)
+    tg = fx._hard_tune_targets(t, [(0.1, 0.6, A3), (0.6, 1.1, C4)])
+    step = t[np.flatnonzero(np.diff(tg) != 0) + 1]
+    assert len(step) == 1 and abs(step[0] - 0.6) <= 0.001 + 1e-9, step
+
+
+def test_hard_tune_steps_at_the_note_boundary_in_the_audio():
+    """A voice held on A3 under an A3 then a C4: the per-period pitch of the output is A3 up to the boundary and C4
+    from it, an instant step: the measured pitch crosses the half-way point within 2 ms of the boundary, and the
+    periods more than 6 ms either side are on their notes: their median within 5 cents, each within 25 (WORLD lays its
+    pulses on whole samples, so one period may read a sample long or short: 10 cents of C4's 168-sample period)."""
+    seconds, mid = 1.2, 0.6
+    y = fx.hard_tune(_steady(57.0, seconds, vib_cents=0.0), SR, [(X, mid, A3), (mid, seconds - X, C4)])[0]
+    tp, m = _periods(y)
+    near = (tp > mid - 0.03) & (tp < mid + 0.03)
+    k = np.flatnonzero(near)
+    cross = [i for i in k[:-1] if m[i] < 58.5 <= m[i + 1]]
+    assert len(cross) == 1, list(zip(tp[near], m[near]))
+    i = cross[0]
+    at = tp[i] + (58.5 - m[i]) / (m[i + 1] - m[i]) * (tp[i + 1] - tp[i])
+    assert abs(at - mid) <= 0.002, f"the step lands {1000 * (at - mid):+.1f} ms from the boundary"
+    before = (tp > X + EDGE + 0.02) & (tp < mid - 0.006)
+    after = (tp > mid + 0.006) & (tp < seconds - X - EDGE - 0.05)
+    for sel, note in [(before, A3), (after, C4)]:
+        cents = (m[sel] - note) * 100
+        assert abs(np.median(cents)) < 5 and np.abs(cents).max() < 25, (note, cents)
+
+
+def test_hard_tune_targets_gaps_and_ends_take_the_nearest_note_in_time():
+    """Outside the written notes a frame takes the note nearest in time (a gap's first half the note before, its second
+    half the note after; before the first note that note; past the last note that note), up to HARD_TUNE_REACH_S away;
+    further away it has no target (NaN)."""
+    reach = fx.HARD_TUNE_REACH_S
+    t = np.array([0.05, 0.2, 0.55, 0.65, 0.9, 1.0 + reach - 0.01, 1.0 + reach + 0.01])
+    tg = fx._hard_tune_targets(t, [(0.1, 0.5, A3), (0.7, 1.0, C4)])
+    assert list(tg[:6]) == [A3, A3, A3, C4, C4, C4] and np.isnan(tg[6]), tg
+
+
+def test_hard_tune_locks_the_voice_in_a_gap_between_notes():
+    """A voice gliding from A3 up to C4 across a 0.2 s gap between an A3 and a C4 note: the gap's audio is locked too,
+    to A3 in its first half and C4 in its second (frames well clear of the step)."""
     seconds = 1.2
-    x = _sung(lambda t: np.full_like(t, _hz(E4)), seconds)
-    y = fx.hard_tune(x, SR, [(X, seconds - X, E4)], C_MAJOR)[0]
-    t, m = _periods(y, 500.0)
-    sel = (t > X + SCOOP + 0.01) & (t < seconds - X - 0.05)
-    on = np.minimum(np.abs(m[sel] - E4), np.abs(m[sel] - (E4 + 1))) * 100
-    assert np.percentile(on, 90) < 20, f"90th percentile {np.percentile(on, 90):.1f} cents off E4 or F4"
-    f = float(np.mean(np.abs(m[sel] - (E4 + 1)) < 0.2))
-    assert 0.12 < f < 0.4, f"{f:.0%} of the periods on F4"
-    cycles = (seconds - 2 * X - SCOOP - 0.06) * fx.HARD_TUNE_VIBRATO_HZ
-    assert 1.5 * cycles <= _steps(m[sel]) <= 2 * cycles + 2, (_steps(m[sel]), cycles)
-    t0, m0 = _periods(x, 500.0)
-    assert _steps(m0[(t0 > X + 0.05) & (t0 < seconds - X - 0.05)]) == 0
+    f = lambda t: _hz(57 + 3 * np.clip((t - 0.5) / 0.2, 0, 1))
+    y = fx.hard_tune(_sung(f, seconds), SR, [(X, 0.5, A3), (0.7, seconds - X, C4)])[0]
+    assert _cents_off(y, A3, 0.51, 0.57).max() < 10  # 30 ms clear of the step: harvest's window spans ~3 periods
+    assert _cents_off(y, C4, 0.63, 0.69).max() < 10
 
 
-def test_hard_tune_scoops_into_each_note():
-    """A steady A3 under two A3 notes meeting at 0.6 s, in C major: each note starts a step under its note (A3 less
-    1.5 semitones is nearest G3) and steps up to A3 a third of the way into its HARD_TUNE_SCOOP_S scoop."""
-    seconds, boundary = 1.2, 0.6
-    x = _sung(lambda t: np.full_like(t, _hz(A3)), seconds)
-    y = fx.hard_tune(x, SR, [(X, boundary, A3), (boundary, seconds - X, A3)], C_MAJOR)[0]
-    t, m = _periods(y)
-    third = SCOOP / 3
-    low = (t > boundary + 0.008) & (t < boundary + third - 0.004)  # the step down at the boundary aside
-    up = (t > boundary + third + 0.008) & (t < boundary + SCOOP + 0.05)
-    assert low.sum() >= 2 and np.abs(m[low] - (A3 - 2)).max() * 100 < 25, m[low]
-    assert np.abs(m[up] - A3).max() * 100 < 15, m[up]
-    before = (t > X + SCOOP + 0.01) & (t < boundary - 0.01)
-    assert np.abs(m[before] - A3).max() * 100 < 10
+def test_hard_tune_makes_noisy_voiced_frames_pitched_again():
+    """A loud voiced frame that WORLD reads as mostly aperiodic (its aperiodicity under 4 kHz over 0.6) would come out
+    as noise whatever its new pitch: it takes the aperiodicity of the nearest periodic voiced frame within 100 ms. A
+    noisy frame further than that, a quiet one (more than 15 dB under the loudest), and unvoiced frames stay."""
+    frames, bins = 400, 513
+    f0 = np.full(frames, 220.0)
+    f0[300:] = 0.0  # unvoiced
+    sp = np.ones((frames, bins))
+    sp[250] *= 10 ** (-20 / 10)  # quiet
+    ap = np.full((frames, bins), 0.1)
+    ap[40:60] = 0.9  # noisy, beside the clean frames
+    ap[100:300] = 0.9  # noisy; its middle lies over 100 frames (100 ms) from any clean voiced frame
+    ap[300:] = 0.95  # unvoiced
+    ap[99] = 0.2  # the clean frame nearest the long noisy run's start
+    rep, count = fx._periodic_again(f0, sp, ap, SR, 1.0)
+    assert np.array_equal(rep[40:60], np.full((20, bins), 0.1))
+    assert np.array_equal(rep[100:200], np.full((100, bins), 0.2))  # frames 100-199 are within 100 frames of frame 99
+    assert np.array_equal(rep[200:300], ap[200:300]) and np.array_equal(rep[300:], ap[300:])
+    assert np.array_equal(rep[250], ap[250])
+    assert count == 20 + 100
 
 
 def test_hard_tune_keeps_level():
     seconds = 1.2
-    x = _sung(lambda t: A3_LOW * 2 ** (0.3 / 12 * np.sin(2 * np.pi * 5.5 * t)), seconds)
-    y = fx.hard_tune(x, SR, [(X, 0.6, A3), (0.6, seconds - X, C4)], C_MAJOR)[0]
-    assert abs(db(y, x)) < 1.0
+    x = _steady(57.16, seconds)
+    y = fx.hard_tune(x, SR, [(X, 0.6, A3), (0.6, seconds - X, C4)])[0]
+    assert abs(db(y, x)) < 0.5
 
 
 def test_hard_tune_adds_no_delay_and_leaves_the_handles():
     """A tone pulsing in loudness five times a second, under one A3: its loudness envelope comes out at the same time as
-    the input's (no latency, within 1 ms), and the handles, which no note covers, are the input itself."""
+    the input's (no latency, within 1 ms), and the handles are the input itself, sample for sample."""
     seconds = 1.0
-    x = _sung(lambda t: np.full_like(t, A3_LOW), seconds)
+    x = _steady(57.16, seconds, vib_cents=0.0)
     t = np.arange(len(x)) / SR
     x = (x * (0.65 + 0.35 * np.sign(np.sin(2 * np.pi * 5 * t)))[:, None]).astype(np.float32)
-    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)], C_MAJOR)[0]
+    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)])[0]
+    assert y.shape == x.shape and y.dtype == np.float32
     hop = n(0.001)
 
     def env(z):
@@ -785,9 +793,9 @@ def test_hard_tune_adds_no_delay_and_leaves_the_handles():
 
 
 def test_hard_tune_on_the_take_has_no_clicks_through_the_crossfades():
-    """On the synthetic take's long note, played with its crossfades: no jump larger than the take's own there."""
+    """On the synthetic take's long note, played with the engine's crossfades: no jump larger than the take's own."""
     start, end = 0.7, 1.3
-    patch = fx.hard_tune(fx.span(TAKE, start, end), SR, [(X, end - start + X, A3)], C_MAJOR)[0]
+    patch = fx.hard_tune(fx.span(TAKE, start, end), SR, [(X, end - start + X, A3)])[0]
     out = played(TAKE, patch, start, end)
     assert max_jump(out) < 0.05
 
@@ -798,179 +806,78 @@ def test_hard_tune_on_the_take_has_no_clicks_through_the_crossfades():
     ([(0.1, 0.5, A3), (0.4, 0.8, C4)], "overlap"),
     ([(0.1, 5.0, A3)], "outside"),
     ([(-0.1, 0.5, A3)], "outside"),
+    ([(0.1, 0.5, 57.5)], "whole MIDI note"),
 ])
 def test_hard_tune_bad_notes_raise(notes, what):
     with pytest.raises(ValueError, match=what):
-        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), SR, notes, C_MAJOR)[0]
+        fx.hard_tune(_steady(57.0, 1.0), SR, notes)
 
 
-@pytest.mark.parametrize("key", [None, "C", {"tonic": 12, "mode": "major"}, {"tonic": -1, "mode": "major"},
-                                 {"tonic": 1.5, "mode": "major"}, {"tonic": True, "mode": "major"},
-                                 {"tonic": 0, "mode": "dorian"}, {"tonic": 0}, {"mode": "minor"},
-                                 {"tonic": 0, "mode": "major", "extra": 1}])
-def test_hard_tune_bad_key_raises(key):
-    with pytest.raises(ValueError, match="key"):
-        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), SR, [(0.1, 0.5, A3)], key)[0]
-
-
-def test_key_scales():
-    assert fx._scale({"tonic": 0, "mode": "major"}) == (0, 2, 4, 5, 7, 9, 11)
-    assert fx._scale({"tonic": 9, "mode": "minor"}) == (0, 2, 4, 5, 7, 9, 11)
-    assert fx._scale({"tonic": 4, "mode": "major"}) == (1, 3, 4, 6, 8, 9, 11)
-    # nearest note of the scale, down on a tie
-    got = fx._snap(np.array([57.16, 57.9, 58.0, 58.1, 64.6, 63.4, 60.0]), (0, 2, 4, 5, 7, 9, 11))
-    assert got.tolist() == [57, 57, 57, 59, 65, 64, 60]
-    # the score note playing then is allowed too (NaN: none)
-    got = fx._snap(np.array([57.9, 57.9, 61.2, 61.2]), (0, 2, 4, 5, 7, 9, 11), np.array([58, np.nan, 61, 63]))
-    assert got.tolist() == [58, 57, 61, 62]  # 63 is no nearer to 61.2 than D
-
-
-def test_hard_tune_keeps_a_melody_note_outside_the_key():
-    """C sharp 4 (outside C major) sung under a C sharp 4 note: it stays on its pitch (within 35 cents) between the
-    vibrato's peaks, which step to the key's C4 and D4 around it, where snapping to C major alone (the same voice
-    under a C4 note) never gives C sharp; the scoop into it still steps through the key's notes (from C#4 less 1.5
-    semitones it is on C4, a note of C major, for two thirds of the scoop, then steps up to C sharp 4)."""
-    seconds = 1.2
-    Cs4 = 61
-    x = _sung(lambda t: np.full_like(t, _hz(Cs4)), seconds)
-    y = fx.hard_tune(x, SR, [(X, seconds - X, Cs4)], C_MAJOR)[0]
-    t, m = _periods(y, 500.0)
-    sel = (t > X + SCOOP + 0.01) & (t < seconds - X - 0.05)
-    on = np.abs(m[sel] - Cs4) < 0.35
-    assert sel.sum() > 200 and on.mean() > 0.4, f"{on.mean():.0%} of the periods on C sharp 4"
-    near = np.min(np.abs(m[sel][:, None] - np.array([60, 61, 62])[None, :]), axis=1)
-    assert np.percentile(near, 90) * 100 < 20  # C4, C sharp 4 or D4, a period or two at each step aside
-    t2, m2 = _periods(fx.hard_tune(x, SR, [(X, seconds - X, C4)], C_MAJOR)[0], 500.0)
-    sel2 = (t2 > X + SCOOP + 0.01) & (t2 < seconds - X - 0.05)
-    assert np.mean(np.abs(m2[sel2] - Cs4) < 0.2) < 0.03
-    low = (t > X + 0.008) & (t < X + 2 * SCOOP / 3 - 0.004)
-    assert low.sum() >= 5 and np.abs(m[low] - 60).max() * 100 < 25, m[low]
-
-
-def test_hard_tune_a_note_sung_far_from_its_score_note_is_tuned_to_the_key_and_reported():
-    """The singer sang a note more than HARD_TUNE_MAX_OFF semitones from its score note (the owner's run: score 57,
-    sung 66.5): no error; that note is tuned to the key's notes only (its score note is not allowed there, as a real
-    Auto-Tune would), and it is reported as (its index among the notes, the median sung pitch). The other notes keep
-    their score note: a sung C sharp 4 under a C sharp 4 note stays on its pitch."""
-    seconds = 2.0
-    mid = 1.0
-    Cs4 = 61
-    # A3 (16 cents high) for the first half under an A4 note (12 semitones off), C sharp 4 under its own note after
-    x = _sung(lambda t: np.where(t < mid, A3_LOW, _hz(Cs4)), seconds)
-    y, far = fx.hard_tune(x, SR, [(X, mid, 69), (mid, seconds - X, Cs4)], C_MAJOR)
-    assert len(far) == 1 and far[0][0] == 0 and abs(far[0][1] - 57.16) < 0.2, far
-    t, m = _periods(y, 500.0)
-    first = (t > X + SCOOP + 0.01) & (t < mid - 0.05)
-    cents = np.abs(m[first] - A3) * 100
-    assert first.sum() > 100 and np.percentile(cents, 90) < 10, f"90th percentile {np.percentile(cents, 90):.1f} cents off A3"
-    second = (t > mid + SCOOP + 0.01) & (t < seconds - X - 0.05)
-    assert np.mean(np.abs(m[second] - Cs4) < 0.35) > 0.4  # the near note keeps its chromatic score note
-
-
-def test_hard_tune_a_far_note_is_not_snapped_to_its_score_note():
-    """A sung C sharp 4 under a far score note (C sharp 3, 12 below): the score note is not allowed for that note, so
-    the voice is snapped to C major alone and never sits on C sharp (it would were the score note's pitch class
-    allowed)."""
-    seconds = 1.2
-    x = _sung(lambda t: np.full_like(t, _hz(61)), seconds)
-    y, far = fx.hard_tune(x, SR, [(X, seconds - X, 49)], C_MAJOR)
-    assert [i for i, _ in far] == [0]
-    t, m = _periods(y, 500.0)
-    sel = (t > X + SCOOP + 0.01) & (t < seconds - X - 0.05)
-    assert sel.sum() > 200 and np.mean(np.abs(m[sel] - 61) < 0.2) < 0.03
-
-
-def test_hard_tune_reports_nothing_when_the_notes_match():
-    seconds = 1.2
-    _, far = fx.hard_tune(_sung(lambda t: np.full_like(t, A3_LOW), seconds), SR, [(X, seconds - X, A3)], C_MAJOR)
-    assert far == []
+def test_hard_tune_notes_over_the_handles_raise():
+    x = _steady(57.0, 1.0)
+    with pytest.raises(ValueError, match="handles"):
+        fx.hard_tune(x, SR, [(0.0, 0.5, A3)])
+    with pytest.raises(ValueError, match="handles"):
+        fx.hard_tune(x, SR, [(0.5, 1.0, A3)])
 
 
 def test_hard_tune_other_sample_rates_raise():
     with pytest.raises(ValueError, match="44100"):
-        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), 48000, [(0.1, 0.5, A3)], C_MAJOR)[0]
+        fx.hard_tune(_steady(57.0, 1.0), 48000, [(0.1, 0.5, A3)])
 
 
-class _Slipping:
-    """The real pitch tracker, with its reading moved by `add` semitones on the frames in [0.5, 0.6) s (an octave slip
-    when add is +-12, a wrong reading otherwise)."""
-
-    def __init__(self, add):
-        from pipeline.transcribe import PitchTracker
-
-        self.real, self.add = PitchTracker(), add
-
-    def track(self, y16):
-        t, m = self.real.track(y16)
-        m = m.copy()
-        m[(t >= 0.5) & (t < 0.6)] += self.add
-        return t, m
+def test_hard_tune_of_silence_raises_and_names_the_notes():
+    x = np.zeros((n(1.2), 2), dtype=np.float32)
+    with pytest.raises(ValueError, match=r"nothing could be tuned under the notes \[\(0\.35, 0\.85, 57\)\]"):
+        fx.hard_tune(x, SR, [(0.35, 0.85, A3)])
 
 
-@pytest.mark.parametrize("add", [12, -12])
-def test_hard_tune_ignores_a_tracker_octave_slip(monkeypatch, add):
-    """The tracker slips an octave for 0.1 s inside a steady 222 Hz tone under A3: every period stays on A3."""
-    monkeypatch.setattr(fx, "_tracker", lambda: _Slipping(add))
+def test_hard_tune_note_over_silence_beside_a_sung_one_is_fine():
+    x = _steady(57.16, 1.2)
+    x[n(0.7):] = 0
+    y = fx.hard_tune(x, SR, [(X, 0.6, A3), (0.75, 1.1, C4)])[0]
+    assert _cents_off(y, A3, X + EDGE + 0.02, 0.55).max() < 10
+
+
+def test_hard_tune_reports_a_note_sung_far_from_its_written_note_and_still_locks_it():
+    """A voice on A3 under an A3 then an A4 note (12 semitones over what is sung): no error; the A4 note is returned
+    among the far notes (its index and median sung pitch, so the step text can say so) and is locked to A4 all the
+    same."""
+    seconds, mid = 1.2, 0.6
+    y, far = fx.hard_tune(_steady(57.0, seconds, vib_cents=0.0), SR, [(X, mid, A3), (mid, seconds - X, 69)])
+    assert len(far) == 1 and far[0][0] == 1 and abs(far[0][1] - 57.0) < 0.2, far
+    # the pitch over 4 periods at a time (harvest misreads this resynthesis an octave low: a 220 Hz voice's envelope
+    # played at 440 Hz; and at A4's 100-sample period WORLD's whole-sample pulses jitter single periods by ~30 cents)
+    tp, m = _periods(y, 600.0, every=4)
+    cents = (m[(tp > mid + 0.02) & (tp < seconds - X - EDGE - 0.05)] - 69) * 100
+    assert abs(np.median(cents)) < 5 and np.abs(cents).max() < 25, cents
+
+
+def test_hard_tune_reports_nothing_when_the_notes_match():
     seconds = 1.2
-    y = fx.hard_tune(_sung(lambda t: np.full_like(t, A3_LOW), seconds), SR, [(X, seconds - X, A3)], C_MAJOR)[0]
-    t, m = _periods(y)
-    sel = (t > X + SCOOP + 0.01) & (t < 1.1)
-    cents = np.abs(m[sel] - A3) * 100
-    assert cents.max() < 10, f"worst period {cents.max():.1f} cents off A3"
-
-
-def test_hard_tune_follows_the_waveform_where_the_tracker_reads_off(monkeypatch):
-    """The tracker reads 3 semitones high for 0.1 s (within the 6 semitone score check, outside a +-15 % search around
-    it): the period search follows the waveform's own last period, so that stretch is tuned to A3 like the rest."""
-    monkeypatch.setattr(fx, "_tracker", lambda: _Slipping(3))
-    x = _sung(lambda t: np.full_like(t, A3_LOW), 1.2)
-    y = fx.hard_tune(x, SR, [(X, 1.2 - X, A3)], C_MAJOR)[0]
-    t, m = _periods(y)
-    sel = (t > X + SCOOP + 0.01) & (t < 1.1)
-    assert np.abs(m[sel] - A3).max() * 100 < 10
-
-
-def test_hard_tune_turns_a_fast_glide_into_stair_steps():
-    """A glide of 5 semitones in 0.1 s (as fast as the fixture take's fastest) from A3 up to D4, under an A3 note then a
-    D4 note meeting at the glide's middle, in C major: the tuned pitch climbs in steps through the scale's notes (A3, B3,
-    C4, D4; over the glide 85 % of periods within 25 cents of one, 92 % measured), where the dry voice glides through
-    the pitches between (35 % of its periods near a note of the scale, by chance)."""
-    seconds, mid, glide = 1.2, 0.6, 0.1
-    f0 = lambda t: 220 * 2 ** (5 / 12 * np.clip((t - (mid - glide / 2)) / glide, 0, 1))
-    x = _sung(f0, seconds)
-    y = fx.hard_tune(x, SR, [(X, mid, A3), (mid, seconds - X, D4)], C_MAJOR)[0]
-    on = {}
-    for name, z in (("dry", x), ("tuned", y)):
-        t, m = _periods(z, 400.0)
-        sel = (t > mid - glide / 2) & (t < mid + glide / 2)
-        on[name] = (float(np.mean(_off_scale(m[sel], C_SCALE) < 25)), set(np.round(m[sel][_off_scale(m[sel], C_SCALE) < 25])))
-    assert on["tuned"][0] >= 0.85, on
-    assert on["dry"][0] < 0.5, on
-    assert {57.0, 59.0, 60.0, 62.0} <= on["tuned"][1], on
+    _, far = fx.hard_tune(_steady(57.16, seconds), SR, [(X, seconds - X, A3)])
+    assert far == []
 
 
 FIXTURE_TAKE = Path(__file__).resolve().parents[5] / "packages/engine-adapter/test/fixtures/vocal-fx-split/take.ogg"
-# The fixture take's notes are E, F sharp, G sharp, B, C sharp and D sharp: E major (2026-11-29, by the notes' time in
-# each major scale; E major and B major tie, and the phrases end on E).
-FIXTURE_KEY = E_MAJOR
-E_SCALE = (1, 3, 4, 6, 8, 9, 11)
 
 
-def _take_notes(x, tracker):
-    """Notes for the fixture SoulX take, from its own pitch: SwiftF0 median-filtered over 7 frames, rounded to the
-    semitone, runs of 60 ms or more; touching notes meet halfway, and notes less than 0.12 s apart too (as a score's
-    notes meet within a phrase: the glide between two notes is what the rounding leaves out)."""
+def _take_notes(x):
+    """Notes for the fixture SoulX take (it has no score here), from its own pitch: WORLD's (harvest, 5 ms) pitch
+    median-filtered over 7 frames, rounded to the semitone, runs of 60 ms or more; touching notes meet halfway, and
+    notes less than 0.12 s apart too (as a score's notes meet within a phrase)."""
     from scipy.ndimage import median_filter
 
-    t, m = _pitch(x, tracker)
+    t, m = _world_pitch(x)
     v = np.isfinite(m)
-    q = np.where(v, np.round(np.where(v, median_filter(np.where(v, m, 0), 7), np.nan)), -1)
+    q = np.where(v, np.round(median_filter(np.where(v, m, 0), 7)), -1)
+    q[~v] = -1
     dt, notes, i = t[1] - t[0], [], 0
     while i < len(q):
         j = i
         while j < len(q) and q[j] == q[i]:
             j += 1
-        if q[i] >= 0 and (j - i) * dt >= 0.06:
+        if q[i] > 0 and (j - i) * dt >= 0.06:
             notes.append([t[i] - dt / 2, t[j - 1] + dt / 2, int(q[i])])
         i = j
     for a, b in zip(notes, notes[1:]):
@@ -980,120 +887,88 @@ def _take_notes(x, tracker):
     return [(max(a, 0.02), min(b, end), mm) for a, b, mm in notes if min(b, end) > max(a, 0.02)]
 
 
-def _band_periods(z, note):
-    """(crossing positions, period centres in s, MIDI pitch per period) of z around the note (start, end, midi): rising
-    zero crossings of a zero-phase band-pass from 3 semitones under the note to 3 over it (x 0.85 and x 1.15, so no
-    harmonic passes)."""
-    from scipy.signal import butter, sosfiltfilt
-
-    lo, hi = 0.85 * _hz(note[2] - 3), 1.15 * _hz(note[2] + 3)
-    f = sosfiltfilt(butter(4, (lo, hi), btype="bandpass", fs=SR, output="sos"), np.asarray(z, np.float64).mean(1))
-    up = np.flatnonzero((f[:-1] < 0) & (f[1:] >= 0))
-    at = up + (-f[up]) / (f[up + 1] - f[up])
-    return at, (at[1:] + at[:-1]) / 2 / SR, 69 + 12 * np.log2(SR / np.diff(at) / 440)
-
-
-def _fixture_periods(z, x, note):
-    """The per-period pitch of z inside the note, counting only periods where the dry take x is periodic there (two of
-    its own periods correlate over 0.8: a vowel, not a consonant or a breath)."""
-    mono = x.mean(axis=1).astype(np.float64)
-    at, td, _ = _band_periods(x, note)
-    ok = np.zeros(len(td), bool)
-    for k in range(len(td)):
-        i, p = int(at[k]), int(round(at[k + 1] - at[k]))
-        u, v = mono[i:i + p], mono[i + p:i + 2 * p]
-        ok[k] = len(v) == p and np.dot(u, v) / (np.sqrt(np.dot(u, u) * np.dot(v, v)) + 1e-12) > 0.8
-    _, tp, mp = _band_periods(z, note)
-    j = np.clip(np.searchsorted(td, tp), 0, len(td) - 1)
-    keep = (tp > note[0]) & (tp < note[1]) & ok[j] & (np.abs(td[j] - tp) < 0.008)
-    return tp[keep], mp[keep]
-
-
-def _jumps(m):
-    """The steps in a per-period pitch sequence: a change of 0.6 semitone or more within 2 periods, with the pitch
-    steady (within 15 cents) over the 3 periods before it and the 3 after it (a jump between plateaus, not a glide)."""
-    out, k = 0, 3
-    while k + 4 < len(m):
-        before, after = m[k - 3:k], m[k + 2:k + 5]
-        if (abs(np.median(after) - np.median(before)) >= 0.6 and np.ptp(before) <= 0.3 and np.ptp(after) <= 0.3):
-            out += 1
-            k += 4
-        else:
-            k += 1
-    return out
-
-
-def test_hard_tune_on_a_real_soulx_take_is_in_key_with_steps(tracker):
-    """The fixture SoulX take, tuned whole in its key (E major): where the dry voice is periodic inside a note, the tuned
-    per-period pitch takes only the key's notes (within 35 cents), and inside the notes it steps (the scoop into each
-    note, the vibrato's peaks where the next note of the scale is a semitone away), where the dry voice holds its notes
-    with hardly a step."""
+@pytest.fixture(scope="module")
+def fixture_tuned():
     x, sr = sf.read(FIXTURE_TAKE, dtype="float32", always_2d=True)
     assert sr == SR
-    notes = _take_notes(x, tracker)
-    y = fx.hard_tune(x, SR, notes, FIXTURE_KEY)[0]
-    off, dry_steps, wet_steps = [], [], []
-    for note in notes:
-        if note[1] - note[0] < 0.15:
+    notes = _take_notes(x)
+    return x, notes, fx.hard_tune(x, SR, notes)[0]
+
+
+def test_hard_tune_on_a_real_soulx_take_plays_every_voiced_frame_on_its_note():
+    """The pitch track WORLD resynthesises the fixture take with (its harvest analysis at 1 ms frames, locked): every
+    voiced frame under or near (HARD_TUNE_REACH_S) a note is exactly on its target (within 0.01 cent), each change of
+    note is one frame (1 ms), and the unvoiced frames stay unvoiced."""
+    import pyworld as pw
+
+    x, sr = sf.read(FIXTURE_TAKE, dtype="float32", always_2d=True)
+    notes = _take_notes(x)
+    mono = np.ascontiguousarray(x.mean(axis=1).astype(np.float64))
+    f0, t = pw.harvest(mono, SR, f0_floor=fx.HARD_TUNE_F0_FLOOR, f0_ceil=fx.HARD_TUNE_F0_CEIL,
+                       frame_period=fx.HARD_TUNE_FRAME_MS)
+    new = fx._locked_f0(f0, t, notes)
+    target = fx._hard_tune_targets(t, notes)
+    lock = (f0 > 0) & np.isfinite(target)
+    assert lock.mean() > 0.4  # a sung take: lots to lock
+    assert np.abs(1200 * np.log2(new[lock] / _hz(target[lock]))).max() < 0.01
+    assert np.array_equal(new[f0 == 0], f0[f0 == 0]) and np.array_equal(new[~lock], f0[~lock])
+    for s, e, m in notes:  # inside every note, the locked track holds the note: the step is at its edge
+        k = lock & (t >= s) & (t < e)
+        assert np.all(np.round(69 + 12 * np.log2(new[k] / 440), 6) == m)
+
+
+def test_hard_tune_on_a_real_soulx_take_sounds_on_its_notes(fixture_tuned):
+    """The fixture SoulX take, tuned whole, re-measured (harvest, 5 ms) inside each note of 0.15 s or more, 25 ms clear
+    of its edges (harvest's window reaches over the step), where the dry take is voiced: every note's median within 15
+    cents, nearly every frame within 10 cents. The rest is harvest's own noise on the resynthesis (its pitch track is
+    exact: the test above), as the spike measured (B3 read about 85 % within 30 cents on its chorus)."""
+    x, notes, y = fixture_tuned
+    td, md = _world_pitch(x)
+    tw, mw = _world_pitch(y)
+    per_note, dry_note, all_dev, all_dry = [], [], [], []
+    for s, e, m in notes:
+        k = (tw > s + 0.025) & (tw < e - 0.025) & np.isfinite(md) & np.isfinite(mw)
+        if e - s < 0.15 or k.sum() < 5:
             continue
-        _, md = _fixture_periods(x, x, note)
-        _, mw = _fixture_periods(y, x, note)
-        if len(md) < 10:
-            continue  # a consonant or a breath: nothing periodic to measure
-        off.append(_off_scale(mw, E_SCALE))
-        dry_steps.append(_jumps(md))
-        wet_steps.append(_jumps(mw))
-    off = np.concatenate(off)
-    in_key = float(np.mean(off < 35))
-    print(f"fixture hard tune: {len(dry_steps)} notes, {in_key:.1%} of tuned periods within 35 cents of E major; "
-          f"steps per note dry {dry_steps}, tuned {wet_steps}")
-    # measured 2026-11-29: 28 notes, 96.0 % in key; steps dry 13 in all, tuned 90 (a note whose neighbours in the
-    # scale are both a whole tone away, F sharp in E major, steps only at its scoop, often lost in its consonant)
-    assert len(dry_steps) >= 20, len(dry_steps)
-    assert in_key >= 0.93, f"{in_key:.1%} of the tuned periods are on a note of E major"
-    assert sum(wet_steps) >= 4 * sum(dry_steps), (dry_steps, wet_steps)
-    assert np.mean([w >= 1 for w in wet_steps]) >= 0.6, wet_steps
+        dev = np.abs(mw[k] - m) * 100
+        per_note.append(np.median(dev))
+        dry_note.append(np.median(np.abs(md[k] - m) * 100))
+        all_dev.append(dev)
+        all_dry.append(np.abs(md[k] - m) * 100)
+    within = float(np.mean(np.concatenate(all_dev) < 10))
+    dry_within = float(np.mean(np.concatenate(all_dry) < 10))
+    print(f"fixture hard tune: {len(per_note)} notes, per-note median |dev| tuned {np.median(per_note):.1f} "
+          f"(worst {max(per_note):.1f}) vs dry {np.median(dry_note):.1f} (worst {max(dry_note):.1f}) cents; frames "
+          f"within 10 cents tuned {within:.1%}, dry {dry_within:.1%}")
+    # measured 2026-11-29: 24 notes, tuned median 2.0 (worst 10.2) vs dry 7.0 (worst 20.5); within 10 cents 96.5 % vs 65 %
+    assert len(per_note) >= 20
+    assert max(per_note) < 15, sorted(per_note)[-5:]
+    assert within >= 0.9, f"{within:.1%} of the tuned frames within 10 cents of their note"
 
 
-def test_hard_tune_of_a_note_over_silence_only_raises():
-    x = _sung(lambda t: np.full_like(t, A3_LOW), 1.2)
-    x[n(0.3):n(0.9)] = 0
-    with pytest.raises(ValueError, match=r"nothing could be tuned under the notes \[\(0\.35, 0\.85, 57\)\]"):
-        fx.hard_tune(x, SR, [(0.35, 0.85, A3)], C_MAJOR)[0]
+def test_hard_tune_on_a_real_soulx_take_keeps_level_and_handles(fixture_tuned):
+    x, _, y = fixture_tuned
+    assert y.shape == x.shape
+    assert abs(db(y, x)) < 0.5
+    assert np.array_equal(y[:n(X)], x[:n(X)]) and np.array_equal(y[-n(X):], x[-n(X):])
 
 
-def test_hard_tune_note_over_silence_beside_a_sung_one_is_fine():
-    x = _sung(lambda t: np.full_like(t, A3_LOW), 1.2)
-    x[n(0.7):] = 0
-    y = fx.hard_tune(x, SR, [(X, 0.6, A3), (0.75, 1.1, C4)], C_MAJOR)[0]
-    t, m = _periods(y)
-    sel = (t > X + SCOOP + 0.01) & (t < 0.55)
-    assert np.abs(m[sel] - A3).max() * 100 < 10
-
-
-def test_hard_tune_notes_over_the_handles_raise():
-    x = _sung(lambda t: np.full_like(t, A3_LOW), 1.0)
-    with pytest.raises(ValueError, match="handles"):
-        fx.hard_tune(x, SR, [(0.0, 0.5, A3)], C_MAJOR)[0]
-    with pytest.raises(ValueError, match="handles"):
-        fx.hard_tune(x, SR, [(0.5, 1.0, A3)], C_MAJOR)[0]
-
-
-def test_hard_tune_noisy_onset():
-    """A noise burst (a breathy onset) then a voiced note, under one note: no click where tuning fades in, and the
-    voiced part is on pitch."""
-    seconds = 1.2
-    x = _sung(lambda t: np.full_like(t, A3_LOW), seconds).astype(np.float64)
-    t = np.arange(len(x)) / SR
-    x *= np.clip((t - 0.25) / 0.02, 0, 1)[:, None]  # the voice starts at 0.25 s
-    burst = np.random.default_rng(1).standard_normal(len(x)) * 0.05 * ((t > 0.1) & (t < 0.27))
-    x = (x + burst[:, None]).astype(np.float32)
-    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)], C_MAJOR)[0]
-    assert max_jump(y) <= max_jump(x) * 1.02 + 1e-4
-    tp, m = _periods(y)
-    sel = (tp > 0.35) & (tp < 1.1)
-    cents = np.abs(m[sel] - A3) * 100
-    assert cents.max() < 10, f"worst period {cents.max():.1f} cents off A3"
+def test_hard_tune_on_a_real_soulx_take_has_no_clicks_through_the_crossfades(fixture_tuned):
+    """Spans of the fixture take hard-tuned as the stage does (the span with its handles, notes inside them), played
+    with the engine's crossfades: through each crossfade and the tuned audio's own fade just inside it, no jump larger
+    than the larger of the take's and the patch's own nearby."""
+    x, notes, _ = fixture_tuned
+    for start, end in [(1.0, 2.0), (4.3, 5.1), (9.0, 10.2)]:
+        p = fx.span(x, start, end)
+        tune, _ = fx._tune_notes(notes, start, len(p))
+        patch = fx.hard_tune(p, SR, tune)[0]
+        out = played(x, patch, start, end)
+        # the patch's fully tuned audio for 30 ms past its fade in, and before its fade out
+        tuned = {"start": patch[n(X + EDGE):n(X + EDGE + 0.03)], "end": patch[-n(X + EDGE + 0.03):-n(X + EDGE)]}
+        for side, lo, hi in [("start", n(start - 2 * X), n(start + EDGE + X)),
+                             ("end", n(end - EDGE - X), n(end + 2 * X))]:
+            own = max(max_jump(x[lo:hi]), max_jump(tuned[side]))
+            assert max_jump(out[lo:hi]) <= own * 1.02 + 1e-4, (start, end, side)
 
 
 # ---- the fx stage -------------------------------------------------------------------------------------------------
@@ -1141,7 +1016,7 @@ def _params(moments, take=None, sr=SR, previous=None):
     sec = {"segment": "Chorus 1", "audio": _b64(take, sr), "moments": moments}
     if previous is not _NO_PREVIOUS:
         sec["previous"] = previous
-    return {"stage": "fx", "bpm": BPM, "key": C_MAJOR, "sections": [sec]}
+    return {"stage": "fx", "bpm": BPM, "sections": [sec]}
 
 
 def test_run_writes_patches_and_json(tmp_path):
@@ -1310,18 +1185,13 @@ def test_run_reports_hard_tune_notes_sung_far_from_the_score(tmp_path):
     assert "far_notes" not in p
 
 
-def test_run_hard_tune_gets_the_key(tmp_path, monkeypatch):
-    got = {}
-
-    def fake(x, sr, notes, key):
-        got["key"] = key
-        return x, []
-
-    monkeypatch.setattr(fx, "hard_tune", fake)
-    p = _params([_moment("t", "hard_tune", LONG[0], LONG[1], [(LONG[0], LONG[1], 57)])])
-    p["key"] = {"tonic": 9, "mode": "minor"}
-    fx.run(p, tmp_path, FakeJob())
-    assert got["key"] == {"tonic": 9, "mode": "minor"}
+def test_run_rejects_the_key_it_no_longer_takes(tmp_path):
+    """Hard tune locks the voice to the moment's notes, not to the song's key: a 'key' param is an error that says so
+    (a caller still sending it has not been updated), not silently ignored."""
+    p = _params([_moment("m1", "telephone", LONG[0], LONG[1])])
+    p["key"] = {"tonic": 0, "mode": "major"}
+    with pytest.raises(ValueError, match="param 'key' is no longer taken"):
+        fx.run(p, tmp_path, FakeJob())
 
 
 def test_run_rejects_missing_param_and_wrong_rate(tmp_path):
@@ -1329,14 +1199,6 @@ def test_run_rejects_missing_param_and_wrong_rate(tmp_path):
     del p["bpm"]
     with pytest.raises(ValueError, match="bpm"):
         fx.run(p, tmp_path, FakeJob())
-    p = _params([_moment("m1", "telephone", LONG[0], LONG[1])])
-    del p["key"]
-    with pytest.raises(ValueError, match="missing param 'key'"):
-        fx.run(p, tmp_path, FakeJob())
-    for bad in ({"tonic": 12, "mode": "major"}, {"tonic": 0, "mode": "lydian"}, "C"):
-        p["key"] = bad
-        with pytest.raises(ValueError, match="param 'key'"):
-            fx.run(p, tmp_path, FakeJob())
     p = _params([_moment("m1", "telephone", LONG[0], LONG[1])])
     del p["sections"][0]["moments"][0]["words"]
     with pytest.raises(ValueError, match="words"):
@@ -1354,7 +1216,7 @@ def test_run_names_the_moment_when_an_effect_fails(tmp_path):
 def test_hard_tune_notes_are_relative_to_the_span_with_its_handles(tmp_path, monkeypatch):
     got = {}
 
-    def fake(x, sr, notes, key):
+    def fake(x, sr, notes):
         got["x"], got["notes"] = len(x), notes
         return x, []
 
