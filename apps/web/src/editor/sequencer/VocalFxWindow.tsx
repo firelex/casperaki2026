@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
@@ -45,6 +45,7 @@ export function VocalFxRow({
   onInSong,
   onReject,
   busy = false,
+  highlighted = false,
 }: {
   row: VocalFxRowData;
   editing: boolean;
@@ -55,9 +56,16 @@ export function VocalFxRow({
   onReject(): void;
   /** An edit of the list is being sent: Reject waits. */
   busy?: boolean;
+  /** The row of the effect clicked on the timeline (Pro mode): marked and scrolled to. */
+  highlighted?: boolean;
 }) {
   return (
-    <li className="flex items-center gap-3 rounded-[8px] bg-white/[0.04] px-3 py-2 text-[13px]" aria-label={`${row.effect} on “${row.words}” in ${row.section}`}>
+    <li
+      data-fx-id={row.id}
+      className={`flex items-center gap-3 rounded-[8px] px-3 py-2 text-[13px] ${highlighted ? 'bg-white/[0.10] ring-1 ring-accent' : 'bg-white/[0.04]'}`}
+      aria-label={`${row.effect} on “${row.words}” in ${row.section}`}
+      {...(highlighted ? { 'aria-current': true } : {})}
+    >
       <span className="flex w-5 shrink-0 justify-center">
         {editing ? (
           <Checkbox checked={ticked} onChange={onTick} disabled={row.state === 'outOfDate'} aria-label={`Use the ${row.effect.toLowerCase()} on “${row.words}”`} />
@@ -118,6 +126,7 @@ export function VocalFxWindow({
   onClose,
   runEdit,
   playFrom,
+  focusId,
 }: {
   song: Song;
   /** The saved song the previews are made from. */
@@ -125,6 +134,8 @@ export function VocalFxWindow({
   onClose(): void;
   runEdit: (op: TrackEdit, label: string) => Promise<void>;
   playFrom: (sec: number) => void;
+  /** Opened from an effect's block on the timeline: its row is highlighted and scrolled into view. */
+  focusId?: string | undefined;
 }) {
   // Shared with the timeline's greyed takes (same key).
   const stale = useQuery({ queryKey: ['stale-takes', fnv1a(JSON.stringify(song))], queryFn: () => staleTakes(song) });
@@ -134,6 +145,14 @@ export function VocalFxWindow({
   const [saving, setSaving] = useState(false);
   useEffect(() => stopPreview, []);
   const rows = stale.data ? vocalFxRows(song, stale.data) : undefined;
+  const listRef = useRef<HTMLUListElement>(null);
+  const focusMissing = focusId !== undefined && rows !== undefined && !rows.some((r) => r.id === focusId);
+  // Scroll to the row clicked on the timeline once the list is there.
+  const rowsShown = rows !== undefined;
+  useEffect(() => {
+    if (focusId === undefined || !rowsShown) return;
+    listRef.current?.querySelector(`[data-fx-id="${CSS.escape(focusId)}"]`)?.scrollIntoView({ block: 'center' });
+  }, [focusId, rowsShown]);
   const ticks = edit?.ticks;
   const editing = edit !== undefined;
   // The rows changed under Edit (a result went in, an undo): leave Edit, so a new row is never switched off unseen.
@@ -216,7 +235,7 @@ export function VocalFxWindow({
           ) : rows.length === 0 ? (
             <p className="text-[13px] text-white/55">No vocal FX yet. Use Add vocal FX on the Vocal track.</p>
           ) : (
-            <ul className="flex flex-col gap-1">
+            <ul ref={listRef} className="flex flex-col gap-1">
               {rows.map((r) => (
                 <VocalFxRow
                   key={r.id}
@@ -231,6 +250,7 @@ export function VocalFxWindow({
                   }}
                   onReject={() => void reject(r)}
                   busy={saving}
+                  highlighted={r.id === focusId}
                 />
               ))}
             </ul>
@@ -238,8 +258,8 @@ export function VocalFxWindow({
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-line/60 px-5 py-3 text-[12px]">
-          <span className={error ? 'text-err' : 'text-white/55'} role={error ? 'alert' : 'status'}>
-            {error ?? (saving ? (editing ? 'Choosing vocal FX…' : 'Rejecting…') : '')}
+          <span className={error || focusMissing ? 'text-err' : 'text-white/55'} role={error || focusMissing ? 'alert' : 'status'}>
+            {error ?? (focusMissing ? 'The effect clicked on the timeline is no longer in the song.' : saving ? (editing ? 'Choosing vocal FX…' : 'Rejecting…') : '')}
           </span>
           <button type="button" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
             Done

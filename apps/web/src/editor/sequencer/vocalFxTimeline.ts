@@ -1,0 +1,187 @@
+import type { Song } from '@casperaki/song-schema';
+import { WET_VOCAL_SENDS, wetLane, wetLaneOfSection } from '@casperaki/song-schema';
+import { withVocalTrackLanes, type MixOverrides } from '@casperaki/song-schema/schemas';
+import { sectionStartSec, vocalFxOf } from '@casperaki/song-schema/vocal-fx';
+
+import { LEAD_VOCAL_NAME } from '../../types/song';
+import { takeKey } from '../singing';
+import { rapSectionLabel } from './RapDialog';
+import { VOCAL_FX_LABELS, vocalFxRowState } from './vocalFxList';
+
+// Pro mode shows the vocal effects and the vocal sends on the timeline (Task V of
+// docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md): a labelled block per effect over the time it sounds, and
+// a strip under the Vocal track with each sung section's reverb and delay sends. Plain functions of the song; the
+// timeline only draws them.
+
+/** solid: ticked and its take plays; outline: unticked (it would play); silent: it cannot play (its take is muted,
+ *  gone or out of date, or an old stutter), as the Vocal FX list's row state says. */
+export type VocalFxBlockLook = 'solid' | 'outline' | 'silent';
+
+export interface VocalFxBlock {
+  readonly id: string;
+  /** The effect in the Vocal FX list's words ("Hard tune"). */
+  readonly label: string;
+  /** Seconds from the song start: where the patch starts sounding (a reverse swell may start before its section). */
+  readonly startSec: number;
+  /** Where it stops: a replace effect at the end of its word, an add effect at the end of its patch (an echo or a
+   *  throw rings past its word). */
+  readonly endSec: number;
+  readonly look: VocalFxBlockLook;
+  /** Hover text: the effect, its words and section, whether it plays. */
+  readonly title: string;
+}
+
+/** The song's vocal effects as timeline blocks, by start time. `stale`: staleTakes of the song. */
+export function vocalFxBlocks(song: Song, stale: ReadonlySet<string>): VocalFxBlock[] {
+  return vocalFxOf(song)
+    .map((a) => {
+      const v = a.vocalFx;
+      if (v === undefined) throw new Error(`the vocal-fx artifact "${a.id}" has no vocalFx`);
+      if (a.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${a.id}" is not attached to a section`);
+      const segment = a.attachedTo.segment;
+      const s0 = sectionStartSec(song, segment);
+      let endSec: number;
+      if (v.mode === 'replace') endSec = s0 + v.endSec;
+      else {
+        // The engine plays an add patch from its start for its whole length (engine-adapter audio-clips.ts).
+        const len = a.output.durationSeconds;
+        if (len === undefined) throw new Error(`the vocal-fx artifact "${a.id}" (an add effect) has no durationSeconds`);
+        endSec = s0 + v.startSec + len;
+      }
+      const state = vocalFxRowState(song, a, stale);
+      const on = a.muted !== true;
+      const look: VocalFxBlockLook = state !== 'playing' ? 'silent' : on ? 'solid' : 'outline';
+      const label = VOCAL_FX_LABELS[v.effect];
+      const how = state === 'outOfDate' ? 'silent, out of date' : state === 'takeMuted' ? 'silent, its take is muted here' : on ? 'on' : 'off';
+      return {
+        id: a.id,
+        label,
+        startSec: s0 + v.startSec,
+        endSec,
+        look,
+        title: `${label} on “${v.words}” (${rapSectionLabel(segment)}): ${how}. Click to see it in Vocal FX.`,
+      };
+    })
+    .sort((a, b) => a.startSec - b.startSec);
+}
+
+/** The level (row, 0 = top) each block is drawn on, so overlapping effects (an add effect over a replace one) do not
+ *  hide each other: each takes the first level free at its start. `blocks` sorted by start (vocalFxBlocks). */
+export function fxBlockLevels(blocks: readonly { readonly startSec: number; readonly endSec: number }[]): number[] {
+  const levelEnds: number[] = [];
+  return blocks.map((b, i) => {
+    if (i > 0 && b.startSec < blocks[i - 1]!.startSec) throw new Error('fxBlockLevels: the blocks are not sorted by start');
+    let level = levelEnds.findIndex((end) => end <= b.startSec);
+    if (level < 0) level = levelEnds.length;
+    levelEnds[level] = b.endSec;
+    return level;
+  });
+}
+
+/** One send of a section's sung take. */
+export interface SendLevel {
+  /** What it plays at (dB), null when off. */
+  readonly db: number | null;
+  /** The track's level before the lift: the wet lane's standard send, or its Pro-mode change (null: off). */
+  readonly trackDb: number | null;
+  /** The section's lift (the wetter chorus; 0 for no lift). */
+  readonly liftDb: number;
+  /** A Pro-mode change sets it. */
+  readonly pro: boolean;
+}
+
+export interface VocalSendSection {
+  readonly segment: string;
+  /** For people ("Chorus 1"). */
+  readonly section: string;
+  readonly startSec: number;
+  readonly endSec: number;
+  readonly reverb: SendLevel;
+  readonly delay: SendLevel;
+  /** It plays on a lifted wet lane (its genre lifts this section type's sends). */
+  readonly lifted: boolean;
+}
+
+/** The top of the send range (dB): the engine never plays a lifted Pro-mode send above it (Mixer.h kMaxSendDb; the
+ *  Pro-mode lane change's own limit, LaneMixOverrideSchema). */
+const MAX_SEND_DB = 12;
+
+/** A send as the engine plays it (Mixer.h setProSend): a Pro-mode level replaces the standard one, and a lifted lane
+ *  plays it raised by its lift, up to MAX_SEND_DB; -100 or lower is off, and off stays off. */
+function sendLevel(standardDb: number, proDb: number | undefined, liftDb: number): SendLevel {
+  const trackDb = proDb === undefined ? standardDb : proDb <= -100 ? null : proDb;
+  return { db: trackDb === null ? null : Math.min(MAX_SEND_DB, trackDb + liftDb), trackDb, liftDb, pro: proDb !== undefined };
+}
+
+/**
+ * The reverb and delay send levels of the lead Vocal's sung (SoulX) takes, one per section whose take plays (not
+ * muted, not stale), in song order: the wet lane's standard sends (WET_VOCAL_SENDS), the section's lift (the wetter
+ * chorus: wetLaneOfSection) and any Pro-mode send change for the track (`mix`, with a vocal track's change on all its
+ * wet lanes: withVocalTrackLanes). `stale`: staleTakes of the song.
+ */
+export function vocalSendSections(song: Song, stale: ReadonlySet<string>, mix: MixOverrides): VocalSendSection[] {
+  const lanes = withVocalTrackLanes(mix.lanes, song);
+  const bar = (4 * 60) / song.bpm;
+  const out: VocalSendSection[] = [];
+  for (const seg of song.songStructure) {
+    const sung = song.aiArtifacts.some(
+      (a) =>
+        a.kind === 'soulx-vocal' &&
+        a.attachedTo.scope === 'segment' &&
+        a.attachedTo.segment === seg.name &&
+        a.attachedTo.instrument === LEAD_VOCAL_NAME &&
+        a.muted !== true &&
+        !stale.has(takeKey(LEAD_VOCAL_NAME, seg.name)),
+    );
+    if (!sung) continue;
+    const { lane, liftDb } = wetLaneOfSection(song, LEAD_VOCAL_NAME, seg.name);
+    const o = lanes[lane];
+    const startSec = sectionStartSec(song, seg.name);
+    out.push({
+      segment: seg.name,
+      section: rapSectionLabel(seg.name),
+      startSec,
+      endSec: startSec + seg.bars.length * bar,
+      reverb: sendLevel(WET_VOCAL_SENDS.reverb, o?.reverb, liftDb.reverb),
+      delay: sendLevel(WET_VOCAL_SENDS.delay, o?.delay, liftDb.delay),
+      lifted: lane !== wetLane(LEAD_VOCAL_NAME),
+    });
+  }
+  return out;
+}
+
+/** "−10" (a real minus sign), "off". */
+function db(v: number | null): string {
+  if (v === null) return 'off';
+  const r = Math.round(v * 10) / 10;
+  return r < 0 ? `−${-r}` : String(r);
+}
+
+/** The strip's short label: "R −10 · D −21". */
+export function sendLabel(s: VocalSendSection): string {
+  return `R ${db(s.reverb.db)} · D ${db(s.delay.db)}`;
+}
+
+function sendWords(name: string, l: SendLevel): string {
+  if (l.db === null) return `${name} send off${l.pro ? ' (Pro)' : ''}`;
+  const track = `${db(l.trackDb)} dB${l.pro ? ' Pro' : ''}`;
+  if (l.liftDb !== 0) return `${name} send ${db(l.db)} dB (${track} + ${db(l.liftDb)} dB lift)`;
+  return `${name} send ${db(l.db)} dB${l.pro ? ' (Pro)' : ''}`;
+}
+
+/** Hover text: the section, then each send in dB and what it is made of. */
+export function sendTitle(s: VocalSendSection): string {
+  return `${s.section}${s.lifted ? ' (lifted)' : ''}: ${sendWords('reverb', s.reverb)}, ${sendWords('delay', s.delay)}`;
+}
+
+/** How tall a section's bar is in the strip (0..1), by its reverb send against the song's others: the wettest 1, the
+ *  driest 0.35, off 0; all the same: one height (0.6). The step up into a lifted chorus shows at a glance; the label
+ *  and hover give the dB. */
+export function sendBarFraction(s: VocalSendSection, all: readonly VocalSendSection[]): number {
+  if (s.reverb.db === null) return 0;
+  const levels = all.map((x) => x.reverb.db).filter((v): v is number => v !== null);
+  const lo = Math.min(...levels);
+  const hi = Math.max(...levels);
+  if (hi === lo) return 0.6;
+  return 0.35 + (0.65 * (s.reverb.db - lo)) / (hi - lo);
+}

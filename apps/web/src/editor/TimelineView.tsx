@@ -66,6 +66,8 @@ import { AddTrackDialog, ChangeSoundDialog, DrumSoundDialog } from './sequencer/
 import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialogs';
 import { TransitionsWindow } from './sequencer/TransitionsWindow';
 import { VocalFxWindow } from './sequencer/VocalFxWindow';
+import { SEND_STRIP_H, VocalFxBlocks, VocalSendStrip } from './sequencer/VocalFxLane';
+import { vocalFxBlocks, vocalSendSections } from './sequencer/vocalFxTimeline';
 import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
 import { fadeFromDrag, nudgedStart, reordered, trimmedEdge } from './sequencer/dragging';
@@ -125,6 +127,17 @@ export function TimelineView() {
   useEffect(() => {
     if (activeSong) openProMix(activeSong.id, activeSong.project.mixOverrides);
   }, [activeSong]);
+  // Pro mode shows the vocal effects on the Vocal track and its sends in a strip under it (vocalFxTimeline.ts).
+  const leadInModel = model?.tracks.some((t) => t.name === LEAD_VOCAL_NAME) ?? false;
+  const fxBlocks = useMemo(
+    () => (pro.pro && leadInModel && viewSong && stale.data ? vocalFxBlocks(viewSong, stale.data) : undefined),
+    [pro.pro, leadInModel, viewSong, stale.data],
+  );
+  const sendSections = useMemo(
+    () => (pro.pro && leadInModel && viewSong && stale.data ? vocalSendSections(viewSong, stale.data, pro.mix) : undefined),
+    [pro.pro, leadInModel, viewSong, stale.data, pro.mix],
+  );
+  const sendStripH = sendSections && sendSections.length > 0 ? SEND_STRIP_H : 0;
   useEffect(() => {
     setMix(undefined);
     setMixError(undefined);
@@ -230,7 +243,7 @@ export function TimelineView() {
   // Vertical zoom scales the fitted height (1 = every track fits).
   const [vZoom, setVZoom] = useState(1);
   const fittedRowH = trackCount
-    ? Math.max(MIN_ROW_H, Math.min(MAX_ROW_H, Math.floor((areaH - RULER_H - ADD_ROW_H - CHORD_H - 14) / trackCount) - TRACK_DIVIDER_H))
+    ? Math.max(MIN_ROW_H, Math.min(MAX_ROW_H, Math.floor((areaH - RULER_H - ADD_ROW_H - CHORD_H - 14 - sendStripH) / trackCount) - TRACK_DIVIDER_H))
     : MAX_ROW_H;
   const rowH = Math.max(18, Math.min(220, Math.round(fittedRowH * vZoom)));
   const [follow, setFollow] = useState(true);
@@ -934,6 +947,12 @@ export function TimelineView() {
   /** Add vocal FX (docs/superpowers/specs/2026-11-29-vocal-fx-design.md): a background task on the saved song, and its
    *  list (Vocal FX…), which opens by itself once the task's result has gone into this song. */
   const [vocalFxOpen, setVocalFxOpen] = useState(false);
+  /** The effect clicked on the timeline (Pro mode): its row is highlighted in the list. */
+  const [vocalFxFocus, setVocalFxFocus] = useState<string | undefined>(undefined);
+  const openVocalFx = (focusId: string | undefined) => {
+    setVocalFxFocus(focusId);
+    setVocalFxOpen(true);
+  };
   const vocalFxTask = tasks?.find((t) => t.kind === 'vocalFx' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
   const vocalFxItems = vocalFxMenu({
     freshLeadTake: viewSong !== undefined && stale.data !== undefined && hasFreshLeadTake(viewSong, stale.data),
@@ -951,7 +970,7 @@ export function TimelineView() {
   };
   const justApplied = useJustApplied();
   useEffect(() => {
-    if (activeSong && takeJustApplied('vocalFx', activeSong.id)) setVocalFxOpen(true);
+    if (activeSong && takeJustApplied('vocalFx', activeSong.id)) openVocalFx(undefined);
   }, [justApplied, activeSong]);
   /** "▶ in song": the song plays from `sec`. */
   const playFrom = (sec: number) => {
@@ -1234,7 +1253,7 @@ export function TimelineView() {
                       onTranscribe: (s) => setTranscribing({ section: s === undefined ? undefined : model.sections[s]!.name }),
                       vocalFx: vocalFxItems,
                       onAddVocalFx: () => void addVocalFx(),
-                      onVocalFx: () => setVocalFxOpen(true),
+                      onVocalFx: () => openVocalFx(undefined),
                     }
                   : undefined
               }
@@ -1253,7 +1272,7 @@ export function TimelineView() {
             >
               <div
                 className={`relative flex flex-col ${i % 2 ? 'bg-white/[0.015]' : ''}`}
-                style={{ height: rowH + TRACK_DIVIDER_H }}
+                style={{ height: rowH + (t.name === LEAD_VOCAL_NAME ? sendStripH : 0) + TRACK_DIVIDER_H }}
                 onContextMenu={(e) => {
                   const lane = (e.target as HTMLElement).closest('[data-lane]');
                   const bar = lane ? (e.clientX - lane.getBoundingClientRect().left) / px : undefined;
@@ -1327,6 +1346,9 @@ export function TimelineView() {
                     rowH={rowH}
                     automation={automationByTrack.get(t.name)}
                   />
+                  {t.name === LEAD_VOCAL_NAME && fxBlocks && fxBlocks.length > 0 ? (
+                    <VocalFxBlocks blocks={fxBlocks} px={px} secondsPerBar={secondsPerBar} rowH={rowH} color={t.color} onOpen={openVocalFx} />
+                  ) : null}
                   {t.clips
                     .filter((c) => c.stale || c.muted)
                     .map((c) => (
@@ -1382,6 +1404,18 @@ export function TimelineView() {
                     : null}
                 </div>
                 </div>
+                {t.name === LEAD_VOCAL_NAME && sendSections && sendSections.length > 0 ? (
+                  <div className="flex" style={{ height: SEND_STRIP_H }}>
+                    <div
+                      className="sticky left-0 z-10 flex shrink-0 items-center justify-end border-r border-b border-line/40 bg-[#25262b] pr-3 text-[10px] text-white/55"
+                      style={{ width: HEADER_W }}
+                      title="The Vocal track's reverb (R) and delay (D) sends per sung section, in dB: hover a section for how each is made up"
+                    >
+                      Sends: reverb · delay
+                    </div>
+                    <VocalSendStrip sections={sendSections} px={px} secondsPerBar={secondsPerBar} width={width} color={t.color} />
+                  </div>
+                ) : null}
                 {/* Divider between tracks: a dark channel with a hairline highlight. */}
                 <div className="shrink-0 border-t border-black/80 bg-[#0e0f12] shadow-[inset_0_-1px_0_rgba(255,255,255,0.05)]" style={{ height: TRACK_DIVIDER_H }} aria-hidden="true" />
               </div>
@@ -1474,7 +1508,17 @@ export function TimelineView() {
         />
       ) : null}
       {vocalFxOpen && viewSong && activeSong ? (
-        <VocalFxWindow song={viewSong} songId={activeSong.id} onClose={() => setVocalFxOpen(false)} runEdit={(op, label) => edits.run(op, label)} playFrom={playFrom} />
+        <VocalFxWindow
+          song={viewSong}
+          songId={activeSong.id}
+          focusId={vocalFxFocus}
+          onClose={() => {
+            setVocalFxOpen(false);
+            setVocalFxFocus(undefined);
+          }}
+          runEdit={(op, label) => edits.run(op, label)}
+          playFrom={playFrom}
+        />
       ) : null}
       {cleaning ? <CleanUpDialog track={cleaning.track} vocal={cleaning.vocal} onStart={(steps) => void startCleanUp(cleaning.track, steps)} onClose={() => setCleaning(undefined)} /> : null}
       {userTrack && viewSong ? (
