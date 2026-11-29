@@ -18,21 +18,20 @@ const treatment = (f: MusicVideoFacts) => ({
   contact: 'Sam',
   sections: f.sections.map((s) => ({ name: s.name, time: /^chorus/u.test(s.name) ? 'now' : 'memory', setting: 'a neon night space', happens: 'she dances and checks her phone' })),
 });
-/** A good answer for a section: one shot a bar, the singer on the phone for the first, then singing. */
+/** A good answer for a chorus: one shot a bar, the singer singing, the dancers dancing (no phone in a chorus). */
 const goodShots = (bars: number) => ({
   shots: Array.from({ length: bars }, (_, i) => ({
     from: { bar: i, beat: 0 },
     to: { bar: i + 1, beat: 0 },
     set: 'neonChorus',
     cast: [
-      { who: 'singer', mark: 'front', action: i === 0 ? 'phone' : 'sing' },
+      { who: 'singer', mark: 'front', action: 'sing' },
       { who: 'dancer1', mark: 'left', action: 'dance' },
       { who: 'dancer2', mark: 'right', action: 'dance' },
     ],
-    camera: i === 0 ? { framing: 'closeHands', on: 'singer', move: 'pushIn' } : 'auto',
+    camera: i === 0 ? { framing: 'closeFace', on: 'singer', move: 'pushIn' } : 'auto',
     ...(i === bars - 1 ? { effects: ['strobe'] } : {}),
   })),
-  phone: [{ at: { bar: 0, beat: 0 }, kind: 'send', text: 'u up?' }],
 });
 
 function fakeModel(over: { treatment?: unknown; shots?: (section: string) => unknown; raw?: string } = {}) {
@@ -50,7 +49,7 @@ function fakeModel(over: { treatment?: unknown; shots?: (section: string) => unk
   };
   return { chat, calls };
 }
-const write = (chat: ChatModel) => writeShotList(chat, facts, { filmSections: (n) => /^chorus/u.test(n), dancers: 2 });
+const write = (chat: ChatModel) => writeShotList(chat, facts, { filmSections: (s) => /^chorus/u.test(s.name), performanceSections: (s) => /^chorus/u.test(s.name), dancers: 2 });
 
 describe('the facts', () => {
   it('lists every section with its bars and its sung lines at bar and beat (from the section start)', () => {
@@ -76,7 +75,18 @@ describe('the writer', () => {
     for (const s of facts.sections) expect(story).toContain(s.name);
     for (const l of choruses[0]!.lines) expect(story).toContain(l.text);
     const shotPrompt = calls[1]!.map((m) => m.content).join('\n');
-    for (const group of [SHOT_VOCABULARY.sets, SHOT_VOCABULARY.actions, SHOT_VOCABULARY.framings]) for (const item of group) expect(shotPrompt).toContain(item.description);
+    for (const item of SHOT_VOCABULARY.moves) expect(shotPrompt).toContain(item.description);
+    // A chorus is all dancing and singing (owner 2026-11-29: "in the chorus we focus on the dancing"): no phone, no
+    // close-up onto the phone, no chat events.
+    const offered = (id: string, group: readonly { id: string; description: string }[]) => shotPrompt.includes(group.find((x) => x.id === id)!.description);
+    for (const id of ['sing', 'dance']) expect(offered(id, SHOT_VOCABULARY.actions)).toBe(true);
+    for (const id of ['phone', 'singPhone']) expect(offered(id, SHOT_VOCABULARY.actions)).toBe(false);
+    for (const id of ['closeFace', 'faceFront', 'medium', 'wide']) expect(offered(id, SHOT_VOCABULARY.framings)).toBe(true);
+    // Nor the shot from behind past someone's head (owner 2026-11-29: "remove the shot from back from the chorus").
+    for (const id of ['closeHands', 'overShoulder']) expect(offered(id, SHOT_VOCABULARY.framings)).toBe(false);
+    expect(shotPrompt).not.toContain('The phone screen');
+    // DeepSeek twice ended a shot on "beat 4" (2026-11-29): the prompt says how a bar's end is written.
+    expect(shotPrompt).toContain('There is no beat 4');
     expect(shotPrompt).toContain('dancer1');
     expect(shotPrompt).toContain('dancer2');
     expect(shotPrompt).not.toContain('dancer3');
@@ -87,7 +97,7 @@ describe('the writer', () => {
     const first = out.shotList.shots[0]!;
     expect(first.from).toEqual({ bar: choruses[0]!.fromBar, beat: 0 });
     expect(out.shotList.shots).toHaveLength(choruses.reduce((n, c) => n + c.bars, 0));
-    expect(out.shotList.phone).toEqual({ contact: 'Sam', events: choruses.map((c) => ({ at: { bar: c.fromBar, beat: 0 }, kind: 'send', text: 'u up?' })) });
+    expect(out.shotList.phone).toEqual({ contact: 'Sam', events: [] });
   });
   it('fails, quoting the answer, on a cut off the grid (Review Focus 2)', async () => {
     const bad = goodShots(choruses[0]!.bars);
@@ -96,6 +106,21 @@ describe('the writer', () => {
     const { chat } = fakeModel({ shots: () => bad });
     await expect(write(chat)).rejects.toThrow(MusicVideoWriterError);
     await expect(write(fakeModel({ shots: () => bad }).chat)).rejects.toThrow(/1\.37/);
+  });
+  it('fails on the phone in a chorus, naming it', async () => {
+    const bad = goodShots(choruses[0]!.bars);
+    bad.shots[2]!.cast[0]!.action = 'singPhone';
+    await expect(write(fakeModel({ shots: () => bad }).chat)).rejects.toThrow(/singPhone/);
+  });
+  it('fails on a shot from behind in a chorus', async () => {
+    const bad = goodShots(choruses[0]!.bars);
+    (bad.shots[1] as { camera: unknown }).camera = { framing: 'overShoulder', on: 'singer', move: 'still' };
+    await expect(write(fakeModel({ shots: () => bad }).chat)).rejects.toThrow(/overShoulder/);
+  });
+  it('fails on another set in a chorus, naming it', async () => {
+    const bad = goodShots(choruses[0]!.bars);
+    (bad.shots[0] as { set: string }).set = 'stage';
+    await expect(write(fakeModel({ shots: () => bad }).chat)).rejects.toThrow(/stage/);
   });
   it('fails on a set the engine does not have, quoting it', async () => {
     const bad = goodShots(choruses[0]!.bars);
@@ -123,5 +148,77 @@ describe('the Casper Pop shot list DeepSeek wrote (2026-11-29, the first real on
       const shots = list.shots.filter((s) => s.from.bar >= fromBar && s.to.bar <= toBar);
       expect(() => checkShotList({ shots }, { beatsPerBar: 4, span: { fromBar, toBar }, boundRoles: ['singer', 'dancer1', 'dancer2'] })).not.toThrow();
     }
+  });
+});
+
+describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed on the stage by a rapper', () => {
+  const verse = facts.sections.find((s) => !/^chorus/u.test(s.name) && s.bars > 0)!;
+  const rapFacts: MusicVideoFacts = { ...facts, sections: facts.sections.map((s) => (s === verse ? { ...s, rapped: true, rapLines: ['Saw you first, my heart skipped', 'You dropped keys, I froze'] } : s)) };
+  const filmed = (s: { name: string; rapped?: boolean }) => /^chorus/u.test(s.name) || s.rapped === true;
+  // The rap: the rapper alone on the night street (owner 2026-11-29: "a street scene, dark, no background dancers").
+  const rapShots = (bars: number, others: { who: string; mark: string; action: string }[] = [], set = 'nightStreet') => ({
+    shots: Array.from({ length: bars }, (_, i) => ({
+      from: { bar: i, beat: 0 },
+      to: { bar: i + 1, beat: 0 },
+      set,
+      cast: [{ who: 'rapper', mark: 'front', action: 'rap' }, ...others],
+      camera: 'auto',
+    })),
+  });
+  function model(shots: (name: string, bars: number) => unknown) {
+    const calls: ChatMessage[][] = [];
+    const chat: ChatModel = {
+      complete: async (messages) => {
+        calls.push([...messages]);
+        if (messages[0]!.content.includes('treatment')) return JSON.stringify(treatment(rapFacts));
+        const name = /THE SECTION: ([A-Za-z0-9]+)/u.exec(messages[1]!.content)![1]!;
+        return JSON.stringify(shots(name, rapFacts.sections.find((s) => s.name === name)!.bars));
+      },
+    };
+    return { chat, calls };
+  }
+  const writeRap = (chat: ChatModel) => writeShotList(chat, rapFacts, { filmSections: filmed, performanceSections: filmed, dancers: 2 });
+  it('films the rapped section too, offering the rapper and rapping there (and only there)', async () => {
+    const { chat, calls } = model((name, bars) => (name === verse.name ? rapShots(bars) : goodShots(bars)));
+    const out = await writeRap(chat);
+    expect(calls).toHaveLength(1 + choruses.length + 1);
+    const rapPrompt = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${verse.name} `))!.map((m) => m.content).join('\n');
+    const rapAction = SHOT_VOCABULARY.actions.find((a) => a.id === 'rap')!.description;
+    expect(rapPrompt).toContain(SHOT_VOCABULARY.roles.find((r) => r.id === 'rapper')!.description);
+    expect(rapPrompt).toContain(rapAction);
+    expect(rapPrompt).toContain('This section is rapped');
+    // Only the night street, the rapper alone.
+    expect(rapPrompt).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'nightStreet')!.description);
+    expect(rapPrompt).not.toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
+    // The rap's editorial ideas (owner 2026-11-29): the backup dancers dancing slowly behind him, slow-motion moments
+    // where he dances instead of rapping, black-and-white glitches.
+    expect(rapPrompt).toContain(SHOT_VOCABULARY.actions.find((a) => a.id === 'slowDance')!.description);
+    for (const id of ['slowMotion', 'monoGlitch']) expect(rapPrompt).toContain(SHOT_VOCABULARY.effects.find((e) => e.id === id)!.description);
+    expect(rapPrompt).toContain('dancing slowly in the background');
+    // The choruses: only the neon set (the others are not lit for the film's bloom: the concert stage burned out white).
+    const chorusSets = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${choruses[0]!.name} `))!.map((m) => m.content).join('\n');
+    expect(chorusSets).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
+    expect(chorusSets).not.toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'nightStreet')!.description);
+    const chorusPrompt = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${choruses[0]!.name} `))!.map((m) => m.content).join('\n');
+    expect(chorusPrompt).not.toContain(rapAction);
+    // Slow motion and the black-and-white glitch are the rap's (DeepSeek put slow motion on a sung chorus shot).
+    for (const id of ['slowMotion', 'monoGlitch']) expect(chorusPrompt).not.toContain(SHOT_VOCABULARY.effects.find((e) => e.id === id)!.description);
+    expect(out.shotList.shots.some((s) => s.cast.some((c) => c.who === 'rapper' && c.action === 'rap'))).toBe(true);
+  });
+  it('takes the backup dancers dancing slowly at the back of the rapped section', async () => {
+    const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'dancer1', mark: 'backLeft', action: 'slowDance' }]) : goodShots(bars)));
+    await expect(writeRap(chat)).resolves.toBeTruthy();
+  });
+  it('fails on the singer in the rapped section, a dancer not dancing slowly at the back, or another set', async () => {
+    const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'singer', mark: 'left', action: 'dance' }]) : goodShots(bars)));
+    await expect(writeRap(chat)).rejects.toThrow(/rapped.*singer/);
+    const front = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'dancer1', mark: 'left', action: 'slowDance' }]) : goodShots(bars)));
+    await expect(writeRap(front.chat)).rejects.toThrow(/rapped.*dancer1/);
+    const neon = model((name, bars) => (name === verse.name ? rapShots(bars, [], 'neonChorus') : goodShots(bars)));
+    await expect(writeRap(neon.chat)).rejects.toThrow(/neonChorus/);
+  });
+  it('fails on rapping outside the rapped section', async () => {
+    const { chat } = model((_name, bars) => rapShots(bars));
+    await expect(writeRap(chat)).rejects.toThrow(/rap/);
   });
 });
