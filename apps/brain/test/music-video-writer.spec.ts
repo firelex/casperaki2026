@@ -49,7 +49,7 @@ function fakeModel(over: { treatment?: unknown; shots?: (section: string) => unk
   };
   return { chat, calls };
 }
-const write = (chat: ChatModel) => writeShotList(chat, facts, { filmSections: (n) => /^chorus/u.test(n), performanceSections: (n) => /^chorus/u.test(n), dancers: 2 });
+const write = (chat: ChatModel) => writeShotList(chat, facts, { filmSections: (s) => /^chorus/u.test(s.name), performanceSections: (s) => /^chorus/u.test(s.name), dancers: 2 });
 
 describe('the facts', () => {
   it('lists every section with its bars and its sung lines at bar and beat (from the section start)', () => {
@@ -141,5 +141,58 @@ describe('the Casper Pop shot list DeepSeek wrote (2026-11-29, the first real on
       const shots = list.shots.filter((s) => s.from.bar >= fromBar && s.to.bar <= toBar);
       expect(() => checkShotList({ shots }, { beatsPerBar: 4, span: { fromBar, toBar }, boundRoles: ['singer', 'dancer1', 'dancer2'] })).not.toThrow();
     }
+  });
+});
+
+describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed on the stage by a rapper', () => {
+  const verse = facts.sections.find((s) => !/^chorus/u.test(s.name) && s.bars > 0)!;
+  const rapFacts: MusicVideoFacts = { ...facts, sections: facts.sections.map((s) => (s === verse ? { ...s, rapped: true, rapLines: ['Saw you first, my heart skipped', 'You dropped keys, I froze'] } : s)) };
+  const filmed = (s: { name: string; rapped?: boolean }) => /^chorus/u.test(s.name) || s.rapped === true;
+  const rapShots = (bars: number, singer = 'dance') => ({
+    shots: Array.from({ length: bars }, (_, i) => ({
+      from: { bar: i, beat: 0 },
+      to: { bar: i + 1, beat: 0 },
+      set: 'neonChorus',
+      cast: [
+        { who: 'rapper', mark: 'front', action: 'rap' },
+        { who: 'singer', mark: 'left', action: singer },
+        { who: 'dancer1', mark: 'right', action: 'dance' },
+      ],
+      camera: 'auto',
+    })),
+  });
+  function model(shots: (name: string, bars: number) => unknown) {
+    const calls: ChatMessage[][] = [];
+    const chat: ChatModel = {
+      complete: async (messages) => {
+        calls.push([...messages]);
+        if (messages[0]!.content.includes('treatment')) return JSON.stringify(treatment(rapFacts));
+        const name = /THE SECTION: ([A-Za-z0-9]+)/u.exec(messages[1]!.content)![1]!;
+        return JSON.stringify(shots(name, rapFacts.sections.find((s) => s.name === name)!.bars));
+      },
+    };
+    return { chat, calls };
+  }
+  const writeRap = (chat: ChatModel) => writeShotList(chat, rapFacts, { filmSections: filmed, performanceSections: filmed, dancers: 2 });
+  it('films the rapped section too, offering the rapper and rapping there (and only there)', async () => {
+    const { chat, calls } = model((name, bars) => (name === verse.name ? rapShots(bars) : goodShots(bars)));
+    const out = await writeRap(chat);
+    expect(calls).toHaveLength(1 + choruses.length + 1);
+    const rapPrompt = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${verse.name} `))!.map((m) => m.content).join('\n');
+    const rapAction = SHOT_VOCABULARY.actions.find((a) => a.id === 'rap')!.description;
+    expect(rapPrompt).toContain(SHOT_VOCABULARY.roles.find((r) => r.id === 'rapper')!.description);
+    expect(rapPrompt).toContain(rapAction);
+    expect(rapPrompt).toContain('This section is rapped');
+    const chorusPrompt = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${choruses[0]!.name} `))!.map((m) => m.content).join('\n');
+    expect(chorusPrompt).not.toContain(rapAction);
+    expect(out.shotList.shots.some((s) => s.cast.some((c) => c.who === 'rapper' && c.action === 'rap'))).toBe(true);
+  });
+  it('fails on the singer singing in the rapped section', async () => {
+    const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, 'sing') : goodShots(bars)));
+    await expect(writeRap(chat)).rejects.toThrow(/rapped.*singer.*sing/);
+  });
+  it('fails on rapping outside the rapped section', async () => {
+    const { chat } = model((_name, bars) => rapShots(bars));
+    await expect(writeRap(chat)).rejects.toThrow(/rap/);
   });
 });

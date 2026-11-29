@@ -50,6 +50,7 @@ const TREATMENT_SYSTEM = [
   'Read the lyrics closely: they tell a story. A section can show the present ("now") or a memory of the past ("memory").',
   'For a pop song whose verses remember how a relationship happened and whose chorus is about the present, the verses are memories and the choruses are the present.',
   'The present-day choruses are pure high-energy performance: the singer with backup dancers, dancing and singing, with no props. Any story with her phone (messages, blocking, checking) belongs to the other sections.',
+  'A rapped section (one with rapped lines) is performed on the same stage by a guest rapper, rapping front and centre while the singer and the backup dancers dance around him: present-day performance, time "now".',
   'Also give the name of the other person as it would show at the top of a chat on the singer\'s phone (a short first name).',
   'Answer with JSON only, no other text: {"contact": "<name>", "sections": [{"name": "<the section name exactly as given>", "time": "now" or "memory", "setting": "<one sentence: where it happens>", "happens": "<one or two sentences: what we see>"}]}, one entry for every section, in the order given.',
 ].join('\n');
@@ -57,16 +58,21 @@ const TREATMENT_SYSTEM = [
 /** What a performance section (a chorus: all dancing and singing, owner 2026-11-29: "in the chorus we focus on the
  *  dancing") may use: no phone, no close-up onto the phone, no shot from behind past someone's head ("remove the shot
  *  from back from the chorus"). */
-const PERFORMANCE_ACTIONS = new Set(['sing', 'dance', 'idle']);
+const PERFORMANCE_ACTIONS = new Set(['sing', 'dance', 'idle', 'rap']);
 const PERFORMANCE_FRAMINGS_LEFT_OUT = new Set(['closeHands', 'overShoulder']);
 
-function shotSystem(dancers: number, performance: boolean): string {
-  const roles = SHOT_VOCABULARY.roles.slice(0, 1 + dancers);
-  const actions = performance ? SHOT_VOCABULARY.actions.filter((a) => PERFORMANCE_ACTIONS.has(a.id)) : SHOT_VOCABULARY.actions;
+function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapped: boolean): string {
+  const roles = [...SHOT_VOCABULARY.roles.slice(0, 1 + dancers), ...(rapper ? SHOT_VOCABULARY.roles.filter((r) => r.id === 'rapper') : [])];
+  // Rapping only where the song is rapped.
+  const actions = (performance ? SHOT_VOCABULARY.actions.filter((a) => PERFORMANCE_ACTIONS.has(a.id)) : SHOT_VOCABULARY.actions).filter((a) => rapped || a.id !== 'rap');
   const framings = performance ? SHOT_VOCABULARY.framings.filter((f) => !PERFORMANCE_FRAMINGS_LEFT_OUT.has(f.id)) : SHOT_VOCABULARY.framings;
   return [
     'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
-    ...(performance ? ['This section is pure performance: everyone dances, the singer sings and dances; nobody holds a phone or any other prop.'] : []),
+    ...(performance && rapped
+      ? ['This section is rapped: the rapper raps (action "rap") front and centre in most shots and is filmed the most; the singer does not sing here (she dances, action "dance"); the backup dancers dance; quick cuts to the singer and the dancers in between. Nobody holds a phone or any other prop.']
+      : performance
+        ? [`This section is pure performance: everyone dances, the singer sings and dances; nobody holds a phone or any other prop.${rapper ? ' Nobody raps here; the rapper may dance in it or be left out.' : ''}`]
+        : []),
     'The style is a modern MTV pop video: very frequent cuts (a new shot every beat or two), slow, gentle camera movements in between (a slow push in, a slow drift, sometimes holding still), close-ups of the face and the hands, quick cuts to each of the backup dancers in turn (every backup dancer gets several close or medium shots of their own in each chorus, not only the singer), wide shots of everyone dancing, strobes and flashes only on the big moments.',
     'Times are bars and beats counted from the start of this section: bar 0 is its first bar, beats are 0 to 3 in a bar (a beat may be 0.25, 0.5 or 0.75 for an off-beat cut).',
     'Rules (an answer breaking one is thrown away):',
@@ -117,9 +123,11 @@ function sectionUser(facts: MusicVideoFacts, treatment: Treatment, s: MusicVideo
 /** Moves a bar and beat from the section's own count to the song's. */
 const shift = (at: unknown, by: number): unknown => (at && typeof at === 'object' && 'bar' in at ? { ...(at as object), bar: (at as { bar: number }).bar + by } : at);
 
-export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o: { filmSections: (name: string) => boolean; performanceSections: (name: string) => boolean; dancers: number }): Promise<{ treatment: Treatment; shotList: ShotList }> {
+export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o: { filmSections: (s: MusicVideoSection) => boolean; performanceSections: (s: MusicVideoSection) => boolean; dancers: number }): Promise<{ treatment: Treatment; shotList: ShotList; rapper: boolean }> {
   if (!(Number.isInteger(o.dancers) && o.dancers >= 0 && o.dancers <= 4)) throw new Error(`writeShotList: dancers must be 0 to 4, got ${o.dancers}`);
-  const filmed = facts.sections.filter((s) => o.filmSections(s.name));
+  const filmed = facts.sections.filter((s) => o.filmSections(s));
+  // A rapper is in the video when a filmed section is rapped.
+  const rapper = filmed.some((s) => s.rapped === true);
   if (filmed.length === 0) throw new Error('writeShotList: no section of the song is to be filmed');
   const storyMessages: ChatMessage[] = [
     { role: 'system', content: TREATMENT_SYSTEM },
@@ -134,14 +142,15 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
     throw new MusicVideoWriterError(`music video writer: the treatment must have one entry per section, in order (${names.join(', ')}); it has ${treatment.sections.map((s) => s.name).join(', ')}: ${storyAnswer.slice(0, 300)}`);
   }
 
-  const roles = ROLES.slice(0, 1 + o.dancers) as RoleId[];
+  const roles = [...ROLES.slice(0, 1 + o.dancers), ...(rapper ? ['rapper'] : [])] as RoleId[];
   const shots: unknown[] = [];
   const events: unknown[] = [];
   for (const s of filmed) {
-    const performance = o.performanceSections(s.name);
+    const performance = o.performanceSections(s);
+    const rapped = s.rapped === true;
     const answer = await model.complete(
       [
-        { role: 'system', content: shotSystem(o.dancers, performance) },
+        { role: 'system', content: shotSystem(o.dancers, performance, rapper, rapped) },
         { role: 'user', content: sectionUser(facts, treatment, s) },
       ],
       { thinking: false },
@@ -160,6 +169,9 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
     } catch (err) {
       throw new MusicVideoWriterError(`music video writer: the shots of ${s.name} break a rule (${(err as Error).message}; bars counted from the song's start): ${answer.slice(0, 400)}`);
     }
+    const cast = parsed.data.shots.flatMap((x) => x.cast);
+    if (!rapped && cast.some((c) => c.action === 'rap')) throw new MusicVideoWriterError(`music video writer: ${s.name} is not rapped, but its shots have someone "rap": ${answer.slice(0, 400)}`);
+    if (rapped && cast.some((c) => c.who === 'singer' && c.action === 'sing')) throw new MusicVideoWriterError(`music video writer: ${s.name} is rapped, but its shots have the singer "sing": ${answer.slice(0, 400)}`);
     if (performance) {
       const prop = parsed.data.shots.flatMap((x) => x.cast).find((c) => !PERFORMANCE_ACTIONS.has(c.action));
       const hands = parsed.data.shots.find((x) => x.camera !== 'auto' && PERFORMANCE_FRAMINGS_LEFT_OUT.has(x.camera.framing));
@@ -171,5 +183,5 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
     shots.push(...parsed.data.shots);
     events.push(...(parsed.data.phone?.events ?? []));
   }
-  return { treatment, shotList: ShotListSchema.parse({ shots, phone: { contact: treatment.contact, events } }) };
+  return { treatment, shotList: ShotListSchema.parse({ shots, phone: { contact: treatment.contact, events } }), rapper };
 }
