@@ -12,7 +12,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
 /** Account button (the user's initial) opening a menu with the signed-in
- *  email, the sound library (phones only: the header hides its links there),
+ *  email, the page links (below 1024 px: the header hides them there: Sounds, Singers, Avatars, Melodies, Schools),
  *  the admin pages (Suggestions, the sample catalog with source names) and
  *  "Sign out". */
 export function AccountMenu() {
@@ -35,17 +35,20 @@ export function AccountMenu() {
       >
         <DropdownMenuLabel className="px-3 py-2 text-[13px] font-normal text-white/60">{user.email}</DropdownMenuLabel>
         <DropdownMenuSeparator className="my-1 h-px bg-line" />
-        <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-2 text-[14px] outline-none data-[highlighted]:bg-white/10 sm:hidden" onSelect={() => navigate('/sounds')}>
+        <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-2 text-[14px] outline-none data-[highlighted]:bg-white/10 lg:hidden" onSelect={() => navigate('/sounds')}>
           Sounds
         </DropdownMenuItem>
-        <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-2 text-[14px] outline-none data-[highlighted]:bg-white/10 sm:hidden" onSelect={() => navigate('/singers')}>
+        <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-2 text-[14px] outline-none data-[highlighted]:bg-white/10 lg:hidden" onSelect={() => navigate('/singers')}>
           Singers
         </DropdownMenuItem>
-        <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-2 text-[14px] outline-none data-[highlighted]:bg-white/10 sm:hidden" onSelect={() => navigate('/avatars')}>
+        <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-2 text-[14px] outline-none data-[highlighted]:bg-white/10 lg:hidden" onSelect={() => navigate('/avatars')}>
           Avatars
         </DropdownMenuItem>
-        <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-2 text-[14px] outline-none data-[highlighted]:bg-white/10 sm:hidden" onSelect={() => navigate('/melodies')}>
+        <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-2 text-[14px] outline-none data-[highlighted]:bg-white/10 lg:hidden" onSelect={() => navigate('/melodies')}>
           Melodies
+        </DropdownMenuItem>
+        <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-2 text-[14px] outline-none data-[highlighted]:bg-white/10 lg:hidden" onSelect={() => navigate('/schools')}>
+          Schools
         </DropdownMenuItem>
         {user.isAdmin ? (
           <>
