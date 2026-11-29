@@ -40,7 +40,7 @@ interface Choice {
  *  (the fewest possible). The cheapest few dozen. */
 function choices(pitches: readonly number[], tuning: readonly number[]): Choice[] {
   const out: Choice[] = [];
-  const walk = (i: number, used: Set<number>, acc: ({ string: number; fret: number } | undefined)[]) => {
+  const walk = (i: number, used: Set<number>, acc: ({ string: number; fret: number } | undefined)[], lo0 = Infinity, hi0 = -Infinity) => {
     if (i === pitches.length) {
       const fretted = acc.filter((a): a is { string: number; fret: number } => a !== undefined && a.fret > 0).map((a) => a.fret);
       const lo = fretted.length ? Math.min(...fretted) : undefined;
@@ -54,16 +54,20 @@ function choices(pitches: readonly number[], tuning: readonly number[]): Choice[
       else for (let p = Math.max(1, hi! - 3); p <= lo; p++) out.push({ at: [...acc], position: p, cost });
       return;
     }
-    let placed = false;
     tuning.forEach((open, s) => {
       const fret = pitches[i]! - open;
       if (fret < 0 || fret > MAX_FRET || used.has(s)) return;
-      placed = true;
+      // (more than four frets apart already: no hand plays it)
+      const lo = fret > 0 ? Math.min(lo0, fret) : lo0;
+      const hi = fret > 0 ? Math.max(hi0, fret) : hi0;
+      if (hi - lo > 3) return;
       used.add(s);
-      walk(i + 1, used, [...acc, { string: s, fret }]);
+      walk(i + 1, used, [...acc, { string: s, fret }], lo, hi);
       used.delete(s);
     });
-    if (!placed || pitches.length > tuning.length) walk(i + 1, used, [...acc, undefined]);
+    // A note may also be left out (out of reach, or a chord too wide for one hand: owner 2026-11-29, Learn crashed on
+    // one); the ways leaving out the fewest are kept.
+    walk(i + 1, used, [...acc, undefined], lo0, hi0);
   };
   walk(0, new Set(), []);
   const fewestMissing = Math.min(...out.map((c) => c.at.filter((a) => a === undefined).length));

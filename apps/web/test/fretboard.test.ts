@@ -58,4 +58,23 @@ describe('which parts are learnt on a fretboard', () => {
     const notes = [...chord(48, 52, 55, 60, 64).map((n) => ({ ...n, length: 2 })), ...line(67, 69, 71, 72, 74).map((n) => ({ ...n, start: n.start + 2 }))];
     expect(fretNotes(notes, GUITAR_TUNING).slice(0, 5).map((p) => p!.fret)).toEqual([3, 2, 0, 1, 0]);
   });
+
+  // Owner 2026-11-29: the guitar's Learn crashed ("Cannot read properties of undefined (reading 'at')"): a chord whose
+  // notes cannot all fit within four frets had no way to be played at all.
+  it('a chord too wide for one hand: as many of its notes as fit, the rest left out', () => {
+    const f = fretNotes(chord(40, 52, 59, 67, 76, 83), GUITAR_TUNING);
+    expect(f.filter(Boolean).length).toBeGreaterThanOrEqual(4);
+    const frets = f.filter((p) => p && p.fret > 0).map((p) => p!.fret);
+    expect(Math.max(...frets) - Math.min(...frets)).toBeLessThanOrEqual(3);
+    // F2 only on the low E string's 1st fret, G5 only on the high E string's 15th: one of them is left out
+    expect(fretNotes(chord(41, 79), GUITAR_TUNING).filter(Boolean)).toHaveLength(1);
+  });
+
+  it('a strummed part of six-note chords is placed quickly', () => {
+    const shapes = [[40, 47, 52, 56, 59, 64], [45, 52, 57, 61, 64, 69], [43, 47, 50, 55, 59, 67], [41, 48, 53, 57, 60, 65]];
+    const notes = Array.from({ length: 64 }, (_, i) => shapes[i % 4]!.map((pitch) => ({ pitch, start: i * 0.5, length: 0.5 }))).flat();
+    const t = performance.now();
+    fretNotes(notes, GUITAR_TUNING);
+    expect(performance.now() - t).toBeLessThan(1500);
+  });
 });
