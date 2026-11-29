@@ -28,6 +28,9 @@ export interface SoundtrackFiles {
   /** The music under the meeting after the fanfare (fading to zero before the song's second of silence). */
   readonly talkBed: string;
   readonly talkBedGain: number;
+  /** The closing music ("Casting Show Logo Reveal"): under the last panorama, from the end of the last line. */
+  readonly outro: string;
+  readonly outroGain: number;
 }
 
 /** The applause's loudness (a little under the voices' -16), and how long it dies away once the judges start talking. */
@@ -37,6 +40,8 @@ const APPLAUSE_FADE = 2.5;
 export const BED_LUFS = -31;
 /** The meeting's music sits a little louder (it was inaudible at -31 under the judges). */
 export const TALK_BED_LUFS = -26;
+/** The closing music's loudness: over the final applause, under nothing. */
+export const OUTRO_LUFS = -18;
 /** Where in their tracks the beds start: ACE's tracks open sparse and soft (about -33 dB for 15 s). */
 export const TALK_BED_FROM = 12;
 export const VERDICT_BED_FROM = 8;
@@ -104,7 +109,7 @@ export function audibleSeconds(ffmpegBin: string, path: string): number {
 }
 
 export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles, outPath: string, ffmpegBin: string): void {
-  for (const [what, p] of [['backstage music', files.poised], ['stage door music', files.entrance], ['song', files.song], ['applause', files.applause], ['final applause', files.finalApplause], ['verdict music', files.verdictBed]] as const) {
+  for (const [what, p] of [['backstage music', files.poised], ['stage door music', files.entrance], ['song', files.song], ['applause', files.applause], ['final applause', files.finalApplause], ['verdict music', files.verdictBed], ['closing music', files.outro]] as const) {
     if (!existsSync(p)) throw new Error(`casting soundtrack: the ${what} file is missing: ${p}`);
   }
   const seg = (kind: string) => {
@@ -116,7 +121,7 @@ export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles,
   const door = seg('door');
   const talk = seg('talk');
   const ms = (s: number) => Math.round(s * 1000);
-  const inputs: string[] = ['-i', files.poised, '-i', files.entrance, '-i', files.song, '-i', files.applause, '-i', files.verdictBed, '-i', files.talkBed, '-i', files.finalApplause];
+  const inputs: string[] = ['-i', files.poised, '-i', files.entrance, '-i', files.song, '-i', files.applause, '-i', files.verdictBed, '-i', files.talkBed, '-i', files.finalApplause, '-i', files.outro];
   const graph: string[] = [];
   const stereo = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo';
   const narration: string[] = [];
@@ -130,7 +135,7 @@ export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles,
     const gain = files.gains.get(l.id);
     if (gain === undefined) throw new Error(`casting soundtrack: the line ${l.id} has no gain`);
     const inMeeting = l.startSeconds >= talk.startSeconds && l.startSeconds < talk.endSeconds;
-    graph.push(`[${7 + i}:a]${stereo},volume=${(gain * (isNarration ? NARRATION_GAIN : inMeeting ? MEETING_GAIN : 1)).toFixed(4)},adelay=${ms(l.startSeconds)}:all=1[${label}]`);
+    graph.push(`[${8 + i}:a]${stereo},volume=${(gain * (isNarration ? NARRATION_GAIN : inMeeting ? MEETING_GAIN : 1)).toFixed(4)},adelay=${ms(l.startSeconds)}:all=1[${label}]`);
     if (isNarration) narration.push(label);
     voices.push(label);
   });
@@ -164,7 +169,14 @@ export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles,
   // The applause at the very end: in quickly as the last line ends, dying away to the end of the video.
   const finalLen = timeline.durationSeconds - timeline.finalApplauseStartSeconds;
   graph.push(`[6:a]${stereo},atrim=0:${finalLen.toFixed(3)},volume=${files.finalApplauseGain.toFixed(4)},afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, finalLen - APPLAUSE_FADE).toFixed(3)}:d=${APPLAUSE_FADE},adelay=${ms(timeline.finalApplauseStartSeconds)}:all=1[finalapplause]`);
-  const all = ['music', 'door', 'song', 'applause', 'bed', 'talkbed', 'finalapplause', ...voiceLabels];
+  // The closing music: from the end of the last line (the panorama of the hall), cut at the end of the video.
+  const lastLine = timeline.lines.at(-1);
+  if (!lastLine) throw new Error('casting soundtrack: the timeline has no lines');
+  const outroLen = timeline.durationSeconds - lastLine.endSeconds;
+  if (outroLen > 0) {
+    graph.push(`[7:a]${stereo},atrim=0:${outroLen.toFixed(3)},volume=${files.outroGain.toFixed(4)},afade=t=out:st=${Math.max(0, outroLen - 0.4).toFixed(3)}:d=0.4,adelay=${ms(lastLine.endSeconds)}:all=1[outro]`);
+  } else graph.push('[7:a]atrim=0:0[outro]');
+  const all = ['music', 'door', 'song', 'applause', 'bed', 'talkbed', 'finalapplause', 'outro', ...voiceLabels];
   graph.push(`${all.map((a) => `[${a}]`).join('')}amix=inputs=${all.length}:normalize=0:duration=longest,alimiter=limit=0.95,apad,atrim=0:${timeline.durationSeconds.toFixed(3)}[out]`);
   try {
     execFileSync(ffmpegBin, ['-loglevel', 'error', '-y', ...inputs, '-filter_complex', graph.join(';'), '-map', '[out]', '-ar', '48000', '-c:a', 'pcm_s16le', outPath], { stdio: ['ignore', 'pipe', 'pipe'] });

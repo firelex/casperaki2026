@@ -46,7 +46,7 @@ import { castingFacts, isChorus } from '../casting/facts.js';
 import { SCENES, writeScript, type CastingScript, type SceneId } from '../casting/writer.js';
 import { layOut } from '../casting/timeline.js';
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
-import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, gainTo, TALK_BED_LUFS, mixSoundtrack, pickFor, speakerGains } from '../casting/mix.js';
+import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, gainTo, OUTRO_LUFS, TALK_BED_LUFS, mixSoundtrack, pickFor, speakerGains } from '../casting/mix.js';
 import { wavLevels, wavSeconds } from '../routes/renders.js';
 import { castingVideoInput, isLeadTake, isRapTake, missingJudgeVrms, performedRap, takeLevels } from '../casting/video.js';
 import type { CastingRenderRequest, CastingVideoInput } from '@casperaki/video';
@@ -167,7 +167,7 @@ export type CastingVideoOptions = z.infer<typeof CastingVideoOptionsSchema>;
 /** Where a casting video task keeps its MP4 (stepFile(owner, id, CASTING_VIDEO_STAGE, CASTING_VIDEO_FILE)). */
 export const CASTING_VIDEO_STAGE = 'video';
 export const CASTING_VIDEO_FILE = 'casting.mp4';
-export const CASTING_MUSIC = { poised: 'Poised and Ready.mp3', entrance: 'The Grand Entrance.mp3' } as const;
+export const CASTING_MUSIC = { poised: 'Poised and Ready.mp3', entrance: 'The Grand Entrance.mp3', outro: 'outro.mp3' } as const;
 /** Folders in the music folder: applause clips after the song, music beds under the verdicts (one of each per video). */
 export const CASTING_APPLAUSE_DIR = 'applause';
 export const CASTING_BEDS_DIR = 'verdict-beds';
@@ -1287,7 +1287,10 @@ export class BackgroundTasks {
           verdictBed: join(c.musicDir, CASTING_BEDS_DIR, verdictBed),
           bedGain: gainTo(c.ffmpegBin, join(c.musicDir, CASTING_BEDS_DIR, verdictBed), BED_LUFS),
           talkBed: join(c.musicDir, CASTING_BEDS_DIR, talkBed),
-          talkBedGain: gainTo(c.ffmpegBin, join(c.musicDir, CASTING_BEDS_DIR, talkBed), TALK_BED_LUFS), lines: new Map([...spoken].map(([id, v]) => [id, v.file])), song: exported.path, poised: join(c.musicDir, CASTING_MUSIC.poised), entrance: join(c.musicDir, CASTING_MUSIC.entrance) },
+          talkBedGain: gainTo(c.ffmpegBin, join(c.musicDir, CASTING_BEDS_DIR, talkBed), TALK_BED_LUFS),
+          outro: join(c.musicDir, CASTING_MUSIC.outro),
+          outroGain: gainTo(c.ffmpegBin, join(c.musicDir, CASTING_MUSIC.outro), OUTRO_LUFS),
+          lines: new Map([...spoken].map(([id, v]) => [id, v.file])), song: exported.path, poised: join(c.musicDir, CASTING_MUSIC.poised), entrance: join(c.musicDir, CASTING_MUSIC.entrance) },
         join(outDir, 'casting.wav'),
         c.ffmpegBin,
       );
