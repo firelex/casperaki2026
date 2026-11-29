@@ -179,6 +179,9 @@ describe('the Vocal FX list', () => {
     const older = renderToStaticMarkup(createElement(VocalFxRow, { ...base, rerender: { note: 'Placed anyway in Chorus 1: a delay throw needs a gap.', onSelect: () => {} } }));
     expect(older).toContain('>Re-render<');
     expect(older).toContain('a delay throw needs a gap');
+    const gone = renderToStaticMarkup(createElement(VocalFxRow, { ...base, rerender: { why: '“Me” is no longer sung there' } }));
+    expect(gone).not.toContain('>Re-render<');
+    expect(gone).toContain('no re-render: “Me” is no longer sung there');
   });
 
   it('renders a row with its words, effect and reason', () => {

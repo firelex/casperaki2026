@@ -81,7 +81,7 @@ export function VocalFxRow({
   approveEvery?: { readonly label: string; onSelect(): void };
   /** Re-render (owner 2026-11-29): an effect made by an older version, rendered again in its place with full previews
    *  (arriving approved); offered only where its moment still fits. `note`: what it will warn about or displace. */
-  rerender?: { readonly note: string; onSelect(): void };
+  rerender?: { readonly note: string; onSelect(): void } | { readonly why: string };
   /** An edit of the list is being sent: Reject, Approve and Unapprove wait. */
   busy?: boolean;
   /** The row of the effect clicked on the timeline (Pro mode): marked and scrolled to. */
@@ -196,7 +196,7 @@ export function VocalFxRow({
           </DropdownMenu>
         )
       )}
-      {editing || rerender === undefined ? null : (
+      {editing || rerender === undefined || !('onSelect' in rerender) ? null : (
         <Button
           type="button"
           size="sm"
@@ -209,6 +209,11 @@ export function VocalFxRow({
         >
           Re-render
         </Button>
+      )}
+      {editing || rerender === undefined || 'onSelect' in rerender ? null : (
+        <span className="shrink-0 text-[12px] text-white/45" title="Made by an older version: it plays as it is, but cannot be rendered again">
+          no re-render: {rerender.why}
+        </span>
       )}
       {editing ? null : (
         <Button
@@ -451,7 +456,8 @@ export function VocalFxWindow({
                   })()}
                   {...(() => {
                     const plan = placeCtx ? rerenderPlan(placeCtx, artifactOf(r.id)) : undefined;
-                    if (plan === undefined || plan.refusal !== undefined) return {};
+                    if (plan === undefined) return {};
+                    if (plan.refusal !== undefined) return { rerender: { why: plan.refusal } };
                     const note = planMessage(plan);
                     return { rerender: { note, onSelect: () => void rerender(r, plan.place, note) } };
                   })()}

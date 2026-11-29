@@ -10,6 +10,7 @@ import {
   chooseMoments,
   copyMoments,
   isOlderVersionFx,
+  melodyCheck,
   sameTypeMatches,
   sameTypeSections,
   echoWordsThatFit,
@@ -961,6 +962,29 @@ describe('the same moment in the other sections of its type (owner 2026-11-29)',
     const echo = cand({ segment: 'chorus2', line: 0, firstNote: 2, lastNote: 2, effect: 'echo', echoWords: 3 });
     const m = sameTypeMatches(s, lines, echo, []);
     expect(m.find((x) => x.segment === 'chorus1')).toEqual({ segment: 'chorus1', candidate: expect.objectContaining({ line: 0, echoWords: 2 }) });
+  });
+
+  it('measures the gap after a section\'s last word from where the voice stops, past the section end (fx.py reverb throw)', () => {
+    // "Go" held to the bar line of a 1-bar section, nothing sung after: SoulX sings it a beat on, past the section end
+    const last = song([{ name: 'chorus1', bars: 1, notes: [n(2, 2, 'Go')] }, { name: 'outro', bars: 2 }]);
+    const ll = linesOf(last);
+    expect(ll[0]!.sungEnds).toEqual([5]);
+    const reverb = cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 0, effect: 'reverbThrow' });
+    // the gap ends where the voice stops, never before it: fx.py gets gap_end_s >= word_end_s
+    expect(gapParams(reverb, ll).gapEnd).toBe(5);
+    expect(melodyCheck(reverb, ll, BPM)).toEqual({ refusal: null, warnings: [expect.stringMatching(/^a reverb throw needs a gap of at least 1 beat/u)] });
+    // the delay throw and the echo measure the same gap: the delay throw only warns, the echo's copy has no room (hard)
+    expect(melodyCheck({ ...reverb, effect: 'delayThrow' }, ll, BPM).refusal).toBeNull();
+    expect(melodyCheck({ ...reverb, effect: 'echo', echoWords: 1 }, ll, BPM).refusal).toMatch(/^an echo of 1 word needs/u);
+  });
+
+  it('refuses a tape stop on a section\'s last word that would run past the take at a slow tempo (fx.py _bounds)', () => {
+    const at = (bpm: number) => {
+      const t = song([{ name: 'verse1', bars: 1, notes: [n(0.5, 1, 'Hi'), n(2, 2, 'Go')] }], bpm);
+      return melodyCheck(cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'tapeStop' }), linesOf(t), bpm).refusal;
+    };
+    expect(at(120)).toBeNull();
+    expect(at(40)).toMatch(/^a tapeStop would run 0\.260 s past the end of the sung take \(its section plus 2 s\)/u);
   });
 
   it('tells an add effect made by an older version (no previewEndSec, or a preview cut at the section start)', () => {

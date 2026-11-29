@@ -1,5 +1,5 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
-import type { VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
+import { vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 import {
   checkPlaced,
   echoWordsThatFit,
@@ -11,6 +11,7 @@ import {
   lineWords,
   MAX_ECHO_WORDS,
   melodyCheck,
+  momentsOnWords,
   momentWords,
   placeOf,
   sameTypeMatches,
@@ -179,8 +180,14 @@ export function approvePlan(ctx: PlaceContext, fx: AIArtifact, everywhere: boole
  *  then). */
 export function rerenderPlan(ctx: PlaceContext, fx: AIArtifact): (PlacePlan & { refusal?: string }) | undefined {
   if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
+  if (fx.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${fx.id}" is not attached to a section`);
   if (!isOlderVersionFx(fx.vocalFx)) return undefined;
-  if (!ctx.lines.some((l) => l.segment === (fx.attachedTo.scope === 'segment' ? fx.attachedTo.segment : ''))) return { place: [], warnings: [], displaces: [], skipped: [], refusal: 'its section has no sung words any more' };
+  const none = (refusal: string) => ({ place: [], warnings: [], displaces: [], skipped: [], refusal });
+  // its take must be the section's playing one (re-sung, stale or muted: nothing to render from), and its words still
+  // sung there (fixedMoment finds the moment on them)
+  const take = vocalFxTakeOf(ctx.song, fx);
+  if (take === undefined || ctx.playing.get(fx.attachedTo.segment) !== take.id) return none('its take does not play (it was sung again, changed or muted)');
+  if (momentsOnWords(fx.attachedTo.segment, fx.vocalFx.effect, fx.vocalFx.words, ctx.lines, '').length === 0) return none(`“${fx.vocalFx.words}” is no longer sung there`);
   const origin = momentOf(ctx, fx);
   const plan = planOf(ctx, inTheWay(ctx, { exclude: fx.id }), [{ c: origin, reason: fx.vocalFx.reason, replaces: fx.id }], []);
   return plan.place.length ? plan : { ...plan, refusal: plan.skipped[0]!.why };

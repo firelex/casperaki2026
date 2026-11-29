@@ -23,6 +23,11 @@ export const VocalFxPatchSchema = z
     /** Ticked (plays) or not. */
     on: z.boolean(),
     fx: VocalFxSchema,
+    /** A placed moment's patch (a result that adds) only: the ids of the pending, unticked suggestions it overlaps,
+     *  which it displaces (owner 2026-11-29; addedVocalFx). */
+    displaces: z.array(z.string().min(1)).optional(),
+    /** A placed moment's patch only: the id of the older effect it renders again (approving it), which it replaces. */
+    replaces: z.string().min(1).optional(),
   })
   .strict();
 export type VocalFxPatch = z.infer<typeof VocalFxPatchSchema>;
@@ -40,17 +45,10 @@ export const VocalFxResultSchema = z
     /** A run on moments the person placed (owner 2026-11-29: the piano roll's Add vocal effect, Approve in every
      *  Chorus): its patches are ADDED beside every effect the song has, which all stay as they are. */
     added: z.literal(true).optional(),
-    /** With `added` only: the ids of older effects this run rendered again (approving an effect made by an older
-     *  version): each is removed, its new patch taking its place. */
-    replaced: z.array(z.string().min(1)).optional(),
-    /** With `added` only: the ids of the pending, unticked suggestions its placed moments overlap (owner 2026-11-29: a
-     *  placement displaces them). Each is removed if it is still pending and unticked when the result goes in; one
-     *  the person ticked or approved since stays (their later edit stands). */
-    displaced: z.array(z.string().min(1)).optional(),
   })
   .strict()
   .refine((r) => r.added === undefined || r.kept === undefined, 'a result that adds its patches (added) keeps every effect, so it has no kept list')
-  .refine((r) => (r.replaced === undefined && r.displaced === undefined) || r.added === true, 'only a result that adds its patches (added) replaces or displaces effects');
+  .refine((r) => r.added === true || r.patches.every((p) => p.displaces === undefined && p.replaces === undefined), 'only the patches of a result that adds (added) replace or displace effects');
 export type VocalFxResult = z.infer<typeof VocalFxResultSchema>;
 
 /** The song with this result's patches as its vocal-fx artifacts (pending: suggestions; a result that adds, `added`,
@@ -93,24 +91,53 @@ function artifactsOf(r: VocalFxResult): AIArtifact[] {
   }));
 }
 
+/** How a result that adds goes into the song as it is now: the effects it removes (each patch's `replaces`, the older
+ *  effect it renders again, and its `displaces`, ticked by the person meanwhile or not: the placement wins, owner's
+ *  ruling 2026-11-29, as two overlapping replace patches could not play), the patches it leaves out (one that would
+ *  displace an effect the person approved meanwhile: that one stands, and nothing of that patch is removed), and a
+ *  note naming each, for the task's message. Errors name a replaced or displaced id that is not a vocal-fx artifact. */
+export function addedVocalFx(song: Song, result: VocalFxResult): { removed: string[]; left: number[]; notes: string[] } {
+  return planAdded(song, VocalFxResultSchema.parse(result));
+}
+
+function planAdded(song: Song, r: VocalFxResult): { removed: string[]; left: number[]; notes: string[] } {
+  if (r.added !== true) throw new Error('addedVocalFx: the result does not add its patches');
+  const fxOf = (id: string, what: string) => {
+    const a = song.aiArtifacts.find((x) => x.id === id);
+    if (a !== undefined && a.kind !== VOCAL_FX_KIND) throw new Error(`applyVocalFx: the ${what} "${id}" is not a vocal-fx artifact`);
+    return a;
+  };
+  const named = (a: AIArtifact) => `the ${a.vocalFx!.effect} on "${a.vocalFx!.words}" in ${a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '?'}`;
+  const removed = new Set<string>();
+  const left: number[] = [];
+  const notes: string[] = [];
+  r.patches.forEach((p, i) => {
+    const there = (p.displaces ?? []).map((id) => fxOf(id, 'displaced')).filter((a): a is AIArtifact => a !== undefined);
+    const approved = there.filter((a) => a.vocalFx?.approved === true);
+    if (approved.length) {
+      left.push(i);
+      notes.push(`the new ${p.fx.effect} on "${p.fx.words}" in ${p.segment} was left out: it overlaps ${approved.map(named).join(' and ')}, approved meanwhile`);
+      return;
+    }
+    // a replaced one the song no longer has stays gone (the person's later edit stands)
+    if (p.replaces !== undefined && fxOf(p.replaces, 'replaced') !== undefined) removed.add(p.replaces);
+    for (const a of there) {
+      if (removed.has(a.id)) continue;
+      removed.add(a.id);
+      notes.push(`${named(a)} made way for the new ${p.fx.effect} on "${p.fx.words}"`);
+    }
+  });
+  return { removed: [...removed], left, notes };
+}
+
 /** A result that adds (`added`, the person's placed moments): every effect of the song stays exactly as it is, except
- *  the `displaced` ones still pending and unticked, and the `replaced` ones, which are removed (a replaced one the song no longer has stays gone: the person's later edit
- *  stands); the new patches come after them. Errors name a replaced id that is not a vocal-fx artifact, and a new
- *  patch whose id an artifact of the song already has. */
+ *  those planAdded removes (replaced or displaced); the new patches come after them, but for any it leaves out. Errors
+ *  name a new patch whose id an artifact of the song already has. */
 function addVocalFx(song: Song, r: VocalFxResult): Song {
-  const replaced = new Set(r.replaced ?? []);
-  for (const id of replaced) {
-    const a = song.aiArtifacts.find((x) => x.id === id);
-    if (a !== undefined && a.kind !== VOCAL_FX_KIND) throw new Error(`applyVocalFx: the replaced "${id}" is not a vocal-fx artifact`);
-  }
-  const displaced = new Set(r.displaced ?? []);
-  for (const id of displaced) {
-    const a = song.aiArtifacts.find((x) => x.id === id);
-    if (a !== undefined && a.kind !== VOCAL_FX_KIND) throw new Error(`applyVocalFx: the displaced "${id}" is not a vocal-fx artifact`);
-  }
-  const gone = (a: AIArtifact) => a.kind === VOCAL_FX_KIND && (replaced.has(a.id) || (displaced.has(a.id) && a.muted === true && a.vocalFx?.approved !== true));
-  const rest = song.aiArtifacts.filter((a) => !gone(a));
-  const artifacts = artifactsOf(r);
+  const { removed, left } = planAdded(song, r);
+  const gone = new Set(removed);
+  const rest = song.aiArtifacts.filter((a) => !(a.kind === VOCAL_FX_KIND && gone.has(a.id)));
+  const artifacts = artifactsOf({ ...r, patches: r.patches.filter((_, i) => !left.includes(i)) });
   for (const a of artifacts) {
     if (rest.some((k) => k.id === a.id)) throw new Error(`applyVocalFx: a new patch has the id "${a.id}", which an artifact of the song already has`);
   }
