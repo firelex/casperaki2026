@@ -273,6 +273,13 @@ describe('a rapped song in the casting video', () => {
     const lyrics = performanceLyrics(song, rap);
     const inside = lyrics.filter((l) => l.startSeconds < rap[0]!.endSeconds && l.endSeconds > rap[0]!.startSeconds);
     expect(inside.map((l) => l.text)).toEqual(['Line one here', 'Line two there']);
+    // Every line has one start per word, in order, inside the line (the karaoke ball lands on them).
+    for (const l of lyrics) {
+      expect(l.words).toHaveLength(l.text.split(/\s+/u).filter(Boolean).length);
+      expect([...l.words].sort((a, b) => a - b)).toEqual(l.words);
+      expect(l.words[0]).toBeGreaterThanOrEqual(l.startSeconds - 1e-9);
+      expect(l.words.at(-1)!).toBeLessThan(l.endSeconds);
+    }
     expect(inside[1]!.endSeconds).toBeCloseTo(rap[0]!.endSeconds, 3);
   });
 });

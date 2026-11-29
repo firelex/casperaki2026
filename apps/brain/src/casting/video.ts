@@ -14,7 +14,7 @@ import { CastingVideoInputSchema, JUDGE_IDS, type CastingVideoInput } from '@cas
 import { ACE_LAYER_KIND, aceInstrumentOfTrack, isTakeFresh, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
 
 import { wavLevels } from '../routes/renders.js';
-import { engineAvatarId, lyricLines, songTiming } from '../video/videoInput.js';
+import { engineAvatarId, lyricLinesWithWords, songTiming } from '../video/videoInput.js';
 import type { CastingTimeline } from './timeline.js';
 
 /** A judge's person: <judgesVrmDir>/<id>.vrm (~/casperaki-data/judges/vrm). */
@@ -68,14 +68,19 @@ export function performedRap(song: Song, songToSeconds: number): { name: string;
   return out;
 }
 
-/** The words shown during the performance: the sung lines outside the rap parts, and in each rap part its rap lines
- *  spread evenly over it. */
+/** The words shown during the performance, each line with its words' starts (the karaoke ball lands on them): the
+ *  sung lines outside the rap parts (words timed by their notes), and in each rap part its rap lines spread evenly over
+ *  it (their words spread evenly over each line). */
 export function performanceLyrics(song: Song, rap: ReturnType<typeof performedRap>): CastingVideoInput['song']['lyrics'] {
   const inRap = (a: number, b: number) => rap.some((r) => a < r.endSeconds && b > r.startSeconds);
-  const sung = lyricLines(song).filter((l) => !inRap(l.startSeconds, l.endSeconds));
+  const sung = lyricLinesWithWords(song).filter((l) => !inRap(l.startSeconds, l.endSeconds));
   const rapped = rap.flatMap((r) => {
     const each = (r.endSeconds - r.startSeconds) / Math.max(1, r.lines.length);
-    return r.lines.map((text, i) => ({ text, startSeconds: round(r.startSeconds + i * each), endSeconds: round(r.startSeconds + (i + 1) * each) }));
+    return r.lines.map((text, i) => {
+      const start = r.startSeconds + i * each;
+      const tokens = text.split(/\s+/u).filter(Boolean);
+      return { text, startSeconds: round(start), endSeconds: round(start + each), words: tokens.map((_, k) => round(start + (k * each) / tokens.length)) };
+    });
   });
   return [...sung, ...rapped].sort((a, b) => a.startSeconds - b.startSeconds);
 }

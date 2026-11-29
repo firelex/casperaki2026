@@ -44,6 +44,11 @@ interface SungNote {
  * start (the lyric bank's rhyme lines), so a banner carries a sentence.
  */
 export function lyricLines(song: Song): AvatarVideoInput['lyrics'] {
+  return lyricLinesWithWords(song).map(({ words: _words, ...line }) => line);
+}
+
+/** lyricLines with each line's word starts (seconds; a word starts with its first sung syllable). */
+export function lyricLinesWithWords(song: Song): (AvatarVideoInput['lyrics'][number] & { words: number[] })[] {
   const secPerBeat = 60 / song.bpm;
   // Sung syllables in order, each tagged with its line: 4-bar blocks from each
   // section's start, the lyric bank's rhyme lines.
@@ -71,8 +76,10 @@ export function lyricLines(song: Song): AvatarVideoInput['lyrics'] {
     barStart += bars;
   }
 
-  const lines: AvatarVideoInput['lyrics'] = [];
+  const lines: (AvatarVideoInput['lyrics'][number] & { words: number[] })[] = [];
   let words: string[] = [];
+  let starts: number[] = [];
+  let wordStart: number | undefined; // when the word being built started
   let pending = ''; // a syllable ending in "-" waiting for the rest of its word
   let lineStart: number | undefined;
   let lineEnd = 0;
@@ -84,9 +91,13 @@ export function lyricLines(song: Song): AvatarVideoInput['lyrics'] {
     // A syllable continuing a word keeps the word's capitalisation (the lyric
     // bank capitalises every syllable: "Wal-" + "King" → "Walking").
     const syllable = pending ? n.word.charAt(0).toLowerCase() + n.word.slice(1) : n.word;
+    wordStart ??= n.start;
     if (syllable.endsWith('-')) pending += syllable.slice(0, -1);
     else {
       words.push(pending + syllable);
+      // One start per space-separated token (a "word" can hold a space: the line is split on spaces when shown).
+      for (const _token of (pending + syllable).split(/\s+/u).filter(Boolean)) starts.push(round(wordStart));
+      wordStart = undefined;
       pending = '';
     }
     // A line ends with its block. A word whose last syllable is never sung
@@ -94,10 +105,13 @@ export function lyricLines(song: Song): AvatarVideoInput['lyrics'] {
     if (next === undefined || next.line !== n.line) {
       if (pending) {
         words.push(pending);
+        for (const _token of pending.split(/\s+/u).filter(Boolean)) starts.push(round(wordStart!));
         pending = '';
       }
-      if (words.length && lineEnd > lineStart) lines.push({ text: words.join(' '), startSeconds: round(lineStart), endSeconds: round(lineEnd) });
+      wordStart = undefined;
+      if (words.length && lineEnd > lineStart) lines.push({ text: words.join(' '), startSeconds: round(lineStart), endSeconds: round(lineEnd), words: starts });
       words = [];
+      starts = [];
       lineStart = undefined;
       lineEnd = 0;
     }
