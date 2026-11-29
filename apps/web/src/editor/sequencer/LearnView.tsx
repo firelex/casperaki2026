@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { fingerRightHand } from './fingering';
 
 import { keyboardRange, keysOf, soundingAt } from './keyboard';
 import type { ScoreNote } from './notation';
@@ -8,10 +10,19 @@ const WHITE_W = 22;
 const WHITE_H = 110;
 const BLACK_H = 68;
 
-/** A piano keyboard over the notes' range; the keys sounding at the playhead lit in the track's colour. */
-export function Keyboard({ notes, beat, color, scale = 1 }: { notes: readonly ScoreNote[]; beat: number | undefined; color: string; scale?: number }) {
+/** The Casperaki red the pressed keys light up in (owner 2026-11-29: "instead of yellow choose Casperaki colors"). */
+const PRESSED = '#ff0000';
+/** How long a key goes dark before the same note is played again (seconds). */
+const RELEASE_SEC = 0.08;
+
+/** A piano keyboard over the notes' range; the keys sounding at the playhead lit in Casperaki red, with the finger
+ *  pressing them. */
+export function Keyboard({ notes, beat, bpm, scale = 1 }: { notes: readonly ScoreNote[]; beat: number | undefined; bpm: number; scale?: number }) {
   const keys = keysOf(keyboardRange(notes.map((n) => n.pitch)));
-  const on = soundingAt(notes, beat);
+  const on = soundingAt(notes, beat, (RELEASE_SEC * bpm) / 60);
+  const fingerOf = new Map<number, number>();
+  for (const n of notes) if (n.finger !== undefined && beat !== undefined && beat >= n.start && beat < n.start + n.length) fingerOf.set(n.pitch, n.finger);
+  const color = PRESSED;
   const whites = keys.filter((k) => !k.black);
   const w = WHITE_W * scale;
   const width = whites.length * w;
@@ -21,6 +32,11 @@ export function Keyboard({ notes, beat, color, scale = 1 }: { notes: readonly Sc
       {whites.map((k) => (
         <g key={k.midi}>
           <rect x={k.x * w + 0.5} y={0.5} width={w - 1} height={h} rx={3 * scale} fill={on.has(k.midi) ? color : '#f4f4f2'} stroke="#2a2b30" />
+          {on.has(k.midi) && fingerOf.has(k.midi) ? (
+            <text x={k.x * w + w / 2} y={h - 22 * scale} textAnchor="middle" fontSize={12 * scale} fontWeight={700} fill="#fff">
+              {fingerOf.get(k.midi)}
+            </text>
+          ) : null}
           {k.label ? (
             <text x={k.x * w + w / 2} y={h - 6 * scale} textAnchor="middle" fontSize={9 * scale} fill={on.has(k.midi) ? '#fff' : '#7a7c84'}>
               {k.label}
@@ -31,7 +47,14 @@ export function Keyboard({ notes, beat, color, scale = 1 }: { notes: readonly Sc
       {keys
         .filter((k) => k.black)
         .map((k) => (
-          <rect key={k.midi} x={k.x * w} y={0.5} width={w * 0.6} height={BLACK_H * scale} rx={2 * scale} fill={on.has(k.midi) ? color : '#1b1c20'} stroke="#000" />
+          <g key={k.midi}>
+            <rect x={k.x * w} y={0.5} width={w * 0.6} height={BLACK_H * scale} rx={2 * scale} fill={on.has(k.midi) ? color : '#1b1c20'} stroke="#000" />
+            {on.has(k.midi) && fingerOf.has(k.midi) ? (
+              <text x={k.x * w + w * 0.3} y={BLACK_H * scale - 8 * scale} textAnchor="middle" fontSize={11 * scale} fontWeight={700} fill="#fff">
+                {fingerOf.get(k.midi)}
+              </text>
+            ) : null}
+          </g>
         ))}
     </svg>
   );
@@ -48,7 +71,6 @@ export function LearnView({
   songKey,
   bpm,
   beat,
-  color,
 }: {
   notes: readonly ScoreNote[];
   beats: number;
@@ -56,9 +78,24 @@ export function LearnView({
   bpm: number;
   /** The player's position in beats from the passage start (undefined when stopped). */
   beat: number | undefined;
-  color: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const scoreBox = useRef<HTMLDivElement>(null);
+  // The right hand's fingers, written above the notes and on the pressed keys.
+  const fingered = useMemo(() => {
+    const f = fingerRightHand(notes);
+    return notes.map((n, i) => (f[i] !== undefined ? { ...n, finger: f[i] } : n));
+  }, [notes]);
+  // The score follows the playing: the notes sounding now stay in view (the keyboard stays put below).
+  useEffect(() => {
+    if (beat === undefined) return;
+    const box = scoreBox.current;
+    const now = box?.querySelector('.cs-note-on');
+    if (!box || !now) return;
+    const b = box.getBoundingClientRect();
+    const r = now.getBoundingClientRect();
+    if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - b.height / 3;
+  }, [beat]);
   const [full, setFull] = useState(false);
   useEffect(() => {
     const onChange = () => setFull(document.fullscreenElement === ref.current);
@@ -76,11 +113,18 @@ export function LearnView({
           {full ? 'Exit full screen' : '⛶ Full screen'}
         </button>
       </div>
-      <div className={full ? 'mx-auto w-full max-w-[1400px] [&_svg]:max-w-none' : ''}>
-        <Score notes={notes} beats={beats} songKey={songKey} bpm={bpm} beat={beat} caption="Play along: the score above, the keys below light up as each note sounds." />
+      <div ref={scoreBox} className={full ? 'mx-auto min-h-0 w-full max-w-[1400px] flex-1 overflow-auto [&_svg]:max-w-none' : 'max-h-[42vh] overflow-auto'}>
+        <Score
+          notes={fingered}
+          beats={beats}
+          songKey={songKey}
+          bpm={bpm}
+          beat={beat}
+          caption="Play along: the numbers above the notes are the right hand's fingers (1 thumb, 5 little finger); the keys below light up as each note sounds."
+        />
       </div>
-      <div className="flex justify-center overflow-x-auto px-4 pb-5 pt-3">
-        <Keyboard notes={notes} beat={beat} color={color} scale={full ? 1.8 : 1} />
+      <div className="flex shrink-0 justify-center overflow-x-auto px-4 pb-5 pt-3">
+        <Keyboard notes={fingered} beat={beat} bpm={bpm} scale={full ? 1.8 : 1} />
       </div>
     </div>
   );

@@ -314,7 +314,6 @@ export function ClipDetail({
               songKey={songKey}
               bpm={bpm}
               beat={previewPlaying && previewBeat !== undefined ? previewBeat : undefined}
-              color={color}
             />
           ) : engineNotes.notes.length > 0 && showScore ? (
             <>

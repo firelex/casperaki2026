@@ -30,4 +30,15 @@ describe('the learn view keyboard', () => {
     expect([...soundingAt(notes, 1)]).toEqual([64]); // a note ends where the next beat starts
     expect([...soundingAt(notes, undefined)]).toEqual([]);
   });
+
+  it('a note played again right away goes dark for a moment between the two', () => {
+    const notes = [
+      { pitch: 60, start: 0, length: 1 },
+      { pitch: 60, start: 1, length: 1 },
+    ];
+    expect([...soundingAt(notes, 0.5, 0.1)]).toEqual([60]);
+    expect([...soundingAt(notes, 0.95, 0.1)]).toEqual([]); // the release before the repeat
+    expect([...soundingAt(notes, 1.02, 0.1)]).toEqual([60]);
+    expect([...soundingAt(notes, 1.95, 0.1)]).toEqual([60]); // the last note holds to its end
+  });
 });

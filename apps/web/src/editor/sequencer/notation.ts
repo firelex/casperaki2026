@@ -30,6 +30,8 @@ export interface ScoreNote {
   readonly length: number;
   /** The syllable sung on this note (vocal parts), as the song stores it: "Drea-" continues into the next note's syllable. */
   readonly lyric?: string;
+  /** The finger that plays it (1 thumb .. 5; the learn view), written above it. */
+  readonly finger?: number;
 }
 
 const STEPS_PER_BEAT = 4; // 16ths
@@ -194,6 +196,8 @@ interface Event {
   readonly lyric?: string;
   /** The continuation of a note split by splitAt (its syllable is on the first part). */
   readonly held?: boolean;
+  /** The finger of each pitch (in `pitches` order; the learn view). */
+  readonly fingers?: readonly (number | undefined)[];
 }
 
 /** Events split at the given 16th positions (where chord symbols go), notes tied across the split. */
@@ -205,11 +209,11 @@ function splitAt(events: readonly Event[], at: ReadonlySet<number>): Event[] {
     for (let p = start + 1; p < end; p++) {
       if (!at.has(p)) continue;
       const first = start === ev.start;
-      out.push({ start, length: p - start, pitches: ev.pitches, tieNext: ev.pitches.length > 0, ...(first && ev.lyric !== undefined ? { lyric: ev.lyric } : {}), ...(!first || ev.held ? { held: true } : {}) });
+      out.push({ start, length: p - start, pitches: ev.pitches, tieNext: ev.pitches.length > 0, ...(first && ev.lyric !== undefined ? { lyric: ev.lyric } : {}), ...(first && ev.fingers ? { fingers: ev.fingers } : {}), ...(!first || ev.held ? { held: true } : {}) });
       start = p;
     }
     const first = start === ev.start;
-    out.push({ start, length: end - start, pitches: ev.pitches, ...(ev.tieNext ? { tieNext: true } : {}), ...(first && ev.lyric !== undefined ? { lyric: ev.lyric } : {}), ...(!first || ev.held ? { held: true } : {}) });
+    out.push({ start, length: end - start, pitches: ev.pitches, ...(ev.tieNext ? { tieNext: true } : {}), ...(first && ev.lyric !== undefined ? { lyric: ev.lyric } : {}), ...(first && ev.fingers ? { fingers: ev.fingers } : {}), ...(!first || ev.held ? { held: true } : {}) });
   }
   return out;
 }
@@ -220,7 +224,7 @@ function staffEvents(notes: readonly ScoreNote[], total: number): Event[] {
     .map((n) => {
       const s = Math.max(0, Math.round(n.start * STEPS_PER_BEAT));
       const e = Math.min(total, Math.max(s + 1, Math.round((n.start + n.length) * STEPS_PER_BEAT)));
-      return { pitch: n.pitch, s, e, lyric: n.lyric };
+      return { pitch: n.pitch, s, e, lyric: n.lyric, finger: n.finger };
     })
     .filter((n) => n.s < total);
   const onsets = [...new Set(q.map((n) => n.s))].sort((a, b) => a - b);
@@ -232,7 +236,9 @@ function staffEvents(notes: readonly ScoreNote[], total: number): Event[] {
     const next = onsets[i + 1] ?? total;
     const end = Math.min(next, ...group.map((n) => n.e));
     const lyric = group.find((n) => n.lyric !== undefined)?.lyric;
-    events.push({ start: s, length: end - s, pitches: [...new Set(group.map((n) => n.pitch))].sort((a, b) => a - b), ...(lyric !== undefined ? { lyric } : {}) });
+    const pitches = [...new Set(group.map((n) => n.pitch))].sort((a, b) => a - b);
+    const fingers = pitches.map((p) => group.find((n) => n.pitch === p && n.finger !== undefined)?.finger);
+    events.push({ start: s, length: end - s, pitches, ...(lyric !== undefined ? { lyric } : {}), ...(fingers.some((f) => f !== undefined) ? { fingers } : {}) });
     pos = end;
   });
   if (pos < total) events.push({ start: pos, length: total - pos, pitches: [] });
@@ -338,7 +344,9 @@ function staffMeasures(
       sounding = soundingAt(pos);
       if (ev.pitches.length === 0) out += `z${dur} `;
       else {
-        const body = ev.pitches.map(pitchText).join('');
+        // Fingers above the first written part of a note (abcjs stacks a chord's).
+        const fingered = i === 0 && !ev.held ? ev.fingers : undefined;
+        const body = ev.pitches.map((p, k) => (fingered?.[k] !== undefined ? `!${fingered[k]}!` : '') + pitchText(p)).join('');
         const tie = i < parts.length - 1 || ev.tieNext ? '-' : '';
         out += `${ev.pitches.length > 1 ? `[${body}]` : body}${dur}${tie} `;
         // The syllable under this written note (taken out into the w: line by abcLines).

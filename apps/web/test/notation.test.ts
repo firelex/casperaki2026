@@ -146,3 +146,26 @@ describe('notesToAbc: lyrics of a sung part', () => {
     expect(notesToAbc([n(60, 0, 4)], { beats: 4, key: 'C' })).not.toContain('w:');
   });
 });
+
+describe('fingering in the score (the learn view)', () => {
+  it('puts each note\'s finger above it, and a chord\'s fingers on its notes', () => {
+    const abc = notesToAbc(
+      [
+        { pitch: 72, start: 0, length: 1, finger: 1 },
+        { pitch: 74, start: 1, length: 1, finger: 2 },
+        { pitch: 72, start: 2, length: 2, finger: 1 },
+        { pitch: 76, start: 2, length: 2, finger: 3 },
+        { pitch: 79, start: 2, length: 2, finger: 5 },
+      ],
+      { beats: 4, key: 'C' },
+    );
+    expect(abc).toContain('!1!c4');
+    expect(abc).toContain('!2!d4');
+    expect(abc).toContain('[!1!c!3!e!5!g]8');
+  });
+
+  it('a note split by a bar line has its finger on the first part only', () => {
+    const abc = notesToAbc([{ pitch: 72, start: 3, length: 2, finger: 4 }], { beats: 8, key: 'C' });
+    expect(abc.match(/!4!/gu)).toHaveLength(1);
+  });
+});

@@ -41,10 +41,16 @@ export function keysOf(r: { low: number; high: number }): KeyShape[] {
   return out;
 }
 
-/** The pitches sounding at `beat` (a note sounds from its start until just before its end); none when stopped. */
-export function soundingAt(notes: readonly { pitch: number; start: number; length: number }[], beat: number | undefined): Set<number> {
+/** The pitches sounding at `beat` (a note sounds from its start until just before its end); none when stopped. A note
+ *  played again right after (the same pitch starting where it ends) goes dark `releaseBeats` before its end, so the
+ *  repeat shows as a new press (owner 2026-11-29). */
+export function soundingAt(notes: readonly { pitch: number; start: number; length: number }[], beat: number | undefined, releaseBeats = 0): Set<number> {
   const on = new Set<number>();
   if (beat === undefined) return on;
-  for (const n of notes) if (beat >= n.start && beat < n.start + n.length) on.add(n.pitch);
+  for (const n of notes) {
+    const end = n.start + n.length;
+    const repeated = releaseBeats > 0 && notes.some((m) => m !== n && m.pitch === n.pitch && m.start >= end - 1e-6 && m.start < end + releaseBeats);
+    if (beat >= n.start && beat < (repeated ? end - Math.min(releaseBeats, n.length / 2) : end)) on.add(n.pitch);
+  }
   return on;
 }
