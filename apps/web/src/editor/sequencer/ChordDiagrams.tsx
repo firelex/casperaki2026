@@ -1,4 +1,19 @@
+import { useEffect, useRef } from 'react';
+
 import type { ChordShape } from './guitarChords';
+
+/** Scrolls `box` sideways so the element at `x` (px from its left) sits in the middle (owner 2026-11-29: the tab
+ *  "should auto-scroll ... otherwise it's hard to follow"). */
+export function useFollow(x: number | undefined) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || x === undefined) return;
+    const want = Math.max(0, x - el.clientWidth / 2);
+    if (Math.abs(el.scrollLeft - want) > 4) el.scrollTo({ left: want, behavior: 'smooth' });
+  }, [x]);
+  return box;
+}
 
 const W = 84;
 const H = 112;
@@ -55,8 +70,10 @@ function Diagram({ shape, on }: { shape: ChordShape; on: boolean }) {
 
 /** The guitar part's chord diagrams, one per chord change, in order; the one being played in red. */
 export function ChordDiagrams({ shapes, beat }: { shapes: readonly ChordShape[]; beat: number | undefined }) {
+  const current = beat === undefined ? -1 : shapes.findIndex((s) => beat >= s.start && beat < s.end);
+  const box = useFollow(current >= 0 ? 12 + current * (W + 8) + W / 2 : undefined);
   return (
-    <div className="mx-4 mb-1 flex gap-2 overflow-x-auto rounded-[6px] bg-[#fbfbfa] px-3 py-2">
+    <div ref={box} className="mx-4 mb-1 flex gap-2 overflow-x-auto rounded-[6px] bg-[#fbfbfa] px-3 py-2">
       {shapes.map((s, i) => (
         <Diagram key={i} shape={s} on={beat !== undefined && beat >= s.start && beat < s.end} />
       ))}
@@ -76,8 +93,10 @@ export function ChordTab({ shapes, beat }: { shapes: readonly ChordShape[]; beat
   const W = left + col * shapes.length + 12;
   const H = top + gap * (strings - 1) + 12;
   const y = (s: number) => top + (strings - 1 - s) * gap;
+  const current = beat === undefined ? -1 : shapes.findIndex((s) => beat >= s.start && beat < s.end);
+  const box = useFollow(current >= 0 ? left + col * current + col / 2 : undefined);
   return (
-    <div className="mx-4 mb-1 overflow-x-auto rounded-[6px] bg-[#fbfbfa]">
+    <div ref={box} className="mx-4 mb-1 overflow-x-auto rounded-[6px] bg-[#fbfbfa]">
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Chord tablature">
         <text x={10} y={top + (gap * (strings - 1)) / 2 + 5} fontSize={14} fontWeight={700} fill="#15161a" fontFamily="Archivo, system-ui, sans-serif">
           TAB

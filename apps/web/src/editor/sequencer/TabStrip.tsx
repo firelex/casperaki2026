@@ -1,3 +1,4 @@
+import { useFollow } from './ChordDiagrams';
 import type { FretPos } from './fretboard';
 
 /** A note on the fretboard: when it sounds and where it is played. */
@@ -12,17 +13,21 @@ export interface FrettedNote {
  * its time (beats spread evenly across the passage), the notes sounding now and the playhead in red.
  */
 export function TabStrip({ notes, strings, beats, beat }: { notes: readonly FrettedNote[]; strings: number; beats: number; beat: number | undefined }) {
-  const W = 1000;
+  // A fixed width per beat (wide enough for a fret number per 16th apart), scrolled to follow the playhead (owner
+  // 2026-11-29: the tab "should auto-scroll").
+  const perBeat = 72;
   const gap = 14;
   const top = 12;
   const left = 62;
+  const W = left + beats * perBeat + 14;
   const H = top * 2 + gap * (strings - 1);
-  const x = (b: number) => left + (b / beats) * (W - left - 14);
+  const x = (b: number) => left + b * perBeat;
+  const box = useFollow(beat === undefined ? undefined : x(Math.floor(beat)));
   const y = (s: number) => top + (strings - 1 - s) * gap;
   const on = (n: FrettedNote) => beat !== undefined && beat >= n.start && beat < n.start + n.length;
   return (
-    <div className="px-4 pb-1">
-      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full rounded-[6px] bg-[#fbfbfa]" role="img" aria-label="Tablature">
+    <div ref={box} className="mx-4 mb-1 overflow-x-auto rounded-[6px] bg-[#fbfbfa]">
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block" role="img" aria-label="Tablature">
         <text x={10} y={H / 2 + 5} fontSize={15} fontWeight={700} fill="#15161a" fontFamily="Archivo, system-ui, sans-serif">
           TAB
         </text>
