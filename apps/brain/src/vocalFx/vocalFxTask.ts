@@ -649,13 +649,14 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     }
     const dropped = [...plan.dropped, ...lost];
     // only the placed moments the service rendered replace or displace anything
-    const replaced = placed.flatMap((m) => (m.replaces !== undefined ? [m.replaces] : []));
-    const displaced = [...new Set(placed.flatMap((m) => m.displaces ?? []))];
-    const value = VocalFxResultSchema.parse(
-      plan.place
-        ? { patches, dropped, added: true, ...(replaced.length ? { replaced } : {}), ...(displaced.length ? { displaced } : {}) }
-        : { patches, dropped, kept: keptIds(plan) },
-    );
+    if (plan.place) {
+      patches.forEach((p, i) => {
+        const m = placed[i]!;
+        if (m.replaces !== undefined) p.replaces = m.replaces;
+        if (m.displaces !== undefined) p.displaces = [...m.displaces];
+      });
+    }
+    const value = VocalFxResultSchema.parse(plan.place ? { patches, dropped, added: true } : { patches, dropped, kept: keptIds(plan) });
     return { value, text: [`${patches.length} effects stored`, ...farTexts].join('; ') };
   });
 }

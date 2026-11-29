@@ -134,6 +134,9 @@ export const ONSET_LATE_SEC = ONSET_SEARCH_SEC - ONSET_LEAD_SEC;
  *  every phrase's last sound (a final "s", its hiss) runs on this long after its score ends, so a tape stop's patch
  *  (silent at its end) runs at least this long past the word's sung end. */
 export const RELEASE_SEC = 0.3;
+/** Mirrors soulx.py TAIL_S: every take lasts its section plus this long (room for a last phrase's release). A replace
+ *  span with its crossfade handle must end inside the take (fx.py _bounds). */
+export const TAKE_TAIL_SEC = 2.0;
 /** Mirrors fx.py DELAY_BEATS and DELAY_REPEATS: a delay throw's echoes repeat every dotted 1/8 note, this many times,
  *  so its patch ends DELAY_REPEATS x DELAY_BEATS after the word's end. */
 export const DELAY_BEATS = 0.75;
@@ -270,8 +273,12 @@ const sectionNotes = (segment: string, lines: readonly Line[]) =>
 /** Where the silence after the line's note i ends: the next note of the section, or the section end (an effect in
  *  the gap never runs into the next section). */
 function gapEnd(line: Line, lines: readonly Line[], i: number): number {
-  const next = sectionNotes(line.segment, lines).find((n) => n.start > line.notes[i]!.start + EPS);
-  return next ? next.start : line.sectionBeats;
+  const notes = sectionNotes(line.segment, lines);
+  const next = notes.find((n) => n.start > line.notes[i]!.start + EPS);
+  if (next) return next.start;
+  // the section's last phrase may be sung on past the section end (sung.ts sungUntil: up to CODA_BEATS): its gap
+  // never ends before the voice stops (fx.py reverb_throw refuses a gap ending before its word)
+  return Math.max(line.sectionBeats, ...notes.map((n) => n.sungEnd));
 }
 
 /** Beats of silence after the voice stops singing the line's note i, to the next note of the section or to the section
@@ -379,6 +386,12 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
   if (VOCAL_FX_MODE[c.effect] === 'replace' && first.start * beatSec < ONSET_SLACK_SEC + FX_XFADE_SEC - EPS) {
     return hard(`a ${c.effect} needs ${(ONSET_SLACK_SEC + FX_XFADE_SEC).toFixed(2)} s before its first word inside the section, and the word at beat ${first.start} has ${(first.start * beatSec).toFixed(3)} s`);
   }
+  // ...and its end (a tape stop's run-on included) with the handle after it too (a section's last word, at a slow tempo)
+  if (VOCAL_FX_MODE[c.effect] === 'replace') {
+    const spanEnd = sungEnd(line, c.lastNote) + (c.effect === 'tapeStop' ? tapeStopRunOn(bpm) : 0);
+    const room = line.sectionBeats * beatSec + TAKE_TAIL_SEC - (spanEnd * beatSec + FX_XFADE_SEC);
+    if (room < -EPS) return hard(`a ${c.effect} would run ${(-room).toFixed(3)} s past the end of the sung take (its section plus ${TAKE_TAIL_SEC} s)`);
+  }
   if (LINE_EFFECTS.includes(c.effect)) {
     if (c.firstNote !== 0 || c.lastNote !== last) return hard(`${c.effect} covers a whole line, not notes ${c.firstNote}-${c.lastNote} of it`);
     if (c.effect !== 'hardTune') return out;
@@ -447,6 +460,9 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
     }
     case 'reverbThrow': {
       if (!isLineEnd) return hard('a reverb throw goes on the last word of a line');
+      // fx.py reverb_throw refuses a gap that ends before the word does
+      const after = gapAfter(line, lines, c.lastNote);
+      if (after < -EPS) return hard(`a reverb throw rings on in the gap after the word, and the next note starts ${-after} beats before the voice stops`);
       const gap = lineEndGap();
       if (gap !== null) soft(`a reverb throw ${gap}`);
       return out;

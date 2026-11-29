@@ -188,6 +188,15 @@ describe('Approve and Re-render', () => {
     expect(approvePlan(ctxOf(s), older, false).approveId).toBe(older.id);
   });
 
+  it('Re-render is not offered, with why, for an older effect whose take does not play or whose words are gone', () => {
+    // its section's take muted
+    const muted = song(sections, [...sections.map((x) => take(x.name, { muted: x.name === 'chorus1' })), older]);
+    expect(rerenderPlan(ctxOf(muted), older)!.refusal).toBe('its take does not play (it was sung again, changed or muted)');
+    // the words changed since (fixedMoment would throw: no line of the section sings "Me" any more)
+    const changed = song([sections[0]!, { name: 'chorus1', bars: 4, notes: [n(0.5, 1, 'Hey'), n(1.5, 1, 'You')] }, sections[2]!, sections[3]!], [...sections.map((x) => take(x.name)), older]);
+    expect(rerenderPlan(ctxOf(changed), older)!.refusal).toBe('“Me” is no longer sung there');
+  });
+
   it('refuses an effect that is approved already', () => {
     const done = fx('vocal-fx:chorus1:delayThrow:4', 'chorus1', { effect: 'delayThrow', mode: 'add', words: 'Me', startSec: 1.2, approved: true });
     expect(() => approvePlan(ctxOf(withTakes(done)), done, true)).toThrow(/already approved/u);

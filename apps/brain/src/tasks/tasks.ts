@@ -22,7 +22,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, addedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { canonicalStringifySong, parseSong, rapLineCount, userAudioTracks, type MixOverrides, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -1097,7 +1097,7 @@ export class BackgroundTasks {
         store.setProjectMix({ ownerId, songId: newId, mixOverrides: this.deps.sing.withVocalFader(project.mixOverrides, level.faderDb), updatedAt: at });
       }
     }
-    store.setTaskState(id, { state: 'done', result: task.result, message: null, finishedAt: at });
+    store.setTaskState(id, { state: 'done', result: task.result, message: appliedNote(task, current.song), finishedAt: at });
     if (newId !== songId) this.deps.onSongReplaced?.(songId);
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId: newId, state: 'done' });
     return { task: store.getTask(ownerId, id)!, songId: newId };
@@ -1745,6 +1745,16 @@ export class BackgroundTasks {
     }
     throw new Error(`unknown task kind ${String(task.kind)}`);
   }
+}
+
+/** What applying a task's result did beyond the usual, for its message (null: nothing to say): a run on placed vocal
+ *  effects names the suggestions that made way, and a patch left out because it overlaps an effect approved meanwhile. */
+function appliedNote(task: TaskRow, song: Song): string | null {
+  if (task.kind !== 'vocalFx') return null;
+  const result = VocalFxResultSchema.parse(task.result);
+  if (result.added !== true) return null;
+  const { notes } = addedVocalFx(song, result);
+  return notes.length ? `${notes.join('; ')}.` : null;
 }
 
 /** The song a task is on (an error for a task on no song: a bug). */

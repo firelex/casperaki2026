@@ -4,6 +4,7 @@ import { VOCAL_FX_KIND, vocalFxOf, type AIArtifact } from '@casperaki/song-schem
 import { describe, expect, it } from 'vitest';
 
 import {
+  addedVocalFx,
   applySungVocals,
   applyVocalFx,
   approveVocalFx,
@@ -85,21 +86,28 @@ describe('applyVocalFx', () => {
     expect(vocalFxOf(out).slice(0, 2)).toEqual(before);
     expect(vocalFxOf(out)[2]).toMatchObject({ id: `vocal-fx:${s2}:hardTune:eeeeeeee`, vocalFx: { approved: true } });
     expect(vocalFxOf(out)[2]!.muted).toBeUndefined();
-    // replaced: the older effect rendered again is removed, its new patch in its place
-    const re = applyVocalFx(made, { ...added, replaced: [before[0]!.id] });
+    // replaces: the older effect rendered again is removed, its new patch in its place
+    const newPatch = added.patches[0]!;
+    const re = applyVocalFx(made, { ...added, patches: [{ ...newPatch, replaces: before[0]!.id }] });
     expect(vocalFxOf(re).map((a) => a.id)).toEqual([before[1]!.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
-    // a new patch whose id the song already has is an error, and so are kept with added and replaced without it
+    // a new patch whose id the song already has is an error, and so are kept with added, and replaces or displaces
+    // without it
     expect(() => applyVocalFx(made, { ...added, patches: [approved(patch(s1, 'a', 'c', true))] })).toThrow(/already has/u);
     expect(() => applyVocalFx(made, { ...added, kept: [] })).toThrow(/no kept list/u);
-    expect(() => applyVocalFx(made, { ...result(), replaced: [before[0]!.id] })).toThrow(/only a result that adds/u);
-    // displaced: the unticked suggestion goes; one ticked (or approved) since the task started stays
+    expect(() => applyVocalFx(made, { ...result({ ...patch(s2, 'b', 'e', true), replaces: before[0]!.id } as ReturnType<typeof patch>) })).toThrow(/only the patches of a result that adds/u);
+    // displaces: the unticked suggestion goes, and one the person ticked meanwhile too (the placement wins: two
+    // overlapping replace patches could not play), each named
     const off = before[1]!; // made with on:false
-    expect(vocalFxOf(applyVocalFx(made, { ...added, displaced: [off.id] })).map((a) => a.id)).toEqual([before[0]!.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    const displacing: VocalFxResult = { ...added, patches: [{ ...newPatch, displaces: [off.id] }] };
+    expect(vocalFxOf(applyVocalFx(made, displacing)).map((a) => a.id)).toEqual([before[0]!.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
     const ticked = setVocalFxOn(made, [before[0]!.id, off.id]);
-    expect(vocalFxOf(applyVocalFx(ticked, { ...added, displaced: [off.id] })).map((a) => a.id)).toContain(off.id);
+    expect(vocalFxOf(applyVocalFx(ticked, displacing)).map((a) => a.id)).toEqual([before[0]!.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    expect(addedVocalFx(ticked, displacing).notes).toEqual([`the hardTune on "la" in ${s2} made way for the new hardTune on "la"`]);
+    // approved meanwhile: it stands, and the new patch that would overlap it is left out, said so
     const approvedSince = approveVocalFx(made, off.id);
-    expect(vocalFxOf(applyVocalFx(approvedSince, { ...added, displaced: [off.id] })).map((a) => a.id)).toContain(off.id);
-    expect(() => applyVocalFx(made, { ...result(), displaced: [off.id] })).toThrow(/only a result that adds/u);
+    const kept = applyVocalFx(approvedSince, displacing);
+    expect(vocalFxOf(kept).map((a) => a.id)).toEqual([before[0]!.id, off.id]);
+    expect(addedVocalFx(approvedSince, displacing)).toEqual({ removed: [], left: [0], notes: [`the new hardTune on "la" in ${s2} was left out: it overlaps the hardTune on "la" in ${s2}, approved meanwhile`] });
   });
 
   it('mutes patches with on:false', () => {

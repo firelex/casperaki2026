@@ -582,8 +582,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const before = vocalFxOf(off);
     const run = ctxOf(off, fakeClient((ids) => ids).client, { model: noModel, options: { place: [again] } });
     const placed = await runVocalFx(run.ctx);
-    expect(placed.displaced).toEqual([add.id]);
-    expect(placed.replaced).toBeUndefined();
+    expect(placed.patches.map((p) => [p.displaces, p.replaces])).toEqual([[[add.id], undefined]]);
     expect(run.steps()[0]!.text).toMatch(/they take the place of the unticked suggestions /u);
     const after = vocalFxInto(off, placed);
     expect(vocalFxOf(after).filter((a) => before.some((b) => b.id === a.id))).toEqual(before.filter((b) => b.id !== add.id));
@@ -592,7 +591,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const { previewEndSec: _e, previewStartSec: _s, previewWithoutSha256: _w, ...olderFx } = add.vocalFx!;
     const older = { ...on, aiArtifacts: on.aiArtifacts.map((a) => (a.id === add.id ? { ...a, vocalFx: olderFx } : a)) } as Song;
     const re = await runVocalFx(ctxOf(older, fakeClient((ids) => ids).client, { model: noModel, options: { place: [{ ...again, replaces: add.id }] } }).ctx);
-    expect(re.replaced).toEqual([add.id]);
+    expect(re.patches.map((p) => p.replaces)).toEqual([add.id]);
     expect(vocalFxOf(vocalFxInto(older, re)).some((a) => a.id === add.id)).toBe(false);
   });
 
