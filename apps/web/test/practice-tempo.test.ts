@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PracticeTempoBook, seekAfterSwap } from '../src/editor/sequencer/practiceTempo';
+import { PracticeTempoBook } from '../src/editor/sequencer/practiceTempo';
 
 const book = (...pairs: [string, number][]) => {
   const b = new PracticeTempoBook();
@@ -9,12 +9,6 @@ const book = (...pairs: [string, number][]) => {
 };
 
 describe('the practice tempo while playing', () => {
-  it('seeks to the same place in the music: old position × old tempo / new tempo', () => {
-    expect(seekAfterSwap(10, 100, 50)).toBe(20);
-    expect(seekAfterSwap(9, 60, 90)).toBe(6);
-    expect(() => seekAfterSwap(1, 0, 90)).toThrow(/positive/u);
-  });
-
   it('knows the tempo of each render, and fails loud on one it does not know', () => {
     const b = book(['k100', 100]);
     expect(b.bpmOf('k100')).toBe(100);
@@ -32,40 +26,50 @@ describe('the practice tempo while playing', () => {
     expect(b.needsSwap('playing', 'k100', 'k80')).toBe(true);
   });
 
-  it('a tempo changed while the first Play loads: once the old tempo plays, it is swapped to the new one', () => {
+  it('a tempo changed while the first Play loads: once the old tempo plays, it is swapped to the new one, scaled 100/80', () => {
     const b = book(['k100', 100], ['k80', 80]);
-    // Play pressed at 100; the slider moved to 80 while loading: nothing to do yet.
     expect(b.needsSwap('loading', 'k100', 'k80')).toBe(false);
-    // The 100 render now plays: swap to 80, at the same place in the music.
     expect(b.needsSwap('playing', 'k100', 'k80')).toBe(true);
-    const { token, reload } = b.startSwap('k80', 'k100');
-    expect(reload).toBe(false);
+    const swap = b.startSwap('k80', 'k100');
+    expect(swap).toEqual({ token: swap.token, reload: false, timeScale: 1.25 });
     expect(b.needsSwap('playing', 'k100', 'k80')).toBe(false); // on its way
-    expect(b.finishSwap(token, 8)).toEqual({ seekTo: 10, factor: 1.25 });
+    b.finishSwap(swap.token);
+    b.settle('k80');
+    expect(b.needsSwap('playing', 'k80', 'k80')).toBe(false);
   });
 
-  it('a slider dragged 100 → 90 → 70 → 50 while playing: only the last swap seeks, from the audio heard (100), to pos × 2', () => {
+  it('a slider dragged 100 → 90 → 70 → 50 while playing: each swap is scaled from the audio heard (100), the last by 2', () => {
     const b = book(['k100', 100], ['k90', 90], ['k70', 70], ['k50', 50]);
-    const t90 = b.startSwap('k90', 'k100').token;
+    const s90 = b.startSwap('k90', 'k100');
     expect(b.needsSwap('playing', 'k100', 'k70')).toBe(true);
-    const t70 = b.startSwap('k70', 'k100').token;
+    const s70 = b.startSwap('k70', 'k100');
     expect(b.needsSwap('playing', 'k100', 'k50')).toBe(true);
-    const t50 = b.startSwap('k50', 'k100').token;
-    // The overtaken loads finish (the player never swaps them in): nothing happens.
-    expect(b.finishSwap(t90, 12)).toBeUndefined();
-    expect(b.finishSwap(t70, 12)).toBeUndefined();
-    expect(b.finishSwap(t50, 12)).toEqual({ seekTo: 24, factor: 2 });
-    // and nothing is left on its way
+    const s50 = b.startSwap('k50', 'k100');
+    // (The player plays only the last of them: the overtaken ones never swap in.) The last maps position × 2.
+    expect(s50.timeScale).toBe(2);
+    expect(s90.timeScale).toBeCloseTo(100 / 90, 12);
+    // The overtaken ones finishing leave the last on its way.
+    b.finishSwap(s90.token);
+    b.finishSwap(s70.token);
+    expect(b.needsSwap('playing', 'k100', 'k50')).toBe(false);
+    b.finishSwap(s50.token);
     expect(b.needsSwap('playing', 'k50', 'k50')).toBe(false);
   });
 
-  it('back to the tempo playing while another loads: the playing render is built again to overtake that load', () => {
+  it('a swap overtaken by a plain Play of the same render is over once that render plays', () => {
+    const b = book(['k100', 100], ['k80', 80], ['k60', 60]);
+    b.startSwap('k80', 'k100');
+    // Play pressed (not a swap): the player now plays k80.
+    b.settle('k80');
+    // a later tempo change swaps from k80
+    expect(b.needsSwap('playing', 'k80', 'k60')).toBe(true);
+    expect(b.startSwap('k60', 'k80').timeScale).toBeCloseTo(80 / 60, 12);
+  });
+
+  it('back to the tempo playing while another loads: the playing render is built again to overtake that load, unscaled', () => {
     const b = book(['k100', 100], ['k90', 90]);
-    const t90 = b.startSwap('k90', 'k100').token;
+    b.startSwap('k90', 'k100');
     expect(b.needsSwap('playing', 'k100', 'k100')).toBe(true);
-    const back = b.startSwap('k100', 'k100');
-    expect(back.reload).toBe(true);
-    expect(b.finishSwap(t90, 5)).toBeUndefined();
-    expect(b.finishSwap(back.token, 5)).toEqual({ seekTo: 5, factor: 1 });
+    expect(b.startSwap('k100', 'k100')).toMatchObject({ reload: true, timeScale: 1 });
   });
 });

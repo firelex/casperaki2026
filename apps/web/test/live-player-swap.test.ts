@@ -1,0 +1,164 @@
+// The live player's seamless swap at a new tempo (the practice tempo): the position and the loop are mapped on the swap
+// itself (timeScale), with no pre-roll seek mid-playback; an edit (no timeScale) swaps exactly as before; a swap that
+// completes while paused stays paused. Run against a fake audio context and worklet node that record the messages.
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { LivePlayer, swapPlacement } from '../src/audio/livePlayer';
+
+const SR = 44100;
+/** The length (seconds) the next worklet node reports when ready. */
+let nextDuration = 0;
+
+class FakePort {
+  sent: Record<string, unknown>[] = [];
+  onmessage: ((ev: { data: unknown }) => void) | null = null;
+  postMessage(m: Record<string, unknown>) {
+    this.sent.push(m);
+  }
+}
+class FakeNode {
+  static made: FakeNode[] = [];
+  port = new FakePort();
+  onprocessorerror: (() => void) | null = null;
+  constructor() {
+    const duration = nextDuration;
+    FakeNode.made.push(this);
+    setTimeout(() => this.port.onmessage?.({ data: { type: 'ready', totalFrames: duration * SR, sampleRate: SR, laneNames: [] } }), 0);
+  }
+  connect() {}
+  disconnect() {}
+}
+class FakeContext {
+  static last: FakeContext;
+  state: 'running' | 'suspended' | 'closed' = 'suspended';
+  currentTime = 0;
+  sampleRate = SR;
+  destination = {};
+  baseLatency = 0;
+  outputLatency = 0;
+  constructor() {
+    FakeContext.last = this;
+  }
+  async resume() {
+    this.state = 'running';
+  }
+  async suspend() {
+    this.state = 'suspended';
+  }
+  createAnalyser() {
+    return { fftSize: 0, connect() {} };
+  }
+}
+
+const g = globalThis as Record<string, unknown>;
+const fetchSong = async () => ({}) as never;
+
+function player(): LivePlayer {
+  const p = new LivePlayer({ matchedMastering: false });
+  const inner = p as unknown as Record<string, unknown>;
+  inner.ensurePrepared = async () => ({ payload: { mixConfig: '{}', song: '{}', insts: [] }, realSamples: [] });
+  inner.wasm = async () => new ArrayBuffer(8);
+  inner.stubs = async () => [];
+  inner.worklet = async () => undefined;
+  return p;
+}
+
+/** Play `key` (a fresh load) of `duration` seconds and let `sec` seconds pass. */
+async function playing(p: LivePlayer, key: string, duration: number) {
+  nextDuration = duration;
+  await p.play(key, fetchSong);
+  expect(p.getState().status).toBe('playing');
+}
+const seeksOf = (n: FakeNode) => n.port.sent.filter((m) => m.type === 'seek');
+const loopsOf = (n: FakeNode) => n.port.sent.filter((m) => m.type === 'loop');
+
+beforeEach(() => {
+  g.AudioContext = FakeContext;
+  g.AudioWorkletNode = FakeNode;
+  FakeNode.made = [];
+});
+afterEach(() => {
+  delete g.AudioContext;
+  delete g.AudioWorkletNode;
+});
+
+describe('swapPlacement', () => {
+  it('scales the position and the loop by old tempo / new tempo, the loop before any length check', () => {
+    expect(swapPlacement({ position: 17, durationSec: 10, loopRange: { start: 2, end: 18 }, timeScale: 0.5 })).toEqual({ swapAt: 8.5, loopRange: { start: 1, end: 9 } });
+    expect(swapPlacement({ position: 10, durationSec: 40, loopRange: { start: 2, end: 18 }, timeScale: 2 })).toEqual({ swapAt: 20, loopRange: { start: 4, end: 36 } });
+    const loop = { start: 2, end: 18 };
+    const same = swapPlacement({ position: 7, durationSec: 20, loopRange: loop, timeScale: 1 });
+    expect(same.swapAt).toBe(7);
+    expect(same.loopRange).toBe(loop);
+  });
+});
+
+describe('the live player swapping in a new tempo while playing', () => {
+  it('speeding up near the end of a loop keeps the loop, scaled, and goes on at the same place in the music', async () => {
+    const p = player();
+    await playing(p, 'k100', 20);
+    p.setLoopRange({ start: 2, end: 18 });
+    p.setLooping(true); // (jumps to the loop's start, 2 s)
+    FakeContext.last.currentTime += 15; // at 17 s, 1 s before the loop's end
+    nextDuration = 10; // twice as fast: half as long
+    await p.play('k200', fetchSong, { seamless: true, timeScale: 0.5 });
+    const st = p.getState();
+    expect(st.status).toBe('playing');
+    expect(st.loopRange).toEqual({ start: 1, end: 9 });
+    expect(st.looping).toBe(true);
+    const swapped = FakeNode.made[1]!;
+    expect(seeksOf(swapped)).toEqual([{ type: 'seek', frame: Math.round(8.5 * SR), preroll: 0 }]);
+    expect(loopsOf(swapped).at(-1)).toEqual({ type: 'loop', start: 1 * SR, end: 9 * SR });
+    expect(p.renderPosition()).toBeCloseTo(8.5, 9);
+  });
+
+  it('slowing down: the position and the loop stretch', async () => {
+    const p = player();
+    await playing(p, 'k100', 20);
+    p.setLoopRange({ start: 2, end: 18 });
+    p.setLooping(true);
+    FakeContext.last.currentTime += 8; // at 10 s
+    nextDuration = 40;
+    await p.play('k50', fetchSong, { seamless: true, timeScale: 2 });
+    expect(p.getState().loopRange).toEqual({ start: 4, end: 36 });
+    expect(p.getState().looping).toBe(true);
+    expect(seeksOf(FakeNode.made[1]!)).toEqual([{ type: 'seek', frame: 20 * SR, preroll: 0 }]);
+  });
+
+  it('an edit (no time scale) swaps as before: the same position, the same loop, and no other seek', async () => {
+    const p = player();
+    await playing(p, 'v1', 20);
+    p.setLoopRange({ start: 2, end: 18 });
+    p.setLooping(true);
+    const loop = p.getState().loopRange;
+    FakeContext.last.currentTime += 5; // at 7 s
+    const oldSeeks = seeksOf(FakeNode.made[0]!).length;
+    nextDuration = 20;
+    await p.play('v2', fetchSong, { seamless: true });
+    expect(p.getState().loopRange).toBe(loop);
+    expect(seeksOf(FakeNode.made[1]!)).toEqual([{ type: 'seek', frame: 7 * SR, preroll: 0 }]);
+    expect(seeksOf(FakeNode.made[0]!).length).toBe(oldSeeks);
+  });
+
+  it('a swap that completes while paused stays paused, the audio still suspended', async () => {
+    const p = player();
+    await playing(p, 'k100', 20);
+    FakeContext.last.currentTime += 4;
+    nextDuration = 10;
+    const swap = p.play('k200', fetchSong, { seamless: true, timeScale: 0.5 });
+    await p.pause();
+    await swap;
+    expect(p.getState().status).toBe('paused');
+    expect(p.getState().error).toBeUndefined();
+    expect(p.getState().key).toBe('k200');
+    expect(FakeContext.last.state).toBe('suspended');
+    expect(p.renderPosition()).toBeCloseTo(2, 9);
+  });
+
+  it('refuses a time scale that is not a positive number, or one without a swap', async () => {
+    const p = player();
+    await expect(p.play('k', fetchSong, { seamless: true, timeScale: 0 })).rejects.toThrow(/positive/u);
+    await expect(p.play('k', fetchSong, { timeScale: 2 })).rejects.toThrow(/only for a seamless swap/u);
+  });
+});
