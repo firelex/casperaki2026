@@ -84,12 +84,6 @@ export function FretboardLearnView({
   // Written an octave above the sound; no lyrics.
   const written = useMemo(() => notes.map((n) => ({ pitch: n.pitch + 12, start: n.start, length: n.length })), [notes]);
   const unplayable = fretted.filter((n) => !n.pos).length;
-  // The guitar strums chords (owner 2026-11-29: "the score for guitar should be chords, not notes"): slashes under the
-  // chord names, and a diagram per chord change instead of the tablature (its numbers overlapped).
-  const shapes = useMemo(
-    () => (kind === 'guitar' ? chordShapes(notes, fretted.map((n) => n.pos), chordsByBar, tuning.length) : []),
-    [kind, notes, fretted, chordsByBar, tuning],
-  );
   return (
     <div ref={ref} className={`flex h-full min-h-0 flex-1 flex-col bg-[#1a1b1e] ${full ? 'h-screen w-screen p-4' : ''}`}>
       <div className="flex items-center justify-end gap-3 px-3 pt-2 text-[12px] text-white/55">
@@ -106,8 +100,7 @@ export function FretboardLearnView({
       <div className="mx-auto max-h-[45%] w-full max-w-[1400px] shrink-0 overflow-auto">
         {kind === 'guitar' ? (
           <>
-            <StrumChart notes={notes} positions={fretted.map((n) => n.pos)} chordsByBar={chordsByBar} strings={tuning.length} beats={beats} beat={beat} />
-            <ChordDiagrams shapes={shapes} beat={beat} />
+            <GuitarChordChart notes={notes} chordsByBar={chordsByBar} beats={beats} beat={beat} />
             <p className="mx-4 mb-1 text-[11px] text-white/45">
               Above: the chord names, a slash for each strum (the line after it as long as it rings) and the chords as tablature (a line per string, the highest at the top). Below: each chord&apos;s shape (the strings, lowest on the left; the fretting finger on each dot, o an open string, x one not played) and the neck.
             </p>
@@ -130,5 +123,18 @@ export function FretboardLearnView({
         <Fretboard3D notes={fretted} kind={kind} beat={beat} bpm={bpm} />
       </div>
     </div>
+  );
+}
+
+/** The guitar's chart: the strum chart and the chord diagrams (Learn, and the guitar's Score view: owner 2026-11-29,
+ *  the engraved slashes were "meaningless" next to it). */
+export function GuitarChordChart({ notes, chordsByBar, beats, beat }: { notes: readonly ScoreNote[]; chordsByBar: readonly (readonly string[])[]; beats: number; beat: number | undefined }) {
+  const positions = useMemo(() => fretNotes(notes, GUITAR_TUNING), [notes]);
+  const shapes = useMemo(() => chordShapes(notes, positions, chordsByBar, GUITAR_TUNING.length), [notes, positions, chordsByBar]);
+  return (
+    <>
+      <StrumChart notes={notes} positions={positions} chordsByBar={chordsByBar} strings={GUITAR_TUNING.length} beats={beats} beat={beat} />
+      <ChordDiagrams shapes={shapes} beat={beat} />
+    </>
   );
 }

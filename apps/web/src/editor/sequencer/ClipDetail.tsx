@@ -11,8 +11,7 @@ import { Score } from './Score';
 import { noteAtBeat, useLyricEdit, type LyricEdit } from './lyricEdit';
 import { useNoteView } from './noteView';
 import { LearnView } from './LearnView';
-import { FretboardLearnView } from './FretboardLearnView';
-import { strumsToAbc } from './guitarChords';
+import { FretboardLearnView, GuitarChordChart } from './FretboardLearnView';
 import { DrumLearnView, DrumScore } from './DrumLearnView';
 import { useMetronome } from './metronome';
 import { patternPlayer } from '../../audio/livePlayer';
@@ -404,12 +403,14 @@ export function ClipDetail({
               bpm={bpm}
               beat={playBeat}
             />
+          ) : engineNotes.notes.length > 0 && showScore && learnKind === 'guitar' ? (
+            <div className="py-3">
+              <GuitarChordChart notes={scoreNotes} chordsByBar={section.chordsByBar} beats={beats} beat={playBeat} />
+            </div>
           ) : engineNotes.notes.length > 0 && showScore ? (
             <>
               {lyric && lyric.editing !== undefined ? <LyricBar lyric={lyric} label={shownNotes[lyric.editing]?.label} /> : null}
               <Score
-                // The guitar's score is its strums under the chord names (owner 2026-11-29).
-                {...(learnKind === 'guitar' ? { abc: strumsToAbc(scoreNotes, section.chordsByBar, { beats, bpm }), caption: 'The strums under the chord names.' } : {})}
                 notes={scoreNotes}
                 beats={beats}
                 songKey={songKey}
