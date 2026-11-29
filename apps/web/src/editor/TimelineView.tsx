@@ -67,6 +67,7 @@ import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialog
 import { TransitionsWindow } from './sequencer/TransitionsWindow';
 import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
+import { nudgedStart, reordered } from './sequencer/dragging';
 import { startTrackRecording } from './recordTrack';
 import { USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 import { useTrackEdits } from './sequencer/useTrackEdits';
@@ -624,6 +625,52 @@ export function TimelineView() {
   /** Upload track… / Record track… (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md): the dialog,
    *  with the track it was opened on (the new one is listed after it) and that track's group. */
   const [userTrack, setUserTrack] = useState<{ kind: 'upload' | 'record'; after: string | undefined; group: UserAudioGroup | undefined } | undefined>(undefined);
+  /** An uploaded clip being dragged left or right (px so far), or a track being dragged up or down (rows so far). */
+  const [clipDrag, setClipDrag] = useState<{ track: string; dx: number } | undefined>(undefined);
+  const [trackDrag, setTrackDrag] = useState<{ track: string; rows: number } | undefined>(undefined);
+  /** Press on an uploaded clip: dragging moves it (snapped to 16ths; Shift: freely); a press that doesn't move is a click. */
+  const beginClipDrag = (e: ReactPointerEvent<HTMLElement>, t: SeqTrack) => {
+    if (e.button !== 0 || !t.userAudio) return;
+    e.stopPropagation();
+    const x0 = e.clientX;
+    const startSec = t.userAudio.startSec;
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientX - x0) < 4) return;
+      moved = true;
+      setClipDrag({ track: t.name, dx: ev.clientX - x0 });
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      setClipDrag(undefined);
+      if (!moved) return;
+      const to = nudgedStart(startSec, ev.clientX - x0, px, secondsPerBar, ev.shiftKey);
+      if (to !== startSec) void edits.run({ kind: 'moveUserAudio', track: t.name, startSec: to }, `Moving ${t.name}`);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  /** Press on a track's handle: dragging moves the track up or down the list (only the order changes). */
+  const beginTrackDrag = (e: ReactPointerEvent<HTMLElement>, t: SeqTrack) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const y0 = e.clientY;
+    const rowsOf = (ev: PointerEvent) => Math.round((ev.clientY - y0) / (rowH + TRACK_DIVIDER_H));
+    const move = (ev: PointerEvent) => setTrackDrag({ track: t.name, rows: rowsOf(ev) });
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      setTrackDrag(undefined);
+      const rows = rowsOf(ev);
+      if (rows === 0) return;
+      const names = model.tracks.map((x) => x.name);
+      void edits.run({ kind: 'setTrackOrder', order: reordered(names, t.name, names.indexOf(t.name) + rows) }, `Moving ${t.name}`);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
   /** An uploaded vocal waiting to be transcribed once it is in the working song. */
   const [toTranscribe, setToTranscribe] = useState<string | undefined>(undefined);
   /** The group bus a track plays through (the engine's resolved mix), when it is one an upload can use. */
@@ -1052,7 +1099,14 @@ export function TimelineView() {
                   onClick={() => setSelectedTrack(t.name)}
                 >
                   <span className="h-full w-[4px] shrink-0" style={{ background: t.color }} aria-hidden="true" />
-                  <span className="w-4 shrink-0 text-right font-mono text-[11px] text-white/35">{i + 1}</span>
+                  <span
+                    className={`w-4 shrink-0 cursor-grab select-none text-right font-mono text-[11px] ${trackDrag?.track === t.name ? 'text-accent' : 'text-white/35'}`}
+                    style={trackDrag?.track === t.name ? { transform: `translateY(${trackDrag.rows * (rowH + TRACK_DIVIDER_H)}px)` } : undefined}
+                    title="Drag up or down to move the track"
+                    onPointerDown={(e) => beginTrackDrag(e, t)}
+                  >
+                    {i + 1}
+                  </span>
                   <TrackName
                     name={t.name}
                     catalogId={catalogIdOf(defs.get(t.name)?.id)}
@@ -1107,6 +1161,17 @@ export function TimelineView() {
                         title={c.muted ? 'muted (right-click: Unmute clip)' : 'not sung (changed since it was sung)'}
                       />
                     ))}
+                  {t.userAudio
+                    ? t.clips.map((c) => (
+                        <div
+                          key={`user-${c.section}`}
+                          className={`absolute top-0 bottom-0 cursor-ew-resize rounded-[3px] ${clipDrag?.track === t.name ? 'border-2 border-accent bg-accent/10' : 'border border-white/25'}`}
+                          style={{ left: c.startBar * px + (clipDrag?.track === t.name ? clipDrag.dx : 0), width: c.bars * px }}
+                          title={t.userAudio!.stale ? 'The tempo changed since this was added: it does not play. Upload or record it again.' : 'Drag left or right to move it (Shift: off the grid)'}
+                          onPointerDown={(e) => beginClipDrag(e, t)}
+                        />
+                      ))
+                    : null}
                 </div>
                 </div>
                 {/* Divider between tracks: a dark channel with a hairline highlight. */}
