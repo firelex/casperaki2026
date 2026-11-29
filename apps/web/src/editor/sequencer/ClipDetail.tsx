@@ -10,6 +10,7 @@ import { ExportMenu, type ExportItem } from '../../export/ExportMenu';
 import { Score } from './Score';
 import { noteAtBeat, useLyricEdit, type LyricEdit } from './lyricEdit';
 import { useNoteView } from './noteView';
+import { LearnView } from './LearnView';
 import { SelectionOverlay } from './Selection';
 
 /** Default row heights; vertical zoom scales them. */
@@ -118,7 +119,10 @@ export function ClipDetail({
   const [sel, setSel] = useState<BarRange | undefined>(undefined);
   /** Pitched tracks: piano roll or score. */
   const [view, setView] = useNoteView('roll');
-  const showScore = !track.isDrums && view === 'score';
+  /** Learn: the score over a keyboard that lights up (owner 2026-11-29), full screen on request. */
+  const [learn, setLearn] = useState(false);
+  const showScore = !track.isDrums && (view === 'score' || learn);
+  const showLearn = !track.isDrums && learn;
   const shownNotes = useMemo(() => (engineNotes && 'notes' in engineNotes ? engineNotes.notes : []), [engineNotes]);
   // The lead's words edited on its notes, in the piano roll or the score (one edit shared by both views).
   const lyric = useLyricEdit(shownNotes, onEditLyrics);
@@ -235,14 +239,18 @@ export function ClipDetail({
             {previewPlaying ? 'Pause' : `Play ${sel ? 'selection' : 'pattern'}`}
           </button>
           {!track.isDrums ? (
-            <Segmented<'roll' | 'score'>
+            <Segmented<'roll' | 'score' | 'learn'>
               label="View"
-              value={view}
+              value={learn ? 'learn' : view}
               options={[
                 { value: 'roll', label: 'Piano roll' },
                 { value: 'score', label: 'Score' },
+                { value: 'learn', label: 'Learn' },
               ]}
-              onChange={setView}
+              onChange={(v) => {
+                setLearn(v === 'learn');
+                if (v !== 'learn') setView(v);
+              }}
             />
           ) : null}
           {showScore ? null : (
@@ -299,6 +307,15 @@ export function ClipDetail({
             <p className="px-5 py-10 text-[14px] text-white/55">Reading the notes the engine plays…</p>
           ) : 'error' in engineNotes ? (
             <p className="px-5 py-10 text-[14px] text-err">{engineNotes.error}</p>
+          ) : engineNotes.notes.length > 0 && showLearn ? (
+            <LearnView
+              notes={scoreNotes}
+              beats={beats}
+              songKey={songKey}
+              bpm={bpm}
+              beat={previewPlaying && previewBeat !== undefined ? previewBeat : undefined}
+              color={color}
+            />
           ) : engineNotes.notes.length > 0 && showScore ? (
             <>
               {lyric && lyric.editing !== undefined ? <LyricBar lyric={lyric} label={shownNotes[lyric.editing]?.label} /> : null}

@@ -1,0 +1,50 @@
+// The learn view's keyboard (owner 2026-11-29: a piano under the score "so the user can actually learn how to play
+// things"): which keys to draw, where, and which sound at the playhead.
+
+const BLACK = new Set([1, 3, 6, 8, 10]);
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+export function isBlackKey(midi: number): boolean {
+  return BLACK.has(((midi % 12) + 12) % 12);
+}
+
+/** Whole octaves (C to B) around the notes, at least two. Throws with no notes. */
+export function keyboardRange(pitches: readonly number[]): { low: number; high: number } {
+  if (pitches.length === 0) throw new Error('keyboardRange: no notes to show');
+  let low = Math.floor(Math.min(...pitches) / 12) * 12;
+  let high = Math.floor(Math.max(...pitches) / 12) * 12 + 11;
+  while (high - low + 1 < 24) {
+    if (low >= 12) low -= 12;
+    else high += 12;
+  }
+  return { low, high };
+}
+
+export interface KeyShape {
+  readonly midi: number;
+  readonly black: boolean;
+  /** Left edge in white-key widths from the lowest key. */
+  readonly x: number;
+  /** "C4" on every C (the octave marks). */
+  readonly label?: string;
+}
+
+/** The keys from low to high: white keys one width apart, black keys 0.6 wide over the line after their white key. */
+export function keysOf(r: { low: number; high: number }): KeyShape[] {
+  const out: KeyShape[] = [];
+  let white = -1;
+  for (let m = r.low; m <= r.high; m++) {
+    const black = isBlackKey(m);
+    if (!black) white++;
+    out.push({ midi: m, black, x: black ? white + 0.65 : white, ...(m % 12 === 0 ? { label: `${NAMES[0]}${m / 12 - 1}` } : {}) });
+  }
+  return out;
+}
+
+/** The pitches sounding at `beat` (a note sounds from its start until just before its end); none when stopped. */
+export function soundingAt(notes: readonly { pitch: number; start: number; length: number }[], beat: number | undefined): Set<number> {
+  const on = new Set<number>();
+  if (beat === undefined) return on;
+  for (const n of notes) if (beat >= n.start && beat < n.start + n.length) on.add(n.pitch);
+  return on;
+}
