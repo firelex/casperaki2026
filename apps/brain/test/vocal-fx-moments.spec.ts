@@ -9,6 +9,7 @@ import {
   linesOf,
   melodyCandidates,
   momentWords,
+  tickMoments,
   type Candidate,
   type Line,
 } from '../src/vocalFx/moments.js';
@@ -73,13 +74,17 @@ describe('melodyCandidates', () => {
     expect(kinds(s).filter((k) => k[0] === 'hardTune')).toEqual([['hardTune', 'verse1', 0, 1, 1, 1.75]]);
   });
 
-  it('delayThrow fires on the last word of a line followed by a 1-beat gap, not on a 0.75-beat gap', () => {
+  it('delayThrow fires on the last word of a line with a 1-beat gap after the voice stops, not on a 0.75-beat gap', () => {
     const s = song([
-      { name: 'verse1', bars: 2, notes: [n(0, 1, 'Call'), n(2, 1, 'Me'), n(3.75, 0.5, 'Back'), n(4.25, 0.5, 'Home'), n(5, 2.25, 'Now')] },
+      { name: 'verse1', bars: 2, notes: [n(0, 1, 'Call'), n(3, 1, 'Me'), n(4.75, 0.5, 'Back'), n(5.25, 0.5, 'Home'), n(5.75, 1.5, 'Now')] },
     ]);
-    // "Call" (gap 1 after it) fires; "Me" (gap 0.75) does not; "Now" ends at 7.25 of 8 beats (gap 0.75): no throw
+    // "Call" (written gap 2) is sung a beat longer, to 2: 1 beat of gap, it fires; "Me" (gap 0.75, inside a phrase)
+    // does not; "Now" ends at 7.25 of 8 beats and is sung past the section end: no throw
     const throws = kinds(s).filter((k) => k[0] === 'delayThrow');
     expect(throws).toEqual([['delayThrow', 'verse1', 0, 0, 0, 0.5]]);
+    // a written gap of 1.5 beats leaves 0.5 after the voice stops (it keeps half a beat of breath): no throw
+    const tight = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Call'), n(2.5, 1, 'Me'), n(4, 1, 'Back')] }]);
+    expect(kinds(tight).filter((k) => k[0] === 'delayThrow' && k[2] === 0)).toEqual([]);
   });
 
   it('reverseSwell fires on the first word of a chorus after another section, not on a song that opens with a chorus or on a verse', () => {
@@ -90,36 +95,35 @@ describe('melodyCandidates', () => {
     expect(kinds(first).filter((k) => k[0] === 'reverseSwell')).toEqual([]);
   });
 
-  it('tapeStop fires on the last word of a section with 4 beats to the section end, not with 3.5', () => {
-    const fires = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Slow-'), n(1, 1, 'Ing'), n(2, 1, 'Down'), n(3, 1, 'Now')] }]);
-    expect(kinds(fires).filter((k) => k[0] === 'tapeStop')).toEqual([['tapeStop', 'verse1', 0, 3, 3, 1]]);
-    const not = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Slow-'), n(1, 1, 'Ing'), n(2, 1, 'Down'), n(3, 1.5, 'Now')] }]);
+  it('tapeStop fires on the last word of a section with 4 beats after the voice stops, not with 3.5', () => {
+    // "Now" ends at 3 and is sung a beat longer, to 4: 4 beats to the section end
+    const fires = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Slow-'), n(1, 1, 'Ing'), n(2, 1, 'Now')] }]);
+    expect(kinds(fires).filter((k) => k[0] === 'tapeStop')).toEqual([['tapeStop', 'verse1', 0, 2, 2, 1]]);
+    const not = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Slow-'), n(1, 1, 'Ing'), n(2, 1.5, 'Now')] }]);
     expect(kinds(not).filter((k) => k[0] === 'tapeStop')).toEqual([]);
   });
 
-  it('tapeStop needs the word to hold half a beat plus the 0.05 s the onset search may start it late', () => {
-    // 120 bpm: half a beat is 0.25 s, so the word needs 0.3 s = 0.6 beats
-    const ok = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Stop'), n(1, 0.6, 'It')] }]);
-    expect(kinds(ok).filter((k) => k[0] === 'tapeStop')).toHaveLength(1);
-    const short = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Stop'), n(1, 0.55, 'It')] }]);
-    expect(kinds(short).filter((k) => k[0] === 'tapeStop')).toEqual([]);
-    expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'tapeStop' }), linesOf(short), BPM)).toMatch(/half a beat plus 0.05 s/u);
-    expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'tapeStop' }), linesOf(ok), BPM)).toBeNull();
+  it('tapeStop measures the word as sung: a quarter-beat last word is sung a beat longer and fits', () => {
+    const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Stop'), n(1, 0.25, 'It')] }]);
+    expect(kinds(s).filter((k) => k[0] === 'tapeStop')).toHaveLength(1);
   });
 
-  it('tapeStop does not fire on a last word shorter than half a beat', () => {
-    const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Stop'), n(1, 0.25, 'It')] }]);
-    expect(kinds(s).filter((k) => k[0] === 'tapeStop')).toEqual([]);
+  it('tapeStop needs the word to be sung for half a beat plus the 0.05 s the onset search may start it late', () => {
+    // 120 bpm: half a beat is 0.25 s, so the word needs 0.3 s = 0.6 beats (the lines built by hand, sung as written)
+    const line = (len: number): Line => ({ segment: 'verse1', index: 0, notes: [n(0, 1, 'Stop'), n(1, len, 'It')], sungEnds: [1, 1 + len], text: 'Stop It', sectionBeats: 8, sectionStart: 0 });
+    const c = cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'tapeStop' });
+    expect(fitsMelody(c, [line(0.55)], BPM)).toMatch(/half a beat plus 0.05 s/u);
+    expect(fitsMelody(c, [line(0.6)], BPM)).toBeNull();
   });
 });
 
 describe('fitsMelody', () => {
-  // verse1: line 0 "Go now" (0..2), line 1 "Wait for me" (3.5..6): 1.5 beats between
-  const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Go'), n(1, 1, 'Now'), n(3.5, 0.5, 'Wait'), n(4, 0.5, 'For'), n(4.5, 1.5, 'Me')] }]);
+  // verse1: line 0 "Go now" (0..2, sung to 3), line 1 "Wait for me" (4.5..7): 1.5 beats between the voice and "Wait"
+  const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Go'), n(1, 1, 'Now'), n(4.5, 0.5, 'Wait'), n(5, 0.5, 'For'), n(5.5, 1.5, 'Me')] }]);
   const lines = linesOf(s);
 
   it('fitsMelody rejects a stutter with no gap before', () => {
-    expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'stutter' }), lines, BPM)).toMatch(/gap of at least 1 beat before/u);
+    expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'stutter' }), lines, BPM)).toMatch(/a beat plus 0.11 s without singing before/u);
   });
 
   it('rejects a stutter whose beat before lies outside the section', () => {
@@ -144,7 +148,7 @@ describe('fitsMelody', () => {
 
   it('tapeStop needs the last word of the section with 4 beats after it', () => {
     expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'tapeStop' }), lines, BPM)).toMatch(/last word of the section/u);
-    // "Me" ends at 6 of 8 beats: 2 beats
+    // "Me" ends at 7 of 8 beats
     expect(fitsMelody(cand({ segment: 'verse1', line: 1, firstNote: 2, lastNote: 2, effect: 'tapeStop' }), lines, BPM)).toMatch(/4 beats/u);
   });
 
@@ -194,21 +198,33 @@ describe('chooseMoments', () => {
   }
 
   it('keeps a reverse swell on a chorus word at beat 0 (the case it is for: its swell rises before the section)', () => {
-    const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'So')] }, { name: 'chorus1', bars: 2, notes: [n(0, 1, 'Here'), n(1, 1, 'We'), n(2, 1, 'Go'), n(3, 1, 'On'), n(4, 1, 'And'), n(5, 1, 'On'), n(6, 1.75, 'Now')] }]);
+    const s = song([{ name: 'verse1', bars: 2 }, { name: 'chorus1', bars: 2, notes: [n(0, 1, 'Here'), n(1, 1, 'We'), n(2, 1, 'Go'), n(3, 1, 'On'), n(4, 1, 'And'), n(5, 1, 'On'), n(6, 1.75, 'Now')] }]);
     const lines = linesOf(s);
     const { chosen } = chooseMoments(melodyCandidates(s, lines), lines, BPM);
     expect(chosen.filter((c) => c.effect === 'reverseSwell').map((c) => [c.segment, c.firstNote, c.on])).toEqual([['chorus1', 0, true]]);
   });
 
   it('drops overlaps, counting the beat a stutter takes before its word', () => {
-    // line 0 "Go now" ends at 2, line 1 "Wait" starts at 3: the stutter's beat (2..3) touches the end of "Now"
-    const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Go'), n(1, 1, 'Now'), n(3, 1, 'Wait')] }]);
+    // line 0 "Go now" is sung to 3 and the echoes of a throw on "Now" run 3 beats more, to 6; line 1 "Wait" starts at
+    // 6.5: only the stutter's beat (5.5..6.5) overlaps them
+    const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Go'), n(1, 1, 'Now'), n(6.5, 1, 'Wait')] }]);
     const lines = linesOf(s);
-    const throwNow = cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'hardTune', strength: 3 });
+    const throwNow = cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'delayThrow', strength: 3 });
     const stutter = cand({ segment: 'verse1', line: 1, firstNote: 0, lastNote: 0, effect: 'stutter', strength: 1 });
     const { chosen, dropped } = chooseMoments([throwNow, stutter], lines, BPM);
-    expect(chosen.map((c) => c.effect)).toEqual(['hardTune']);
-    expect(dropped).toEqual([{ c: stutter, why: expect.stringMatching(/too close to the hardTune/u) }]);
+    expect(chosen.map((c) => c.effect)).toEqual(['delayThrow']);
+    expect(dropped).toEqual([{ c: stutter, why: expect.stringMatching(/too close to the delayThrow/u) }]);
+  });
+
+  it('measures a stutter\'s free beat from where the voice stops, not the written end', () => {
+    // "Now" ends at 2 as written; the voice sings it on to 3 ("Wait" at 4.5 leaves room for the beat and a breath),
+    // so "Wait" at 4 (2 beats after the written end) has only 1 beat after the voice: too little with the onset slack
+    const near = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Go'), n(1, 1, 'Now'), n(4, 1, 'Wait')] }]);
+    const stutter = cand({ segment: 'verse1', line: 1, firstNote: 0, lastNote: 0, effect: 'stutter' });
+    expect(linesOf(near)[0]!.sungEnds).toEqual([1, 3]);
+    expect(fitsMelody(stutter, linesOf(near), BPM)).toMatch(/after the voice stops/u);
+    const far = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Go'), n(1, 1, 'Now'), n(4.5, 1, 'Wait')] }]);
+    expect(fitsMelody(stutter, linesOf(far), BPM)).toBeNull();
   });
 
   it('drops overlaps across sections in song time, counting a delay throw\'s echoes', () => {
@@ -255,6 +271,29 @@ describe('chooseMoments', () => {
     expect(chosen.filter((c) => c.on).map((c) => c.line)).toEqual([0, 2, 4]);
   });
 
+  it('counts a section\'s last line and the next section\'s first line as adjacent for the ticks', () => {
+    const s = song([
+      { name: 'verse1', bars: 4, notes: [n(1, 1, 'One'), n(9, 1, 'Two')] },
+      { name: 'verse2', bars: 4, notes: [n(1, 1, 'Three'), n(9, 1, 'Four')] },
+    ]);
+    const lines = linesOf(s);
+    const at = (segment: string, line: number, strength: number) => cand({ segment, line, firstNote: 0, lastNote: 0, effect: 'telephone', strength });
+    // verse1's last line and verse2's first line are next to each other: only the stronger is ticked
+    const { chosen } = chooseMoments([at('verse1', 1, 3), at('verse2', 0, 2), at('verse2', 1, 1)], lines, BPM);
+    expect(chosen.map((c) => [c.segment, c.line, c.on])).toEqual([
+      ['verse1', 1, true],
+      ['verse2', 0, false],
+      ['verse2', 1, true],
+    ]);
+  });
+
+  it('tickMoments keeps the ticks it is given and adds the next allowed ones in rank order', () => {
+    const m = (position: number) => ({ position });
+    const [a, b, c, d] = [m(0), m(1), m(3), m(5)];
+    // b was ticked; a (next to b) is not added; c and d are
+    expect([...tickMoments([a, c, d, b], (x) => x.position, new Set([b]))]).toEqual([b, c, d]);
+  });
+
   it('drops a candidate that does not fit the melody, naming why', () => {
     const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Go'), n(1, 1, 'Now')] }]);
     const bad = cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'delayThrow', source: 'lyrics' });
@@ -273,18 +312,19 @@ describe('chooseMoments', () => {
   });
 
   it('keeps 10, ticks 6, never ticks two on adjacent lines of a section, spreads across sections', () => {
-    const { lines } = many(4);
+    const { lines } = many(6);
     // three hard tunes per section (one per line), the strongest in verse1
     const cands = lines.map((l) => cand({ segment: l.segment, line: l.index, firstNote: 0, lastNote: 0, effect: 'hardTune', strength: 10 - Number(l.segment.slice(5)) - l.index / 10 }));
     const { chosen, dropped } = chooseMoments(cands, lines, BPM);
     expect(chosen).toHaveLength(10);
-    expect(dropped).toHaveLength(2);
+    expect(dropped).toHaveLength(8);
     expect(dropped.every((d) => /at most 10/u.test(d.why))).toBe(true);
     const on = chosen.filter((c) => c.on);
     expect(on).toHaveLength(6);
-    for (const a of on) for (const b of on) if (a !== b && a.segment === b.segment) expect(Math.abs(a.line - b.line)).not.toBe(1);
-    // round robin: every section has at least one tick
-    expect(new Set(on.map((c) => c.segment)).size).toBe(4);
+    const pos = (c: { segment: string; line: number }) => lines.findIndex((l) => l.segment === c.segment && l.index === c.line);
+    for (const a of on) for (const b of on) if (a !== b) expect(Math.abs(pos(a) - pos(b))).not.toBe(1);
+    // round robin: every section has a tick
+    expect(new Set(on.map((c) => c.segment)).size).toBe(6);
     // song order
     const order = chosen.map((c) => lines.findIndex((l) => l.segment === c.segment && l.index === c.line));
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -299,13 +339,15 @@ describe('chooseMoments', () => {
   });
 
   it('keeps two replace effects of a section far enough apart for both crossfades and the onset search', () => {
-    // at 240 bpm a beat is 0.25 s: the stutter's beat before "Wait" starts 0.1 s after "Now" ends
-    const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Go'), n(1, 1, 'Now'), n(3.4, 1, 'Wait')] }], 240);
+    // at 240 bpm a beat is 0.25 s: "Now" is sung on to 3, and telephone on "Wait" (3.6) starts 0.6 beats = 0.15 s after
+    const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Go'), n(1, 1, 'Now'), n(3.6, 1, 'Wait')] }], 240);
     const lines = linesOf(s);
     const a = cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'hardTune', strength: 2 });
-    // "Wait" at 3.4 is not on the beat: use telephone on the line instead, which starts 1.4 beats = 0.35 s after
     const b = cand({ segment: 'verse1', line: 1, firstNote: 0, lastNote: 0, effect: 'telephone', strength: 1 });
     expect(chooseMoments([a, b], lines, 240).chosen).toHaveLength(2);
+    // with "Wait" at 3.4 the voice stops at 2.9 (half a beat of breath): 0.125 s, under the 0.13 s a replace pair needs
+    const near = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Go'), n(1, 1, 'Now'), n(3.4, 1, 'Wait')] }], 240);
+    expect(chooseMoments([a, b], linesOf(near), 240).chosen).toHaveLength(1);
     // at 480 bpm a beat is 0.125 s: two lines 1 beat apart are under the 0.13 s a replace pair needs
     const close = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'Go'), n(1, 1, 'Now'), n(3, 1, 'Wait')] }], 480);
     const l2 = linesOf(close);

@@ -18,8 +18,10 @@ import { TAKE_DELAY_MS } from '../src/sing/singTask.js';
 import type { ServiceResult, VocalsClient } from '../src/sing/vocalsClient.js';
 import { openSongsStore, type SongsStore, type TaskJobs, type TaskStep } from '../src/store.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
-import { chooseMoments, linesOf, melodyCandidates } from '../src/vocalFx/moments.js';
-import { runVocalFx, VOCAL_FX_CHANGED, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { sectionLabel } from '../src/ace/aceLayerTask.js';
+import { withoutSpan } from '../src/routes/vocalFx.js';
+import { chooseMoments, fitsMelody, lineWords, linesOf, melodyCandidates, tickMoments } from '../src/vocalFx/moments.js';
+import { FRESH_CHOICE, runVocalFx, VOCAL_FX_CHANGED, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
@@ -31,12 +33,15 @@ let dir: string;
 let svc: FakeVocalsService;
 const brains: Harness[] = [];
 
-/** The lyric writer of the tests, answering the vocal FX prompt with no cues (the melody's moments are used). */
+/** The cues the test model answers the vocal FX prompt with (none: the melody's moments are used). */
+let fxCues: unknown[] = [];
+
+/** The lyric writer of the tests, answering the vocal FX prompt with `fxCues`. */
 function model(): ChatModel {
   const lyrics = fakeLyricModel();
   return {
     complete: (messages: readonly ChatMessage[], options: { readonly thinking: boolean }) =>
-      messages.some((m) => m.content.includes('vocal effects')) ? Promise.resolve(JSON.stringify({ cues: [] })) : lyrics.complete(messages, options),
+      messages.some((m) => m.content.includes('vocal effects')) ? Promise.resolve(JSON.stringify({ cues: fxCues })) : lyrics.complete(messages, options),
   };
 }
 
@@ -89,24 +94,26 @@ async function sungSong(h: Harness, seed = 'vocal-fx'): Promise<{ id: string; so
 type Moment = { id: string; effect: string; words: string; word_start_s: number; word_end_s: number; notes: [number, number, number][] };
 type Section = { segment: string; audio: string; moments: Moment[] };
 
-/** An in-process vocals service: the fx stage renders the first two moments (a tone each, and a preview for an add
- *  effect) and drops the others for having no clear start. */
-function fakeClient() {
+/** An in-process vocals service: the fx stage renders the moments `places` picks (by default the first two: a tone
+ *  each, and a preview for an add effect) and drops the others for having no clear start; `error` fails the job. */
+function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 2), error?: string) {
   const submitted: Record<string, unknown>[] = [];
   const add = new Set(['delay_throw', 'reverse_swell']);
   const fxJson = () => {
     const sections = submitted[0]!['sections'] as Section[];
-    const all = sections.flatMap((s) => s.moments.map((m) => ({ s, m })));
+    const every = sections.flatMap((s) => s.moments.map((m) => ({ s, m })));
+    const keep = new Set(places(every.map(({ m }) => m.id)));
+    const all = [...every.filter(({ m }) => keep.has(m.id)), ...every.filter(({ m }) => !keep.has(m.id))];
     return {
-      patches: all.slice(0, 2).map(({ s, m }) => ({
+      patches: all.slice(0, keep.size).map(({ s, m }) => ({
         id: m.id,
         segment: s.segment,
         file: `${m.id}.wav`,
-        ...(add.has(m.effect) ? { preview_file: `${m.id}_preview.wav` } : {}),
+        ...(add.has(m.effect) ? { preview_file: `${m.id}_preview.wav`, preview_end_s: m.word_end_s + 0.5 } : {}),
         start_s: m.word_start_s - 0.03,
         end_s: m.word_end_s,
       })),
-      dropped: all.slice(2).map(({ m }) => ({ id: m.id, why: 'no clear start of the word in the audio' })),
+      dropped: all.slice(keep.size).map(({ m }) => ({ id: m.id, why: 'no clear start of the word in the audio' })),
     };
   };
   const client = {
@@ -115,6 +122,7 @@ function fakeClient() {
       return 'job-1';
     },
     result: async (): Promise<ServiceResult> => {
+      if (error !== undefined) return { state: 'error', error, steps: [] } as unknown as ServiceResult;
       const { patches } = fxJson();
       const files = patches.flatMap((p) => [p.file, ...('preview_file' in p ? [p.preview_file as string] : [])]);
       return {
@@ -138,6 +146,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     svc = await startFakeVocalsService();
   });
   afterEach(async () => {
+    fxCues = [];
     for (const b of brains.splice(0)) await b.stop();
     await svc.stop();
     rmSync(dir, { recursive: true, force: true });
@@ -186,17 +195,22 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       expect(wav.readUInt32LE(24)).toBe(44100);
       for (const m of s.moments) expect(m.id).toMatch(/^[A-Za-z0-9_.:-]+$/u);
     }
-    // The times: beats from the section start in seconds, plus the take's delay.
+    // The times: beats from the section start in seconds, plus the take's delay; a note ends where the voice stops.
     const lines = linesOf(song);
     const { chosen } = chooseMoments(melodyCandidates(song, lines), lines, song.bpm);
     const first = chosen[0]!;
     const line = lines.find((l) => l.segment === first.segment && l.index === first.line)!;
     const m0 = sections.find((s) => s.segment === first.segment)!.moments[0]!;
     const note0 = line.notes[first.firstNote]!;
-    const noteN = line.notes[first.lastNote]!;
-    expect(m0.word_start_s).toBeCloseTo((note0.start * 60) / song.bpm + TAKE_DELAY_MS / 1000, 9);
-    expect(m0.word_end_s).toBeCloseTo(((noteN.start + noteN.duration) * 60) / song.bpm + TAKE_DELAY_MS / 1000, 9);
-    expect(m0.notes[0]).toEqual([m0.word_start_s, ((note0.start + note0.duration) * 60) / song.bpm + TAKE_DELAY_MS / 1000, note0.midi]);
+    const sec = (beats: number) => (beats * 60) / song.bpm + TAKE_DELAY_MS / 1000;
+    expect(m0.word_start_s).toBeCloseTo(sec(note0.start), 9);
+    expect(m0.word_end_s).toBeCloseTo(sec(line.sungEnds[first.lastNote]!), 9);
+    expect(m0.notes[0]).toEqual([m0.word_start_s, sec(line.sungEnds[first.firstNote]!), note0.midi]);
+    // every moment's end is the voice's: never before the written end
+    for (const c of chosen) {
+      const l = lines.find((x) => x.segment === c.segment && x.index === c.line)!;
+      expect(l.sungEnds[c.lastNote]!).toBeGreaterThanOrEqual(l.notes[c.lastNote]!.start + l.notes[c.lastNote]!.duration);
+    }
 
     // The result: two patches, stored as takes, with the service's times; the rest dropped and named.
     expect(result.patches).toHaveLength(2);
@@ -211,7 +225,10 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       const take = song.aiArtifacts.find((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === patch.segment && a.attachedTo.instrument === 'Vocal')!;
       expect(patch.takeSha256).toBe(take.output.sha256);
     }
-    expect(result.patches.map((x) => x.on)).toEqual(chosen.slice(0, 2).map((c) => c.on));
+    // the ticked moments the service dropped make room: placed moments the tick rules allow are ticked instead
+    const placed = chosen.slice(0, 2);
+    const ticked = tickMoments([...placed].sort((a, b) => a.rank - b.rank), (c) => c.position, new Set(placed.filter((c) => c.on)));
+    expect(result.patches.map((x) => x.on)).toEqual(placed.map((c) => ticked.has(c)));
     const lost = result.dropped.filter((d) => d.why === 'no clear start of the word in the audio');
     expect(lost).toHaveLength(fx.dropped.length);
 
@@ -224,6 +241,43 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     for (const d of result.dropped) expect(run.steps()[0]!.text).toContain(d.why);
     expect(run.jobs()).toEqual({ fx: 'job-1' });
     expect(existsSync(join(dir, 'files', 'fx-task', 'moments.json'))).toBe(true);
+  });
+
+  it('ticks the next suggestion the tick rules allow when the service drops a ticked moment', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const lines = linesOf(song);
+    const { chosen } = chooseMoments(melodyCandidates(song, lines), lines, song.bpm);
+    const ids = chosen.map((_, i) => `m${i}`);
+    const firstOn = chosen.findIndex((c) => c.on);
+    // the fixture must have a ticked moment and an unticked one that its loss would let in
+    const freed = tickMoments(
+      chosen.filter((_, i) => i !== firstOn).sort((a, b) => a.rank - b.rank),
+      (c) => c.position,
+      new Set(chosen.filter((c, i) => c.on && i !== firstOn)),
+    );
+    const promoted = chosen.filter((c) => freed.has(c) && !c.on);
+    expect(promoted.length).toBeGreaterThan(0);
+    const { client } = fakeClient((all) => all.filter((id) => id !== ids[firstOn]));
+    const run = ctxOf(song, client);
+    const result = await runVocalFx(run.ctx);
+    const placed = chosen.filter((_, i) => i !== firstOn);
+    expect(result.patches.map((p) => p.on)).toEqual(placed.map((c) => freed.has(c)));
+    expect(result.patches.filter((p) => p.on).length).toBe(chosen.filter((c) => c.on).length - 1 + promoted.length);
+    expect(run.steps()[0]!.text).toContain('ticked instead:');
+  });
+
+  it('a failure of the fx stage on the audio asks for another run; another failure does not', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const audio = "fx: m9 (reverse_swell, chorus3, 'Casper'): vocal fx: the word at 0-0.5 s is silent";
+    await expect(runVocalFx(ctxOf(song, fakeClient(undefined, audio).client).ctx)).rejects.toThrow(`${audio}${FRESH_CHOICE}`);
+    expect(FRESH_CHOICE).toBe(' Run Add vocal FX again for a fresh choice of moments.');
+    const none = 'fx: no moment could be placed: m0: no clear start of the word in the audio';
+    await expect(runVocalFx(ctxOf(song, fakeClient(undefined, none).client).ctx)).rejects.toThrow(`${none}${FRESH_CHOICE}`);
+    const bad = "fx: param 'bpm' must be positive, got 0";
+    const err = await runVocalFx(ctxOf(song, fakeClient(undefined, bad).client).ctx).catch((e: Error) => e);
+    expect((err as Error).message).toBe(bad);
   });
 
   it('resumes a running job after a restart (jobs.fx): the moments are read back, not chosen again', async () => {
@@ -256,6 +310,12 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
   it('applies the patches as vocal-fx artifacts and plays them with and without the effect', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { id, song } = await sungSong(h);
+    // an add effect for sure: the model cues a delay throw on the first word where one fits
+    const lines = linesOf(song);
+    const throwAt = lines.flatMap((l) => lineWords(l).map((w) => ({ l, w }))).find(({ l, w }) =>
+      fitsMelody({ segment: l.segment, line: l.index, firstNote: w.firstNote, lastNote: w.lastNote, effect: 'delayThrow', reason: 'r', source: 'lyrics', strength: 0 }, lines, song.bpm) === null,
+    )!;
+    fxCues = [{ section: sectionLabel(throwAt.l.segment), line: throwAt.l.index + 1, word: throwAt.w.text, effect: 'delayThrow', reason: 'A word left hanging.' }];
     const r = await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song });
     expect(r.status).toBe(201);
     await h.tasks.idle();
@@ -271,17 +331,26 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(fx.length).toBeGreaterThan(0);
     expect(fx.every((a) => a.kind === VOCAL_FX_KIND && a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal')).toBe(true);
 
+    // both modes must be among the song's effects for this test to cover them
     const add = fx.find((a) => a.vocalFx!.mode === 'add');
     const replace = fx.find((a) => a.vocalFx!.mode === 'replace');
-    for (const a of [add, replace]) {
-      if (!a) continue;
+    expect([add !== undefined, replace !== undefined]).toEqual([true, true]);
+    for (const a of [add!, replace!]) {
+      const v = a.vocalFx!;
       for (const which of ['with', 'without']) {
         const res = await fetch(`${h.url}/api/songs/${sid}/vocal-fx/${encodeURIComponent(a.id)}/${which}`);
-        expect([a.vocalFx!.effect, which, res.status, res.headers.get('content-type')]).toEqual([a.vocalFx!.effect, which, 200, 'audio/mpeg']);
+        expect([v.effect, which, res.status, res.headers.get('content-type')]).toEqual([v.effect, which, 200, 'audio/mpeg']);
         expect(Buffer.from(await res.arrayBuffer()).length).toBeGreaterThan(0);
       }
+      // "without" plays the take over what "with" plays: a replace patch with its handles; an add effect to its
+      // previewEndSec (past the word)
+      expect(withoutSpan(v, a.id)).toEqual(v.mode === 'replace' ? [v.startSec - 0.01, v.endSec + 0.01] : [Math.max(0, v.startSec), v.previewEndSec]);
     }
-    expect(add ?? replace).toBeDefined();
+    expect(add!.vocalFx!.previewEndSec).toBeGreaterThan(add!.vocalFx!.startSec);
+    // a reverse swell on a beat-0 word: its "without" runs from the take's start to the word's end, not empty
+    const swell = { effect: 'reverseSwell', mode: 'add', startSec: -1, endSec: 0, previewEndSec: 0.6, words: 'w', reason: 'r' } as const;
+    expect(withoutSpan(swell, 'x')).toEqual([0, 0.6]);
+    expect(() => withoutSpan({ ...swell, previewEndSec: undefined }, 'x')).toThrow(/no previewEndSec/u);
     const unknown = await fetch(`${h.url}/api/songs/${sid}/vocal-fx/${encodeURIComponent('vocal-fx:nowhere:hardTune:00000000')}/with`);
     expect(unknown.status).toBe(404);
     expect(((await unknown.json()) as { message: string }).message).toMatch(/vocal-fx:nowhere:hardTune:00000000/u);

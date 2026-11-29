@@ -140,7 +140,7 @@ function fxScript(params: Record<string, unknown>) {
       id: m.id,
       segment: s.segment,
       file: `${m.id}.wav`,
-      ...(add(m.effect) ? { preview_file: `${m.id}_preview.wav` } : {}),
+      ...(add(m.effect) ? { preview_file: `${m.id}_preview.wav`, preview_end_s: m.word_end_s } : {}),
       start_s: m.word_start_s - 0.03,
       end_s: m.word_end_s,
     })),

@@ -35,6 +35,14 @@ const TAKE_KIND = 'soulx-vocal' as const;
 const MODEL = { modelId: 'Soul-AILab/SoulX-Singer', modelVersion: 'SoulX-Singer + SoulX-Singer-SVC' } as const;
 
 /** The task was cancelled. */
+/** A vocal service job that ended in an error: its message is the service's. */
+export class ServiceJobError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ServiceJobError';
+  }
+}
+
 export class CancelledError extends Error {
   constructor() {
     super('Cancelled');
@@ -244,7 +252,7 @@ export async function followJob(f: JobFollowing, stage: TaskFileStage, job: stri
     }
     onSteps(r.steps.map((x) => taskStep(stage, x)));
     if (r.state === 'done') return await client.file(job);
-    if (r.state === 'error') throw new Error(r.error ?? `the vocal service's ${stage} job failed without saying why`);
+    if (r.state === 'error') throw new ServiceJobError(r.error ?? `the vocal service's ${stage} job failed without saying why`);
     await sleep(f.pollMs, f.signal);
   }
 }

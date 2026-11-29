@@ -5,6 +5,7 @@
 //                                                     handles), or the take's span with the effect mixed in (an add
 //                                                     effect's previewSha256)
 //   GET /api/songs/:songId/vocal-fx/:fxId/without  -> audio/mpeg: the take the patch was made from, cut to the same span
+//                                                     (an add effect's: to its previewEndSec, past the word it is on)
 //   404 for a song the owner has no project for, an unknown effect, or audio that is gone (the message names it);
 //   400 for another :which; 503 when the brain has no takes directory (BRAIN_VOCAL_TAKES_DIR).
 
@@ -14,7 +15,7 @@ import { join } from 'node:path';
 
 import { Router, type Request } from 'express';
 
-import { FX_XFADE_SEC, VOCAL_FX_KIND, vocalFxTakeOf } from '@casperaki/song-schema';
+import { FX_XFADE_SEC, VOCAL_FX_KIND, vocalFxTakeOf, type VocalFx } from '@casperaki/song-schema';
 
 import type { SongsStore } from '../store.js';
 
@@ -45,6 +46,20 @@ function mp3Of(ffmpegBin: string, src: string, cut?: { from: number; seconds: nu
       else resolve(out);
     });
   });
+}
+
+/** Seconds of the take (from the section start) that "without" plays: the span "with" plays, a replace patch with its
+ *  crossfade handles, an add effect's preview from the take's start (0 for a swell rising before the section) to its
+ *  previewEndSec (the later of the patch's end and the word's sung end). */
+export function withoutSpan(v: VocalFx, fxId: string): [number, number] {
+  let span: [number, number];
+  if (v.mode === 'replace') span = [v.startSec - FX_XFADE_SEC, v.endSec + FX_XFADE_SEC];
+  else {
+    if (v.previewEndSec === undefined) throw new Error(`the add effect "${fxId}" has no previewEndSec`);
+    span = [Math.max(0, v.startSec), v.previewEndSec];
+  }
+  if (!(span[1] > span[0])) throw new Error(`the vocal effect "${fxId}" has an empty span to play without it (${span[0]}-${span[1]} s)`);
+  return span;
 }
 
 export function createVocalFxRouter(deps: VocalFxRouterDeps): Router {
@@ -78,8 +93,7 @@ export function createVocalFxRouter(deps: VocalFxRouterDeps): Router {
       } else {
         const take = vocalFxTakeOf(song, fx);
         if (!take) throw new PreviewError(404, 'no_take', `The take the vocal effect "${fxId}" was made from is no longer in the song.`);
-        // The span "with" plays: a replace patch with its crossfade handles; an add effect's preview from the take's start.
-        const [from, to] = v.mode === 'replace' ? [v.startSec - FX_XFADE_SEC, v.endSec + FX_XFADE_SEC] : [Math.max(0, v.startSec), v.endSec];
+        const [from, to] = withoutSpan(v, fxId);
         mp3 = await mp3Of(deps.ffmpegBin, takeFile(take.output.sha256, `The take the vocal effect "${fxId}" was made from`), { from, seconds: to - from });
       }
       return res.type('audio/mpeg').send(mp3);

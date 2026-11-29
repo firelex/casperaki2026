@@ -7,11 +7,13 @@ import { lyricCues, MAX_ROUNDS } from '../src/vocalFx/cues.js';
 import type { Line } from '../src/vocalFx/moments.js';
 
 const n = (start: number, duration: number, word: string): SungNote => ({ start, duration, midi: 64, word, phonemes: ['ah'] });
+/** The lines' sung ends (the cue tests do not depend on them): the written ends. */
+const ends = (ns: SungNote[]) => ns.map((x) => x.start + x.duration);
 
 const LINES: Line[] = [
-  { segment: 'verse1', index: 0, notes: [n(0, 1, 'Call'), n(1, 1, 'Me'), n(2, 1, 'On'), n(3, 0.5, 'The'), n(3.5, 0.5, 'Phone')], text: 'Call Me On The Phone', sectionBeats: 16, sectionStart: 0 },
-  { segment: 'verse1', index: 1, notes: [n(6, 1, 'Fall-'), n(7, 1, 'Ing'), n(8, 1, 'Down')], text: 'Falling Down', sectionBeats: 16, sectionStart: 0 },
-  { segment: 'chorus1', index: 0, notes: [n(0, 2, 'E-'), n(2, 1, 'Cho')], text: 'Echo', sectionBeats: 16, sectionStart: 0 },
+  { segment: 'verse1', index: 0, notes: [n(0, 1, 'Call'), n(1, 1, 'Me'), n(2, 1, 'On'), n(3, 0.5, 'The'), n(3.5, 0.5, 'Phone')], sungEnds: ends([n(0, 1, 'Call'), n(1, 1, 'Me'), n(2, 1, 'On'), n(3, 0.5, 'The'), n(3.5, 0.5, 'Phone')]), text: 'Call Me On The Phone', sectionBeats: 16, sectionStart: 0 },
+  { segment: 'verse1', index: 1, notes: [n(6, 1, 'Fall-'), n(7, 1, 'Ing'), n(8, 1, 'Down')], sungEnds: ends([n(6, 1, 'Fall-'), n(7, 1, 'Ing'), n(8, 1, 'Down')]), text: 'Falling Down', sectionBeats: 16, sectionStart: 0 },
+  { segment: 'chorus1', index: 0, notes: [n(0, 2, 'E-'), n(2, 1, 'Cho')], sungEnds: ends([n(0, 2, 'E-'), n(2, 1, 'Cho')]), text: 'Echo', sectionBeats: 16, sectionStart: 0 },
 ];
 
 /** A model that answers from a list, recording what it was sent. */
@@ -58,7 +60,7 @@ describe('lyricCues', () => {
   it('puts a cue on a repeated word where its effect fits the melody', async () => {
     // "Again and again": only the second "again" has the gap after it a delay throw needs
     const lines: Line[] = [
-      { segment: 'verse1', index: 0, notes: [n(1, 0.5, 'A-'), n(1.5, 0.5, 'Gain'), n(2, 0.5, 'And'), n(2.5, 0.5, 'A-'), n(3, 1, 'Gain')], text: 'Again And Again', sectionBeats: 16, sectionStart: 0 },
+      { segment: 'verse1', index: 0, notes: [n(1, 0.5, 'A-'), n(1.5, 0.5, 'Gain'), n(2, 0.5, 'And'), n(2.5, 0.5, 'A-'), n(3, 1, 'Gain')], sungEnds: ends([n(1, 0.5, 'A-'), n(1.5, 0.5, 'Gain'), n(2, 0.5, 'And'), n(2.5, 0.5, 'A-'), n(3, 1, 'Gain')]), text: 'Again And Again', sectionBeats: 16, sectionStart: 0 },
     ];
     const { m } = model([answer([{ section: 'Verse 1', line: 1, word: 'again', effect: 'delayThrow', reason: 'Again and again.' }])]);
     expect(await lyricCues(m, lines, 'Again', 120)).toMatchObject([{ firstNote: 3, lastNote: 4 }]);
@@ -68,7 +70,7 @@ describe('lyricCues', () => {
   });
 
   it('matches words with digits', async () => {
-    const lines: Line[] = [{ segment: 'verse1', index: 0, notes: [n(1, 1, 'Take'), n(2, 1, '2')], text: 'Take 2', sectionBeats: 16, sectionStart: 0 }];
+    const lines: Line[] = [{ segment: 'verse1', index: 0, notes: [n(1, 1, 'Take'), n(2, 1, '2')], sungEnds: ends([n(1, 1, 'Take'), n(2, 1, '2')]), text: 'Take 2', sectionBeats: 16, sectionStart: 0 }];
     const { m } = model([answer([{ section: 'Verse 1', line: 1, word: '2', effect: 'stutter', reason: 'Take two.' }])]);
     expect(await lyricCues(m, lines, 'Two', 120)).toMatchObject([{ firstNote: 1, lastNote: 1 }]);
   });
