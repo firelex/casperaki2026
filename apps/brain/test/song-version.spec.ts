@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { applyMixOverrides, type MixOverrides } from '@casperaki/song-schema';
 
 import { songMixConfig, songVersionKey } from '../src/render/songVersion.js';
+const NO_TAKES = { aiArtifacts: [] };
 
 describe('songVersionKey', () => {
   it('is the same for the same song and mix', () => {
@@ -26,15 +27,15 @@ describe('songVersionKey', () => {
 describe('songMixConfig', () => {
   const base = JSON.stringify({ rackChains: [], lanes: {} });
   it('is undefined for a song on the standard mix', () => {
-    expect(songMixConfig({ mixOverrides: null }, () => base)).toBeUndefined();
+    expect(songMixConfig({ mixOverrides: null }, NO_TAKES, () => base)).toBeUndefined();
   });
   it('applies the Pro-mode mix to the standard config', () => {
     const overrides = { lanes: { Bass: { volumeDb: -3 } }, buses: {} } as MixOverrides;
-    const applied = songMixConfig({ mixOverrides: overrides }, () => base);
-    expect(applied).toBe(applyMixOverrides(base, overrides));
+    const applied = songMixConfig({ mixOverrides: overrides }, NO_TAKES, () => base);
+    expect(applied).toBe(applyMixOverrides(base, overrides, NO_TAKES));
   });
   it('fails when a Pro-mode mix has no mix config to apply to', () => {
     const overrides = { lanes: { Bass: { volumeDb: -3 } }, buses: {} } as MixOverrides;
-    expect(() => songMixConfig({ mixOverrides: overrides }, undefined)).toThrow(/CASPERAKI_MIX_CONFIG/);
+    expect(() => songMixConfig({ mixOverrides: overrides }, NO_TAKES, undefined)).toThrow(/CASPERAKI_MIX_CONFIG/);
   });
 });

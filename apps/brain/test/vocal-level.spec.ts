@@ -44,7 +44,7 @@ describe('the vocal level', () => {
     expect(set.lanes).toEqual(mine.lanes);
     expect(set.buses['bass']).toEqual({ '1': bassSlot1 });
     expect(set.buses['vocals']![String(slot)]![0]).toBeCloseTo(standard * 10 ** (-3.3 / 40), 9);
-    JSON.parse(applyMixOverrides(BASE, set)); // a valid mix
+    JSON.parse(applyMixOverrides(BASE, set, { aiArtifacts: [] })); // a valid mix
     expect(withoutVocalFader(set, slot)).toEqual({ lanes: mine.lanes, buses: { bass: { '1': bassSlot1 } } });
   });
 

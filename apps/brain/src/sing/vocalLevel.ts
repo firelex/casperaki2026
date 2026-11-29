@@ -8,7 +8,7 @@
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 
-import { applyMixOverrides, type MixOverrides } from '@casperaki/song-schema';
+import { applyMixOverrides, parseSong, type MixOverrides } from '@casperaki/song-schema';
 
 /** Vocals over backing, integrated loudness (dB), as approved on Tangerine Sidewalk. */
 export const VOCALS_OVER_BACKING_DB = 2.0;
@@ -103,7 +103,7 @@ export async function levelVocals(o: {
 }): Promise<VocalLevel> {
   const { slot } = vocalFader(o.baseConfig);
   const without = withoutVocalFader(o.overrides, slot);
-  const mixConfig = without ? applyMixOverrides(o.baseConfig, without) : o.baseConfig;
+  const mixConfig = without ? applyMixOverrides(o.baseConfig, without, parseSong(JSON.parse(o.canonical))) : o.baseConfig;
   const full = await o.renderMix(join(o.dir, 'full'), o.canonical, mixConfig);
   const vocals = await o.renderMix(join(o.dir, 'vocals'), o.canonical, mixConfig, 'vocals');
   const { vocalsLufs, backingLufs } = await measureBalance(o.ffmpegBin, full, vocals);

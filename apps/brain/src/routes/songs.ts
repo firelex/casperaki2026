@@ -239,7 +239,7 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
     if (moved.mixOverrides) {
       // A vocal track's change follows its takes onto the wet lanes they play on now (a genre or section change
       // can move a take between the wet and a lifted wet lane): resolved over the track's lanes, then pruned.
-      const pruned = pruneMixOverrides({ ...moved.mixOverrides, lanes: withVocalTrackLanes(moved.mixOverrides.lanes) }, laneNames);
+      const pruned = pruneMixOverrides({ ...moved.mixOverrides, lanes: withVocalTrackLanes(moved.mixOverrides.lanes, song) }, laneNames);
       store.setProjectMix({ ownerId: owner, songId: id, mixOverrides: isEmptyMixOverrides(pruned) ? null : pruned, updatedAt: moved.mixUpdatedAt ?? at });
     }
     if (body.data.title) store.renameProject({ ownerId: owner, songId: id, title: body.data.title, updatedAt: at });
@@ -323,7 +323,7 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
       const unknown = Object.keys(mix.lanes).filter((l) => !lanes.has(l));
       if (unknown.length) return res.status(400).json({ error: 'unknown_lanes', message: `This song has no track ${unknown.map((l) => `"${l}"`).join(', ')}.` });
       try {
-        applyMixOverrides(mixConfig(), mix);
+        applyMixOverrides(mixConfig(), mix, stored.song);
       } catch (err) {
         return res.status(400).json({ error: 'invalid_mix', message: err instanceof Error ? err.message : String(err) });
       }
@@ -339,7 +339,7 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
     const project = store.getProject(ownerOf(req), req.params.id)!;
     let songMix: string | undefined;
     try {
-      songMix = songMixConfig(project, mixConfig);
+      songMix = songMixConfig(project, stored.song, mixConfig);
     } catch (err) {
       return res.status(503).json({ error: 'mix_not_configured', message: err instanceof Error ? err.message : String(err) });
     }

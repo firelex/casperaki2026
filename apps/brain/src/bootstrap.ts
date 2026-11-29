@@ -256,7 +256,9 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
           songMix: (ownerId, songId) => {
             const project = store.getProject(ownerId, songId);
             if (!project) throw new Error(`song ${songId} is not a project of this owner`);
-            return songMixConfig(project, playback ? () => playback.mixConfig : undefined);
+            const stored = store.get(songId);
+            if (!stored) throw new Error(`song ${songId} is not stored`);
+            return songMixConfig(project, stored.song, playback ? () => playback.mixConfig : undefined);
           },
           standardMixConfig: () => {
             if (!playback) throw new Error('Music videos need the mix config (CASPERAKI_MIX_CONFIG) to know which version of a song they show.');
@@ -381,7 +383,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
       renderWav: (ownerId, songId, song, taskId) => {
         const mix = store.getProject(ownerId, songId)?.mixOverrides;
         if (mix && !playback) throw new Error('This song has a Pro-mode mix, but the brain has no mix config (CASPERAKI_MIX_CONFIG).');
-        const mixConfig = mix ? applyMixOverrides(playback!.mixConfig, mix) : undefined;
+        const mixConfig = mix ? applyMixOverrides(playback!.mixConfig, mix, song) : undefined;
         return aceRenders.renderMix(join(resolve(taskFilesDir), taskId, 'render'), canonicalStringifySong(song, 2), mixConfig);
       },
     };

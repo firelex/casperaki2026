@@ -34,7 +34,7 @@ const PlayBodySchema = z.object({ song: z.unknown(), mixOverrides: MixOverridesS
  *  is not the song itself (a melody without lyrics on the piano); the version key is always the song's. */
 export async function playbackPayload(service: PlaybackService, songId: string, canonical: string, mixOverrides?: MixOverrides | null, played: string = canonical) {
   const env = await service.envelope(songId, played);
-  const mixConfig = mixOverrides ? applyMixOverrides(service.mixConfig, mixOverrides) : service.mixConfig;
+  const mixConfig = mixOverrides ? applyMixOverrides(service.mixConfig, mixOverrides, parseSong(JSON.parse(canonical))) : service.mixConfig;
   const samples = service.plan(songId).map((e) => ({
     key: e.key,
     kind: e.kind,

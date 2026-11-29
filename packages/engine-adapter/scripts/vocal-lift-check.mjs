@@ -62,7 +62,7 @@ function render(name, off) {
   mkdirSync(dir);
   const pro = { ...(proReverb !== undefined ? { reverb: proReverb } : {}), ...(off ? { [off]: -100 } : {}) };
   const mixConfig = join(dir, 'mix-config.json');
-  writeFileSync(mixConfig, Object.keys(pro).length ? applyMixOverrides(baseMixConfig, { lanes: { 'Vocal wet': pro }, buses: {} }) : baseMixConfig);
+  writeFileSync(mixConfig, Object.keys(pro).length ? applyMixOverrides(baseMixConfig, { lanes: { 'Vocal wet': pro }, buses: {} }, song) : baseMixConfig);
   writeFileSync(join(dir, 'song-in.json'), canonicalStringifySong(song));
   const env = { ...process.env, CASPERAKI_SAMPLE_LIBRARY_ROOT: sampleRoot };
   execFileSync('node', [join(root, 'apps/engine-spike/scripts/emit-brain-roundtrip.mjs')], {

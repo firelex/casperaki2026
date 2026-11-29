@@ -1508,9 +1508,11 @@ private:
 
     // Pro mode: one send of a lane set to the track's level `db` (dB, -100 or lower = off), the same absolute level
     // as for every lane; a sung take lane plays it raised by its lift (fxSendsLift), so a lifted chorus stays that
-    // much above the track's other sections. Off stays off.
+    // much above the track's other sections, up to the send range's top (kMaxSendDb, as setLaneSendDb and the mix
+    // config's laneOverrides allow). Off stays off.
+    static constexpr double kMaxSendDb = 12.0;
     static void setProSend(Lane& l, int k, double db) {
-        const double d = db <= -100.0 ? -100.0 : db + l.sendLift[k];
+        const double d = db <= -100.0 ? -100.0 : std::min(kMaxSendDb, db + l.sendLift[k]);
         l.sendDb[k] = d;
         l.sendGain[k] = d <= -100.0 ? 0.0f : mix::dbToGain((float)d);
     }

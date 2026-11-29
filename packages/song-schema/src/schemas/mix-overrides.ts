@@ -18,7 +18,9 @@
 import { z } from 'zod';
 
 import { SONG_SECTION_TYPES } from '../section-types.js';
+import { SUNG_TAKE_KINDS } from '../vocal-take-input.js';
 import { liftedWetLane, trackOfLane, wetLane } from '../vocal-lanes.js';
+import type { AIArtifact } from './ai-artifact.js';
 
 const Db = z.number().finite();
 
@@ -65,21 +67,34 @@ export function groupBusesOf(baseConfig: string): string[] {
   return cfg.rackChains.map((c) => c.bus).filter((b) => !NOT_GROUP_BUSES.has(b));
 }
 
+/** What the Pro-mode lane resolution reads of a song: which tracks have sung takes. */
+export type SongForMix = { readonly aiArtifacts: readonly Pick<AIArtifact, 'kind' | 'attachedTo'>[] };
+
 /**
  * Pro-mode lane changes with a vocal track's change on every wet lane of it. A vocal track plays its sung takes on a
  * wet lane and on lifted wet lanes (the wetter chorus, vocal-lanes.ts), which change with the song's genre and
- * sections, while a change is saved under the lane names the track had then. So for each track that has a change on
- * one of its wet lanes, the track's change (its own name's entry, else its wet lane's, else its first lifted lane's,
- * in section-type order) applies to each of its wet and lifted wet lanes that has no change of its own; a lane's own
+ * sections, while a change is saved under the lane names the track had then (before Sing, only the track's own lane).
+ * So for each track that has a change on one of its wet lanes, or a change under its own name while the song has sung
+ * takes on it, the track's change (its own name's entry, else its wet lane's, else its first lifted lane's, in
+ * section-type order) applies to each of its wet and lifted wet lanes that has no change of its own; a lane's own
  * change always wins. Its own name's lane (dry takes, its notes) keeps only its own entry. Other lanes are unchanged.
  */
-export function withVocalTrackLanes(lanes: Readonly<Record<string, LaneMixOverride>>): Record<string, LaneMixOverride> {
+export function withVocalTrackLanes(lanes: Readonly<Record<string, LaneMixOverride>>, song: SongForMix): Record<string, LaneMixOverride> {
   const out: Record<string, LaneMixOverride> = { ...lanes };
-  // The tracks with a change on one of their wet lanes ("Vocal wet", "Vocal wet+chorus").
-  const tracks = new Set(Object.keys(lanes).filter((k) => trackOfLane(k) !== k).map(trackOfLane));
+  const sung = new Set(
+    song.aiArtifacts.flatMap((a) =>
+      (SUNG_TAKE_KINDS as readonly string[]).includes(a.kind) && a.attachedTo.scope !== 'song' && a.attachedTo.instrument ? [a.attachedTo.instrument] : [],
+    ),
+  );
+  // The tracks with a change on one of their wet lanes ("Vocal wet", "Vocal wet+chorus"), or on their own lane
+  // ("Vocal") while they have sung takes.
+  const tracks = new Set([
+    ...Object.keys(lanes).filter((k) => trackOfLane(k) !== k).map(trackOfLane),
+    ...Object.keys(lanes).filter((k) => trackOfLane(k) === k && sung.has(k)),
+  ]);
   for (const track of tracks) {
     const wetLanes = [wetLane(track), ...SONG_SECTION_TYPES.map((t) => liftedWetLane(track, t))];
-    // Defined: the track has a change on one of wetLanes.
+    // Defined: the track has a change on its own lane or on one of wetLanes.
     const source = lanes[track] ?? wetLanes.map((l) => lanes[l]).find((o) => o !== undefined)!;
     for (const l of wetLanes) if (out[l] === undefined) out[l] = source;
   }
@@ -92,8 +107,9 @@ export function withVocalTrackLanes(lanes: Readonly<Record<string, LaneMixOverri
  * not exist in the base config (a change for a mix this engine does not have),
  * or when a lane is routed to something that is not a group bus.
  * Lanes are not checked here: a lane the song does not have matches nothing.
+ * `song` tells which tracks have sung takes (withVocalTrackLanes).
  */
-export function applyMixOverrides(baseConfig: string, overrides: MixOverrides): string {
+export function applyMixOverrides(baseConfig: string, overrides: MixOverrides, song: SongForMix): string {
   if (isEmptyMixOverrides(overrides)) return baseConfig;
   const cfg = JSON.parse(baseConfig) as { rackChains: RackChain[]; laneOverrides?: unknown };
   const groupBuses = new Set(cfg.rackChains.map((c) => c.bus).filter((b) => !NOT_GROUP_BUSES.has(b)));
@@ -102,7 +118,7 @@ export function applyMixOverrides(baseConfig: string, overrides: MixOverrides): 
       throw new Error(`mix overrides: "${lane}" is routed to "${o.fxGroup}", which is not a group bus of the mix`);
     }
   }
-  if (Object.keys(overrides.lanes).length > 0) cfg.laneOverrides = withVocalTrackLanes(overrides.lanes);
+  if (Object.keys(overrides.lanes).length > 0) cfg.laneOverrides = withVocalTrackLanes(overrides.lanes, song);
   for (const [bus, slots] of Object.entries(overrides.buses)) {
     const chain = cfg.rackChains.find((c) => c.bus === bus);
     if (!chain) throw new Error(`mix overrides: the mix has no bus "${bus}"`);

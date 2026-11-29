@@ -180,6 +180,17 @@ describe('Pro-mode mix', () => {
     expect(back.project.mixOverrides!.lanes).toEqual({ 'Vocal wet': { volumeDb: -5 }, 'Vocal wet+preChorus': { volumeDb: -5 } });
   });
 
+  it("a Vocal change made before any take was sung reaches the takes' wet lanes once Sing adds them", async () => {
+    const { id, song } = await generate(h, { genre: 'brightPop', seed: 'mix-lift' });
+    expect(song.instrumentDefinitions.map((d) => d.name)).toContain('Vocal');
+    const chorus = (song as unknown as Sectioned).songStructure.find((s) => s.name.startsWith('chorus'))!.name;
+    expect((await fetch(`${h.url}/api/songs/${id}/mix`, json('PUT', { mixOverrides: { lanes: { Vocal: { reverb: -8 } } } }))).status).toBe(200);
+    const sung = (await (await fetch(`${h.url}/api/songs/${id}`, json('PUT', { song: { ...song, aiArtifacts: [soulxTake(chorus)] } }))).json()) as {
+      project: { mixOverrides: { lanes: Record<string, unknown> } };
+    };
+    expect(sung.project.mixOverrides.lanes).toEqual({ Vocal: { reverb: -8 }, 'Vocal wet': { reverb: -8 }, 'Vocal wet+chorus': { reverb: -8 } });
+  });
+
   it('keeps the mix through an edit and drops changes for a removed track', async () => {
     const { id, song } = await generate(h);
     const [first, second] = song.instrumentDefinitions;

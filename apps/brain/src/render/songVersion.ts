@@ -4,15 +4,15 @@
 
 import { createHash } from 'node:crypto';
 
-import { applyMixOverrides, type MixOverrides } from '@casperaki/song-schema';
+import { applyMixOverrides, type MixOverrides, type SongForMix } from '@casperaki/song-schema';
 
 export function songVersionKey(canonical: string, mixConfig: string): string {
   return createHash('sha256').update(`${canonical}\u0000${mixConfig}`, 'utf8').digest('hex').slice(0, 16);
 }
 
 /** The song's own mix config (its Pro-mode changes applied), or undefined when it plays the standard mix. */
-export function songMixConfig(project: { mixOverrides: MixOverrides | null }, baseMixConfig: (() => string) | undefined): string | undefined {
+export function songMixConfig(project: { mixOverrides: MixOverrides | null }, song: SongForMix, baseMixConfig: (() => string) | undefined): string | undefined {
   if (!project.mixOverrides) return undefined;
   if (!baseMixConfig) throw new Error('This song has a Pro-mode mix, but the brain has no mix config (CASPERAKI_MIX_CONFIG).');
-  return applyMixOverrides(baseMixConfig(), project.mixOverrides);
+  return applyMixOverrides(baseMixConfig(), project.mixOverrides, song);
 }

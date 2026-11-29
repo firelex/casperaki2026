@@ -269,6 +269,14 @@ int main() {
                 check(sd["Vocal wet+chorus"].at("reverb") == -4 && sd["Vocal wet+chorus"].at("delay") == -100 && sd["Vocal wet+chorus"].at("chorus") == -100,
                       "the lifted lane plays the Pro send raised by its lift, off stays off (" + how + "): " + sd["Vocal wet+chorus"].dump());
             }
+            // A Pro send near the top of the range: the lifted lane stops at +12 dB.
+            {
+                nlohmann::json top = nlohmann::json::parse(readFile(AUDIO_CLIPS_MIX_CONFIG));
+                for (const char* lane : {"Vocal", "Vocal wet", "Vocal wet+chorus"}) top["laneOverrides"][lane] = {{"reverb", 10}};
+                auto sd = proSends(top, false);
+                check(sd["Vocal wet"].at("reverb") == 10 && sd["Vocal wet+chorus"].at("reverb") == 12,
+                      "the lifted lane's Pro send is clamped to +12 dB: " + sd["Vocal wet+chorus"].dump());
+            }
             // Without Pro changes the lifted lane keeps its own sends.
             auto plain = proSends(nlohmann::json::parse(readFile(AUDIO_CLIPS_MIX_CONFIG)), false);
             check(plain["Vocal wet+chorus"].at("reverb") == -10 && plain["Vocal wet+chorus"].at("delay") == -21,
