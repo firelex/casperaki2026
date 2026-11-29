@@ -74,6 +74,8 @@ function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapp
   const sets = allowed ? SHOT_VOCABULARY.sets.filter((x) => allowed.has(x.id)) : SHOT_VOCABULARY.sets;
   // Rapping, and dancing slowly in the background, only where the song is rapped.
   const actions = (performance ? SHOT_VOCABULARY.actions.filter((a) => PERFORMANCE_ACTIONS.has(a.id)) : SHOT_VOCABULARY.actions).filter((a) => rapped || (a.id !== 'rap' && a.id !== 'slowDance'));
+  // Slow motion and the black-and-white glitch only in a rap (owner 2026-11-29, the rap's editorial ideas).
+  const effects = SHOT_VOCABULARY.effects.filter((e) => rapped || (e.id !== 'slowMotion' && e.id !== 'monoGlitch'));
   const framings = performance ? SHOT_VOCABULARY.framings.filter((f) => !PERFORMANCE_FRAMINGS_LEFT_OUT.has(f.id)) : SHOT_VOCABULARY.framings;
   return [
     'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
@@ -105,7 +107,7 @@ function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapp
     'The camera moves (during a shot):',
     list(SHOT_VOCABULARY.moves),
     'The effects (optional, per shot):',
-    list(SHOT_VOCABULARY.effects),
+    list(effects),
     ...(performance
       ? ['Answer with JSON only, no other text: {"shots": [{"from": {"bar": 0, "beat": 0}, "to": {"bar": 1, "beat": 0}, "set": "<set>", "cast": [{"who": "<person>", "mark": "<mark>", "action": "<action>"}], "camera": {"framing": "<framing>", "on": "<person>", "move": "<move>"}, "effects": ["<effect>"]}]}.']
       : [
@@ -181,6 +183,8 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
       throw new MusicVideoWriterError(`music video writer: the shots of ${s.name} break a rule (${(err as Error).message}; bars counted from the song's start): ${answer.slice(0, 400)}`);
     }
     const cast = parsed.data.shots.flatMap((x) => x.cast);
+    const rapEffect = rapped ? undefined : parsed.data.shots.flatMap((x) => x.effects ?? []).find((e) => e === 'slowMotion' || e === 'monoGlitch');
+    if (rapEffect) throw new MusicVideoWriterError(`music video writer: ${s.name} is not rapped, but its shots have the effect "${rapEffect}": ${answer.slice(0, 400)}`);
     if (!rapped && cast.some((c) => c.action === 'rap')) throw new MusicVideoWriterError(`music video writer: ${s.name} is not rapped, but its shots have someone "rap": ${answer.slice(0, 400)}`);
     // In a rap: the rapper, and the backup dancers only dancing slowly at the back.
     const other = cast.find((c) => c.who !== 'rapper' && !(/^dancer/u.test(c.who) && c.action === 'slowDance' && (c.mark === 'backLeft' || c.mark === 'backRight')));

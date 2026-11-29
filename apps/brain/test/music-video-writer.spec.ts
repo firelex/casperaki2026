@@ -201,6 +201,8 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     expect(chorusSets).not.toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'nightStreet')!.description);
     const chorusPrompt = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${choruses[0]!.name} `))!.map((m) => m.content).join('\n');
     expect(chorusPrompt).not.toContain(rapAction);
+    // Slow motion and the black-and-white glitch are the rap's (DeepSeek put slow motion on a sung chorus shot).
+    for (const id of ['slowMotion', 'monoGlitch']) expect(chorusPrompt).not.toContain(SHOT_VOCABULARY.effects.find((e) => e.id === id)!.description);
     expect(out.shotList.shots.some((s) => s.cast.some((c) => c.who === 'rapper' && c.action === 'rap'))).toBe(true);
   });
   it('takes the backup dancers dancing slowly at the back of the rapped section', async () => {
