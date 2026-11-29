@@ -31,7 +31,7 @@ the child's playing (owner: "for now Casperaki doesn't listen").
 - No listening to the child (microphone or MIDI), no scoring, no progress tracking (for now).
 - No volumes 2–8 content yet.
 - No other instruments' schools yet. The structure should make adding one obvious, but nothing is built for it.
-- No copying of Bodenmann's or any other method's pieces, texts or pictures. Only the general flow is borrowed.
+- No copying of Bodenmann's or any other method's pieces, texts or pictures (copyrighted); only the general flow is borrowed. Public-domain traditional melodies (e.g. Frère Jacques) may be used, credited as the source (owner 2026-11-29: "it's fine to use open source melodies").
 
 ## Anti-goals
 
