@@ -82,7 +82,8 @@ describe('the writer', () => {
     for (const id of ['sing', 'dance']) expect(offered(id, SHOT_VOCABULARY.actions)).toBe(true);
     for (const id of ['phone', 'singPhone']) expect(offered(id, SHOT_VOCABULARY.actions)).toBe(false);
     for (const id of ['closeFace', 'faceFront', 'medium', 'wide']) expect(offered(id, SHOT_VOCABULARY.framings)).toBe(true);
-    expect(offered('closeHands', SHOT_VOCABULARY.framings)).toBe(false);
+    // Nor the shot from behind past someone's head (owner 2026-11-29: "remove the shot from back from the chorus").
+    for (const id of ['closeHands', 'overShoulder']) expect(offered(id, SHOT_VOCABULARY.framings)).toBe(false);
     expect(shotPrompt).not.toContain('The phone screen');
     expect(shotPrompt).toContain('dancer1');
     expect(shotPrompt).toContain('dancer2');
@@ -108,6 +109,11 @@ describe('the writer', () => {
     const bad = goodShots(choruses[0]!.bars);
     bad.shots[2]!.cast[0]!.action = 'singPhone';
     await expect(write(fakeModel({ shots: () => bad }).chat)).rejects.toThrow(/singPhone/);
+  });
+  it('fails on a shot from behind in a chorus', async () => {
+    const bad = goodShots(choruses[0]!.bars);
+    (bad.shots[1] as { camera: unknown }).camera = { framing: 'overShoulder', on: 'singer', move: 'still' };
+    await expect(write(fakeModel({ shots: () => bad }).chat)).rejects.toThrow(/overShoulder/);
   });
   it('fails on a set the engine does not have, quoting it', async () => {
     const bad = goodShots(choruses[0]!.bars);

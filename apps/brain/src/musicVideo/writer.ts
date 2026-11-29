@@ -55,9 +55,10 @@ const TREATMENT_SYSTEM = [
 ].join('\n');
 
 /** What a performance section (a chorus: all dancing and singing, owner 2026-11-29: "in the chorus we focus on the
- *  dancing") may use: no phone, no close-up onto the phone. */
+ *  dancing") may use: no phone, no close-up onto the phone, no shot from behind past someone's head ("remove the shot
+ *  from back from the chorus"). */
 const PERFORMANCE_ACTIONS = new Set(['sing', 'dance', 'idle']);
-const PERFORMANCE_FRAMINGS_LEFT_OUT = new Set(['closeHands']);
+const PERFORMANCE_FRAMINGS_LEFT_OUT = new Set(['closeHands', 'overShoulder']);
 
 function shotSystem(dancers: number, performance: boolean): string {
   const roles = SHOT_VOCABULARY.roles.slice(0, 1 + dancers);
@@ -163,7 +164,7 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
       const prop = parsed.data.shots.flatMap((x) => x.cast).find((c) => !PERFORMANCE_ACTIONS.has(c.action));
       const hands = parsed.data.shots.find((x) => x.camera !== 'auto' && PERFORMANCE_FRAMINGS_LEFT_OUT.has(x.camera.framing));
       if (prop || hands || (parsed.data.phone?.events.length ?? 0) > 0) {
-        const what = prop ? `${prop.who} is "${prop.action}"` : hands ? 'a closeHands camera' : 'phone events';
+        const what = prop ? `${prop.who} is "${prop.action}"` : hands && hands.camera !== 'auto' ? `a ${hands.camera.framing} camera` : 'phone events';
         throw new MusicVideoWriterError(`music video writer: ${s.name} is all dancing and singing, but its shots have ${what}: ${answer.slice(0, 400)}`);
       }
     }
