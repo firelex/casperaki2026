@@ -1,8 +1,12 @@
 // The hand's motion over the keys (the learn view): where it is, and which fingers press how far.
 
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
-import { handXAt, keyCenter, pressAt, WHITE_W } from '../src/editor/sequencer/pianoHandMotion';
+import { Keyboard } from '../src/editor/sequencer/LearnView';
+
+import { handXAt, keyCenter, leadHandAt, notesOfHand, pressAt, WHITE_W, type FingeredNote } from '../src/editor/sequencer/pianoHandMotion';
 
 const RANGE = { low: 60, high: 83 };
 
@@ -58,3 +62,67 @@ describe('the piano hand', () => {
     expect(pressAt(rep, undefined, 0.1, 0.05).size).toBe(0);
   });
 });
+
+describe('two hands (the piano school: the hands take turns around middle C)', () => {
+  const WIDE = { low: 48, high: 83 };
+  // The left hand is the right one mirrored: its fingertips sit to the left of the thumb.
+  const leftTips = { 1: 0, 2: -WHITE_W, 3: -2 * WHITE_W, 4: -3 * WHITE_W, 5: -4 * WHITE_W };
+  const both: FingeredNote[] = [
+    { hand: 'right', pitch: 60, start: 0, length: 1, finger: 1 }, // right thumb on middle C
+    { hand: 'right', pitch: 62, start: 1, length: 1, finger: 2 },
+    { hand: 'left', pitch: 60, start: 4, length: 1, finger: 1 }, // left thumb on middle C
+    { hand: 'left', pitch: 59, start: 5, length: 1, finger: 2 }, // B with the left index
+    { hand: 'left', pitch: 57, start: 6, length: 2, finger: 3 }, // A with the left middle finger
+  ];
+
+  it('a note without a hand is the right hand\'s, so one-hand parts are unchanged', () => {
+    const plain = [{ pitch: 60, start: 0, length: 1, finger: 1 }];
+    expect(notesOfHand(plain, 'right')).toEqual(plain);
+    expect(notesOfHand(plain, 'left')).toEqual([]);
+    expect(notesOfHand(both, 'left').map((n) => n.pitch)).toEqual([60, 59, 57]);
+  });
+
+  it('the left hand sits by its own (mirrored) fingertips: its thumb over C, the index over B, the middle over A', () => {
+    const left = notesOfHand(both, 'left');
+    // B with finger 2 and A with finger 3 keep the left hand where it was for C with the thumb
+    expect(handXAt(left, 4.5, WIDE, leftTips, 0.25)).toBeCloseTo(keyCenter(60, WIDE).x, 9);
+    expect(handXAt(left, 5.5, WIDE, leftTips, 0.25)).toBeCloseTo(keyCenter(60, WIDE).x, 9);
+    expect(handXAt(left, 7, WIDE, leftTips, 0.25)).toBeCloseTo(keyCenter(60, WIDE).x, 9);
+    // and it waits there, on its keys, while the right hand plays first
+    expect(handXAt(left, 0.5, WIDE, leftTips, 0.25)).toBeCloseTo(keyCenter(60, WIDE).x, 9);
+  });
+
+  it('each hand presses only its own notes', () => {
+    expect(pressAt(notesOfHand(both, 'right'), 0.5, 0.1, 0.05).get(1)).toEqual({ amount: 1, pitch: 60 });
+    expect(pressAt(notesOfHand(both, 'left'), 0.5, 0.1, 0.05).size).toBe(0);
+    expect(pressAt(notesOfHand(both, 'left'), 5.5, 0.1, 0.05).get(2)).toEqual({ amount: 1, pitch: 59 });
+    expect(pressAt(notesOfHand(both, 'right'), 5.5, 0.1, 0.05).size).toBe(0);
+  });
+
+  it('the hand that played last has the keys (taken over just before the other hand starts); the other makes room', () => {
+    expect(leadHandAt(both, -1, 0.25)).toBe('right'); // before anything: the hand that starts
+    expect(leadHandAt(both, 1.5, 0.25)).toBe('right');
+    expect(leadHandAt(both, 3.7, 0.25)).toBe('right');
+    expect(leadHandAt(both, 3.8, 0.25)).toBe('left'); // the left hand starts at 4: it takes the keys a moment before
+    expect(leadHandAt(both, 9, 0.25)).toBe('left');
+    expect(() => leadHandAt([{ pitch: 60, start: 0, length: 1 }], 0, 0.25)).toThrow(/no fingered notes/u);
+  });
+});
+
+describe('the flat keyboard with two hands', () => {
+  const both = [
+    { hand: 'right' as const, pitch: 60, start: 0, length: 1, finger: 1 },
+    { hand: 'right' as const, pitch: 64, start: 1, length: 1, finger: 3 },
+    { hand: 'left' as const, pitch: 59, start: 2, length: 1, finger: 2 },
+    { hand: 'left' as const, pitch: 57, start: 3, length: 1, finger: 3 },
+  ];
+  // The bold finger numbers on the lit keys.
+  const fingersShown = (beat: number) => [...renderToStaticMarkup(createElement(Keyboard, { notes: both, beat, bpm: 60 })).matchAll(/font-weight="700"[^>]*>(\d)</gu)].map((m) => m[1]);
+
+  it('shows the finger of whichever hand presses the key', () => {
+    expect(fingersShown(1.5)).toEqual(['3']); // the right hand's 3 on E
+    expect(fingersShown(2.5)).toEqual(['2']); // the left hand's 2 on B
+    expect(fingersShown(3.5)).toEqual(['3']); // the left hand's 3 on A
+  });
+});
+

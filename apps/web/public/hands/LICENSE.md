@@ -1,3 +1,5 @@
+The MIT licence below covers both `right.glb` and `left.glb`, from @webxr-input-profiles/assets 1.0.20 (its LICENSE.md, unchanged).
+
 MIT License
 
 Copyright (c) 2019 Amazon

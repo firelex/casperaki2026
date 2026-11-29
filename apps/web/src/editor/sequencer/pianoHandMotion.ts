@@ -1,13 +1,16 @@
-// The hand playing the part in the learn view (owner 2026-11-29: "draw a piano and a human hand with fingers playing
+// The hands playing the part in the learn view (owner 2026-11-29: "draw a piano and a human hand with fingers playing
 // the melody"): where the keys sit (metres, real keyboard sizes), where the right hand is at each moment and which
 // fingers press how far. The hand sits so that, on average, each finger of the notes playing is over its key; it
 // glides to the next notes' position in the `moveBeats` before they start (all at once after a rest). Pure: the
-// three.js scene (pianoHandScene.ts) draws it.
+// three.js scene (pianoHandScene.ts) draws it. The piano school's parts are for two hands taking turns around middle C
+// (each note says which hand plays it); every other part is the right hand's alone.
 
 import { keysOf } from './keyboard';
 
 /** A white key's width (an octave of seven is 16.5 cm). */
 export const WHITE_W = 0.0235;
+
+export type Hand = 'right' | 'left';
 
 export interface FingeredNote {
   readonly pitch: number;
@@ -15,6 +18,24 @@ export interface FingeredNote {
   readonly length: number;
   /** 1 (thumb) to 5; notes without one are not played by the hand. */
   readonly finger?: number;
+  /** The hand that plays it; a note without one is the right hand's (every part outside the piano school). */
+  readonly hand?: Hand;
+}
+
+/** The notes one hand plays (a note without a hand is the right hand's). */
+export function notesOfHand(notes: readonly FingeredNote[], hand: Hand): FingeredNote[] {
+  return notes.filter((n) => (n.hand === 'left' ? 'left' : 'right') === hand);
+}
+
+/** The hand that has the keys at `beat`: the one whose latest fingered note has started, taken over `lookBeats` before
+ *  the other hand's next note (so the other hand makes room in time); before any note, the hand that starts. Around
+ *  middle C both thumbs want the same key, so the other hand moves aside (pianoHandScene.ts). */
+export function leadHandAt(notes: readonly FingeredNote[], beat: number, lookBeats: number): Hand {
+  const fingered = notes.filter((n) => n.finger !== undefined);
+  if (fingered.length === 0) throw new Error('leadHandAt: no fingered notes');
+  let lead = fingered.reduce((a, n) => (n.start < a.start ? n : a));
+  for (const n of fingered) if (n.start <= beat + lookBeats && n.start > lead.start) lead = n;
+  return lead.hand === 'left' ? 'left' : 'right';
 }
 
 /** Where a fingertip rests sideways from the hand's origin, per finger (metres along the keyboard). */

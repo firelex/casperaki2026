@@ -5,6 +5,7 @@ import { fingerRightHand } from './fingering';
 import { keysOf, soundingAt, wideKeyboardRange } from './keyboard';
 import type { ScoreNote } from './notation';
 import { PianoHand } from './PianoHand';
+import type { Hand } from './pianoHandMotion';
 import { Score } from './Score';
 
 const WHITE_W = 22;
@@ -17,8 +18,9 @@ const PRESSED = '#ff0000';
 const RELEASE_SEC = 0.08;
 
 /** A piano keyboard over the notes' range; the keys sounding at the playhead lit in Casperaki red, with the finger
- *  pressing them. */
-export function Keyboard({ notes, beat, bpm, scale = 1 }: { notes: readonly ScoreNote[]; beat: number | undefined; bpm: number; scale?: number }) {
+ *  pressing them, of whichever hand plays the note (the piano school's notes say which hand; the others are the right
+ *  hand's). */
+export function Keyboard({ notes, beat, bpm, scale = 1 }: { notes: readonly (ScoreNote & { readonly hand?: Hand })[]; beat: number | undefined; bpm: number; scale?: number }) {
   const keys = keysOf(wideKeyboardRange(notes.map((n) => n.pitch)));
   const on = soundingAt(notes, beat, (RELEASE_SEC * bpm) / 60);
   const fingerOf = new Map<number, number>();
