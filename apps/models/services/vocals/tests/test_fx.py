@@ -533,3 +533,86 @@ def test_hard_tune_notes_an_octave_off_the_singing_raise():
 def test_hard_tune_other_sample_rates_raise():
     with pytest.raises(ValueError, match="44100"):
         fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), 48000, [(0.1, 0.5, A3)])
+
+
+class _Slipping:
+    """The real pitch tracker, with its reading moved by `add` semitones on the frames in [0.5, 0.6) s (an octave slip
+    when add is +-12, a wrong reading otherwise)."""
+
+    def __init__(self, add):
+        from pipeline.transcribe import PitchTracker
+
+        self.real, self.add = PitchTracker(), add
+
+    def track(self, y16):
+        t, m = self.real.track(y16)
+        m = m.copy()
+        m[(t >= 0.5) & (t < 0.6)] += self.add
+        return t, m
+
+
+@pytest.mark.parametrize("add", [12, -12])
+def test_hard_tune_ignores_a_tracker_octave_slip(monkeypatch, add):
+    """The tracker slips an octave for 0.1 s inside a steady 233 Hz tone under A3: every period stays on A3."""
+    monkeypatch.setattr(fx, "_tracker", lambda: _Slipping(add))
+    seconds = 1.2
+    y = fx.hard_tune(_sung(lambda t: np.full_like(t, 233.0), seconds), SR, [(X, seconds - X, A3)])
+    t, m = _periods(y)
+    sel = (t > 0.1) & (t < 1.1)
+    cents = np.abs(m[sel] - A3) * 100
+    assert cents.max() < 10, f"worst period {cents.max():.1f} cents off A3"
+
+
+def test_hard_tune_leaves_audio_whose_period_lies_outside_the_search(monkeypatch):
+    """The tracker reads 3 semitones high for 0.1 s (within the 6 semitone score check, outside the +-15 % period
+    search): there the period cannot be measured, so that stretch is left as the input (233 Hz), and the rest is on
+    A3."""
+    monkeypatch.setattr(fx, "_tracker", lambda: _Slipping(3))
+    x = _sung(lambda t: np.full_like(t, 233.0), 1.2)
+    y = fx.hard_tune(x, SR, [(X, 1.2 - X, A3)])
+    t, m = _periods(y)
+    sung = 69 + 12 * np.log2(233.0 / 440)
+    assert np.abs(m[(t > 0.53) & (t < 0.57)] - sung).max() * 100 < 10
+    away = ((t > 0.1) & (t < 0.45)) | ((t > 0.65) & (t < 1.1))
+    assert np.abs(m[away] - A3).max() * 100 < 10
+
+
+def test_hard_tune_of_a_note_over_silence_only_raises():
+    x = _sung(lambda t: np.full_like(t, 233.0), 1.2)
+    x[n(0.3):n(0.9)] = 0
+    with pytest.raises(ValueError, match=r"nothing could be tuned under the notes \[\(0\.35, 0\.85, 57\)\]"):
+        fx.hard_tune(x, SR, [(0.35, 0.85, A3)])
+
+
+def test_hard_tune_note_over_silence_beside_a_sung_one_is_fine():
+    x = _sung(lambda t: np.full_like(t, 233.0), 1.2)
+    x[n(0.7):] = 0
+    y = fx.hard_tune(x, SR, [(X, 0.6, A3), (0.75, 1.1, C4)])
+    t, m = _periods(y)
+    sel = (t > 0.1) & (t < 0.55)
+    assert np.abs(m[sel] - A3).max() * 100 < 10
+
+
+def test_hard_tune_notes_over_the_handles_raise():
+    x = _sung(lambda t: np.full_like(t, 233.0), 1.0)
+    with pytest.raises(ValueError, match="handles"):
+        fx.hard_tune(x, SR, [(0.0, 0.5, A3)])
+    with pytest.raises(ValueError, match="handles"):
+        fx.hard_tune(x, SR, [(0.5, 1.0, A3)])
+
+
+def test_hard_tune_noisy_onset():
+    """A noise burst (a breathy onset) then a voiced note, under one note: no click where tuning fades in, and the
+    voiced part is on pitch."""
+    seconds = 1.2
+    x = _sung(lambda t: np.full_like(t, 233.0), seconds).astype(np.float64)
+    t = np.arange(len(x)) / SR
+    x *= np.clip((t - 0.25) / 0.02, 0, 1)[:, None]  # the voice starts at 0.25 s
+    burst = np.random.default_rng(1).standard_normal(len(x)) * 0.05 * ((t > 0.1) & (t < 0.27))
+    x = (x + burst[:, None]).astype(np.float32)
+    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)])
+    assert max_jump(y) <= max_jump(x) * 1.02 + 1e-4
+    tp, m = _periods(y)
+    sel = (tp > 0.35) & (tp < 1.1)
+    cents = np.abs(m[sel] - A3) * 100
+    assert cents.max() < 10, f"worst period {cents.max():.1f} cents off A3"
