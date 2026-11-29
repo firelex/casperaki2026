@@ -12,6 +12,7 @@ import {
   type EditCommand,
   type EditState,
 } from './song-edit';
+import { markSaved as markSavedState } from './saver';
 
 /**
  * Session state.
@@ -50,6 +51,9 @@ export interface SessionState {
   setActiveBarIndex(barIndex: number | undefined): void;
   setLastReplay(result: ReplayResult | undefined): void;
   applyEdit(command: EditCommand): void;
+  /** A save of the working copy `working` went through as the version `saved` (state/saver.ts): the editor is on it
+   *  now, not dirty unless edited meanwhile, its undo history and the selection kept (unlike setActiveSong). */
+  markSaved(saved: GeneratedSong, working: Song): void;
 }
 
 const SessionContext = createContext<SessionState | undefined>(undefined);
@@ -97,6 +101,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const markSaved = useCallback((saved: GeneratedSong, working: Song) => {
+    setActiveSongState(saved);
+    setEditorState((current) => (current ? markSavedState(current, working) : current));
+  }, []);
+
   const setActiveTitle = useCallback((title: string) => {
     setActiveSongState((song) => (song ? { ...song, project: { ...song.project, title } } : song));
   }, []);
@@ -140,6 +149,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setActiveBarIndex,
       setLastReplay,
       applyEdit,
+      markSaved,
     }),
     [
       activeSong,
@@ -158,6 +168,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setActiveBarIndex,
       setLastReplay,
       applyEdit,
+      markSaved,
     ],
   );
 

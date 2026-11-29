@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { AIArtifactSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
 import { OLD_STUTTER_VOCAL_FX, OLD_VOCAL_FX_PREVIEW } from '@casperaki/song-schema/vocal-fx';
 
-import { VocalFxRow, VocalFxWindowDescription } from '../src/editor/sequencer/VocalFxWindow';
+import { IN_SONG_OFF_HINT, savedNotice, VocalFxRow, VocalFxWindowDescription } from '../src/editor/sequencer/VocalFxWindow';
 import { approveOp, editTicks, inSongSec, rejectOp, unapproveOp, vocalFxApproval, VOCAL_FX_STATES_HINT, sameRows, saveOp, toggleTick, VOCAL_FX_LABELS, vocalFxRows, type VocalFxRowData } from '../src/editor/sequencer/vocalFxList';
 import { vocalFxMenu } from '../src/editor/singing';
 import { vocalFxPreviewUrl } from '../src/api/vocalFx';
@@ -262,6 +262,24 @@ describe('the Vocal FX list', () => {
     expect(html).toContain('▶ with');
     expect(html).toContain('▶ without');
     expect(html).not.toContain('▶ in song');
+  });
+
+  it('"▶ in song" on an unticked suggestion is disabled, saying how to hear it (the song mutes it; "with" plays it anyway)', () => {
+    const s = song();
+    const off = { ...s, aiArtifacts: s.aiArtifacts.map((a) => (a.id === 'fx-chorus-tune' ? { ...a, muted: true } : a)) } as Song;
+    const rows = vocalFxRows(off, NO_STALE);
+    const row = (id: string) => rows.find((r) => r.id === id)!;
+    const html = (r: VocalFxRowData) => renderToStaticMarkup(createElement(VocalFxRow, { row: r, editing: false, ticked: r.on, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {}, onApprove: () => {}, onUnapprove: () => {} }));
+    const inSong = (h: string) => /<button[^>]*>▶ in song<\/button>/u.exec(h)![0];
+    expect(inSong(html(row('fx-chorus-tune')))).toMatch(/disabled=""/u);
+    expect(inSong(html(row('fx-chorus-tune')))).toContain(`title="${IN_SONG_OFF_HINT}"`);
+    expect(IN_SONG_OFF_HINT).toBe('switched off — tick it or approve it to hear it in the song');
+    expect(inSong(html(row('fx-chorus-throw')))).not.toMatch(/disabled=""/u);
+  });
+
+  it('a vocal-fx edit saves the song at once, and says so when it saved other edits with it', () => {
+    expect(savedNotice({ withOtherEdits: true })).toBe('Saved, including your other changes.');
+    expect(savedNotice({ withOtherEdits: false })).toBeUndefined();
   });
 
   it('in Edit, an out-of-date row has a disabled checkbox', () => {

@@ -23,7 +23,7 @@ import {
   vocalFxRows,
   type VocalFxRowData,
 } from './vocalFxList';
-import { approvePlan, everyLabel, planMessage, playingTakes, rerenderPlan, type PlaceContext } from './vocalFxPlace';
+import { approveEveryMessage, approvePlan, everyLabel, planMessage, playingTakes, rerenderPlan, type PlaceContext } from './vocalFxPlace';
 
 // Add vocal FX's list (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, "What the person sees"): where each effect
 // is, heard with and without it or in the song; Edit chooses which are used (no new render).
@@ -45,6 +45,15 @@ function togglePreview(url: string): Promise<void> {
   preview.pause();
   preview.src = url;
   return preview.play();
+}
+
+/** "▶ in song" on an unticked suggestion: the song mutes it ("▶ with" plays its preview regardless). */
+export const IN_SONG_OFF_HINT = 'switched off — tick it or approve it to hear it in the song';
+
+/** What the list says after an edit it saved at once took other unsaved edits along (owner 2026-11-29: nothing is
+ *  lost). */
+export function savedNotice(r: { readonly withOtherEdits: boolean }): string | undefined {
+  return r.withOtherEdits ? 'Saved, including your other changes.' : undefined;
 }
 
 const SMALL = 'h-7 rounded-full border border-white/25 bg-transparent px-3 text-[12px] text-white hover:border-white/60 hover:bg-transparent';
@@ -137,7 +146,7 @@ export function VocalFxRow({
             </>
           )}
           {row.state === 'playing' ? (
-            <Button type="button" size="sm" variant="outline" className={SMALL} onClick={onInSong}>
+            <Button type="button" size="sm" variant="outline" className={SMALL} onClick={onInSong} disabled={!row.on} {...(row.on ? {} : { title: IN_SONG_OFF_HINT })}>
               ▶ in song
             </Button>
           ) : null}
@@ -262,7 +271,8 @@ export function VocalFxWindow({
   /** The saved song the previews are made from. */
   songId: string;
   onClose(): void;
-  runEdit: (op: TrackEdit, label: string) => Promise<void>;
+  /** The edits in order, then the song saved at once (useTrackEdits.runAndSave); errors go to the caller. */
+  runEdit: (ops: readonly TrackEdit[], label: string) => Promise<{ withOtherEdits: boolean }>;
   /** Starts Add vocal FX on exactly these moments (they arrive approved, added beside the others). */
   startPlace: (place: readonly PlaceMoment[]) => Promise<void>;
   playFrom: (sec: number) => void;
@@ -309,21 +319,22 @@ export function VocalFxWindow({
       setError(`Could not play the ${row.effect.toLowerCase()} on “${row.words}” ${which} it: ${err instanceof Error ? err.message : String(err)}`),
     );
   };
+  /** What the last edit did besides (the copies an Approve started, the sections it left out, other edits saved). */
+  const [notice, setNotice] = useState<string | undefined>(undefined);
   /** Reject, Approve or Unapprove one row (outside Edit). */
   const rowEdit = async (row: VocalFxRowData, op: TrackEdit, label: string, doing: string) => {
     stopPreview();
     setSending(`${doing}…`);
     setError(undefined);
+    setNotice(undefined);
     try {
-      await runEdit(op, label);
+      setNotice(savedNotice(await runEdit([op], label)));
     } catch (err) {
       setError(`${doing} the ${row.effect.toLowerCase()} on “${row.words}” failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSending(undefined);
     }
   };
-  /** What the last Approve started, and the sections it left out ("Not in Chorus 2: …"). */
-  const [notice, setNotice] = useState<string | undefined>(undefined);
   const artifactOf = (id: string) => {
     const a = vocalFxOf(song).find((x) => x.id === id);
     if (!a) throw new Error(`"${id}" is not one of the song's vocal FX`);
@@ -351,16 +362,17 @@ export function VocalFxWindow({
     try {
       if (!everywhere) {
         // approved as it is: no lines or checks needed
-        await runEdit({ kind: 'approveVocalFx', id: row.id }, 'Approving a vocal FX');
+        setNotice(savedNotice(await runEdit([{ kind: 'approveVocalFx', id: row.id }], 'Approving a vocal FX')));
         return;
       }
       if (place === undefined) throw new Error('the sung takes are still being checked');
       if ('error' in place) throw new Error(place.error);
       const plan = approvePlan(place.ctx, artifactOf(row.id), true);
+      // the copies to render first (when the task cannot start, nothing is approved); then this one and the pending
+      // copies already in the other sections approved, and saved
       if (plan.place.length > 0) await startPlace(plan.place);
-      await runEdit({ kind: 'approveVocalFx', id: plan.approveId }, 'Approving a vocal FX');
-      const started = plan.place.length > 0 ? `Rendering ${plan.place.length === 1 ? '1 copy' : `${plan.place.length} copies`} (Tasks menu); they arrive approved.` : '';
-      setNotice([started, planMessage(plan)].filter(Boolean).join(' ') || undefined);
+      const saved = await runEdit([plan.approveId, ...plan.alsoApprove].map((id) => ({ kind: 'approveVocalFx' as const, id })), 'Approving a vocal FX');
+      setNotice([approveEveryMessage(plan), planMessage(plan), savedNotice(saved)].filter(Boolean).join(' ') || undefined);
     } catch (err) {
       setError(`Approving the ${row.effect.toLowerCase()} on “${row.words}” failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
@@ -387,8 +399,9 @@ export function VocalFxWindow({
     setSending('Choosing vocal FX…');
     setError(undefined);
     try {
-      await runEdit(saveOp(rows, ticks), 'Choosing vocal FX');
+      const saved = await runEdit([saveOp(rows, ticks)], 'Choosing vocal FX');
       setEdit(undefined);
+      setNotice(savedNotice(saved));
     } catch (err) {
       setError(`Choosing vocal FX failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {

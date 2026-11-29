@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 
+import { SaverProvider } from './state/autosave';
 import { SessionProvider } from './state/session';
 import { useBrainEvents } from './state/useBrainEvents';
 import { ApplyingOverlay, useApplyReadyTasks } from './state/tasks';
@@ -60,6 +61,8 @@ export function App() {
 
   return (
     <SessionProvider>
+      {/* Saves the editor's song: the autosave, Save, and the saves before tasks (state/autosave.tsx). */}
+      <SaverProvider>
       <BrainEvents />
       <Suspense fallback={<PageSplash />}>
       <Routes>
@@ -95,6 +98,7 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
+      </SaverProvider>
     </SessionProvider>
   );
 }

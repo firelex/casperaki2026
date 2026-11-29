@@ -4,6 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { renderInFlight, renderLabel, songsApi, songsQueryKeys, type ReplayResult } from '../api/songs';
 import { useSession } from '../state/session';
+import { useSaver } from '../state/autosave';
+import { saveStatusLabel, type SaveStatus } from '../state/saver';
 import { useRenderStatus, useSaveSong, useStartRender } from '../state/useSongActions';
 import type { EditorTab } from '../pages/EditorPage';
 import { ExportDialog } from '../export/ExportDialog';
@@ -29,11 +31,13 @@ export function EditorHeader({ tab }: { tab: EditorTab }) {
   } = useSession();
 
   const save = useSaveSong();
+  const { status: saveStatus } = useSaver();
   const renderStatus = useRenderStatus(activeSong?.id);
   const startRender = useStartRender();
   const rendering = renderInFlight(renderStatus.data) || startRender.isPending;
   const [exportOpen, setExportOpen] = useState(false);
-  const actionError = save.error ?? startRender.error;
+  // a failed save shows in the indicator (Not saved: why)
+  const actionError = startRender.error;
 
   const replay = useMutation<ReplayResult, Error>({
     mutationFn: () => songsApi.replay(activeSong!.id),
@@ -54,7 +58,6 @@ export function EditorHeader({ tab }: { tab: EditorTab }) {
         <div className="flex min-w-0 flex-col leading-tight">
           {activeSong ? <EditableTitle songId={activeSong.id} title={activeSong.project.title} /> : <span className="text-[13px] font-semibold text-white">Untitled</span>}
           <span className="text-[10px] text-[#9a9ba3]">
-            {editorDirty ? <span className="text-accent">● Unsaved edits</span> : 'Saved'}
             {lastReplay ? (
               <span className={lastReplay.ok ? 'text-ok' : 'text-err'} title={lastReplay.hash}>
                 {' '}· replay {lastReplay.ok ? 'ok' : 'mismatch'}
@@ -87,13 +90,14 @@ export function EditorHeader({ tab }: { tab: EditorTab }) {
             {actionError.message}
           </span>
         ) : null}
+        <SaveIndicator status={saveStatus} />
         {editorDirty ? (
           <>
-            <button type="button" onClick={() => applyEdit({ kind: 'revertToOriginal' })} className={pill} title="Discard edits and restore the generated song">
+            <button type="button" onClick={() => applyEdit({ kind: 'revertToOriginal' })} className={pill} title="Discard the edits made since the last save">
               Revert
             </button>
-            <button type="button" onClick={() => save.mutate()} disabled={save.isPending} className={pill} title="Save the edited song to your projects">
-              {save.isPending ? 'Saving…' : 'Save'}
+            <button type="button" onClick={() => save.mutate()} disabled={save.isPending || saveStatus.state === 'saving'} className={pill} title="Save the edited song now (it also saves by itself 2 seconds after the last change)">
+              Save
             </button>
           </>
         ) : null}
@@ -165,6 +169,17 @@ function EditableTitle({ songId, title }: { songId: string; title: string }) {
     >
       {title}
     </button>
+  );
+}
+
+/** Saved, Saving…, ● Unsaved edits (the autosave is due), or Not saved: why. */
+function SaveIndicator({ status }: { status: SaveStatus }) {
+  const label = saveStatusLabel(status);
+  const tone = status.state === 'failed' ? 'text-err' : status.state === 'pending' ? 'text-accent' : 'text-[#9a9ba3]';
+  return (
+    <span className={`max-w-[220px] truncate text-[11px] ${tone}`} title={label} role={status.state === 'failed' ? 'alert' : 'status'}>
+      {label}
+    </span>
   );
 }
 

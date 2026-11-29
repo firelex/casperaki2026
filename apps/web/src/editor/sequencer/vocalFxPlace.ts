@@ -1,5 +1,5 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
-import { vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
+import { vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 import {
   checkPlaced,
   echoWordsThatFit,
@@ -161,17 +161,57 @@ function momentOf(ctx: PlaceContext, fx: AIArtifact): Candidate {
 /**
  * Approve (owner 2026-11-29): the effect is approved as it is (an effect made by an older version too: its audio
  * plays as before, only its preview is the old kind). With `everywhere` ("Approve in every Chorus"), the same effect on
- * the same words in every other section of its type, checked as the brain will check them: `place` (what to start the
- * task with: empty, nothing to start), the warnings, the unticked suggestions displaced, and the sections skipped.
+ * the same words in every other section of its type: where a section already has it as a pending suggestion, that one
+ * is approved too (`alsoApprove`: its take must play there); elsewhere it is placed, checked as the brain will check
+ * it: `place` (what to start the task with: empty, nothing to start), the warnings, the unticked suggestions
+ * displaced, and the sections skipped (one where it is approved already among them).
  */
-export function approvePlan(ctx: PlaceContext, fx: AIArtifact, everywhere: boolean): PlacePlan & { approveId: string } {
+export function approvePlan(ctx: PlaceContext, fx: AIArtifact, everywhere: boolean): PlacePlan & { approveId: string; alsoApprove: string[]; approvedThere: string[] } {
   if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
   if (fx.vocalFx.approved === true) throw new Error(`the vocal effect "${fx.id}" is already approved`);
-  if (!everywhere) return { approveId: fx.id, place: [], warnings: [], displaces: [], skipped: [] };
+  if (!everywhere) return { approveId: fx.id, alsoApprove: [], approvedThere: [], place: [], warnings: [], displaces: [], skipped: [] };
   const origin = momentOf(ctx, fx);
+  const words = momentWords(origin, ctx.lines);
   const { copies, skipped } = copiesOf(ctx, origin);
+  // the sections that have the effect on those words already (sameTypeMatches skips them): approve a pending one there
+  const others = new Set(sameTypeSections(ctx.song, origin.segment) ?? []);
+  const there = vocalFxOf(ctx.song).filter(
+    (a) => a.id !== fx.id && a.attachedTo.scope === 'segment' && others.has(a.attachedTo.segment) && a.vocalFx?.effect === origin.effect && a.vocalFx.words === words,
+  );
+  const alsoApprove: string[] = [];
+  const approvedThere: string[] = [];
+  const instead = new Map<string, string>();
+  for (const a of there) {
+    const segment = a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '';
+    if (a.vocalFx!.approved === true) {
+      if (!instead.has(segment)) instead.set(segment, 'it is approved there already');
+      continue;
+    }
+    const take = vocalFxTakeOf(ctx.song, a);
+    if (take === undefined || ctx.playing.get(segment) !== take.id) {
+      if (!instead.has(segment)) instead.set(segment, 'its effect there is silent: its take does not play (sing the section, or unmute its take)');
+      continue;
+    }
+    alsoApprove.push(a.id);
+    if (!approvedThere.includes(segment)) approvedThere.push(segment);
+    instead.set(segment, '');
+  }
+  const kept = skipped.flatMap((sk) => {
+    const why = instead.get(sk.segment);
+    if (why === undefined) return [sk];
+    return why === '' ? [] : [{ segment: sk.segment, why }];
+  });
   const reason = `Like the one in ${rapSectionLabel(origin.segment)}: ${fx.vocalFx.reason}`;
-  return { approveId: fx.id, ...planOf(ctx, inTheWay(ctx, { asIs: fx.id }), copies.map((c) => ({ c, reason })), skipped) };
+  return { approveId: fx.id, alsoApprove, approvedThere, ...planOf(ctx, inTheWay(ctx, { asIs: fx.id }), copies.map((c) => ({ c, reason })), kept) };
+}
+
+/** What "Approve in every Chorus" does besides approving the effect: the copies it renders, and the sections whose
+ *  copy already in the song it approves (empty when neither). */
+export function approveEveryMessage(plan: Pick<PlacePlan, 'place'> & { readonly approvedThere: readonly string[] }): string {
+  const rendering = plan.place.length > 0 ? `Rendering ${plan.place.length === 1 ? '1 copy' : `${plan.place.length} copies`} (Tasks menu); they arrive approved.` : '';
+  const there = plan.approvedThere.map(rapSectionLabel);
+  const approved = there.length > 0 ? `Approved the ${there.length === 1 ? 'one' : 'ones'} already in ${there.join(', ')}.` : '';
+  return [rendering, approved].filter(Boolean).join(' ');
 }
 
 /** Re-render (owner 2026-11-29: a row action of its own, for an effect made by an older version): the same effect on

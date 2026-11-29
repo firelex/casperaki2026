@@ -37,7 +37,7 @@ import { TASK_LABELS, tasksApi, tasksQueryKey, type BackgroundTask } from '../ap
 import { takeJustApplied, useJustApplied, useTasks } from '../state/tasks';
 import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, staleTakes, startOnSaved, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
 import { hasNotes } from './audioOnlyTracks';
-import { useSaveSong } from '../state/useSongActions';
+import { useSaver } from '../state/autosave';
 import { TranscribeDialog } from './sequencer/TranscribeDialog';
 import { AceLayerDialog } from './sequencer/AceLayerDialog';
 import { RapDialog, RapWordsDialog, WriteRapLyricsDialog } from './sequencer/RapDialog';
@@ -630,11 +630,11 @@ export function TimelineView() {
   const detailTrack = detail ? model.tracks.find((t) => t.name === detail.track) : undefined;
   const detailClip = detail && detailTrack ? detailTrack.clips.find((c) => c.section === detail.section) : undefined;
 
-  const newPattern = (track: string) => void edits.run({ kind: 'newPattern', track }, `New pattern for ${track}`);
+  const newPattern = (track: string) => edits.runShown({ kind: 'newPattern', track }, `New pattern for ${track}`);
   /** A new melody for every section of the clicked section's type ("chorus2" → all choruses). */
-  const newMelody = (section: string) => void edits.run({ kind: 'newMelody', section }, `Writing a new melody for all ${plural(section)}`, activeSong?.id);
+  const newMelody = (section: string) => edits.runShown({ kind: 'newMelody', section }, `Writing a new melody for all ${plural(section)}`, activeSong?.id);
   /** Another rhythm bent to the words of every section of the clicked section's type (lyrics written first). */
-  const newRhythm = (section: string) => void edits.run({ kind: 'newRhythm', section }, `Bending a new rhythm to the words of all ${plural(section)}`, activeSong?.id);
+  const newRhythm = (section: string) => edits.runShown({ kind: 'newRhythm', section }, `Bending a new rhythm to the words of all ${plural(section)}`, activeSong?.id);
   // The Vocal track's steps (docs/superpowers/specs/2026-11-25-vocal-tasks-design.md): Write melody is an edit; Write
   // lyrics a background task on the song (the Tasks menu shows it; its words go in when playback stops).
   const queryClient = useQueryClient();
@@ -655,11 +655,11 @@ export function TimelineView() {
     const lead = model?.tracks.find((t) => t.name === LEAD_VOCAL_NAME);
     const sung = (lead?.clips ?? []).filter((c) => c.notes.length > 0).map((c) => model!.sections[c.section]!.name);
     if (melodyShown && sung.length > 0) setChoosingMelody(melodyTypesOf(sung));
-    else void edits.run({ kind: 'writeMelody' }, 'Writing the melody', activeSong?.id);
+    else edits.runShown({ kind: 'writeMelody' }, 'Writing the melody', activeSong?.id);
   };
   const writeMelodyOf = (types: string[]) => {
     setChoosingMelody(undefined);
-    void edits.run({ kind: 'writeMelody', types }, 'Writing the melody', activeSong?.id);
+    edits.runShown({ kind: 'writeMelody', types }, 'Writing the melody', activeSong?.id);
   };
   const singTask = tasks?.find((t) => t.kind === 'sing' && t.songId === activeSong?.id && t.state === 'running');
   const transcribeTask = tasks?.find((t) => t.kind === 'transcribe' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
@@ -674,11 +674,12 @@ export function TimelineView() {
   });
   /** Transcribe melody's dialog, open on the clicked section (if any). */
   const [transcribing, setTranscribing] = useState<{ section: string | undefined } | undefined>(undefined);
-  const saveSong = useSaveSong();
-  /** Sing and Transcribe melody start on the saved song: unsaved edits are saved first (editor/singing.ts). */
+  const { saver } = useSaver();
+  /** Sing and Transcribe melody start on the saved song: unsaved edits are saved first (editor/singing.ts), with the
+   *  autosave held until the task has started (a save in flight is waited for; the ids as the saver knows them). */
   const onSaved = <T,>(start: (songId: string, song: Song) => Promise<T>): Promise<T> => {
     if (!activeSong || !viewSong) throw new Error('No song is open.');
-    return startOnSaved({ dirty: editorDirty, songId: activeSong.id, song: viewSong, save: () => saveSong.mutateAsync(), start });
+    return saver.hold(() => startOnSaved({ dirty: saver.unsaved(), songId: saver.versionOf(activeSong.id), song: viewSong, save: () => saver.saveNow(), start }));
   };
   const startTask = async (kind: 'writeLyrics', label: string, types?: string[]) => {
     if (!activeSong || !viewSong) throw new Error('No song is open.');
@@ -731,8 +732,8 @@ export function TimelineView() {
       if (Math.abs(ev.clientX - x0) < 2) return;
       const w = at(ev);
       if (handle === 'left' || handle === 'right') {
-        void edits.run({ kind: 'trimUserAudio', track: t.name, startSec: w.startSec, offsetSec: w.offsetSec, lengthSec: w.lengthSec }, `Trimming ${t.name}`);
-      } else void edits.run({ kind: 'setUserAudioFades', track: t.name, fadeInSec: w.fadeInSec, fadeOutSec: w.fadeOutSec }, `Fading ${t.name}`);
+        edits.runShown({ kind: 'trimUserAudio', track: t.name, startSec: w.startSec, offsetSec: w.offsetSec, lengthSec: w.lengthSec }, `Trimming ${t.name}`);
+      } else edits.runShown({ kind: 'setUserAudioFades', track: t.name, fadeInSec: w.fadeInSec, fadeOutSec: w.fadeOutSec }, `Fading ${t.name}`);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -755,7 +756,7 @@ export function TimelineView() {
       setClipDrag(undefined);
       if (!moved) return;
       const to = nudgedStart(startSec, ev.clientX - x0, px, secondsPerBar, ev.shiftKey);
-      if (to !== startSec) void edits.run({ kind: 'moveUserAudio', track: t.name, startSec: to }, `Moving ${t.name}`);
+      if (to !== startSec) edits.runShown({ kind: 'moveUserAudio', track: t.name, startSec: to }, `Moving ${t.name}`);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -778,7 +779,7 @@ export function TimelineView() {
       setTrackDrag(undefined);
       const target = targetOf(ev);
       if (target === from) return;
-      void edits.run({ kind: 'setTrackOrder', order: reordered(names, t.name, target) }, `Moving ${t.name}`);
+      edits.runShown({ kind: 'setTrackOrder', order: reordered(names, t.name, target) }, `Moving ${t.name}`);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -1015,7 +1016,7 @@ export function TimelineView() {
     const muted = takes.every((a) => a.muted === true);
     return {
       muted,
-      onToggle: () => void edits.run({ kind: 'setTakesMuted', track: track.name, segment: name, muted: !muted }, `${muted ? 'Unmuting' : 'Muting'} ${track.name} in ${name}`),
+      onToggle: () => edits.runShown({ kind: 'setTakesMuted', track: track.name, segment: name, muted: !muted }, `${muted ? 'Unmuting' : 'Muting'} ${track.name} in ${name}`),
     };
   };
   const selectionMenu: SelectionActions = { ...selectionBase, aceLayer: aceLayerItem };
@@ -1540,7 +1541,7 @@ export function TimelineView() {
             setVocalFxOpen(false);
             setVocalFxFocus(undefined);
           }}
-          runEdit={(op, label) => edits.run(op, label)}
+          runEdit={(ops, label) => edits.runAndSave(ops, label)}
           startPlace={startPlace}
           playFrom={playFrom}
         />
@@ -1573,7 +1574,7 @@ export function TimelineView() {
           onClose={() => setRapWordsOpen(undefined)}
           onSave={(lines) => {
             setRapWordsOpen(undefined);
-            void edits.run({ kind: 'setRapLyrics', lyrics: { [rapWordsOpen.section]: lines } }, `Saving the rap words of ${rapWordsOpen.section}`);
+            edits.runShown({ kind: 'setRapLyrics', lyrics: { [rapWordsOpen.section]: lines } }, `Saving the rap words of ${rapWordsOpen.section}`);
           }}
         />
       ) : null}
@@ -1697,7 +1698,7 @@ export function TimelineView() {
           notesFromSong={detailTrack.isVocal}
           onEditLyrics={
             detailTrack.name === LEAD_VOCAL_NAME
-              ? (syllables) => void edits.run({ kind: 'editLyrics', section: model.sections[detail.section]!.name, syllables }, `Changing the words of ${model.sections[detail.section]!.name}`, activeSong?.id)
+              ? (syllables) => edits.runShown({ kind: 'editLyrics', section: model.sections[detail.section]!.name, syllables }, `Changing the words of ${model.sections[detail.section]!.name}`, activeSong?.id)
               : undefined
           }
           vocalFx={
@@ -1719,7 +1720,7 @@ export function TimelineView() {
           onDrumSound={(row, action) =>
             action === 'replace'
               ? setDrumDialog(row)
-              : void edits.run({ kind: 'setDrumSound', role: row.role, soundId: null }, `Putting the style's own ${row.label.toLowerCase()} back`)
+              : edits.runShown({ kind: 'setDrumSound', role: row.role, soundId: null }, `Putting the style's own ${row.label.toLowerCase()} back`)
           }
           songKey={viewSong.key}
           bpm={practiceBpm ?? bpm}
@@ -1792,7 +1793,7 @@ export function TimelineView() {
           onPick={(soundId, name) => {
             const row = drumDialog;
             setDrumDialog(undefined);
-            void edits.run({ kind: 'setDrumSound', role: row.role, soundId }, `Putting ${name} in as ${row.label.toLowerCase()}`);
+            edits.runShown({ kind: 'setDrumSound', role: row.role, soundId }, `Putting ${name} in as ${row.label.toLowerCase()}`);
           }}
         />
       ) : null}
@@ -1804,7 +1805,7 @@ export function TimelineView() {
           onClose={() => setDialog(undefined)}
           onPick={(soundId) => {
             setDialog(undefined);
-            void edits.run({ kind: 'changeSound', track: dialog.track, soundId }, `Changing the sound of ${dialog.track}`);
+            edits.runShown({ kind: 'changeSound', track: dialog.track, soundId }, `Changing the sound of ${dialog.track}`);
           }}
         />
       ) : null}
@@ -1817,7 +1818,7 @@ export function TimelineView() {
           onClose={() => setDialog(undefined)}
           onAdd={(family, segments, soundId) => {
             setDialog(undefined);
-            void edits.run({ kind: 'addTrack', family, segments, ...(soundId ? { soundId } : {}) }, 'Adding a track');
+            edits.runShown({ kind: 'addTrack', family, segments, ...(soundId ? { soundId } : {}) }, 'Adding a track');
           }}
         />
       ) : null}

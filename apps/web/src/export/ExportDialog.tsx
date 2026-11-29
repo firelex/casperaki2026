@@ -114,11 +114,9 @@ export function ExportDialog({ onClose }: { onClose(): void }) {
   const exportDaw = async (f: DawFormat) => {
     if (!liveKey) throw new Error('Nothing to export yet.');
     try {
-      let songId = activeSong.id;
-      if (editorDirty) {
-        setJob('saving');
-        songId = (await save.mutateAsync()).id;
-      }
+      // the version as the saver knows it (an autosave may have just made a new one): unsaved edits saved first
+      if (editorDirty) setJob('saving');
+      const songId = (await save.mutateAsync()).id;
       setJob('midi');
       const parts = f === 'stems' ? undefined : await songMidiParts(viewSong, title, liveKey, fetchPayload, choice);
       const colors: Record<string, string> = {};

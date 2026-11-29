@@ -46,6 +46,7 @@ describe('applying finished tasks', () => {
       setActiveSong: (s) => calls.push(`active ${s.id}`),
       applyEdit: (c) => calls.push(`edit ${c.kind} ${c.song.bpm}`),
       cacheSong: (s, old) => calls.push(`cache ${s.id} ${old}`),
+      switched: (from, to) => calls.push(`switched ${from} ${to}`),
       navigate: (p) => calls.push(`go ${p}`),
       refresh: () => calls.push('refresh'),
       ...over,
@@ -67,19 +68,20 @@ describe('applying finished tasks', () => {
   it('switches the open editor to the saved version', async () => {
     const c = context({});
     await applyReadyTask(task(), c);
-    expect(c.calls).toEqual(['get new', 'active new', 'cache new old', 'go /editor/new/timeline', 'refresh']);
+    expect(c.calls).toEqual(['switched old new', 'get new', 'active new', 'cache new old', 'go /editor/new/timeline', 'refresh']);
   });
 
   it('keeps unsaved edits, with the words put into them', async () => {
     const c = context({ editorDirty: true });
     await applyReadyTask(task(), c);
-    expect(c.calls).toEqual(['get new', 'merge writeLyrics verse1', 'active new', 'edit replaceSong 99', 'cache new old', 'go /editor/new/timeline', 'refresh']);
+    expect(c.calls).toEqual(['switched old new', 'get new', 'merge writeLyrics verse1', 'active new', 'edit replaceSong 99', 'cache new old', 'go /editor/new/timeline', 'refresh']);
   });
 
   it('only refreshes the lists when the song is not open', async () => {
     const c = context({ activeSong: undefined, pathname: '/' });
     await applyReadyTask(task(), c);
-    expect(c.calls).toEqual(['refresh']);
+    // the saver still learns of the new version (its later saves of the project go over it)
+    expect(c.calls).toEqual(['switched old new', 'refresh']);
   });
 
   it('lets a failure surface', async () => {

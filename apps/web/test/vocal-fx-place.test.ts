@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { AIArtifact, Song } from '@casperaki/song-schema';
 import { existingMoments, linesOf } from '@casperaki/song-schema/vocal-fx-moments';
 
-import { addEffectMenu, approvePlan, everyLabel, notesForMenu, planMessage, playingTakes, rerenderPlan, sectionTypeLabel, skippedMessage, type PlaceContext } from '../src/editor/sequencer/vocalFxPlace';
+import { addEffectMenu, approveEveryMessage, approvePlan, everyLabel, notesForMenu, planMessage, playingTakes, rerenderPlan, sectionTypeLabel, skippedMessage, type PlaceContext } from '../src/editor/sequencer/vocalFxPlace';
 import { takeKey } from '../src/editor/singing';
 
 const n = (start: number, duration: number, word: string, midi = 64) => ({ start, duration, midi, word, phonemes: ['ah'] });
@@ -143,7 +143,7 @@ describe('Approve and Re-render', () => {
 
   it('approves an effect as it is, an older one too; in every Chorus it also places the same effect on the same words', () => {
     const s = withTakes(current);
-    expect(approvePlan(ctxOf(s), current, false)).toEqual({ approveId: current.id, place: [], warnings: [], displaces: [], skipped: [] });
+    expect(approvePlan(ctxOf(s), current, false)).toEqual({ approveId: current.id, alsoApprove: [], approvedThere: [], place: [], warnings: [], displaces: [], skipped: [] });
     expect(approvePlan(ctxOf(withTakes(older)), older, false).approveId).toBe(older.id);
     const all = approvePlan(ctxOf(s), current, true);
     expect(all.approveId).toBe(current.id);
@@ -151,10 +151,27 @@ describe('Approve and Re-render', () => {
     expect(skippedMessage(all.skipped)).toBe('Not in Chorus 2: “Me” is not sung there.');
   });
 
-  it('in every Chorus skips a section that already has it, one where it was rejected, one whose take does not play', () => {
-    const there = fx('vocal-fx:chorus3:delayThrow:3', 'chorus3', { effect: 'delayThrow', mode: 'add', words: 'Me', startSec: 1.2 });
-    const s = withTakes(current, there);
-    expect(approvePlan(ctxOf(s), current, true).skipped).toContainEqual({ segment: 'chorus3', why: 'it already has this effect on “Me”' });
+  it('in every Chorus approves the pending copy a section already has (placing nothing there), and says so', () => {
+    const there = fx('vocal-fx:chorus3:delayThrow:3', 'chorus3', { effect: 'delayThrow', mode: 'add', words: 'Me', startSec: 1.2, off: true });
+    const plan = approvePlan(ctxOf(withTakes(current, there)), current, true);
+    expect([plan.approveId, plan.alsoApprove, plan.place]).toEqual([current.id, [there.id], []]);
+    expect(plan.skipped).toEqual([{ segment: 'chorus2', why: '“Me” is not sung there' }]);
+    expect(approveEveryMessage(plan)).toBe('Approved the one already in Chorus 3.');
+    // one already approved there: nothing to do in that section
+    const done = fx('vocal-fx:chorus3:delayThrow:4', 'chorus3', { effect: 'delayThrow', mode: 'add', words: 'Me', startSec: 1.2, approved: true });
+    const already = approvePlan(ctxOf(withTakes(current, done)), current, true);
+    expect([already.alsoApprove, already.place]).toEqual([[], []]);
+    expect(already.skipped).toContainEqual({ segment: 'chorus3', why: 'it is approved there already' });
+    // a pending copy whose take does not play there (stale): not approved, said why
+    const silent = approvePlan(ctxOf(withTakes(current, there), ['chorus3']), current, true);
+    expect(silent.alsoApprove).toEqual([]);
+    expect(silent.skipped).toContainEqual({ segment: 'chorus3', why: 'its effect there is silent: its take does not play (sing the section, or unmute its take)' });
+    // copies to render and ones approved, both named
+    expect(approveEveryMessage({ ...plan, place: [plan.approveId as never, plan.approveId as never] })).toBe('Rendering 2 copies (Tasks menu); they arrive approved. Approved the one already in Chorus 3.');
+    expect(approveEveryMessage({ ...plan, approvedThere: [] })).toBe('');
+  });
+
+  it('in every Chorus skips a section where it was rejected, one whose take does not play', () => {
     const rejected = withTakes(current);
     (rejected.generator!.params as { params: Record<string, unknown> }).params.vocalFxRejected = [{ segment: 'chorus3', effect: 'delayThrow', words: 'Me' }];
     const r = approvePlan(ctxOf(rejected), current, true);

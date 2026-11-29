@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import type { Song } from '@casperaki/song-schema';
 
@@ -9,6 +9,7 @@ import { tasksApi, tasksQueryKey, type AppliedTask, type BackgroundTask } from '
 import { tracksApi, type TrackEdit } from '../api/tracks';
 import type { LiveStatus } from '../audio/livePlayer';
 import { useLiveState } from '../audio/useLivePlayer';
+import { useSaver } from './autosave';
 import { useSession } from './session';
 
 /**
@@ -47,6 +48,8 @@ export interface ApplyContext {
   setActiveSong(song: GeneratedSong): void;
   applyEdit(command: { kind: 'replaceSong'; song: Song }): void;
   cacheSong(saved: GeneratedSong, oldId: string): void;
+  /** The brain saved the result as a new version of the song (the saver's later saves go over it). */
+  switched(fromId: string, toId: string): void;
   navigate(path: string): void;
   refresh(): void;
 }
@@ -91,6 +94,7 @@ export async function applyReadyTask(task: BackgroundTask, c: ApplyContext): Pro
   if (songId === null) throw new Error(`a ${task.kind} task is on no song: it has nothing to apply`);
   const open = c.activeSong?.id === songId;
   const applied = await c.apply(task.id);
+  c.switched(songId, applied.songId);
   if (open) {
     const saved = await c.getSong(applied.songId);
     const merged = c.editorDirty && c.viewSong ? await c.mergeResult(c.viewSong, task.kind, applied.result, saved.song) : undefined;
@@ -169,12 +173,12 @@ export function useApplyReadyTasks(): void {
   const session = useSession();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const location = useLocation();
   const player = useLiveState();
   const { data: tasks } = useTasks();
   const { failed } = useApplying();
-  const latest = useRef({ session, location });
-  latest.current = { session, location };
+  const { saver } = useSaver();
+  const latest = useRef({ session });
+  latest.current = { session };
   const busy = useRef(false);
 
   useEffect(() => {
@@ -182,28 +186,38 @@ export function useApplyReadyTasks(): void {
     const next = (tasks ?? []).find((t) => shouldApply(t, player.status) && !failed[t.id]);
     if (!next) return;
     busy.current = true;
-    const { session: s, location: loc } = latest.current;
-    const open = s.activeSong?.id === next.songId;
-    setApplying({ ...applying, songId: open && next.songId !== null ? next.songId : undefined });
-    void applyReadyTask(next, {
-      activeSong: s.activeSong,
-      editorDirty: s.editorDirty,
-      viewSong: s.viewSong,
-      pathname: loc.pathname,
-      apply: (id) => tasksApi.apply(id),
-      getSong: (id) => songsApi.get(id),
-      mergeResult: async (song, kind, result, saved) => (await tracksApi.edit(song, mergeOp(kind, result, saved))).song,
-      setActiveSong: s.setActiveSong,
-      applyEdit: s.applyEdit,
-      cacheSong: (saved, oldId) => {
-        queryClient.setQueryData(songsQueryKeys.song(saved.id), saved);
-        queryClient.removeQueries({ queryKey: songsQueryKeys.song(oldId) });
-      },
-      navigate: (path) => navigate(path, { replace: true }),
-      refresh: () => {
-        void queryClient.invalidateQueries({ queryKey: tasksQueryKey });
-        void queryClient.invalidateQueries({ queryKey: songsQueryKeys.list });
-      },
+    // The autosave is held while the result goes in (a save in flight is waited for first): the brain saves the
+    // result over the project's version, and a save meanwhile would race it. Unsaved edits get the result merged in,
+    // and the autosave saves them over the new version afterwards.
+    let open = false;
+    void saver.hold(() => {
+      const { session: s } = latest.current;
+      // the ids as they are now: a save just made may not have re-rendered yet
+      const activeSong = s.activeSong ? { ...s.activeSong, id: saver.versionOf(s.activeSong.id) } : undefined;
+      const task = next.songId === null ? next : { ...next, songId: saver.versionOf(next.songId) };
+      open = activeSong !== undefined && activeSong.id === task.songId;
+      setApplying({ ...applying, songId: open && task.songId !== null ? task.songId : undefined });
+      return applyReadyTask(task, {
+        activeSong,
+        editorDirty: saver.unsaved(),
+        viewSong: s.viewSong,
+        pathname: window.location.pathname,
+        apply: (id) => tasksApi.apply(id),
+        getSong: (id) => songsApi.get(id),
+        mergeResult: async (song, kind, result, saved) => (await tracksApi.edit(song, mergeOp(kind, result, saved))).song,
+        setActiveSong: s.setActiveSong,
+        applyEdit: s.applyEdit,
+        cacheSong: (saved, oldId) => {
+          queryClient.setQueryData(songsQueryKeys.song(saved.id), saved);
+          queryClient.removeQueries({ queryKey: songsQueryKeys.song(oldId) });
+        },
+        switched: (fromId, toId) => saver.switched(fromId, toId),
+        navigate: (path) => navigate(path, { replace: true }),
+        refresh: () => {
+          void queryClient.invalidateQueries({ queryKey: tasksQueryKey });
+          void queryClient.invalidateQueries({ queryKey: songsQueryKeys.list });
+        },
+      });
     }).then(
       (applied) => {
         setApplying({ ...applying, songId: undefined });
@@ -218,7 +232,7 @@ export function useApplyReadyTasks(): void {
     ).finally(() => {
       busy.current = false;
     });
-  }, [tasks, player.status, queryClient, navigate, failed]);
+  }, [tasks, player.status, queryClient, navigate, failed, saver]);
 }
 
 /** The hourglass over the page while a result goes into the open song. */
