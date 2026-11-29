@@ -65,7 +65,10 @@ import { TrackCanvas } from './sequencer/TrackCanvas';
 import { AddTrackDialog, ChangeSoundDialog, DrumSoundDialog } from './sequencer/TrackDialogs';
 import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialogs';
 import { TransitionsWindow } from './sequencer/TransitionsWindow';
-import { tracksApi, type DrumKitRow } from '../api/tracks';
+import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
+import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
+import { startTrackRecording } from './recordTrack';
+import { USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 import { useTrackEdits } from './sequencer/useTrackEdits';
 
 type Dialog =
@@ -618,6 +621,67 @@ export function TimelineView() {
   };
   /** Add ACE layer's dialog (open: true), and the song's ACE layer task while it runs (one at a time). */
   const [layering, setLayering] = useState(false);
+  /** Upload track… / Record track… (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md): the dialog,
+   *  with the track it was opened on (the new one is listed after it) and that track's group. */
+  const [userTrack, setUserTrack] = useState<{ kind: 'upload' | 'record'; after: string | undefined; group: UserAudioGroup | undefined } | undefined>(undefined);
+  /** An uploaded vocal waiting to be transcribed once it is in the working song. */
+  const [toTranscribe, setToTranscribe] = useState<string | undefined>(undefined);
+  /** The group bus a track plays through (the engine's resolved mix), when it is one an upload can use. */
+  const groupOf = (track: string): UserAudioGroup | undefined => {
+    const bus = mix?.lanes.find((l) => l.track === track)?.fxGroup;
+    return bus !== undefined && (USER_AUDIO_GROUPS as readonly string[]).includes(bus) ? (bus as UserAudioGroup) : undefined;
+  };
+  const openUserTrack = (kind: 'upload' | 'record', after: string | undefined) => setUserTrack({ kind, after, group: after === undefined ? undefined : groupOf(after) });
+  const secondsOfSection = (name: string) => {
+    const sec = model.sections.find((x) => x.name === name);
+    if (!sec) throw new Error(`The song has no section "${name}"`);
+    return sec.startBar * secondsPerBar;
+  };
+  const recordUserTrack = (o: { section: string; countIn: boolean; click: boolean }) => {
+    if (!viewSong || !liveKey) throw new Error('No song is open.');
+    const key = liveKey;
+    return startTrackRecording({
+      startSec: secondsOfSection(o.section),
+      bpm: viewSong.bpm,
+      countIn: o.countIn,
+      click: o.click,
+      play: async (sec) => {
+        await livePlayer.play(key, fetchPayload);
+        livePlayer.seek(sec);
+      },
+      pause: () => void livePlayer.pause(),
+    });
+  };
+  const addUserTrack = async (audio: Blob, choice: UserTrackChoice) => {
+    if (!viewSong || !userTrack) throw new Error('No song is open.');
+    const up = await uploadTrackAudio(audio, choice.group);
+    const op = {
+      kind: 'addUserAudio' as const,
+      track: choice.name,
+      group: choice.group,
+      startSec: secondsOfSection(choice.section),
+      ...up,
+      ...(userTrack.after !== undefined ? { after: userTrack.after, order: model.tracks.map((t) => t.name) } : {}),
+    };
+    const { song } = await tracksApi.edit(viewSong, op);
+    await edits.runSongEdit(`Adding ${choice.name}`, async () => song);
+    setUserTrack(undefined);
+    if (choice.group === 'vocals') setToTranscribe(choice.name);
+  };
+  // An uploaded vocal is transcribed on the saved song once it is in the working song.
+  useEffect(() => {
+    if (!toTranscribe || !viewSong || !userAudioTracks(viewSong).some((a) => a.attachedTo.instrument === toTranscribe)) return;
+    const track = toTranscribe;
+    setToTranscribe(undefined);
+    void (async () => {
+      try {
+        await onSaved((songId, song) => tasksApi.startTranscribeTrack(songId, song, track));
+        await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
+      } catch (err) {
+        setTaskError(`Writing out the notes of ${track} failed: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    })();
+  }, [toTranscribe, viewSong]);
   const aceTask = tasks?.find((t) => t.kind === 'aceLayer' && t.songId === activeSong?.id && t.state === 'running');
   const addAceLayer = async (instrument: AceInstrument, words: string, bars: { startBar: number; endBar: number } | undefined, kinds: string[] | undefined) => {
     setLayering(false);
@@ -793,6 +857,7 @@ export function TimelineView() {
         <div className="ml-auto flex items-center gap-1">
           <AddTrackMenu
             onMidi={() => setDialog({ kind: 'add', sections: model.sections.map((s) => s.name) })}
+            onUserTrack={(kind) => openUserTrack(kind, undefined)}
             ai={aceLayerItem}
             disabled={!edits.options.data || Boolean(edits.busy)}
             className="mr-3 h-8 rounded-full border border-white/30 px-3.5 text-[13px] font-semibold text-white hover:border-white/60 disabled:opacity-40"
@@ -952,7 +1017,8 @@ export function TimelineView() {
                     }
                   : undefined
               }
-              onRemove={() => edits.removeTrack(t.name)}
+              onRemove={() => (t.userAudio ? void edits.run({ kind: 'deleteUserAudio', track: t.name }, `Removing ${t.name}`) : edits.removeTrack(t.name))}
+              onUserTrack={(kind) => openUserTrack(kind, t.name)}
               aceLayer={aceLayerItem}
               adlibs={adlibItem}
               rap={rapItems}
@@ -1054,6 +1120,7 @@ export function TimelineView() {
             <div className="sticky left-0 z-10 flex shrink-0 items-center border-b border-r border-line/40 bg-[#2a2b30] px-4" style={{ width: HEADER_W }}>
               <AddTrackMenu
                 onMidi={() => setDialog({ kind: 'add', sections: model.sections.map((s) => s.name) })}
+                onUserTrack={(kind) => openUserTrack(kind, undefined)}
                 ai={aceLayerItem}
                 disabled={!edits.options.data || Boolean(edits.busy)}
                 className="text-[13px] text-white/55 hover:text-white disabled:opacity-40"
@@ -1105,6 +1172,17 @@ export function TimelineView() {
         </div>
       ) : null}
 
+      {userTrack && viewSong ? (
+        <UserTrackDialog
+          kind={userTrack.kind}
+          sections={model.sections.map((x) => x.name)}
+          defaultGroup={userTrack.group}
+          taken={[...model.tracks.map((t) => t.name), ...viewSong.instrumentDefinitions.map((d) => d.name), 'Rap']}
+          onRecord={recordUserTrack}
+          onAdd={addUserTrack}
+          onClose={() => setUserTrack(undefined)}
+        />
+      ) : null}
       {choosingMelody ? <MelodyDialog types={choosingMelody} onClose={() => setChoosingMelody(undefined)} onStart={writeMelodyOf} /> : null}
       {choosingLyrics ? <LyricsDialog types={choosingLyrics} onClose={() => setChoosingLyrics(undefined)} onStart={writeLyricsOf} /> : null}
       {choosingSinger && viewSong ? (
@@ -1369,6 +1447,7 @@ function TrackMenu({
   vocal,
   onRemove,
   onAdd,
+  onUserTrack,
   aceLayer,
   adlibs,
   rap,
@@ -1396,6 +1475,8 @@ function TrackMenu({
   vocal: VocalSteps | undefined;
   onRemove(): void;
   onAdd(section: number | undefined): void;
+  /** Upload track… / Record track… (listed after this track). */
+  onUserTrack(kind: 'upload' | 'record'): void;
   /** Add ACE layer… (disabled while the song's ACE layer task runs). */
   aceLayer: AceLayerItem;
   /** Add ad-libs… (the final chorus(es); disabled with why). */
@@ -1517,6 +1598,12 @@ function TrackMenu({
           Add MIDI track…
         </ContextMenuItem>
         <AceLayerMenuItem item={aceLayer} />
+        <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onUserTrack('upload')}>
+          Upload track…
+        </ContextMenuItem>
+        <ContextMenuItem className={ITEM} disabled={busy} onSelect={() => onUserTrack('record')}>
+          Record track…
+        </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
   );
@@ -1555,7 +1642,7 @@ interface AceLayerItem {
 
 /** "+ Add track": a MIDI track (an instrument playing notes, the add-track dialog) or an AI track (a part an AI
  *  model plays over the song). Owner 2026-11-28: "the Add track should offer either Midi track or AI track". */
-function AddTrackMenu({ onMidi, ai, disabled, className }: { onMidi(): void; ai: AceLayerItem; disabled: boolean; className: string }) {
+function AddTrackMenu({ onMidi, onUserTrack, ai, disabled, className }: { onMidi(): void; onUserTrack(kind: 'upload' | 'record'): void; ai: AceLayerItem; disabled: boolean; className: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
@@ -1569,6 +1656,12 @@ function AddTrackMenu({ onMidi, ai, disabled, className }: { onMidi(): void; ai:
         </DropdownMenuItem>
         <DropdownMenuItem className={ITEM} disabled={ai.disabled} onSelect={ai.onSelect}>
           AI track… <span className="ml-auto pl-6 text-[12px] text-white/40">{ai.disabled ? 'one is being made' : 'a part AI plays over the song'}</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem className={ITEM} onSelect={() => onUserTrack('upload')}>
+          Upload track… <span className="ml-auto pl-6 text-[12px] text-white/40">your own audio</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem className={ITEM} onSelect={() => onUserTrack('record')}>
+          Record track… <span className="ml-auto pl-6 text-[12px] text-white/40">from the microphone</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

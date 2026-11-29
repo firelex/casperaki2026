@@ -22,6 +22,7 @@ import {
   undo,
   type VersionEdit,
 } from '../hum/melodyEdit';
+import { click, encodeWav, RECORDER_WORKLET } from '../audio/recorder';
 import { AppHeader } from '../layout/AppHeader';
 import { GENRE_LABELS } from '../types/genres';
 
@@ -41,18 +42,6 @@ const MAX_SECONDS = 40;
 
 // ------------------------------------------------------------------ recording
 
-const WORKLET = `
-class HumRecorder extends AudioWorkletProcessor {
-  constructor() { super(); this.on = true; this.port.onmessage = (e) => { if (e.data === 'stop') this.on = false; }; }
-  process(inputs) {
-    const ch = inputs[0] && inputs[0][0];
-    if (ch && this.on) this.port.postMessage({ t: currentTime, d: ch.slice(0) });
-    return this.on;
-  }
-}
-registerProcessor('hum-recorder', HumRecorder);
-`;
-
 interface Take {
   readonly ctx: AudioContext;
   readonly stream: MediaStream;
@@ -64,43 +53,6 @@ interface Take {
   readonly countInAt: number | undefined;
   readonly spb: number;
   timer: number | undefined;
-}
-
-function encodeWav(chunks: readonly Float32Array[], sampleRate: number): Blob {
-  const n = chunks.reduce((s, c) => s + c.length, 0);
-  const buf = new ArrayBuffer(44 + n * 2);
-  const v = new DataView(buf);
-  const str = (o: number, s: string) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
-  str(0, 'RIFF');
-  v.setUint32(4, 36 + n * 2, true);
-  str(8, 'WAVE');
-  str(12, 'fmt ');
-  v.setUint32(16, 16, true);
-  v.setUint16(20, 1, true);
-  v.setUint16(22, 1, true);
-  v.setUint32(24, sampleRate, true);
-  v.setUint32(28, sampleRate * 2, true);
-  v.setUint16(32, 2, true);
-  v.setUint16(34, 16, true);
-  str(36, 'data');
-  v.setUint32(40, n * 2, true);
-  let o = 44;
-  for (const c of chunks) {
-    for (let i = 0; i < c.length; i++, o += 2) v.setInt16(o, Math.max(-1, Math.min(1, c[i]!)) * 0x7fff, true);
-  }
-  return new Blob([buf], { type: 'audio/wav' });
-}
-
-function click(ctx: AudioContext, at: number, accent: boolean) {
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.frequency.value = accent ? 1760 : 1100;
-  g.gain.setValueAtTime(0, at);
-  g.gain.linearRampToValueAtTime(accent ? 0.5 : 0.3, at + 0.002);
-  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.06);
-  osc.connect(g).connect(ctx.destination);
-  osc.start(at);
-  osc.stop(at + 0.08);
 }
 
 // ------------------------------------------------------------------ page
@@ -177,7 +129,7 @@ export function HumSongPage() {
     stopPlay.current?.();
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const ctx = new AudioContext();
-    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
+    const url = URL.createObjectURL(new Blob([RECORDER_WORKLET], { type: 'text/javascript' }));
     await ctx.audioWorklet.addModule(url);
     URL.revokeObjectURL(url);
     const source = ctx.createMediaStreamSource(stream);

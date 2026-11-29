@@ -1,5 +1,5 @@
 import type { Song, UserAudioGroup } from '@casperaki/song-schema';
-import { defaultBrainClient } from './client';
+import { BrainError, defaultBrainClient, type BrainErrorBody } from './client';
 
 /** Instrument families the generator can write a part for. */
 export type InstrumentFamily =
@@ -87,6 +87,34 @@ export interface DrumKitRow {
   readonly name: string | null;
   /** Replaced by the user (not the style's own). */
   readonly overridden: boolean;
+}
+
+/** What the brain stored for an uploaded or recorded track's audio (POST /api/uploads/track). */
+export interface UploadedTrackAudio {
+  readonly sha256: string;
+  readonly durationSeconds: number;
+  readonly lufs: number;
+}
+
+/** Sends a track's audio (the request body) to be levelled and stored; the track is then added with addUserAudio. */
+export async function uploadTrackAudio(audio: Blob, group: UserAudioGroup, fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis)): Promise<UploadedTrackAudio> {
+  const res = await fetchImpl(`/api/uploads/track?${new URLSearchParams({ group })}`, {
+    method: 'POST',
+    headers: { 'content-type': audio.type || 'application/octet-stream', accept: 'application/json' },
+    body: audio,
+  });
+  const text = await res.text();
+  let body: unknown;
+  try {
+    body = text ? JSON.parse(text) : undefined;
+  } catch {
+    throw new BrainError(res.status, undefined, `Uploading the track failed (${res.status}): ${text.slice(0, 200)}`);
+  }
+  if (!res.ok) {
+    const err = body as BrainErrorBody | undefined;
+    throw new BrainError(res.status, err, err?.message ?? err?.error ?? `Uploading the track failed (${res.status})`);
+  }
+  return body as UploadedTrackAudio;
 }
 
 export const tracksApi = {

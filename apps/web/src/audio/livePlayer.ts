@@ -272,6 +272,24 @@ export class LivePlayer {
     return this.songTime(latency);
   }
 
+  /** The player's AudioContext (Record track records in it, so a take lines up with the song to the sample). */
+  audioContext(): AudioContext {
+    return this.context();
+  }
+
+  /** The context time at which the engine renders song second `songSec` while it plays on from now (no loop jump):
+   *  where to schedule a click that is heard with that point of the song. Throws unless playing. */
+  contextTimeOf(songSec: number): number {
+    if (!this.ctx || this.state.status !== 'playing') throw new Error('contextTimeOf: the song is not playing');
+    return this.anchorTime + (songSec - this.anchorPos);
+  }
+
+  /** How long after the engine renders a sample it is heard (the context's base and output latency, seconds). */
+  outputLatency(): number {
+    if (!this.ctx) return 0;
+    return (this.ctx.baseLatency || 0) + (this.ctx.outputLatency || 0);
+  }
+
   /** Where the engine is rendering (no latency): for re-anchoring the clock. */
   private enginePosition(): number {
     return this.songTime(0);
