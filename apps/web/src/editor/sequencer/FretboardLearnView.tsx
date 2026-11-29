@@ -10,7 +10,7 @@ import { chordShapes } from './guitarChords';
 import { StrumChart } from './StrumChart';
 
 /** The 3D neck with the notes sounding now pressed (fretboardScene.ts). Fills its container. */
-function Fretboard3D({ notes, kind, beat, bpm }: { notes: readonly FrettedNote[]; kind: 'guitar' | 'bass'; beat: number | undefined; bpm: number }) {
+export function Fretboard3D({ notes, kind, beat, bpm }: { notes: readonly FrettedNote[]; kind: 'guitar' | 'bass'; beat: number | undefined; bpm: number }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<FretboardScene | undefined>(undefined);

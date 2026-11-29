@@ -4,7 +4,7 @@ import { DrumKitScene } from './drumKitScene';
 import type { DrumHit, Sticking } from './drumNotation';
 
 /** Learn for drums: the 3D kit with the sticks playing the bar (drumKitScene.ts). Fills its container. */
-export function DrumKit3D({ hits, sticking, beat, bpm }: { hits: readonly DrumHit[]; sticking: readonly Sticking[]; beat: number | undefined; bpm: number }) {
+export function DrumKit3D({ hits, sticking, beat, bpm, loopBeats = 4 }: { hits: readonly DrumHit[]; sticking: readonly Sticking[]; beat: number | undefined; bpm: number; loopBeats?: number }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<DrumKitScene | undefined>(undefined);
@@ -28,9 +28,9 @@ export function DrumKit3D({ hits, sticking, beat, bpm }: { hits: readonly DrumHi
   }, []);
 
   // The bar is set again only when it really changes.
-  const barText = JSON.stringify([hits, sticking]);
+  const barText = JSON.stringify([hits, sticking, loopBeats]);
   useEffect(() => {
-    scene.current?.setBar(hits, sticking);
+    scene.current?.setBar(hits, sticking, loopBeats);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by content, not identity
   }, [barText]);
 

@@ -32,8 +32,6 @@ const BRONZE = new Color('#c9a04a');
 const SHELL = new Color('#a7aab3');
 /** How long a struck piece stays red (beats). */
 const FLASH_BEATS = 0.18;
-/** The bar the preview loops. */
-const LOOP_BEATS = 4;
 
 interface PieceShape {
   /** Where a stick strikes it (the top of its head or bow). */
@@ -71,6 +69,8 @@ export class DrumKitScene {
   private readonly beater: Group;
   private hits: { R: StickHit[]; L: StickHit[]; F: StickHit[] } = { R: [], L: [], F: [] };
   private all: { beat: number; piece: DrumPiece }[] = [];
+  /** How long the part runs before it repeats (beats): the one bar the preview loops, or the whole song. */
+  private loop = 4;
   private clock = { beat: undefined as number | undefined, at: 0, bpm: 120, playing: false };
   private frame = 0;
   private disposed = false;
@@ -114,8 +114,9 @@ export class DrumKitScene {
     this.camera.lookAt(0.04, 0.5, -0.12);
   }
 
-  /** The bar to play: its hits and who plays each. */
-  setBar(hits: readonly DrumHit[], sticking: readonly Sticking[]): void {
+  /** The part to play: its hits, who plays each, and how long it runs before it repeats (beats). */
+  setBar(hits: readonly DrumHit[], sticking: readonly Sticking[], loopBeats = 4): void {
+    this.loop = loopBeats;
     const by: { R: StickHit[]; L: StickHit[]; F: StickHit[] } = { R: [], L: [], F: [] };
     hits.forEach((h, i) => {
       const who = sticking[i];
@@ -163,14 +164,14 @@ export class DrumKitScene {
 
   private update(): void {
     const now = this.beatNow();
-    const beat = now === undefined ? undefined : ((now % LOOP_BEATS) + LOOP_BEATS) % LOOP_BEATS;
+    const beat = now === undefined ? undefined : ((now % this.loop) + this.loop) % this.loop;
     // Struck pieces: red for a moment; cymbals wobble, dying away.
     const since = (piece: DrumPiece) => {
       if (beat === undefined) return Infinity;
       let best = Infinity;
       for (const h of this.all) {
         if (h.piece !== piece) continue;
-        const d = (((beat - h.beat) % LOOP_BEATS) + LOOP_BEATS) % LOOP_BEATS;
+        const d = (((beat - h.beat) % this.loop) + this.loop) % this.loop;
         best = Math.min(best, d);
       }
       return best;
@@ -190,7 +191,7 @@ export class DrumKitScene {
     for (const hand of ['R', 'L'] as const) {
       const stick = this.sticks[hand];
       const badge = this.badges[hand];
-      const s = beat === undefined ? undefined : stickAt(this.hits[hand], beat, LOOP_BEATS);
+      const s = beat === undefined ? undefined : stickAt(this.hits[hand], beat, this.loop);
       const rest = hand === 'R' ? KIT.hat.at.clone().add(new Vector3(0.45, 0, 0)) : KIT.snare.at;
       const from = s ? this.strikePoint(s.from) : this.hits[hand][0] ? this.strikePoint(this.hits[hand][0]!.piece) : rest;
       const to = s ? this.strikePoint(s.to) : from;
@@ -205,7 +206,7 @@ export class DrumKitScene {
       badge.position.copy(tip).add(new Vector3(0, 0.12, 0));
     }
     // The kick's beater: back, then forward onto the head on each kick.
-    const k = beat === undefined ? undefined : stickAt(this.hits.F, beat, LOOP_BEATS);
+    const k = beat === undefined ? undefined : stickAt(this.hits.F, beat, this.loop);
     this.beater.rotation.x = -(k ? k.lift : 0.5) * 0.9;
   }
 

@@ -39,6 +39,11 @@ const PARTS: ReadonlyMap<number, DrumPartInfo> = new Map([
 /** Top of the staff first (a chord's notes, and who takes the right hand). */
 const ORDER: readonly DrumPiece[] = ['crash', 'ride', 'hat', 'tom1', 'tom2', 'perc', 'snare', 'tom3', 'kick'];
 
+/** Whether a drum note has a place on the kit. */
+export function isKitDrum(pitch: number): boolean {
+  return PARTS.has(pitch);
+}
+
 export function drumPart(pitch: number): DrumPartInfo {
   const p = PARTS.get(pitch);
   if (!p) throw new Error(`drumPart: no kit part for drum note ${pitch}`);

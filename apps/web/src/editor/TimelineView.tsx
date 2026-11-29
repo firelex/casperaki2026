@@ -69,6 +69,8 @@ import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
 import { fadeFromDrag, nudgedStart, reordered, trimmedEdge } from './sequencer/dragging';
 import { DeleteTrackDialog } from './sequencer/DeleteTrackDialog';
+import { BandView } from './bandView/BandView';
+import { usePlayClock } from './sequencer/playClock';
 import { learnKind } from './sequencer/fretboard';
 import { CleanUpDialog } from './sequencer/CleanUpDialog';
 import { playTakeWithSong, startTrackRecording } from './recordTrack';
@@ -672,6 +674,9 @@ export function TimelineView() {
   };
   /** Add ACE layer's dialog (open: true), and the song's ACE layer task while it runs (one at a time). */
   const [layering, setLayering] = useState(false);
+  /** The band view (owner 2026-11-29): the whole song as the band playing it, full window. */
+  const [bandOpen, setBandOpen] = useState(false);
+  const bandBeat = usePlayClock(bandOpen && isThisSong && playing ? (currentSeconds / secondsPerBar) * BEATS_PER_BAR : undefined, bpm);
   /** Upload track… / Record track… (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md): the dialog,
    *  with the track it was opened on (the new one is listed after it) and that track's group. */
   const [userTrack, setUserTrack] = useState<{ kind: 'upload' | 'record'; after: string | undefined; group: UserAudioGroup | undefined } | undefined>(undefined);
@@ -1026,6 +1031,15 @@ export function TimelineView() {
           </span>
         ) : null}
         <div className="ml-auto flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setBandOpen(true)}
+            disabled={!viewSong}
+            title="The whole band playing: the lead's melody on the piano with its words, the drums, the guitar and the bass"
+            className="mr-2 h-8 rounded-full border border-white/30 px-3.5 text-[13px] font-semibold text-white hover:border-white/60 disabled:opacity-40"
+          >
+            Band view
+          </button>
           <AddTrackMenu
             onMidi={() => setDialog({ kind: 'add', sections: model.sections.map((s) => s.name) })}
             onUserTrack={(kind) => openUserTrack(kind, undefined)}
@@ -1397,6 +1411,18 @@ export function TimelineView() {
         </div>
       ) : null}
 
+      {bandOpen && viewSong ? (
+        <BandView
+          song={viewSong}
+          model={model}
+          title={songTitle}
+          bpm={bpm}
+          beat={bandBeat}
+          playing={isThisSong && playing}
+          onPlayPause={playPause}
+          onClose={() => setBandOpen(false)}
+        />
+      ) : null}
       {deleting ? (
         <DeleteTrackDialog
           track={deleting.track}
