@@ -194,7 +194,7 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     // where he dances instead of rapping, black-and-white glitches.
     expect(rapPrompt).toContain(SHOT_VOCABULARY.actions.find((a) => a.id === 'slowDance')!.description);
     for (const id of ['slowMotion', 'monoGlitch']) expect(rapPrompt).toContain(SHOT_VOCABULARY.effects.find((e) => e.id === id)!.description);
-    expect(rapPrompt).toContain('sultry way beside him (marks left and right)');
+    expect(rapPrompt).toContain('right beside him (marks besideLeft and besideRight, nowhere else)');
     // The choruses: only the neon set (the others are not lit for the film's bloom: the concert stage burned out white).
     const chorusSets = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${choruses[0]!.name} `))!.map((m) => m.content).join('\n');
     expect(chorusSets).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
@@ -205,8 +205,8 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     for (const id of ['slowMotion', 'monoGlitch', 'crashZoom', 'shake']) expect(chorusPrompt).not.toContain(SHOT_VOCABULARY.effects.find((e) => e.id === id)!.description);
     expect(out.shotList.shots.some((s) => s.cast.some((c) => c.who === 'rapper' && c.action === 'rap'))).toBe(true);
   });
-  it('takes the backup dancers dancing sultry beside him (left and right) or at the back of the rapped section', async () => {
-    const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'dancer1', mark: 'left', action: 'slowDance' }, { who: 'dancer2', mark: 'backRight', action: 'slowDance' }]) : goodShots(bars)));
+  it('takes the backup dancers dancing sultry right beside him (owner 2026-11-29: "like they\'re really next to him")', async () => {
+    const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'dancer1', mark: 'besideLeft', action: 'slowDance' }, { who: 'dancer2', mark: 'besideRight', action: 'slowDance' }]) : goodShots(bars)));
     await expect(writeRap(chat)).resolves.toBeTruthy();
   });
   it('fails on a slow-motion moment shorter than a bar (owner 2026-11-29: "one bar is the right duration for a slow motion")', async () => {
@@ -225,6 +225,33 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
   it('takes a slow-motion moment of a bar cut into several consecutive shots', async () => {
     const { chat } = model((name, bars) => {
       if (name !== verse.name) return goodShots(bars);
+      const r = rapShots(bars) as { shots: { effects?: string[]; cast: { action: string }[]; from: { bar: number; beat: number }; to: { bar: number; beat: number } }[] };
+      // Bar 2 cut in two halves, both in slow motion.
+      const second = { ...r.shots[2]!, cast: r.shots[2]!.cast.map((c) => ({ ...c })), from: { bar: 2, beat: 2 }, to: { bar: 3, beat: 0 } };
+      r.shots[2]!.to = { bar: 2, beat: 2 };
+      r.shots.splice(3, 0, second);
+      for (const k of [2, 3]) {
+        r.shots[k]!.effects = ['slowMotion'];
+        r.shots[k]!.cast[0]!.action = 'dance';
+      }
+      return r;
+    });
+    await expect(writeRap(chat)).resolves.toBeTruthy();
+  });
+
+  it('fails on the singer in the rapped section, a dancer not dancing slowly at the back, or another set', async () => {
+    const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'singer', mark: 'left', action: 'dance' }]) : goodShots(bars)));
+    await expect(writeRap(chat)).rejects.toThrow(/rapped.*singer/);
+    const front = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'dancer1', mark: 'besideLeft', action: 'dance' }]) : goodShots(bars)));
+    await expect(writeRap(front.chat)).rejects.toThrow(/rapped.*dancer1/);
+    const far = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'dancer1', mark: 'left', action: 'slowDance' }]) : goodShots(bars)));
+    await expect(writeRap(far.chat)).rejects.toThrow(/rapped.*dancer1.*left/);
+    const neon = model((name, bars) => (name === verse.name ? rapShots(bars, [], 'neonChorus') : goodShots(bars)));
+    await expect(writeRap(neon.chat)).rejects.toThrow(/neonChorus/);
+  });
+  it('fails on a slow-motion moment longer than a bar (owner 2026-11-29: "the slow motion should be half as long")', async () => {
+    const { chat } = model((name, bars) => {
+      if (name !== verse.name) return goodShots(bars);
       const r = rapShots(bars) as { shots: { effects?: string[]; cast: { action: string }[] }[] };
       for (const i of [2, 3]) {
         r.shots[i]!.effects = ['slowMotion'];
@@ -232,15 +259,7 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
       }
       return r;
     });
-    await expect(writeRap(chat)).resolves.toBeTruthy();
-  });
-  it('fails on the singer in the rapped section, a dancer not dancing slowly at the back, or another set', async () => {
-    const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'singer', mark: 'left', action: 'dance' }]) : goodShots(bars)));
-    await expect(writeRap(chat)).rejects.toThrow(/rapped.*singer/);
-    const front = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'dancer1', mark: 'left', action: 'dance' }]) : goodShots(bars)));
-    await expect(writeRap(front.chat)).rejects.toThrow(/rapped.*dancer1/);
-    const neon = model((name, bars) => (name === verse.name ? rapShots(bars, [], 'neonChorus') : goodShots(bars)));
-    await expect(writeRap(neon.chat)).rejects.toThrow(/neonChorus/);
+    await expect(writeRap(chat)).rejects.toThrow(/slow motion.*longer than a bar/);
   });
   it('fails on rapping outside the rapped section', async () => {
     const { chat } = model((_name, bars) => rapShots(bars));

@@ -68,9 +68,8 @@ const PERFORMANCE_SETS = new Set(['neonChorus']);
 const RAP_SETS = new Set(['nightStreet']);
 /** The effects of a rap only (owner 2026-11-29, the rap's editorial ideas). */
 const RAP_EFFECTS = new Set(['slowMotion', 'monoGlitch', 'crashZoom', 'shake']);
-/** Where the backup dancers may stand in a rap: beside him or behind him (owner 2026-11-29: "closer to the rapper - like
- *  left and right"). */
-const RAP_DANCER_MARKS = new Set(['left', 'right', 'backLeft', 'backRight']);
+/** Where the backup dancers stand in a rap: right beside him (owner 2026-11-29: "like they're really next to him"). */
+const RAP_DANCER_MARKS = new Set(['besideLeft', 'besideRight']);
 /** A slow-motion moment lasts at least this many bars (owner 2026-11-29: "a slow motion sequence must be quite a bit
  *  longer to show the effect"; then: "one bar is the right duration for a slow motion"). */
 const SLOW_MOTION_BARS = 1;
@@ -89,7 +88,7 @@ function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapp
     'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
     ...(performance && rapped
       ? [
-          `This section is rapped, on the night street: the rapper raps (action "rap") on the front mark, filmed from every angle with the same quick cuts. No singer.${dancers > 0 ? ' The backup dancers dance in an exaggerated, sultry way beside him (marks left and right) or just behind him (backLeft, backRight), action "slowDance", in many shots, with quick cuts to them.' : ''} Once, a slow-motion moment of one whole bar (effect "slowMotion" on every shot of it, one after another, which may cut between angles): the rapper stops rapping and does big hip-hop dance moves (action "dance"). The slow-motion shots together must last at least a full bar (${SLOW_MOTION_BARS * 4} beats). Some cuts come in through a black-and-white glitch (effect "monoGlitch"), an exaggerated zoom in (effect "crashZoom") or a camera shake (effect "shake"). Nobody holds a phone or any other prop.`,
+          `This section is rapped, on the night street: the rapper raps (action "rap") on the front mark, filmed from every angle with the same quick cuts. No singer.${dancers > 0 ? ' The backup dancers dance in an exaggerated, sultry way right beside him (marks besideLeft and besideRight, nowhere else), action "slowDance", in many shots, with quick cuts to them.' : ''} Once, a slow-motion moment of exactly one bar (effect "slowMotion" on every shot of it, one after another, which may cut between angles): the rapper stops rapping and does big hip-hop dance moves (action "dance"). The slow-motion shots together last exactly one bar (${SLOW_MOTION_BARS * 4} beats), no more and no less. Some cuts come in through a black-and-white glitch (effect "monoGlitch"), an exaggerated zoom in (effect "crashZoom") or a camera shake (effect "shake"). Nobody holds a phone or any other prop.`,
         ]
       : performance
         ? [`This section is pure performance: everyone dances, the singer sings and dances; nobody holds a phone or any other prop.${rapper ? ' Nobody raps here; the rapper may dance in it or be left out.' : ''}`]
@@ -202,7 +201,10 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
         continue;
       }
       if (run && run.beats < SLOW_MOTION_BARS * facts.beatsPerBar) {
-        throw new MusicVideoWriterError(`music video writer: in ${s.name} the slow motion from bar ${run.from} lasts ${run.beats} beats, shorter than a bar (a full bar or more, to show the effect; shot ${i}): ${answer.slice(0, 400)}`);
+        throw new MusicVideoWriterError(`music video writer: in ${s.name} the slow motion from bar ${run.from} lasts ${run.beats} beats, shorter than a bar (exactly a bar, to show the effect; shot ${i}): ${answer.slice(0, 400)}`);
+      }
+      if (run && run.beats > SLOW_MOTION_BARS * facts.beatsPerBar) {
+        throw new MusicVideoWriterError(`music video writer: in ${s.name} the slow motion from bar ${run.from} lasts ${run.beats} beats, longer than a bar (exactly a bar; shot ${i}): ${answer.slice(0, 400)}`);
       }
       run = undefined;
     }
