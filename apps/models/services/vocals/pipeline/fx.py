@@ -364,8 +364,8 @@ def _follow_level(y: np.ndarray, x: np.ndarray, lo: int, hi: int, pad: int) -> n
     ex = np.sqrt(np.convolve(np.mean(x[lo:hi + 1] ** 2, axis=1), box)[c:c + hi + 1 - lo])
     ey = np.sqrt(np.convolve(np.mean(y[lo:hi + 1] ** 2, axis=1), box)[c:c + hi + 1 - lo])
     if not (ey > 0).all():
-        raise ValueError(f"vocal fx: hard tune: the tuned audio is silent around {(lo + np.argmin(ey) - pad) / SR:.3f} s"
-                         f" while the voice is not")
+        at = (lo + np.argmin(ey) - pad) / SR
+        raise ValueError(f"vocal fx: hard tune: the tuned audio is silent around {at:.3f} s while the voice is not")
     gain = ex / ey
     worst = int(np.argmax(gain))
     if 20 * np.log10(gain[worst]) > HARD_TUNE_MAX_GAIN_DB:
