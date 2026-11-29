@@ -175,6 +175,10 @@ describe('the routes', () => {
       expect(render.status).toBe(202);
       const bad = await fetch(`${base}/api/songs/${songId}/music-video/render`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shotListTaskId: 'list-1', span: { fromBar: 'x' }, dancerIds: [], quality: 'preview' }) });
       expect(bad.status).toBe(400);
+      // The rapper is passed on (an avatar the owner does not have is refused by name).
+      const rapper = await fetch(`${base}/api/songs/${songId}/music-video/render`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shotListTaskId: 'list-1', span, dancerIds: [dancer.id], rapperId: 'nobody', quality: 'preview' }) });
+      expect(rapper.status).toBe(400);
+      expect(((await rapper.json()) as { error: string }).error).toBe('invalid_rapper');
     } finally {
       server.close();
       await tasks.idle();
