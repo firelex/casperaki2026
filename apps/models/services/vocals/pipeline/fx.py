@@ -61,7 +61,8 @@ HARD_TUNE_LEVEL_S = 0.04  # the tuned audio's loudness follows the input's, meas
 HARD_TUNE_MAX_OFF = 6.0  # semitones: a note whose median sung pitch is further off than this is an error
 HARD_TUNE_MAX_GAIN_DB = 6.0  # the level follower never lifts the tuned audio by more than this (it raises instead)
 HARD_TUNE_MIN_CORR = 0.5  # a period whose best normalised correlation is under this is not periodic: left untuned
-HARD_TUNE_SEARCH = 0.15  # each input period is found within +-15 % of the pitch tracker's period there
+HARD_TUNE_SEARCH = 0.15  # each input period is found within +-15 % of the period before it (or the tracker's)
+HARD_TUNE_TRACK_OFF = 9.0  # semitones: a measured period this far from the tracker's ends the run (an octave slip)
 SWELL_REVERB = dict(room_size=0.9, damping=0.4, wet_level=1.0, dry_level=0.0, width=1.0)
 
 
@@ -297,18 +298,20 @@ def _notes(notes, seconds: float) -> list[tuple[float, float, int]]:
 
 def _marks(mono: np.ndarray, a: int, b: int, guide: np.ndarray) -> list[np.ndarray]:
     """Analysis marks over mono[a:b], one input period apart (fractional samples), as runs of periodic audio: each next
-    mark is where the waveform best repeats the period starting at the last one (normalised cross-correlation, a lag
-    within HARD_TUNE_SEARCH of the period guide there, refined to a fraction of a sample). So the marks follow the true
-    period, vibrato included, not the tracker's smoothed, slightly biased reading.
+    mark is where the waveform best repeats the period starting at the last one (normalised cross-correlation, refined
+    to a fraction of a sample). So the marks follow the true period, vibrato included, not the tracker's smoothed,
+    slightly biased reading.
+    The lag is searched within HARD_TUNE_SEARCH of the period just measured: the waveform's own last period follows a
+    scoop, a fall or a step between notes period by period, where the pitch tracker's 16 ms frames lag behind it (or
+    call the audio unvoiced). The tracker's period (`guide`) starts each run, and is searched around again when the
+    measured period's search fails; a measured period more than HARD_TUNE_TRACK_OFF semitones from the guide ends the
+    run (an octave slip of the search).
     A period that cannot be measured ends the run, and the next run starts a guide period later (the audio between is
-    left untuned, as unvoiced audio is): either its best correlation is under HARD_TUNE_MIN_CORR (breath, noise), or
-    the best lag is at the edge of the search window, so the true period lies outside it. On sung takes the second
-    happens where the pitch moves faster than the tracker's 16 ms frames follow (scoops into a note, falls at its end,
-    quiet releases); taking the edge lag as a period would cut wrong grains there."""
-    runs, marks, m = [], [float(a)], float(a)
-    while True:
-        i = int(round(m))
-        p0 = SR / guide[i]
+    left untuned, as unvoiced audio is): its best correlation is under HARD_TUNE_MIN_CORR (breath, noise), or the best
+    lag is at the edge of the search window around the guide."""
+    runs, marks, m, last = [], [float(a)], float(a), None
+
+    def search(i: int, p0: float):
         lo, hi = int(np.floor(p0 * (1 - HARD_TUNE_SEARCH))), int(np.ceil(p0 * (1 + HARD_TUNE_SEARCH)))
         w = int(round(p0))
         ref = mono[i:i + w]
@@ -319,15 +322,29 @@ def _marks(mono: np.ndarray, a: int, b: int, guide: np.ndarray) -> list[np.ndarr
         r = np.divide(num, den, out=np.zeros_like(num), where=den > 0)  # silence repeats nothing: correlation 0
         k = 1 + int(np.argmax(r[1:-1]))
         if r[k] < HARD_TUNE_MIN_CORR or k in (1, len(r) - 2):
+            return None
+        d = r[k - 1] - 2 * r[k] + r[k + 1]
+        frac = 0.5 * (r[k - 1] - r[k + 1]) / d if d < 0 else 0.0
+        return lo - 1 + k + frac
+
+    while True:
+        i = int(round(m))
+        pg = SR / guide[i]
+        p = search(i, last) if last is not None else None
+        if p is None:
+            p = search(i, pg)
+        if p is not None and abs(12 * np.log2(p / pg)) > HARD_TUNE_TRACK_OFF:
+            p = None
+        if p is None:
             runs.append(np.array(marks))
-            m = m + p0
+            last = None
+            m = m + pg
             if m >= b:
                 return runs
             marks = [m]
             continue
-        d = r[k - 1] - 2 * r[k] + r[k + 1]
-        frac = 0.5 * (r[k - 1] - r[k + 1]) / d if d < 0 else 0.0
-        m = m + (lo - 1 + k + frac)
+        last = p
+        m = m + p
         if m >= b:
             runs.append(np.array(marks))
             return runs
@@ -399,8 +416,11 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
     inside a note the tracker's reading is moved by whole octaves to the one nearest the note before it guides the
     period search; it moves nothing. If nothing at all could be tuned (every note over silence, breath or audio too
     short to hold three periods), that raises; one such note among others is fine (a syllable may be only consonants).
-    Unvoiced moments, and moments no note covers (the handles, as the caller passes them), are x itself; where tuning
-    starts or stops inside the voice, the tuned audio crossfades with x over one period. The output is
+    Aperiodic moments (consonants, breaths: the period search finds no period there, whatever the tracker says), and
+    moments no note covers (the handles, as the caller passes them), are x itself; where tuning starts or stops inside
+    the voice, the tuned audio crossfades with x over one period. A hard tune is heard where the notes change: the
+    period search follows the voice's own last period through a scoop, a fall or a glide between notes (where the
+    tracker lags or calls it unvoiced), so the output steps to the next note within a period or two. The output is
     sample-aligned with x (no latency); its loudness follows x's over 40 ms windows (_follow_level), so the span is
     not level matched as a whole (that would alter the untouched handles).
 
@@ -437,7 +457,10 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
     target = np.full(len(x), np.nan)
     for start, end, m in notes:
         target[int(round(start * sr)):int(round(end * sr))] = m
-    active = voiced[nearest] & np.isfinite(target)
+    # Every moment inside a note is tuned where its audio is periodic (_marks decides, period by period): the tracker
+    # calls fast pitch changes unvoiced (on SoulX takes, up to 100 ms of a step between notes at full level), and those
+    # are the moments a hard tune is heard at.
+    active = np.isfinite(target)
     # octave slips are folded to the note frame by frame, before interpolating (an interpolated slip has in-between
     # pitches that no folding can repair)
     at = np.clip(np.round(times * sr).astype(int), 0, len(x) - 1)

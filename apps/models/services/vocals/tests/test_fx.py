@@ -5,6 +5,7 @@ an add patch plays on top of the take. The tests run on a synthetic sung take at
 """
 import numpy as np
 import pytest
+from pathlib import Path
 
 from pipeline import fx
 from pipeline.levels import loud
@@ -563,18 +564,120 @@ def test_hard_tune_ignores_a_tracker_octave_slip(monkeypatch, add):
     assert cents.max() < 10, f"worst period {cents.max():.1f} cents off A3"
 
 
-def test_hard_tune_leaves_audio_whose_period_lies_outside_the_search(monkeypatch):
-    """The tracker reads 3 semitones high for 0.1 s (within the 6 semitone score check, outside the +-15 % period
-    search): there the period cannot be measured, so that stretch is left as the input (233 Hz), and the rest is on
-    A3."""
+def test_hard_tune_follows_the_waveform_where_the_tracker_reads_off(monkeypatch):
+    """The tracker reads 3 semitones high for 0.1 s (within the 6 semitone score check, outside a +-15 % search around
+    it): the period search follows the waveform's own last period, so that stretch is tuned to A3 like the rest."""
     monkeypatch.setattr(fx, "_tracker", lambda: _Slipping(3))
     x = _sung(lambda t: np.full_like(t, 233.0), 1.2)
     y = fx.hard_tune(x, SR, [(X, 1.2 - X, A3)])
     t, m = _periods(y)
-    sung = 69 + 12 * np.log2(233.0 / 440)
-    assert np.abs(m[(t > 0.53) & (t < 0.57)] - sung).max() * 100 < 10
-    away = ((t > 0.1) & (t < 0.45)) | ((t > 0.65) & (t < 1.1))
-    assert np.abs(m[away] - A3).max() * 100 < 10
+    sel = (t > 0.1) & (t < 1.1)
+    assert np.abs(m[sel] - A3).max() * 100 < 10
+
+
+def test_hard_tune_snaps_a_fast_glide_between_notes(tracker):
+    """A glide of 5 semitones in 0.1 s (as fast as the fixture take's fastest) from A3 up to D4, under an A3 note then a
+    D4 note meeting at the glide's middle: the tuned pitch steps from A3 to D4 within 2 periods, where the input glides
+    through more than 10, and stays within 20 cents of each note (95 % of periods; under a glide, PSOLA's grains carry
+    the input's changing period: 17 cents measured here, one period 32, about 6 on a glide three times slower)."""
+    seconds, mid, glide = 1.2, 0.6, 0.1
+    f0 = lambda t: 220 * 2 ** (5 / 12 * np.clip((t - (mid - glide / 2)) / glide, 0, 1))
+    x = _sung(f0, seconds)
+    D4 = A3 + 5
+    y = fx.hard_tune(x, SR, [(X, mid, A3), (mid, seconds - X, D4)])
+    for z, most in ((x, None), (y, 2)):
+        t, m = _periods(z)
+        sel = (t > mid - 0.1) & (t < mid + 0.1)
+        between = int(((m[sel] > A3 + 0.35) & (m[sel] < D4 - 0.35)).sum())
+        if most is None:
+            assert between > 10
+        else:
+            assert between <= most, f"{between} periods between A3 and D4"
+    t, m = _periods(y)
+    away = 3 / 220  # the step and the two-period grains either side of it aside
+    for sel, note in (((t > 0.1) & (t < mid - away), A3), ((t > mid + away) & (t < 1.1), D4)):
+        cents = np.abs(m[sel] - note) * 100
+        assert np.percentile(cents, 95) < 20 and cents.max() < 35, f"95th percentile {np.percentile(cents, 95):.1f}, worst {cents.max():.1f} cents"
+
+
+FIXTURE_TAKE = Path(__file__).resolve().parents[5] / "packages/engine-adapter/test/fixtures/vocal-fx-split/take.ogg"
+
+
+def _take_notes(x, tracker):
+    """Notes for the fixture SoulX take, from its own pitch: SwiftF0 median-filtered over 7 frames, rounded to the
+    semitone, runs of 60 ms or more; touching notes meet halfway, and notes less than 0.12 s apart too (as a score's
+    notes meet within a phrase: the glide between two notes is what the rounding leaves out)."""
+    from scipy.ndimage import median_filter
+
+    t, m = _pitch(x, tracker)
+    v = np.isfinite(m)
+    q = np.where(v, np.round(np.where(v, median_filter(np.where(v, m, 0), 7), np.nan)), -1)
+    dt, notes, i = t[1] - t[0], [], 0
+    while i < len(q):
+        j = i
+        while j < len(q) and q[j] == q[i]:
+            j += 1
+        if q[i] >= 0 and (j - i) * dt >= 0.06:
+            notes.append([t[i] - dt / 2, t[j - 1] + dt / 2, int(q[i])])
+        i = j
+    for a, b in zip(notes, notes[1:]):
+        if b[0] - a[1] < 0.12:
+            a[1] = b[0] = (a[1] + b[0]) / 2
+    end = len(x) / SR - 0.02
+    return [(max(a, 0.02), min(b, end), mm) for a, b, mm in notes if min(b, end) > max(a, 0.02)]
+
+
+def test_hard_tune_steps_between_notes_on_a_real_soulx_take(tracker):
+    """The fixture SoulX take, tuned whole: at every note change where the dry voice stays periodic (a glide, not a
+    consonant), the tuned pitch goes from the old note to the new one within 2 periods, where the dry take glides.
+    Per period: a zero-phase band-pass around the two notes (0.7 x the lower to 1.3 x the higher fundamental, so no
+    harmonic passes), rising zero crossings; a period is on a note within 35 cents; a period outside both notes (an
+    irregular glottal cycle, carried through) is not counted as gliding."""
+    from scipy.signal import butter, sosfiltfilt
+
+    x, sr = sf.read(FIXTURE_TAKE, dtype="float32", always_2d=True)
+    assert sr == SR
+    notes = _take_notes(x, tracker)
+    y = fx.hard_tune(x, SR, notes)
+    hz = lambda mm: 440 * 2 ** ((mm - 69) / 12)
+    mono = x.mean(axis=1).astype(np.float64)
+
+    def periods(z, lo, hi):
+        f = sosfiltfilt(butter(4, (lo, hi), btype="bandpass", fs=SR, output="sos"), np.asarray(z, np.float64).mean(1))
+        up = np.flatnonzero((f[:-1] < 0) & (f[1:] >= 0))
+        at = up + (-f[up]) / (f[up + 1] - f[up])
+        return at, (at[1:] + at[:-1]) / 2 / SR, 69 + 12 * np.log2(SR / np.diff(at) / 440)
+
+    def periodic(at, k):
+        a, p = int(at[k]), int(round(at[k + 1] - at[k]))
+        u, v = mono[a:a + p], mono[a + p:a + 2 * p]
+        return np.dot(u, v) / (np.sqrt(np.dot(u, u) * np.dot(v, v)) + 1e-12) > 0.8
+
+    def step(z, a, b, lo, hi, w):
+        at, tp, mp = periods(z, lo, hi)
+        s = np.flatnonzero((tp > a[1] - w) & (tp < a[1] + w))
+        on_a = [k for k in s if tp[k] < a[1] + 1 / hz(b[2]) and abs(mp[k] - a[2]) <= 0.35]
+        last_a = max(on_a) if on_a else s[0] - 1
+        first_b = min([k for k in s if k > last_a and abs(mp[k] - b[2]) <= 0.35], default=s[-1] + 1)
+        low, high = min(a[2], b[2]) - 0.35, max(a[2], b[2]) + 0.35
+        return sum(1 for k in range(last_a + 1, first_b) if low <= mp[k] <= high)
+
+    W = 0.04
+    dry, wet = [], []
+    for a, b in zip(notes, notes[1:]):
+        if b[0] != a[1] or a[2] == b[2] or abs(a[2] - b[2]) > 7:
+            continue
+        lo, hi = 0.7 * hz(min(a[2], b[2])), 1.3 * hz(max(a[2], b[2]))
+        at, tp, _ = periods(x, lo, hi)
+        s = np.flatnonzero((tp > a[1] - W) & (tp < a[1] + W))
+        if len(s) == 0 or np.mean([periodic(at, k) for k in s]) < 0.9:
+            continue  # a consonant or a breath at the change: nothing to step
+        dry.append(step(x, a, b, lo, hi, W))
+        wet.append(step(y, a, b, lo, hi, W))
+    # measured 2026-11-29: 10 changes; dry [12, 10, 2, 28, 3, 5, 4, 30, 16, 3], tuned [2, 1, 1, 1, 0, 0, 0, 2, 1, 1]
+    assert len(wet) >= 8, f"only {len(wet)} periodic note changes in the fixture take"
+    assert max(wet) <= 2, f"tuned: {wet} periods in each step (dry: {dry})"
+    assert np.median(dry) >= 4, f"the dry take hardly glides here: {dry}"
 
 
 def test_hard_tune_of_a_note_over_silence_only_raises():
