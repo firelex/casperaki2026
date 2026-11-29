@@ -80,6 +80,8 @@ describe('the writer', () => {
     expect(shotPrompt).toContain('dancer1');
     expect(shotPrompt).toContain('dancer2');
     expect(shotPrompt).not.toContain('dancer3');
+    // Every backup dancer gets shots of their own (owner 2026-11-29: "show the other background dancer as well").
+    expect(shotPrompt).toContain('every backup dancer gets several close or medium shots of their own');
     expect(out.treatment.sections).toHaveLength(facts.sections.length);
     // The shots tile each chorus, in song bars.
     const first = out.shotList.shots[0]!;
