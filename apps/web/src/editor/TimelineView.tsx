@@ -384,6 +384,10 @@ export function TimelineView() {
   };
 
   const detailOpen = dialog?.kind === 'detail' ? dialog : undefined;
+  /** Learn's practice tempo (owner 2026-11-29: "the ability to change the tempo in the learn function for practice"):
+   *  the preview plays at it; undefined: the song's. */
+  const [practiceBpm, setPracticeBpm] = useState<number | undefined>(undefined);
+  const previewSecondsPerBar = (BEATS_PER_BAR * 60) / (practiceBpm ?? bpm);
   // The open track's pattern in the open section, as a song of its own: what
   // the detail window plays. Drums: exactly the bar shown (the bar the engine repeats).
   const preview = useMemo(() => {
@@ -398,8 +402,9 @@ export function TimelineView() {
           overrideBars: [drumBarNotes(drumBarPattern(clip.notes.map((n) => ({ ...n, start: n.start - clip.startBar * BEATS_PER_BAR })), clip.bars))],
         })
       : patternSong(viewSong, sec.name, t.name);
-    return { song, track: t.name, isVocal: t.isVocal, key: `preview:${fnv1a(JSON.stringify(song))}` };
-  }, [viewSong, model, detailOpen]);
+    const played = practiceBpm === undefined ? song : { ...song, bpm: practiceBpm as typeof song.bpm };
+    return { song: played, track: t.name, isVocal: t.isVocal, key: `preview:${fnv1a(JSON.stringify(played))}` };
+  }, [viewSong, model, detailOpen, practiceBpm]);
   // Sung parts play on a piano (the engine does not sing yet).
   const [previewPiano, setPreviewPiano] = useState<string | undefined>(undefined);
   const fetchPreview = useCallback(
@@ -514,15 +519,16 @@ export function TimelineView() {
   const playKey = grand?.key ?? preview?.key;
   const playFetch = grand?.fetch ?? fetchPreview;
 
-  /** The detail window's Play: loop `from`–`to` (seconds into the pattern). */
+  /** The detail window's Play: loop `from`–`to` (seconds into the pattern); `resume` (Space in Learn): go on from where
+   *  it was paused rather than from `from`. */
   const playPreview = useCallback(
-    (from: number, to: number) => {
+    (from: number, to: number, resume = false) => {
       if (!playKey) throw new Error('No pattern is open.');
       // One thing plays at a time: the song pauses where it is.
       void livePlayer.pause();
       patternPlayer.setLoopRange({ start: from, end: to });
       patternPlayer.setLooping(true);
-      if (patternPlayer.isLoaded(playKey)) patternPlayer.seek(from);
+      if (patternPlayer.isLoaded(playKey) && !resume) patternPlayer.seek(from);
       void patternPlayer.play(playKey, playFetch);
     },
     [playKey, playFetch],
@@ -1558,7 +1564,7 @@ export function TimelineView() {
               : void edits.run({ kind: 'setDrumSound', role: row.role, soundId: null }, `Putting the style's own ${row.label.toLowerCase()} back`)
           }
           songKey={viewSong.key}
-          bpm={bpm}
+          bpm={practiceBpm ?? bpm}
           exportItems={
             preview
               ? exportItemsFor(patternPlayer, preview.key, fetchPreview, {
@@ -1573,10 +1579,16 @@ export function TimelineView() {
             setDialog(undefined);
           }}
           previewPlaying={previewPlaying}
-          onLearnChange={setLearnMode}
-          previewBeat={previewLoaded ? (previewSeconds / secondsPerBar) * BEATS_PER_BAR : undefined}
-          onPlay={(fromBeat, toBeat) =>
-            playPreview((fromBeat / BEATS_PER_BAR) * secondsPerBar, (toBeat / BEATS_PER_BAR) * secondsPerBar)
+          onLearnChange={(on) => {
+            setLearnMode(on);
+            if (!on) setPracticeBpm(undefined);
+          }}
+          songBpm={bpm}
+          practiceBpm={practiceBpm}
+          onPracticeBpm={setPracticeBpm}
+          previewBeat={previewLoaded ? (previewSeconds / previewSecondsPerBar) * BEATS_PER_BAR : undefined}
+          onPlay={(fromBeat, toBeat, resume) =>
+            playPreview((fromBeat / BEATS_PER_BAR) * previewSecondsPerBar, (toBeat / BEATS_PER_BAR) * previewSecondsPerBar, resume)
           }
           onPause={() => void patternPlayer.pause()}
           onNewPattern={() => newPattern(detailTrack.name)}

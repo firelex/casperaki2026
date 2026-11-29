@@ -51,3 +51,21 @@ export function DrumLearnView({ pattern, bpm, beat }: { pattern: ReadonlyMap<num
     </div>
   );
 }
+
+/** Drums' score alone: the bar as kit notation with the sticking, following the player. */
+export function DrumScore({ pattern, bpm, beat }: { pattern: ReadonlyMap<number, ReadonlySet<number>>; bpm: number; beat: number | undefined }) {
+  const hits = useMemo(() => drumHitsOfBar(pattern), [pattern]);
+  const abc = useMemo(() => drumsToAbc(hits, stickDrums(hits), { bpm }), [hits, bpm]);
+  const inBar = beat === undefined ? undefined : ((beat % 4) + 4) % 4;
+  return (
+    <Score
+      abc={abc}
+      notes={[]}
+      beats={4}
+      songKey="C"
+      bpm={bpm}
+      beat={inBar}
+      caption="The bar the drums repeat, as kit notation: R and L over the hits are the hands (the kick is the right foot); x noteheads are cymbals and the hi-hat."
+    />
+  );
+}

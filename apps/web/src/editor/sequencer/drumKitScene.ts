@@ -28,7 +28,8 @@ import { drumPart, type DrumHit, type DrumPiece, type Sticking } from './drumNot
 const RED = new Color('#ff0000');
 const HEAD = new Color('#ecebe6');
 const BRONZE = new Color('#c9a04a');
-const SHELL = new Color('#26272d');
+/** Drum shells: light metallic grey, so they stand out against the dark background (owner 2026-11-29: "the bodies of some drums are dark and hard to make out"). */
+const SHELL = new Color('#a7aab3');
 /** How long a struck piece stays red (beats). */
 const FLASH_BEATS = 0.18;
 /** The bar the preview loops. */

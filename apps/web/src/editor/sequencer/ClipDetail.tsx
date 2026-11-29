@@ -11,7 +11,9 @@ import { Score } from './Score';
 import { noteAtBeat, useLyricEdit, type LyricEdit } from './lyricEdit';
 import { useNoteView } from './noteView';
 import { LearnView } from './LearnView';
-import { DrumLearnView } from './DrumLearnView';
+import { DrumLearnView, DrumScore } from './DrumLearnView';
+import { useMetronome } from './metronome';
+import { patternPlayer } from '../../audio/livePlayer';
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
 
@@ -48,6 +50,9 @@ export function ClipDetail({
   onSetDrumHit,
   previewPlaying,
   onLearnChange,
+  songBpm,
+  practiceBpm,
+  onPracticeBpm,
   onPlay,
   onPause,
   editable,
@@ -81,8 +86,12 @@ export function ClipDetail({
   previewPlaying: boolean;
   /** Learn opened or closed (an instrument's part then plays on the concert grand). */
   onLearnChange(on: boolean): void;
-  /** Loop beats `fromBeat`–`toBeat` of the pattern shown (played on its own). */
-  onPlay(fromBeat: number, toBeat: number): void;
+  /** Loop beats `fromBeat`–`toBeat` of the pattern shown (played on its own); `resume`: on from where it was paused. */
+  onPlay(fromBeat: number, toBeat: number, resume?: boolean): void;
+  /** The song's tempo, and Learn's practice tempo (undefined: the song's) with its setter. */
+  songBpm: number;
+  practiceBpm: number | undefined;
+  onPracticeBpm(bpm: number | undefined): void;
   onPause(): void;
   editable: boolean;
   soundChangeable: boolean;
@@ -128,6 +137,11 @@ export function ClipDetail({
   const [view, setView] = useNoteView('roll');
   /** Learn: the score over a keyboard that lights up (owner 2026-11-29), full screen on request. */
   const [learn, setLearn] = useState(false);
+  /** Drums: their score alone (owner 2026-11-29: "just a score function for drums"). */
+  const [drumScore, setDrumScore] = useState(false);
+  /** Learn's click (owner 2026-11-29: "a click/metronome optional"). */
+  const [clickOn, setClickOn] = useState(false);
+  useMetronome(learn && clickOn && previewPlaying, bpm, patternPlayer);
   // The player's position as a beat that moves every frame (the score, the keys and the hand follow one clock).
   const playBeat = usePlayClock(previewPlaying ? previewBeat : undefined, bpm);
   const learnChange = useRef(onLearnChange);
@@ -185,6 +199,8 @@ export function ClipDetail({
       e.preventDefault();
       e.stopImmediatePropagation();
       if (previewPlaying) onPause();
+      // In Learn, Space goes on from where it paused (owner 2026-11-29), not from the pattern's start.
+      else if (learn) onPlay(sel ? sel.start : 0, sel ? sel.end : patternBeats, true);
       else playPattern();
     };
     window.addEventListener('keydown', onKey, true);
@@ -273,17 +289,49 @@ export function ClipDetail({
               }}
             />
           ) : (
-            <Segmented<'grid' | 'learn'>
+            <Segmented<'grid' | 'score' | 'learn'>
               label="View"
-              value={learn ? 'learn' : 'grid'}
+              value={learn ? 'learn' : drumScore ? 'score' : 'grid'}
               options={[
                 { value: 'grid', label: 'Grid' },
+                { value: 'score', label: 'Score' },
                 { value: 'learn', label: 'Learn' },
               ]}
-              onChange={(v) => setLearn(v === 'learn')}
+              onChange={(v) => {
+                setLearn(v === 'learn');
+                setDrumScore(v === 'score');
+              }}
             />
           )}
-          {showScore || showLearn ? null : (
+          {showLearn ? (
+            // Practice: a slower (or faster) tempo, and a click.
+            <span className="flex items-center gap-2 text-[12px] text-white/70">
+              <span>Tempo</span>
+              <input
+                type="range"
+                min={Math.round(songBpm * 0.4)}
+                max={Math.round(songBpm * 1.2)}
+                step={1}
+                value={practiceBpm ?? songBpm}
+                onChange={(e) => onPracticeBpm(Number(e.target.value) === songBpm ? undefined : Number(e.target.value))}
+                className="w-28 accent-[#ff0000]"
+                aria-label="Practice tempo"
+              />
+              <span className="w-[74px] font-mono">
+                {practiceBpm ?? songBpm} BPM
+              </span>
+              {practiceBpm !== undefined ? (
+                <button type="button" onClick={() => onPracticeBpm(undefined)} className="h-6 rounded-[6px] border border-line px-2 text-[11px] hover:border-white/50" title={`Back to the song's ${songBpm} BPM`}>
+                  {songBpm}
+                </button>
+              ) : null}
+              <label className="ml-2 flex items-center gap-1.5">
+                <input type="checkbox" checked={clickOn} onChange={(e) => setClickOn(e.target.checked)} />
+                <span>Click</span>
+              </label>
+            </span>
+          ) : null}
+          {showScore || showLearn || (track.isDrums && drumScore) ? null : (
           <>
           <Segmented<Grid>
             label="Grid"
@@ -320,6 +368,8 @@ export function ClipDetail({
         <div ref={attachScroll} className={showLearn ? 'flex min-h-0 flex-1 flex-col bg-[#1a1b1e]' : 'max-h-[calc(88vh-190px)] overflow-auto bg-[#1a1b1e]'}>
           {track.isDrums && showLearn ? (
             <DrumLearnView pattern={drumPattern} bpm={bpm} beat={playBeat} />
+          ) : track.isDrums && drumScore ? (
+            <DrumScore pattern={drumPattern} bpm={bpm} beat={playBeat} />
           ) : track.isDrums ? (
             <DrumBar
               notes={notes}

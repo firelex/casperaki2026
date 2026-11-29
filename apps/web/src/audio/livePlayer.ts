@@ -284,6 +284,11 @@ export class LivePlayer {
     return this.anchorTime + (songSec - this.anchorPos);
   }
 
+  /** Where the engine is rendering now (seconds into the song, no output latency): for scheduling sounds with it. */
+  renderPosition(): number {
+    return this.enginePosition();
+  }
+
   /** How long after the engine renders a sample it is heard (the context's base and output latency, seconds). */
   outputLatency(): number {
     if (!this.ctx) return 0;
