@@ -6,6 +6,7 @@
 
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import type { Song } from './schemas/song.js';
+import { trackOfLane } from './vocal-lanes.js';
 
 /** The AI artifact kind of an uploaded or recorded track. */
 export const USER_AUDIO_KIND = 'user-audio';
@@ -92,12 +93,15 @@ const MERGING_ENDINGS = ['-kicks', '-snares', '-toms', '-rest', ' wet'] as const
 
 /** Why a name cannot be an uploaded track's, or undefined: names the engine or the mixer would fold into another
  *  track (a "(" cuts the engine's lane name there; "-kicks", "-snares", "-toms", "-rest" join a drum kit; " wet" joins
- *  a vocal's strip). */
+ *  a vocal's strip, as does " wet+<section type>"). */
 export function userAudioNameProblem(name: string): string | undefined {
   if (name.trim() === '' || name !== name.trim()) return 'A track name cannot be empty or start or end with a space.';
   if (/[()]/u.test(name)) return `"${name}" cannot be used: track names cannot hold brackets.`;
   const ending = MERGING_ENDINGS.find((e) => name.endsWith(e));
   if (ending) return `"${name}" cannot be used: track names cannot end in "${ending.trim()}".`;
+  // A vocal track's lifted wet lane ("Vocal wet+chorus", vocal-lanes.ts) joins its track's strip too.
+  const track = trackOfLane(name);
+  if (track !== name) return `"${name}" cannot be used: track names cannot end in "${name.slice(track.length).trim()}".`;
   return undefined;
 }
 

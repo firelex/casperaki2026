@@ -11,7 +11,7 @@ import { vocalTakeFingerprint } from '@casperaki/song-schema';
 import { tasksApi, type BackgroundTask, type TaskStep } from '../src/api/tasks';
 import { audioOnlyTracks } from '../src/editor/audioOnlyTracks';
 import { buildSequencerModel } from '../src/editor/sequencerModel';
-import { laneGains, mixerStrips } from '../src/audio/vocalLanes';
+import { exportTracks, laneGains, mixerStrips, trackOfLane } from '../src/audio/vocalLanes';
 import { hasNotes } from '../src/editor/audioOnlyTracks';
 import { lyricsWritten, staleTakes, startOnSaved, vocalMenu, type VocalMenuInput } from '../src/editor/singing';
 import { creditedMp3, withCommentTag } from '../src/export/vocalsCredit';
@@ -206,6 +206,33 @@ describe('a vocal track\'s two engine lanes (dry YuE2, wet SoulX) are one track'
     expect(laneGains(lanes, ['Vocal'], [])).toEqual({ Drums: 1, Vocal: 0, 'Vocal wet': 0 });
     expect(laneGains(lanes, [], ['Vocal'])).toEqual({ Drums: 0, Vocal: 1, 'Vocal wet': 1 });
     expect(laneGains(lanes, [], [])).toEqual({ Drums: 1, Vocal: 1, 'Vocal wet': 1 });
+  });
+});
+
+describe('a vocal track whose lifted sections (the wetter chorus) play on more wet lanes is still one track', () => {
+  const lanes = ['Drums', 'Vocal wet', 'Vocal wet+preChorus', 'Vocal wet+chorus', 'Backing vocals 1 wet+chorus', 'Transitions'];
+  it('one mixer strip holds all of the track\'s lanes', () => {
+    expect(mixerStrips(['Drums', 'Vocal', 'Backing vocals 1'], lanes)).toEqual([
+      { name: 'Drums', lanes: ['Drums'] },
+      { name: 'Vocal', lanes: ['Vocal wet', 'Vocal wet+preChorus', 'Vocal wet+chorus'] },
+      { name: 'Backing vocals 1', lanes: ['Backing vocals 1 wet+chorus'] },
+      { name: 'Transitions', lanes: ['Transitions'] },
+    ]);
+    expect(trackOfLane('Vocal wet+chorus')).toBe('Vocal');
+  });
+  it('muting the track silences every lane of it, its choruses too', () => {
+    expect(laneGains(lanes, ['Vocal'], [])).toEqual({
+      Drums: 1, 'Vocal wet': 0, 'Vocal wet+preChorus': 0, 'Vocal wet+chorus': 0, 'Backing vocals 1 wet+chorus': 1, Transitions: 1,
+    });
+  });
+  it('soloing the track keeps every lane of it and only those', () => {
+    expect(laneGains(lanes, [], ['Vocal'])).toEqual({
+      Drums: 0, 'Vocal wet': 1, 'Vocal wet+preChorus': 1, 'Vocal wet+chorus': 1, 'Backing vocals 1 wet+chorus': 0, Transitions: 0,
+    });
+    expect(laneGains(lanes, [], ['Backing vocals 1'])['Backing vocals 1 wet+chorus']).toBe(1);
+  });
+  it('the stem export lists one stem per track, in track order', () => {
+    expect(exportTracks(['Drums', 'Vocal', 'Backing vocals 1'], lanes)).toEqual(['Drums', 'Vocal', 'Backing vocals 1', 'Transitions']);
   });
 });
 

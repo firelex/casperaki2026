@@ -23,13 +23,14 @@ export function defaultUserTrackName(kind: 'upload' | 'record', group: UserAudio
     for (let n = 1; ; n++) if (!taken.includes(`Recording ${n}`)) return `Recording ${n}`;
   }
   if (!fileName) throw new Error('an uploaded track needs its file to be named after');
-  // Brackets and the endings the engine or the mixer would merge on ("-kicks", " wet") become spaces.
+  // Brackets and the endings the engine or the mixer would merge on ("-kicks", " wet", " wet+chorus") become spaces.
   const base =
     fileName
       .replace(/\.[^.]+$/u, '')
       .replace(/[()]/gu, ' ')
       .replace(/-(kicks|snares|toms|rest)$/u, ' $1')
       .replace(/ wet$/u, ' wet 1')
+      .replace(/ wet\+([A-Za-z]+)$/u, ' wet $1')
       .replace(/\s+/gu, ' ')
       .trim() || 'Upload';
   return free(base, taken, false);

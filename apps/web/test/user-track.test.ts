@@ -42,11 +42,13 @@ describe('the upload and record dialog', () => {
     expect(userTrackNameProblem('Guitar take', ['Bass'])).toBeUndefined();
     expect(userTrackNameProblem('Guitar(1)', [])).toMatch(/cannot be used/u);
     expect(userTrackNameProblem('Keys wet', [])).toMatch(/cannot be used/u);
+    expect(userTrackNameProblem('Keys wet+chorus', [])).toMatch(/cannot be used/u);
   });
 
   it('defaultUserTrackName makes a usable name from any file name', () => {
     expect(defaultUserTrackName('upload', 'electricGuitars', 'Guitar(1).wav', [])).toBe('Guitar 1');
     expect(defaultUserTrackName('upload', 'drums', 'loop-kicks.wav', [])).toBe('loop kicks');
+    expect(defaultUserTrackName('upload', 'keys', 'pad wet+chorus.wav', [])).toBe('pad wet chorus');
     expect(defaultUserTrackName('upload', 'vocals', 'x.wav', [])).toBe('Vocal 1'); // no lead Vocal (an empty song)
     expect(defaultUserTrackName('record', 'vocals', undefined, ['Vocal 1'])).toBe('Vocal 2');
   });

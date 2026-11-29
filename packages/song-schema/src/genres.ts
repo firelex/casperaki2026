@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { GENRE_TEMPO_RANGES, GenreSchema, registerDerivedGenre, type Genre, type GenreTempoRange } from './schemas/common.js';
 import type { MixOverrides } from './schemas/mix-overrides.js';
+import { isSongSectionType, type SongSectionType } from './section-types.js';
 
 /** Lanes a recipe can make play in every section (selection/index.ts maps them to its lane specs). */
 export const ALWAYS_PLAYING_LANES = ['electricGuitarClean', 'synthsPlucked'] as const;
@@ -58,7 +59,17 @@ export interface GenreRecipe {
   /** The mix a new song of the genre starts with (its Pro-mode mix: lane trims by track name, kept only for the
    *  tracks the song has; bus plugin settings). */
   readonly mix?: MixOverrides;
+  /** How much more reverb and delay (dB) the sung vocals get per section type than the standard vocal sends (the
+   *  wetter chorus), instead of the base genre's; missing types get 0. */
+  readonly vocalSendLiftDb?: VocalSendLifts;
 }
+
+/** dB added to a sung vocal's reverb and delay sends. */
+export interface VocalSendLift {
+  readonly reverb: number;
+  readonly delay: number;
+}
+export type VocalSendLifts = Readonly<Partial<Record<SongSectionType, VocalSendLift>>>;
 
 export const GENRE_RECIPES = {
   // Owner 2026-11-28: "like bright pop but only with Dr. Luke drums and an electric guitar on every track and hip-hop
@@ -121,6 +132,31 @@ export function genreRecipe(genre: string): GenreRecipe | undefined {
 /** The base genre a genre is generated as (itself for a base genre). Throws for an unknown genre. */
 export function baseGenre(genre: string): Genre {
   return genreRecipe(genre)?.base ?? (genre as Genre);
+}
+
+// The wetter chorus (docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md): choruses (and Bright Pop's
+// pre-choruses) get more reverb and delay on the sung vocals than verses. Defaults to be tuned by ear.
+const POP_LIFT: VocalSendLifts = { chorus: { reverb: 4, delay: 3 }, preChorus: { reverb: 2, delay: 0 } };
+const STANDARD_LIFT: VocalSendLifts = { chorus: { reverb: 3, delay: 2 } };
+const BASE_VOCAL_SEND_LIFTS: Readonly<Record<Genre, VocalSendLifts>> = {
+  ballad: STANDARD_LIFT,
+  brightPop: POP_LIFT,
+  edm: STANDARD_LIFT,
+  latin: STANDARD_LIFT,
+  organicVibes: STANDARD_LIFT,
+  rock: STANDARD_LIFT,
+  schlager: STANDARD_LIFT,
+  urban: STANDARD_LIFT,
+};
+
+const NO_LIFT: VocalSendLift = { reverb: 0, delay: 0 };
+
+/** The lift (dB) of the sung vocals' reverb and delay sends in a section of type `sectionType`: the recipe's, else its
+ *  base genre's; 0 for a type the genre does not lift. Throws for an unknown genre or section type. */
+export function vocalSendLiftDb(genre: string, sectionType: string): VocalSendLift {
+  if (!isSongSectionType(sectionType)) throw new Error(`vocalSendLiftDb: unknown section type "${sectionType}"`);
+  const lifts = genreRecipe(genre)?.vocalSendLiftDb ?? BASE_VOCAL_SEND_LIFTS[baseGenre(genre)];
+  return lifts[sectionType] ?? NO_LIFT;
 }
 
 const BASE_LABELS: Readonly<Record<Genre, string>> = {

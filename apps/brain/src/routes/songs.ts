@@ -11,7 +11,7 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
 import { emptySong, orchestrate, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
-import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, genreRecipe, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, parseSong, pruneMixOverrides, SongGenreSchema } from '@casperaki/song-schema';
+import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, genreRecipe, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, parseSong, pruneMixOverrides, SongGenreSchema, lanesOfTrackArtifact } from '@casperaki/song-schema';
 import type { Song } from '@casperaki/song-schema';
 
 import type { RenderService, RenderStatus } from '../render/renderService.js';
@@ -54,10 +54,11 @@ const EmptyBodySchema = z
 
 const MixBodySchema = z.object({ mixOverrides: MixOverridesSchema.nullable() }).strict();
 
-/** The song's mixer lanes: its instruments, the tracks of its clips (uploads, AI layers, sung takes, with a vocal's
- *  " wet" lane), plus the shared transitions lane. */
+/** The song's mixer lanes: its instruments, the lanes of its clips' tracks (uploads, AI layers, sung takes, with a
+ *  vocal's " wet" lane and the wetter chorus's lifted wet lanes: song-schema vocal-lanes.ts), plus the shared
+ *  transitions lane. */
 function songLaneNames(song: Song): string[] {
-  const clipTracks = song.aiArtifacts.flatMap((a) => (a.attachedTo.scope !== 'song' && a.attachedTo.instrument ? [a.attachedTo.instrument, `${a.attachedTo.instrument} wet`] : []));
+  const clipTracks = song.aiArtifacts.flatMap((a) => lanesOfTrackArtifact(song, a));
   return [...new Set([...song.instrumentDefinitions.map((d) => d.name), ...clipTracks, 'Sample Transitions FX'])];
 }
 

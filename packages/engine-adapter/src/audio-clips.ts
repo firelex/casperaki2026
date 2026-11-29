@@ -6,7 +6,7 @@
 // passed in as `vocalTakesDir`). The brain puts on the song exactly the stored takes that match its sections now
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
-import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, vocalFxOf, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, vocalFxOf, wetLane, wetLaneOfSection, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -37,10 +37,14 @@ export type AudioClip = SegmentAudioClip | TimedAudioClip;
 export const DRY_SENDS = { reverb: -14, delay: -24, chorus: -100 } as const;
 export const WET_SENDS = { reverb: -14, delay: -24, chorus: -100 } as const;
 
-/** Up to two audioClips instruments per vocal track that has fresh takes: `<track>` (dry, YuE2 takes) and
- *  `<track> wet` (SoulX takes, with reverb and delay). The lead "Vocal" comes first, then the other tracks in the
- *  order their takes appear; dry before wet. Muted takes are left out. The wet lane name has no parentheses because the mixer's baseName
- *  strips a trailing "(...)". Takes that no longer match the song's chords and words are left out. */
+/** The audioClips instruments of each vocal track that has fresh takes: `<track>` (dry, YuE2 takes), `<track> wet`
+ *  (SoulX takes, with reverb and delay) and, for the wetter chorus, `<track> wet+<section type>`: the SoulX takes of
+ *  sections whose type the song's genre lifts (vocalSendLiftDb), with the wet sends raised by that lift
+ *  (docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md; the engine has no per-section send automation, so a
+ *  lifted section plays on its own lane, which every lane grouping treats as the track's: song-schema vocal-lanes.ts).
+ *  The lead "Vocal" comes first, then the other tracks in the order their takes appear; dry before wet, lifted wet
+ *  lanes in the order their sections come. Muted takes are left out. No lane name has parentheses because the
+ *  mixer's baseName strips a trailing "(...)". Takes that no longer match the song's chords and words are left out. */
 export function buildVocalClipsInsts(
   song: Song,
   o: { vocalTakesDir: string | undefined; firstId: number; firstFilenameIndex: number },
@@ -62,14 +66,33 @@ export function buildVocalClipsInsts(
     if (!instrument) throw new Error(`engine-adapter: ACE layer clips on "${track}", which is not an ACE layer track name`);
     return ACE_MIX_TYPES[instrument];
   };
-  const lanes = tracks.flatMap((track) => [
-    { track, name: track, kind: 'yue2-vocal', sends: DRY_SENDS as typeof DRY_SENDS | undefined, lowLevelType: 'vocalsLaSinger' },
-    { track, name: `${track} wet`, kind: 'soulx-vocal', sends: WET_SENDS as typeof DRY_SENDS | typeof WET_SENDS | undefined, lowLevelType: 'vocalsLaSinger' },
+  type Sends = { readonly reverb: number; readonly delay: number; readonly chorus: number };
+  // A track's SoulX lanes: the wet lane, and a lifted wet lane per section type its genre lifts, each with the
+  // sections it plays (in song order).
+  const wetLanes = (track: string) => {
+    const out: { name: string; sends: Sends; segments: Set<string> }[] = [];
+    for (const seg of song.songStructure) {
+      if (!takes.some((a) => trackOf(a) === track && a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === seg.name)) continue;
+      const { lane, liftDb } = wetLaneOfSection(song, track, seg.name);
+      let l = out.find((x) => x.name === lane);
+      if (!l) {
+        l = { name: lane, sends: { reverb: WET_SENDS.reverb + liftDb.reverb, delay: WET_SENDS.delay + liftDb.delay, chorus: WET_SENDS.chorus }, segments: new Set() };
+        out.push(l);
+      }
+      l.segments.add(seg.name);
+    }
+    // The wet lane before the lifted ones.
+    return out.sort((a, b) => (a.name === wetLane(track) ? -1 : b.name === wetLane(track) ? 1 : 0));
+  };
+  const lanes: { track: string; name: string; kind: string; sends: Sends | undefined; lowLevelType: string; segments?: Set<string> }[] = tracks.flatMap((track) => [
+    { track, name: track, kind: 'yue2-vocal', sends: DRY_SENDS as Sends | undefined, lowLevelType: 'vocalsLaSinger' },
+    ...wetLanes(track).map((w) => ({ track, name: w.name, kind: 'soulx-vocal', sends: w.sends as Sends | undefined, lowLevelType: 'vocalsLaSinger', segments: w.segments })),
     ...(takes.some((a) => trackOf(a) === track && a.kind === ACE_LAYER_KIND) ? [{ track, name: track, kind: ACE_LAYER_KIND, sends: undefined, lowLevelType: aceType(track) }] : []),
   ]).filter((l) => takes.some((a) => trackOf(a) === l.track && a.kind === l.kind));
   return lanes.map((lane, i) => {
     const clips: AudioClip[] = [];
     for (const seg of song.songStructure) {
+      if (lane.segments && !lane.segments.has(seg.name)) continue;
       const a = takes.find((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === seg.name && trackOf(x) === lane.track && x.kind === lane.kind);
       if (!a) continue;
       const m = TAKE_URI.exec(a.output.uri);
@@ -78,7 +101,8 @@ export function buildVocalClipsInsts(
       if (!o.vocalTakesDir) throw new Error('engine-adapter: the song has vocal takes but no takes directory was given (set CASPERAKI_VOCAL_TAKES_DIR)');
       const dir = o.vocalTakesDir.replace(/\/$/u, '');
       const whole = { segment: seg.name, key: `take-${m[1]}.ogg`, sourcePath: `${dir}/${m[1]}.ogg`, durationSec: a.output.durationSeconds };
-      // Vocal FX patches (docs/superpowers/specs/2026-11-29-vocal-fx-design.md) play only over the lead's SoulX take.
+      // Vocal FX patches (docs/superpowers/specs/2026-11-29-vocal-fx-design.md) play only over the lead's SoulX take, on
+      // the lane that take plays on (a lifted chorus's patches on the lifted lane).
       const patches = lane.track === 'Vocal' && lane.kind === 'soulx-vocal' ? playingPatches(song, seg.name, a) : [];
       if (patches.length === 0) clips.push(whole);
       else clips.push(...vocalFxClips(song, seg.name, m[1]!, a.output.durationSeconds, patches, dir));

@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzi
 import { dawExportApi, dawExportLabel, type DawExportStatus, type DawFormat } from '../api/dawExport';
 import { livePlayer, type MixExportFiles, type ResolvedMix } from '../audio/livePlayer';
 import { useLiveTransport } from '../audio/useLiveTransport';
+import { exportTracks } from '../audio/vocalLanes';
 import { colorHex } from '../editor/sequencer/layout';
 import { buildSequencerModel, trackColor } from '../editor/sequencerModel';
 import { useSession } from '../state/session';
@@ -47,12 +48,14 @@ export function ExportDialog({ onClose }: { onClose(): void }) {
   >(undefined);
 
   const model = useMemo(() => (viewSong ? buildSequencerModel(viewSong) : undefined), [viewSong]);
-  // The tracks the engine plays (stems are per engine lane), in the song's order.
+  // The tracks the engine plays, in the song's order: one stem per mixer strip (a vocal track's dry, wet and lifted
+  // wet lanes are one stem, audio/vocalLanes.ts).
   const lanes = useMemo(() => {
     if (!mix || 'error' in mix || !model) return [];
-    const engine = [...new Set(mix.lanes.map((l) => l.lane))];
-    const order = model.tracks.map((t) => t.name);
-    return [...order.filter((n) => engine.includes(n)), ...engine.filter((n) => !order.includes(n))];
+    return exportTracks(
+      model.tracks.map((t) => t.name),
+      [...new Set(mix.lanes.map((l) => l.lane))],
+    );
   }, [mix, model]);
   const selected = chosen ?? new Set(lanes);
 

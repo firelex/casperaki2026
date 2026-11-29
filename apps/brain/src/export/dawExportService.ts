@@ -3,10 +3,11 @@
 //   1. lower    — emit-brain-roundtrip.mjs: song → engine envelope (as for a render)
 //   2. mix      — casperaki_render, full mix, writes a report: the instrument
 //                 lanes and the peak-normalise gain
-//   3. stems    — one casperaki_render per chosen lane (CASPERAKI_STEM_LANE),
+//   3. stems    — one stem per chosen track: one casperaki_render per lane of it
+//                 (CASPERAKI_STEM_LANE; a vocal track's lanes summed, stems.ts),
 //                 at the mix's gain (CASPERAKI_GAIN) so the stems sum to the mix,
 //                 24-bit WAV, several at once
-//   4. package  — zip: Audio/<lane>.wav, the reference mix, the browser-made MIDI,
+//   4. package  — zip: Audio/<track>.wav, the reference mix, the browser-made MIDI,
 //                 and per format a REAPER project or a README for Logic
 //
 // Jobs live in memory (status) and on disk (<exportsDir>/<jobId>/).
@@ -19,13 +20,14 @@ import yazl from 'yazl';
 
 import { runLogged } from '../render/renderService.js';
 import { buildRpp } from './rpp.js';
+import { stemPlan, sumWavFiles } from './stems.js';
 import { hasYue2Take, VOCALS_CREDIT } from './vocalsCredit.js';
 
 export type DawFormat = 'stems' | 'reaper' | 'logic';
 
 export interface DawExportRequest {
   readonly format: DawFormat;
-  /** Engine lanes (instrument names) to include; empty = all. */
+  /** Tracks to include (instrument names; a vocal track stands for all its engine lanes); empty = all. */
   readonly tracks: readonly string[];
   /** MIDI made in the browser: the whole song and one file per instrument (base64). */
   readonly midi?: { readonly song?: string; readonly tracks?: Readonly<Record<string, string>> };
@@ -151,21 +153,28 @@ export class DawExportService {
         RENDER_TIMEOUT_MS,
       );
       const report = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as Report;
-      const unknown = request.tracks.filter((t) => !report.lanes.includes(t));
-      if (unknown.length) throw new Error(`not tracks the engine plays: ${unknown.join(', ')}`);
-      const lanes = request.tracks.length ? report.lanes.filter((l) => request.tracks.includes(l)) : report.lanes;
-      if (lanes.length === 0) throw new Error('no tracks to export');
+      // One stem per track: a vocal track's lanes (dry, wet, lifted wet) render one by one and are summed (stems.ts).
+      const stems = stemPlan(report.lanes, request.tracks);
+      if (stems.length === 0) throw new Error('no tracks to export');
+      const lanes = stems.map((s) => s.name);
+      const renders = stems.flatMap((s) => s.lanes);
 
-      this.set(id, { state: 'stems', stemsTotal: lanes.length, stemsDone: 0 });
+      this.set(id, { state: 'stems', stemsTotal: renders.length, stemsDone: 0 });
       const stemFile = (lane: string) => `${safeFile(lane)}.wav`;
+      mkdirSync(join(dir, 'lanes'), { recursive: true });
+      // A stem of one lane renders straight into Audio/; the lanes of a stem of several into lanes/, then summed.
+      const renderPath = (lane: string) => {
+        const stem = stems.find((s) => s.lanes.includes(lane))!;
+        return stem.lanes.length === 1 ? join(dir, 'Audio', stemFile(stem.name)) : join(dir, 'lanes', stemFile(lane));
+      };
       let next = 0;
       let done = 0;
       const worker = async () => {
-        for (let i = next++; i < lanes.length; i = next++) {
-          const lane = lanes[i]!;
+        for (let i = next++; i < renders.length; i = next++) {
+          const lane = renders[i]!;
           await runLogged(
             c.renderBin,
-            [dir, join(dir, 'Audio', stemFile(lane)), c.stubSamplesDir, c.sampleLibraryRoot],
+            [dir, renderPath(lane), c.stubSamplesDir, c.sampleLibraryRoot],
             { ...env, CASPERAKI_STEM_LANE: lane, CASPERAKI_GAIN: String(report.normalizeGain) },
             join(dir, `stem-${safeFile(lane)}.log`),
             RENDER_TIMEOUT_MS,
@@ -173,7 +182,8 @@ export class DawExportService {
           this.set(id, { stemsDone: ++done });
         }
       };
-      await Promise.all(Array.from({ length: Math.min(STEM_CONCURRENCY, lanes.length) }, worker));
+      await Promise.all(Array.from({ length: Math.min(STEM_CONCURRENCY, renders.length) }, worker));
+      for (const s of stems) if (s.lanes.length > 1) sumWavFiles(s.lanes.map(renderPath), join(dir, 'Audio', stemFile(s.name)));
 
       this.set(id, { state: 'packaging' });
       const base = safeFile(song.title);

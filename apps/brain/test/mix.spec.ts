@@ -108,6 +108,25 @@ describe('Pro-mode mix', () => {
     expect(((await again.json()) as { project: { mixOverrides: { lanes: Record<string, unknown> } } }).project.mixOverrides.lanes).toEqual({ 'Guitar take': { volumeDb: -4 } });
   });
 
+  it("keeps a sung vocal's mix on all its lanes, the wetter chorus's lifted wet lane too", async () => {
+    const { id, song } = await generate(h);
+    const chorus = (song as unknown as { songStructure: { name: string }[] }).songStructure.find((s) => s.name.startsWith('chorus'))!.name;
+    const sha = 'e'.repeat(64);
+    const take = {
+      id: `vocal-${chorus}`, kind: 'soulx-vocal', modelId: 'soulx-singer', modelVersion: 'steps-32', seed: 1, prompt: 'en_prompt',
+      conditioning: { hashes: [sha] }, output: { uri: `vocal-take:${sha}.ogg`, sha256: sha, lufs: -24, durationSeconds: 8 },
+      attachedTo: { scope: 'segment', segment: chorus, instrument: 'Vocal' },
+    };
+    const saved = await fetch(`${h.url}/api/songs/${id}`, json('PUT', { song: { ...song, aiArtifacts: [take] } }));
+    expect(saved.status).toBe(200);
+    const newId = ((await saved.json()) as { id: string }).id;
+    const lanes = { Vocal: { volumeDb: -2 }, 'Vocal wet': { volumeDb: -2 }, 'Vocal wet+chorus': { volumeDb: -2 } };
+    const put = await fetch(`${h.url}/api/songs/${newId}/mix`, json('PUT', { mixOverrides: { lanes } }));
+    expect(put.status).toBe(200);
+    const bad = await fetch(`${h.url}/api/songs/${newId}/mix`, json('PUT', { mixOverrides: { lanes: { 'Vocal wet+verse': { volumeDb: -2 } } } }));
+    expect(bad.status).toBe(400);
+  });
+
   it('keeps the mix through an edit and drops changes for a removed track', async () => {
     const { id, song } = await generate(h);
     const [first, second] = song.instrumentDefinitions;

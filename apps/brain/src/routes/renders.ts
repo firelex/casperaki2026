@@ -290,7 +290,7 @@ export function wavSeconds(path: string): number {
   return Math.floor(dataSize / ((bitsPerSample / 8) * channels)) / sampleRate;
 }
 
-interface ParsedWavHeader {
+export interface ParsedWavHeader {
   readonly sampleRate: number;
   readonly channels: number;
   readonly bitsPerSample: number;
@@ -299,7 +299,7 @@ interface ParsedWavHeader {
   readonly dataSize: number;
 }
 
-function parseWavHeader(buf: Buffer): ParsedWavHeader {
+export function parseWavHeader(buf: Buffer): ParsedWavHeader {
   if (buf.length < 44) throw new Error(`wav too small: ${buf.length} bytes`);
   if (buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE')
     throw new Error('not a RIFF/WAVE file');

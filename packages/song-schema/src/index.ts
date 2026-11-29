@@ -17,6 +17,8 @@ export * from './ace-layer.js';
 export * from './vocal-fx.js';
 export * from './user-audio.js';
 export * from './genres.js';
+export * from './section-types.js';
+export * from './vocal-lanes.js';
 export { generateSongJsonSchema } from './json-schema/generate.js';
 export * from './adapters/index.js';
 export {

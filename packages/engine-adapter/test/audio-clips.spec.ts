@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { SongSchema, sectionStartSec, vocalTakeFingerprint, type Sha256, type Song } from '@casperaki/song-schema';
+import { SONG_SECTION_TYPES, SongSchema, sectionStartSec, vocalTakeFingerprint, type Sha256, type Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
-import { applyVocalFx } from '@casperaki/arrangement';
+import { applyVocalFx, SECTION_TYPES } from '@casperaki/arrangement';
 import { DRY_SENDS, WET_SENDS } from '../src/audio-clips.js';
 import { toEngineFixture } from '../src/index.js';
 
@@ -245,5 +245,67 @@ describe('vocal fx patches', () => {
   it('a muted take (rap): patches stop playing, nothing plays on the lane', () => {
     const song = withFx([fx(seg, 'hardTune', 2, 3)], [soulx(seg, { muted: true })]);
     expect(clipsInsts(lower(song, '/t'))).toEqual([]);
+  });
+});
+
+describe('the wetter chorus: lifted sections play on a lifted wet lane of the same track', () => {
+  const soulx = (segment: string, track = 'Vocal') => take(segment, track, 'soulx-vocal');
+  const lanes = (song: Song) => clipsInsts(lower(song, '/t'));
+  const sends = (reverb: number, delay: number) => ({ reverb: WET_SENDS.reverb + reverb, delay: WET_SENDS.delay + delay, chorus: WET_SENDS.chorus });
+
+  it('the section types match the generator\'s', () => {
+    expect([...SONG_SECTION_TYPES]).toEqual([...SECTION_TYPES]);
+  });
+
+  it('Bright Pop: a chorus take gets the lifted sends (+4/+3 dB), a pre-chorus +2/0, a verse the wet lane\'s', () => {
+    const song = { ...base(), aiArtifacts: [soulx('verse1'), soulx('preChorus1'), soulx('chorus1'), soulx('chorus2')] } as Song;
+    const insts = lanes(song);
+    expect(insts.map((j) => j.name)).toEqual(['Vocal wet', 'Vocal wet+preChorus', 'Vocal wet+chorus']);
+    expect(insts[0]).toMatchObject({ fxSends: WET_SENDS, lowLevelType: 'vocalsLaSinger', clips: [clip('verse1')] });
+    expect(insts[1]).toMatchObject({ fxSends: sends(2, 0), lowLevelType: 'vocalsLaSinger', clips: [clip('preChorus1')] });
+    expect(insts[2]).toMatchObject({ fxSends: sends(4, 3), lowLevelType: 'vocalsLaSinger', clips: [clip('chorus1'), clip('chorus2')] });
+    expect(new Set(insts.map((j) => j.id)).size).toBe(3);
+  });
+
+  it('Casperaki Pop lifts as Bright Pop; another genre lifts the chorus +3/+2 dB and not the pre-chorus', () => {
+    const takes = [soulx('preChorus1'), soulx('chorus1')];
+    expect(lanes({ ...base(), genre: 'casperakiPop', aiArtifacts: takes } as Song).map((j) => [j.name, j.fxSends])).toEqual([
+      ['Vocal wet+preChorus', sends(2, 0)],
+      ['Vocal wet+chorus', sends(4, 3)],
+    ]);
+    expect(lanes({ ...base(), genre: 'rock', aiArtifacts: takes } as Song).map((j) => [j.name, j.fxSends])).toEqual([
+      ['Vocal wet', WET_SENDS],
+      ['Vocal wet+chorus', sends(3, 2)],
+    ]);
+  });
+
+  it('backings follow the same lift; YuE2 (dry) takes and ACE layers do not', () => {
+    const song = {
+      ...base(),
+      aiArtifacts: [soulx('chorus1', 'Backing vocals 1'), take('chorus1', 'Vocal', 'yue2-vocal'), take('chorus1', 'ACE Guitar', 'ace-step-conditioned')],
+    } as Song;
+    const insts = lanes(song);
+    expect(insts.map((j) => [j.name, j.fxSends])).toEqual([
+      ['Vocal', DRY_SENDS],
+      ['Backing vocals 1 wet+chorus', sends(4, 3)],
+      ['ACE Guitar', undefined],
+    ]);
+  });
+
+  it('a song of an unknown genre with sung takes throws', () => {
+    expect(() => lower({ ...base(), genre: 'polka', aiArtifacts: [soulx('verse1')] } as Song, '/t')).toThrow(/polka/u);
+  });
+
+  it('a vocal FX patch plays on its take\'s lane: a chorus take\'s patches on the lifted lane', () => {
+    const sha = 'c'.repeat(64) as Sha256;
+    const patch = (segment: string) => ({
+      segment, sha256: sha, durationSeconds: 1, takeSha256: fpOf(segment) as Sha256, on: true,
+      fx: { effect: 'delayThrow' as const, mode: 'add' as const, startSec: 4, endSec: 5, previewEndSec: 5.5, words: 'w', reason: 'r' },
+    });
+    const song = applyVocalFx({ ...base(), aiArtifacts: [soulx('verse1'), soulx('chorus1')] } as Song, { patches: [patch('chorus1')], dropped: [] });
+    const insts = lanes(song);
+    expect(insts.map((j) => j.name)).toEqual(['Vocal wet', 'Vocal wet+chorus']);
+    expect(insts[0]!.clips).toEqual([clip('verse1')]);
+    expect(insts[1]!.clips).toEqual([clip('chorus1'), { startSec: sectionStartSec(SONG, 'chorus1') + 4, durationSec: 1, key: `take-${sha}.ogg`, sourcePath: `/t/${sha}.ogg` }]);
   });
 });
