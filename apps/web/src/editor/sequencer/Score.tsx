@@ -90,6 +90,13 @@ export function Score({
       foregroundColor: '#15161a',
       add_classes: true,
     });
+    // One line: abcjs clips its box to the width it had (overflow hidden), so the box takes the staff's own width and
+    // the strip around it scrolls (owner 2026-11-29: the band view's score stopped following after the first verse).
+    if (oneLine) {
+      const svg = el.querySelector('svg');
+      if (!svg) throw new Error('Score: abcjs drew no staff');
+      el.style.width = `${svg.getAttribute('width')}px`;
+    }
     if (!tune) throw new Error('abcjs engraved no tune');
     // Note timings at the song's tempo (a quarter note is one beat).
     timings.current = new abcjs.TimingCallbacks(tune, { qpm: bpm }).noteTimings.filter((e) => e.type === 'event');
@@ -170,7 +177,14 @@ export function Score({
     }
     // One line: the note being played kept a third of the way in.
     const box = scroller.current;
-    if (oneLine && box) box.scrollTo({ left: Math.max(0, ev.left - box.clientWidth / 3), behavior: 'smooth' });
+    // (measured on screen: the drawing's own coordinates are scaled, so they drift from the scroll position)
+    const first = lit.current[0];
+    if (oneLine && box && first) {
+      const left = box.scrollLeft + first.getBoundingClientRect().left - box.getBoundingClientRect().left;
+      const want = Math.max(0, left - box.clientWidth / 3);
+      // Gliding from note to note; a jump (a seek) straight there.
+      box.scrollTo({ left: want, behavior: Math.abs(want - box.scrollLeft) > box.clientWidth ? 'auto' : 'smooth' });
+    }
   }, [beat, bpm]);
 
   return (

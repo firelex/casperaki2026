@@ -17,7 +17,6 @@ import { PianoHand } from '../sequencer/PianoHand';
 import { trackSong } from '../sequencer/preview';
 import type { FrettedNote } from '../sequencer/TabStrip';
 import type { SequencerModel } from '../sequencerModel';
-import { lyricLines } from './lyrics';
 
 /** A fretted part's notes over the whole song (the engine's, for that track alone), or why there are none. */
 function useFretted(song: Song, kind: 'guitar' | 'bass'): { notes: FrettedNote[]; track: string } | { missing: string } | undefined {
@@ -119,7 +118,7 @@ export function BandView({
       .flatMap((c) => c.notes)
       .flatMap((n) => (n.pitch === null || raps.some((r) => n.start >= r.start && n.start < r.end) ? [] : [{ pitch: n.pitch, start: n.start, length: n.length, ...(n.label ? { label: n.label } : {}) }]));
     const f = fingerRightHand(notes);
-    return { notes: notes.map((n, i) => ({ ...n, finger: f[i] })), lines: lyricLines(notes) };
+    return { notes: notes.map((n, i) => ({ ...n, finger: f[i] })) };
   }, [model, raps]);
 
   // The melody's notation along the top (owner 2026-11-29: "the vocal melody shown in ABC notation at the top
@@ -153,12 +152,12 @@ export function BandView({
   const guitar = useFretted(song, 'guitar');
   const bass = useFretted(song, 'bass');
 
-  // The words: the line being sung (or the next one), its sung words red; in a rapped section the rap's line of the
-  // bar (owner 2026-11-29: "just the current line").
+  // The sung words are under the score; in a rapped section the rap's lines scroll up in place of the hand, the
+  // bar's line red in the middle (owner 2026-11-29: "for the rap we replace the piano hand with the rap lines scrolling
+  // up").
   const at = beat ?? 0;
   const rap = rapAt(at);
-  const rapLine = rap ? rap.lines[Math.min(rap.lines.length - 1, Math.floor(((at - rap.start) / (rap.end - rap.start)) * rap.lines.length))] : undefined;
-  const line = vocal.lines.find((l) => at < l.end);
+  const rapIdx = rap && rap.lines.length ? Math.min(rap.lines.length - 1, Math.floor(((at - rap.start) / (rap.end - rap.start)) * rap.lines.length)) : 0;
 
   return (
     <div className="fixed inset-0 z-[70] flex flex-col bg-[#111214] text-white" role="dialog" aria-label="Band view">
@@ -178,30 +177,23 @@ export function BandView({
         </div>
       ) : null}
       <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-5 pb-5">
-        <Panel title="Lead vocal (piano)">
-          <div className="flex h-full flex-col">
-            <div className="shrink-0 px-4 pb-1 pt-2 text-center">
-              {rap ? (
-                <p className="text-[26px] font-semibold leading-tight text-[#ff2a2a]">{rapLine ?? ''}</p>
-              ) : line ? (
-                <p className="text-[26px] font-semibold leading-tight">
-                  {line.words.map((w, i) => (
-                    <span key={i} className={beat !== undefined && beat >= w.start ? 'text-[#ff2a2a]' : 'text-white'}>
-                      {w.text}{' '}
-                    </span>
+        <Panel title={rap ? 'Lead vocal (rap)' : 'Lead vocal (piano)'}>
+          <div className="relative h-full">
+            {/* The hand stays loaded (no new 3D scene each rap) but is hidden while the melody is rapped over. */}
+            <div className="h-full" style={{ visibility: rap ? 'hidden' : 'visible' }}>
+              {vocal.notes.length ? <PianoHand notes={vocal.notes} beat={beat} bpm={bpm} /> : <Note text="The lead vocal has no melody yet." />}
+            </div>
+            {rap ? (
+              <div className="absolute inset-0 overflow-hidden">
+                <div className="absolute inset-x-0 top-1/2 px-6 text-center transition-transform duration-500 ease-out" style={{ transform: `translateY(${-(rapIdx + 0.5) * 44}px)` }}>
+                  {rap.lines.map((l, k) => (
+                    <p key={k} className={`h-[44px] truncate text-[24px] font-semibold leading-[44px] ${k === rapIdx ? 'text-[#ff2a2a]' : k < rapIdx ? 'text-white/25' : 'text-white/60'}`}>
+                      {l}
+                    </p>
                   ))}
-                </p>
-              ) : (
-                <p className="text-[16px] text-white/40">{vocal.lines.length ? ' ' : 'No words yet.'}</p>
-              )}
-            </div>
-            <div className="relative min-h-0 flex-1">
-              {/* The hand stays loaded (no new 3D scene each rap) but is hidden while the melody is rapped over. */}
-              <div className="h-full" style={{ visibility: rap ? 'hidden' : 'visible' }}>
-                {vocal.notes.length ? <PianoHand notes={vocal.notes} beat={beat} bpm={bpm} /> : <Note text="The lead vocal has no melody yet." />}
+                </div>
               </div>
-              {rap ? <p className="absolute inset-0 flex items-center justify-center text-[40px] font-bold tracking-widest text-white/25">RAP</p> : null}
-            </div>
+            ) : null}
           </div>
         </Panel>
         <Panel title="Drums">{drums && drums.hits.length ? <DrumKit3D hits={drums.hits} sticking={drums.sticking} beat={beat} bpm={bpm} loopBeats={Math.max(4, totalBeats)} /> : <Note text="No drums in this song." />}</Panel>
