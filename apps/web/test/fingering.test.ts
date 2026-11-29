@@ -61,12 +61,33 @@ describe('right-hand fingering', () => {
       const f = fingerRightHand(line(...pitches));
       for (let i = 1; i < pitches.length; i++) {
         const d = Math.abs(pitches[i]! - pitches[i - 1]!);
-        if (d === 3 || d === 4) expect(Math.abs(f[i]! - f[i - 1]!), `${pitches.join(' ')} -> ${f.join(' ')}`).not.toBe(1);
+        // (a finger crossing over the thumb on the way down may land a third below it: the owner's own 3 2 1 2)
+        const overThumb = f[i - 1] === 1 && pitches[i]! < pitches[i - 1]!;
+        if ((d === 3 || d === 4) && !overThumb) expect(Math.abs(f[i]! - f[i - 1]!), `${pitches.join(' ')} -> ${f.join(' ')}`).not.toBe(1);
       }
     }
   });
 
   it('an arpeggio up a triad: 1 3 5', () => {
     expect(fingerRightHand(line(60, 64, 67))).toEqual([1, 3, 5]);
+  });
+
+  // Owner 2026-11-29 on "Casper Pop" (E major), chorus: "on 'did you notice me yet' a piano player would play 3 2 1 2 1 1
+  // (Übersetzen)", and "the second line would start like the first, because 1 2 3 is easier to play than 4 5 6, and
+  // the Übersetzen can happen later".
+  const CHORUS = [{"pitch": 64, "start": 0, "length": 0.5}, {"pitch": 66, "start": 0.5, "length": 0.5}, {"pitch": 68, "start": 1, "length": 1}, {"pitch": 66, "start": 2.5, "length": 0.5}, {"pitch": 64, "start": 3, "length": 0.5}, {"pitch": 64, "start": 3.5, "length": 1.5}, {"pitch": 68, "start": 5, "length": 0.5}, {"pitch": 71, "start": 5.5, "length": 0.5}, {"pitch": 71, "start": 6, "length": 1}, {"pitch": 64, "start": 8, "length": 0.5}, {"pitch": 66, "start": 8.5, "length": 0.5}, {"pitch": 66, "start": 9, "length": 0.5}, {"pitch": 68, "start": 9.5, "length": 0.5}, {"pitch": 68, "start": 11, "length": 0.5}, {"pitch": 66, "start": 11.5, "length": 0.5}, {"pitch": 64, "start": 12, "length": 0.5}, {"pitch": 61, "start": 12.5, "length": 0.5}, {"pitch": 61, "start": 13, "length": 1}, {"pitch": 61, "start": 14, "length": 1}, {"pitch": 64, "start": 16, "length": 0.5}, {"pitch": 66, "start": 16.5, "length": 0.5}, {"pitch": 68, "start": 17, "length": 1}, {"pitch": 66, "start": 18.5, "length": 0.5}, {"pitch": 64, "start": 19, "length": 1}, {"pitch": 64, "start": 20.5, "length": 0.5}, {"pitch": 57, "start": 21, "length": 0.5}, {"pitch": 61, "start": 21.5, "length": 0.5}, {"pitch": 61, "start": 22, "length": 1}, {"pitch": 69, "start": 24, "length": 0.5}, {"pitch": 69, "start": 24.5, "length": 0.5}, {"pitch": 69, "start": 25, "length": 0.5}, {"pitch": 69, "start": 25.5, "length": 0.5}, {"pitch": 69, "start": 27, "length": 0.5}, {"pitch": 69, "start": 27.5, "length": 0.5}, {"pitch": 66, "start": 28, "length": 0.5}, {"pitch": 66, "start": 28.5, "length": 0.5}, {"pitch": 66, "start": 29, "length": 1}, {"pitch": 63, "start": 30, "length": 1}];
+  const at = (f: (number | undefined)[], from: number, to: number) => f.slice(CHORUS.findIndex((n) => n.start === from), CHORUS.findIndex((n) => n.start === to) + 1);
+
+  it('crosses over the thumb rather than starting on the weak fingers: did you notice me yet = 3 2 1 2 1 1', () => {
+    const f = at(fingerRightHand(CHORUS), 11, 14);
+    expect(f.slice(0, 4)).toEqual([3, 2, 1, 2]);
+    // the repeated C#: kept on the finger that crossed, or taken over by the thumb (the owner's 1 1)
+    expect([[2, 2], [1, 1]]).toContainEqual(f.slice(4));
+  });
+
+  it('a phrase that opens like an earlier one is fingered like it: Casper Pop I go = Casper Pop I hit', () => {
+    const f = fingerRightHand(CHORUS);
+    expect(at(f, 16, 19)).toEqual(at(f, 0, 3));
+    expect(at(f, 0, 3)).toEqual([1, 2, 3, 2, 1]);
   });
 });
