@@ -292,3 +292,14 @@ commit only your own paths (`git commit -- <paths>`), never leave anything stage
 ## Result
 
 (Task 7 fills this in.)
+
+## Baseline
+
+Remotion renderer on the RTX (GPU, GALLIUM_DRIVER=d3d12), `node scripts/bench-render.mjs`, 2026-11-29. The casting is the demo with a 5 s longer backstage (37 s), the avatar is bars 4 to 14 of the demo (19 s); both landscape.
+
+```json
+{"video":"casting","quality":"preview","totalSeconds":92.28,"stages":{"stage":0.18,"bundle":2.11,"frames":88.57}}
+{"video":"casting","quality":"full","totalSeconds":96.28,"stages":{"stage":0.2,"bundle":1.99,"frames":92.69}}
+{"video":"avatar","quality":"preview","totalSeconds":28.1,"stages":{"stage":0.05,"bundle":2.06,"frames":25.31}}
+{"video":"avatar","quality":"full","totalSeconds":28.3,"stages":{"stage":0.05,"bundle":1.9,"frames":25.71}}
+```
