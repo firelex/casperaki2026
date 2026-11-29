@@ -20,8 +20,9 @@ import { openSongsStore, type SongsStore, type TaskJobs, type TaskStep } from '.
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
-import { chooseMoments, fitsMelody, lineWords, linesOf, melodyCandidates, tickMoments } from '../src/vocalFx/moments.js';
-import { FRESH_CHOICE, freshChoice, planMoment, runVocalFx, serviceKey, serviceMoment, VOCAL_FX_CHANGED, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { chooseMoments, fitsMelody, fixedMoment, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
+import { rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
+import { FRESH_CHOICE, freshChoice, planMoment, runVocalFx, serviceKey, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
@@ -336,6 +337,58 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     await expect(runVocalFx(ctxOf(song, wrong.client).ctx)).rejects.toThrow(/far note .*has notes 0-/u);
     const onOther = fakeClient((ids) => ids, undefined, (m) => (m.effect !== 'hard_tune' ? { far_notes: [] } : {}));
     await expect(runVocalFx(ctxOf(song, onOther.client).ctx)).rejects.toThrow(/far notes, which only a hard tune has/u);
+  });
+
+  it('a second run keeps the ticked effects that play, counts them as chosen, replaces the rest and skips rejected ones', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const first = await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx);
+    expect(first.kept).toEqual([]);
+    const once = vocalFxInto(song, first);
+    const ids = vocalFxOf(once).map((a) => a.id);
+    expect(ids.length).toBeGreaterThan(2);
+    // the person keeps the first effect ticked, unticks every other one, and rejects the second
+    const keep = vocalFxOf(once)[0]!;
+    const reject = vocalFxOf(once)[1]!;
+    const chosenSong = rejectVocalFx(setVocalFxOn(once, [keep.id]), reject.id);
+
+    const { client, submitted } = fakeClient((all) => all);
+    const run = ctxOf(chosenSong, client);
+    const second = await runVocalFx(run.ctx);
+    expect(second.kept).toEqual([keep.id]);
+    // no new effect on the kept one's line, and the rejected effect is not suggested again on its words there
+    const sent = (submitted[0]!['sections'] as Section[]).flatMap((sec) => sec.moments.map((m) => ({ segment: sec.segment, ...m })));
+    const lines = linesOf(chosenSong);
+    const keptMoment = fixedMoment({ id: keep.id, segment: keep.attachedTo.scope === 'segment' ? keep.attachedTo.segment : '', ...keep.vocalFx! }, lines, chosenSong.bpm);
+    const { chosen } = chooseMoments(melodyCandidates(chosenSong, lines), lines, chosenSong.bpm, {
+      fixed: [keptMoment],
+      rejected: [{ segment: reject.attachedTo.scope === 'segment' ? reject.attachedTo.segment : '', effect: reject.vocalFx!.effect, words: reject.vocalFx!.words }],
+    });
+    expect(sent.map((m) => [m.segment, m.words])).toEqual(chosen.map((c) => [c.segment, momentWords(c, lines)]));
+    expect(chosen.some((c) => c.segment === keptMoment.segment && c.line === keptMoment.line)).toBe(false);
+    const rejectSeg = reject.attachedTo.scope === 'segment' ? reject.attachedTo.segment : '';
+    expect(chosen.some((c) => c.segment === rejectSeg && c.effect === reject.vocalFx!.effect && momentWords(c, lines) === reject.vocalFx!.words)).toBe(false);
+    // every moment placed: the ticks are chooseMoments' (the kept one counted), at most 6 with it
+    expect(second.patches.map((p) => p.on)).toEqual(chosen.map((c) => c.on));
+    expect(second.patches.filter((p) => p.on).length + 1).toBeLessThanOrEqual(6);
+    expect(run.steps()[0]!.text).toContain('1 kept');
+    // applied: the kept artifact as it was, the unticked ones replaced by the new patches
+    const twice = vocalFxInto(chosenSong, second);
+    expect(vocalFxOf(twice)[0]).toEqual(vocalFxOf(chosenSong).find((a) => a.id === keep.id));
+    expect(vocalFxOf(twice).map((a) => a.id).filter((id) => ids.includes(id) && id !== keep.id)).toEqual([]);
+    expect(vocalFxOf(twice)).toHaveLength(1 + second.patches.length);
+  });
+
+  it('a second run replaces a ticked effect whose take does not play (muted under a rap, say)', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
+    const fx = vocalFxOf(once)[0]!;
+    // its take muted (as under a rap): it does not play, so it is not kept
+    const seg = fx.attachedTo.scope === 'segment' ? fx.attachedTo.segment : '';
+    const muted = setTakesMuted(setVocalFxOn(once, [fx.id]), 'Vocal', seg, true);
+    const again = await runVocalFx(ctxOf(muted, fakeClient((ids) => ids).client).ctx);
+    expect(again.kept).toEqual([]);
   });
 
   it('resumes a running job after a restart (jobs.fx): the moments are read back, not chosen again', async () => {

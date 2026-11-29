@@ -16,7 +16,7 @@
 // Every end and gap is measured from where the voice really stops (Line.sungEnds, sung.ts): SoulX sings a phrase's
 // last note up to a beat past its written end.
 
-import { generatorParams, segmentType, sungMelodyOf, type SungNote } from '@casperaki/arrangement';
+import { generatorParams, segmentType, sungMelodyOf, type SungNote, type VocalFxRejection } from '@casperaki/arrangement';
 import { FX_XFADE_SEC, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 import { sungEnds } from './sung.js';
@@ -44,6 +44,10 @@ export type Candidate = {
    *  may copy; chooseMoments sets it to the most that fit the gap (echoWordsThatFit). */
   echoWords?: number;
 };
+
+/** A moment already in the song that a new run keeps (ticked and playing: owner 2026-11-29), as a candidate on its
+ *  line (fixedMoment), with its artifact's id. chooseMoments counts it as chosen. */
+export type FixedMoment = Candidate & { id: string };
 
 /** A word of a line: its text (syllables joined) and its notes. */
 export type Word = { text: string; firstNote: number; lastNote: number };
@@ -563,37 +567,58 @@ function rank(cands: readonly Candidate[]): Candidate[] {
   return [...spread(entries), ...spread(lyrics), ...spread(melody)];
 }
 
+/** Why a candidate is dropped when the person rejected the same effect on the same words in that section. */
+export const REJECTED_BEFORE = 'you rejected this before';
+
 /**
- * The moments to suggest: every candidate checked against the melody (fitsMelody), then taken in rank order (entry
- * effects, lyric cues, then strength, spread across sections), dropping one on a line that already has an effect, one past
- * MAX_PER_EFFECT of its effect, one that overlaps another (replace effects of a section also keep MIN_REPLACE_GAP_SEC
- * apart), and all after the 10th. The
- * first 6 are ticked (`on`, tickMoments). `chosen` is in song order, each with its `rank` (0 first) and its line's
- * `position` (tickMoments); `dropped` names why each was left out.
+ * The moments to suggest: every candidate checked against the melody (fitsMelody) and against the effects the person
+ * rejected (`rejected`: the same section, effect and words, an echo's words being the most of them that fit), then
+ * taken in rank order (entry effects, lyric cues, then strength, spread across sections) after the moments kept from
+ * an earlier run (`fixed`: already chosen and ticked, not checked again), dropping one on a line that already has an
+ * effect, one past MAX_PER_EFFECT of its effect, one that overlaps another (replace effects of a section also keep
+ * MIN_REPLACE_GAP_SEC apart), and all after the 10th, the kept ones counting in every rule. The first 6 are ticked
+ * (`on`, tickMoments, the kept ones first). `chosen` holds the new moments in song order, each with its `rank` (0
+ * first, after the kept ones) and its line's `position` (tickMoments); `kept` names the kept ones with their positions;
+ * `dropped` names why each was left out.
  */
 export function chooseMoments(
   cands: readonly Candidate[],
   lines: readonly Line[],
   bpm: number,
-): { chosen: (Candidate & { on: boolean; rank: number; position: number })[]; dropped: { c: Candidate; why: string }[] } {
+  opts: { readonly fixed?: readonly FixedMoment[]; readonly rejected?: readonly VocalFxRejection[] } = {},
+): {
+  chosen: (Candidate & { on: boolean; rank: number; position: number })[];
+  dropped: { c: Candidate; why: string }[];
+  kept: { id: string; effect: VocalFxEffect; position: number }[];
+} {
   if (!(bpm > 0)) throw new Error(`chooseMoments: the tempo must be positive, got ${bpm}`);
   const beatSec = 60 / bpm;
+  const fixed = opts.fixed ?? [];
+  const rejected = opts.rejected ?? [];
   const dropped: { c: Candidate; why: string }[] = [];
   const fitting: Candidate[] = [];
   for (const c of cands) {
     const why = fitsMelody(c, lines, bpm);
+    if (why !== null) {
+      dropped.push({ c, why });
+      continue;
+    }
     // an echo copies the most of its words that fit (its echoWords is the most it may copy)
-    if (why === null) fitting.push(c.effect === 'echo' ? { ...c, echoWords: echoWordsThatFit(c, lines, bpm) } : c);
-    else dropped.push({ c, why });
+    const fitted = c.effect === 'echo' ? { ...c, echoWords: echoWordsThatFit(c, lines, bpm) } : c;
+    const words = momentWords(fitted, lines);
+    if (rejected.some((r) => r.segment === c.segment && r.effect === c.effect && r.words === words)) dropped.push({ c, why: REJECTED_BEFORE });
+    else fitting.push(fitted);
   }
-  const kept: Candidate[] = [];
+  const isFixed = new Set<Candidate>(fixed);
+  const kept: Candidate[] = [...fixed];
   for (const c of rank(fitting)) {
     if (kept.length >= MAX_SUGGESTIONS) {
       dropped.push({ c, why: `at most ${MAX_SUGGESTIONS} effects are suggested per song` });
       continue;
     }
-    if (kept.some((k) => k.segment === c.segment && k.line === c.line)) {
-      dropped.push({ c, why: 'another effect on this line ranks higher' });
+    const same = kept.find((k) => k.segment === c.segment && k.line === c.line);
+    if (same) {
+      dropped.push({ c, why: isFixed.has(same) ? 'an effect you kept is on this line' : 'another effect on this line ranks higher' });
       continue;
     }
     if (kept.filter((k) => k.effect === c.effect).length >= MAX_PER_EFFECT) {
@@ -611,17 +636,57 @@ export function chooseMoments(
     if (clash) {
       // a line end that clashes with an entry effect yields to it; the line's other effects are still tried (they come
       // later in the rank order)
-      dropped.push({ c, why: `too close to the ${clash.effect} on "${momentWords(clash, lines)}"${isEntry(clash) ? ', which leads into the chorus' : ''}` });
+      const which = isFixed.has(clash) ? ', which you kept' : isEntry(clash) ? ', which leads into the chorus' : '';
+      dropped.push({ c, why: `too close to the ${clash.effect} on "${momentWords(clash, lines)}"${which}` });
       continue;
     }
     kept.push(c);
   }
   const position = (c: Candidate) => lines.findIndex((l) => l.segment === c.segment && l.index === c.line);
-  const on = tickMoments(kept, position);
+  const on = tickMoments(kept, position, new Set(fixed));
   const chosen = kept
-    .map((c, rank) => ({ ...c, on: on.has(c), rank, position: position(c) }))
+    .map((c, rank) => ({ c, rank }))
+    .filter(({ c }) => !isFixed.has(c))
+    .map(({ c, rank }) => ({ ...c, on: on.has(c), rank, position: position(c) }))
     .sort((a, b) => a.position - b.position || a.firstNote - b.firstNote);
-  return { chosen, dropped };
+  return { chosen, dropped, kept: fixed.map((f) => ({ id: f.id, effect: f.effect, position: position(f) })) };
+}
+
+/** A vocal-fx artifact of the song as the moment it was made on (FixedMoment): the line of its section whose words
+ *  (as the list shows them: the line, the word, an echo's copied words) are its words, the nearest by time when
+ *  several are (a repeated line), measured where its patch starts (seconds from the section start): at its word, a
+ *  beat before a lead-in stutter's word, SWELL_BEATS before a reverse swell's, in the gap after an echo's line. Errors
+ *  name an artifact whose words no line of its section has. */
+export function fixedMoment(
+  fx: { readonly id: string; readonly segment: string; readonly effect: VocalFxEffect; readonly words: string; readonly startSec: number },
+  lines: readonly Line[],
+  bpm: number,
+): FixedMoment {
+  const shapes: Candidate[] = [];
+  for (const line of lines.filter((l) => l.segment === fx.segment)) {
+    const words = lineWords(line);
+    const base = { segment: line.segment, line: line.index, effect: fx.effect, reason: 'kept', source: 'melody' as const, strength: 0 };
+    if (LINE_EFFECTS.includes(fx.effect)) shapes.push({ ...base, firstNote: 0, lastNote: line.notes.length - 1 });
+    else if (fx.effect === 'echo') {
+      const last = words.at(-1)!;
+      for (let k = 1; k <= Math.min(MAX_ECHO_WORDS, words.length); k++) shapes.push({ ...base, firstNote: last.firstNote, lastNote: last.lastNote, echoWords: k });
+    } else for (const w of words) shapes.push({ ...base, firstNote: w.firstNote, lastNote: w.lastNote });
+  }
+  const matching = shapes.filter((c) => momentWords(c, lines) === fx.words);
+  if (matching.length === 0) {
+    throw new Error(`Add vocal FX: the kept ${fx.effect} on "${fx.words}" in ${fx.segment} (${fx.id}) matches no sung line of the section any more: untick or reject it, then run Add vocal FX again`);
+  }
+  const at = (fx.startSec * bpm) / 60;
+  const anchor = (c: Candidate) => {
+    const line = lineOf(c, lines);
+    const start = line.notes[c.firstNote]!.start;
+    if (c.effect === 'echo') return sungEnd(line, line.notes.length - 1);
+    if (c.effect === 'stutter') return start - STUTTER_GAP_BEATS;
+    if (c.effect === 'reverseSwell') return start - SWELL_BEATS;
+    return start;
+  };
+  const best = matching.reduce((a, b) => (Math.abs(anchor(b) - at) < Math.abs(anchor(a) - at) ? b : a));
+  return { ...best, id: fx.id };
 }
 
 /**

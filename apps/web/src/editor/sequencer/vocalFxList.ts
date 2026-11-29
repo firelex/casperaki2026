@@ -111,6 +111,11 @@ export function saveOp(rows: readonly VocalFxRowData[], ticks: ReadonlySet<strin
   return { kind: 'setVocalFxOn', onIds: rows.filter((r) => ticks.has(r.id)).map((r) => r.id) };
 }
 
+/** Reject: the effect removed from the song, and Add vocal FX never suggests it on these words there again. */
+export function rejectOp(row: VocalFxRowData): { kind: 'rejectVocalFx'; id: string } {
+  return { kind: 'rejectVocalFx', id: row.id };
+}
+
 /** Whether the list still has exactly the rows Edit started on (an applied result or an undo can change them). */
 export function sameRows(editedIds: readonly string[], rows: readonly VocalFxRowData[]): boolean {
   return editedIds.length === rows.length && rows.every((r, i) => r.id === editedIds[i]);

@@ -5,6 +5,8 @@ import { z } from 'zod';
 
 import { parseSong, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_KIND, VocalFxSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
 
+import { generatorParams } from './track-edits.js';
+
 export const VOCAL_FX_MODEL_ID = 'casperaki-vocal-fx';
 
 export const VocalFxPatchSchema = z
@@ -28,15 +30,26 @@ export const VocalFxResultSchema = z
     /** Moments that could not be made (no onset found, etc.), named so the person sees why. */
     dropped: z
       .array(z.object({ segment: z.string().min(1), words: z.string(), effect: z.enum(VOCAL_FX_EFFECTS), why: z.string().min(1) }).strict()),
+    /** The ids of the song's vocal-fx artifacts this run kept (ticked and playing when it started: owner 2026-11-29);
+     *  every other one is replaced. A result made before runs kept any has none: it replaces them all, as it did. */
+    kept: z.array(z.string().min(1)).optional(),
   })
   .strict();
 export type VocalFxResult = z.infer<typeof VocalFxResultSchema>;
 
-/** The song with this result's patches as its vocal-fx artifacts (every earlier one removed). */
+/** The song with this result's patches as its vocal-fx artifacts, beside the ones it kept (`kept`), as the song has
+ *  them now; every other earlier one removed. A kept one the song no longer has (rejected, or undone, while the task
+ *  ran) stays gone: the person's later edit stands. Errors name a kept id that is not a vocal-fx artifact, and a new
+ *  patch whose id a kept one already has. */
 export function applyVocalFx(song: Song, result: VocalFxResult): Song {
   const r = VocalFxResultSchema.parse(result);
   for (const p of r.patches) {
     if (!song.songStructure.some((s) => s.name === p.segment)) throw new Error(`applyVocalFx: the song has no section "${p.segment}"`);
+  }
+  const keep = new Set(r.kept ?? []);
+  for (const id of keep) {
+    const a = song.aiArtifacts.find((x) => x.id === id);
+    if (a !== undefined && a.kind !== VOCAL_FX_KIND) throw new Error(`applyVocalFx: the kept "${id}" is not a vocal-fx artifact`);
   }
   const artifacts: AIArtifact[] = r.patches.map((p) => ({
     id: `${VOCAL_FX_KIND}:${p.segment}:${p.fx.effect}:${p.sha256.slice(0, 8)}`,
@@ -49,7 +62,11 @@ export function applyVocalFx(song: Song, result: VocalFxResult): Song {
     vocalFx: p.fx,
     ...(p.on ? {} : { muted: true }),
   }));
-  return parseSong({ ...song, aiArtifacts: [...song.aiArtifacts.filter((a) => a.kind !== VOCAL_FX_KIND), ...artifacts] });
+  const kept = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND && keep.has(a.id));
+  for (const a of artifacts) {
+    if (kept.some((k) => k.id === a.id)) throw new Error(`applyVocalFx: a new patch has the id "${a.id}", which a kept effect already has`);
+  }
+  return parseSong({ ...song, aiArtifacts: [...song.aiArtifacts.filter((a) => a.kind !== VOCAL_FX_KIND), ...kept, ...artifacts] });
 }
 
 /** The song with exactly the vocal-fx artifacts in `onIds` ticked (unmuted) and every other one muted. */
@@ -66,5 +83,53 @@ export function setVocalFxOn(song: Song, onIds: readonly string[]): Song {
       const { muted: _old, ...rest } = a;
       return on.has(a.id) ? rest : { ...rest, muted: true };
     }),
+  });
+}
+
+/** The generator params key of the effects the person rejected (owner 2026-11-29): Add vocal FX never suggests the
+ *  same effect on the same words in the same section again. */
+export const VOCAL_FX_REJECTED_PARAM = 'vocalFxRejected';
+
+export const VocalFxRejectionSchema = z
+  .object({
+    /** The section, as the song names it (the artifact's attachedTo.segment). */
+    segment: z.string().min(1),
+    effect: z.enum(VOCAL_FX_EFFECTS),
+    /** The words the list showed (the artifact's vocalFx.words). */
+    words: z.string(),
+  })
+  .strict();
+export type VocalFxRejection = z.infer<typeof VocalFxRejectionSchema>;
+export const VocalFxRejectedSchema = z.array(VocalFxRejectionSchema);
+
+/** The rejected effects in generator params (none when the key is absent). Errors name a malformed record. */
+export function vocalFxRejectedOf(params: Readonly<Record<string, unknown>> | undefined): VocalFxRejection[] {
+  const raw = params?.[VOCAL_FX_REJECTED_PARAM];
+  if (raw === undefined) return [];
+  const r = VocalFxRejectedSchema.safeParse(raw);
+  if (!r.success) throw new Error(`the song's generator params "${VOCAL_FX_REJECTED_PARAM}" are not a list of {segment, effect, words}: ${r.error.message}`);
+  return r.data;
+}
+
+/** Whether two rejections name the same effect on the same words in the same section. */
+export const sameRejection = (a: VocalFxRejection, b: VocalFxRejection): boolean => a.segment === b.segment && a.effect === b.effect && a.words === b.words;
+
+/** The song without the vocal-fx artifact `id`, its section, effect and words recorded as rejected (once). */
+export function rejectVocalFx(song: Song, id: string): Song {
+  const fx = song.aiArtifacts.find((a) => a.id === id);
+  if (!fx || fx.kind !== VOCAL_FX_KIND) throw new Error(`rejectVocalFx: "${id}" is not a vocal-fx artifact of the song`);
+  if (fx.attachedTo.scope !== 'segment') throw new Error(`rejectVocalFx: the vocal-fx artifact "${id}" is not attached to a section`);
+  if (fx.vocalFx === undefined) throw new Error(`rejectVocalFx: the vocal-fx artifact "${id}" has no vocalFx`);
+  const rejection: VocalFxRejection = { segment: fx.attachedTo.segment, effect: fx.vocalFx.effect, words: fx.vocalFx.words };
+  const inner = generatorParams(song).params ?? {};
+  const rejected = vocalFxRejectedOf(inner);
+  const block = song.generator!.params as Record<string, unknown>;
+  return parseSong({
+    ...song,
+    generator: {
+      ...song.generator!,
+      params: { ...block, params: { ...inner, [VOCAL_FX_REJECTED_PARAM]: rejected.some((r) => sameRejection(r, rejection)) ? rejected : [...rejected, rejection] } },
+    },
+    aiArtifacts: song.aiArtifacts.filter((a) => a.id !== id),
   });
 }
