@@ -47,4 +47,26 @@ describe('right-hand fingering', () => {
   it('no notes, no fingers', () => {
     expect(fingerRightHand([])).toEqual([]);
   });
+
+  // Owner 2026-11-29 ("Then I check" had 1 2 3): "a third should never get two adjacent fingers".
+  it('a third is never played with two neighbouring fingers', () => {
+    for (const pitches of [
+      [60, 64, 67],
+      [67, 71, 74],
+      [64, 67, 64, 60],
+      [62, 65, 69, 72],
+      [72, 69, 65, 62],
+      [60, 62, 64, 67, 64, 62, 60],
+    ]) {
+      const f = fingerRightHand(line(...pitches));
+      for (let i = 1; i < pitches.length; i++) {
+        const d = Math.abs(pitches[i]! - pitches[i - 1]!);
+        if (d === 3 || d === 4) expect(Math.abs(f[i]! - f[i - 1]!), `${pitches.join(' ')} -> ${f.join(' ')}`).not.toBe(1);
+      }
+    }
+  });
+
+  it('an arpeggio up a triad: 1 3 5', () => {
+    expect(fingerRightHand(line(60, 64, 67))).toEqual([1, 3, 5]);
+  });
 });

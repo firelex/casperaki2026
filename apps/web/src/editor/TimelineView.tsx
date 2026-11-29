@@ -430,12 +430,13 @@ export function TimelineView() {
       .payloadOf(preview.key, fetchPreview)
       .then(resolveEngineNotes)
       .then(
-        (notes) =>
-          !cancelled &&
-          setEngineNotes({
-            key: preview.key,
-            notes: notes.map((n) => ({ start: n.start, length: n.length, pitch: n.pitch, kind: 'note' as const, velocity: n.velocity })),
-          }),
+        (notes) => {
+          if (cancelled) return;
+          const next = notes.map((n) => ({ start: n.start, length: n.length, pitch: n.pitch, kind: 'note' as const, velocity: n.velocity }));
+          // The same notes again (the preview rebuilt with nothing changed): keep the ones shown, so the score and the
+          // hand are not redrawn.
+          setEngineNotes((was) => (was && 'notes' in was && was.key === preview.key && JSON.stringify(was.notes) === JSON.stringify(next) ? was : { key: preview.key, notes: next }));
+        },
         (err: unknown) => !cancelled && setEngineNotes({ key: preview.key, error: err instanceof Error ? err.message : String(err) }),
       );
     return () => {

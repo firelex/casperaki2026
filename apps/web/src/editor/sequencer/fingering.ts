@@ -8,6 +8,7 @@
 //   - the same finger on two different notes in a row costs a lot (a repeated note keeps its finger for free);
 //   - the fourth and fifth fingers cost a little on their own (not in a chord), the thumb and the fifth finger on a
 //     black key too, and 3 then 4;
+//   - a third (3 or 4 semitones) on two neighbouring fingers costs a lot: a third skips a finger;
 //   - after a rest of a beat or more the hand can move freely, so the move there costs less.
 // The notes of a chord (starting together) are fingered low to high with rising fingers, a chord spanning a fifth or
 // more with the thumb at the bottom and the fifth finger on top; with more than five notes, the top five are fingered.
@@ -45,6 +46,8 @@ function pairCost(f1: number, p1: number, f2: number, p2: number): number {
   if (d < minR) c += thumb * (minR - d);
   if (d > maxR) c += thumb * (d - maxR);
   if ((f1 === 3 && f2 === 4) || (f1 === 4 && f2 === 3)) c += 1;
+  // A third skips a finger (owner 2026-11-29: "a third should never get two adjacent fingers"): 1-3, 2-4, 3-5.
+  if (Math.abs(f2 - f1) === 1 && (Math.abs(p2 - p1) === 3 || Math.abs(p2 - p1) === 4)) c += 6;
   return c;
 }
 

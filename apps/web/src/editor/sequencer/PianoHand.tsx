@@ -42,10 +42,13 @@ export function PianoHand({ notes, beat, bpm }: { notes: readonly FingeredNote[]
     };
   }, []);
 
+  // The keyboard is built again only when the notes really change (the same notes handed in again leave it alone).
+  const notesText = JSON.stringify(notes);
   useEffect(() => {
     if (!ready || notes.length === 0) return;
     scene.current!.setNotes(notes, wideKeyboardRange(notes.map((n) => n.pitch)));
-  }, [ready, notes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by content, not identity
+  }, [ready, notesText]);
 
   useEffect(() => {
     scene.current?.setBeat(beat, bpm, beat !== undefined);

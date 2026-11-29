@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import abcjs, { type NoteTimingEvent } from 'abcjs';
 
 import { notesToAbc, type ScoreNote } from './notation';
@@ -58,10 +58,15 @@ export function Score({
   const pick = useRef(onPick);
   pick.current = onPick;
 
+  // The notation as text: the score is engraved again only when it changes (notes handed in again unchanged, e.g. on a
+  // re-render while playing, leave it and its highlight alone; owner 2026-11-29: the highlight "flickers").
+  const abc = useMemo(
+    () => notesToAbc(notes, { beats, key: songKey, bpm, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}) }),
+    [notes, beats, songKey, bpm, marks, barNumbers, title, subtitle, chords],
+  );
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const abc = notesToAbc(notes, { beats, key: songKey, bpm, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}) });
     const [tune] = abcjs.renderAbc(el, abc, {
       responsive: 'resize',
       staffwidth: Math.max(480, el.clientWidth - 48),
@@ -108,7 +113,7 @@ export function Score({
     };
     el.addEventListener('click', onClick);
     return () => el.removeEventListener('click', onClick);
-  }, [notes, beats, songKey, bpm, marks, barNumbers, title, subtitle, chords]);
+  }, [abc, bpm]);
 
   // Follow the player: cursor at the last note event at or before the position; redrawn only when that event changes.
   useEffect(() => {
