@@ -1,5 +1,5 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
-import { isOldStutter, OLD_STUTTER_VOCAL_FX, OLD_VOCAL_FX_PREVIEW, sectionStartSec, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
+import { BACKINGS_SILENT_NOTE, isOldStutter, OLD_STUTTER_VOCAL_FX, OLD_VOCAL_FX_PREVIEW, sectionStartSec, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 
 import { takeKey } from '../singing';
 import { rapSectionLabel } from './RapDialog';
@@ -72,6 +72,8 @@ export interface VocalFxRowData {
   readonly previewNote?: string;
   /** Shown for an out-of-date row in place of the usual "out of date" words: why this one is (OLD_STUTTER_VOCAL_FX). */
   readonly outOfDateNote?: string;
+  /** A telephone or underwater line: the section's backing vocals are silent under it (BACKINGS_SILENT_NOTE). */
+  readonly backingsNote?: string;
 }
 
 /** One bar before an effect (seconds from the song start), never before the song starts. */
@@ -103,6 +105,7 @@ export function vocalFxRows(song: Song, stale: ReadonlySet<string>): VocalFxRowD
       inSongSec: inSongSec(song, segment, v.startSec),
       ...(v.mode === 'add' && v.previewEndSec === undefined ? { previewNote: OLD_VOCAL_FX_PREVIEW } : {}),
       ...(isOldStutter(v) ? { outOfDateNote: OLD_STUTTER_VOCAL_FX } : {}),
+      ...(VOCAL_FX_SILENCES_BACKINGS[v.effect] ? { backingsNote: BACKINGS_SILENT_NOTE } : {}),
     };
     return { row, index, startSec: v.startSec };
   });

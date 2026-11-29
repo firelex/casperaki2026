@@ -6,7 +6,7 @@
 // passed in as `vocalTakesDir`). The brain puts on the song exactly the stored takes that match its sections now
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
-import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -111,8 +111,12 @@ export function buildVocalClipsInsts(
       // Vocal FX patches (docs/superpowers/specs/2026-11-29-vocal-fx-design.md) play only over the lead's SoulX take, on
       // the lane that take plays on (a lifted chorus's patches on the lifted lane).
       const patches = lane.track === 'Vocal' && lane.kind === 'soulx-vocal' ? playingPatches(song, seg.name, a) : [];
-      if (patches.length === 0) clips.push(whole);
-      else clips.push(...vocalFxClips(song, seg.name, m[1]!, a.output.durationSeconds, patches, dir));
+      // A backing's SoulX take is silent under the lead's playing telephone and underwater patches of its section
+      // (VOCAL_FX_SILENCES_BACKINGS), on whichever lane it plays (lifted or not).
+      const silent = lane.kind === 'soulx-vocal' && (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track) ? backingSilences(song, seg.name, takes) : [];
+      if (patches.length > 0) clips.push(...vocalFxClips(song, seg.name, m[1]!, a.output.durationSeconds, patches, dir));
+      else if (silent.length > 0) clips.push(...silencedClips(song, seg.name, whole, silent));
+      else clips.push(whole);
     }
     return {
       filename: `inst-${o.firstFilenameIndex + i}.json`,
@@ -124,6 +128,7 @@ export function buildVocalClipsInsts(
 
 interface PatchClip {
   readonly id: string;
+  readonly effect: VocalFxEffect;
   readonly mode: 'replace' | 'add';
   readonly startSec: number;
   readonly endSec: number;
@@ -141,9 +146,45 @@ function playingPatches(song: Song, segment: string, take: AIArtifact): PatchCli
       const m = TAKE_URI.exec(f.output.uri);
       if (!m) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has an unknown uri "${f.output.uri}" (want vocal-take:<sha256>.ogg)`);
       if (f.output.durationSeconds === undefined) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has no durationSeconds`);
-      return { id: f.id, mode: f.vocalFx.mode, startSec: f.vocalFx.startSec, endSec: f.vocalFx.endSec, sha: m[1]!, durationSeconds: f.output.durationSeconds };
+      return { id: f.id, effect: f.vocalFx.effect, mode: f.vocalFx.mode, startSec: f.vocalFx.startSec, endSec: f.vocalFx.endSec, sha: m[1]!, durationSeconds: f.output.durationSeconds };
     })
     .sort((a, b) => a.startSec - b.startSec);
+}
+
+/** The spans (seconds from the section start, sorted) where the section's backing vocals are silent: those of the lead's
+ *  playing replace patches whose effect silences the backings (telephone, underwater). None when the section has no
+ *  playing lead SoulX take (`takes`: the song's unmuted, fresh takes). */
+function backingSilences(song: Song, segment: string, takes: readonly AIArtifact[]): { startSec: number; endSec: number }[] {
+  const lead = takes.find((t) => t.kind === 'soulx-vocal' && t.attachedTo.scope === 'segment' && t.attachedTo.segment === segment && t.attachedTo.instrument === 'Vocal');
+  if (!lead) return [];
+  return playingPatches(song, segment, lead)
+    .filter((p) => VOCAL_FX_SILENCES_BACKINGS[p.effect])
+    .map((p) => {
+      if (p.mode !== 'replace') throw new Error(`engine-adapter: vocal FX patch "${p.id}" silences the backings but is not a replace patch`);
+      return { startSec: p.startSec, endSec: p.endSec };
+    });
+}
+
+/** A backing take cut around each span, as the lead's take is cut around a replace patch but with nothing in the gap:
+ *  it fades out over FX_XFADE_SEC into the span's start and fades back in over FX_XFADE_SEC from its end, from the same
+ *  point of the file. A take that ends inside a span or before it simply stops. The spans come from the lead's replace
+ *  patches, which vocalFxClips has checked (no overlap, at least 2 x FX_XFADE_SEC apart). */
+function silencedClips(song: Song, segment: string, whole: SegmentAudioClip, spans: readonly { startSec: number; endSec: number }[]): AudioClip[] {
+  const S = sectionStartSec(song, segment);
+  const X = FX_XFADE_SEC;
+  const dur = whole.durationSec;
+  const src = { key: whole.key, sourcePath: whole.sourcePath };
+  // Spans that start after the take has ended cut nothing.
+  const cuts = spans.filter((sp) => sp.startSec < dur);
+  if (cuts.length === 0) return [whole];
+  const out: AudioClip[] = [];
+  let from = 0;
+  for (const sp of cuts) {
+    out.push({ startSec: S + from, ...(from > 0 ? { offsetSec: from, fadeInSec: X } : {}), durationSec: sp.startSec - from, fadeOutSec: X, ...src });
+    from = sp.endSec;
+  }
+  if (from < dur) out.push({ startSec: S + from, offsetSec: from, durationSec: dur - from, fadeInSec: X, ...src });
+  return out;
 }
 
 /** The clips of one section's take with its playing patches. An add patch plays on top of the whole take. Each replace

@@ -353,3 +353,20 @@ describe('a muted take with ticked vocal effects (the timeline clip and its Mute
     expect(vocal.clips.find((c) => c.section === 0)!.muted).toBe(true);
   });
 });
+
+describe('a telephone or underwater row says the backing vocals are silent under it', () => {
+  it('only those rows carry the note, and it shows on the row', () => {
+    const under = fx('fx-chorus-under', 'chorus1', sha('b'), { effect: 'underwater', mode: 'replace', startSec: 10, words: 'deep', reason: 'r' });
+    const rows = vocalFxRows({ ...song(), aiArtifacts: [...song().aiArtifacts, under] } as Song, NO_STALE);
+    expect(rows.map((r) => [r.effect, r.backingsNote])).toEqual([
+      ['Telephone', 'Backing vocals are silent under it'],
+      ['Hard tune', undefined],
+      ['Delay throw', undefined],
+      ['Underwater', 'Backing vocals are silent under it'],
+      ['Tape stop', undefined],
+    ]);
+    const render = (row: VocalFxRowData) => renderToStaticMarkup(createElement(VocalFxRow, { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {}, onApprove: () => {}, onUnapprove: () => {} }));
+    expect(render(rows[0]!)).toContain('Backing vocals are silent under it');
+    expect(render(rows[1]!)).not.toContain('Backing vocals');
+  });
+});
