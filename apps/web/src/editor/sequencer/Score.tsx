@@ -203,7 +203,9 @@ export function Score<N extends ScoreNote>({
     line.setAttribute('y1', String(ev.top));
     line.setAttribute('y2', String(ev.top + ev.height));
     line.style.display = '';
+    // Only notes light up: a rest in another voice at the same moment (the resting hand's whole-bar rest) stays black.
     for (const group of ev.elements ?? []) for (const e of group) {
+      if (e.classList.contains('abcjs-rest')) continue;
       e.classList.add(ON);
       lit.current.push(e);
     }

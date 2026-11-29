@@ -97,6 +97,15 @@ describe('an exercise page', () => {
     expect(text(html)).toContain('Next exercise');
   });
 
+  it('a later exercise links to the one before it and the one after it', () => {
+    const html = at('/schools/piano/1/2');
+    expect(html).toContain('href="/schools/piano/1/1"');
+    expect(html).toContain('aria-label="Previous exercise"');
+    expect(html).toContain('href="/schools/piano/1/3"');
+    // the last has no next one
+    expect(at('/schools/piano/1/20')).not.toContain('Next exercise');
+  });
+
   it('credits a public-domain melody when the exercise uses one (none in volume 1 does yet)', () => {
     const e = PIANO_SCHOOL[0]!.exercises[0]!;
     const withSource = text(renderToStaticMarkup(createElement(ExerciseHeading, { exercise: { ...e, source: 'Traditional (France)' } })));

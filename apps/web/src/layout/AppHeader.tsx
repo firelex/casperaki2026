@@ -60,7 +60,7 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
           >
             New song
           </button>
-          <AccountMenu />
+          <AccountMenu song={activeSong && songPath ? { to: songPath, title: activeSong.project.title } : undefined} />
         </div>
       </div>
     </header>

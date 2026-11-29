@@ -68,3 +68,11 @@ export function findExercise(volume: string, exercise: string): { volume: Volume
   const e = /^\d+$/u.test(exercise) ? found.volume.exercises.find((x) => x.number === Number(exercise)) : undefined;
   return e ? { volume: found.volume, exercise: e } : { error: `Volume ${found.volume.number} of the piano school has no exercise "${exercise}".` };
 }
+
+/** Where the music is at a beat of the song played (undefined: stopped): during the count-in bar (the first `meter`
+ *  beats) still, with the count (1..meter); then the exercise's beat, from 0. */
+export function musicPosition(songBeat: number | undefined, meter: 3 | 4): { beat: number | undefined; countingIn: boolean; count: number | undefined } {
+  if (songBeat === undefined) return { beat: undefined, countingIn: false, count: undefined };
+  if (songBeat < meter) return { beat: undefined, countingIn: true, count: Math.floor(songBeat) + 1 };
+  return { beat: songBeat - meter, countingIn: false, count: undefined };
+}

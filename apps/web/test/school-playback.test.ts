@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { exerciseLoop, exerciseRequest, findExercise, findVolume, schoolScoreNotes, staffOfHand } from '../src/schools/piano/playback';
+import { exerciseLoop, exerciseRequest, findExercise, findVolume, musicPosition, schoolScoreNotes, staffOfHand } from '../src/schools/piano/playback';
 import { VOLUME_1 } from '../src/schools/piano/volume1';
 
 const ex = (n: number) => VOLUME_1.exercises.find((e) => e.number === n)!;
@@ -54,5 +54,13 @@ describe('playing a piano-school exercise', () => {
     expect(findExercise('1', '21')).toEqual({ error: 'Volume 1 of the piano school has no exercise "21".' });
     expect(findExercise('2', '1')).toEqual({ error: 'Volume 2 of the piano school has no exercise "1".' });
     expect(findExercise('x', '1')).toEqual({ error: 'The piano school has no volume "x".' });
+  });
+
+  it('the song beat as the music’s beat: still and counting during the count-in bar, then from 0', () => {
+    expect(musicPosition(undefined, 4)).toEqual({ beat: undefined, countingIn: false, count: undefined });
+    expect(musicPosition(0, 4)).toEqual({ beat: undefined, countingIn: true, count: 1 });
+    expect(musicPosition(2.5, 3)).toEqual({ beat: undefined, countingIn: true, count: 3 });
+    expect(musicPosition(3, 3)).toEqual({ beat: 0, countingIn: false, count: undefined });
+    expect(musicPosition(5.5, 4)).toEqual({ beat: 1.5, countingIn: false, count: undefined });
   });
 });
