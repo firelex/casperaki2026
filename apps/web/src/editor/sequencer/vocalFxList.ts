@@ -1,0 +1,88 @@
+import type { Song } from '@casperaki/song-schema';
+import { sectionStartSec, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
+
+import { takeKey } from '../singing';
+import { rapSectionLabel } from './RapDialog';
+
+// What the Vocal FX window lists (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, "What the person sees"), as
+// plain functions of the song so the window stays thin.
+
+export const VOCAL_FX_LABELS: Readonly<Record<VocalFxEffect, string>> = {
+  hardTune: 'Hard tune',
+  delayThrow: 'Delay throw',
+  stutter: 'Stutter',
+  telephone: 'Telephone',
+  underwater: 'Underwater',
+  reverseSwell: 'Reverse swell',
+  tapeStop: 'Tape stop',
+};
+
+export interface VocalFxRowData {
+  readonly id: string;
+  readonly segment: string;
+  /** The section for people ("Chorus 1"). */
+  readonly section: string;
+  readonly words: string;
+  /** The effect in words ("Hard tune"). */
+  readonly effect: string;
+  readonly reason: string;
+  /** Ticked: it plays (when its take does). */
+  readonly on: boolean;
+  /** Its take is gone (sung again) or was sung over a section that has changed: it does not play. */
+  readonly outOfDate: boolean;
+  /** Where "in song" starts playing (seconds from the song start). */
+  readonly inSongSec: number;
+}
+
+/** One bar before an effect (seconds from the song start), never before the song starts. */
+export function inSongSec(song: Song, segment: string, startSec: number): number {
+  const bar = (4 * 60) / song.bpm;
+  return Math.max(0, sectionStartSec(song, segment) + startSec - bar);
+}
+
+/** The song's effects in song order (section, then time in it). `stale`: staleTakes of the song. */
+export function vocalFxRows(song: Song, stale: ReadonlySet<string>): VocalFxRowData[] {
+  const order = new Map(song.songStructure.map((s, i) => [s.name, i]));
+  const rows = vocalFxOf(song).map((a) => {
+    const v = a.vocalFx;
+    if (!v) throw new Error(`the vocal-fx artifact "${a.id}" has no vocalFx`);
+    if (a.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${a.id}" is not attached to a section`);
+    const segment = a.attachedTo.segment;
+    const index = order.get(segment);
+    if (index === undefined) throw new Error(`the vocal-fx artifact "${a.id}" is on "${segment}", which the song does not have`);
+    const take = vocalFxTakeOf(song, a);
+    const row: VocalFxRowData = {
+      id: a.id,
+      segment,
+      section: rapSectionLabel(segment),
+      words: v.words,
+      effect: VOCAL_FX_LABELS[v.effect],
+      reason: v.reason,
+      on: a.muted !== true,
+      outOfDate: take === undefined || stale.has(takeKey('Vocal', segment)),
+      inSongSec: inSongSec(song, segment, v.startSec),
+    };
+    return { row, index, startSec: v.startSec };
+  });
+  return rows.sort((a, b) => a.index - b.index || a.startSec - b.startSec).map((r) => r.row);
+}
+
+/** The ticks Edit starts from: the rows that are on. */
+export function editTicks(rows: readonly VocalFxRowData[]): Set<string> {
+  return new Set(rows.filter((r) => r.on).map((r) => r.id));
+}
+
+export function toggleTick(ticks: ReadonlySet<string>, id: string): Set<string> {
+  const next = new Set(ticks);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return next;
+}
+
+/** Save: exactly the ticked effects on (in list order), every other one off. */
+export function saveOp(rows: readonly VocalFxRowData[], ticks: ReadonlySet<string>): { kind: 'setVocalFxOn'; onIds: string[] } {
+  for (const id of ticks) {
+    if (!rows.some((r) => r.id === id)) throw new Error(`"${id}" is not one of the song's vocal FX`);
+  }
+  return { kind: 'setVocalFxOn', onIds: rows.filter((r) => ticks.has(r.id)).map((r) => r.id) };
+}

@@ -63,6 +63,7 @@ export function mergeOp(kind: BackgroundTask['kind'], result: AppliedTask['resul
   }
   if (kind === 'transcribe') return { kind: 'applySung', result, sungOver: saved, partial: true };
   if (kind === 'aceLayer') return { kind: 'applyAceLayer', result };
+  if (kind === 'vocalFx') return { kind: 'applyVocalFx', result };
   if (kind === 'cleanTrack') {
     const r = result as { track?: string; sha256?: string; durationSeconds?: number; lufs?: number } | null;
     if (!r?.track || !r.sha256 || r.durationSeconds === undefined || r.lufs === undefined) throw new Error('a clean-up result without its track and take');
@@ -85,7 +86,7 @@ export function mergeOp(kind: BackgroundTask['kind'], result: AppliedTask['resul
  * Applies a ready task: the brain saves the result into the song as a new version. When that song is open in the
  * editor, the editor switches to the new version; unsaved edits stay, with the result put into them too.
  */
-export async function applyReadyTask(task: BackgroundTask, c: ApplyContext): Promise<void> {
+export async function applyReadyTask(task: BackgroundTask, c: ApplyContext): Promise<AppliedTask> {
   const songId = task.songId;
   if (songId === null) throw new Error(`a ${task.kind} task is on no song: it has nothing to apply`);
   const open = c.activeSong?.id === songId;
@@ -99,6 +100,36 @@ export async function applyReadyTask(task: BackgroundTask, c: ApplyContext): Pro
     if (c.pathname.includes(`/editor/${songId}`)) c.navigate(c.pathname.replace(`/editor/${songId}`, `/editor/${applied.songId}`));
   }
   c.refresh();
+  return applied;
+}
+
+// ---- a result that just went into the open song (the editor reacts once: Add vocal FX opens its list) -------------
+
+let justApplied: { readonly taskId: string; readonly kind: BackgroundTask['kind']; readonly songId: string } | undefined;
+const appliedListeners = new Set<() => void>();
+
+/** A task's result just went into the open song, now the version `songId`. */
+export function announceApplied(a: { taskId: string; kind: BackgroundTask['kind']; songId: string }): void {
+  justApplied = a;
+  for (const l of appliedListeners) l();
+}
+
+/** Whether a `kind` result just went into the song `songId`; true once, then it is forgotten. */
+export function takeJustApplied(kind: BackgroundTask['kind'], songId: string): boolean {
+  if (justApplied?.kind !== kind || justApplied.songId !== songId) return false;
+  justApplied = undefined;
+  return true;
+}
+
+/** The last result that went into the open song (and not yet taken), re-rendering when one does. */
+export function useJustApplied() {
+  return useSyncExternalStore(
+    (fn) => {
+      appliedListeners.add(fn);
+      return () => appliedListeners.delete(fn);
+    },
+    () => justApplied,
+  );
 }
 
 // ---- what is being applied (the hourglass), and what failed --------------------------------------------------------
@@ -174,7 +205,10 @@ export function useApplyReadyTasks(): void {
         void queryClient.invalidateQueries({ queryKey: songsQueryKeys.list });
       },
     }).then(
-      () => setApplying({ ...applying, songId: undefined }),
+      (applied) => {
+        setApplying({ ...applying, songId: undefined });
+        if (open) announceApplied({ taskId: next.id, kind: next.kind, songId: applied.songId });
+      },
       (err: unknown) => {
         const message = `Could not go into the song: ${err instanceof Error ? err.message : String(err)}`;
         console.error(`[tasks] ${next.kind} ${next.id}: ${message}`);

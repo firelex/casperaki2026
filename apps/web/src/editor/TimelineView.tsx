@@ -34,8 +34,8 @@ import { TrackOverview } from './sequencer/TrackOverview';
 import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
 import { TASK_LABELS, tasksApi, tasksQueryKey, type BackgroundTask } from '../api/tasks';
-import { useTasks } from '../state/tasks';
-import { bytesToBase64, lyricsFirstType, lyricsWritten, rapLyricsIn, staleTakes, startOnSaved, sungTakes, transcribeSections, vocalMenu, type VocalMenu } from './singing';
+import { takeJustApplied, useJustApplied, useTasks } from '../state/tasks';
+import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, staleTakes, startOnSaved, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
 import { hasNotes } from './audioOnlyTracks';
 import { useSaveSong } from '../state/useSongActions';
 import { TranscribeDialog } from './sequencer/TranscribeDialog';
@@ -65,6 +65,7 @@ import { TrackCanvas } from './sequencer/TrackCanvas';
 import { AddTrackDialog, ChangeSoundDialog, DrumSoundDialog } from './sequencer/TrackDialogs';
 import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialogs';
 import { TransitionsWindow } from './sequencer/TransitionsWindow';
+import { VocalFxWindow } from './sequencer/VocalFxWindow';
 import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
 import { fadeFromDrag, nudgedStart, reordered, trimmedEdge } from './sequencer/dragging';
@@ -930,6 +931,37 @@ export function TimelineView() {
       setTaskError(`Rap failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
+  /** Add vocal FX (docs/superpowers/specs/2026-11-29-vocal-fx-design.md): a background task on the saved song, and its
+   *  list (Vocal FX…), which opens by itself once the task's result has gone into this song. */
+  const [vocalFxOpen, setVocalFxOpen] = useState(false);
+  const vocalFxTask = tasks?.find((t) => t.kind === 'vocalFx' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
+  const vocalFxItems = vocalFxMenu({
+    freshLeadTake: viewSong !== undefined && stale.data !== undefined && hasFreshLeadTake(viewSong, stale.data),
+    hasVocalFx: viewSong?.aiArtifacts.some((a) => a.kind === 'vocal-fx') ?? false,
+    task: vocalFxTask,
+  });
+  const addVocalFx = async () => {
+    setTaskError(undefined);
+    try {
+      await onSaved((songId, song) => tasksApi.startVocalFx(songId, song));
+      await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
+    } catch (err) {
+      setTaskError(`Add vocal FX failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+  const justApplied = useJustApplied();
+  useEffect(() => {
+    if (activeSong && takeJustApplied('vocalFx', activeSong.id)) setVocalFxOpen(true);
+  }, [justApplied, activeSong]);
+  /** "▶ in song": the song plays from `sec`. */
+  const playFrom = (sec: number) => {
+    if (!liveKey) throw new Error('No song is open.');
+    const key = liveKey;
+    void (async () => {
+      await livePlayer.play(key, fetchPayload);
+      livePlayer.seek(sec);
+    })().catch((err: unknown) => setTaskError(`Could not play the song: ${err instanceof Error ? err.message : String(err)}`));
+  };
   /** Right-click a clip with takes: Mute clip / Unmute clip (every take of the track in that section). */
   const clipMute = (track: SeqTrack, section: number): ClipMute | undefined => {
     if (!viewSong) return undefined;
@@ -1200,6 +1232,9 @@ export function TimelineView() {
                       onWriteLyrics: () => void writeLyrics(),
                       onSing: () => void sing(),
                       onTranscribe: (s) => setTranscribing({ section: s === undefined ? undefined : model.sections[s]!.name }),
+                      vocalFx: vocalFxItems,
+                      onAddVocalFx: () => void addVocalFx(),
+                      onVocalFx: () => setVocalFxOpen(true),
                     }
                   : undefined
               }
@@ -1437,6 +1472,9 @@ export function TimelineView() {
           }}
           onClose={() => setDeleting(undefined)}
         />
+      ) : null}
+      {vocalFxOpen && viewSong && activeSong ? (
+        <VocalFxWindow song={viewSong} songId={activeSong.id} onClose={() => setVocalFxOpen(false)} runEdit={(op, label) => edits.run(op, label)} playFrom={playFrom} />
       ) : null}
       {cleaning ? <CleanUpDialog track={cleaning.track} vocal={cleaning.vocal} onStart={(steps) => void startCleanUp(cleaning.track, steps)} onClose={() => setCleaning(undefined)} /> : null}
       {userTrack && viewSong ? (
@@ -1800,6 +1838,12 @@ function TrackMenu({
             <ContextMenuItem className={ITEM} disabled={busy || vocal.menu.transcribe.disabled} onSelect={() => vocal.onTranscribe(section)}>
               Transcribe melody <MenuHint text={vocal.menu.transcribe.hint} />
             </ContextMenuItem>
+            <ContextMenuItem className={ITEM} disabled={busy || vocal.vocalFx.add.disabled} onSelect={vocal.onAddVocalFx}>
+              Add vocal FX <MenuHint text={vocal.vocalFx.add.hint} />
+            </ContextMenuItem>
+            <ContextMenuItem className={ITEM} disabled={vocal.vocalFx.list.disabled} onSelect={vocal.onVocalFx}>
+              Vocal FX… <MenuHint text={vocal.vocalFx.list.hint} />
+            </ContextMenuItem>
             <ContextMenuItem className={ITEM} disabled={adlibs.disabled} onSelect={adlibs.onSelect}>
               {adlibs.label} <MenuHint text={adlibs.hint} />
             </ContextMenuItem>
@@ -2147,6 +2191,10 @@ interface VocalSteps {
   onSing(): void;
   /** Opens Transcribe melody's dialog on the clicked section (undefined: the track header). */
   onTranscribe(section: number | undefined): void;
+  /** Add vocal FX and Vocal FX… (editor/singing.ts vocalFxMenu). */
+  readonly vocalFx: { readonly add: MenuState; readonly list: MenuState };
+  onAddVocalFx(): void;
+  onVocalFx(): void;
 }
 
 function MenuHint({ text }: { text: string }) {

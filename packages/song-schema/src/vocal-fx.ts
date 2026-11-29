@@ -2,10 +2,11 @@ import { z } from 'zod';
 import { Sha256Schema } from './schemas/common.js';
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
-import { isTakeFresh } from './vocal-takes.js';
 
 // "Add vocal FX": word-painting effects on the lead vocal, stored as short audio patches that play over a sung take
 // (docs/superpowers/specs/2026-11-29-vocal-fx-design.md).
+// No node:crypto here (the web app imports this file: '@casperaki/song-schema/vocal-fx'); isVocalFxPlaying, which
+// hashes the take's fingerprint, is in vocal-takes.ts.
 export const VOCAL_FX_KIND = 'vocal-fx';
 
 export const VOCAL_FX_EFFECTS = [
@@ -67,13 +68,6 @@ export function vocalFxTakeOf(song: Song, fx: AIArtifact): AIArtifact | undefine
       a.attachedTo.instrument === 'Vocal' &&
       a.output.sha256 === sha,
   );
-}
-
-export function isVocalFxPlaying(song: Song, fx: AIArtifact): boolean {
-  if (fx.muted === true) return false;
-  const take = vocalFxTakeOf(song, fx);
-  if (take === undefined || take.muted === true) return false;
-  return isTakeFresh(song, take);
 }
 
 /** Start of a section in seconds (every bar is 4 beats), as the engine's Resolver.buildSegments computes it. */

@@ -1,0 +1,192 @@
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
+
+import type { Song } from '@casperaki/song-schema';
+
+import type { TrackEdit } from '../../api/tracks';
+import { vocalFxPreviewUrl } from '../../api/vocalFx';
+import { fnv1a } from '../../audio/useLiveTransport';
+import { staleTakes } from '../singing';
+import { editTicks, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from './vocalFxList';
+
+// Add vocal FX's list (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, "What the person sees"): where each effect
+// is, heard with and without it or in the song; Edit chooses which are used (no new render).
+
+/** One audio element for the whole list (as in TaskSteps): playing a preview stops the one before. */
+let preview: HTMLAudioElement | undefined;
+
+function stopPreview(): void {
+  preview?.pause();
+}
+
+/** Plays `url`, or stops it when it is the one playing. */
+function togglePreview(url: string): Promise<void> {
+  preview ??= new Audio();
+  if (preview.src.endsWith(url) && !preview.paused) {
+    preview.pause();
+    return Promise.resolve();
+  }
+  preview.pause();
+  preview.src = url;
+  return preview.play();
+}
+
+const SMALL = 'h-7 rounded-full border border-white/25 bg-transparent px-3 text-[12px] text-white hover:border-white/60 hover:bg-transparent';
+
+/** One effect: tick, section, words, effect, reason, and its play buttons (none when it is out of date). */
+export function VocalFxRow({
+  row,
+  editing,
+  ticked,
+  onTick,
+  onPlay,
+  onInSong,
+}: {
+  row: VocalFxRowData;
+  editing: boolean;
+  ticked: boolean;
+  onTick(): void;
+  onPlay(which: 'with' | 'without'): void;
+  onInSong(): void;
+}) {
+  return (
+    <li className="flex items-center gap-3 rounded-[8px] bg-white/[0.04] px-3 py-2 text-[13px]" aria-label={`${row.effect} on “${row.words}” in ${row.section}`}>
+      <span className="flex w-5 shrink-0 justify-center">
+        {editing ? (
+          <Checkbox checked={ticked} onChange={onTick} aria-label={`Use the ${row.effect.toLowerCase()} on “${row.words}”`} />
+        ) : ticked ? (
+          <span aria-label="used">✓</span>
+        ) : null}
+      </span>
+      <span className="w-[84px] shrink-0 text-white/70">{row.section}</span>
+      <span className="w-[140px] shrink-0 truncate text-white">“{row.words}”</span>
+      <span className="w-[100px] shrink-0 font-medium text-white">{row.effect}</span>
+      <span className="min-w-0 flex-1 truncate text-white/55">{row.reason}</span>
+      {row.outOfDate ? (
+        <span className="shrink-0 text-[12px] text-white/45">out of date: run Add vocal FX again</span>
+      ) : (
+        <span className="flex shrink-0 gap-1">
+          <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => onPlay('with')}>
+            ▶ with
+          </Button>
+          <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => onPlay('without')}>
+            ▶ without
+          </Button>
+          <Button type="button" size="sm" variant="outline" className={SMALL} onClick={onInSong}>
+            ▶ in song
+          </Button>
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** The song's vocal effects; Edit turns the ticks into checkboxes, Save stores the choice, Cancel throws it away. */
+export function VocalFxWindow({
+  song,
+  songId,
+  onClose,
+  runEdit,
+  playFrom,
+}: {
+  song: Song;
+  /** The saved song the previews are made from. */
+  songId: string;
+  onClose(): void;
+  runEdit: (op: TrackEdit, label: string) => Promise<void>;
+  playFrom: (sec: number) => void;
+}) {
+  // Shared with the timeline's greyed takes (same key).
+  const stale = useQuery({ queryKey: ['stale-takes', fnv1a(JSON.stringify(song))], queryFn: () => staleTakes(song) });
+  const [ticks, setTicks] = useState<Set<string> | undefined>(undefined);
+  const [error, setError] = useState<string | undefined>(undefined);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => stopPreview, []);
+  const rows = stale.data ? vocalFxRows(song, stale.data) : undefined;
+  const editing = ticks !== undefined;
+
+  const play = (row: VocalFxRowData, which: 'with' | 'without') => {
+    setError(undefined);
+    togglePreview(vocalFxPreviewUrl(songId, row.id, which)).catch((err: unknown) =>
+      setError(`Could not play the ${row.effect.toLowerCase()} on “${row.words}” ${which} it: ${err instanceof Error ? err.message : String(err)}`),
+    );
+  };
+  const save = async () => {
+    if (!rows || !ticks) throw new Error('Save without the list in Edit');
+    setSaving(true);
+    try {
+      await runEdit(saveOp(rows, ticks), 'Choosing vocal FX');
+      setTicks(undefined);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent className="flex max-h-[90vh] w-[min(980px,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-[12px] border border-line bg-[#1b1c1f] p-0 text-white sm:max-w-none">
+        <div className="flex items-start gap-3 border-b border-line/60 px-5 py-4 pr-12">
+          <div className="min-w-0 flex-1">
+            <DialogTitle className="text-[17px] font-semibold text-white">Vocal FX</DialogTitle>
+            <DialogDescription className="mt-1 text-[13px] text-white/55">
+              Effects on the lead vocal, each on a word or line. Hear each with and without it; Edit chooses which are used.
+            </DialogDescription>
+          </div>
+          {rows && rows.length > 0 ? (
+            editing ? (
+              <span className="flex gap-2">
+                <Button type="button" size="sm" variant="ghost" className="rounded-full text-white/80 hover:bg-white/10 hover:text-white" disabled={saving} onClick={() => setTicks(undefined)}>
+                  Cancel
+                </Button>
+                <Button type="button" size="sm" className="rounded-full bg-white text-black hover:bg-white/90" disabled={saving} onClick={() => void save()}>
+                  Save
+                </Button>
+              </span>
+            ) : (
+              <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => setTicks(editTicks(rows))}>
+                Edit
+              </Button>
+            )
+          ) : null}
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          {stale.isError ? (
+            <p className="text-[13px] text-err">Could not check the sung takes: {stale.error.message}</p>
+          ) : !rows ? (
+            <p className="text-[13px] text-white/55">Reading the effects…</p>
+          ) : rows.length === 0 ? (
+            <p className="text-[13px] text-white/55">No vocal FX yet. Use Add vocal FX on the Vocal track.</p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {rows.map((r) => (
+                <VocalFxRow
+                  key={r.id}
+                  row={r}
+                  editing={editing}
+                  ticked={ticks ? ticks.has(r.id) : r.on}
+                  onTick={() => setTicks((t) => (t ? toggleTick(t, r.id) : t))}
+                  onPlay={(which) => play(r, which)}
+                  onInSong={() => {
+                    stopPreview();
+                    playFrom(r.inSongSec);
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t border-line/60 px-5 py-3 text-[12px]">
+          <span className={error ? 'text-err' : 'text-white/55'} role={error ? 'alert' : 'status'}>
+            {error ?? (saving ? 'Choosing vocal FX…' : '')}
+          </span>
+          <button type="button" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
+            Done
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

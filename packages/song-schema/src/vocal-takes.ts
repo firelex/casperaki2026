@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import { vocalTakeCanonical } from './vocal-take-input.js';
+import { vocalFxTakeOf } from './vocal-fx.js';
 
 export { SUNG_TAKE_KINDS } from './vocal-take-input.js';
 
@@ -21,4 +22,12 @@ export function isTakeFresh(song: Song, artifact: AIArtifact): boolean {
     throw new Error(`isTakeFresh: artifact "${artifact.id}" has no conditioning.hashes[0] fingerprint`);
   }
   return stored === vocalTakeFingerprint(song, at.segment, at.instrument);
+}
+
+/** Whether a vocal-fx patch plays: ticked on, and its take is there, unmuted and fresh. */
+export function isVocalFxPlaying(song: Song, fx: AIArtifact): boolean {
+  if (fx.muted === true) return false;
+  const take = vocalFxTakeOf(song, fx);
+  if (take === undefined || take.muted === true) return false;
+  return isTakeFresh(song, take);
 }

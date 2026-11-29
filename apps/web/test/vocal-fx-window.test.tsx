@@ -1,0 +1,170 @@
+// Add vocal FX's list (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, "What the person sees"): one row per
+// effect in song order, Edit turns the ticks into checkboxes, Save sends exactly the ticked ones, Cancel nothing, and a
+// row whose take is gone (or changed) has no play buttons.
+
+import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import type { AIArtifact, Song } from '@casperaki/song-schema';
+
+import { VocalFxRow } from '../src/editor/sequencer/VocalFxWindow';
+import { editTicks, inSongSec, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from '../src/editor/sequencer/vocalFxList';
+import { vocalFxMenu } from '../src/editor/singing';
+import { vocalFxPreviewUrl } from '../src/api/vocalFx';
+
+const sha = (c: string) => c.repeat(64);
+
+function take(segment: string, audio: string): AIArtifact {
+  return {
+    id: `take-${segment}`,
+    kind: 'soulx-vocal',
+    modelId: 'soulx',
+    modelVersion: '1',
+    conditioning: { hashes: [sha('f')] },
+    output: { uri: `vocal-take:${audio}.ogg`, sha256: audio, durationSeconds: 16 },
+    attachedTo: { scope: 'segment', segment, instrument: 'Vocal' },
+  } as AIArtifact;
+}
+
+function fx(id: string, segment: string, takeSha: string, o: { effect: string; mode: 'replace' | 'add'; startSec: number; words: string; reason: string; muted?: boolean }): AIArtifact {
+  return {
+    id,
+    kind: 'vocal-fx',
+    modelId: 'casperaki-vocal-fx',
+    modelVersion: '1',
+    conditioning: { hashes: [takeSha] },
+    output: { uri: `vocal-take:${sha('9')}.ogg`, sha256: sha('9'), durationSeconds: 1 },
+    attachedTo: { scope: 'segment', segment, instrument: 'Vocal' },
+    vocalFx: { effect: o.effect, mode: o.mode, startSec: o.startSec, endSec: o.startSec + 1, words: o.words, reason: o.reason },
+    ...(o.muted ? { muted: true } : {}),
+  } as AIArtifact;
+}
+
+/** 120 bpm: a bar is 2 s; verse1 is 8 bars (0–16 s), chorus1 starts at 16 s. */
+function song(): Song {
+  const bars = (n: number) => Array.from({ length: n }, () => ({}));
+  return {
+    bpm: 120,
+    songStructure: [
+      { name: 'verse1', bars: bars(8) },
+      { name: 'chorus1', bars: bars(8) },
+      { name: 'bridge1', bars: bars(8) },
+    ],
+    aiArtifacts: [
+      take('verse1', sha('a')),
+      take('chorus1', sha('b')),
+      // Listed out of song order on purpose: the list shows song order.
+      fx('fx-chorus-throw', 'chorus1', sha('b'), { effect: 'delayThrow', mode: 'add', startSec: 6, words: 'away', reason: 'one-beat gap after the line' }),
+      fx('fx-chorus-tune', 'chorus1', sha('b'), { effect: 'hardTune', mode: 'replace', startSec: 2.5, words: 'believe', reason: 'held note, top of the hook' }),
+      fx('fx-verse-phone', 'verse1', sha('a'), { effect: 'telephone', mode: 'replace', startSec: 0.5, words: '…on the line', reason: 'the words talk about a phone' }),
+      // Its take was sung again: the bridge has no take with this audio.
+      fx('fx-bridge-stop', 'bridge1', sha('c'), { effect: 'tapeStop', mode: 'replace', startSec: 4, words: 'falling', reason: 'the word is "falling"', muted: true }),
+    ],
+  } as unknown as Song;
+}
+
+const NO_STALE: ReadonlySet<string> = new Set();
+
+describe('the Vocal FX list', () => {
+  it('has one row per effect, in song order, with the section, the words, the effect in words and the reason', () => {
+    const rows = vocalFxRows(song(), NO_STALE);
+    expect(rows.map((r) => [r.section, r.words, r.effect, r.reason, r.on])).toEqual([
+      ['Verse 1', '…on the line', 'Telephone', 'the words talk about a phone', true],
+      ['Chorus 1', 'believe', 'Hard tune', 'held note, top of the hook', true],
+      ['Chorus 1', 'away', 'Delay throw', 'one-beat gap after the line', true],
+      ['Bridge 1', 'falling', 'Tape stop', 'the word is "falling"', false],
+    ]);
+  });
+
+  it('renders a row with its words, effect and reason', () => {
+    const row = vocalFxRows(song(), NO_STALE)[1]!;
+    const html = renderToStaticMarkup(createElement(VocalFxRow, { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    expect(html).toContain('Chorus 1');
+    expect(html).toContain('“believe”');
+    expect(html).toContain('Hard tune');
+    expect(html).toContain('held note, top of the hook');
+    expect(html).toContain('▶ with');
+    expect(html).toContain('▶ without');
+    expect(html).toContain('▶ in song');
+  });
+
+  it('marks a row whose take is gone as out of date, with no play buttons', () => {
+    const rows = vocalFxRows(song(), NO_STALE);
+    expect(rows.map((r) => r.outOfDate)).toEqual([false, false, false, true]);
+    const html = renderToStaticMarkup(createElement(VocalFxRow, { row: rows[3]!, editing: false, ticked: false, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    expect(html).toContain('out of date: run Add vocal FX again');
+    expect(html).not.toContain('▶');
+  });
+
+  it('marks a row whose take is stale (the section changed since it was sung) as out of date', () => {
+    const rows = vocalFxRows(song(), new Set([`Vocal\u0000chorus1`]));
+    expect(rows.map((r) => r.outOfDate)).toEqual([false, true, true, true]);
+  });
+
+  it('plays "in song" one bar before the effect, never before the song starts', () => {
+    expect(inSongSec(song(), 'chorus1', 2.5)).toBe(16 + 2.5 - 2);
+    expect(inSongSec(song(), 'verse1', 0.5)).toBe(0);
+  });
+
+  it('Edit, untick one, Save: sends setVocalFxOn with the others', () => {
+    const rows = vocalFxRows(song(), NO_STALE);
+    const ticks = toggleTick(editTicks(rows), 'fx-chorus-tune');
+    expect(saveOp(rows, ticks)).toEqual({ kind: 'setVocalFxOn', onIds: ['fx-verse-phone', 'fx-chorus-throw'] });
+  });
+
+  it('Edit can tick one that was off', () => {
+    const rows = vocalFxRows(song(), NO_STALE);
+    expect(saveOp(rows, toggleTick(editTicks(rows), 'fx-bridge-stop')).onIds).toEqual(['fx-verse-phone', 'fx-chorus-tune', 'fx-chorus-throw', 'fx-bridge-stop']);
+  });
+
+  it('Cancel sends nothing: the edit ticks are thrown away and the rows keep their ticks', () => {
+    const before: VocalFxRowData[] = vocalFxRows(song(), NO_STALE);
+    const ticks = toggleTick(editTicks(before), 'fx-verse-phone');
+    expect(ticks.has('fx-verse-phone')).toBe(false);
+    // Cancel = drop `ticks`; nothing was sent, and the song's rows are as before.
+    expect(vocalFxRows(song(), NO_STALE)).toEqual(before);
+    expect(editTicks(before).has('fx-verse-phone')).toBe(true);
+  });
+
+  it('serves the previews from the brain', () => {
+    expect(vocalFxPreviewUrl('song1', 'vocal-fx:chorus1:hardTune:abcd1234', 'with')).toBe('/api/songs/song1/vocal-fx/vocal-fx%3Achorus1%3AhardTune%3Aabcd1234/with');
+    expect(vocalFxPreviewUrl('song1', 'x', 'without')).toBe('/api/songs/song1/vocal-fx/x/without');
+  });
+});
+
+describe("the Vocal track's menu: Add vocal FX and Vocal FX…", () => {
+  it('needs a fresh lead take', () => {
+    const m = vocalFxMenu({ freshLeadTake: false, hasVocalFx: false, task: undefined });
+    expect(m.add).toEqual({ disabled: true, hint: 'Sing the lead vocal first' });
+    expect(m.list).toEqual({ disabled: true, hint: 'Sing the lead vocal first' });
+  });
+  it('starts in the background, and shows the list', () => {
+    const m = vocalFxMenu({ freshLeadTake: true, hasVocalFx: false, task: undefined });
+    expect(m.add).toEqual({ disabled: false, hint: 'in the background' });
+    expect(m.list.disabled).toBe(false);
+  });
+  it('keeps the list open to see out-of-date effects when no take is fresh', () => {
+    expect(vocalFxMenu({ freshLeadTake: false, hasVocalFx: true, task: undefined }).list.disabled).toBe(false);
+  });
+  it('runs one at a time', () => {
+    const running = { id: 't', kind: 'vocalFx', songId: 's', title: 'x', state: 'running', startedAt: '' } as const;
+    expect(vocalFxMenu({ freshLeadTake: true, hasVocalFx: false, task: running }).add).toEqual({ disabled: true, hint: 'already adding' });
+    expect(vocalFxMenu({ freshLeadTake: true, hasVocalFx: false, task: { ...running, state: 'ready' } }).add).toEqual({ disabled: true, hint: 'ready · goes in when you stop' });
+  });
+});
+
+describe('Add vocal FX as a background task', () => {
+  it('puts its result into unsaved edits with the applyVocalFx edit', async () => {
+    const { mergeOp } = await import('../src/state/tasks');
+    const result = { patches: [], dropped: [] };
+    expect(mergeOp('vocalFx', result, song())).toEqual({ kind: 'applyVocalFx', result });
+  });
+  it('tells the editor once that it just went into a song', async () => {
+    const { announceApplied, takeJustApplied } = await import('../src/state/tasks');
+    announceApplied({ taskId: 't1', kind: 'vocalFx', songId: 'new' });
+    expect(takeJustApplied('vocalFx', 'other')).toBe(false);
+    expect(takeJustApplied('vocalFx', 'new')).toBe(true);
+    expect(takeJustApplied('vocalFx', 'new')).toBe(false);
+  });
+});

@@ -31,6 +31,10 @@
       "types": "./dist/genres.d.ts",
       "import": "./dist/genres.js"
     },
+    "./vocal-fx": {
+      "types": "./dist/vocal-fx.d.ts",
+      "import": "./dist/vocal-fx.js"
+    },
     "./user-audio": {
       "types": "./dist/user-audio.d.ts",
       "import": "./dist/user-audio.js"
