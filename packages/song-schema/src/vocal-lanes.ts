@@ -11,6 +11,11 @@ import { vocalSendLiftDb, type VocalSendLift } from './genres.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import { isSongSectionType, sectionTypeOfSegment, type SongSectionType } from './section-types.js';
 
+/** The effect sends (dB, -100 = no send) of a vocal track's wet lane (its SoulX takes) before any lift or Pro-mode
+ *  change: every sung vocal gets a light reverb and delay (owner, 2026-11-25: reverb -14 dB, delay -24 dB, no chorus).
+ *  The engine adapter writes them into the lane (audio-clips.ts WET_SENDS); the web timeline shows them. */
+export const WET_VOCAL_SENDS = { reverb: -14, delay: -24, chorus: -100 } as const;
+
 /** The suffix of a vocal track's wet lane. */
 export const WET_SUFFIX = ' wet';
 /** What joins a wet lane to the section type of its lifted sends. */

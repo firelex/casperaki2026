@@ -6,7 +6,7 @@
 // passed in as `vocalTakesDir`). The brain puts on the song exactly the stored takes that match its sections now
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
-import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, vocalFxOf, wetLane, wetLaneOfSection, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -35,7 +35,7 @@ export type AudioClip = SegmentAudioClip | TimedAudioClip;
 // Every vocal gets a light reverb and delay (owner, 2026-11-25: reverb -14 dB, delay -24 dB, no chorus). The two lanes
 // stay separate so YuE2 and SoulX takes can be mixed apart again.
 export const DRY_SENDS = { reverb: -14, delay: -24, chorus: -100 } as const;
-export const WET_SENDS = { reverb: -14, delay: -24, chorus: -100 } as const;
+export const WET_SENDS = WET_VOCAL_SENDS;
 
 /** The audioClips instruments of each vocal track that has fresh takes: `<track>` (dry, YuE2 takes), `<track> wet`
  *  (SoulX takes, with reverb and delay) and, for the wetter chorus, `<track> wet+<section type>`: the SoulX takes of
