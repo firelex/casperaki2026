@@ -15,6 +15,7 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
+import { parseKey, type ParsedKey } from '@casperaki/music-theory';
 import { applyVocalFx, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
 import { isTakeFresh, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
@@ -38,9 +39,8 @@ export const FRESH_CHOICE = ' Run Add vocal FX again for a fresh choice of momen
  *  ..."), or no moment placed at all. Its other failures (bad params, an unreadable take) would fail again. */
 const AUDIO_FAILURE = /^fx: (m\d+ \(|no moment could be placed)/u;
 
-/** The fx stage's names of the effects it is sent (fx.py EFFECTS): every effect but band stop, which is not suggested
- *  any more (moments.ts NOT_SUGGESTED). */
-const SERVICE_EFFECT: Record<Exclude<VocalFxEffect, 'bandStop'>, string> = {
+/** The fx stage's names of the effects (fx.py EFFECTS). */
+const SERVICE_EFFECT: Record<VocalFxEffect, string> = {
   hardTune: 'hard_tune',
   delayThrow: 'delay_throw',
   stutter: 'stutter',
@@ -54,7 +54,6 @@ const SERVICE_EFFECT: Record<Exclude<VocalFxEffect, 'bandStop'>, string> = {
 };
 
 function serviceEffect(effect: VocalFxEffect): string {
-  if (effect === 'bandStop') throw new Error('Add vocal FX: a band stop is not suggested any more, so it is never sent to the vocal service');
   return SERVICE_EFFECT[effect];
 }
 
@@ -198,6 +197,18 @@ export function serviceMoment(m: Planned): Record<string, unknown> {
   };
 }
 
+/** The song's key as the fx stage takes it (fx.py run's `key`: a hard tune snaps the voice to the notes of its scale):
+ *  the tonic's pitch class (0 = C .. 11 = B) and the mode. Errors name a song without a key, or one that is not a key. */
+export function serviceKey(song: Song): ParsedKey {
+  const key = song.key;
+  if (typeof key !== 'string' || key.trim() === '') throw new Error('Add vocal FX: the song has no key, and a hard tune snaps the voice to the notes of the key');
+  try {
+    return parseKey(key.trim());
+  } catch (err) {
+    throw new Error(`Add vocal FX: the song's key "${key}" is not a key (want e.g. C, F#m): ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
 /** The moments to render: chosen on the sections whose lead take plays. */
 async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): Promise<MomentsFile> {
   const song = ctx.input;
@@ -256,6 +267,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     // A fresh start: no step file of an earlier attempt may be taken for this one's (followJob keeps files it has).
     rmSync(ctx.filesDir, { recursive: true, force: true });
     mkdirSync(ctx.filesDir, { recursive: true });
+    const key = serviceKey(ctx.input); // before the language model is asked: a song without a key fails at once
     const takes = playingLeadTakes(ctx.input);
     if (takes.size === 0) throw new Error(NO_TAKES);
     const chosen = await run('moments', async () => {
@@ -282,7 +294,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       });
     }
     if (ctx.signal.aborted) throw new CancelledError();
-    job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, sections });
+    job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, key, sections });
     ctx.setJobs({ fx: job });
   } else {
     if (!existsSync(momentsPath)) throw new Error(`the task's chosen moments (${momentsPath}) are missing, so the running effects cannot be stored: run Add vocal FX again`);

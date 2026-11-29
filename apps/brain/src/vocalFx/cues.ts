@@ -15,8 +15,8 @@ export const MAX_ROUNDS = 3;
 /** The most cues the model may give. */
 export const MAX_CUES = MAX_ON;
 
-/** What each effect the model may suggest sounds like and the words it suits (band stop is not suggested). */
-const EFFECT_HELP: Record<Exclude<VocalFxEffect, 'bandStop'>, string> = {
+/** What each effect the model may suggest sounds like and the words it suits. */
+const EFFECT_HELP: Record<VocalFxEffect, string> = {
   hardTune: 'the voice snapped hard onto the notes, robotic and electronic, like a famous pop "auto-tune" sound: it jumps from note to note with no slide between them. On a whole line, and only heard on a line whose tune moves between several notes. Suits lines about robots, machines, electricity, computers, being numb or artificial.',
   delayThrow: 'the word repeats a few times as a fading echo after it is sung. On the last word of a line, with a pause after it. Suits words like "echo", "again", "calling", "away", "gone", names being called out.',
   stutter: 'a lead-in stutter: the start of the word is repeated quickly a few times in the beat just before the word is sung ("C-C-C-Casper", "g-g-g-go"), like a DJ scratch. On a short word that starts a line after a pause, best the first word of a chorus. Suits a name, or short punchy words like "go", "stop", "now", "break".',
@@ -29,10 +29,7 @@ const EFFECT_HELP: Record<Exclude<VocalFxEffect, 'bandStop'>, string> = {
   reverbThrow: 'the word rings on into a big, bright hall after it is sung, and the ring fades away slowly, even under the next line. On the last word of a line, with a pause after it. Suits a word that drifts or fades, like "away", "gone", "forever".',
 };
 
-const helpOf = (e: VocalFxEffect): string => {
-  if (e === 'bandStop') throw new Error('Add vocal FX: a band stop is not offered to the language model');
-  return EFFECT_HELP[e];
-};
+const helpOf = (e: VocalFxEffect): string => EFFECT_HELP[e];
 
 const AnswerSchema = z.object({
   cues: z.array(

@@ -493,15 +493,6 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
     });
   });
 
-  describe('band stop (dropped, owner 2026-11-29)', () => {
-    it('is never suggested, and a band stop candidate is an error', () => {
-      const notes = [n(1, 0.5, 'Not'), n(1.5, 0.5, 'On'), n(2, 1, 'Yet')];
-      const s = song([{ name: 'verse1', bars: 4, notes }, { name: 'chorus1', bars: 4, notes }]);
-      expect(kinds(s, 'bandStop')).toEqual([]);
-      expect(() => fitsMelody(cand({ segment: 'chorus1', line: 0, firstNote: 2, lastNote: 2, effect: 'bandStop' }), linesOf(s), BPM)).toThrow(/not suggested/u);
-    });
-  });
-
   describe('reverse swell (owner 2026-11-29: into a word on a bar\'s first beat)', () => {
     it('fires on a line\'s first word on a downbeat, not off it', () => {
       const lines = linesOf(song([{ name: 'verse1', bars: 4, notes: [n(4, 1, 'Here'), n(9, 1, 'Now')] }]));

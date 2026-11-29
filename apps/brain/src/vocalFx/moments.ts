@@ -59,10 +59,9 @@ export const MIN_PITCH_CHANGES = 2;
 /** At most this many suggestions of one effect, and this many of them ticked (variety: owner 2026-11-29). */
 export const MAX_PER_EFFECT = 3;
 export const MAX_ON_PER_EFFECT = 2;
-/** The effects that are not suggested (owner 2026-11-29: band stop is dropped; the song data still knows the id). */
-export const NOT_SUGGESTED: readonly VocalFxEffect[] = ['bandStop'];
-/** The effects the rules and the language model may suggest. */
-export const SUGGESTED_EFFECTS: readonly VocalFxEffect[] = VOCAL_FX_EFFECTS.filter((e) => !NOT_SUGGESTED.includes(e));
+/** The effects the rules and the language model may suggest: every effect (owner 2026-11-29: band stop was dropped
+ *  from the effects altogether). */
+export const SUGGESTED_EFFECTS: readonly VocalFxEffect[] = VOCAL_FX_EFFECTS;
 
 /** delayThrow, echo, reverbThrow and tapeStop: the gap after the line's last word; stutter: the gap before its word.
  *  In beats. */
@@ -349,7 +348,6 @@ function wordStutterRefusal(firstSec: number, wordSec: number, beatSec: number):
  *  that points at no line or notes of the song, an effect that is not suggested, and an echo without its word count. */
 export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): string | null {
   if (!(bpm > 0)) throw new Error(`fitsMelody: the tempo must be positive, got ${bpm}`);
-  if (NOT_SUGGESTED.includes(c.effect)) throw new Error(`fitsMelody: the effect "${c.effect}" is not suggested any more`);
   echoBound(c);
   const line = lineOf(c, lines);
   const last = line.notes.length - 1;

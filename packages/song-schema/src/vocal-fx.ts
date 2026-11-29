@@ -19,7 +19,6 @@ export const VOCAL_FX_EFFECTS = [
   'tapeStop',
   // docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md
   'wordStutter',
-  'bandStop',
   'echo',
   'reverbThrow',
 ] as const;
@@ -36,7 +35,6 @@ export const VOCAL_FX_MODE: Record<VocalFxEffect, 'replace' | 'add'> = {
   reverseSwell: 'add',
   tapeStop: 'replace',
   wordStutter: 'replace',
-  bandStop: 'replace',
   echo: 'add',
   reverbThrow: 'add',
 };

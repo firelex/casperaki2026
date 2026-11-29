@@ -21,7 +21,7 @@ import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, fitsMelody, lineWords, linesOf, melodyCandidates, tickMoments } from '../src/vocalFx/moments.js';
-import { FRESH_CHOICE, planMoment, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { FRESH_CHOICE, planMoment, runVocalFx, serviceKey, serviceMoment, VOCAL_FX_CHANGED, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
@@ -174,6 +174,29 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     return { ctx, steps: () => steps, jobs: () => jobs };
   };
 
+  it('sends the song key to the fx stage as a tonic pitch class and a mode, and a song without a key fails at once', async () => {
+    const at = (key: string) => serviceKey({ key } as Song);
+    expect(at('C')).toEqual({ tonic: 0, mode: 'major' });
+    expect(at('F#m')).toEqual({ tonic: 6, mode: 'minor' });
+    expect(at('Bb')).toEqual({ tonic: 10, mode: 'major' });
+    expect(at('Am')).toEqual({ tonic: 9, mode: 'minor' });
+    expect(() => at('')).toThrow(/the song has no key/u);
+    expect(() => serviceKey({} as Song)).toThrow(/the song has no key/u);
+    expect(() => at('H dorian')).toThrow(/the song's key "H dorian" is not a key/u);
+
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h, 'vocal-fx-key');
+    const { client, submitted } = fakeClient();
+    const minor = { ...song, key: 'F#m' } as Song;
+    await runVocalFx(ctxOf(minor, client).ctx);
+    expect(submitted[0]!['key']).toEqual({ tonic: 6, mode: 'minor' });
+    // a song without a key fails before the language model is asked (noModel fails when asked) or the service is sent anything
+    const keyless = { ...song, key: '' } as Song;
+    const { client: c2, submitted: s2 } = fakeClient();
+    await expect(runVocalFx(ctxOf(keyless, c2, { model: noModel }).ctx)).rejects.toThrow(/the song has no key/u);
+    expect(s2).toHaveLength(0);
+  });
+
   it('renders the chosen moments, stores two patches as takes and names the dropped ones', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
@@ -186,6 +209,9 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const p = submitted[0]!;
     expect(p['stage']).toBe('fx');
     expect(p['bpm']).toBe(song.bpm);
+    // the song's key (C major here), which a hard tune snaps the voice to
+    expect(song.key).toBe('C');
+    expect(p['key']).toEqual({ tonic: 0, mode: 'major' });
     const sections = p['sections'] as Section[];
     expect(sections.length).toBeGreaterThan(0);
     for (const s of sections) {

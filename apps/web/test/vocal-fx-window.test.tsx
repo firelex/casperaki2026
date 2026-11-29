@@ -110,13 +110,14 @@ describe('the Vocal FX list', () => {
   });
 
   it('names the new effects, and the lead-in stutter apart from the in-word one', () => {
-    expect([VOCAL_FX_LABELS.stutter, VOCAL_FX_LABELS.wordStutter, VOCAL_FX_LABELS.bandStop, VOCAL_FX_LABELS.echo, VOCAL_FX_LABELS.reverbThrow]).toEqual([
+    expect([VOCAL_FX_LABELS.stutter, VOCAL_FX_LABELS.wordStutter, VOCAL_FX_LABELS.echo, VOCAL_FX_LABELS.reverbThrow]).toEqual([
       'Lead-in stutter',
       'Stutter',
-      'Band stop',
       'Echo',
       'Reverb throw',
     ]);
+    // band stop was dropped (owner 2026-11-29)
+    expect(Object.keys(VOCAL_FX_LABELS)).not.toContain('bandStop');
   });
 
   it('an old stutter (made when it replaced the take) is out of date, and its row says why', () => {

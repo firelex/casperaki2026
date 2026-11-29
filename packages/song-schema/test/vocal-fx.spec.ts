@@ -58,7 +58,6 @@ describe('vocal-fx artifact schema', () => {
       'reverseSwell',
       'tapeStop',
       'wordStutter',
-      'bandStop',
       'echo',
       'reverbThrow',
     ]);
@@ -71,7 +70,6 @@ describe('vocal-fx artifact schema', () => {
       reverseSwell: 'add',
       tapeStop: 'replace',
       wordStutter: 'replace',
-      bandStop: 'replace',
       echo: 'add',
       reverbThrow: 'add',
     });
@@ -79,7 +77,8 @@ describe('vocal-fx artifact schema', () => {
   it('the new effects parse in their modes; a lead-in stutter (add) may start before the section', () => {
     const v = (effect: string, mode: string, startSec: number, extra: object = {}) => ({ effect, mode, startSec, endSec: startSec + 0.5, words: 'w', reason: 'r', ...extra });
     expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('wordStutter', 'replace', 1) })).vocalFx?.effect).toBe('wordStutter');
-    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('bandStop', 'replace', 1) })).vocalFx?.effect).toBe('bandStop');
+    // band stop was dropped before it was ever deployed (owner 2026-11-29): it is not an effect
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: v('bandStop', 'replace', 1) }))).toThrow();
     expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('echo', 'add', 3, { previewStartSec: 2, previewEndSec: 3.5 }) })).vocalFx?.previewStartSec).toBe(2);
     expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('reverbThrow', 'add', 1, { previewStartSec: 1, previewEndSec: 1.5 }) })).vocalFx?.effect).toBe('reverbThrow');
     expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('stutter', 'add', -0.4, { previewStartSec: 0, previewEndSec: 0.6 }) })).vocalFx?.startSec).toBe(-0.4);
@@ -91,7 +90,7 @@ describe('vocal-fx artifact schema', () => {
     expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...add, previewStartSec: -0.1 } }))).toThrow();
     expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...add, previewStartSec: 3.5 } }))).toThrow(/previewStartSec must be before previewEndSec/);
     expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...add, previewEndSec: undefined, previewStartSec: 2 } }))).toThrow(/previewStartSec needs previewEndSec/);
-    const replace = { effect: 'bandStop', mode: 'replace', startSec: 1, endSec: 2, words: 'w', reason: 'r', previewStartSec: 1 };
+    const replace = { effect: 'telephone', mode: 'replace', startSec: 1, endSec: 2, words: 'w', reason: 'r', previewStartSec: 1 };
     expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: replace }))).toThrow(/previewStartSec is only for an add effect/);
   });
   it('an old stutter (made when it replaced the take) still parses, and is known as one', () => {

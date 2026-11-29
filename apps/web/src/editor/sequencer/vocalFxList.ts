@@ -16,7 +16,6 @@ export const VOCAL_FX_LABELS: Readonly<Record<VocalFxEffect, string>> = {
   reverseSwell: 'Reverse swell',
   tapeStop: 'Tape stop',
   wordStutter: 'Stutter',
-  bandStop: 'Band stop',
   echo: 'Echo',
   reverbThrow: 'Reverb throw',
 };
