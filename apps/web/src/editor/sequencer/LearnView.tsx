@@ -4,6 +4,7 @@ import { fingerRightHand } from './fingering';
 
 import { keyboardRange, keysOf, soundingAt } from './keyboard';
 import type { ScoreNote } from './notation';
+import { PianoHand } from './PianoHand';
 import { Score } from './Score';
 
 const WHITE_W = 22;
@@ -97,6 +98,8 @@ export function LearnView({
     if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - b.height / 3;
   }, [beat]);
   const [full, setFull] = useState(false);
+  /** The 3D hand playing (owner 2026-11-29: "a human hand with fingers playing the melody"), or the flat keys. */
+  const [hand, setHand] = useState(true);
   useEffect(() => {
     const onChange = () => setFull(document.fullscreenElement === ref.current);
     document.addEventListener('fullscreenchange', onChange);
@@ -108,7 +111,19 @@ export function LearnView({
   };
   return (
     <div ref={ref} className={`flex flex-col bg-[#1a1b1e] ${full ? 'h-screen w-screen justify-between overflow-auto p-6' : ''}`}>
-      <div className="flex justify-end px-3 pt-2">
+      <div className="flex justify-end gap-2 px-3 pt-2">
+        <span className="flex overflow-hidden rounded-[6px] border border-line text-[12px]">
+          {(['Hand', 'Keys'] as const).map((label) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setHand(label === 'Hand')}
+              className={`h-7 px-2 ${(label === 'Hand') === hand ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </span>
         <button type="button" onClick={toggle} className="h-7 rounded-[6px] border border-line px-2 text-[12px] text-white/85 hover:border-white/50" title={full ? 'Leave full screen (Esc)' : 'Full screen'}>
           {full ? 'Exit full screen' : '⛶ Full screen'}
         </button>
@@ -123,9 +138,15 @@ export function LearnView({
           caption="Play along: the numbers above the notes are the right hand's fingers (1 thumb, 5 little finger); the keys below light up as each note sounds."
         />
       </div>
-      <div className="flex shrink-0 justify-center overflow-x-auto px-4 pb-5 pt-3">
-        <Keyboard notes={fingered} beat={beat} bpm={bpm} scale={full ? 1.8 : 1} />
-      </div>
+      {hand ? (
+        <div className="shrink-0 px-2 pb-3">
+          <PianoHand notes={fingered} beat={beat} bpm={bpm} height={full ? Math.round(window.innerHeight * 0.45) : 260} />
+        </div>
+      ) : (
+        <div className="flex shrink-0 justify-center overflow-x-auto px-4 pb-5 pt-3">
+          <Keyboard notes={fingered} beat={beat} bpm={bpm} scale={full ? 1.8 : 1} />
+        </div>
+      )}
     </div>
   );
 }

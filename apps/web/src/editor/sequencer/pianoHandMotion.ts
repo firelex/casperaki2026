@@ -1,0 +1,80 @@
+// The hand playing the part in the learn view (owner 2026-11-29: "draw a piano and a human hand with fingers playing
+// the melody"): where the keys sit (metres, real keyboard sizes), where the right hand is at each moment and which
+// fingers press how far. The hand sits so that, on average, each finger of the notes playing is over its key; it
+// glides to the next notes' position in the `moveBeats` before they start (all at once after a rest). Pure: the
+// three.js scene (pianoHandScene.ts) draws it.
+
+import { keysOf } from './keyboard';
+
+/** A white key's width (an octave of seven is 16.5 cm). */
+export const WHITE_W = 0.0235;
+
+export interface FingeredNote {
+  readonly pitch: number;
+  readonly start: number;
+  readonly length: number;
+  /** 1 (thumb) to 5; notes without one are not played by the hand. */
+  readonly finger?: number;
+}
+
+/** Where a fingertip rests sideways from the hand's origin, per finger (metres along the keyboard). */
+export type TipOffsets = Readonly<Record<number, number>>;
+
+/** A key's centre along the keyboard (metres from the lowest white key's left edge) and whether it is black. */
+export function keyCenter(midi: number, range: { low: number; high: number }): { x: number; black: boolean } {
+  if (midi < range.low || midi > range.high) throw new Error(`keyCenter: ${midi} is outside the keyboard (${range.low}-${range.high})`);
+  const k = keysOf(range).find((x) => x.midi === midi)!;
+  return { x: (k.black ? k.x + 0.3 : k.x + 0.5) * WHITE_W, black: k.black };
+}
+
+interface Group {
+  readonly start: number;
+  readonly x: number;
+}
+
+/** The notes the hand plays, grouped by start, each with the hand position that fits them. */
+function groups(notes: readonly FingeredNote[], range: { low: number; high: number }, tips: TipOffsets): Group[] {
+  const byStart = new Map<number, FingeredNote[]>();
+  for (const n of notes) {
+    if (n.finger === undefined) continue;
+    const k = Math.round(n.start * 1000);
+    byStart.set(k, [...(byStart.get(k) ?? []), n]);
+  }
+  return [...byStart.values()]
+    .map((g) => ({ start: g[0]!.start, x: g.reduce((s, n) => s + keyCenter(n.pitch, range).x - tips[n.finger!]!, 0) / g.length }))
+    .sort((a, b) => a.start - b.start);
+}
+
+const ease = (u: number) => u * u * (3 - 2 * u);
+
+/** The hand's position along the keyboard at `beat`. */
+export function handXAt(notes: readonly FingeredNote[], beat: number, range: { low: number; high: number }, tips: TipOffsets, moveBeats: number): number {
+  const gs = groups(notes, range, tips);
+  if (gs.length === 0) throw new Error('handXAt: no fingered notes');
+  let i = gs.findIndex((g) => g.start > beat);
+  if (i === -1) return gs[gs.length - 1]!.x;
+  if (i === 0) return gs[0]!.x;
+  const from = gs[i - 1]!;
+  const to = gs[i]!;
+  const move = Math.min(moveBeats, (to.start - from.start) / 2);
+  const u = (beat - (to.start - move)) / move;
+  return u <= 0 ? from.x : from.x + (to.x - from.x) * ease(Math.min(1, u));
+}
+
+/** The fingers pressing at `beat`: how far (0..1, rising over `attackBeats`) and on which key. A note played again
+ *  right after lets go `releaseBeats` before its end, so the repeat is a new press. Empty when stopped. */
+export function pressAt(notes: readonly FingeredNote[], beat: number | undefined, releaseBeats: number, attackBeats: number): Map<number, { amount: number; pitch: number }> {
+  const out = new Map<number, { amount: number; pitch: number }>();
+  if (beat === undefined) return out;
+  for (const n of notes) {
+    if (n.finger === undefined) continue;
+    const end = n.start + n.length;
+    const repeated = notes.some((m) => m !== n && m.pitch === n.pitch && m.start >= end - 1e-6 && m.start < end + releaseBeats);
+    const off = repeated ? end - Math.min(releaseBeats, n.length / 2) : end;
+    if (beat < n.start || beat >= off) continue;
+    const amount = Math.min(1, (beat - n.start) / attackBeats);
+    const had = out.get(n.finger);
+    if (!had || amount > had.amount) out.set(n.finger, { amount, pitch: n.pitch });
+  }
+  return out;
+}
