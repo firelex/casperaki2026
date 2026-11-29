@@ -679,13 +679,19 @@ export function TimelineView() {
    *  autosave held until the task has started (a save in flight is waited for; the ids as the saver knows them). */
   const onSaved = <T,>(start: (songId: string, song: Song) => Promise<T>): Promise<T> => {
     if (!activeSong || !viewSong) throw new Error('No song is open.');
-    return saver.hold(() => startOnSaved({ dirty: saver.unsaved(), songId: saver.versionOf(activeSong.id), song: viewSong, save: () => saver.saveNow(), start }));
+    return saver.hold((save) => {
+      // the editor as it is now (the page may have changed since this was asked for: a save, a result going in)
+      const now = saver.current();
+      if (!now) throw new Error('No song is open.');
+      return startOnSaved({ dirty: saver.unsaved(), songId: saver.versionOf(now.songId), song: now.working, save: () => save(), start });
+    });
   };
   const startTask = async (kind: 'writeLyrics', label: string, types?: string[]) => {
     if (!activeSong || !viewSong) throw new Error('No song is open.');
     setTaskError(undefined);
     try {
-      await tasksApi.start(kind, activeSong.id, viewSong, types);
+      // on the saved song (unsaved edits saved first), like Sing and Rap
+      await onSaved((songId, song) => tasksApi.start(kind, songId, song, types));
       await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
     } catch (err) {
       setTaskError(`${label} failed: ${err instanceof Error ? err.message : String(err)}`);

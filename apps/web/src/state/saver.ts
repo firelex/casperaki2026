@@ -32,8 +32,9 @@ export interface SaverDeps {
   editor(): EditorNow | undefined;
   /** PUT /api/songs/:id: `song` saved over the version `songId`, as a new version. */
   put(songId: string, song: Song): Promise<GeneratedSong>;
-  /** A save went through: the editor is now on `saved` (over `fromId`), its working copy `working` as saved. */
-  adopt(saved: GeneratedSong, working: Song, fromId: string): void;
+  /** A save went through: the editor goes on to `saved` (over `fromId`), its working copy `working` as saved. True
+   *  when the editor took it (and will render it); false when another song was opened meanwhile. */
+  adopt(saved: GeneratedSong, working: Song, fromId: string): boolean;
   status(s: SaveStatus): void;
   /** The autosave's wait after the last change. */
   readonly delayMs: number;
@@ -41,12 +42,16 @@ export interface SaverDeps {
   clearTimer(handle: unknown): void;
 }
 
+/** What a hold's work saves with (the queue is its own while it runs): `working`, or the editor's as rendered. */
+export type HeldSave = (working?: Song) => Promise<SavedVersion>;
+
 /** The autosave's wait after the last change (owner's brief 2026-11-29: about 2 seconds). */
 export const AUTOSAVE_DELAY_MS = 2000;
 
 export class Saver {
   private timer: unknown = undefined;
-  /** The last save queued (settled when every save is done; it never rejects: each save's caller gets its error). */
+  /** The last save or hold queued (settled when every one before is done; it never rejects: each caller gets its own
+   *  error). Saves and holds run one at a time, in the order they were asked for. */
   private tail: Promise<void> = Promise.resolve();
   /** Saves queued or under way. */
   private saving = 0;
@@ -55,6 +60,10 @@ export class Saver {
   private readonly moved = new Map<string, string>();
   /** The working copy the last save stored (the same object), and the version it made. */
   private last: { readonly working: Song; readonly id: string } | undefined = undefined;
+  /** The editor's state was changed outside a render (a save adopted, a task's result put in) and the page has not
+   *  rendered it yet: what editor() says is older than what this saver knows. Waiters resume on the render. */
+  private awaitingRender = false;
+  private renderWaiters: (() => void)[] = [];
 
   constructor(private readonly deps: SaverDeps) {}
 
@@ -70,9 +79,38 @@ export class Saver {
     return at;
   }
 
-  /** A version switch made elsewhere (a task's result saved by the brain): later saves go over `toId`. */
+  /** A version switch made elsewhere (a task's result saved by the brain over `fromId`): later saves go over `toId`.
+   *  When `fromId` already moved on (a save the saver made), the switch goes on from the newest version it knows
+   *  (the brain applies a result over the project's newest version), so no later save goes over an old one. */
   switched(fromId: string, toId: string): void {
-    if (fromId !== toId) this.moved.set(fromId, toId);
+    const head = this.versionOf(fromId);
+    if (head === toId) return;
+    if (this.versionOf(toId) === head) throw new Error(`Saver: "${toId}" is older than "${head}", so it cannot follow it`);
+    this.moved.set(head, toId);
+  }
+
+  /** The editor's state is about to change outside a render (a task's result put in; called before the state is
+   *  set): saves wait for the page to render it. */
+  stateChanged(): void {
+    this.awaitingRender = true;
+  }
+
+  /** The page rendered the editor (after every change of it): what editor() says is current again. */
+  rendered(): void {
+    this.awaitingRender = false;
+    const waiting = this.renderWaiters;
+    this.renderWaiters = [];
+    for (const w of waiting) w();
+  }
+
+  private caughtUp(): Promise<void> {
+    if (!this.awaitingRender) return Promise.resolve();
+    return new Promise((resolve) => this.renderWaiters.push(resolve));
+  }
+
+  /** The editor as the page last rendered it (undefined outside the editor). */
+  current(): EditorNow | undefined {
+    return this.deps.editor();
   }
 
   /** Whether the editor has edits no save has stored (the working copy as rendered, or `working`). */
@@ -103,15 +141,17 @@ export class Saver {
     // the one in flight reschedules when it settles
     if (this.saving > 0) return;
     if (!this.unsaved()) return;
-    // A failed autosave is shown (status failed, with why: save() reports it) and its edits stay unsaved: the next
-    // change, or Save, tries again, and leaving the page warns. The rejection has no caller of its own to go to.
+    // A failed autosave is shown (status failed, with why: saveOne reports it) and its edits stay unsaved: the next
+    // change, or Save, tries again (it does not try again by itself), and leaving the page warns. The rejection has no
+    // caller of its own to go to.
     void this.save(undefined).catch((_shownInTheStatus: unknown) => undefined);
   }
 
   /**
-   * Saves now (Save, a task starting, a vocal-fx edit): `working`, the working copy just made (the page has not
-   * rendered it yet), or the editor's as rendered. Waits for a save in flight first; nothing is sent when nothing is
-   * unsaved. The version the editor is now on, or the save's error.
+   * Saves now (Save, Export, the assistant, a vocal-fx edit): `working`, the working copy just made (the page has not
+   * rendered it yet), or the editor's as rendered. It waits its turn behind every save and hold asked for before it
+   * (a task's result going in among them); nothing is sent when nothing is unsaved. The version the editor is then on,
+   * or the save's error.
    */
   async saveNow(working?: Song): Promise<SavedVersion> {
     if (this.timer !== undefined) this.deps.clearTimer(this.timer);
@@ -120,44 +160,57 @@ export class Saver {
   }
 
   /**
-   * Runs `work` (a task starting on the saved song, a task's result going in) with the autosave held: a save in flight
-   * is waited for first, no autosave starts meanwhile, and one is scheduled afterwards for what is still unsaved.
+   * Runs `work` (a task starting on the saved song, a task's result going in, a vocal-fx edit and its save) on its own:
+   * it waits its turn behind every save and hold asked for before it, and for the page to render what they changed;
+   * no save of anyone else runs until it is done (a later saveNow waits behind it), no autosave starts meanwhile, and
+   * one is scheduled afterwards for what is still unsaved. `work` saves with the HeldSave it is given (saveNow inside
+   * it would wait for it: a deadlock). Holds do not nest.
    */
-  async hold<T>(work: () => Promise<T>): Promise<T> {
+  hold<T>(work: (save: HeldSave) => Promise<T>): Promise<T> {
+    if (this.timer !== undefined) this.deps.clearTimer(this.timer);
+    this.timer = undefined;
     this.holds += 1;
-    try {
-      await this.tail;
-      return await work();
-    } finally {
+    const run = this.tail.then(async () => {
+      await this.caughtUp();
+      return work((w) => this.counted(() => this.saveOne(w)));
+    });
+    this.tail = run.then(
+      () => undefined,
+      (_toTheCaller: unknown) => undefined,
+    );
+    return run.finally(() => {
       this.holds -= 1;
       if (this.holds === 0) this.changed();
-    }
+    });
   }
 
   /** Queues a save: saves never overlap, each one runs after the one before has settled. */
   private save(working: Song | undefined): Promise<SavedVersion> {
-    this.saving += 1;
-    const run = this.tail.then(() => this.saveOne(working));
+    const run = this.tail.then(() => this.counted(() => this.saveOne(working)));
     this.tail = run.then(
       () => undefined,
       // this save's caller gets its error (and the status shows it); the next save still runs
       (_toTheCaller: unknown) => undefined,
     );
-    return run.then(
-      (v) => {
-        this.saving -= 1;
-        // edits made while it was in flight wait for the autosave; else: saved
-        this.changed();
-        return v;
-      },
-      (err: unknown) => {
-        this.saving -= 1;
-        throw err;
-      },
-    );
+    return run;
+  }
+
+  private async counted(f: () => Promise<SavedVersion>): Promise<SavedVersion> {
+    this.saving += 1;
+    let v: SavedVersion;
+    try {
+      v = await f();
+    } finally {
+      this.saving -= 1;
+    }
+    // edits made while it was in flight wait for the autosave; else: saved
+    this.changed();
+    return v;
   }
 
   private async saveOne(working: Song | undefined): Promise<SavedVersion> {
+    // what the page shows must be what this saver knows (a save just adopted, a result just put in)
+    await this.caughtUp();
     const e = this.deps.editor();
     if (e === undefined) throw new Error('No song is open in the editor.');
     const song = working ?? e.working;
@@ -171,9 +224,12 @@ export class Saver {
       this.deps.status({ state: 'failed', why: err instanceof Error ? err.message : String(err) });
       throw err;
     }
-    this.switched(from, saved.id);
+    if (from !== saved.id) this.moved.set(from, saved.id);
     this.last = { working: song, id: saved.id };
-    this.deps.adopt(saved, song, from);
+    // marked before the editor's state is set, so no render can come between
+    const before = this.awaitingRender;
+    this.awaitingRender = true;
+    if (!this.deps.adopt(saved, song, from)) this.awaitingRender = before;
     return { id: saved.id, song: saved.song };
   }
 }

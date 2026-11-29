@@ -186,8 +186,9 @@ export function useApplyReadyTasks(): void {
     const next = (tasks ?? []).find((t) => shouldApply(t, player.status) && !failed[t.id]);
     if (!next) return;
     busy.current = true;
-    // The autosave is held while the result goes in (a save in flight is waited for first): the brain saves the
-    // result over the project's version, and a save meanwhile would race it. Unsaved edits get the result merged in,
+    // The result goes in on its own (saver.hold): every save asked for before it goes first, and none runs until it
+    // is done (a later Save waits behind it): the brain saves the result over the project's version, and a save
+    // meanwhile would race it. Unsaved edits get the result merged in,
     // and the autosave saves them over the new version afterwards.
     let open = false;
     void saver.hold(() => {
@@ -205,8 +206,15 @@ export function useApplyReadyTasks(): void {
         apply: (id) => tasksApi.apply(id),
         getSong: (id) => songsApi.get(id),
         mergeResult: async (song, kind, result, saved) => (await tracksApi.edit(song, mergeOp(kind, result, saved))).song,
-        setActiveSong: s.setActiveSong,
-        applyEdit: s.applyEdit,
+        // the saver's later saves wait for the page to render the new version (what the editor says until then is old)
+        setActiveSong: (song) => {
+          saver.stateChanged();
+          s.setActiveSong(song);
+        },
+        applyEdit: (command) => {
+          saver.stateChanged();
+          s.applyEdit(command);
+        },
         cacheSong: (saved, oldId) => {
           queryClient.setQueryData(songsQueryKeys.song(saved.id), saved);
           queryClient.removeQueries({ queryKey: songsQueryKeys.song(oldId) });

@@ -1,4 +1,6 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
+
+import type { Song } from '@casperaki/song-schema';
 
 import { playbackApi } from '../api/playback';
 import { useSession } from '../state/session';
@@ -13,10 +15,17 @@ import { useLivePosition, useLiveState } from './useLivePlayer';
  * it has unsaved edits), whether that is what's loaded, the position, and
  * play / pause / seek.
  */
+/** The player's key for a song in the editor: its content (saved or not). */
+export function liveKeyOf(song: Song): string {
+  return `song:${fnv1a(JSON.stringify(song))}`;
+}
+
 export function useLiveTransport() {
   const { activeSong, viewSong, editorDirty } = useSession();
   const songId = activeSong?.id;
-  const liveKey = viewSong && editorDirty ? `edit:${fnv1a(JSON.stringify(viewSong))}` : songId;
+  // By content: the same for the same song whether it is saved or not, so an autosave (the editor saves every edit
+  // by itself, state/saver.ts) changes nothing for the player: playback goes on, nothing is prepared again.
+  const liveKey = useMemo(() => (viewSong ? liveKeyOf(viewSong) : undefined), [viewSong]);
   const live = useLiveState();
   const isThisSong = live.key !== undefined && live.key === liveKey;
   const playing = isThisSong && live.status === 'playing';

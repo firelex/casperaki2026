@@ -1,11 +1,13 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
-import { songsApi, songsQueryKeys } from '../api/songs';
+import { songsApi, songsQueryKeys, type GeneratedSong } from '../api/songs';
+import { setProMixVersionOf } from '../audio/proMix';
+import type { Song } from '@casperaki/song-schema';
 import { AUTOSAVE_DELAY_MS, Saver, warnBeforeUnload, type SaveStatus } from './saver';
-import { useSession } from './session';
+import { useSession, type SessionState } from './session';
 
 /**
  * The page's one saver of the editor's song (state/saver.ts): the autosave a short while after the last change, and
@@ -13,6 +15,33 @@ import { useSession } from './session';
  * to the new version as a save always has: the caches primed, the URL on the new id. Leaving the page with unsaved
  * edits asks first.
  */
+
+/** What adopting a save needs: the session as last rendered, the saver's versions, the song caches and the router. */
+export interface AdoptContext {
+  readonly session: Pick<SessionState, 'activeSong' | 'markSaved'>;
+  versionOf(id: string): string;
+  readonly cache: { set(song: GeneratedSong): void; forget(id: string): void; refreshList(): void };
+  /** The address as it is now (the page may not have re-rendered since the save before). */
+  readonly pathname: string;
+  navigate(path: string): void;
+}
+
+/**
+ * A save went through (`saved`, over `fromId`, the working copy `working`): the caches are primed (the old version's
+ * forgotten) and the list refreshed; when the editor is still on that song, it goes on to the new version
+ * (markSaved: not dirty unless edited meanwhile, undo kept) and the address moves to the new id on the same tab.
+ * False, and the editor left alone, when another song was opened meanwhile.
+ */
+export function adoptSaved(c: AdoptContext, saved: GeneratedSong, working: Song, fromId: string): boolean {
+  c.cache.set(saved);
+  if (fromId !== saved.id) c.cache.forget(fromId);
+  c.cache.refreshList();
+  // the saver has already moved fromId on to saved.id: the open song is this one when its id leads there
+  if (!c.session.activeSong || c.versionOf(c.session.activeSong.id) !== saved.id) return false;
+  c.session.markSaved(saved, working);
+  if (fromId !== saved.id && c.pathname.includes(`/editor/${fromId}`)) c.navigate(c.pathname.replace(`/editor/${fromId}`, `/editor/${saved.id}`));
+  return true;
+}
 
 interface SaverState {
   readonly saver: Saver;
@@ -36,24 +65,33 @@ export function SaverProvider({ children }: { children: ReactNode }) {
       return { songId: s.activeSong.id, working: s.editor.working, dirty: s.editor.dirty };
     },
     put: (songId, song) => songsApi.save(songId, song),
-    adopt: (saved, working, fromId) => {
-      const s = latest.current;
-      queryClient.setQueryData(songsQueryKeys.song(saved.id), saved);
-      if (fromId !== saved.id) queryClient.removeQueries({ queryKey: songsQueryKeys.song(fromId) });
-      void queryClient.invalidateQueries({ queryKey: songsQueryKeys.list });
-      // the person opened another song while it was saving: that one stays open
-      if (!s.activeSong || ref.current!.versionOf(s.activeSong.id) !== saved.id) return;
-      s.markSaved(saved, working);
-      // the address as it is now (the page may not have re-rendered since the save before)
-      const path = window.location.pathname;
-      if (fromId !== saved.id && path.includes(`/editor/${fromId}`)) navigate(path.replace(`/editor/${fromId}`, `/editor/${saved.id}`), { replace: true });
-    },
+    adopt: (saved, working, fromId) =>
+      adoptSaved(
+        {
+          session: latest.current,
+          versionOf: (id) => ref.current!.versionOf(id),
+          cache: {
+            set: (song) => queryClient.setQueryData(songsQueryKeys.song(song.id), song),
+            forget: (id) => queryClient.removeQueries({ queryKey: songsQueryKeys.song(id) }),
+            refreshList: () => void queryClient.invalidateQueries({ queryKey: songsQueryKeys.list }),
+          },
+          pathname: window.location.pathname,
+          navigate: (path) => navigate(path, { replace: true }),
+        },
+        saved,
+        working,
+        fromId,
+      ),
     status: setStatus,
     delayMs: AUTOSAVE_DELAY_MS,
     setTimer: (fn, ms) => window.setTimeout(fn, ms),
     clearTimer: (h) => window.clearTimeout(h as number),
   });
   const saver = ref.current;
+  // the pro mixer saves its changes on the version the editor is on now
+  useEffect(() => setProMixVersionOf((id) => saver.versionOf(id)), [saver]);
+  // every render of the editor: what editor() says is current again (saves waiting for it go on)
+  useEffect(() => saver.rendered());
 
   // Every change of the working copy (an edit, undo, redo, a result merged in, another song opened).
   const working = session.editor?.working;
@@ -67,7 +105,8 @@ export function SaverProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('beforeunload', onUnload);
   }, [saver]);
 
-  return <SaverContext.Provider value={{ saver, status }}>{children}</SaverContext.Provider>;
+  const value = useMemo(() => ({ saver, status }), [saver, status]);
+  return <SaverContext.Provider value={value}>{children}</SaverContext.Provider>;
 }
 
 export function useSaver(): SaverState {

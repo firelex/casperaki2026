@@ -1,8 +1,11 @@
 import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
+import type { Song } from '@casperaki/song-schema';
+
 import { tracksApi, type TrackEdit } from '../../api/tracks';
 import { useSaver } from '../../state/autosave';
+import { applyCommand, initEditState } from '../../state/song-edit';
 import { useSession } from '../../state/session';
 
 /**
@@ -10,6 +13,30 @@ import { useSession } from '../../state/session';
  * are written by the brain's generator (it returns the whole song); removing
  * a track is a local edit. All of them are undoable edits of the working song.
  */
+/**
+ * The work of runAndSave, once the saver gives it its turn: `ops` made on the editor's working copy as it is now
+ * (`now`), the result checked by the editor's own reducer (what it refuses is neither applied nor saved: the error is
+ * thrown), applied as one edit, then saved. `withOtherEdits`: the working copy had unsaved edits, saved with it.
+ */
+export async function editAndSave(o: {
+  now: { readonly working: Song } | undefined;
+  withOtherEdits: boolean;
+  ops: readonly TrackEdit[];
+  label: string;
+  edit(song: Song, op: TrackEdit): Promise<Song>;
+  apply(song: Song): void;
+  save(song: Song): Promise<unknown>;
+}): Promise<{ withOtherEdits: boolean }> {
+  if (!o.now) throw new Error('No song is open.');
+  let song = o.now.working;
+  for (const op of o.ops) song = await o.edit(song, op);
+  const checked = applyCommand(initEditState(o.now.working), { kind: 'replaceSong', song });
+  if (checked.lastError !== undefined) throw new Error(`${o.label}: the editor refused the edit: ${checked.lastError}`);
+  o.apply(song);
+  await o.save(song);
+  return { withOtherEdits: o.withOtherEdits };
+}
+
 export function useTrackEdits(songKey: string | undefined) {
   const { viewSong, applyEdit } = useSession();
   const { saver } = useSaver();
@@ -52,28 +79,31 @@ export function useTrackEdits(songKey: string | undefined) {
 
   /**
    * Edits that are saved at once (owner 2026-11-29: vocal-fx approvals were lost on reloads): `ops` in order, as one
-   * undoable edit of the working song, then the song saved as a new version (with any other unsaved edits:
-   * `withOtherEdits`). The edit stays in the working copy when the save fails (the autosave tries again, leaving the
-   * page warns); every error goes to the caller.
+   * undoable edit of the working song, then the song saved as a new version, all on their own (saver.hold: after every
+   * save asked for before, on the editor as it is then, and no task's result goes in meanwhile). Other unsaved edits
+   * go along (`withOtherEdits`: there were some). An edit the editor refuses is not saved: its error is thrown. The
+   * edit stays in the working copy when the save fails (leaving the page warns); every error goes to the caller.
    */
   const runAndSave = useCallback(
-    async (ops: readonly TrackEdit[], label: string): Promise<{ withOtherEdits: boolean }> => {
-      if (!viewSong) throw new Error('No song is open.');
+    (ops: readonly TrackEdit[], label: string): Promise<{ withOtherEdits: boolean }> => {
       if (ops.length === 0) throw new Error(`${label}: no edits to make`);
-      const withOtherEdits = saver.unsaved();
       setBusy(label);
       setError(undefined);
-      try {
-        let song = viewSong;
-        for (const op of ops) song = (await tracksApi.edit(song, op)).song;
-        applyEdit({ kind: 'replaceSong', song });
-        await saver.saveNow(song);
-        return { withOtherEdits };
-      } finally {
-        setBusy(undefined);
-      }
+      return saver
+        .hold((save) =>
+          editAndSave({
+            now: saver.current(),
+            withOtherEdits: saver.unsaved(),
+            ops,
+            label,
+            edit: async (song, op) => (await tracksApi.edit(song, op)).song,
+            apply: (song) => applyEdit({ kind: 'replaceSong', song }),
+            save,
+          }),
+        )
+        .finally(() => setBusy(undefined));
     },
-    [viewSong, applyEdit, saver],
+    [applyEdit, saver],
   );
 
   /** Any brain-written change of the song (e.g. a generated section), as one undoable edit. */

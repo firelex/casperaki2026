@@ -187,13 +187,22 @@ function flushSave(): void {
   void save();
 }
 
+/** The version a song id is now (the page's saver, state/autosave.tsx: an autosave may have moved the song on). */
+let versionOf: ((songId: string) => string) | undefined;
+
+/** Set by the page's saver: the mix is saved on the version the song is now, never on one a save moved away from. */
+export function setProMixVersionOf(fn: (songId: string) => string): void {
+  versionOf = fn;
+}
+
 async function save(): Promise<void> {
   const { songId, mix } = state;
   if (!songId) return;
   set({ saving: true, error: undefined });
   try {
+    if (!versionOf) throw new Error("the page's saver is not set up (state/autosave.tsx)");
     const empty = !Object.keys(mix.lanes).length && !Object.keys(mix.buses).length;
-    await songsApi.saveMix(songId, empty ? null : mix);
+    await songsApi.saveMix(versionOf(songId), empty ? null : mix);
     // Everything cached was lowered with the previous mix config.
     livePlayer.forgetMixes();
     set({ saving: false });
