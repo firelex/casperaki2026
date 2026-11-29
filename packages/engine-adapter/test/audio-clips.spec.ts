@@ -292,6 +292,29 @@ describe('the wetter chorus: lifted sections play on a lifted wet lane of the sa
     ]);
   });
 
+  it('rule: a renamed sung section whose type cannot be told ("Hook", "part1") plays on the wet lane, unlifted', () => {
+    const renamed = (from: string, to: string, song: Song): Song => ({
+      ...song,
+      songStructure: song.songStructure.map((s) => (s.name === from ? { ...s, name: to } : s)),
+      arrangement: Object.fromEntries(Object.entries(song.arrangement).map(([k, v]) => [k === from ? to : k, v])),
+    });
+    // Takes are made for the renamed song (the fingerprint covers the section's chords and words, not its name).
+    let song = renamed('chorus1', 'Hook', renamed('chorus2', 'part1', renamed('chorus3', 'Chorus 3', base())));
+    const t = (segment: string) => ({ ...take(segment, 'Vocal', 'soulx-vocal', vocalTakeFingerprint(song, segment, 'Vocal')) });
+    song = { ...song, aiArtifacts: [t('Hook'), t('part1'), t('Chorus 3')] } as Song;
+    const insts = lanes(song);
+    expect(insts.map((j) => [j.name, j.fxSends, j.clips.map((c: { segment: string }) => c.segment)])).toEqual([
+      ['Vocal wet', WET_SENDS, ['Hook', 'part1']],
+      ['Vocal wet+chorus', sends(4, 3), ['Chorus 3']],
+    ]);
+  });
+
+  it('rule: a song with no genre gets no lift', () => {
+    const { genre: _g, ...noGenre } = base();
+    const insts = lanes({ ...noGenre, aiArtifacts: [soulx('chorus1')] } as Song);
+    expect(insts.map((j) => [j.name, j.fxSends])).toEqual([['Vocal wet', WET_SENDS]]);
+  });
+
   it('a song of an unknown genre with sung takes throws', () => {
     expect(() => lower({ ...base(), genre: 'polka', aiArtifacts: [soulx('verse1')] } as Song, '/t')).toThrow(/polka/u);
   });

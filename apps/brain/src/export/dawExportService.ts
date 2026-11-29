@@ -13,7 +13,7 @@
 // Jobs live in memory (status) and on disk (<exportsDir>/<jobId>/).
 
 import { randomUUID } from 'node:crypto';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cpus } from 'node:os';
 import yazl from 'yazl';
@@ -184,6 +184,8 @@ export class DawExportService {
       };
       await Promise.all(Array.from({ length: Math.min(STEM_CONCURRENCY, renders.length) }, worker));
       for (const s of stems) if (s.lanes.length > 1) sumWavFiles(s.lanes.map(renderPath), join(dir, 'Audio', stemFile(s.name)));
+      // The lane renders are summed into their stems: not kept.
+      rmSync(join(dir, 'lanes'), { recursive: true });
 
       this.set(id, { state: 'packaging' });
       const base = safeFile(song.title);

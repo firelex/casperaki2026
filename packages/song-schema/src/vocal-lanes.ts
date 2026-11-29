@@ -9,7 +9,7 @@
 
 import { vocalSendLiftDb, type VocalSendLift } from './genres.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
-import { isSongSectionType, sectionTypeOf, type SongSectionType } from './section-types.js';
+import { isSongSectionType, sectionTypeOfSegment, type SongSectionType } from './section-types.js';
 
 /** The suffix of a vocal track's wet lane. */
 export const WET_SUFFIX = ' wet';
@@ -40,19 +40,28 @@ export function isVocalTrackLane(lane: string, track: string): boolean {
   return trackOfLane(lane) === track;
 }
 
+/** What the lane choice reads of a song: its genre and its sections (names and stored types). */
+export interface SongForVocalLanes {
+  readonly genre?: string | undefined;
+  readonly songStructure: readonly { readonly name: string; readonly type?: string | undefined }[];
+}
+
+const NO_LIFT: VocalSendLift = { reverb: 0, delay: 0 };
+
 /** The lane a track's SoulX take of section `segment` plays on, and its sends' lift (dB) over the wet lane's: the
- *  lifted lane of the section's type when the song's genre lifts it, else the wet lane (lift 0). Throws for a song
- *  without a genre, an unknown genre, or a section name of no known type. */
-export function wetLaneOfSection(song: { readonly genre?: string | undefined }, track: string, segment: string): { lane: string; liftDb: VocalSendLift } {
-  if (song.genre === undefined) throw new Error(`the song has no genre, so the vocal sends of "${segment}" cannot be lifted by genre`);
-  const type = sectionTypeOf(segment);
+ *  lifted lane of the section's type when the song's genre lifts it, else the wet lane (lift 0).
+ *  Rules (the wetter chorus): a song with no genre gets no lift; a section whose type cannot be told (renamed to
+ *  "Hook", an empty song's "part1": sectionTypeOfSegment) gets no lift. An unknown genre throws. */
+export function wetLaneOfSection(song: SongForVocalLanes, track: string, segment: string): { lane: string; liftDb: VocalSendLift } {
+  const type = sectionTypeOfSegment(song, segment);
+  if (song.genre === undefined || type === undefined) return { lane: wetLane(track), liftDb: NO_LIFT };
   const liftDb = vocalSendLiftDb(song.genre, type);
   return { lane: liftDb.reverb === 0 && liftDb.delay === 0 ? wetLane(track) : liftedWetLane(track, type), liftDb };
 }
 
 /** The engine lanes an artifact on a track may play on: the track's own lane, its wet lane and, for a SoulX take of a
  *  section, the wet lane that section's takes play on (lifted or not). None for an artifact on the whole song. */
-export function lanesOfTrackArtifact(song: { readonly genre?: string | undefined }, a: Pick<AIArtifact, 'kind' | 'attachedTo'>): string[] {
+export function lanesOfTrackArtifact(song: SongForVocalLanes, a: Pick<AIArtifact, 'kind' | 'attachedTo'>): string[] {
   const at = a.attachedTo;
   if (at.scope === 'song' || !at.instrument) return [];
   const section = a.kind === 'soulx-vocal' && at.scope === 'segment' ? [wetLaneOfSection(song, at.instrument, at.segment).lane] : [];

@@ -16,6 +16,9 @@
 
 import { z } from 'zod';
 
+import { SONG_SECTION_TYPES } from '../section-types.js';
+import { liftedWetLane, trackOfLane, wetLane } from '../vocal-lanes.js';
+
 const Db = z.number().finite();
 
 export const LaneMixOverrideSchema = z
@@ -62,6 +65,27 @@ export function groupBusesOf(baseConfig: string): string[] {
 }
 
 /**
+ * Pro-mode lane changes with a vocal track's change on every wet lane of it. A vocal track plays its sung takes on a
+ * wet lane and on lifted wet lanes (the wetter chorus, vocal-lanes.ts), which change with the song's genre and
+ * sections, while a change is saved under the lane names the track had then. So for each track that has a change on
+ * one of its wet lanes, the track's change (its own name's entry, else its wet lane's, else its first lifted lane's,
+ * in section-type order) applies to each of its wet and lifted wet lanes that has no change of its own; a lane's own
+ * change always wins. Its own name's lane (dry takes, its notes) keeps only its own entry. Other lanes are unchanged.
+ */
+export function withVocalTrackLanes(lanes: Readonly<Record<string, LaneMixOverride>>): Record<string, LaneMixOverride> {
+  const out: Record<string, LaneMixOverride> = { ...lanes };
+  // The tracks with a change on one of their wet lanes ("Vocal wet", "Vocal wet+chorus").
+  const tracks = new Set(Object.keys(lanes).filter((k) => trackOfLane(k) !== k).map(trackOfLane));
+  for (const track of tracks) {
+    const wetLanes = [wetLane(track), ...SONG_SECTION_TYPES.map((t) => liftedWetLane(track, t))];
+    // Defined: the track has a change on one of wetLanes.
+    const source = lanes[track] ?? wetLanes.map((l) => lanes[l]).find((o) => o !== undefined)!;
+    for (const l of wetLanes) if (out[l] === undefined) out[l] = source;
+  }
+  return out;
+}
+
+/**
  * The mix config a song plays with: `baseConfig` (mix-config.json text) with the
  * song's Pro changes applied. Throws when a bus, slot or parameter count does
  * not exist in the base config (a change for a mix this engine does not have),
@@ -77,7 +101,7 @@ export function applyMixOverrides(baseConfig: string, overrides: MixOverrides): 
       throw new Error(`mix overrides: "${lane}" is routed to "${o.fxGroup}", which is not a group bus of the mix`);
     }
   }
-  if (Object.keys(overrides.lanes).length > 0) cfg.laneOverrides = overrides.lanes;
+  if (Object.keys(overrides.lanes).length > 0) cfg.laneOverrides = withVocalTrackLanes(overrides.lanes);
   for (const [bus, slots] of Object.entries(overrides.buses)) {
     const chain = cfg.rackChains.find((c) => c.bus === bus);
     if (!chain) throw new Error(`mix overrides: the mix has no bus "${bus}"`);

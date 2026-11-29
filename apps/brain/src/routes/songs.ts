@@ -11,7 +11,7 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
 import { emptySong, orchestrate, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
-import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, genreRecipe, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, parseSong, pruneMixOverrides, SongGenreSchema, lanesOfTrackArtifact } from '@casperaki/song-schema';
+import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, genreRecipe, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, parseSong, pruneMixOverrides, SongGenreSchema, lanesOfTrackArtifact, withVocalTrackLanes } from '@casperaki/song-schema';
 import type { Song } from '@casperaki/song-schema';
 
 import type { RenderService, RenderStatus } from '../render/renderService.js';
@@ -220,8 +220,11 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
       });
     }
     let song;
+    let laneNames;
     try {
       song = parseSong(body.data.song);
+      // Worked out before anything is stored: a song whose lanes cannot be told (an unknown genre) is refused whole.
+      laneNames = songLaneNames(song);
     } catch (err) {
       return res.status(400).json({ error: 'invalid_song', message: err instanceof Error ? err.message : String(err) });
     }
@@ -234,7 +237,9 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
     // A Pro-mode change for a track the edit removed no longer applies.
     const moved = store.getProject(owner, id)!;
     if (moved.mixOverrides) {
-      const pruned = pruneMixOverrides(moved.mixOverrides, songLaneNames(song));
+      // A vocal track's change follows its takes onto the wet lanes they play on now (a genre or section change
+      // can move a take between the wet and a lifted wet lane): resolved over the track's lanes, then pruned.
+      const pruned = pruneMixOverrides({ ...moved.mixOverrides, lanes: withVocalTrackLanes(moved.mixOverrides.lanes) }, laneNames);
       store.setProjectMix({ ownerId: owner, songId: id, mixOverrides: isEmptyMixOverrides(pruned) ? null : pruned, updatedAt: moved.mixUpdatedAt ?? at });
     }
     if (body.data.title) store.renameProject({ ownerId: owner, songId: id, title: body.data.title, updatedAt: at });

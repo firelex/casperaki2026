@@ -135,7 +135,8 @@ export function baseGenre(genre: string): Genre {
 }
 
 // The wetter chorus (docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md): choruses (and Bright Pop's
-// pre-choruses) get more reverb and delay on the sung vocals than verses. Defaults to be tuned by ear.
+// pre-choruses) get more reverb and delay on the sung vocals than verses. Defaults to be tuned by ear. The design also
+// names a postChorus type; it is left out because the generator has no such section type (SONG_SECTION_TYPES).
 const POP_LIFT: VocalSendLifts = { chorus: { reverb: 4, delay: 3 }, preChorus: { reverb: 2, delay: 0 } };
 const STANDARD_LIFT: VocalSendLifts = { chorus: { reverb: 3, delay: 2 } };
 const BASE_VOCAL_SEND_LIFTS: Readonly<Record<Genre, VocalSendLifts>> = {
