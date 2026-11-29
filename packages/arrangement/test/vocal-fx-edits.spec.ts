@@ -75,6 +75,25 @@ describe('applyVocalFx', () => {
     expect(() => applyVocalFx(once, { ...result(patch(s1, 'a', 'c', true)), kept: [keep.id] })).toThrow(/already/u);
   });
 
+  it('a result that adds (placed moments) keeps every effect as it is and adds its approved patches; replaced ones go', () => {
+    const made = applyVocalFx(sung, result(patch(s1, 'a', 'c', true), patch(s2, 'b', 'd', false)));
+    const before = vocalFxOf(made);
+    const approved = (p: ReturnType<typeof patch>) => ({ ...p, fx: { ...p.fx, approved: true as const } });
+    const added: VocalFxResult = { patches: [approved(patch(s2, 'b', 'e', true))], dropped: [], added: true };
+    const out = applyVocalFx(made, added);
+    // the pending ones stay, the muted one muted; the new one is approved and plays
+    expect(vocalFxOf(out).slice(0, 2)).toEqual(before);
+    expect(vocalFxOf(out)[2]).toMatchObject({ id: `vocal-fx:${s2}:hardTune:eeeeeeee`, vocalFx: { approved: true } });
+    expect(vocalFxOf(out)[2]!.muted).toBeUndefined();
+    // replaced: the older effect rendered again is removed, its new patch in its place
+    const re = applyVocalFx(made, { ...added, replaced: [before[0]!.id] });
+    expect(vocalFxOf(re).map((a) => a.id)).toEqual([before[1]!.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    // a new patch whose id the song already has is an error, and so are kept with added and replaced without it
+    expect(() => applyVocalFx(made, { ...added, patches: [approved(patch(s1, 'a', 'c', true))] })).toThrow(/already has/u);
+    expect(() => applyVocalFx(made, { ...added, kept: [] })).toThrow(/no kept list/u);
+    expect(() => applyVocalFx(made, { ...result(), replaced: [before[0]!.id] })).toThrow(/only a result that adds/u);
+  });
+
   it('mutes patches with on:false', () => {
     const out = applyVocalFx(sung, result(patch(s1, 'a', 'c', true), patch(s2, 'b', 'd', false)));
     const [x, y] = vocalFxOf(out);

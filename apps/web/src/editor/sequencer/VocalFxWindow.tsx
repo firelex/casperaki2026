@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Badge, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
+import { Badge, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@teamsuzie/ui';
 
 import type { Song } from '@casperaki/song-schema';
+import { vocalFxOf } from '@casperaki/song-schema/vocal-fx';
+import { linesOf, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 
 import type { TrackEdit } from '../../api/tracks';
 import { vocalFxPreviewUrl } from '../../api/vocalFx';
@@ -10,7 +12,6 @@ import { fnv1a } from '../../audio/useLiveTransport';
 import { staleTakes } from '../singing';
 import {
   APPROVED_TICK_HINT,
-  approveOp,
   editTicks,
   rejectOp,
   ROWS_CHANGED,
@@ -22,6 +23,7 @@ import {
   vocalFxRows,
   type VocalFxRowData,
 } from './vocalFxList';
+import { approveLabel, approvePlan, everyLabel, skippedMessage } from './vocalFxPlace';
 
 // Add vocal FX's list (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, "What the person sees"): where each effect
 // is, heard with and without it or in the song; Edit chooses which are used (no new render).
@@ -60,6 +62,8 @@ export function VocalFxRow({
   onReject,
   onApprove,
   onUnapprove,
+  approveText = 'Approve',
+  approveEvery,
   busy = false,
   highlighted = false,
 }: {
@@ -72,6 +76,11 @@ export function VocalFxRow({
   onReject(): void;
   onApprove(): void;
   onUnapprove(): void;
+  /** The Approve button's words: "Approve", or "Approve (re-renders it)" for an effect made by an older version. */
+  approveText?: string;
+  /** "Approve in every Chorus" (owner 2026-11-29): the type's sections' label and what it does; absent when the
+   *  section's type can't be told or it has no other section of its type. Approve then offers "here" or there. */
+  approveEvery?: { readonly label: string; onSelect(): void };
   /** An edit of the list is being sent: Reject, Approve and Unapprove wait. */
   busy?: boolean;
   /** The row of the effect clicked on the timeline (Pro mode): marked and scrolled to. */
@@ -147,18 +156,44 @@ export function VocalFxRow({
           Unapprove
         </Button>
       ) : (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className={SMALL}
-          disabled={busy || row.state === 'outOfDate'}
-          title={row.state === 'outOfDate' ? 'Out of date: a new run of Add vocal FX would not keep it' : 'Keep this effect: it always plays, and every new run of Add vocal FX keeps it'}
-          aria-label={`Approve the ${row.effect.toLowerCase()} on “${row.words}”`}
-          onClick={onApprove}
-        >
-          Approve
-        </Button>
+        approveEvery === undefined ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className={SMALL}
+            disabled={busy || row.state === 'outOfDate'}
+            title={approveTitle(row)}
+            aria-label={`${approveText} the ${row.effect.toLowerCase()} on “${row.words}”`}
+            onClick={onApprove}
+          >
+            {approveText}
+          </Button>
+        ) : (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className={SMALL}
+                disabled={busy || row.state === 'outOfDate'}
+                title={approveTitle(row)}
+                aria-label={`${approveText}: the ${row.effect.toLowerCase()} on “${row.words}” here, or in ${approveEvery.label}`}
+              >
+                {approveText} ▾
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="min-w-[200px] rounded-[8px] border border-line bg-[#232429] p-1 text-[13px] text-white">
+              <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-1.5 hover:bg-white/10" onSelect={onApprove}>
+                {approveText.replace(/^Approve/u, 'Approve here')}
+              </DropdownMenuItem>
+              <DropdownMenuItem className="cursor-pointer rounded-[6px] px-3 py-1.5 hover:bg-white/10" onSelect={approveEvery.onSelect}>
+                {`Approve in ${approveEvery.label}`}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
       )}
       {editing ? null : (
         <Button
@@ -178,6 +213,11 @@ export function VocalFxRow({
   );
 }
 
+/** The Approve button's hint. */
+function approveTitle(row: VocalFxRowData): string {
+  return row.state === 'outOfDate' ? 'Out of date: a new run of Add vocal FX would not keep it' : 'Keep this effect: it always plays, and every new run of Add vocal FX keeps it';
+}
+
 /** The window's line under its title: what it shows, and what the states mean (VOCAL_FX_STATES_HINT). */
 export function VocalFxWindowDescription() {
   return (
@@ -194,6 +234,7 @@ export function VocalFxWindow({
   songId,
   onClose,
   runEdit,
+  startPlace,
   playFrom,
   focusId,
 }: {
@@ -202,6 +243,8 @@ export function VocalFxWindow({
   songId: string;
   onClose(): void;
   runEdit: (op: TrackEdit, label: string) => Promise<void>;
+  /** Starts Add vocal FX on exactly these moments (they arrive approved, added beside the others). */
+  startPlace: (place: readonly PlaceMoment[]) => Promise<void>;
   playFrom: (sec: number) => void;
   /** Opened from an effect's block on the timeline: its row is highlighted and scrolled into view. */
   focusId?: string | undefined;
@@ -255,6 +298,33 @@ export function VocalFxWindow({
       await runEdit(op, label);
     } catch (err) {
       setError(`${doing} the ${row.effect.toLowerCase()} on “${row.words}” failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setSending(undefined);
+    }
+  };
+  /** What the last Approve started, and the sections it left out ("Not in Chorus 2: …"). */
+  const [notice, setNotice] = useState<string | undefined>(undefined);
+  const artifactOf = (id: string) => {
+    const a = vocalFxOf(song).find((x) => x.id === id);
+    if (!a) throw new Error(`"${id}" is not one of the song's vocal FX`);
+    return a;
+  };
+  /** Approve here, or in every section of the type (`everywhere`): an effect made by an older version, and the copies,
+   *  are rendered by a task (started first: when it cannot start, nothing is approved); the effect itself, when it
+   *  is current, approved as it is. */
+  const approve = async (row: VocalFxRowData, everywhere: boolean) => {
+    stopPreview();
+    setSending('Approving…');
+    setError(undefined);
+    setNotice(undefined);
+    try {
+      const plan = approvePlan(song, linesOf(song), artifactOf(row.id), everywhere);
+      if (plan.place.length > 0) await startPlace(plan.place);
+      if (plan.approveId !== undefined) await runEdit({ kind: 'approveVocalFx', id: plan.approveId }, 'Approving a vocal FX');
+      const started = plan.place.length > 0 ? `Rendering ${plan.place.length === 1 ? '1 effect' : `${plan.place.length} effects`} (Tasks menu); they arrive approved.` : '';
+      setNotice([started, skippedMessage(plan.skipped)].filter(Boolean).join(' ') || undefined);
+    } catch (err) {
+      setError(`Approving the ${row.effect.toLowerCase()} on “${row.words}” failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSending(undefined);
     }
@@ -326,7 +396,12 @@ export function VocalFxWindow({
                     playFrom(r.inSongSec);
                   }}
                   onReject={() => void rowEdit(r, rejectOp(r), 'Rejecting a vocal FX', 'Rejecting')}
-                  onApprove={() => void rowEdit(r, approveOp(r), 'Approving a vocal FX', 'Approving')}
+                  onApprove={() => void approve(r, false)}
+                  approveText={approveLabel(artifactOf(r.id))}
+                  {...(() => {
+                    const every = everyLabel(song, r.segment);
+                    return every !== undefined ? { approveEvery: { label: every, onSelect: () => void approve(r, true) } } : {};
+                  })()}
                   onUnapprove={() => void rowEdit(r, unapproveOp(r), 'Unapproving a vocal FX', 'Unapproving')}
                   busy={saving}
                   highlighted={r.id === focusId}
@@ -338,7 +413,7 @@ export function VocalFxWindow({
 
         <div className="flex items-center justify-between gap-3 border-t border-line/60 px-5 py-3 text-[12px]">
           <span className={error || (focusMissing && !saving) ? 'text-err' : 'text-white/55'} role={error || (focusMissing && !saving) ? 'alert' : 'status'}>
-            {error ?? (sending !== undefined ? sending : focusMissing ? 'The effect clicked on the timeline is no longer in the song.' : '')}
+            {error ?? (sending !== undefined ? sending : focusMissing ? 'The effect clicked on the timeline is no longer in the song.' : (notice ?? ''))}
           </span>
           <button type="button" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
             Done

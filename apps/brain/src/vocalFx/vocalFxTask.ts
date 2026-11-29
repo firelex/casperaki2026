@@ -26,7 +26,23 @@ import { decodeToWav } from '../sing/transcribeTask.js';
 import { JobLostError, type VocalsClient } from '../sing/vocalsClient.js';
 import type { TaskJobs, TaskStep } from '../store.js';
 import { lyricCues } from './cues.js';
-import { chooseMoments, fixedMoment, gapParams, lineWords, linesOf, melodyCandidates, momentWords, tickMoments, type FixedMoment, type Line } from './moments.js';
+import {
+  checkPlaced,
+  chooseMoments,
+  copyMoments,
+  fixedMoment,
+  gapParams,
+  lineWords,
+  linesOf,
+  MAX_ECHO_WORDS,
+  melodyCandidates,
+  momentWords,
+  SUGGESTED_EFFECTS,
+  tickMoments,
+  type Candidate,
+  type FixedMoment,
+  type Line,
+} from './moments.js';
 
 /** The message an Add vocal FX result fails with when a take it was made from was sung again. */
 export const VOCAL_FX_CHANGED = 'The vocal was sung again while effects were added: run Add vocal FX again';
@@ -64,11 +80,54 @@ function serviceEffect(effect: VocalFxEffect): string {
   return SERVICE_EFFECT[effect];
 }
 
+/** A moment the person placed (owner 2026-11-29): an effect on a sung line's notes (Candidate: `line` is the line's
+ *  index in its section, firstNote..lastNote the word's notes, or the whole line for a line effect), with the reason
+ *  its row shows. An echo copies exactly its `echoWords` last words of the line. `replaces`: the id of an effect made
+ *  by an older version that this one renders again (approving it), which the result removes. Only the effects runs
+ *  suggest (SUGGESTED_EFFECTS). */
+export const VocalFxPlaceSchema = z
+  .object({
+    segment: z.string().min(1),
+    line: z.number().int().nonnegative(),
+    firstNote: z.number().int().nonnegative(),
+    lastNote: z.number().int().nonnegative(),
+    effect: z.enum(VOCAL_FX_EFFECTS).refine((e) => SUGGESTED_EFFECTS.includes(e), (e) => ({ message: `"${e}" is no longer added (it is not one of ${SUGGESTED_EFFECTS.join(', ')})` })),
+    echoWords: z.number().int().min(1).max(MAX_ECHO_WORDS).optional(),
+    reason: z.string().trim().min(1).max(300),
+    replaces: z.string().min(1).optional(),
+  })
+  .strict()
+  .refine((p) => (p.effect === 'echo') === (p.echoWords !== undefined), 'an echo needs echoWords, and only an echo has them');
+export type VocalFxPlace = z.infer<typeof VocalFxPlaceSchema>;
+
+/** The task's options: none for a run that suggests, `place` for one that renders exactly the moments placed. */
+export const VocalFxOptionsSchema = z
+  .object({ place: z.array(VocalFxPlaceSchema).min(1, 'place at least one moment') })
+  .strict()
+  .refine((o) => new Set(o.place.flatMap((p) => (p.replaces ? [p.replaces] : []))).size === o.place.filter((p) => p.replaces).length, 'an effect may be rendered again only once per run');
+export type VocalFxOptions = z.infer<typeof VocalFxOptionsSchema>;
+
+/** Errors (for a 400) naming a placed moment the song cannot have: a section with no sung line of that index, notes
+ *  past the line's, or a `replaces` id that is not a vocal-fx artifact of the song. Whether it fits is the task's
+ *  check (checkPlaced). */
+export function placeInputProblem(song: Song, place: readonly VocalFxPlace[]): string | null {
+  const lines = linesOf(song);
+  for (const p of place) {
+    const line = lines.find((l) => l.segment === p.segment && l.index === p.line);
+    if (!line) return `${sectionLabel(p.segment)} has no sung line ${p.line + 1}`;
+    if (p.firstNote > p.lastNote || p.lastNote >= line.notes.length) return `${sectionLabel(p.segment)} line ${p.line + 1} has notes 0-${line.notes.length - 1}, not ${p.firstNote}-${p.lastNote}`;
+    if (p.replaces !== undefined && !vocalFxOf(song).some((a) => a.id === p.replaces)) return `"${p.replaces}" is not a vocal effect of the song`;
+  }
+  return null;
+}
+
 export interface VocalFxContext {
   /** The song as it was when the task started. */
   readonly input: Song;
-  /** The language model that reads the lyrics for effect cues. */
-  readonly model: ChatModel;
+  /** The task's options (undefined: a run that suggests). */
+  readonly options?: VocalFxOptions | undefined;
+  /** The language model that reads the lyrics for effect cues (a run on placed moments asks none: undefined). */
+  readonly model: ChatModel | undefined;
   /** The song's title (the model is told it). */
   readonly title: string;
   readonly client: VocalsClient;
@@ -126,6 +185,10 @@ const PlannedSchema = z
     wordsStartSec: z.number().finite().optional(),
     gapStartSec: z.number().finite().optional(),
     gapEndSec: z.number().finite().optional(),
+    /** A copy of a chosen moment into another section of its type (copyMoments): the id of the moment it copies. */
+    copyOf: z.string().regex(/^m\d+$/u).optional(),
+    /** A placed moment that renders an older effect again: that effect's id (the result removes it). */
+    replaces: z.string().min(1).optional(),
   })
   .strict();
 export type Planned = z.infer<typeof PlannedSchema>;
@@ -138,9 +201,18 @@ const KeptSchema = z.object({ id: z.string().min(1), effect: z.enum(VOCAL_FX_EFF
  *  only when effects were kept (they fill the song: coordinator's ruling 2026-11-29). A file written before `silenced`
  *  has none: that run kept no effect of a muted take. */
 const MomentsFileSchema = z
-  .object({ moments: z.array(PlannedSchema), kept: z.array(KeptSchema), silenced: z.array(z.string().min(1)).optional(), dropped: z.array(DroppedSchema), text: z.string().min(1) })
+  .object({
+    moments: z.array(PlannedSchema),
+    kept: z.array(KeptSchema),
+    silenced: z.array(z.string().min(1)).optional(),
+    dropped: z.array(DroppedSchema),
+    text: z.string().min(1),
+    /** A run on placed moments: its patches arrive approved and are added (VocalFxResult.added). */
+    place: z.literal(true).optional(),
+  })
   .strict()
-  .refine((f) => f.moments.length > 0 || f.kept.length > 0 || (f.silenced ?? []).length > 0, 'a run with no new moment must have kept effects');
+  .refine((f) => f.moments.length > 0 || f.kept.length > 0 || (f.silenced ?? []).length > 0, 'a run with no new moment must have kept effects')
+  .refine((f) => f.place === undefined || (f.moments.length > 0 && f.kept.length === 0), 'a run on placed moments renders some and keeps none');
 type MomentsFile = z.infer<typeof MomentsFileSchema>;
 
 /** fx.json of the service's fx stage (fx.py run). */
@@ -179,7 +251,14 @@ const droppedText = (d: Dropped) => `${d.effect} on "${d.words}" in ${sectionLab
 
 /** A chosen moment as planned for the service (`i`: its index, its id is m<i>): times in take time; an echo's copied
  *  words' start and its gap, a reverb throw's gap end (moments.ts gapParams). */
-export function planMoment(c: ReturnType<typeof chooseMoments>['chosen'][number], i: number, lines: readonly Line[], bpm: number, takeSha256: string): Planned {
+export function planMoment(
+  c: ReturnType<typeof chooseMoments>['chosen'][number],
+  i: number,
+  lines: readonly Line[],
+  bpm: number,
+  takeSha256: string,
+  extra: { readonly copyOf?: string; readonly replaces?: string } = {},
+): Planned {
   const line = lines.find((l) => l.segment === c.segment && l.index === c.line);
   if (!line) throw new Error(`Add vocal FX: a chosen moment names ${c.segment} line ${c.line}, which is not a sung line`);
   const notes = line.notes.slice(c.firstNote, c.lastNote + 1);
@@ -209,6 +288,8 @@ export function planMoment(c: ReturnType<typeof chooseMoments>['chosen'][number]
     ...(gap?.wordsStart !== undefined ? { wordsStartSec: takeSec(gap.wordsStart, bpm) } : {}),
     ...(gap?.gapStart !== undefined ? { gapStartSec: takeSec(gap.gapStart, bpm) } : {}),
     ...(gap !== undefined ? { gapEndSec: takeSec(gap.gapEnd, bpm) } : {}),
+    ...(extra.copyOf !== undefined ? { copyOf: extra.copyOf } : {}),
+    ...(extra.replaces !== undefined ? { replaces: extra.replaces } : {}),
   });
 }
 
@@ -280,22 +361,83 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): P
   if (lines.length === 0) throw new Error('Add vocal FX: no section with a playing lead take has sung words');
   const { fixed, silenced } = keptEffects(song, lines);
   const rejected = vocalFxRejectedOf(generatorParams(song).params);
+  if (!ctx.model) throw new Error('Add vocal FX needs a language model to read the lyrics with (ASSISTANT_LLM_URL)');
   const cues = await lyricCues(ctx.model, lines, ctx.title, song.bpm);
   const { chosen, dropped, kept } = chooseMoments([...cues, ...melodyCandidates(song, lines)], lines, song.bpm, { fixed, rejected });
-  const left: Dropped[] = dropped.map(({ c, why }) => ({ segment: c.segment, words: momentWords(c, lines), effect: c.effect, why }));
+  // each chosen moment copied into the other sections of its type, for separate approval (owner 2026-11-29)
+  const { copies, skipped } = copyMoments(song, lines, song.bpm, chosen, { fixed, rejected });
+  const left: Dropped[] = [
+    ...dropped.map(({ c, why }) => ({ segment: c.segment, words: momentWords(c, lines), effect: c.effect, why })),
+    ...skipped.map(({ c, segment, why }) => ({ segment, words: momentWords(c, lines), effect: c.effect, why: `a copy of the one in ${sectionLabel(c.segment)}: ${why}` })),
+  ];
   // the kept effects take every place left (coordinator's ruling 2026-11-29): the run finishes with nothing new
   const nKept = kept.length + silenced.length;
   if (chosen.length === 0 && nKept > 0) return { moments: [], kept, silenced, dropped: left, text: fillText(nKept) };
   if (chosen.length === 0) {
     throw new Error(`Add vocal FX found no moment for an effect${left.length ? `: ${left.map(droppedText).join('; ')}` : ' (no candidate at all)'}`);
   }
-  const moments = chosen.map((c, i) => planMoment(c, i, lines, song.bpm, takes.get(c.segment)!.output.sha256));
-  const ticked = moments.filter((m) => m.on).length;
+  const own = chosen.map((c, i) => planMoment(c, i, lines, song.bpm, takes.get(c.segment)!.output.sha256));
+  const copied = copies.map((c, k) => {
+    const origin = chosen[c.copyOf]!;
+    const reason = `Like the one in ${sectionLabel(origin.segment)}: ${origin.reason}`;
+    return planMoment({ ...c, reason }, chosen.length + k, lines, song.bpm, takes.get(c.segment)!.output.sha256, { copyOf: own[c.copyOf]!.id });
+  });
+  const moments = [...own, ...copied];
+  const ticked = own.filter((m) => m.on).length;
   const text = [
-    `${moments.length} moments, ${ticked} ticked${kept.length ? `; ${kept.length} kept from before (approved and playing)` : ''}${silenced.length ? `; ${silenced.length} kept from before (approved, their take muted)` : ''}`,
+    `${own.length} moments, ${ticked} ticked${copied.length ? `; ${copied.length} copied into other sections of their type (${copied.filter((m) => m.on).length} ticked)` : ''}${kept.length ? `; ${kept.length} kept from before (approved and playing)` : ''}${silenced.length ? `; ${silenced.length} kept from before (approved, their take muted)` : ''}`,
     ...(left.length ? [`left out: ${left.map(droppedText).join('; ')}`] : []),
   ].join('; ');
   return { moments, kept, silenced, dropped: left, text };
+}
+
+/** Every vocal-fx artifact of the song whose take plays (`takes`: playingLeadTakes), in any state (pending, ticked or
+ *  not, approved), as the moment it was made on: what a placed moment may not overlap. An effect whose take does not
+ *  play (re-sung, stale, muted) is silent, and an old stutter never plays: neither is in the way. `exclude`: ids left
+ *  out (the older effects being rendered again). */
+export function existingMoments(song: Song, lines: readonly Line[], takes: ReadonlyMap<string, AIArtifact>, exclude: ReadonlySet<string>): FixedMoment[] {
+  const out: FixedMoment[] = [];
+  for (const a of vocalFxOf(song)) {
+    if (exclude.has(a.id) || a.vocalFx === undefined || isOldStutter(a.vocalFx)) continue;
+    if (a.attachedTo.scope !== 'segment') throw new Error(`Add vocal FX: the vocal-fx artifact "${a.id}" is not attached to a section`);
+    const take = vocalFxTakeOf(song, a);
+    if (take === undefined || takes.get(a.attachedTo.segment)?.id !== take.id) continue;
+    out.push(fixedMoment({ id: a.id, segment: a.attachedTo.segment, ...a.vocalFx }, lines, song.bpm));
+  }
+  return out;
+}
+
+/** The moments of a run on placed moments (owner 2026-11-29): exactly those placed, each checked (checkPlaced) against
+ *  the song's effects (existingMoments) and the placed ones before it; no language model, no caps. A refused one is
+ *  named in the step text and the result's dropped; the run fails when every one is refused. */
+function placeFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>, place: readonly VocalFxPlace[]): MomentsFile {
+  const song = ctx.input;
+  const lines: Line[] = linesOf(song).filter((l) => takes.has(l.segment));
+  const replaced = new Set(place.flatMap((p) => (p.replaces !== undefined ? [p.replaces] : [])));
+  const existing = existingMoments(song, lines, takes, replaced);
+  const asked = place.map((p): Candidate & { replaces?: string } => ({
+    segment: p.segment,
+    line: p.line,
+    firstNote: p.firstNote,
+    lastNote: p.lastNote,
+    effect: p.effect,
+    reason: p.reason,
+    source: 'lyrics',
+    strength: 0,
+    ...(p.echoWords !== undefined ? { echoWords: p.echoWords } : {}),
+    ...(p.replaces !== undefined ? { replaces: p.replaces } : {}),
+  }));
+  const allLines = linesOf(song);
+  const wordsOf = (c: Candidate) => momentWords(c, allLines);
+  const { accepted, refused } = checkPlaced(asked, lines, song.bpm, existing);
+  const left: Dropped[] = refused.map(({ c, why }) => ({ segment: c.segment, words: wordsOf(c), effect: c.effect, why }));
+  if (accepted.length === 0) throw new Error(`Add vocal FX could not place ${asked.length === 1 ? 'the effect' : 'any of the effects'}: ${left.map(droppedText).join('; ')}`);
+  const position = (c: Candidate) => lines.findIndex((l) => l.segment === c.segment && l.index === c.line);
+  const moments = accepted.map((c, i) =>
+    planMoment({ ...c, on: true, rank: i, position: position(c) }, i, lines, song.bpm, takes.get(c.segment)!.output.sha256, c.replaces !== undefined ? { replaces: c.replaces } : {}),
+  );
+  const text = [`${moments.length} placed ${moments.length === 1 ? 'effect' : 'effects'}, approved`, ...(left.length ? [`refused: ${left.map(droppedText).join('; ')}`] : [])].join('; ');
+  return { moments, kept: [], dropped: left, text, place: true };
 }
 
 /** The ids of every effect a run keeps: those whose take plays, then those whose take is muted. */
@@ -345,8 +487,9 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     const key = serviceKey(ctx.input); // before the language model is asked: a song without a key fails at once
     const takes = playingLeadTakes(ctx.input);
     if (takes.size === 0) throw new Error(NO_TAKES);
+    const place = ctx.options?.place;
     const chosen = await run('moments', async () => {
-      const value = await chooseFor(ctx, takes);
+      const value = place !== undefined ? placeFor(ctx, takes, place) : await chooseFor(ctx, takes);
       writeAtomic(momentsPath, Buffer.from(JSON.stringify(value, null, 2)));
       return { value, text: value.text };
     });
@@ -485,18 +628,34 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     if (missing.length) throw new Error(`the vocal service's fx.json neither placed nor dropped the moments ${missing.join(', ')}`);
     if (patches.length === 0) throw new Error(`the vocal service placed no effect: ${lost.map(droppedText).join('; ')}`);
     // A ticked moment the service left out makes room: the next placed ones that the tick rules allow are ticked (the
-    // kept effects counting as ticked).
-    const ranked = [...placed].sort((a, b) => a.rank - b.rank);
-    const ticked = tickMoments<{ readonly effect: VocalFxEffect; readonly position: number }>([...plan.kept, ...ranked], (m) => m.position, new Set([...plan.kept, ...placed.filter((m) => m.on)]));
-    const promoted = placed.filter((m) => ticked.has(m) && !m.on);
-    patches.forEach((p, i) => (p.on = ticked.has(placed[i]!)));
+    // kept effects counting as ticked). Copies count in no cap: each is ticked when its original is (as planned when
+    // the service left the original out). Placed moments all play (approved).
+    const own = placed.filter((m) => m.copyOf === undefined);
+    const ranked = [...own].sort((a, b) => a.rank - b.rank);
+    const ticked = plan.place
+      ? new Set<{ readonly effect: VocalFxEffect; readonly position: number }>(placed)
+      : tickMoments<{ readonly effect: VocalFxEffect; readonly position: number }>([...plan.kept, ...ranked], (m) => m.position, new Set([...plan.kept, ...own.filter((m) => m.on)]));
+    const promoted = own.filter((m) => ticked.has(m) && !m.on);
+    const onOf = (m: Planned): boolean => {
+      if (m.copyOf === undefined) return ticked.has(m);
+      const origin = own.find((o) => o.id === m.copyOf);
+      return origin !== undefined ? ticked.has(origin) : m.on;
+    };
+    patches.forEach((p, i) => {
+      p.on = onOf(placed[i]!);
+      if (plan.place) p.fx = { ...p.fx, approved: true };
+    });
     if (lost.length) {
       // The moments step names every moment left out, the service's too, and what was ticked in their place.
       const step = brain.get('moments')!;
       const instead = promoted.length ? `; ticked instead: ${promoted.map((m) => `${m.effect} on "${m.words}" in ${sectionLabel(m.segment)}`).join('; ')}` : '';
       brain.set('moments', { ...step, text: `${plan.text}; the vocal service left out: ${lost.map(droppedText).join('; ')}${instead}` });
     }
-    const value = VocalFxResultSchema.parse({ patches, dropped: [...plan.dropped, ...lost], kept: keptIds(plan) });
+    const dropped = [...plan.dropped, ...lost];
+    const replaced = placed.flatMap((m) => (m.replaces !== undefined ? [m.replaces] : []));
+    const value = VocalFxResultSchema.parse(
+      plan.place ? { patches, dropped, added: true, ...(replaced.length ? { replaced } : {}) } : { patches, dropped, kept: keptIds(plan) },
+    );
     return { value, text: [`${patches.length} effects stored`, ...farTexts].join('; ') };
   });
 }

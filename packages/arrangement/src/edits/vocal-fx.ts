@@ -35,11 +35,20 @@ export const VocalFxResultSchema = z
      *  2026-11-29); every other one is replaced. A result made before runs kept any has none: it replaces them all, as
      *  it did. */
     kept: z.array(z.string().min(1)).optional(),
+    /** A run on moments the person placed (owner 2026-11-29: the piano roll's Add vocal effect, Approve in every
+     *  Chorus): its patches are ADDED beside every effect the song has, which all stay as they are. */
+    added: z.literal(true).optional(),
+    /** With `added` only: the ids of older effects this run rendered again (approving an effect made by an older
+     *  version): each is removed, its new patch taking its place. */
+    replaced: z.array(z.string().min(1)).optional(),
   })
-  .strict();
+  .strict()
+  .refine((r) => r.added === undefined || r.kept === undefined, 'a result that adds its patches (added) keeps every effect, so it has no kept list')
+  .refine((r) => r.replaced === undefined || r.added === true, 'only a result that adds its patches (added) replaces effects');
 export type VocalFxResult = z.infer<typeof VocalFxResultSchema>;
 
-/** The song with this result's patches as its vocal-fx artifacts (pending: suggestions), beside the ones it kept
+/** The song with this result's patches as its vocal-fx artifacts (pending: suggestions; a result that adds, `added`,
+ *  goes in by addVocalFx instead), beside the ones it kept
  *  (`kept`), exactly as the song has them now, approved or not (the run left room for them: one un-approved while the
  *  task ran, or a ticked one a result from before approval kept, stays); every other earlier one removed. A kept one
  *  the song no longer has (rejected, or undone, while the task ran) stays gone: the person's later edit stands. Errors name a kept id that is not a vocal-fx artifact, and a new
@@ -49,12 +58,23 @@ export function applyVocalFx(song: Song, result: VocalFxResult): Song {
   for (const p of r.patches) {
     if (!song.songStructure.some((s) => s.name === p.segment)) throw new Error(`applyVocalFx: the song has no section "${p.segment}"`);
   }
+  if (r.added) return addVocalFx(song, r);
   const keep = new Set(r.kept ?? []);
   for (const id of keep) {
     const a = song.aiArtifacts.find((x) => x.id === id);
     if (a !== undefined && a.kind !== VOCAL_FX_KIND) throw new Error(`applyVocalFx: the kept "${id}" is not a vocal-fx artifact`);
   }
-  const artifacts: AIArtifact[] = r.patches.map((p) => ({
+  const artifacts = artifactsOf(r);
+  const kept = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND && keep.has(a.id));
+  for (const a of artifacts) {
+    if (kept.some((k) => k.id === a.id)) throw new Error(`applyVocalFx: a new patch has the id "${a.id}", which a kept effect already has`);
+  }
+  return parseSong({ ...song, aiArtifacts: [...song.aiArtifacts.filter((a) => a.kind !== VOCAL_FX_KIND), ...kept, ...artifacts] });
+}
+
+/** A result's patches as vocal-fx artifacts (muted where not ticked). */
+function artifactsOf(r: VocalFxResult): AIArtifact[] {
+  return r.patches.map((p) => ({
     id: `${VOCAL_FX_KIND}:${p.segment}:${p.fx.effect}:${p.sha256.slice(0, 8)}`,
     kind: VOCAL_FX_KIND,
     modelId: VOCAL_FX_MODEL_ID,
@@ -65,11 +85,24 @@ export function applyVocalFx(song: Song, result: VocalFxResult): Song {
     vocalFx: p.fx,
     ...(p.on ? {} : { muted: true }),
   }));
-  const kept = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND && keep.has(a.id));
-  for (const a of artifacts) {
-    if (kept.some((k) => k.id === a.id)) throw new Error(`applyVocalFx: a new patch has the id "${a.id}", which a kept effect already has`);
+}
+
+/** A result that adds (`added`, the person's placed moments): every effect of the song stays exactly as it is, except
+ *  the `replaced` ones, which are removed (a replaced one the song no longer has stays gone: the person's later edit
+ *  stands); the new patches come after them. Errors name a replaced id that is not a vocal-fx artifact, and a new
+ *  patch whose id an artifact of the song already has. */
+function addVocalFx(song: Song, r: VocalFxResult): Song {
+  const replaced = new Set(r.replaced ?? []);
+  for (const id of replaced) {
+    const a = song.aiArtifacts.find((x) => x.id === id);
+    if (a !== undefined && a.kind !== VOCAL_FX_KIND) throw new Error(`applyVocalFx: the replaced "${id}" is not a vocal-fx artifact`);
   }
-  return parseSong({ ...song, aiArtifacts: [...song.aiArtifacts.filter((a) => a.kind !== VOCAL_FX_KIND), ...kept, ...artifacts] });
+  const rest = song.aiArtifacts.filter((a) => !(a.kind === VOCAL_FX_KIND && replaced.has(a.id)));
+  const artifacts = artifactsOf(r);
+  for (const a of artifacts) {
+    if (rest.some((k) => k.id === a.id)) throw new Error(`applyVocalFx: a new patch has the id "${a.id}", which an artifact of the song already has`);
+  }
+  return parseSong({ ...song, aiArtifacts: [...rest, ...artifacts] });
 }
 
 /** The song with exactly the vocal-fx artifacts in `onIds` ticked (unmuted) and every other one muted. Errors name an

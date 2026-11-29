@@ -74,6 +74,8 @@ describe('the web app imports only browser-safe song-schema modules', () => {
   it('finds the value imports, and none from the package root', () => {
     expect(specs.length).toBeGreaterThan(0);
     expect(specs).not.toContain('@casperaki/song-schema');
+    // the Add vocal effect menu checks moments with the brain's own rules (owner 2026-11-29)
+    expect(specs).toContain('@casperaki/song-schema/vocal-fx-moments');
   });
 
   it('no module the web imports values from reaches a node built-in (dist import graph)', () => {

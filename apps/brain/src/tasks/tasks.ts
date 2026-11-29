@@ -61,7 +61,7 @@ import { musicVideoFacts } from '../musicVideo/facts.js';
 import { musicVideoInput, shotsInSpan } from '../musicVideo/input.js';
 import { checkShotList, ROLES, type AvatarRenderRequest, type RoleId, type ShotList } from '@casperaki/video';
 import { writeShotList } from '../musicVideo/writer.js';
-import { NO_TAKES, playingLeadTakes, runVocalFx, VOCAL_FX_CHANGED, vocalFxInto } from '../vocalFx/vocalFxTask.js';
+import { NO_TAKES, placeInputProblem, playingLeadTakes, runVocalFx, VOCAL_FX_CHANGED, vocalFxInto, VocalFxOptionsSchema, type VocalFxOptions } from '../vocalFx/vocalFxTask.js';
 
 export interface MusicVideoDeps {
   readonly chat: ChatModel;
@@ -369,6 +369,7 @@ interface StartOptions {
   readonly ace?: AceLayerOptions;
   readonly sing?: SingOptions;
   readonly rapLyrics?: WriteRapLyricsOptions;
+  readonly vocalFx?: VocalFxOptions;
 }
 
 export interface SingDeps {
@@ -430,11 +431,18 @@ export class BackgroundTasks {
     return this.deps.store.getTask(ownerId, id)!;
   }
 
-  /** Starts Add vocal FX on the owner's project `songId` from the posted working song (its sung lead takes). */
-  startVocalFx(ownerId: string, songId: string, song: Song): TaskRow {
-    this.checkCanStart(ownerId, songId, 'vocalFx', song, {});
+  /** Starts Add vocal FX on the owner's project `songId` from the posted working song (its sung lead takes): a run
+   *  that suggests, or with `o.place` one that renders exactly the moments a person placed (owner 2026-11-29). */
+  startVocalFx(ownerId: string, songId: string, song: Song, o?: VocalFxOptions): TaskRow {
+    let options: VocalFxOptions | undefined;
+    if (o !== undefined) {
+      const parsed = VocalFxOptionsSchema.safeParse(o);
+      if (!parsed.success) throw new TaskError(400, 'invalid_options', parsed.error.issues[0]?.message ?? 'invalid options');
+      options = parsed.data;
+    }
+    this.checkCanStart(ownerId, songId, 'vocalFx', song, options ? { vocalFx: options } : {});
     const id = randomUUID();
-    this.deps.store.insertTask({ id, ownerId, songId, kind: 'vocalFx', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock() });
+    this.deps.store.insertTask({ id, ownerId, songId, kind: 'vocalFx', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), ...(options ? { options } : {}) });
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
     this.enqueue(ownerId, id, 'vocalFx');
     return this.deps.store.getTask(ownerId, id)!;
@@ -936,9 +944,14 @@ export class BackgroundTasks {
     }
     if (kind === 'vocalFx') {
       if (!this.deps.sing) throw new TaskError(503, 'no_vocals_service', VOCAL_FX_NOT_SET_UP);
-      if (!this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'Add vocal FX cannot read the lyrics: the brain has no language model (ASSISTANT_LLM_URL).');
+      // a run on placed moments asks no language model
+      if (!o.vocalFx && !this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'Add vocal FX cannot read the lyrics: the brain has no language model (ASSISTANT_LLM_URL).');
       if (store.activeTask(ownerId, songId, kind)) throw new TaskError(409, 'already_running', 'Vocal effects are already being added to this song.');
       if (playingLeadTakes(song).size === 0) throw new TaskError(400, 'no_takes', NO_TAKES);
+      if (o.vocalFx) {
+        const problem = placeInputProblem(song, o.vocalFx.place);
+        if (problem !== null) throw new TaskError(400, 'invalid_place', problem);
+      }
     }
     if (kind === 'cleanTrack') {
       const o3 = o.cleanTrack;
@@ -1331,13 +1344,15 @@ export class BackgroundTasks {
     if (task.kind === 'vocalFx') {
       const sing = this.deps.sing;
       if (!sing) throw new Error(VOCAL_FX_NOT_SET_UP);
+      const options = task.options === undefined || task.options === null ? undefined : VocalFxOptionsSchema.parse(task.options);
       const model = this.deps.lyricModel;
-      if (!model) throw new Error('the brain has no language model to read the lyrics for vocal effects with (ASSISTANT_LLM_URL)');
+      if (!model && !options) throw new Error('the brain has no language model to read the lyrics for vocal effects with (ASSISTANT_LLM_URL)');
       const project = this.deps.store.getProject(task.ownerId, songIdOf(task));
       if (!project) throw new Error(`the owner has no project for song ${songIdOf(task)}`);
       const { store, events, clock } = this.deps;
       return await runVocalFx({
         input: parseSong(JSON.parse(task.input)),
+        options,
         model,
         title: project.title,
         client: sing.client,

@@ -20,7 +20,7 @@ import { openSongsStore, type SongsStore, type TaskJobs, type TaskStep } from '.
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
-import { chooseMoments, fitsMelody, fixedMoment, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
+import { chooseMoments, copyMoments, fitsMelody, fixedMoment, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
 import { approveVocalFx, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
 import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, runVocalFx, serviceKey, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
@@ -138,6 +138,9 @@ function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 
   };
   return { client: client as unknown as VocalsClient, submitted, fxJson };
 }
+
+/** Whether a patch is a copy of a chosen moment into another section of its type (copyMoments): its reason says so. */
+const isCopy = (p: { fx: { reason: string } }) => p.fx.reason.startsWith('Like the one in ');
 
 /** A language model that fails the test when it is asked anything. */
 const noModel: ChatModel = { complete: () => Promise.reject(new Error('the language model was asked again')) };
@@ -317,8 +320,10 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const run = ctxOf(song, client);
     const result = await runVocalFx(run.ctx);
     const placed = chosen.filter((_, i) => i !== firstOn);
-    expect(result.patches.map((p) => p.on)).toEqual(placed.map((c) => freed.has(c)));
-    expect(result.patches.filter((p) => p.on).length).toBe(chosen.filter((c) => c.on).length - 1 + promoted.length);
+    // the copies into other sections of the same type (copyMoments) follow their originals' ticks, counting in no cap
+    const own = result.patches.filter((p) => !isCopy(p));
+    expect(own.map((p) => p.on)).toEqual(placed.map((c) => freed.has(c)));
+    expect(own.filter((p) => p.on).length).toBe(chosen.filter((c) => c.on).length - 1 + promoted.length);
     expect(run.steps()[0]!.text).toContain('ticked instead:');
   });
 
@@ -413,13 +418,16 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       fixed: [keptMoment],
       rejected: [{ segment: reject.attachedTo.scope === 'segment' ? reject.attachedTo.segment : '', effect: reject.vocalFx!.effect, words: reject.vocalFx!.words }],
     });
-    expect(sent.map((m) => [m.segment, m.words])).toEqual(chosen.map((c) => [c.segment, momentWords(c, lines)]));
+    // (the copies into other sections of the same type come after the chosen ones: m<chosen.length> on)
+    const ownSent = sent.filter((m) => Number(m.id.slice(1)) < chosen.length).sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+    expect(ownSent.map((m) => [m.segment, m.words])).toEqual(chosen.map((c) => [c.segment, momentWords(c, lines)]));
     expect(chosen.some((c) => c.segment === keptMoment.segment && c.line === keptMoment.line)).toBe(false);
     const rejectSeg = reject.attachedTo.scope === 'segment' ? reject.attachedTo.segment : '';
     expect(chosen.some((c) => c.segment === rejectSeg && c.effect === reject.vocalFx!.effect && momentWords(c, lines) === reject.vocalFx!.words)).toBe(false);
     // every moment placed: the ticks are chooseMoments' (the kept one counted), at most 6 with it
-    expect(second.patches.map((p) => p.on)).toEqual(chosen.map((c) => c.on));
-    expect(second.patches.filter((p) => p.on).length + 1).toBeLessThanOrEqual(6);
+    const ownPatches = second.patches.filter((p) => !isCopy(p));
+    expect(ownPatches.map((p) => p.on)).toEqual(chosen.map((c) => c.on));
+    expect(ownPatches.filter((p) => p.on).length + 1).toBeLessThanOrEqual(6);
     expect(run.steps()[0]!.text).toContain('1 kept');
     // applied: the kept (approved) artifact as it was, the others (the ticked suggestion too) replaced by the new
     // patches
@@ -516,6 +524,105 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const r = await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song });
     expect(r.status).toBe(400);
     expect(r.body).toEqual({ error: 'no_takes', message: 'Sing the lead vocal first: Add vocal FX needs a sung take' });
+  });
+
+  /** The first word of the song's sung lines (playing takes) where `effect` fits, as a placed moment. */
+  const placeWhere = (song: Song, effect: 'delayThrow' | 'reverbThrow', skip = 0) => {
+    const lines = linesOf(song);
+    const all = lines.flatMap((l) => lineWords(l).map((w) => ({ l, w }))).filter(({ l, w }) =>
+      fitsMelody({ segment: l.segment, line: l.index, firstNote: w.firstNote, lastNote: w.lastNote, effect, reason: 'r', source: 'lyrics', strength: 0 }, lines, song.bpm) === null,
+    );
+    const { l, w } = all[skip]!;
+    return { segment: l.segment, line: l.index, firstNote: w.firstNote, lastNote: w.lastNote, effect, reason: 'Added by hand.' };
+  };
+
+  it('a run on placed moments renders exactly them, approved and added, without the language model or the caps', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h, 'vocal-fx-place');
+    const good = placeWhere(song, 'delayThrow');
+    // a tape stop on the same word: refused (it overlaps the placed delay throw, or does not fit the word), the delay
+    // throw still placed
+    const badMoment = { ...good, effect: 'tapeStop' as const };
+    const { client, submitted } = fakeClient((ids) => ids);
+    const run = ctxOf(song, client, { model: noModel, options: { place: [good, badMoment] } });
+    const result = await runVocalFx(run.ctx);
+    expect(result.added).toBe(true);
+    expect(result.kept).toBeUndefined();
+    expect(result.patches).toHaveLength(1);
+    expect(result.patches[0]).toMatchObject({ segment: good.segment, on: true, fx: { effect: 'delayThrow', approved: true, reason: 'Added by hand.' } });
+    expect((submitted[0]!['sections'] as Section[]).flatMap((x) => x.moments)).toHaveLength(1);
+    expect(result.dropped).toEqual([expect.objectContaining({ segment: good.segment, effect: 'tapeStop', why: expect.stringMatching(/too close to the delayThrow|tape stop/u) })]);
+    expect(run.steps()[0]!.text).toMatch(/^1 placed effect, approved; refused: tapeStop on /u);
+    // into the song: added beside every effect it has (here none yet), approved and playing
+    const into = vocalFxInto(song, result);
+    expect(vocalFxOf(into).map((a) => [a.vocalFx!.approved, a.muted])).toEqual([[true, undefined]]);
+    // every one refused (here: its section's take is muted, so it does not play): the run fails naming why
+    const { client: c2 } = fakeClient((ids) => ids);
+    const muted = setTakesMuted(song, 'Vocal', good.segment, true);
+    await expect(runVocalFx(ctxOf(muted, c2, { model: noModel, options: { place: [good] } }).ctx)).rejects.toThrow(/could not place the effect: delayThrow on .*its lead take does not play/u);
+  });
+
+  it('a placed moment may not overlap any effect of the song (any state); the others stay as they are; replaces renders one again', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h, 'vocal-fx-place');
+    const first = await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx);
+    const once = vocalFxInto(song, first);
+    const before = vocalFxOf(once);
+    // an existing effect (unticked, pending), and the same effect placed on its words: refused, overlapping it
+    const old = before.find((a) => a.muted === true && a.vocalFx!.mode === 'add') ?? before.find((a) => a.vocalFx!.mode === 'add')!;
+    const lines = linesOf(once);
+    const at = fixedMoment({ id: old.id, segment: old.attachedTo.scope === 'segment' ? old.attachedTo.segment : '', ...old.vocalFx! }, lines, once.bpm);
+    const again = { segment: at.segment, line: at.line, firstNote: at.firstNote, lastNote: at.lastNote, effect: at.effect, reason: 'Again.', ...(at.echoWords !== undefined ? { echoWords: at.echoWords } : {}) } as const;
+    await expect(runVocalFx(ctxOf(once, fakeClient((ids) => ids).client, { model: noModel, options: { place: [again] } }).ctx)).rejects.toThrow(/too close to the .* which is already in the song/u);
+    // rendered again in its place (approving an older effect): not in its own way; the result replaces it
+    const re = await runVocalFx(ctxOf(once, fakeClient((ids) => ids).client, { model: noModel, options: { place: [{ ...again, replaces: old.id }] } }).ctx);
+    expect(re.replaced).toEqual([old.id]);
+    const after = vocalFxInto(once, re);
+    expect(vocalFxOf(after).filter((a) => a.id !== old.id && before.some((b) => b.id === a.id))).toEqual(before.filter((b) => b.id !== old.id));
+    expect(vocalFxOf(after).some((a) => a.id === old.id)).toBe(false);
+    expect(vocalFxOf(after).at(-1)!.vocalFx).toMatchObject({ effect: old.vocalFx!.effect, approved: true });
+  });
+
+  it('a normal run copies each chosen moment into the other sections of its type, ticked like it, outside the caps', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const lines = linesOf(song);
+    const { chosen } = chooseMoments(melodyCandidates(song, lines), lines, song.bpm);
+    const { copies } = copyMoments(song, lines, song.bpm, chosen);
+    expect(copies.length).toBeGreaterThan(0);
+    const { client, submitted } = fakeClient((ids) => ids);
+    const run = ctxOf(song, client);
+    const result = await runVocalFx(run.ctx);
+    const sent = (submitted[0]!['sections'] as Section[]).flatMap((x) => x.moments.map((m) => ({ segment: x.segment, ...m })));
+    expect(sent).toHaveLength(chosen.length + copies.length);
+    const copied = result.patches.filter(isCopy);
+    expect(copied.map((p) => [p.segment, p.fx.words, p.on]).sort()).toEqual(copies.map((c) => [c.segment, momentWords(c, lines), chosen[c.copyOf]!.on]).sort());
+    // pending, each its own row; the ticks of the chosen ones still at most 6
+    expect(copied.every((p) => p.fx.approved === undefined)).toBe(true);
+    expect(result.patches.filter((p) => !isCopy(p) && p.on).length).toBeLessThanOrEqual(6);
+    expect(run.steps()[0]!.text).toMatch(/copied into other sections of their type/u);
+  });
+
+  it('start checks the placed moments: retired effects, a line the song lacks, a replaced id that is no effect', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await sungSong(h, 'vocal-fx-place');
+    const good = placeWhere(song, 'delayThrow');
+    const post = (place: unknown) => send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song, place });
+    expect((await post([{ ...good, effect: 'hardTune' }])).status).toBe(400);
+    expect((await post([])).status).toBe(400);
+    expect((await post([{ ...good, line: 99 }])).body).toMatchObject({ error: 'invalid_place', message: expect.stringMatching(/has no sung line 100/u) });
+    expect((await post([{ ...good, replaces: 'nope' }])).body).toMatchObject({ error: 'invalid_place', message: '"nope" is not a vocal effect of the song' });
+    expect((await post([{ ...good, effect: 'echo' }])).status).toBe(400);
+    const r = await post([good]);
+    expect(r.status).toBe(201);
+    await h.tasks.idle();
+    const task = (r.body.task as TaskJson).id;
+    const done = ((await send('GET', `${h.url}/api/tasks`)).body.tasks as TaskJson[]).find((t) => t.id === task)!;
+    expect(done.state).toBe('ready');
+    const applied = await send('POST', `${h.url}/api/tasks/${task}/apply`);
+    expect(applied.status).toBe(200);
+    const saved = (await send('GET', `${h.url}/api/songs/${applied.body.songId as string}`)).body.song as Song;
+    expect(vocalFxOf(saved).every((a) => a.vocalFx!.approved === true)).toBe(true);
   });
 
   it('applies the patches as vocal-fx artifacts and plays them with and without the effect', async () => {

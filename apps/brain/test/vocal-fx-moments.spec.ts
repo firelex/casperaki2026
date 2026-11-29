@@ -6,7 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { TAKE_DELAY_MS } from '../src/sing/singTask.js';
 
 import {
+  checkPlaced,
   chooseMoments,
+  copyMoments,
+  isOlderVersionFx,
+  sameTypeMatches,
+  sameTypeSections,
   echoWordsThatFit,
   fitsMelody,
   fixedMoment,
@@ -854,5 +859,94 @@ describe('rejected and kept effects (owner 2026-11-29)', () => {
     // an echo's patch lies in the gap after its line; its words name how many it copies
     expect(at('echo', 'Two Three', sec(3.5), sec(6))).toMatchObject({ line: 0, firstNote: 2, lastNote: 2, echoWords: 2 });
     expect(() => at('telephone', 'Four Five', sec(9), sec(11))).toThrow(/telephone on "Four Five" in verse1.*no sung line/u);
+  });
+});
+
+describe('the same moment in the other sections of its type (owner 2026-11-29)', () => {
+  // "Notice me" then a 2-beat gap, "Notice" again on line 2 (chorus1 and chorus3); chorus2 sings it once; the bridge
+  // sings it but is another type; "Hook" is a chorus by its stored type
+  const notice = (words: string[]) => [n(0, 1, 'No-'), n(1, 1, 'Tice'), n(2, 1, words[0]!), ...(words[1] ? [n(6, 1, 'No-'), n(7, 1, 'Tice')] : [])];
+  const s = song([
+    { name: 'verse1', bars: 2, notes: [n(0, 1, 'Hi')] },
+    { name: 'chorus1', bars: 4, notes: notice(['Me', 'again']) },
+    { name: 'chorus2', bars: 4, notes: notice(['Me']) },
+    { name: 'bridge1', bars: 4, notes: notice(['Me']) },
+    { name: 'Hook', bars: 4, notes: [n(0, 2, 'Oh')] },
+    { name: 'chorus3', bars: 4, notes: notice(['Me', 'again']) },
+  ]);
+  (s.songStructure as { name: string; type?: string }[])[4]!.type = 'chorus';
+  const lines = linesOf(s);
+
+  it('finds the other sections of the type, the stored type counting; none for a type it cannot tell', () => {
+    expect(sameTypeSections(s, 'chorus1')).toEqual(['chorus2', 'Hook', 'chorus3']);
+    expect(sameTypeSections(s, 'verse1')).toEqual([]);
+    const odd = song([{ name: 'part1', bars: 4, notes: [n(0, 1, 'Hi')] }]);
+    expect(sameTypeSections(odd, 'part1')).toBeUndefined();
+    expect(() => sameTypeMatches(odd, linesOf(odd), cand({ segment: 'part1', line: 0, firstNote: 0, lastNote: 0, effect: 'delayThrow' }), [])).toThrow(/cannot be told/u);
+  });
+
+  it('puts the effect on the same words, on the same occurrence, and says why a section is skipped', () => {
+    // the second "Notice" of chorus1 (line 1)
+    const second = cand({ segment: 'chorus1', line: 1, firstNote: 0, lastNote: 1, effect: 'delayThrow' });
+    const m = sameTypeMatches(s, lines, second, [{ segment: 'chorus3', effect: 'reverbThrow', words: 'Notice' }]);
+    expect(m).toEqual([
+      { segment: 'chorus2', why: '“Notice” is sung there only once' },
+      { segment: 'Hook', why: '“Notice” is not sung there' },
+      { segment: 'chorus3', candidate: expect.objectContaining({ segment: 'chorus3', line: 1, firstNote: 0, lastNote: 1, effect: 'delayThrow' }) },
+    ]);
+    // the first "Notice" goes on chorus2's one; an effect already there on those words skips the section
+    const first = cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 1, effect: 'delayThrow' });
+    const again = sameTypeMatches(s, lines, first, [{ segment: 'chorus3', effect: 'delayThrow', words: 'Notice' }]);
+    expect(again[0]).toEqual({ segment: 'chorus2', candidate: expect.objectContaining({ line: 0, firstNote: 0, lastNote: 1 }) });
+    expect(again[2]).toEqual({ segment: 'chorus3', why: 'it already has this effect on “Notice”' });
+    // a line effect matches the line's text, an echo its copied words
+    const tel = sameTypeMatches(s, lines, cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 2, effect: 'telephone' }), []);
+    expect(tel.map((x) => ('candidate' in x ? x.candidate.line : x.why))).toEqual([0, '“Notice Me” is not sung there', 0]);
+  });
+
+  it('copies each chosen moment into the other sections of its type, ticked like it, outside every cap; skips are named', () => {
+    const chosen = [{ ...cand({ segment: 'chorus1', line: 0, firstNote: 2, lastNote: 2, effect: 'delayThrow' }), on: true, rank: 0, position: 1 }];
+    const { copies, skipped } = copyMoments(s, lines, BPM, chosen, { rejected: [{ segment: 'chorus3', effect: 'delayThrow', words: 'Me' }] });
+    expect(copies.map((c) => [c.segment, c.line, c.firstNote, c.on, c.copyOf])).toEqual([['chorus2', 0, 2, true, 0]]);
+    expect(skipped.map((x) => [x.segment, x.why])).toEqual([
+      ['Hook', '“Me” is not sung there'],
+      ['chorus3', 'you rejected this before'],
+    ]);
+    // a copy that would overlap a kept effect is skipped, naming it
+    const kept = { ...cand({ segment: 'chorus2', line: 0, firstNote: 2, lastNote: 2, effect: 'reverbThrow' }), id: 'k' };
+    const blocked = copyMoments(s, lines, BPM, chosen, { fixed: [kept] });
+    expect(blocked.skipped.find((x) => x.segment === 'chorus2')!.why).toMatch(/too close to the reverbThrow on "Me", which is already in the song/u);
+    // a section without a playing lead take (its lines left out) gets no copy
+    const noChorus2 = copyMoments(s, lines.filter((l) => l.segment !== 'chorus2'), BPM, chosen);
+    expect(noChorus2.skipped.find((x) => x.segment === 'chorus2')!.why).toBe('nothing is sung there on a playing lead take');
+  });
+
+  it('checks placed moments: no caps, but the melody and the overlap rules, against the song and each other', () => {
+    const place = (segment: string, line: number, first: number, last: number, effect: Candidate['effect'], extra: Partial<Candidate> = {}) => cand({ segment, line, firstNote: first, lastNote: last, effect, ...extra });
+    const existing = [{ ...place('chorus3', 1, 0, 1, 'reverbThrow'), id: 'old' }];
+    // delay throws on one line end after another: placed, no per-effect cap or one-per-line rule applies
+    const many = ['chorus1', 'chorus2', 'bridge1'].map((seg) => place(seg, 0, 2, 2, 'delayThrow'));
+    const { accepted, refused } = checkPlaced(
+      [...many, place('chorus3', 1, 0, 1, 'delayThrow'), place('chorus1', 0, 0, 1, 'tapeStop'), place('chorus1', 0, 2, 2, 'echo', { echoWords: 3 }), place('verse1', 0, 0, 0, 'delayThrow')],
+      lines.filter((l) => l.segment !== 'verse1'),
+      BPM,
+      existing,
+    );
+    expect(accepted).toEqual(many);
+    expect(refused.map((r) => [r.c.segment, r.c.effect, r.why])).toEqual([
+      ['chorus3', 'delayThrow', 'too close to the reverbThrow on "Notice", which is already in the song'],
+      ['chorus1', 'tapeStop', expect.stringMatching(/^a tapeStop needs 0\.12 s before its first word/u)],
+      ['chorus1', 'echo', expect.stringMatching(/^an echo of 1 word needs/u)],
+      ['verse1', 'delayThrow', 'its lead take does not play (sing the section, or unmute its take)'],
+    ]);
+  });
+
+  it('tells an add effect made by an older version (no previewEndSec, or a preview cut at the section start)', () => {
+    expect(isOlderVersionFx({ mode: 'add', startSec: 1, endSec: 2 } as never)).toBe(true);
+    expect(isOlderVersionFx({ mode: 'add', startSec: 1, previewEndSec: 3, previewStartSec: 1 })).toBe(false);
+    expect(isOlderVersionFx({ mode: 'add', startSec: -0.5, previewEndSec: 3, previewStartSec: 0 })).toBe(true);
+    expect(isOlderVersionFx({ mode: 'add', startSec: -0.5, previewEndSec: 3 })).toBe(true);
+    expect(isOlderVersionFx({ mode: 'add', startSec: -0.5, previewEndSec: 3, previewStartSec: -0.5 })).toBe(false);
+    expect(isOlderVersionFx({ mode: 'replace', startSec: 1 })).toBe(false);
   });
 });
