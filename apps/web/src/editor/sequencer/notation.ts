@@ -379,11 +379,11 @@ function lyricToken(syllable: string): string {
 }
 
 /** Measures as ABC lines, four a line; the last ends the piece. With lyrics, each line's syllables (w:) follow it. */
-function abcLines(measures: readonly string[]): { music: string; words: string | undefined }[] {
+function abcLines(measures: readonly string[], perLine = MEASURES_PER_LINE): { music: string; words: string | undefined }[] {
   const lines: { music: string; words: string | undefined }[] = [];
-  for (let i = 0; i < measures.length; i += MEASURES_PER_LINE) {
-    const last = i + MEASURES_PER_LINE >= measures.length;
-    const text = `${measures.slice(i, i + MEASURES_PER_LINE).join(' | ')} ${last ? '|]' : '|'}`;
+  for (let i = 0; i < measures.length; i += perLine) {
+    const last = i + perLine >= measures.length;
+    const text = `${measures.slice(i, i + perLine).join(' | ')} ${last ? '|]' : '|'}`;
     const tokens = [...text.matchAll(LYRIC_RE)].map((m) => m[1]!);
     const words = tokens.length ? tokens.map((t) => (t.endsWith('-') ? t : `${t} `)).join('').trim() : undefined;
     lines.push({ music: text.replace(LYRIC_RE, '').replace(/ {2,}/gu, ' '), words });
@@ -408,6 +408,8 @@ export function notesToAbc(
     barNumbers?: boolean;
     /** Chord symbols above the top staff (16th position from the start → symbol); rests are then not merged. */
     chords?: ReadonlyMap<number, string>;
+    /** Every bar on one line (the band view's melody, scrolling sideways). */
+    oneLine?: boolean;
   },
 ): string {
   const total = Math.round(opts.beats * STEPS_PER_BEAT);
@@ -416,6 +418,7 @@ export function notesToAbc(
   const treble = notes.filter((n) => n.pitch >= SPLIT_PITCH);
   const bass = notes.filter((n) => n.pitch < SPLIT_PITCH);
   const marks = opts.marks ?? new Map<number, string>();
+  const perLine = opts.oneLine ? Number.MAX_SAFE_INTEGER : MEASURES_PER_LINE;
   const head = [
     'X:1',
     ...(opts.title ? [`T:${opts.title.replace(/\n/gu, ' ')}`] : []),
@@ -434,14 +437,14 @@ export function notesToAbc(
     const clef = treble.length === 0 && bass.length > 0 ? 'bass' : 'treble';
     const chords = opts.chords ?? new Map<number, string>();
     const events = chords.size ? splitAt(staffEvents(notes, total), new Set(chords.keys())) : staffEvents(notes, total);
-    const lines = abcLines(staffMeasures(events, key, marks, chords.size === 0, chords, chords, sung));
+    const lines = abcLines(staffMeasures(events, key, marks, chords.size === 0, chords, chords, sung), perLine);
     return [...head, `V:1 clef=${clef}`, `K:${key.abc}`, ...lines.flatMap((l) => [`[V:1] ${l.music}`, ...(l.words !== undefined ? [`w: ${l.words}`] : [])])].join('\n');
   }
   // Grand staff: bar by bar on both staves (no multi-bar rests), so their lines align.
   const chords = opts.chords ?? new Map<number, string>();
   const upEvents = chords.size ? splitAt(staffEvents(treble, total), new Set(chords.keys())) : staffEvents(treble, total);
-  const up = abcLines(staffMeasures(upEvents, key, marks, false, chords));
-  const down = abcLines(staffMeasures(staffEvents(bass, total), key, new Map(), false, new Map(), chords));
+  const up = abcLines(staffMeasures(upEvents, key, marks, false, chords), perLine);
+  const down = abcLines(staffMeasures(staffEvents(bass, total), key, new Map(), false, new Map(), chords), perLine);
   return [
     ...head,
     '%%score {1 2}',

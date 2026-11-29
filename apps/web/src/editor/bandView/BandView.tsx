@@ -5,7 +5,9 @@ import { playbackApi } from '../../api/playback';
 import { livePlayer } from '../../audio/livePlayer';
 import { resolveEngineNotes } from '../../audio/resolveNotes';
 import { fnv1a } from '../../audio/useLiveTransport';
+import { RAP_TRACK } from '@casperaki/song-schema/ace-layer';
 import { LEAD_VOCAL_NAME } from '../../types/song';
+import { Score } from '../sequencer/Score';
 import { DrumKit3D } from '../sequencer/DrumKit3D';
 import { isKitDrum, stickDrums, type DrumHit } from '../sequencer/drumNotation';
 import { fingerRightHand } from '../sequencer/fingering';
@@ -99,12 +101,43 @@ export function BandView({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose, onPlayPause]);
 
-  // The lead: its melody (the song's own notes, with the words), fingered for the right hand.
+  // The rapped sections (owner 2026-11-29: no keyboard hand while the melody is blocked by a rap; the words are the
+  // rap's then): where the Rap track has a take that plays, with its lines (one a bar).
+  const raps = useMemo(() => {
+    const t = model.tracks.find((x) => x.name === RAP_TRACK);
+    return (t?.clips ?? [])
+      .filter((c) => !c.wordsOnly && !c.muted)
+      .map((c) => ({ start: c.startBar * 4, end: (c.startBar + c.bars) * 4, lines: c.text ?? [] }));
+  }, [model]);
+  const rapAt = (b: number) => raps.find((r) => b >= r.start && b < r.end);
+
+  // The lead: its melody (the song's own notes, with the words) outside the rapped sections, fingered for the right
+  // hand.
   const vocal = useMemo(() => {
     const t = model.tracks.find((x) => x.name === LEAD_VOCAL_NAME);
-    const notes = (t?.clips ?? []).flatMap((c) => c.notes).flatMap((n) => (n.pitch === null ? [] : [{ pitch: n.pitch, start: n.start, length: n.length, ...(n.label ? { label: n.label } : {}) }]));
+    const notes = (t?.clips ?? [])
+      .flatMap((c) => c.notes)
+      .flatMap((n) => (n.pitch === null || raps.some((r) => n.start >= r.start && n.start < r.end) ? [] : [{ pitch: n.pitch, start: n.start, length: n.length, ...(n.label ? { label: n.label } : {}) }]));
     const f = fingerRightHand(notes);
     return { notes: notes.map((n, i) => ({ ...n, finger: f[i] })), lines: lyricLines(notes) };
+  }, [model, raps]);
+
+  // The melody's notation along the top (owner 2026-11-29: "the vocal melody shown in ABC notation at the top
+  // scrolling through ... and the chords as well"): its words under it, the song's chords over it.
+  const scoreNotes = useMemo(() => vocal.notes.map((n) => ({ pitch: n.pitch, start: n.start, length: n.length, ...(n.label ? { lyric: n.label } : {}) })), [vocal]);
+  const chords = useMemo(() => {
+    const out = new Map<number, string>();
+    let last: string | undefined;
+    for (const sec of model.sections) {
+      sec.chordsByBar.forEach((bar, b) => {
+        bar.forEach((symbol, j) => {
+          if (symbol === last) return;
+          out.set((sec.startBar + b) * 16 + Math.round((j * 16) / bar.length), symbol);
+          last = symbol;
+        });
+      });
+    }
+    return out;
   }, [model]);
 
   // The drums: every hit of the song's drum track that has a place on the kit.
@@ -120,11 +153,12 @@ export function BandView({
   const guitar = useFretted(song, 'guitar');
   const bass = useFretted(song, 'bass');
 
-  // The words: the line being sung (or the next), its sung words red; the line after it below.
+  // The words: the line being sung (or the next one), its sung words red; in a rapped section the rap's line of the
+  // bar (owner 2026-11-29: "just the current line").
   const at = beat ?? 0;
-  const lineIdx = vocal.lines.findIndex((l) => at < l.end);
-  const line = lineIdx >= 0 ? vocal.lines[lineIdx] : undefined;
-  const next = lineIdx >= 0 ? vocal.lines[lineIdx + 1] : undefined;
+  const rap = rapAt(at);
+  const rapLine = rap ? rap.lines[Math.min(rap.lines.length - 1, Math.floor(((at - rap.start) / (rap.end - rap.start)) * rap.lines.length))] : undefined;
+  const line = vocal.lines.find((l) => at < l.end);
 
   return (
     <div className="fixed inset-0 z-[70] flex flex-col bg-[#111214] text-white" role="dialog" aria-label="Band view">
@@ -138,11 +172,18 @@ export function BandView({
           ✕ Close
         </button>
       </header>
+      {scoreNotes.length ? (
+        <div className="shrink-0">
+          <Score notes={scoreNotes} beats={Math.max(4, totalBeats)} songKey={song.key} bpm={bpm} beat={beat} chords={chords} oneLine caption="" />
+        </div>
+      ) : null}
       <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-5 pb-5">
         <Panel title="Lead vocal (piano)">
           <div className="flex h-full flex-col">
             <div className="shrink-0 px-4 pb-1 pt-2 text-center">
-              {line ? (
+              {rap ? (
+                <p className="text-[26px] font-semibold leading-tight text-[#ff2a2a]">{rapLine ?? ''}</p>
+              ) : line ? (
                 <p className="text-[26px] font-semibold leading-tight">
                   {line.words.map((w, i) => (
                     <span key={i} className={beat !== undefined && beat >= w.start ? 'text-[#ff2a2a]' : 'text-white'}>
@@ -153,9 +194,14 @@ export function BandView({
               ) : (
                 <p className="text-[16px] text-white/40">{vocal.lines.length ? ' ' : 'No words yet.'}</p>
               )}
-              <p className="mt-1 min-h-[22px] text-[16px] text-white/40">{next ? next.words.map((w) => w.text).join(' ') : ''}</p>
             </div>
-            <div className="min-h-0 flex-1">{vocal.notes.length ? <PianoHand notes={vocal.notes} beat={beat} bpm={bpm} /> : <Note text="The lead vocal has no melody yet." />}</div>
+            <div className="relative min-h-0 flex-1">
+              {/* The hand stays loaded (no new 3D scene each rap) but is hidden while the melody is rapped over. */}
+              <div className="h-full" style={{ visibility: rap ? 'hidden' : 'visible' }}>
+                {vocal.notes.length ? <PianoHand notes={vocal.notes} beat={beat} bpm={bpm} /> : <Note text="The lead vocal has no melody yet." />}
+              </div>
+              {rap ? <p className="absolute inset-0 flex items-center justify-center text-[40px] font-bold tracking-widest text-white/25">RAP</p> : null}
+            </div>
           </div>
         </Panel>
         <Panel title="Drums">{drums && drums.hits.length ? <DrumKit3D hits={drums.hits} sticking={drums.sticking} beat={beat} bpm={bpm} loopBeats={Math.max(4, totalBeats)} /> : <Note text="No drums in this song." />}</Panel>

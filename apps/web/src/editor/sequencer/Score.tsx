@@ -27,7 +27,10 @@ export function Score({
   caption = 'The notes the engine plays, rounded to 16ths; parts spanning middle C go on a grand staff.',
   onPick,
   abc: abcText,
+  oneLine = false,
 }: {
+  /** Every bar on one line, scrolling sideways to keep the note being played in view (the band view). */
+  oneLine?: boolean;
   /** Notation written elsewhere (drum-kit notation): engraved as it is, instead of `notes`. */
   abc?: string;
   notes: readonly ScoreNote[];
@@ -57,6 +60,7 @@ export function Score({
   const band = useRef<SVGRectElement | null>(null);
   /** The timing event lit now (its index), so the highlight is only redrawn when the note changes. */
   const litAt = useRef<number | undefined>(undefined);
+  const scroller = useRef<HTMLDivElement>(null);
   const lit = useRef<Element[]>([]);
   const pick = useRef(onPick);
   pick.current = onPick;
@@ -66,15 +70,16 @@ export function Score({
   const abc = useMemo(
     () =>
       abcText ??
-      notesToAbc(notes, { beats, key: songKey, bpm, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}) }),
-    [abcText, notes, beats, songKey, bpm, marks, barNumbers, title, subtitle, chords],
+      notesToAbc(notes, { beats, key: songKey, bpm, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}) }),
+    [abcText, notes, beats, songKey, bpm, oneLine, marks, barNumbers, title, subtitle, chords],
   );
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const [tune] = abcjs.renderAbc(el, abc, {
-      responsive: 'resize',
-      staffwidth: Math.max(480, el.clientWidth - 48),
+      // One line: drawn at its own width (about 170 px a bar) and scrolled; otherwise fitted to the width.
+      ...(oneLine ? {} : { responsive: 'resize' as const }),
+      staffwidth: oneLine ? Math.max(600, (beats / 4) * 170) : Math.max(480, el.clientWidth - 48),
       // Lines are broken in the ABC (four measures each), not by abcjs.
       // A short last line spans the width like the others.
       format: { stretchlast: 1 },
@@ -118,7 +123,7 @@ export function Score({
     };
     el.addEventListener('click', onClick);
     return () => el.removeEventListener('click', onClick);
-  }, [abc, bpm]);
+  }, [abc, bpm, oneLine]);
 
   // Follow the player: cursor at the last note event at or before the position; redrawn only when that event changes.
   useEffect(() => {
@@ -163,14 +168,17 @@ export function Score({
       e.classList.add(ON);
       lit.current.push(e);
     }
+    // One line: the note being played kept a third of the way in.
+    const box = scroller.current;
+    if (oneLine && box) box.scrollTo({ left: Math.max(0, ev.left - box.clientWidth / 3), behavior: 'smooth' });
   }, [beat, bpm]);
 
   return (
-    <div className="p-4">
+    <div className={oneLine ? 'px-4 py-2' : 'p-4'}>
+      <div ref={scroller} className={oneLine ? 'overflow-x-auto rounded-[6px] bg-[#fbfbfa]' : ''}>
       <div ref={ref} className={`score-sheet rounded-[6px] bg-[#fbfbfa] text-[#15161a] shadow-[0_2px_10px_rgba(0,0,0,0.4)] ${onPick ? 'cursor-text' : ''}`} aria-label="Score" />
-      <p className="mt-2 text-[11px] text-white/45">
-        {caption}
-      </p>
+      </div>
+      {caption ? <p className="mt-2 text-[11px] text-white/45">{caption}</p> : null}
     </div>
   );
 }
