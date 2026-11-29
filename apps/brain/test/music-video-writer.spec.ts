@@ -195,6 +195,7 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     expect(rapPrompt).toContain(SHOT_VOCABULARY.actions.find((a) => a.id === 'slowDance')!.description);
     for (const id of ['slowMotion', 'monoGlitch']) expect(rapPrompt).toContain(SHOT_VOCABULARY.effects.find((e) => e.id === id)!.description);
     expect(rapPrompt).toContain('right beside him (marks besideLeft and besideRight, nowhere else)');
+    expect(rapPrompt).toContain('Stay close on the faces');
     // The choruses: only the neon set (the others are not lit for the film's bloom: the concert stage burned out white).
     const chorusSets = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${choruses[0]!.name} `))!.map((m) => m.content).join('\n');
     expect(chorusSets).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
@@ -260,6 +261,22 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
       return r;
     });
     await expect(writeRap(chat)).rejects.toThrow(/slow motion.*longer than a bar/);
+  });
+  it('fails on a rap with more than three glitches, or more than three wide or high shots (owner 2026-11-29: "too much color glitch", "stay closer to the faces")', async () => {
+    const glitchy = model((name, bars) => {
+      if (name !== verse.name) return goodShots(bars);
+      const r = rapShots(bars) as { shots: { effects?: string[] }[] };
+      for (const i of [0, 1, 2, 3]) r.shots[i]!.effects = ['monoGlitch'];
+      return r;
+    });
+    await expect(writeRap(glitchy.chat)).rejects.toThrow(/glitch/);
+    const wide = model((name, bars) => {
+      if (name !== verse.name) return goodShots(bars);
+      const r = rapShots(bars) as { shots: { camera: unknown }[] };
+      for (const i of [0, 1, 2, 3]) r.shots[i]!.camera = { framing: i % 2 === 0 ? 'wide' : 'high', on: 'rapper', move: 'still' };
+      return r;
+    });
+    await expect(writeRap(wide.chat)).rejects.toThrow(/wide or high/);
   });
   it('fails on rapping outside the rapped section', async () => {
     const { chat } = model((_name, bars) => rapShots(bars));
