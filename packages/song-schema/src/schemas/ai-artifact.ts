@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LufsSchema, Sha256Schema } from './common.js';
 import { USER_AUDIO_GROUPS, USER_AUDIO_KIND } from '../user-audio.js';
+import { VocalFxSchema, VOCAL_FX_KIND } from '../vocal-fx.js';
 
 export const AIArtifactKindSchema = z.enum([
   'ace-step-conditioned',
@@ -10,6 +11,8 @@ export const AIArtifactKindSchema = z.enum([
   'matchering-master',
   // An uploaded or recorded track (src/user-audio.ts).
   'user-audio',
+  // A word-painting effect patch over a sung take (src/vocal-fx.ts).
+  'vocal-fx',
 ]);
 export type AIArtifactKind = z.infer<typeof AIArtifactKindSchema>;
 
@@ -72,11 +75,15 @@ export const AIArtifactSchema = z
      *  out of playback, render and export. Absent when the take plays. */
     muted: z.boolean().optional(),
     /** An uploaded vocal's notes as the hum service heard them (seconds from the clip's start, key-snapped MIDI). */
+    /** What a vocal-fx artifact does (src/vocal-fx.ts). */
+    vocalFx: VocalFxSchema.optional(),
     transcription: z
       .array(z.object({ onsetSec: z.number().min(0), offsetSec: z.number().min(0), midi: z.number().int().min(0).max(127) }).strict())
       .optional(),
   })
   .strict()
   .refine((a) => (a.kind === USER_AUDIO_KIND) === (a.attachedTo.scope === 'track'), 'uploaded tracks (user-audio), and only they, are attached to a track')
+  .refine((a) => (a.kind === VOCAL_FX_KIND) === (a.vocalFx !== undefined), 'vocal-fx artifacts, and only they, carry vocalFx')
+  .refine((a) => a.kind !== VOCAL_FX_KIND || (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal'), 'a vocal-fx artifact is attached to a section and the Vocal track')
   .refine((a) => a.transcription === undefined || a.kind === USER_AUDIO_KIND, 'only uploaded tracks carry a transcription');
 export type AIArtifact = z.infer<typeof AIArtifactSchema>;
