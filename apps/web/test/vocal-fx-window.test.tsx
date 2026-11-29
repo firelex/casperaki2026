@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { AIArtifact, Song } from '@casperaki/song-schema';
 
 import { VocalFxRow } from '../src/editor/sequencer/VocalFxWindow';
-import { editTicks, inSongSec, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from '../src/editor/sequencer/vocalFxList';
+import { editTicks, inSongSec, sameRows, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from '../src/editor/sequencer/vocalFxList';
 import { vocalFxMenu } from '../src/editor/singing';
 import { vocalFxPreviewUrl } from '../src/api/vocalFx';
 
@@ -91,7 +91,7 @@ describe('the Vocal FX list', () => {
 
   it('marks a row whose take is gone as out of date, with no play buttons', () => {
     const rows = vocalFxRows(song(), NO_STALE);
-    expect(rows.map((r) => r.outOfDate)).toEqual([false, false, false, true]);
+    expect(rows.map((r) => r.state)).toEqual(['playing', 'playing', 'playing', 'outOfDate']);
     const html = renderToStaticMarkup(createElement(VocalFxRow, { row: rows[3]!, editing: false, ticked: false, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
     expect(html).toContain('out of date: run Add vocal FX again');
     expect(html).not.toContain('▶');
@@ -99,7 +99,38 @@ describe('the Vocal FX list', () => {
 
   it('marks a row whose take is stale (the section changed since it was sung) as out of date', () => {
     const rows = vocalFxRows(song(), new Set([`Vocal\u0000chorus1`]));
-    expect(rows.map((r) => r.outOfDate)).toEqual([false, true, true, true]);
+    expect(rows.map((r) => r.state)).toEqual(['playing', 'outOfDate', 'outOfDate', 'outOfDate']);
+  });
+
+  it('shows a row whose take is muted (under the rap, Mute clip) as silent: its tick, with and without, but not in song', () => {
+    const s = song();
+    const muted = { ...s, aiArtifacts: s.aiArtifacts.map((a) => (a.id === 'take-chorus1' ? { ...a, muted: true } : a)) } as Song;
+    const rows = vocalFxRows(muted, NO_STALE);
+    expect(rows.map((r) => r.state)).toEqual(['playing', 'takeMuted', 'takeMuted', 'outOfDate']);
+    const html = renderToStaticMarkup(createElement(VocalFxRow, { row: rows[1]!, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    expect(html).toContain('silent: its take is muted here (for example under the rap)');
+    expect(html).not.toContain('out of date');
+    expect(html).toContain('✓');
+    expect(html).toContain('▶ with');
+    expect(html).toContain('▶ without');
+    expect(html).not.toContain('▶ in song');
+  });
+
+  it('in Edit, an out-of-date row has a disabled checkbox', () => {
+    const rows = vocalFxRows(song(), NO_STALE);
+    const html = (i: number) => renderToStaticMarkup(createElement(VocalFxRow, { row: rows[i]!, editing: true, ticked: false, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    expect(html(3)).toMatch(/<input[^>]*type="checkbox"[^>]*disabled=""/u);
+    expect(html(0)).not.toMatch(/disabled=""/u);
+  });
+
+  it('notices when the rows changed while Edit was open', () => {
+    const rows = vocalFxRows(song(), NO_STALE);
+    const ids = rows.map((r) => r.id);
+    expect(sameRows(ids, rows)).toBe(true);
+    expect(sameRows(ids, rows.slice(1))).toBe(false);
+    expect(sameRows([...ids.slice(0, 3), 'vocal-fx:new'], rows)).toBe(false);
+    // The same rows with other ticks (Save's own result) are still the same rows.
+    expect(sameRows(ids, rows.map((r) => ({ ...r, on: !r.on })))).toBe(true);
   });
 
   it('plays "in song" one bar before the effect, never before the song starts', () => {

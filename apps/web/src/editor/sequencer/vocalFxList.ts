@@ -1,4 +1,4 @@
-import type { Song } from '@casperaki/song-schema';
+import type { AIArtifact, Song } from '@casperaki/song-schema';
 import { sectionStartSec, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 
 import { takeKey } from '../singing';
@@ -17,6 +17,17 @@ export const VOCAL_FX_LABELS: Readonly<Record<VocalFxEffect, string>> = {
   tapeStop: 'Tape stop',
 };
 
+export type VocalFxRowState = 'playing' | 'outOfDate' | 'takeMuted';
+
+/** Whether a patch's take lets it play: the same checks as isVocalFxPlaying in @casperaki/song-schema (which hashes
+ *  in node; here `stale` is staleTakes of the song), the tick aside. */
+export function vocalFxRowState(song: Song, fx: AIArtifact, stale: ReadonlySet<string>): VocalFxRowState {
+  if (fx.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${fx.id}" is not attached to a section`);
+  const take = vocalFxTakeOf(song, fx);
+  if (take === undefined || stale.has(takeKey('Vocal', fx.attachedTo.segment))) return 'outOfDate';
+  return take.muted === true ? 'takeMuted' : 'playing';
+}
+
 export interface VocalFxRowData {
   readonly id: string;
   readonly segment: string;
@@ -28,8 +39,10 @@ export interface VocalFxRowData {
   readonly reason: string;
   /** Ticked: it plays (when its take does). */
   readonly on: boolean;
-  /** Its take is gone (sung again) or was sung over a section that has changed: it does not play. */
-  readonly outOfDate: boolean;
+  /** Whether it can play (as isVocalFxPlaying, ticks aside): `playing`: its take plays, so it does when ticked;
+   *  `outOfDate`: its take is gone (sung again) or was sung over a section that has changed; `takeMuted`: its take is
+   *  muted there (under the rap, or Mute clip), so it is silent. */
+  readonly state: VocalFxRowState;
   /** Where "in song" starts playing (seconds from the song start). */
   readonly inSongSec: number;
 }
@@ -50,7 +63,6 @@ export function vocalFxRows(song: Song, stale: ReadonlySet<string>): VocalFxRowD
     const segment = a.attachedTo.segment;
     const index = order.get(segment);
     if (index === undefined) throw new Error(`the vocal-fx artifact "${a.id}" is on "${segment}", which the song does not have`);
-    const take = vocalFxTakeOf(song, a);
     const row: VocalFxRowData = {
       id: a.id,
       segment,
@@ -59,7 +71,7 @@ export function vocalFxRows(song: Song, stale: ReadonlySet<string>): VocalFxRowD
       effect: VOCAL_FX_LABELS[v.effect],
       reason: v.reason,
       on: a.muted !== true,
-      outOfDate: take === undefined || stale.has(takeKey('Vocal', segment)),
+      state: vocalFxRowState(song, a, stale),
       inSongSec: inSongSec(song, segment, v.startSec),
     };
     return { row, index, startSec: v.startSec };
@@ -86,3 +98,10 @@ export function saveOp(rows: readonly VocalFxRowData[], ticks: ReadonlySet<strin
   }
   return { kind: 'setVocalFxOn', onIds: rows.filter((r) => ticks.has(r.id)).map((r) => r.id) };
 }
+
+/** Whether the list still has exactly the rows Edit started on (an applied result or an undo can change them). */
+export function sameRows(editedIds: readonly string[], rows: readonly VocalFxRowData[]): boolean {
+  return editedIds.length === rows.length && rows.every((r, i) => r.id === editedIds[i]);
+}
+
+export const ROWS_CHANGED = 'The effects changed while you were editing; edit again.';

@@ -8,7 +8,7 @@ import type { TrackEdit } from '../../api/tracks';
 import { vocalFxPreviewUrl } from '../../api/vocalFx';
 import { fnv1a } from '../../audio/useLiveTransport';
 import { staleTakes } from '../singing';
-import { editTicks, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from './vocalFxList';
+import { editTicks, ROWS_CHANGED, sameRows, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from './vocalFxList';
 
 // Add vocal FX's list (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, "What the person sees"): where each effect
 // is, heard with and without it or in the song; Edit chooses which are used (no new render).
@@ -54,7 +54,7 @@ export function VocalFxRow({
     <li className="flex items-center gap-3 rounded-[8px] bg-white/[0.04] px-3 py-2 text-[13px]" aria-label={`${row.effect} on “${row.words}” in ${row.section}`}>
       <span className="flex w-5 shrink-0 justify-center">
         {editing ? (
-          <Checkbox checked={ticked} onChange={onTick} aria-label={`Use the ${row.effect.toLowerCase()} on “${row.words}”`} />
+          <Checkbox checked={ticked} onChange={onTick} disabled={row.state === 'outOfDate'} aria-label={`Use the ${row.effect.toLowerCase()} on “${row.words}”`} />
         ) : ticked ? (
           <span aria-label="used">✓</span>
         ) : null}
@@ -63,19 +63,22 @@ export function VocalFxRow({
       <span className="w-[140px] shrink-0 truncate text-white">“{row.words}”</span>
       <span className="w-[100px] shrink-0 font-medium text-white">{row.effect}</span>
       <span className="min-w-0 flex-1 truncate text-white/55">{row.reason}</span>
-      {row.outOfDate ? (
+      {row.state === 'outOfDate' ? (
         <span className="shrink-0 text-[12px] text-white/45">out of date: run Add vocal FX again</span>
       ) : (
-        <span className="flex shrink-0 gap-1">
+        <span className="flex shrink-0 items-center gap-1">
+          {row.state === 'takeMuted' ? <span className="mr-1 text-[12px] text-white/45">silent: its take is muted here (for example under the rap)</span> : null}
           <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => onPlay('with')}>
             ▶ with
           </Button>
           <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => onPlay('without')}>
             ▶ without
           </Button>
-          <Button type="button" size="sm" variant="outline" className={SMALL} onClick={onInSong}>
-            ▶ in song
-          </Button>
+          {row.state === 'playing' ? (
+            <Button type="button" size="sm" variant="outline" className={SMALL} onClick={onInSong}>
+              ▶ in song
+            </Button>
+          ) : null}
         </span>
       )}
     </li>
@@ -99,12 +102,22 @@ export function VocalFxWindow({
 }) {
   // Shared with the timeline's greyed takes (same key).
   const stale = useQuery({ queryKey: ['stale-takes', fnv1a(JSON.stringify(song))], queryFn: () => staleTakes(song) });
-  const [ticks, setTicks] = useState<Set<string> | undefined>(undefined);
+  /** Edit: the ticks, and the rows (ids, in order) it started on. */
+  const [edit, setEdit] = useState<{ ticks: Set<string>; ids: string[] } | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   useEffect(() => stopPreview, []);
   const rows = stale.data ? vocalFxRows(song, stale.data) : undefined;
-  const editing = ticks !== undefined;
+  const ticks = edit?.ticks;
+  const editing = edit !== undefined;
+  // The rows changed under Edit (a result went in, an undo): leave Edit, so a new row is never switched off unseen.
+  useEffect(() => {
+    if (edit && rows && !saving && !sameRows(edit.ids, rows)) {
+      setEdit(undefined);
+      setError(ROWS_CHANGED);
+    }
+  }, [edit, rows, saving]);
+  const setTicks = (t: Set<string> | undefined) => setEdit(t === undefined || !rows ? undefined : { ticks: t, ids: rows.map((r) => r.id) });
 
   const play = (row: VocalFxRowData, which: 'with' | 'without') => {
     setError(undefined);
@@ -115,9 +128,12 @@ export function VocalFxWindow({
   const save = async () => {
     if (!rows || !ticks) throw new Error('Save without the list in Edit');
     setSaving(true);
+    setError(undefined);
     try {
       await runEdit(saveOp(rows, ticks), 'Choosing vocal FX');
-      setTicks(undefined);
+      setEdit(undefined);
+    } catch (err) {
+      setError(`Choosing vocal FX failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSaving(false);
     }
@@ -144,7 +160,10 @@ export function VocalFxWindow({
                 </Button>
               </span>
             ) : (
-              <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => setTicks(editTicks(rows))}>
+              <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => {
+                  setError(undefined);
+                  setTicks(editTicks(rows));
+                }}>
                 Edit
               </Button>
             )
@@ -166,7 +185,7 @@ export function VocalFxWindow({
                   row={r}
                   editing={editing}
                   ticked={ticks ? ticks.has(r.id) : r.on}
-                  onTick={() => setTicks((t) => (t ? toggleTick(t, r.id) : t))}
+                  onTick={() => setEdit((e) => (e ? { ...e, ticks: toggleTick(e.ticks, r.id) } : e))}
                   onPlay={(which) => play(r, which)}
                   onInSong={() => {
                     stopPreview();
