@@ -58,14 +58,14 @@ function shotSystem(dancers: number): string {
   const roles = SHOT_VOCABULARY.roles.slice(0, 1 + dancers);
   return [
     'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
-    'The style is "MTV on steroids": many short shots, cutting on the beat, close-ups of the face and the hands, wide shots of everyone dancing, the camera always moving, strobes and flashes on the big moments.',
+    'The style is a modern MTV pop video: very frequent cuts (a new shot every beat or two), slow, gentle camera movements in between (a slow push in, a slow drift, sometimes holding still), close-ups of the face and the hands, wide shots of everyone dancing, strobes and flashes only on the big moments.',
     'Times are bars and beats counted from the start of this section: bar 0 is its first bar, beats are 0 to 3 in a bar (a beat may be 0.25, 0.5 or 0.75 for an off-beat cut).',
     'Rules (an answer breaking one is thrown away):',
     '- The shots follow each other with no gap and no overlap: the first starts at bar 0 beat 0, each starts where the one before ends, the last ends at the end of the section (the bar after its last bar, beat 0).',
-    '- Cut on a bar line, or where a sung line starts. Use at least five different framings in the section and never the same framing twice in a row. Most shots are one or two beats to one bar long.',
+    '- Cut on a beat (often on every beat or every second beat), and where a sung line starts. Use at least five different framings in the section and never the same framing twice in a row. Most shots are one or two beats long; a few may last a bar.',
     '- Everyone in a shot stands on a different mark. The person the camera films ("on") is in that shot.',
     '- closeHands only on someone whose action is "phone" (it is seen from their own eyes).',
-    '- "camera" is either an object {"framing", "on", "move"} or the word "auto" to let the cinematographer choose (it cuts every half bar with varied framings).',
+    '- "camera" is either an object {"framing", "on", "move"} or the word "auto" to let the cinematographer choose (it cuts every beat or two with varied framings and slow moves).',
     'The sets (where a shot happens):',
     list(SHOT_VOCABULARY.sets),
     'The people (use only these):',
