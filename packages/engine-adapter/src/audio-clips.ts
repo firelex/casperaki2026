@@ -6,7 +6,7 @@
 // passed in as `vocalTakesDir`). The brain puts on the song exactly the stored takes that match its sections now
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
-import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, isTakeFresh, isUserAudioFresh, SUNG_TAKE_KINDS, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, type Song } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, vocalFxOf, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -36,6 +36,7 @@ export function buildVocalClipsInsts(
 ): { filename: string; json: Record<string, unknown> }[] {
   const takes = song.aiArtifacts.filter(
     (a) =>
+      a.kind !== VOCAL_FX_KIND &&
       ((SUNG_TAKE_KINDS as readonly string[]).includes(a.kind) || a.kind === ACE_LAYER_KIND) &&
       a.attachedTo.scope === 'segment' &&
       a.attachedTo.instrument &&
@@ -56,7 +57,7 @@ export function buildVocalClipsInsts(
     ...(takes.some((a) => trackOf(a) === track && a.kind === ACE_LAYER_KIND) ? [{ track, name: track, kind: ACE_LAYER_KIND, sends: undefined, lowLevelType: aceType(track) }] : []),
   ]).filter((l) => takes.some((a) => trackOf(a) === l.track && a.kind === l.kind));
   return lanes.map((lane, i) => {
-    const clips: AudioClip[] = [];
+    const clips: Record<string, unknown>[] = [];
     for (const seg of song.songStructure) {
       const a = takes.find((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === seg.name && trackOf(x) === lane.track && x.kind === lane.kind);
       if (!a) continue;
@@ -64,7 +65,12 @@ export function buildVocalClipsInsts(
       if (!m) throw new Error(`engine-adapter: the ${lane.track} take of ${seg.name} has an unknown uri "${a.output.uri}" (want vocal-take:<sha256>.ogg)`);
       if (a.output.durationSeconds === undefined) throw new Error(`engine-adapter: the ${lane.track} take of ${seg.name} has no durationSeconds`);
       if (!o.vocalTakesDir) throw new Error('engine-adapter: the song has vocal takes but no takes directory was given (set CASPERAKI_VOCAL_TAKES_DIR)');
-      clips.push({ segment: seg.name, key: `take-${m[1]}.ogg`, sourcePath: `${o.vocalTakesDir.replace(/\/$/u, '')}/${m[1]}.ogg`, durationSec: a.output.durationSeconds });
+      const dir = o.vocalTakesDir.replace(/\/$/u, '');
+      const whole = { segment: seg.name, key: `take-${m[1]}.ogg`, sourcePath: `${dir}/${m[1]}.ogg`, durationSec: a.output.durationSeconds };
+      // Vocal FX patches (docs/superpowers/specs/2026-11-29-vocal-fx-design.md) play only over the lead's SoulX take.
+      const patches = lane.track === 'Vocal' && lane.kind === 'soulx-vocal' ? playingPatches(song, seg.name, a) : [];
+      if (patches.length === 0) clips.push(whole);
+      else clips.push(...vocalFxClips(song, seg.name, m[1]!, a.output.durationSeconds, patches, dir));
     }
     return {
       filename: `inst-${o.firstFilenameIndex + i}.json`,
@@ -72,6 +78,64 @@ export function buildVocalClipsInsts(
       json: { id: o.firstId + i, name: lane.name, type: AUDIO_CLIPS_TYPE, lowLevelType: lane.lowLevelType, ...(lane.sends ? { fxSends: lane.sends } : {}), clips },
     };
   });
+}
+
+interface PatchClip {
+  readonly id: string;
+  readonly mode: 'replace' | 'add';
+  readonly startSec: number;
+  readonly endSec: number;
+  readonly sha: string;
+  readonly durationSeconds: number;
+}
+
+/** The patches of a section that play now over its take `take`: ticked, made from this very take, which is unmuted and
+ *  fresh (isVocalFxPlaying). Sorted by start. */
+function playingPatches(song: Song, segment: string, take: AIArtifact): PatchClip[] {
+  return vocalFxOf(song)
+    .filter((f) => f.attachedTo.scope === 'segment' && f.attachedTo.segment === segment && isVocalFxPlaying(song, f) && f.conditioning?.hashes?.[0] === take.output.sha256)
+    .map((f) => {
+      if (f.vocalFx === undefined) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has no vocalFx`);
+      const m = TAKE_URI.exec(f.output.uri);
+      if (!m) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has an unknown uri "${f.output.uri}" (want vocal-take:<sha256>.ogg)`);
+      if (f.output.durationSeconds === undefined) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has no durationSeconds`);
+      return { id: f.id, mode: f.vocalFx.mode, startSec: f.vocalFx.startSec, endSec: f.vocalFx.endSec, sha: m[1]!, durationSeconds: f.output.durationSeconds };
+    })
+    .sort((a, b) => a.startSec - b.startSec);
+}
+
+/** The clips of one section's take with its playing patches. An add patch plays on top of the whole take. Each replace
+ *  patch cuts the take: the take stops at the patch start (fading out), the patch plays with FX_XFADE_SEC handles on both
+ *  sides, and the take resumes at the patch end (fading in), from the same point of the file. */
+function vocalFxClips(song: Song, segment: string, takeSha: string, takeDur: number, patches: PatchClip[], dir: string): Record<string, unknown>[] {
+  const S = sectionStartSec(song, segment);
+  const X = FX_XFADE_SEC;
+  const src = (sha: string) => ({ key: `take-${sha}.ogg`, sourcePath: `${dir}/${sha}.ogg` });
+  const replaces = patches.filter((p) => p.mode === 'replace');
+  const adds = patches.filter((p) => p.mode === 'add');
+  const out: Record<string, unknown>[] = [];
+  if (replaces.length === 0) {
+    out.push({ segment, ...src(takeSha), durationSec: takeDur });
+  } else {
+    for (let i = 1; i < replaces.length; i++) {
+      if (replaces[i]!.startSec < replaces[i - 1]!.endSec) throw new Error(`engine-adapter: vocal FX patches overlap in ${segment} ("${replaces[i - 1]!.id}" and "${replaces[i]!.id}")`);
+    }
+    for (const p of replaces) {
+      if (p.startSec - X < 0 || p.endSec + X > takeDur) {
+        throw new Error(`engine-adapter: vocal FX patch "${p.id}" in ${segment} needs ${X} s of the take on both sides, but spans ${p.startSec}-${p.endSec} s of a ${takeDur} s take`);
+      }
+    }
+    let from = 0;
+    replaces.forEach((p, i) => {
+      const gap = p.startSec - from;
+      if (gap > 0) out.push({ startSec: S + from, ...(from > 0 ? { offsetSec: from, fadeInSec: X } : {}), durationSec: gap, fadeOutSec: X, ...src(takeSha) });
+      out.push({ startSec: S + p.startSec - X, durationSec: p.endSec - p.startSec + 2 * X, fadeInSec: X, fadeOutSec: X, ...src(p.sha) });
+      from = p.endSec;
+      if (i === replaces.length - 1) out.push({ startSec: S + from, offsetSec: from, durationSec: takeDur - from, fadeInSec: X, ...src(takeSha) });
+    });
+  }
+  for (const p of adds) out.push({ startSec: S + p.startSec, durationSec: p.durationSeconds, ...src(p.sha) });
+  return out;
 }
 
 /** One audioClips instrument per uploaded track (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md)

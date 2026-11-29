@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { SongSchema, vocalTakeFingerprint, type Sha256, type Song } from '@casperaki/song-schema';
+import { SongSchema, sectionStartSec, vocalTakeFingerprint, type Sha256, type Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
+import { applyVocalFx } from '@casperaki/arrangement';
 import { DRY_SENDS, WET_SENDS } from '../src/audio-clips.js';
 import { toEngineFixture } from '../src/index.js';
 
@@ -144,5 +145,89 @@ describe('uploaded tracks lowered to audioClips lanes', () => {
     const insts = clipsInsts(lower(withUpload(take('verse1'), upload()), '/t'));
     expect(insts.map((j) => j.name)).toEqual(['Vocal', 'Guitar take']);
     expect(new Set(insts.map((j) => j.id)).size).toBe(2);
+  });
+});
+
+describe('vocal fx patches', () => {
+  const X = 0.01;
+  const sha = (c: string) => c.repeat(64) as Sha256;
+  const seg = SONG.songStructure[1]!.name;
+  const first = SONG.songStructure[0]!.name;
+  const S = (name: string) => sectionStartSec(SONG, name);
+  const soulx = (segment: string, extra: object = {}) => ({ ...take(segment, 'Vocal', 'soulx-vocal'), ...extra });
+  const fx = (segment: string, effect: 'hardTune' | 'stutter' | 'delayThrow' | 'reverseSwell', startSec: number, endSec: number, on = true, patchSha = sha('a'), takeSha = fpOf(segment)) => ({
+    segment, sha256: patchSha, durationSeconds: effect === 'reverseSwell' ? 1.5 : endSec - startSec, takeSha256: takeSha as Sha256, on,
+    fx: { effect, mode: effect === 'delayThrow' || effect === 'reverseSwell' ? ('add' as const) : ('replace' as const), startSec, endSec, words: 'w', reason: 'r' },
+  });
+  const withFx = (patches: ReturnType<typeof fx>[], takes: object[] = [soulx(seg)]) =>
+    applyVocalFx({ ...base(), aiArtifacts: takes } as Song, { patches, dropped: [] });
+  const wet = (song: Song) => clipsInsts(lower(song, '/t')).find((j) => j.name === 'Vocal wet')!.clips as Record<string, any>[];
+  const whole = { segment: seg, key: `take-${fpOf(seg)}.ogg`, sourcePath: `/t/${fpOf(seg)}.ogg`, durationSec: 9.6 };
+  const close = (got: Record<string, any>, want: Record<string, any>) => {
+    expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort());
+    for (const k of Object.keys(want)) typeof want[k] === 'number' ? expect(got[k]).toBeCloseTo(want[k], 9) : expect(got[k]).toEqual(want[k]);
+  };
+
+  it('no playing patch: the take is one segment clip, as before', () => {
+    expect(wet({ ...base(), aiArtifacts: [soulx(seg)] } as Song)).toEqual([whole]);
+    expect(wet(withFx([fx(seg, 'hardTune', 2, 3, false)]))).toEqual([whole]);
+  });
+
+  it('one replace patch: take before, patch with handles, take after', () => {
+    const c = wet(withFx([fx(seg, 'hardTune', 2, 3)]));
+    expect(c).toHaveLength(3);
+    close(c[0]!, { startSec: S(seg), durationSec: 2, fadeOutSec: X, key: whole.key, sourcePath: whole.sourcePath });
+    close(c[1]!, { startSec: S(seg) + 2 - X, durationSec: 1 + 2 * X, fadeInSec: X, fadeOutSec: X, key: `take-${sha('a')}.ogg`, sourcePath: `/t/${sha('a')}.ogg` });
+    close(c[2]!, { startSec: S(seg) + 3, offsetSec: 3, durationSec: 9.6 - 3, fadeInSec: X, key: whole.key, sourcePath: whole.sourcePath });
+  });
+
+  it('one add patch: the take stays whole, the patch plays on top', () => {
+    const c = wet(withFx([fx(seg, 'delayThrow', 4, 5)]));
+    expect(c[0]).toEqual(whole);
+    close(c[1]!, { startSec: S(seg) + 4, durationSec: 1, key: `take-${sha('a')}.ogg`, sourcePath: `/t/${sha('a')}.ogg` });
+    expect(c).toHaveLength(2);
+  });
+
+  it('a reverse swell may start before the section (negative startSec): no split, clip start S + s', () => {
+    const song = applyVocalFx({ ...base(), aiArtifacts: [soulx(first)] } as Song, { patches: [fx(first, 'reverseSwell', -1.5, 0)], dropped: [] });
+    const c = wet(song);
+    expect(c[0]).toEqual({ segment: first, key: `take-${fpOf(first)}.ogg`, sourcePath: `/t/${fpOf(first)}.ogg`, durationSec: 9.6 });
+    expect(c[1]).toMatchObject({ startSec: S(first) - 1.5, durationSec: 1.5 });
+    expect(c[1]!.startSec).toBeLessThan(0);
+    expect(c).toHaveLength(2);
+  });
+
+  it('two replace patches: five clips with the right offsets', () => {
+    const c = wet(withFx([fx(seg, 'stutter', 5, 6, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]));
+    expect(c).toHaveLength(5);
+    close(c[0]!, { startSec: S(seg), durationSec: 2, fadeOutSec: X, key: whole.key, sourcePath: whole.sourcePath });
+    expect(c[1]).toMatchObject({ key: `take-${sha('a')}.ogg` });
+    close(c[2]!, { startSec: S(seg) + 3, offsetSec: 3, durationSec: 2, fadeInSec: X, fadeOutSec: X, key: whole.key, sourcePath: whole.sourcePath });
+    close(c[3]!, { startSec: S(seg) + 5 - X, durationSec: 1 + 2 * X, fadeInSec: X, fadeOutSec: X, key: `take-${sha('b')}.ogg`, sourcePath: `/t/${sha('b')}.ogg` });
+    close(c[4]!, { startSec: S(seg) + 6, offsetSec: 6, durationSec: 9.6 - 6, fadeInSec: X, key: whole.key, sourcePath: whole.sourcePath });
+  });
+
+  it('overlapping replace patches throw', () => {
+    const song = withFx([fx(seg, 'stutter', 2, 4, true, sha('b')), fx(seg, 'hardTune', 3, 5, true, sha('a'))]);
+    expect(() => wet(song)).toThrow(`engine-adapter: vocal FX patches overlap in ${seg}`);
+  });
+
+  it('a replace patch without room for its handles throws, naming the section and patch', () => {
+    expect(() => wet(withFx([fx(seg, 'hardTune', 0.005, 1)]))).toThrow(new RegExp(`vocal-fx:${seg}:hardTune.*in ${seg}`));
+    expect(() => wet(withFx([fx(seg, 'hardTune', 8, 9.6)]))).toThrow(new RegExp(`vocal-fx:${seg}:hardTune.*in ${seg}`));
+  });
+
+  it('a muted patch plays nothing', () => {
+    expect(wet(withFx([fx(seg, 'hardTune', 2, 3, false)]))).toEqual([whole]);
+  });
+
+  it('a re-sung take (sha mismatch): its old patches do not play and do not throw', () => {
+    const song = withFx([fx(seg, 'hardTune', 2, 3, true, sha('a'), sha('9'))]);
+    expect(wet(song)).toEqual([whole]);
+  });
+
+  it('a muted take (rap): patches stop playing, nothing plays on the lane', () => {
+    const song = withFx([fx(seg, 'hardTune', 2, 3)], [soulx(seg, { muted: true })]);
+    expect(clipsInsts(lower(song, '/t'))).toEqual([]);
   });
 });
