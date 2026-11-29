@@ -33,7 +33,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-import { handXAt, keyCenter, leadHandAt, notesOfHand, pressAt, WHITE_W, type FingeredNote, type Hand } from './pianoHandMotion';
+import { handTimeline, handXAt, keyCenter, notesOfHand, pressAt, restingHandAt, WHITE_W, type FingeredNote, type Hand, type HandTimeline } from './pianoHandMotion';
 
 const WHITE_L = 0.15;
 const WHITE_H = 0.022;
@@ -78,15 +78,15 @@ const THUMB_MAX_SPREAD = 0.8;
 const MODEL_AXES: Readonly<Record<Hand, { readonly x: Vector3; readonly y: Vector3; readonly z: Vector3; readonly palm: Vector3 }>> = {
   // X (palm out) -> up, Y (wrist to fingers reversed) -> towards the viewer, Z (index to little finger) -> high notes.
   right: { x: new Vector3(0, 1, 0), y: new Vector3(0, 0, 1), z: new Vector3(1, 0, 0), palm: new Vector3(-1, 0, 0) },
-  // Mirrored: X (the back of the hand) -> up, Z (index to little finger) -> low notes.
+  // Mirrored: X (out of the palm, which faces +X in this model) -> down, Z (index to little finger) -> low notes.
   left: { x: new Vector3(0, -1, 0), y: new Vector3(0, 0, 1), z: new Vector3(-1, 0, 0), palm: new Vector3(1, 0, 0) },
 };
-/** Two hands around middle C (the piano school: both thumbs belong on it): the hand without the keys (leadHandAt) keeps
- *  its thumb's tip at least a key's width from the other thumb's (over the next key out), moving outward when it must... */
+/** Two hands around middle C (the piano school: both thumbs belong on it): the hand that makes room (restingHandAt: only
+ *  a truly idle one) keeps its thumb's tip at least this far from the other thumb's, moving outward when it must... */
 const THUMB_GAP = 1.4 * WHITE_W;
-/** ...and, while it presses nothing, hovers this much higher. */
+/** ...and hovers this much higher. */
 const IDLE_LIFT = 0.018;
-/** How far ahead the hand about to play takes the keys (seconds). */
+/** How far ahead a hand about to play counts as busy and takes its keys back (seconds). */
 const LEAD_SEC = 0.25;
 /** Where a hand without notes in the part rests: its thumb over middle C (the piano school's home position). */
 const MIDDLE_C = 60;
@@ -127,6 +127,9 @@ interface Rig {
   thumbLift: number;
   /** How far the hand is moved aside to make room for the other one (metres, smoothed). */
   aside: number;
+  /** This frame: where the hand goes along the keyboard and what it presses. */
+  x: number;
+  presses: Map<number, { amount: number; pitch: number }>;
   /** The finger number over each pressing fingertip (owner 2026-11-29: "show the active finger number in the 3D view"). */
   readonly badges: Map<number, Sprite>;
 }
@@ -139,6 +142,11 @@ export class PianoHandScene {
   private readonly keys = new Map<number, Mesh>();
   private rigs: Rig[] = [];
   private notes: readonly FingeredNote[] = [];
+  /** When each hand plays (two hands only), worked out once per part. */
+  private timeline: HandTimeline | undefined;
+  /** Each key's centre and colour, worked out once per keyboard. */
+  private readonly centres = new Map<number, { x: number; black: boolean }>();
+  private readonly down = new Set<number>();
   private range = { low: 60, high: 83 };
   private clock = { beat: undefined as number | undefined, at: 0, bpm: 120, playing: false };
   private lastBeat = 0;
@@ -197,7 +205,7 @@ export class PianoHandScene {
       this.scene.add(badge);
       badges.set(f, badge);
     }
-    const r: Rig = { hand, root, palm: axes.palm, joints, notes: [], tips: {}, tipLow: 0, tipZ: 0, thumbZ: 0, tipZs: {}, thumbLift: 0, aside: 0, badges };
+    const r: Rig = { hand, root, palm: axes.palm, joints, notes: [], tips: {}, tipLow: 0, tipZ: 0, thumbZ: 0, tipZs: {}, thumbLift: 0, aside: 0, x: 0, presses: new Map(), badges };
     // Measure the curled hand (at the origin): where each fingertip sits sideways and how low and how far forward the
     // tips reach.
     const tip = (f: Finger) => {
@@ -232,6 +240,7 @@ export class PianoHandScene {
     }
     this.notes = notes;
     for (const r of this.rigs) r.notes = notesOfHand(notes, r.hand);
+    this.timeline = this.rigs.length === 2 && notes.some((n) => n.finger !== undefined) ? handTimeline(notes) : undefined;
     this.range = range;
     this.buildKeyboard();
     this.fitCamera();
@@ -265,6 +274,8 @@ export class PianoHandScene {
       m.map?.dispose();
       m.dispose();
     }
+    // Give the GPU context back at once (the canvas goes with the scene: PianoHand makes a new one per scene).
+    this.renderer.forceContextLoss();
     this.renderer.dispose();
   }
 
@@ -281,48 +292,61 @@ export class PianoHandScene {
     if (beat !== undefined) this.lastBeat = beat;
     const at = beat ?? this.lastBeat;
     const spb = 60 / this.clock.bpm;
-    const two = this.rigs.length === 2;
-    const lead = two ? leadHandAt(this.notes, at, LEAD_SEC / spb) : 'right';
+    const look = LEAD_SEC / spb;
+    const resting = this.timeline ? restingHandAt(this.timeline, at, look) : undefined;
     // Where each hand goes along the keyboard: over its notes (a hand with none in the part rests with its thumb over
     // middle C).
-    const plans = this.rigs.map((r) => ({
-      r,
-      presses: pressAt(r.notes, beat, 0.08 / spb, 0.04 / spb),
-      x: r.notes.some((n) => n.finger !== undefined) ? handXAt(r.notes, at, this.range, r.tips, 0.18 / spb) : keyCenter(MIDDLE_C, this.range).x - r.tips[1]!,
-    }));
-    for (const plan of plans) {
-      const { r, presses } = plan;
-      // The hand without the keys makes room: outward until its thumb is clear of the other's, and lifted while idle.
+    for (const r of this.rigs) {
+      r.presses = pressAt(r.notes, beat, 0.08 / spb, 0.04 / spb);
+      r.x = r.notes.some((n) => n.finger !== undefined) ? handXAt(r.notes, at, this.range, r.tips, 0.18 / spb) : this.centre(MIDDLE_C).x - r.tips[1]!;
+    }
+    for (const r of this.rigs) {
+      // The truly idle hand makes room: outward until its thumb is clear of the other's, and lifted. A hand that
+      // sounds or is about to play is never moved (restingHandAt).
       let aside = 0;
       let lift = 0;
-      if (two && r.hand !== lead) {
-        const other = plans.find((p) => p !== plan)!;
-        const apart = r.hand === 'right' ? plan.x + r.tips[1]! - (other.x + other.r.tips[1]!) : other.x + other.r.tips[1]! - (plan.x + r.tips[1]!);
+      if (r.hand === resting) {
+        const other = this.rigs[0] === r ? this.rigs[1]! : this.rigs[0]!;
+        const apart = r.hand === 'right' ? r.x + r.tips[1]! - (other.x + other.tips[1]!) : other.x + other.tips[1]! - (r.x + r.tips[1]!);
         const need = Math.max(0, THUMB_GAP - apart);
         aside = r.hand === 'right' ? need : -need;
-        if (presses.size === 0) lift = IDLE_LIFT;
+        lift = IDLE_LIFT;
       }
       r.aside += (aside - r.aside) * 0.35;
-      this.placeHand(r, plan.x + r.aside, presses, lift);
+      this.placeHand(r, r.x + r.aside, r.presses, lift);
     }
     // The keys: pressed ones down and red.
-    const down = new Set(plans.flatMap((p) => [...p.presses.values()].map((q) => q.pitch)));
+    this.down.clear();
+    for (const r of this.rigs) for (const p of r.presses.values()) this.down.add(p.pitch);
     for (const [midi, mesh] of this.keys) {
-      const isBlack = keyCenter(midi, this.range).black;
+      const isBlack = this.centre(midi).black;
       const base = isBlack ? WHITE_H + BLACK_H / 2 : WHITE_H / 2;
-      mesh.position.y = down.has(midi) ? base - KEY_DIP : base;
-      (mesh.material as MeshStandardMaterial).color.copy(down.has(midi) ? PRESSED : isBlack ? BLACK : WHITE);
+      const down = this.down.has(midi);
+      mesh.position.y = down ? base - KEY_DIP : base;
+      (mesh.material as MeshStandardMaterial).color.copy(down ? PRESSED : isBlack ? BLACK : WHITE);
     }
+  }
+
+  /** A key's centre along the keyboard and whether it is black (worked out when the keyboard is built). */
+  private centre(midi: number): { x: number; black: boolean } {
+    const c = this.centres.get(midi);
+    if (!c) throw new Error(`the keyboard has no key ${midi} (${this.range.low}-${this.range.high})`);
+    return c;
   }
 
   /** One hand at `x` along the keyboard, its pressing fingers reaching their keys, and their badges. */
   private placeHand(r: Rig, x: number, presses: ReadonlyMap<number, { amount: number; pitch: number }>, lift: number): void {
-    // Back a little for black keys, just above the keys.
-    const black = [...presses.values()].some((p) => keyCenter(p.pitch, this.range).black);
-    // Far enough back that every pressing finger reaches its key (the thumb is the shortest: on a black key the hand
-    // goes back until the thumb's tip is on it), and the thumb lands on the keys, not in front of them.
-    const reach = [...presses].map(([f, p]) => (keyCenter(p.pitch, this.range).black ? BLACK_TOUCH_Z : WHITE_TOUCH_Z) - r.tipZs[f]!);
-    const z = Math.min((black ? BLACK_TOUCH_Z : WHITE_TOUCH_Z) - r.tipZ, THUMB_TOUCH_Z - r.thumbZ, ...reach);
+    // Back a little for black keys, just above the keys. Far enough back that every pressing finger reaches its key (the
+    // thumb is the shortest: on a black key the hand goes back until the thumb's tip is on it), and the thumb lands on
+    // the keys, not in front of them.
+    let black = false;
+    let reach = 0;
+    for (const [f, p] of presses) {
+      const b = this.centre(p.pitch).black;
+      black ||= b;
+      reach = Math.min(reach, (b ? BLACK_TOUCH_Z : WHITE_TOUCH_Z) - r.tipZs[f]!);
+    }
+    const z = Math.min((black ? BLACK_TOUCH_Z : WHITE_TOUCH_Z) - r.tipZ, THUMB_TOUCH_Z - r.thumbZ, reach);
     const y = WHITE_H + 0.004 - r.tipLow + (black ? BLACK_H * 0.6 : 0) + lift;
     const hand = r.root.position;
     hand.set(x, hand.y + (y - hand.y) * 0.35, hand.z + (z - hand.z) * 0.35);
@@ -331,7 +355,7 @@ export class PianoHandScene {
     const pose = new Map<Finger, FingerPose>();
     const clamp = (a: number, f: number) => Math.max(-(f === 1 ? THUMB_MAX_SPREAD : MAX_SPREAD), Math.min(f === 1 ? THUMB_MAX_SPREAD : MAX_SPREAD, a));
     for (const [f, p] of presses) {
-      const want = keyCenter(p.pitch, this.range).x - (hand.x + r.tips[f]!);
+      const want = this.centre(p.pitch).x - (hand.x + r.tips[f]!);
       pose.set(f as Finger, { press: p.amount, spread: clamp(Math.atan2(want, f === 1 ? 0.07 : 0.09), f) });
     }
     for (let pass = 0; pass < 3 && pose.size > 0; pass++) {
@@ -340,7 +364,7 @@ export class PianoHandScene {
       for (const [f, p] of presses) {
         const chain = r.joints[f as Finger];
         const tipX = chain[chain.length - 1]!.node.getWorldPosition(new Vector3()).x;
-        const err = keyCenter(p.pitch, this.range).x - tipX;
+        const err = this.centre(p.pitch).x - tipX;
         const was = pose.get(f as Finger)!;
         pose.set(f as Finger, { ...was, spread: clamp(was.spread + Math.atan2(err, f === 1 ? 0.07 : 0.09), f) });
       }
@@ -401,8 +425,10 @@ export class PianoHandScene {
       (m.material as MeshStandardMaterial).dispose();
     }
     this.keys.clear();
+    this.centres.clear();
     for (let midi = this.range.low; midi <= this.range.high; midi++) {
       const { x, black } = keyCenter(midi, this.range);
+      this.centres.set(midi, { x, black });
       const geo = black ? new BoxGeometry(BLACK_W, BLACK_H, BLACK_L) : new BoxGeometry(WHITE_W * 0.95, WHITE_H, WHITE_L);
       const mesh = new Mesh(geo, new MeshStandardMaterial({ color: black ? BLACK : WHITE, roughness: black ? 0.35 : 0.5 }));
       mesh.position.set(x, black ? WHITE_H + BLACK_H / 2 : WHITE_H / 2, black ? -WHITE_L + BLACK_L / 2 : -WHITE_L / 2);
@@ -413,7 +439,7 @@ export class PianoHandScene {
 
   /** The whole keyboard in view, from above and in front. */
   private fitCamera(): void {
-    const whites = [...this.keys.keys()].filter((m) => !keyCenter(m, this.range).black).length;
+    const whites = [...this.centres.values()].filter((c) => !c.black).length;
     const width = Math.max(1, whites) * WHITE_W;
     const vfov = (this.camera.fov * Math.PI) / 180;
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);

@@ -27,15 +27,80 @@ export function notesOfHand(notes: readonly FingeredNote[], hand: Hand): Fingere
   return notes.filter((n) => (n.hand === 'left' ? 'left' : 'right') === hand);
 }
 
-/** The hand that has the keys at `beat`: the one whose latest fingered note has started, taken over `lookBeats` before
- *  the other hand's next note (so the other hand makes room in time); before any note, the hand that starts. Around
- *  middle C both thumbs want the same key, so the other hand moves aside (pianoHandScene.ts). */
-export function leadHandAt(notes: readonly FingeredNote[], beat: number, lookBeats: number): Hand {
+/** When each hand plays, worked out once per part (pianoHandScene.ts asks it every frame): the onsets in order, each
+ *  with the hand that strikes there, and per hand its onsets and the stretches where it sounds. */
+export interface HandTimeline {
+  /** One per distinct onset, in order; when both hands strike together, the right hand's (the tie-break). */
+  readonly onsets: readonly { readonly start: number; readonly hand: Hand }[];
+  readonly hands: Readonly<Record<Hand, { readonly onsets: readonly number[]; readonly spans: readonly { readonly start: number; readonly end: number }[] }>>;
+}
+
+export function handTimeline(notes: readonly FingeredNote[]): HandTimeline {
   const fingered = notes.filter((n) => n.finger !== undefined);
-  if (fingered.length === 0) throw new Error('leadHandAt: no fingered notes');
-  let lead = fingered.reduce((a, n) => (n.start < a.start ? n : a));
-  for (const n of fingered) if (n.start <= beat + lookBeats && n.start > lead.start) lead = n;
-  return lead.hand === 'left' ? 'left' : 'right';
+  if (fingered.length === 0) throw new Error('handTimeline: no fingered notes');
+  const byStart = new Map<number, Hand>();
+  for (const n of fingered) {
+    const hand = n.hand === 'left' ? 'left' : 'right';
+    // Both hands striking at once: the right hand has the keys (a deliberate rule, not the notes' order).
+    if (byStart.get(n.start) !== 'right') byStart.set(n.start, hand);
+  }
+  const onsets = [...byStart].map(([start, hand]) => ({ start, hand })).sort((x, y) => x.start - y.start);
+  const per = (hand: Hand) => {
+    const own = fingered.filter((n) => (n.hand === 'left' ? 'left' : 'right') === hand).sort((x, y) => x.start - y.start);
+    const spans: { start: number; end: number }[] = [];
+    for (const n of own) {
+      const last = spans[spans.length - 1];
+      if (last && n.start <= last.end) last.end = Math.max(last.end, n.start + n.length);
+      else spans.push({ start: n.start, end: n.start + n.length });
+    }
+    return { onsets: [...new Set(own.map((n) => n.start))], spans };
+  };
+  return { onsets, hands: { right: per('right'), left: per('left') } };
+}
+
+/** The index of the last item whose start is at or before `t` (-1 when none). */
+function lastAtOrBefore(items: readonly { readonly start: number }[] | readonly number[], t: number): number {
+  let lo = 0;
+  let hi = items.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const it = items[mid]!;
+    if ((typeof it === 'number' ? it : it.start) <= t) {
+      found = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return found;
+}
+
+/** The hand that has the keys at `beat`: the one that struck last, taken over `lookBeats` before the other hand's next
+ *  note; before any note, the hand that starts; both striking together, the right hand. */
+export function leadHandAt(t: HandTimeline, beat: number, lookBeats: number): Hand {
+  const i = lastAtOrBefore(t.onsets, beat + lookBeats);
+  return t.onsets[Math.max(0, i)]!.hand;
+}
+
+/** Whether `hand` is busy at `beat`: one of its notes sounds, or its next one starts within `lookBeats`. */
+function busy(t: HandTimeline, hand: Hand, beat: number, lookBeats: number): boolean {
+  const h = t.hands[hand];
+  const s = h.spans[lastAtOrBefore(h.spans, beat)];
+  if (s && beat < s.end) return true;
+  const next = h.onsets[lastAtOrBefore(h.onsets, beat) + 1];
+  return next !== undefined && next <= beat + lookBeats;
+}
+
+/** The hand that makes room at `beat` (around middle C both thumbs want the same key; pianoHandScene.ts moves it
+ *  outward and lifts it), or none. Only a truly idle hand does: one with no note sounding and none about to start
+ *  within `lookBeats`. While one hand is busy the other (if idle) gives way; while both are busy neither moves (two
+ *  hands together near C may then touch); while both are idle the hand without the keys (leadHandAt) gives way. */
+export function restingHandAt(t: HandTimeline, beat: number, lookBeats: number): Hand | undefined {
+  const r = busy(t, 'right', beat, lookBeats);
+  const l = busy(t, 'left', beat, lookBeats);
+  if (r && l) return undefined;
+  if (r) return 'left';
+  if (l) return 'right';
+  return leadHandAt(t, beat, lookBeats) === 'right' ? 'left' : 'right';
 }
 
 /** Where a fingertip rests sideways from the hand's origin, per finger (metres along the keyboard). */

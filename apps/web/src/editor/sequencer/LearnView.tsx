@@ -23,8 +23,18 @@ const RELEASE_SEC = 0.08;
 export function Keyboard({ notes, beat, bpm, scale = 1 }: { notes: readonly (ScoreNote & { readonly hand?: Hand })[]; beat: number | undefined; bpm: number; scale?: number }) {
   const keys = keysOf(wideKeyboardRange(notes.map((n) => n.pitch)));
   const on = soundingAt(notes, beat, (RELEASE_SEC * bpm) / 60);
-  const fingerOf = new Map<number, number>();
-  for (const n of notes) if (n.finger !== undefined && beat !== undefined && beat >= n.start && beat < n.start + n.length) fingerOf.set(n.pitch, n.finger);
+  // The finger on each sounding key: of the note struck last on it (both hands may hold the same key, e.g. middle C);
+  // struck at the same moment with different fingers cannot be shown as one number.
+  const struck = new Map<number, { start: number; finger: number }>();
+  for (const n of notes) {
+    if (n.finger === undefined || beat === undefined || beat < n.start || beat >= n.start + n.length) continue;
+    const had = struck.get(n.pitch);
+    if (had && had.start === n.start && had.finger !== n.finger) {
+      throw new Error(`Keyboard: both hands strike ${n.pitch} at beat ${n.start} with different fingers (${had.finger} and ${n.finger})`);
+    }
+    if (!had || n.start > had.start) struck.set(n.pitch, { start: n.start, finger: n.finger });
+  }
+  const fingerOf = new Map([...struck].map(([pitch, s]) => [pitch, s.finger]));
   const color = PRESSED;
   const whites = keys.filter((k) => !k.black);
   const w = WHITE_W * scale;

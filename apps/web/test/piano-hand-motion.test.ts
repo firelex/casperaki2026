@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Keyboard } from '../src/editor/sequencer/LearnView';
 
-import { handXAt, keyCenter, leadHandAt, notesOfHand, pressAt, WHITE_W, type FingeredNote } from '../src/editor/sequencer/pianoHandMotion';
+import { handTimeline, handXAt, keyCenter, leadHandAt, notesOfHand, pressAt, restingHandAt, WHITE_W, type FingeredNote } from '../src/editor/sequencer/pianoHandMotion';
 
 const RANGE = { low: 60, high: 83 };
 
@@ -99,13 +99,59 @@ describe('two hands (the piano school: the hands take turns around middle C)', (
     expect(pressAt(notesOfHand(both, 'right'), 5.5, 0.1, 0.05).size).toBe(0);
   });
 
-  it('the hand that played last has the keys (taken over just before the other hand starts); the other makes room', () => {
-    expect(leadHandAt(both, -1, 0.25)).toBe('right'); // before anything: the hand that starts
-    expect(leadHandAt(both, 1.5, 0.25)).toBe('right');
-    expect(leadHandAt(both, 3.7, 0.25)).toBe('right');
-    expect(leadHandAt(both, 3.8, 0.25)).toBe('left'); // the left hand starts at 4: it takes the keys a moment before
-    expect(leadHandAt(both, 9, 0.25)).toBe('left');
-    expect(() => leadHandAt([{ pitch: 60, start: 0, length: 1 }], 0, 0.25)).toThrow(/no fingered notes/u);
+  it('the hand that played last has the keys (taken over just before the other hand starts)', () => {
+    const t = handTimeline(both);
+    expect(leadHandAt(t, -1, 0.25)).toBe('right'); // before anything: the hand that starts
+    expect(leadHandAt(t, 1.5, 0.25)).toBe('right');
+    expect(leadHandAt(t, 3.7, 0.25)).toBe('right');
+    expect(leadHandAt(t, 3.8, 0.25)).toBe('left'); // the left hand starts at 4: it takes the keys a moment before
+    expect(leadHandAt(t, 9, 0.25)).toBe('left');
+    expect(() => handTimeline([{ pitch: 60, start: 0, length: 1 }])).toThrow(/no fingered notes/u);
+  });
+
+  it('only a hand that is truly idle makes room; a hand that sounds or is about to play stays on its keys', () => {
+    const t = handTimeline(both);
+    expect(restingHandAt(t, 0.5, 0.25)).toBe('left'); // the right hand plays, the left waits
+    expect(restingHandAt(t, 3, 0.25)).toBe('left'); // both idle: the right played last, so the left gives way
+    expect(restingHandAt(t, 3.8, 0.25)).toBe('right'); // the left is about to start: the right gives way
+    expect(restingHandAt(t, 5.5, 0.25)).toBe('right');
+  });
+
+  it('two hands starting together: the right hand has the keys (a deliberate tie-break), and neither moves while both sound', () => {
+    const together: FingeredNote[] = [
+      { hand: 'left', pitch: 57, start: 0, length: 1, finger: 3 },
+      { hand: 'right', pitch: 64, start: 0, length: 1, finger: 3 },
+    ];
+    const t = handTimeline(together);
+    expect(leadHandAt(t, 0.5, 0.25)).toBe('right');
+    expect(leadHandAt(handTimeline([...together].reverse()), 0.5, 0.25)).toBe('right'); // not decided by the notes' order
+    expect(restingHandAt(t, 0.5, 0.25)).toBeUndefined();
+    expect(restingHandAt(t, 2, 0.25)).toBe('left');
+  });
+
+  it('a hand still holding its note while the other starts is never pushed aside', () => {
+    const holding: FingeredNote[] = [
+      { hand: 'left', pitch: 60, start: 0, length: 4, finger: 1 }, // the left thumb holds C for a whole bar
+      { hand: 'right', pitch: 64, start: 2, length: 1, finger: 3 }, // the right hand plays E in the middle of it
+    ];
+    const t = handTimeline(holding);
+    expect(restingHandAt(t, 1, 0.25)).toBe('right');
+    expect(restingHandAt(t, 1.8, 0.25)).toBeUndefined(); // the right is about to play: it comes back, the left holds
+    expect(restingHandAt(t, 2.5, 0.25)).toBeUndefined(); // both sound: neither moves
+    expect(restingHandAt(t, 3.5, 0.25)).toBe('right'); // the right let go, the left still holds
+    expect(restingHandAt(t, 5, 0.25)).toBe('left'); // both idle: the right played last
+  });
+
+  it('a long rest before a hand plays again: it waits aside, on its last keys, and comes back just before', () => {
+    const rest: FingeredNote[] = [
+      { hand: 'right', pitch: 62, start: 0, length: 1, finger: 2 },
+      { hand: 'left', pitch: 59, start: 2, length: 1, finger: 2 },
+      { hand: 'right', pitch: 64, start: 20, length: 1, finger: 3 },
+    ];
+    const t = handTimeline(rest);
+    expect(restingHandAt(t, 10, 0.25)).toBe('right');
+    expect(handXAt(notesOfHand(rest, 'right'), 10, WIDE, { 1: 0, 2: WHITE_W, 3: 2 * WHITE_W, 4: 3 * WHITE_W, 5: 4 * WHITE_W }, 0.25)).toBeCloseTo(keyCenter(60, WIDE).x, 9);
+    expect(restingHandAt(t, 19.9, 0.25)).toBe('left');
   });
 });
 
@@ -118,6 +164,20 @@ describe('the flat keyboard with two hands', () => {
   ];
   // The bold finger numbers on the lit keys.
   const fingersShown = (beat: number) => [...renderToStaticMarkup(createElement(Keyboard, { notes: both, beat, bpm: 60 })).matchAll(/font-weight="700"[^>]*>(\d)</gu)].map((m) => m[1]);
+
+  it('the same key in both hands: the finger of the hand that struck it last; struck together with different fingers is an error', () => {
+    const shared = [
+      { hand: 'left' as const, pitch: 60, start: 0, length: 4, finger: 1 },
+      { hand: 'right' as const, pitch: 60, start: 1, length: 1, finger: 2 },
+    ];
+    const at = (notes: typeof shared, beat: number) => [...renderToStaticMarkup(createElement(Keyboard, { notes, beat, bpm: 60 })).matchAll(/font-weight="700"[^>]*>(\d)</gu)].map((m) => m[1]);
+    expect(at(shared, 0.5)).toEqual(['1']);
+    expect(at(shared, 1.5)).toEqual(['2']); // the right hand struck C last
+    expect(at([...shared].reverse(), 1.5)).toEqual(['2']); // not decided by the notes' order
+    expect(at(shared, 2.5)).toEqual(['1']);
+    const clash = [shared[0]!, { ...shared[1]!, start: 0 }];
+    expect(() => at(clash, 0.5)).toThrow(/both hands/u);
+  });
 
   it('shows the finger of whichever hand presses the key', () => {
     expect(fingersShown(1.5)).toEqual(['3']); // the right hand's 3 on E
