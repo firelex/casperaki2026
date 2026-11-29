@@ -2098,11 +2098,16 @@ function tonalBarsFromBrainBars(
           typeof ev.note === 'number' &&
           Number.isFinite(ev.note)
         ) {
+          if (ev.velocity !== undefined && (!Number.isInteger(ev.velocity) || ev.velocity < 1 || ev.velocity > 127)) {
+            throw new Error(
+              `note ${midiToEngineNoteName(ev.note)} at beat ${beatKey} has velocity ${String(ev.velocity)}: a MIDI velocity is a whole number from 1 to 127`,
+            );
+          }
           out.push({
             type: 'noteAbsolute',
             note: midiToEngineNoteName(ev.note),
             duration,
-            ...(typeof ev.velocity === 'number' ? { velocity: ev.velocity } : {}),
+            ...(ev.velocity !== undefined ? { velocity: ev.velocity } : {}),
           });
         } else if (
           ev?.type === 'fretNoise' &&

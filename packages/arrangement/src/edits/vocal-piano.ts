@@ -150,6 +150,8 @@ export function notesAsPiano(song: Song, notes: readonly { pitch: number; start:
 export const SCHOOL_VELOCITY = { p: 50, f: 100, none: 75 } as const;
 const LOWEST_PIANO_KEY = 21;
 const HIGHEST_PIANO_KEY = 108;
+/** The longest exercise: 64 bars of 4 beats. */
+export const MAX_EXERCISE_BEATS = 256;
 
 export interface PianoExerciseNote {
   readonly pitch: number;
@@ -179,15 +181,20 @@ export function pianoExerciseSong(o: { bpm: number; meter: 3 | 4; notes: readonl
     if (!Number.isFinite(n.length) || n.length <= 0) throw new TrackEditError(400, 'invalid_length', `notes[${i}].length must be more than 0 beats, got ${n.length}.`);
     if (n.dynamic !== undefined && n.dynamic !== 'p' && n.dynamic !== 'f') throw new TrackEditError(400, 'invalid_dynamic', `notes[${i}].dynamic must be "p" or "f", got ${String(n.dynamic)}.`);
     end = Math.max(end, n.start + n.length);
+    if (n.start + n.length > MAX_EXERCISE_BEATS)
+      throw new TrackEditError(400, 'too_long', `notes[${i}] ends at beat ${n.start + n.length}: an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars (${MAX_EXERCISE_BEATS} beats).`);
   });
   const bars = Math.ceil(end / 4 - 1e-9);
+  // A dynamic holds from its start time onward and covers every note that starts then, whichever hand lists it.
+  const dynamicAt = new Map<number, 'p' | 'f'>();
+  for (const n of o.notes) if (n.dynamic !== undefined) dynamicAt.set(n.start, n.dynamic);
   const velocityOf = new Map<PianoExerciseNote, number>();
   let dynamic: 'p' | 'f' | undefined;
   for (const n of [...o.notes].sort((a, b) => a.start - b.start)) {
-    dynamic = n.dynamic ?? dynamic;
+    dynamic = dynamicAt.get(n.start) ?? dynamic;
     velocityOf.set(n, dynamic === undefined ? SCHOOL_VELOCITY.none : SCHOOL_VELOCITY[dynamic]);
   }
-  const base = emptySong({ genre: 'brightPop', key: 'C', bpm: o.bpm, seed: 'piano-school' });
+  const base = emptySong({ genre: 'ballad', key: 'C', bpm: o.bpm, seed: 'piano-school' });
   const section = { name: 'exercise', type: 'part', bars: Array.from({ length: bars }, () => ({ chords: ['C', 'C', 'C', 'C'] })) };
   const empty = { instruments: {}, overrides: {}, fills: {}, mutes: {}, signalProcessors: {}, transitions: {} };
   const preview = parseSong({ ...base, songStructure: [section], arrangement: { exercise: empty } });

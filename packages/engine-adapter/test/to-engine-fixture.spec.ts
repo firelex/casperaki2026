@@ -686,6 +686,15 @@ describe('toEngineFixture (Keys + Pad)', () => {
     expect('velocity' in pad.bars![1]!.notes['0.0']![0]!).toBe(false);
   });
 
+  it('refuses a note velocity outside 1-127 or not whole, naming the note', () => {
+    for (const bad of [0, 128, 60.5, -3]) {
+      const song = makeBrainSongWithPadSingleNote();
+      const bars = (song.arrangement.chorus1 as { overrides: Record<string, { bars: { notes: Record<string, Record<string, unknown>[]> }[] }> }).overrides.Pad!.bars;
+      bars[0]!.notes['0.0']![0]!.velocity = bad;
+      expect(() => toEngineFixture(song, { brainHash: HASH, generatorParams: PARAMS })).toThrow(new RegExp(`note c4 at beat 0\\.0 has velocity ${String(bad).replace('.', '\\.')}`));
+    }
+  });
+
   it('preserves a caller-supplied chordType on the brain event verbatim', () => {
     const song = makeBrainSongWithKeysAndPad();
     (song.arrangement.chorus1 as { overrides: Record<string, { bars: unknown[] }> })

@@ -52,4 +52,10 @@ describe('POST /api/schools/piano-exercise', () => {
     expect(res.status).toBe(400);
     expect(((await res.json()) as { message: string }).message).toMatch(/pitch 10/);
   });
+
+  it('refuses an exercise past 64 bars', async () => {
+    const res = await post(`${h.url}/api/schools/piano-exercise`, { bpm: 80, meter: 4, notes: [{ pitch: 60, start: 300, length: 1 }] });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { message: string }).message).toMatch(/notes\.0\.start/);
+  });
 });

@@ -21,7 +21,8 @@ describe('pianoExerciseSong', () => {
     const { song, pianoName } = pianoExerciseSong({ bpm: 80, meter: 4, notes });
     expect(() => parseSong(song)).not.toThrow();
     expect(song.instrumentDefinitions).toHaveLength(1);
-    expect(song.instrumentDefinitions[0]!.catalogId ?? JSON.stringify(song.instrumentDefinitions[0])).toContain(LEARN_PIANO_ID);
+    expect(song.instrumentDefinitions[0]!.id).toBe(LEARN_PIANO_ID);
+    expect(song.genre).toBe('ballad');
     expect(song.bpm).toBe(80);
     expect(pianoName.length).toBeGreaterThan(0);
   });
@@ -37,13 +38,27 @@ describe('pianoExerciseSong', () => {
     const plain = pianoExerciseSong({ bpm: 80, meter: 4, notes: [{ pitch: 60, start: 0, length: 1 }] });
     expect(played(plain.song)[0]!.velocity).toBe(75);
     const { song } = pianoExerciseSong({ bpm: 80, meter: 4, notes: [{ pitch: 60, start: 0, length: 1 }, ...notes] });
-    expect(played(song).sort((a, b) => a.at - b.at).map((e) => e.velocity)).toEqual([75, 50, 50, 100, 100]);
+    expect(played(song).sort((a, b) => a.at - b.at).map((e) => e.velocity)).toEqual([50, 50, 50, 100, 100]);
   });
 
   it('is as long as the exercise in whole 4-beat bars; a 3/4 exercise keeps its beats', () => {
     const three = pianoExerciseSong({ bpm: 90, meter: 3, notes: [{ pitch: 60, start: 0, length: 3 }, { pitch: 62, start: 3, length: 3 }] });
     expect(three.song.songStructure[0]!.bars).toHaveLength(2);
     expect(played(three.song).map((e) => e.at)).toEqual([0, 3]);
+  });
+
+  it('gives notes that start together one volume, whichever hand lists the dynamic', () => {
+    const { song } = pianoExerciseSong({
+      bpm: 80,
+      meter: 4,
+      notes: [{ pitch: 48, start: 0, length: 1 }, { pitch: 60, start: 0, length: 1, dynamic: 'f' }, { pitch: 62, start: 1, length: 1 }],
+    });
+    expect(played(song).sort((a, b) => a.at - b.at).map((e) => e.velocity)).toEqual([100, 100, 100]);
+  });
+
+  it('refuses an exercise longer than 64 bars, naming the field', () => {
+    expect(() => pianoExerciseSong({ bpm: 80, meter: 4, notes: [{ pitch: 60, start: 255, length: 2 }] })).toThrow(/notes\[0\] ends at beat 257/);
+    expect(() => pianoExerciseSong({ bpm: 80, meter: 4, notes: [{ pitch: 60, start: 254, length: 2 }] })).not.toThrow();
   });
 
   it('refuses a pitch outside the piano, naming it', () => {

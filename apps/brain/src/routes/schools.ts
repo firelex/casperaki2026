@@ -6,7 +6,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 
-import { pianoExerciseSong, TrackEditError } from '@casperaki/arrangement';
+import { MAX_EXERCISE_BEATS, pianoExerciseSong, TrackEditError } from '@casperaki/arrangement';
 
 const PianoExerciseBody = z
   .object({
@@ -14,7 +14,12 @@ const PianoExerciseBody = z
     meter: z.union([z.literal(3), z.literal(4)]),
     notes: z.array(
       z
-        .object({ pitch: z.number().int(), start: z.number(), length: z.number(), dynamic: z.enum(['p', 'f']).optional() })
+        .object({
+          pitch: z.number().int(),
+          start: z.number().max(MAX_EXERCISE_BEATS, `an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars`),
+          length: z.number().max(MAX_EXERCISE_BEATS, `an exercise is at most ${MAX_EXERCISE_BEATS / 4} bars`),
+          dynamic: z.enum(['p', 'f']).optional(),
+        })
         .strict(),
     ),
   })
