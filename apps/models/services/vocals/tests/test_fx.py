@@ -523,6 +523,13 @@ def test_hard_tune_bad_notes_raise(notes, what):
         fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), SR, notes)
 
 
+def test_hard_tune_notes_an_octave_off_the_singing_raise():
+    """The score and the take disagree by an octave (a sung A3 under an A4 note): raise, naming the note and the sung
+    pitch, rather than quietly tuning to the sung octave."""
+    with pytest.raises(ValueError, match=r"note \(0\.1, 0\.9, 69\).*sung.*57\.0"):
+        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), SR, [(0.1, 0.9, 69)])
+
+
 def test_hard_tune_other_sample_rates_raise():
     with pytest.raises(ValueError, match="44100"):
         fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), 48000, [(0.1, 0.5, A3)])

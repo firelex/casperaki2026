@@ -49,6 +49,7 @@ WORD_FADE_IN_S, WORD_FADE_OUT_S = 0.005, 0.03
 SWELL_BEATS, SWELL_HIGH_PASS_HZ, SWELL_DB, SWELL_FADE_IN, SWELL_FADE_OUT_S = 2.0, 250.0, -3.0, 0.5, 0.015
 HARD_TUNE_XFADE_PERIODS = 1  # where tuning starts or stops inside the voice, the tuned audio fades over a period
 HARD_TUNE_LEVEL_S = 0.04  # the tuned audio's loudness follows the input's, measured over this (Hann) window
+HARD_TUNE_MAX_OFF = 6.0  # semitones: a note whose median sung pitch is further off than this is an error
 HARD_TUNE_SEARCH = 0.15  # each input period is found within +-15 % of the pitch tracker's period there
 SWELL_REVERB = dict(room_size=0.9, damping=0.4, wet_level=1.0, dry_level=0.0, width=1.0)
 
@@ -362,9 +363,10 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
 
     Every voiced moment inside a note is re-pitched to that note with zero retune time: a step between notes jumps
     at the note's boundary, and vibrato is flattened. The note's octave is the one nearest the sung pitch (whole octaves
-    dropped): the note names the pitch, the singer keeps the octave they sing in, and a pitch tracker's octave slip
-    moves nothing. Unvoiced moments, and moments no note covers (the handles, as the caller passes them), are x itself;
-    where tuning starts or stops inside the voice, the tuned audio crossfades with x over one period. The output is
+    dropped), frame by frame, so a pitch tracker's octave slip moves nothing. A real disagreement is an error: a note
+    whose median sung pitch (unfolded, over its voiced frames) is more than HARD_TUNE_MAX_OFF semitones away raises.
+    Unvoiced moments, and moments no note covers (the handles, as the caller passes them), are x itself; where tuning
+    starts or stops inside the voice, the tuned audio crossfades with x over one period. The output is
     sample-aligned with x (no latency); its loudness follows x's over 40 ms windows (_follow_level), so the span is
     not level matched as a whole (that would alter the untouched handles).
 
@@ -390,6 +392,14 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
     prev = np.clip(nearest - 1, 0, len(times) - 1)
     nearest = np.where(np.abs(times[prev] - t) < np.abs(times[nearest] - t), prev, nearest)
     sung = np.interp(t, times[voiced], midi[voiced])
+    for start, end, m in notes:  # the score and the take must agree on the octave (folding below only fixes frames)
+        on = voiced & (times >= start) & (times < end)
+        if on.any():
+            median = float(np.median(midi[on]))
+            if abs(median - m) > HARD_TUNE_MAX_OFF:
+                raise ValueError(f"vocal fx: hard tune: the note ({start:g}, {end:g}, {m}) is {median - m:+.1f} "
+                                 f"semitones from the median sung pitch {median:.1f} (MIDI) over it, more than "
+                                 f"{HARD_TUNE_MAX_OFF:g}: the notes do not match the take")
     target = np.full(len(x), np.nan)
     for start, end, m in notes:
         target[int(round(start * sr)):int(round(end * sr))] = m
