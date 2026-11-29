@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
+import { Badge, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
 import type { Song } from '@casperaki/song-schema';
 
@@ -8,7 +8,20 @@ import type { TrackEdit } from '../../api/tracks';
 import { vocalFxPreviewUrl } from '../../api/vocalFx';
 import { fnv1a } from '../../audio/useLiveTransport';
 import { staleTakes } from '../singing';
-import { editTicks, rejectOp, ROWS_CHANGED, sameRows, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from './vocalFxList';
+import {
+  APPROVED_TICK_HINT,
+  approveOp,
+  editTicks,
+  rejectOp,
+  ROWS_CHANGED,
+  sameRows,
+  saveOp,
+  toggleTick,
+  unapproveOp,
+  VOCAL_FX_STATES_HINT,
+  vocalFxRows,
+  type VocalFxRowData,
+} from './vocalFxList';
 
 // Add vocal FX's list (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, "What the person sees"): where each effect
 // is, heard with and without it or in the song; Edit chooses which are used (no new render).
@@ -34,8 +47,9 @@ function togglePreview(url: string): Promise<void> {
 
 const SMALL = 'h-7 rounded-full border border-white/25 bg-transparent px-3 text-[12px] text-white hover:border-white/60 hover:bg-transparent';
 
-/** One effect: tick, section, words, effect, reason, its play buttons (none when it is out of date), and Reject
- *  (outside Edit: rejecting changes the rows, which would end Edit). */
+/** One effect: tick, section, words, effect, reason, Pending or Approved, its play buttons (none when it is out of
+ *  date), and Approve or Unapprove and Reject (outside Edit: they change the rows, which would end Edit). In Edit an
+ *  approved row's tick is locked on. */
 export function VocalFxRow({
   row,
   editing,
@@ -44,6 +58,8 @@ export function VocalFxRow({
   onPlay,
   onInSong,
   onReject,
+  onApprove,
+  onUnapprove,
   busy = false,
   highlighted = false,
 }: {
@@ -54,7 +70,9 @@ export function VocalFxRow({
   onPlay(which: 'with' | 'without'): void;
   onInSong(): void;
   onReject(): void;
-  /** An edit of the list is being sent: Reject waits. */
+  onApprove(): void;
+  onUnapprove(): void;
+  /** An edit of the list is being sent: Reject, Approve and Unapprove wait. */
   busy?: boolean;
   /** The row of the effect clicked on the timeline (Pro mode): marked and scrolled to. */
   highlighted?: boolean;
@@ -68,7 +86,11 @@ export function VocalFxRow({
     >
       <span className="flex w-5 shrink-0 justify-center">
         {editing ? (
-          <Checkbox checked={ticked} onChange={onTick} disabled={row.state === 'outOfDate'} aria-label={`Use the ${row.effect.toLowerCase()} on “${row.words}”`} />
+          row.approved ? (
+            <Checkbox checked disabled readOnly title={APPROVED_TICK_HINT} aria-label={`The ${row.effect.toLowerCase()} on “${row.words}” is used: ${APPROVED_TICK_HINT}`} />
+          ) : (
+            <Checkbox checked={ticked} onChange={onTick} disabled={row.state === 'outOfDate'} aria-label={`Use the ${row.effect.toLowerCase()} on “${row.words}”`} />
+          )
         ) : ticked ? (
           <span aria-label="used">✓</span>
         ) : null}
@@ -77,6 +99,15 @@ export function VocalFxRow({
       <span className="w-[140px] shrink-0 truncate text-white">“{row.words}”</span>
       <span className="w-[100px] shrink-0 font-medium text-white">{row.effect}</span>
       <span className="min-w-0 flex-1 truncate text-white/55">{row.reason}</span>
+      {row.approved ? (
+        <Badge variant="success" className="shrink-0 border-emerald-400/40 bg-emerald-500/15 text-emerald-300" title="Approved: it always plays, and every new run of Add vocal FX keeps it">
+          ✓ Approved
+        </Badge>
+      ) : (
+        <Badge variant="outline" className="shrink-0 border-white/25 text-white/60" title="Pending: a suggestion; a new run of Add vocal FX may replace it">
+          Pending
+        </Badge>
+      )}
       {row.state === 'outOfDate' ? (
         <span className="shrink-0 text-[12px] text-white/45">{row.outOfDateNote !== undefined ? row.outOfDateNote : 'out of date: run Add vocal FX again'}</span>
       ) : (
@@ -101,6 +132,33 @@ export function VocalFxRow({
           ) : null}
         </span>
       )}
+      {editing ? null : row.approved ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-7 shrink-0 rounded-full px-3 text-[12px] text-white/60 hover:bg-white/10 hover:text-white"
+          disabled={busy}
+          title="Back to a pending suggestion: it keeps playing, but a new run of Add vocal FX may replace it"
+          aria-label={`Unapprove the ${row.effect.toLowerCase()} on “${row.words}”`}
+          onClick={onUnapprove}
+        >
+          Unapprove
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className={SMALL}
+          disabled={busy || row.state === 'outOfDate'}
+          title={row.state === 'outOfDate' ? 'Out of date: a new run of Add vocal FX would not keep it' : 'Keep this effect: it always plays, and every new run of Add vocal FX keeps it'}
+          aria-label={`Approve the ${row.effect.toLowerCase()} on “${row.words}”`}
+          onClick={onApprove}
+        >
+          Approve
+        </Button>
+      )}
       {editing ? null : (
         <Button
           type="button"
@@ -116,6 +174,16 @@ export function VocalFxRow({
         </Button>
       )}
     </li>
+  );
+}
+
+/** The window's line under its title: what it shows, and what the states mean (VOCAL_FX_STATES_HINT). */
+export function VocalFxWindowDescription() {
+  return (
+    <>
+      Effects on the lead vocal, each on a word or line. Hear each with and without it; Edit chooses which are used.{' '}
+      {VOCAL_FX_STATES_HINT}
+    </>
   );
 }
 
@@ -142,7 +210,9 @@ export function VocalFxWindow({
   /** Edit: the ticks, and the rows (ids, in order) it started on. */
   const [edit, setEdit] = useState<{ ticks: Set<string>; ids: string[] } | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
-  const [saving, setSaving] = useState(false);
+  /** An edit being sent: what the footer says meanwhile ("Rejecting…"). */
+  const [sending, setSending] = useState<string | undefined>(undefined);
+  const saving = sending !== undefined;
   useEffect(() => stopPreview, []);
   const rows = stale.data ? vocalFxRows(song, stale.data) : undefined;
   const listRef = useRef<HTMLUListElement>(null);
@@ -175,21 +245,22 @@ export function VocalFxWindow({
       setError(`Could not play the ${row.effect.toLowerCase()} on “${row.words}” ${which} it: ${err instanceof Error ? err.message : String(err)}`),
     );
   };
-  const reject = async (row: VocalFxRowData) => {
+  /** Reject, Approve or Unapprove one row (outside Edit). */
+  const rowEdit = async (row: VocalFxRowData, op: TrackEdit, label: string, doing: string) => {
     stopPreview();
-    setSaving(true);
+    setSending(`${doing}…`);
     setError(undefined);
     try {
-      await runEdit(rejectOp(row), 'Rejecting a vocal FX');
+      await runEdit(op, label);
     } catch (err) {
-      setError(`Rejecting the ${row.effect.toLowerCase()} on “${row.words}” failed: ${err instanceof Error ? err.message : String(err)}`);
+      setError(`${doing} the ${row.effect.toLowerCase()} on “${row.words}” failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
-      setSaving(false);
+      setSending(undefined);
     }
   };
   const save = async () => {
     if (!rows || !ticks) throw new Error('Save without the list in Edit');
-    setSaving(true);
+    setSending('Choosing vocal FX…');
     setError(undefined);
     try {
       await runEdit(saveOp(rows, ticks), 'Choosing vocal FX');
@@ -197,7 +268,7 @@ export function VocalFxWindow({
     } catch (err) {
       setError(`Choosing vocal FX failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
-      setSaving(false);
+      setSending(undefined);
     }
   };
 
@@ -208,7 +279,7 @@ export function VocalFxWindow({
           <div className="min-w-0 flex-1">
             <DialogTitle className="text-[17px] font-semibold text-white">Vocal FX</DialogTitle>
             <DialogDescription className="mt-1 text-[13px] text-white/55">
-              Effects on the lead vocal, each on a word or line. Hear each with and without it; Edit chooses which are used; Reject removes one, and it is not suggested there again. Running Add vocal FX again keeps the ticked ones.
+              <VocalFxWindowDescription />
             </DialogDescription>
           </div>
           {rows && rows.length > 0 ? (
@@ -253,7 +324,9 @@ export function VocalFxWindow({
                     stopPreview();
                     playFrom(r.inSongSec);
                   }}
-                  onReject={() => void reject(r)}
+                  onReject={() => void rowEdit(r, rejectOp(r), 'Rejecting a vocal FX', 'Rejecting')}
+                  onApprove={() => void rowEdit(r, approveOp(r), 'Approving a vocal FX', 'Approving')}
+                  onUnapprove={() => void rowEdit(r, unapproveOp(r), 'Unapproving a vocal FX', 'Unapproving')}
                   busy={saving}
                   highlighted={r.id === focusId}
                 />
@@ -264,7 +337,7 @@ export function VocalFxWindow({
 
         <div className="flex items-center justify-between gap-3 border-t border-line/60 px-5 py-3 text-[12px]">
           <span className={error || (focusMissing && !saving) ? 'text-err' : 'text-white/55'} role={error || (focusMissing && !saving) ? 'alert' : 'status'}>
-            {error ?? (saving ? (editing ? 'Choosing vocal FX…' : 'Rejecting…') : focusMissing ? 'The effect clicked on the timeline is no longer in the song.' : '')}
+            {error ?? (sending !== undefined ? sending : focusMissing ? 'The effect clicked on the timeline is no longer in the song.' : '')}
           </span>
           <button type="button" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
             Done

@@ -42,12 +42,14 @@ export function VocalFxBlocks({
     <>
       {blocks.map((b, i) => {
         const r = fxBlockRect(b, levels[i]!, n, { px, secondsPerBar, rowH, laneW });
+        // An approved block: a stronger border and a check before its label.
+        const edge = b.approved ? '2px' : '1px';
         const look =
           b.look === 'solid'
-            ? { className: 'text-fg', style: { background: color, border: `1px solid ${color}` } }
+            ? { className: 'text-fg', style: { background: color, border: `${edge} solid ${color}` } }
             : b.look === 'outline'
-              ? { className: 'bg-black/45 text-fg/85', style: { border: `1px solid ${color}` } }
-              : { className: 'text-fg/55', style: { background: `color-mix(in srgb, ${SILENT_CLIP_COLOR} 25%, transparent)`, border: `1px dashed ${SILENT_CLIP_COLOR}` } };
+              ? { className: 'bg-black/45 text-fg/85', style: { border: `${edge} solid ${color}` } }
+              : { className: 'text-fg/55', style: { background: `color-mix(in srgb, ${SILENT_CLIP_COLOR} 25%, transparent)`, border: `${edge} dashed ${SILENT_CLIP_COLOR}` } };
         return (
           <button
             key={b.id}
@@ -69,7 +71,7 @@ export function VocalFxBlocks({
               onOpen(b.id);
             }}
           >
-            {r.width >= 22 && r.height >= 9 ? b.label : null}
+            {r.width >= 22 && r.height >= 9 ? (b.approved ? `✓ ${b.label}` : b.label) : b.approved && r.height >= 9 ? '✓' : null}
           </button>
         );
       })}

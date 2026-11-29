@@ -33,6 +33,21 @@ export function vocalFxRowState(song: Song, fx: AIArtifact, stale: ReadonlySet<s
   return take.muted === true ? 'takeMuted' : 'playing';
 }
 
+/** Pending: a suggestion (a re-run of Add vocal FX may replace it); approved: the person keeps it, it always plays and
+ *  every re-run keeps it (the artifact's `vocalFx.approved`). The list and the timeline both read it from here. */
+export type VocalFxApproval = 'pending' | 'approved';
+
+export function vocalFxApproval(fx: AIArtifact): VocalFxApproval {
+  if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
+  return fx.vocalFx.approved === true ? 'approved' : 'pending';
+}
+
+/** What the window says, in one line, about the states. */
+export const VOCAL_FX_STATES_HINT = 'Pending effects are suggestions; Approve keeps one through every new run; Reject removes it for good.';
+
+/** The hint on an approved row's locked checkbox in Edit. */
+export const APPROVED_TICK_HINT = 'approved — unapprove to switch it off';
+
 export interface VocalFxRowData {
   readonly id: string;
   readonly segment: string;
@@ -42,8 +57,10 @@ export interface VocalFxRowData {
   /** The effect in words ("Hard tune"). */
   readonly effect: string;
   readonly reason: string;
-  /** Ticked: it plays (when its take does). */
+  /** Ticked: it plays (when its take does). Always true when approved. */
   readonly on: boolean;
+  /** Approved (vocalFxApproval): it always plays and re-runs keep it; otherwise pending. */
+  readonly approved: boolean;
   /** Whether it can play (as isVocalFxPlaying, ticks aside): `playing`: its take plays, so it does when ticked;
    *  `outOfDate`: its take is gone (sung again) or was sung over a section that has changed; `takeMuted`: its take is
    *  muted there (under the rap, or Mute clip), so it is silent. */
@@ -81,6 +98,7 @@ export function vocalFxRows(song: Song, stale: ReadonlySet<string>): VocalFxRowD
       effect: VOCAL_FX_LABELS[v.effect],
       reason: v.reason,
       on: a.muted !== true,
+      approved: vocalFxApproval(a) === 'approved',
       state: vocalFxRowState(song, a, stale),
       inSongSec: inSongSec(song, segment, v.startSec),
       ...(v.mode === 'add' && v.previewEndSec === undefined ? { previewNote: OLD_VOCAL_FX_PREVIEW } : {}),
@@ -91,7 +109,8 @@ export function vocalFxRows(song: Song, stale: ReadonlySet<string>): VocalFxRowD
   return rows.sort((a, b) => a.index - b.index || a.startSec - b.startSec).map((r) => r.row);
 }
 
-/** The ticks Edit starts from: the rows that are on. */
+/** The ticks Edit starts from: the rows that are on (the approved ones among them: the song schema refuses an approved
+ *  effect that is muted). */
 export function editTicks(rows: readonly VocalFxRowData[]): Set<string> {
   return new Set(rows.filter((r) => r.on).map((r) => r.id));
 }
@@ -103,12 +122,25 @@ export function toggleTick(ticks: ReadonlySet<string>, id: string): Set<string> 
   return next;
 }
 
-/** Save: exactly the ticked effects on (in list order), every other one off. */
+/** Save: the ticked effects and every approved one on (in list order; the brain refuses to switch an approved one
+ *  off), every other one off. */
 export function saveOp(rows: readonly VocalFxRowData[], ticks: ReadonlySet<string>): { kind: 'setVocalFxOn'; onIds: string[] } {
   for (const id of ticks) {
     if (!rows.some((r) => r.id === id)) throw new Error(`"${id}" is not one of the song's vocal FX`);
   }
-  return { kind: 'setVocalFxOn', onIds: rows.filter((r) => ticks.has(r.id)).map((r) => r.id) };
+  return { kind: 'setVocalFxOn', onIds: rows.filter((r) => r.approved || ticks.has(r.id)).map((r) => r.id) };
+}
+
+/** Approve: the effect always plays, and every later run of Add vocal FX keeps it. */
+export function approveOp(row: VocalFxRowData): { kind: 'approveVocalFx'; id: string } {
+  if (row.approved) throw new Error(`the vocal effect "${row.id}" is already approved`);
+  return { kind: 'approveVocalFx', id: row.id };
+}
+
+/** Unapprove: back to a pending suggestion (still playing), which a re-run may replace. */
+export function unapproveOp(row: VocalFxRowData): { kind: 'unapproveVocalFx'; id: string } {
+  if (!row.approved) throw new Error(`the vocal effect "${row.id}" is not approved`);
+  return { kind: 'unapproveVocalFx', id: row.id };
 }
 
 /** Reject: the effect removed from the song, and Add vocal FX never suggests it on these words there again. */

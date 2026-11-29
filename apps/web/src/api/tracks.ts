@@ -44,6 +44,10 @@ export type TrackEdit =
   | { readonly kind: 'setVocalFxOn'; readonly onIds: readonly string[] }
   /** That vocal-fx artifact removed, and recorded so Add vocal FX never suggests it on those words there again. */
   | { readonly kind: 'rejectVocalFx'; readonly id: string }
+  /** That vocal-fx artifact approved: it always plays, and every later run of Add vocal FX keeps it. */
+  | { readonly kind: 'approveVocalFx'; readonly id: string }
+  /** That approved vocal-fx artifact back to pending (it keeps playing; a later run may replace it). */
+  | { readonly kind: 'unapproveVocalFx'; readonly id: string }
   /** Every take of a track in a section muted or unmuted (right-click a clip). */
   | { readonly kind: 'setTakesMuted'; readonly track: string; readonly segment: string; readonly muted: boolean }
   /** The lead's words in a section edited note by note: every lead note's syllable in time order. */

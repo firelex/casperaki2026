@@ -6,7 +6,7 @@ import { sectionStartSec, vocalFxOf } from '@casperaki/song-schema/vocal-fx';
 import { LEAD_VOCAL_NAME } from '../../types/song';
 import { takeKey } from '../singing';
 import { rapSectionLabel } from './RapDialog';
-import { VOCAL_FX_LABELS, vocalFxRowState } from './vocalFxList';
+import { VOCAL_FX_LABELS, vocalFxApproval, vocalFxRowState } from './vocalFxList';
 
 // Pro mode shows the vocal effects and the vocal sends on the timeline (Task V of
 // docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md): a labelled block per effect over the time it sounds, and
@@ -27,7 +27,9 @@ export interface VocalFxBlock {
    *  throw rings past its word). */
   readonly endSec: number;
   readonly look: VocalFxBlockLook;
-  /** Hover text: the effect, its words and section, whether it plays. */
+  /** Approved, as the Vocal FX list's row says (vocalFxApproval): drawn with a check and a stronger border. */
+  readonly approved: boolean;
+  /** Hover text: the effect, its words and section, whether it plays, and whether it is approved. */
   readonly title: string;
 }
 
@@ -52,13 +54,16 @@ export function vocalFxBlocks(song: Song, stale: ReadonlySet<string>): VocalFxBl
       const on = a.muted !== true;
       const look: VocalFxBlockLook = state !== 'playing' ? 'silent' : on ? 'solid' : 'outline';
       const label = VOCAL_FX_LABELS[v.effect];
-      const how = state === 'outOfDate' ? 'silent, out of date' : state === 'takeMuted' ? 'silent, its take is muted here' : on ? 'on' : 'off';
+      const approved = vocalFxApproval(a) === 'approved';
+      const plays = state === 'outOfDate' ? 'silent, out of date' : state === 'takeMuted' ? 'silent, its take is muted here' : on ? 'on' : 'off';
+      const how = approved ? `${plays}, approved` : plays;
       return {
         id: a.id,
         label,
         startSec: s0 + v.startSec,
         endSec,
         look,
+        approved,
         title: `${label} on “${v.words}” (${rapSectionLabel(segment)}): ${how}. Click to see it in Vocal FX.`,
       };
     })

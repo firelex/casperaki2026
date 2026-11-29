@@ -32,7 +32,7 @@ function take(segment: string, audio: string, o: { muted?: boolean; kind?: strin
 }
 
 /** A vocal-fx artifact whose patch audio lasts `patchSec` (an add effect rings that long from its start). */
-function fx(id: string, segment: string, takeSha: string, o: { effect: string; mode: 'replace' | 'add'; startSec: number; endSec: number; patchSec: number; words: string; muted?: boolean }): AIArtifact {
+function fx(id: string, segment: string, takeSha: string, o: { effect: string; mode: 'replace' | 'add'; startSec: number; endSec: number; patchSec: number; words: string; muted?: boolean; approved?: boolean }): AIArtifact {
   return {
     id,
     kind: 'vocal-fx',
@@ -41,7 +41,7 @@ function fx(id: string, segment: string, takeSha: string, o: { effect: string; m
     conditioning: { hashes: [takeSha] },
     output: { uri: `vocal-take:${sha('9')}.ogg`, sha256: sha('9'), durationSeconds: o.patchSec },
     attachedTo: { scope: 'segment', segment, instrument: 'Vocal' },
-    vocalFx: { effect: o.effect, mode: o.mode, startSec: o.startSec, endSec: o.endSec, words: o.words, reason: 'r', ...(o.mode === 'add' ? { previewEndSec: o.endSec + 1 } : {}) },
+    vocalFx: { effect: o.effect, mode: o.mode, startSec: o.startSec, endSec: o.endSec, words: o.words, reason: 'r', ...(o.mode === 'add' ? { previewEndSec: o.endSec + 1 } : {}), ...(o.approved ? { approved: true } : {}) },
     ...(o.muted ? { muted: true } : {}),
   } as AIArtifact;
 }
@@ -49,7 +49,7 @@ function fx(id: string, segment: string, takeSha: string, o: { effect: string; m
 const bars = (n: number) => Array.from({ length: n }, () => ({}));
 
 /** 120 bpm: a bar is 2 s; verse1 0–16 s, chorus1 16–32 s, bridge1 32–48 s. Bright Pop lifts a chorus +4/+3 dB. */
-function song(o: { genre?: string; verseMuted?: boolean } = {}): Song {
+function song(o: { genre?: string; verseMuted?: boolean; approveReverb?: boolean } = {}): Song {
   return {
     bpm: 120,
     ...(o.genre === undefined ? {} : { genre: o.genre }),
@@ -65,7 +65,7 @@ function song(o: { genre?: string; verseMuted?: boolean } = {}): Song {
       // Off (unticked), its take plays.
       fx('fx-chorus-tune', 'chorus1', sha('b'), { effect: 'hardTune', mode: 'replace', startSec: 2.5, endSec: 3.5, patchSec: 1.02, words: 'believe', muted: true }),
       // Rings 2 s past its word, over the hard tune.
-      fx('fx-chorus-reverb', 'chorus1', sha('b'), { effect: 'reverbThrow', mode: 'add', startSec: 3, endSec: 3.4, patchSec: 2.4, words: 'tonight' }),
+      fx('fx-chorus-reverb', 'chorus1', sha('b'), { effect: 'reverbThrow', mode: 'add', startSec: 3, endSec: 3.4, patchSec: 2.4, words: 'tonight', approved: o.approveReverb }),
       // Rises into the chorus's first word from before the section.
       fx('fx-chorus-swell', 'chorus1', sha('b'), { effect: 'reverseSwell', mode: 'add', startSec: -0.8, endSec: 0, patchSec: 0.8, words: 'I' }),
       // Its take was sung again: out of date.
@@ -220,10 +220,28 @@ describe('the vocal send strip', () => {
   });
 });
 
+describe('approved effects on the timeline', () => {
+  it('a block is approved exactly when its list row is, and an approved block stands out (a check, a stronger border)', () => {
+    const s = song({ approveReverb: true });
+    const rows = new Map(vocalFxRows(s, NO_STALE).map((r) => [r.id, r]));
+    const blocks = vocalFxBlocks(s, NO_STALE);
+    for (const b of blocks) expect(b.approved).toBe(rows.get(b.id)!.approved);
+    expect(blocks.filter((b) => b.approved).map((b) => b.id)).toEqual(['fx-chorus-reverb']);
+    expect(blocks.find((b) => b.id === 'fx-chorus-reverb')!.title).toBe('Reverb throw on “tonight” (Chorus 1): on, approved. Click to see it in Vocal FX.');
+    const html = renderToStaticMarkup(createElement(VocalFxBlocks, { blocks, px: 40, secondsPerBar: 2, rowH: 60, laneW: 960, color: '#3366ff', onOpen: () => {} }));
+    expect(html).toContain('>✓ Reverb throw</button>');
+    expect(html).toContain('border:2px solid #3366ff');
+    // Pending ticked blocks keep the thin border and no check: one check, one strong border.
+    expect(html.match(/✓/gu)).toHaveLength(1);
+    expect(html.match(/border:2px solid/gu)).toHaveLength(1);
+    expect(html).toContain('border:1px solid #3366ff');
+  });
+});
+
 describe('the Vocal FX list opened from a block on the timeline', () => {
   it('highlights the row of that effect', () => {
     const row = vocalFxRows(song(), NO_STALE)[0]!;
-    const props = { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {} };
+    const props = { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {}, onApprove: () => {}, onUnapprove: () => {} };
     expect(renderToStaticMarkup(createElement(VocalFxRow, { ...props, highlighted: true }))).toContain('aria-current="true"');
     expect(renderToStaticMarkup(createElement(VocalFxRow, props))).not.toContain('aria-current');
   });
