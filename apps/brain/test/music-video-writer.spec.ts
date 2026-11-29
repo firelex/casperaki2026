@@ -75,7 +75,7 @@ describe('the writer', () => {
     for (const s of facts.sections) expect(story).toContain(s.name);
     for (const l of choruses[0]!.lines) expect(story).toContain(l.text);
     const shotPrompt = calls[1]!.map((m) => m.content).join('\n');
-    for (const group of [SHOT_VOCABULARY.sets, SHOT_VOCABULARY.moves]) for (const item of group) expect(shotPrompt).toContain(item.description);
+    for (const item of SHOT_VOCABULARY.moves) expect(shotPrompt).toContain(item.description);
     // A chorus is all dancing and singing (owner 2026-11-29: "in the chorus we focus on the dancing"): no phone, no
     // close-up onto the phone, no chat events.
     const offered = (id: string, group: readonly { id: string; description: string }[]) => shotPrompt.includes(group.find((x) => x.id === id)!.description);
@@ -116,6 +116,11 @@ describe('the writer', () => {
     const bad = goodShots(choruses[0]!.bars);
     (bad.shots[1] as { camera: unknown }).camera = { framing: 'overShoulder', on: 'singer', move: 'still' };
     await expect(write(fakeModel({ shots: () => bad }).chat)).rejects.toThrow(/overShoulder/);
+  });
+  it('fails on another set in a chorus, naming it', async () => {
+    const bad = goodShots(choruses[0]!.bars);
+    (bad.shots[0] as { set: string }).set = 'stage';
+    await expect(write(fakeModel({ shots: () => bad }).chat)).rejects.toThrow(/stage/);
   });
   it('fails on a set the engine does not have, quoting it', async () => {
     const bad = goodShots(choruses[0]!.bars);
@@ -185,6 +190,9 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     expect(rapPrompt).toContain(SHOT_VOCABULARY.roles.find((r) => r.id === 'rapper')!.description);
     expect(rapPrompt).toContain(rapAction);
     expect(rapPrompt).toContain('This section is rapped');
+    // Only the neon set (the others are not lit for the film's bloom: the concert stage burned out white, 2026-11-29).
+    expect(rapPrompt).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
+    expect(rapPrompt).not.toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'stage')!.description);
     const chorusPrompt = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${choruses[0]!.name} `))!.map((m) => m.content).join('\n');
     expect(chorusPrompt).not.toContain(rapAction);
     expect(out.shotList.shots.some((s) => s.cast.some((c) => c.who === 'rapper' && c.action === 'rap'))).toBe(true);

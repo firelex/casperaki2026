@@ -60,10 +60,14 @@ const TREATMENT_SYSTEM = [
  *  from back from the chorus"). */
 const PERFORMANCE_ACTIONS = new Set(['sing', 'dance', 'idle', 'rap']);
 const PERFORMANCE_FRAMINGS_LEFT_OUT = new Set(['closeHands', 'overShoulder']);
+/** The sets a performance section is filmed on: the neon set, the one lit for the film's bloom and blur (the dance
+ *  floor's concert stage burned out white under it, 2026-11-29). */
+const PERFORMANCE_SETS = new Set(['neonChorus']);
 
 function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapped: boolean): string {
   const roles = [...SHOT_VOCABULARY.roles.slice(0, 1 + dancers), ...(rapper ? SHOT_VOCABULARY.roles.filter((r) => r.id === 'rapper') : [])];
   // Rapping only where the song is rapped.
+  const sets = performance ? SHOT_VOCABULARY.sets.filter((x) => PERFORMANCE_SETS.has(x.id)) : SHOT_VOCABULARY.sets;
   const actions = (performance ? SHOT_VOCABULARY.actions.filter((a) => PERFORMANCE_ACTIONS.has(a.id)) : SHOT_VOCABULARY.actions).filter((a) => rapped || a.id !== 'rap');
   const framings = performance ? SHOT_VOCABULARY.framings.filter((f) => !PERFORMANCE_FRAMINGS_LEFT_OUT.has(f.id)) : SHOT_VOCABULARY.framings;
   return [
@@ -82,7 +86,7 @@ function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapp
     ...(performance ? [] : ['- closeHands only on someone whose action is "phone" (it is seen from their own eyes).']),
     '- "camera" is either an object {"framing", "on", "move"} or the word "auto" to let the cinematographer choose (it cuts every beat or two with varied framings and slow moves).',
     'The sets (where a shot happens):',
-    list(SHOT_VOCABULARY.sets),
+    list(sets),
     'The people (use only these):',
     list(roles),
     'The marks (where someone stands):',
@@ -175,8 +179,9 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
     if (performance) {
       const prop = parsed.data.shots.flatMap((x) => x.cast).find((c) => !PERFORMANCE_ACTIONS.has(c.action));
       const hands = parsed.data.shots.find((x) => x.camera !== 'auto' && PERFORMANCE_FRAMINGS_LEFT_OUT.has(x.camera.framing));
-      if (prop || hands || (parsed.data.phone?.events.length ?? 0) > 0) {
-        const what = prop ? `${prop.who} is "${prop.action}"` : hands && hands.camera !== 'auto' ? `a ${hands.camera.framing} camera` : 'phone events';
+      const elsewhere = parsed.data.shots.find((x) => !PERFORMANCE_SETS.has(x.set));
+      if (prop || hands || elsewhere || (parsed.data.phone?.events.length ?? 0) > 0) {
+        const what = prop ? `${prop.who} is "${prop.action}"` : hands && hands.camera !== 'auto' ? `a ${hands.camera.framing} camera` : elsewhere ? `the set ${elsewhere.set}` : 'phone events';
         throw new MusicVideoWriterError(`music video writer: ${s.name} is all dancing and singing, but its shots have ${what}: ${answer.slice(0, 400)}`);
       }
     }
