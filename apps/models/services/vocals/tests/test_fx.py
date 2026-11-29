@@ -820,6 +820,31 @@ def test_key_scales():
     # nearest note of the scale, down on a tie
     got = fx._snap(np.array([57.16, 57.9, 58.0, 58.1, 64.6, 63.4, 60.0]), (0, 2, 4, 5, 7, 9, 11))
     assert got.tolist() == [57, 57, 57, 59, 65, 64, 60]
+    # the score note playing then is allowed too (NaN: none)
+    got = fx._snap(np.array([57.9, 57.9, 61.2, 61.2]), (0, 2, 4, 5, 7, 9, 11), np.array([58, np.nan, 61, 63]))
+    assert got.tolist() == [58, 57, 61, 62]  # 63 is no nearer to 61.2 than D
+
+
+def test_hard_tune_keeps_a_melody_note_outside_the_key():
+    """C sharp 4 (outside C major) sung under a C sharp 4 note: it stays on its pitch (within 35 cents) between the
+    vibrato's peaks, which step to the key's C4 and D4 around it, where snapping to C major alone (the same voice
+    under a C4 note) never gives C sharp; the scoop into it still steps through the key's notes (from C#4 less 1.5
+    semitones it is on C4, a note of C major, for two thirds of the scoop, then steps up to C sharp 4)."""
+    seconds = 1.2
+    Cs4 = 61
+    x = _sung(lambda t: np.full_like(t, _hz(Cs4)), seconds)
+    y = fx.hard_tune(x, SR, [(X, seconds - X, Cs4)], C_MAJOR)
+    t, m = _periods(y, 500.0)
+    sel = (t > X + SCOOP + 0.01) & (t < seconds - X - 0.05)
+    on = np.abs(m[sel] - Cs4) < 0.35
+    assert sel.sum() > 200 and on.mean() > 0.4, f"{on.mean():.0%} of the periods on C sharp 4"
+    near = np.min(np.abs(m[sel][:, None] - np.array([60, 61, 62])[None, :]), axis=1)
+    assert np.percentile(near, 90) * 100 < 20  # C4, C sharp 4 or D4, a period or two at each step aside
+    t2, m2 = _periods(fx.hard_tune(x, SR, [(X, seconds - X, C4)], C_MAJOR), 500.0)
+    sel2 = (t2 > X + SCOOP + 0.01) & (t2 < seconds - X - 0.05)
+    assert np.mean(np.abs(m2[sel2] - Cs4) < 0.2) < 0.03
+    low = (t > X + 0.008) & (t < X + 2 * SCOOP / 3 - 0.004)
+    assert low.sum() >= 5 and np.abs(m[low] - 60).max() * 100 < 25, m[low]
 
 
 def test_hard_tune_notes_an_octave_off_the_singing_raise():

@@ -485,10 +485,15 @@ def _scale(key) -> tuple[int, ...]:
     return tuple(sorted((tonic + i) % 12 for i in SCALES[mode]))
 
 
-def _snap(midi: np.ndarray, scale: tuple[int, ...]) -> np.ndarray:
-    """Each (fractional) MIDI pitch moved to the nearest note of the scale (pitch classes), the lower one on a tie."""
+def _snap(midi: np.ndarray, scale: tuple[int, ...], extra: np.ndarray | None = None) -> np.ndarray:
+    """Each (fractional) MIDI pitch moved to the nearest allowed note, the lower one on a tie. Allowed: the notes of the
+    scale (pitch classes) and, where `extra` (one MIDI note per pitch, NaN for none) has one, that note too (the score's
+    note playing then: a melody note outside the key stays on its pitch)."""
     near = np.floor(midi)[:, None] + np.arange(-2, 4)[None, :]  # a diatonic scale's notes are at most 2 apart
-    dist = np.where(np.isin(np.mod(near, 12), scale), np.abs(near - midi[:, None]), np.inf)
+    ok = np.isin(np.mod(near, 12), scale)
+    if extra is not None:
+        ok |= near == np.asarray(extra, dtype=np.float64)[:, None]  # NaN equals nothing
+    dist = np.where(ok, np.abs(near - midi[:, None]), np.inf)
     return near[np.arange(len(midi)), np.argmin(dist, axis=1)]  # argmin takes the first, the lower, on a tie
 
 
@@ -506,16 +511,19 @@ def _contour(n: int, notes, offset: int) -> np.ndarray:
     return c
 
 
-def _key_target(marks: np.ndarray, contour: np.ndarray, scale: tuple[int, ...], n: int) -> np.ndarray:
+def _key_target(marks: np.ndarray, contour: np.ndarray, scale: tuple[int, ...], note_of: np.ndarray,
+                n: int) -> np.ndarray:
     """The target pitch (Hz) per sample over a run of analysis marks (NaN elsewhere, n samples): the voice's own pitch
     there (its period, measured mark to mark, interpolated between the periods' centres) plus the contour, snapped to the
-    nearest note of the scale. Zero retune time: the target jumps where the snapped note changes."""
+    nearest note of the scale or the score note playing then (note_of, MIDI per sample, NaN outside the notes;
+    coordinator's ruling 2026-11-29: a chromatic melody note keeps its pitch). Zero retune time: the target jumps where
+    the snapped note changes."""
     periods = np.diff(marks)
     centres = (marks[1:] + marks[:-1]) / 2
     idx = np.arange(int(np.floor(marks[0])), int(np.ceil(marks[-1])) + 1)
     sung = 69 + 12 * np.log2(SR / np.interp(idx, centres, periods) / 440)
     out = np.full(n, np.nan)
-    out[idx] = 440 * 2 ** ((_snap(sung + contour[idx], scale) - 69) / 12)
+    out[idx] = 440 * 2 ** ((_snap(sung + contour[idx], scale, note_of[idx]) - 69) / 12)
     return out
 
 
@@ -660,8 +668,9 @@ def hard_tune(x: np.ndarray, sr: int, notes, key) -> np.ndarray:
     The "Believe" warble (owner 2026-11-29): a synthetic singer is already on pitch, so snapping it to its notes is hardly
     heard. So a deliberate pitch contour is put on the voice inside each note (_contour: a scoop up from
     HARD_TUNE_SCOOP_ST semitones under over HARD_TUNE_SCOOP_S, then a +-HARD_TUNE_VIBRATO_ST vibrato at
-    HARD_TUNE_VIBRATO_HZ), and the result is snapped to the nearest note of the song's key (not to the score's note) with
-    zero retune time (_key_target): the scoop and the vibrato's peaks (where the next note of the scale is a semitone
+    HARD_TUNE_VIBRATO_HZ), and the result is snapped with zero retune time (_key_target) to the nearest allowed note: the
+    notes of the song's key, plus the score's note playing at that moment (so a melody note outside the key stays where
+    the melody has it, while the scoop and vibrato around it step through the key's notes): the scoop and the vibrato's peaks (where the next note of the scale is a semitone
     away) come out as stair steps, and so does any glide of the voice between notes. The pitch snapped is the voice's own,
     measured period by period (_marks), so where the singer moves the output steps through the scale's notes.
 
@@ -725,6 +734,7 @@ def hard_tune(x: np.ndarray, sr: int, notes, key) -> np.ndarray:
     mono = xp.mean(axis=1)
     guide = np.pad(440 * 2 ** ((guided - 69) / 12), pad, mode="edge")
     contour = _contour(len(xp), notes, pad)
+    note_pad = np.pad(note_of, pad, constant_values=np.nan)
     out = xp.copy()
     tuned_any = False
     edges = np.flatnonzero(np.diff(np.concatenate([[0], active.astype(np.int8), [0]])))
@@ -732,7 +742,7 @@ def hard_tune(x: np.ndarray, sr: int, notes, key) -> np.ndarray:
         for marks in _marks(mono, a, b, guide):
             if len(marks) < 3:
                 continue  # fewer than three periods: nothing to tune here
-            y, lo, hi = _psola(xp, marks, _key_target(marks, contour, scale, len(xp)))
+            y, lo, hi = _psola(xp, marks, _key_target(marks, contour, scale, note_pad, len(xp)))
             k0, k1 = (int(round(HARD_TUNE_XFADE_PERIODS * SR / guide[i])) for i in (lo, hi))
             if hi - lo < k0 + k1:
                 continue  # too short to fade in and out: nothing to tune here
