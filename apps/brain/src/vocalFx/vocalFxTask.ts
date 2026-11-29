@@ -26,7 +26,7 @@ import { decodeToWav } from '../sing/transcribeTask.js';
 import { JobLostError, type VocalsClient } from '../sing/vocalsClient.js';
 import type { TaskJobs, TaskStep } from '../store.js';
 import { lyricCues } from './cues.js';
-import { chooseMoments, gapParams, linesOf, melodyCandidates, momentWords, tickMoments, type Line } from './moments.js';
+import { chooseMoments, gapParams, lineWords, linesOf, melodyCandidates, momentWords, tickMoments, type Line } from './moments.js';
 
 /** The message an Add vocal FX result fails with when a take it was made from was sung again. */
 export const VOCAL_FX_CHANGED = 'The vocal was sung again while effects were added: run Add vocal FX again';
@@ -34,7 +34,14 @@ export const VOCAL_FX_CHANGED = 'The vocal was sung again while effects were add
 export const NO_TAKES = 'Sing the lead vocal first: Add vocal FX needs a sung take';
 
 /** Appended to a failure of the fx stage that depends on the take's audio: another run chooses other moments. */
-export const FRESH_CHOICE = ' Run Add vocal FX again for a fresh choice of moments.';
+export const FRESH_CHOICE = 'Run Add vocal FX again for a fresh choice of moments.';
+
+/** The failure with FRESH_CHOICE after it, as its own sentence: a full stop first where the message has no closing
+ *  punctuation. */
+export function freshChoice(message: string): string {
+  const text = message.trimEnd();
+  return `${text}${/[.!?]$/u.test(text) ? '' : '.'} ${FRESH_CHOICE}`;
+}
 /** The fx stage's failures that depend on the audio (fx.py run): an effect failing on one moment ("fx: m3 (tape_stop,
  *  ..."), or no moment placed at all. Its other failures (bad params, an unreadable take) would fail again. */
 const AUDIO_FAILURE = /^fx: (m\d+ \(|no moment could be placed)/u;
@@ -113,6 +120,8 @@ const PlannedSchema = z
     wordStartSec: z.number().finite(),
     wordEndSec: z.number().finite(),
     notes: z.array(z.tuple([z.number().finite(), z.number().finite(), z.number().int()])),
+    /** The word each note belongs to (one per note), to name a note in the step text. */
+    noteWords: z.array(z.string()),
     /** echo: where its copied words start; echo and reverb throw: the gap after the line (moments.ts gapParams). */
     wordsStartSec: z.number().finite().optional(),
     gapStartSec: z.number().finite().optional(),
@@ -139,6 +148,9 @@ const FxJsonSchema = z
           end_s: z.number().finite(),
           preview_start_s: z.number().finite().optional(),
           preview_end_s: z.number().finite().optional(),
+          /** hard_tune only: the notes the singer sang far from their score notes (fx.py hard_tune), tuned to the key:
+           *  each its index in the moment's notes and its median sung pitch (MIDI). */
+          far_notes: z.array(z.object({ note: z.number().int().nonnegative(), sung: z.number().finite() }).strict()).optional(),
         })
         .strict(),
     ),
@@ -161,6 +173,12 @@ export function planMoment(c: ReturnType<typeof chooseMoments>['chosen'][number]
   if (!line) throw new Error(`Add vocal FX: a chosen moment names ${c.segment} line ${c.line}, which is not a sung line`);
   const notes = line.notes.slice(c.firstNote, c.lastNote + 1);
   const ends = line.sungEnds.slice(c.firstNote, c.lastNote + 1);
+  const words = lineWords(line);
+  const noteWords = notes.map((_, k) => {
+    const w = words.find((x) => x.firstNote <= c.firstNote + k && c.firstNote + k <= x.lastNote);
+    if (!w) throw new Error(`Add vocal FX: note ${c.firstNote + k} of ${c.segment} line ${c.line} belongs to no word`);
+    return w.text;
+  });
   const first = notes[0]!;
   const gap = c.effect === 'echo' || c.effect === 'reverbThrow' ? gapParams(c, lines) : undefined;
   return PlannedSchema.parse({
@@ -176,6 +194,7 @@ export function planMoment(c: ReturnType<typeof chooseMoments>['chosen'][number]
     wordStartSec: takeSec(first.start, bpm),
     wordEndSec: takeSec(ends.at(-1)!, bpm),
     notes: notes.map((n, k) => [takeSec(n.start, bpm), takeSec(ends[k]!, bpm), n.midi]),
+    noteWords,
     ...(gap?.wordsStart !== undefined ? { wordsStartSec: takeSec(gap.wordsStart, bpm) } : {}),
     ...(gap?.gapStart !== undefined ? { gapStartSec: takeSec(gap.gapStart, bpm) } : {}),
     ...(gap !== undefined ? { gapEndSec: takeSec(gap.gapEnd, bpm) } : {}),
@@ -311,7 +330,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     });
   } catch (err) {
     if (err instanceof JobLostError) throw new Error('the vocal service lost the job: run Add vocal FX again');
-    if (err instanceof ServiceJobError && AUDIO_FAILURE.test(err.message)) throw new Error(`${err.message}${FRESH_CHOICE}`);
+    if (err instanceof ServiceJobError && AUDIO_FAILURE.test(err.message)) throw new Error(freshChoice(err.message));
     throw err;
   }
 
@@ -338,6 +357,8 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     });
     const patches: VocalFxPatch[] = [];
     const placed: Planned[] = [];
+    /** The step text's notes on the hard-tuned notes the singer sang far from the melody (tuned to the key instead). */
+    const farTexts: string[] = [];
     for (const p of fx.patches) {
       if (ctx.signal.aborted) throw new CancelledError();
       const m = momentOf(p.id);
@@ -347,6 +368,14 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
         throw new Error(
           `the vocal service's patch ${p.id} (${m.effect}) ${mode === 'add' ? 'lacks a preview or its start or end (preview_start_s, preview_end_s), which an add effect needs' : 'has a preview, which only an add effect has'}`,
         );
+      }
+      if (p.far_notes !== undefined) {
+        if (m.effect !== 'hardTune') throw new Error(`the vocal service's patch ${p.id} (${m.effect}) has far notes, which only a hard tune has`);
+        for (const f of p.far_notes) {
+          const note = m.notes[f.note];
+          if (note === undefined) throw new Error(`the vocal service's patch ${p.id} names a far note ${f.note}, but the moment has notes 0-${m.notes.length - 1}`);
+          farTexts.push(`hard tune on "${m.words}" in ${sectionLabel(m.segment)}: the singer sang "${m.noteWords[f.note]!}" at ${f.sung} where the melody has ${note[2]}; it was tuned to the key`);
+        }
       }
       const src = fileOf(p.file);
       const durationSeconds = wavSeconds(readFileSync(src), p.file);
@@ -387,7 +416,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       brain.set('moments', { ...step, text: `${plan.text}; the vocal service left out: ${lost.map(droppedText).join('; ')}${instead}` });
     }
     const value = VocalFxResultSchema.parse({ patches, dropped: [...plan.dropped, ...lost] });
-    return { value, text: `${patches.length} effects stored` };
+    return { value, text: [`${patches.length} effects stored`, ...farTexts].join('; ') };
   });
 }
 

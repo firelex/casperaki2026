@@ -21,7 +21,7 @@ import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, fitsMelody, lineWords, linesOf, melodyCandidates, tickMoments } from '../src/vocalFx/moments.js';
-import { FRESH_CHOICE, planMoment, runVocalFx, serviceKey, serviceMoment, VOCAL_FX_CHANGED, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { FRESH_CHOICE, freshChoice, planMoment, runVocalFx, serviceKey, serviceMoment, VOCAL_FX_CHANGED, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
@@ -96,7 +96,7 @@ type Section = { segment: string; audio: string; moments: Moment[] };
 
 /** An in-process vocals service: the fx stage renders the moments `places` picks (by default the first two: a tone
  *  each, and a preview for an add effect) and drops the others for having no clear start; `error` fails the job. */
-function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 2), error?: string) {
+function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 2), error?: string, extra: (m: Moment) => Record<string, unknown> = () => ({})) {
   const submitted: Record<string, unknown>[] = [];
   const add = new Set(['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw']);
   const fxJson = () => {
@@ -112,6 +112,7 @@ function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 
         ...(add.has(m.effect) ? { preview_file: `${m.id}_preview.wav`, preview_start_s: Math.max(0, m.word_start_s - 0.03), preview_end_s: m.word_end_s + 0.5 } : {}),
         start_s: m.word_start_s - 0.03,
         end_s: m.word_end_s,
+        ...extra(m),
       })),
       dropped: all.slice(keep.size).map(({ m }) => ({ id: m.id, why: 'no clear start of the word in the audio' })),
     };
@@ -299,13 +300,42 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
     const audio = "fx: m9 (reverse_swell, chorus3, 'Casper'): vocal fx: the word at 0-0.5 s is silent";
-    await expect(runVocalFx(ctxOf(song, fakeClient(undefined, audio).client).ctx)).rejects.toThrow(`${audio}${FRESH_CHOICE}`);
-    expect(FRESH_CHOICE).toBe(' Run Add vocal FX again for a fresh choice of moments.');
+    // a message without a full stop at its end gets one before the advice (the owner's run read "...the take Run Add...")
+    await expect(runVocalFx(ctxOf(song, fakeClient(undefined, audio).client).ctx)).rejects.toThrow(`${audio}. Run Add vocal FX again for a fresh choice of moments.`);
+    expect(FRESH_CHOICE).toBe('Run Add vocal FX again for a fresh choice of moments.');
     const none = 'fx: no moment could be placed: m0: no clear start of the word in the audio';
-    await expect(runVocalFx(ctxOf(song, fakeClient(undefined, none).client).ctx)).rejects.toThrow(`${none}${FRESH_CHOICE}`);
+    await expect(runVocalFx(ctxOf(song, fakeClient(undefined, none).client).ctx)).rejects.toThrow(`${none}. ${FRESH_CHOICE}`);
+    expect(freshChoice('fx: m1 (echo, verse1, \'la\'): the words are silent.')).toBe(`fx: m1 (echo, verse1, 'la'): the words are silent. ${FRESH_CHOICE}`);
+    expect(freshChoice('fx: m1 (echo, verse1, \'la\'): why?')).toBe(`fx: m1 (echo, verse1, 'la'): why? ${FRESH_CHOICE}`);
     const bad = "fx: param 'bpm' must be positive, got 0";
     const err = await runVocalFx(ctxOf(song, fakeClient(undefined, bad).client).ctx).catch((e: Error) => e);
     expect((err as Error).message).toBe(bad);
+  });
+
+  it('names in the step text each hard-tuned note the singer sang far from the melody (tuned to the key, not failed)', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const lines = linesOf(song);
+    // the model cues a hard tune on a line where one fits; the service says its first note was sung at 66.5
+    const tuned = lines.find((l) => fitsMelody({ segment: l.segment, line: l.index, firstNote: 0, lastNote: l.notes.length - 1, effect: 'hardTune', reason: 'r', source: 'lyrics', strength: 0 }, lines, song.bpm) === null)!;
+    expect(tuned).toBeDefined();
+    const word = lineWords(tuned)[0]!;
+    fxCues = [{ section: sectionLabel(tuned.segment), line: tuned.index + 1, word: word.text, effect: 'hardTune', reason: 'A robot line.' }];
+    const far = (m: Moment) => (m.effect === 'hard_tune' ? { far_notes: [{ note: 0, sung: 66.5 }] } : {});
+    const run = ctxOf(song, fakeClient((ids) => ids, undefined, far).client);
+    const result = await runVocalFx(run.ctx);
+    const tunes = result.patches.filter((p) => p.fx.effect === 'hardTune');
+    expect(tunes.some((p) => p.segment === tuned.segment && p.fx.words === tuned.text)).toBe(true);
+    const store = run.steps().find((s) => s.id === 'store')!;
+    expect(store.state).toBe('done');
+    expect(store.text).toContain(
+      `hard tune on "${tuned.text}" in ${sectionLabel(tuned.segment)}: the singer sang "${word.text}" at 66.5 where the melody has ${tuned.notes[0]!.midi}; it was tuned to the key`,
+    );
+    // far notes naming a note the moment does not have, or on another effect, are the service's mistake
+    const wrong = fakeClient((ids) => ids, undefined, (m) => (m.effect === 'hard_tune' ? { far_notes: [{ note: m.notes.length, sung: 60 }] } : {}));
+    await expect(runVocalFx(ctxOf(song, wrong.client).ctx)).rejects.toThrow(/far note .*has notes 0-/u);
+    const onOther = fakeClient((ids) => ids, undefined, (m) => (m.effect !== 'hard_tune' ? { far_notes: [] } : {}));
+    await expect(runVocalFx(ctxOf(song, onOther.client).ctx)).rejects.toThrow(/far notes, which only a hard tune has/u);
   });
 
   it('resumes a running job after a restart (jobs.fx): the moments are read back, not chosen again', async () => {
