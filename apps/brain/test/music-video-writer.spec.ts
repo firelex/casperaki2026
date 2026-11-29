@@ -210,27 +210,28 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'dancer1', mark: 'besideLeft', action: 'slowDance' }, { who: 'dancer2', mark: 'besideRight', action: 'slowDance' }]) : goodShots(bars)));
     await expect(writeRap(chat)).resolves.toBeTruthy();
   });
-  it('fails on a slow-motion moment shorter than a bar (owner 2026-11-29: "one bar is the right duration for a slow motion")', async () => {
+  it('fails on a slow-motion moment shorter than half a bar (owner 2026-11-29: "half as long ... half a bar")', async () => {
     const { chat } = model((name, bars) => {
       if (name !== verse.name) return goodShots(bars);
       const r = rapShots(bars) as { shots: { effects?: string[]; cast: { action: string }[]; from: { bar: number; beat: number }; to: { bar: number; beat: number } }[] };
-      // Two beats of slow motion, then the rap again.
+      // One beat of slow motion, then the rap again.
       r.shots[2]!.effects = ['slowMotion'];
       r.shots[2]!.cast[0]!.action = 'dance';
-      r.shots[2]!.to = { bar: 2, beat: 2 };
-      r.shots[3]!.from = { bar: 2, beat: 2 };
+      r.shots[2]!.to = { bar: 2, beat: 1 };
+      r.shots[3]!.from = { bar: 2, beat: 1 };
       return r;
     });
-    await expect(writeRap(chat)).rejects.toThrow(/slow motion.*a bar/);
+    await expect(writeRap(chat)).rejects.toThrow(/slow motion.*shorter than half a bar/);
   });
-  it('takes a slow-motion moment of a bar cut into several consecutive shots', async () => {
+  it('takes a slow-motion moment of half a bar cut into two consecutive shots', async () => {
     const { chat } = model((name, bars) => {
       if (name !== verse.name) return goodShots(bars);
       const r = rapShots(bars) as { shots: { effects?: string[]; cast: { action: string }[]; from: { bar: number; beat: number }; to: { bar: number; beat: number } }[] };
-      // Bar 2 cut in two halves, both in slow motion.
-      const second = { ...r.shots[2]!, cast: r.shots[2]!.cast.map((c) => ({ ...c })), from: { bar: 2, beat: 2 }, to: { bar: 3, beat: 0 } };
-      r.shots[2]!.to = { bar: 2, beat: 2 };
-      r.shots.splice(3, 0, second);
+      // The first half of bar 2 in slow motion, cut in two one-beat shots; then the rap again.
+      const second = { ...r.shots[2]!, cast: r.shots[2]!.cast.map((c) => ({ ...c })), from: { bar: 2, beat: 1 }, to: { bar: 2, beat: 2 } };
+      const rest = { ...r.shots[2]!, cast: r.shots[2]!.cast.map((c) => ({ ...c })), from: { bar: 2, beat: 2 }, to: { bar: 3, beat: 0 } };
+      r.shots[2]!.to = { bar: 2, beat: 1 };
+      r.shots.splice(3, 0, second, rest);
       for (const k of [2, 3]) {
         r.shots[k]!.effects = ['slowMotion'];
         r.shots[k]!.cast[0]!.action = 'dance';
@@ -260,7 +261,7 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
       }
       return r;
     });
-    await expect(writeRap(chat)).rejects.toThrow(/slow motion.*longer than a bar/);
+    await expect(writeRap(chat)).rejects.toThrow(/slow motion.*longer than half a bar/);
   });
   it('fails on a rap with more than four glitches, or more than three wide or high shots (owner 2026-11-29: "too much color glitch", "stay closer to the faces")', async () => {
     const glitchy = model((name, bars) => {
@@ -284,6 +285,16 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
       return r;
     });
     await expect(writeRap(wide.chat)).rejects.toThrow(/wide or high/);
+  });
+  it('fails on a slow-motion shot filming a dancer (owner 2026-11-29: "in slow mode, the rapper needs to be in focus")', async () => {
+    const { chat } = model((name, bars) => {
+      if (name !== verse.name) return goodShots(bars);
+      const r = rapShots(bars, [{ who: 'dancer1', mark: 'besideLeft', action: 'slowDance' }]) as { shots: Record<string, unknown>[] };
+      r.shots[2] = { ...r.shots[2]!, to: { bar: 2, beat: 2 }, effects: ['slowMotion'], cast: [{ who: 'rapper', mark: 'front', action: 'dance' }, { who: 'dancer1', mark: 'besideLeft', action: 'slowDance' }], camera: { framing: 'closeFace', on: 'dancer1', move: 'still' } };
+      r.shots.splice(3, 0, { ...r.shots[2]!, from: { bar: 2, beat: 2 }, to: { bar: 3, beat: 0 }, effects: [], cast: [{ who: 'rapper', mark: 'front', action: 'rap' }], camera: 'auto' });
+      return r;
+    });
+    await expect(writeRap(chat)).rejects.toThrow(/slow motion.*rapper/);
   });
   it('fails on rapping outside the rapped section', async () => {
     const { chat } = model((_name, bars) => rapShots(bars));
