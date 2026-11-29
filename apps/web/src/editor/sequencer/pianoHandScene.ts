@@ -66,6 +66,8 @@ const CURL: Readonly<Record<Finger, { readonly bends: readonly number[]; readonl
 };
 /** How far a finger may turn sideways at its knuckle to reach its key (radians). */
 const MAX_SPREAD = 0.45;
+/** The thumb swings further (it reaches under the hand on scales). */
+const THUMB_MAX_SPREAD = 0.8;
 /** The palm's normal in the model (it faces -X). */
 const PALM = new Vector3(-1, 0, 0);
 
@@ -75,7 +77,8 @@ interface Joint {
   readonly restQuat: Quaternion;
 }
 
-/** The hand's bend for one frame: how far each finger presses (0..1) and how far it turns sideways (radians). */
+/** The hand's bend for one frame: how far each finger presses (0..1) and how far it turns sideways (radians; positive:
+ *  towards the high notes, turning about the palm's normal, which points down). */
 interface FingerPose {
   readonly press: number;
   readonly spread: number;
@@ -101,6 +104,8 @@ export class PianoHandScene {
   private tipLow = 0;
   private tipZ = 0;
   private thumbZ = 0;
+  /** How far forward each fingertip reaches from the hand's origin when curled (world metres along -Z). */
+  private tipZs: Record<number, number> = {};
   /** How far the thumb is raised at its base so its tip is level with the fingertips (radians, found on load). */
   private thumbLift = 0;
   private clock = { beat: undefined as number | undefined, at: 0, bpm: 120, playing: false };
@@ -156,7 +161,11 @@ export class PianoHandScene {
       if (tip(1).y > this.tipLow + 0.002) lo = this.thumbLift;
       else hi = this.thumbLift;
     }
-    for (const f of FINGER_IDS) this.tips[f] = tip(f).x;
+    for (const f of FINGER_IDS) {
+      const t = tip(f);
+      this.tips[f] = t.x;
+      this.tipZs[f] = t.z;
+    }
     this.tipZ = tip(3).z;
     this.thumbZ = tip(1).z;
   }
@@ -213,17 +222,31 @@ export class PianoHandScene {
     // The hand: along the keyboard, back a little for black keys, just above the keys.
     const x = handXAt(this.notes, at, this.range, this.tips, 0.18 / spb);
     const black = [...presses.values()].some((p) => keyCenter(p.pitch, this.range).black);
-    // Far enough back that the fingertips reach their keys and the thumb lands on the keys, not in front of them.
-    const z = Math.min((black ? BLACK_TOUCH_Z : WHITE_TOUCH_Z) - this.tipZ, THUMB_TOUCH_Z - this.thumbZ);
+    // Far enough back that every pressing finger reaches its key (the thumb is the shortest: on a black key the hand
+    // goes back until the thumb's tip is on it), and the thumb lands on the keys, not in front of them.
+    const reach = [...presses].map(([f, p]) => (keyCenter(p.pitch, this.range).black ? BLACK_TOUCH_Z : WHITE_TOUCH_Z) - this.tipZs[f]!);
+    const z = Math.min((black ? BLACK_TOUCH_Z : WHITE_TOUCH_Z) - this.tipZ, THUMB_TOUCH_Z - this.thumbZ, ...reach);
     const y = WHITE_H + 0.004 - this.tipLow + (black ? BLACK_H * 0.6 : 0);
     const hand = this.handRoot.position;
     hand.set(x, hand.y + (y - hand.y) * 0.35, hand.z + (z - hand.z) * 0.35);
-    // Each pressing finger reaches sideways to its key.
+    // Each pressing finger reaches sideways to its key: aimed from where its tip rests, then corrected twice from where
+    // the tip actually lands (bending a finger, the thumb most, also moves its tip sideways).
     const pose = new Map<Finger, FingerPose>();
+    const clamp = (a: number, f: number) => Math.max(-(f === 1 ? THUMB_MAX_SPREAD : MAX_SPREAD), Math.min(f === 1 ? THUMB_MAX_SPREAD : MAX_SPREAD, a));
     for (const [f, p] of presses) {
       const want = keyCenter(p.pitch, this.range).x - (hand.x + this.tips[f]!);
-      const length = f === 1 ? 0.07 : 0.09;
-      pose.set(f as Finger, { press: p.amount, spread: Math.max(-MAX_SPREAD, Math.min(MAX_SPREAD, Math.atan2(want, length))) });
+      pose.set(f as Finger, { press: p.amount, spread: clamp(Math.atan2(want, f === 1 ? 0.07 : 0.09), f) });
+    }
+    for (let pass = 0; pass < 3 && pose.size > 0; pass++) {
+      this.poseFingers(pose);
+      this.handRoot.updateMatrixWorld(true);
+      for (const [f, p] of presses) {
+        const chain = this.joints[f as Finger]!;
+        const tipX = chain[chain.length - 1]!.node.getWorldPosition(new Vector3()).x;
+        const err = keyCenter(p.pitch, this.range).x - tipX;
+        const was = pose.get(f as Finger)!;
+        pose.set(f as Finger, { ...was, spread: clamp(was.spread + Math.atan2(err, f === 1 ? 0.07 : 0.09), f) });
+      }
     }
     this.poseFingers(pose);
     // The keys: pressed ones down and red.
@@ -253,11 +276,12 @@ export class PianoHandScene {
         for (let i = k + 1; i < pos.length; i++) pos[i]!.sub(pivot).applyQuaternion(q).add(pivot);
         for (let i = k; i < quat.length; i++) quat[i]!.premultiply(q);
       };
-      // Sideways at the knuckle (the joint after the metacarpal), then the bends from the knuckle out.
+      // Sideways at the knuckle (the joint after the metacarpal; the thumb swings at its base, where it has the reach),
+      // then the bends from the knuckle out.
       const knuckle = 1;
       if (p) {
-        rotateFrom(knuckle, PALM, -p.spread);
-        axis.applyQuaternion(new Quaternion().setFromAxisAngle(PALM, -p.spread));
+        rotateFrom(f === 1 ? 0 : knuckle, PALM, p.spread);
+        axis.applyQuaternion(new Quaternion().setFromAxisAngle(PALM, p.spread));
       }
       // The thumb is first raised at its base to the fingertips' level.
       if (f === 1) rotateFrom(0, axis, this.thumbLift);

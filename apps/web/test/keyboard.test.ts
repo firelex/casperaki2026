@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isBlackKey, keyboardRange, keysOf, soundingAt } from '../src/editor/sequencer/keyboard';
+import { isBlackKey, keyboardRange, keysOf, soundingAt, wideKeyboardRange } from '../src/editor/sequencer/keyboard';
 
 describe('the learn view keyboard', () => {
   it('spans whole octaves (C to B) around the notes, at least two', () => {
@@ -40,5 +40,11 @@ describe('the learn view keyboard', () => {
     expect([...soundingAt(notes, 0.95, 0.1)]).toEqual([]); // the release before the repeat
     expect([...soundingAt(notes, 1.02, 0.1)]).toEqual([60]);
     expect([...soundingAt(notes, 1.95, 0.1)]).toEqual([60]); // the last note holds to its end
+  });
+
+  it('the 3D keyboard: an octave more either side, at least four octaves, within a real piano', () => {
+    expect(wideKeyboardRange([62, 67])).toEqual({ low: 48, high: 95 }); // C3..B6: four octaves around the notes' C4 octave
+    expect(wideKeyboardRange([40, 88])).toEqual({ low: 24, high: 107 });
+    expect(wideKeyboardRange([22, 30])).toEqual({ low: 21, high: 71 }); // the piano starts at A0
   });
 });

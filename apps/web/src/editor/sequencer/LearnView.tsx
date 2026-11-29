@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { fingerRightHand } from './fingering';
 
-import { keyboardRange, keysOf, soundingAt } from './keyboard';
+import { keysOf, soundingAt, wideKeyboardRange } from './keyboard';
 import type { ScoreNote } from './notation';
 import { PianoHand } from './PianoHand';
 import { Score } from './Score';
@@ -19,7 +19,7 @@ const RELEASE_SEC = 0.08;
 /** A piano keyboard over the notes' range; the keys sounding at the playhead lit in Casperaki red, with the finger
  *  pressing them. */
 export function Keyboard({ notes, beat, bpm, scale = 1 }: { notes: readonly ScoreNote[]; beat: number | undefined; bpm: number; scale?: number }) {
-  const keys = keysOf(keyboardRange(notes.map((n) => n.pitch)));
+  const keys = keysOf(wideKeyboardRange(notes.map((n) => n.pitch)));
   const on = soundingAt(notes, beat, (RELEASE_SEC * bpm) / 60);
   const fingerOf = new Map<number, number>();
   for (const n of notes) if (n.finger !== undefined && beat !== undefined && beat >= n.start && beat < n.start + n.length) fingerOf.set(n.pitch, n.finger);
@@ -98,7 +98,8 @@ export function LearnView({
     if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - b.height / 3;
   }, [beat]);
   const [full, setFull] = useState(false);
-  /** The 3D hand playing (owner 2026-11-29: "a human hand with fingers playing the melody"), or the flat keys. */
+  /** 3D: the hand playing on a 3D keyboard (owner 2026-11-29: "a human hand with fingers playing the melody"); 2D: the
+   *  flat keys with the finger numbers, no hand (owner 2026-11-29: "a 2D vs. 3D toggle"). */
   const [hand, setHand] = useState(true);
   useEffect(() => {
     const onChange = () => setFull(document.fullscreenElement === ref.current);
@@ -114,12 +115,13 @@ export function LearnView({
     <div ref={ref} className={`flex h-full min-h-0 flex-1 flex-col bg-[#1a1b1e] ${full ? 'h-screen w-screen p-4' : ''}`}>
       <div className="flex justify-end gap-2 px-3 pt-2">
         <span className="flex overflow-hidden rounded-[6px] border border-line text-[12px]">
-          {(['Hand', 'Keys'] as const).map((label) => (
+          {(['3D', '2D'] as const).map((label) => (
             <button
               key={label}
               type="button"
-              onClick={() => setHand(label === 'Hand')}
-              className={`h-7 px-2 ${(label === 'Hand') === hand ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white'}`}
+              onClick={() => setHand(label === '3D')}
+              title={label === '3D' ? 'The hand playing on a 3D keyboard' : 'Flat keys with the finger numbers, no hand'}
+              className={`h-7 px-2 ${(label === '3D') === hand ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white'}`}
             >
               {label}
             </button>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { keyboardRange } from './keyboard';
+import { wideKeyboardRange } from './keyboard';
 import type { FingeredNote } from './pianoHandMotion';
 import { PianoHandScene } from './pianoHandScene';
 
@@ -44,7 +44,7 @@ export function PianoHand({ notes, beat, bpm }: { notes: readonly FingeredNote[]
 
   useEffect(() => {
     if (!ready || notes.length === 0) return;
-    scene.current!.setNotes(notes, keyboardRange(notes.map((n) => n.pitch)));
+    scene.current!.setNotes(notes, wideKeyboardRange(notes.map((n) => n.pitch)));
   }, [ready, notes]);
 
   useEffect(() => {

@@ -54,3 +54,16 @@ export function soundingAt(notes: readonly { pitch: number; start: number; lengt
   }
   return on;
 }
+
+/** The 3D keyboard's keys (owner 2026-11-29: "we need to show more keys"): the notes' octaves and one more either side,
+ *  at least four octaves (grown upwards first), within a real piano (A0 to C8). */
+export function wideKeyboardRange(pitches: readonly number[]): { low: number; high: number } {
+  if (pitches.length === 0) throw new Error('wideKeyboardRange: no notes to show');
+  let low = Math.max(21, Math.floor(Math.min(...pitches) / 12) * 12 - 12);
+  let high = Math.min(107, Math.floor(Math.max(...pitches) / 12) * 12 + 23);
+  while (high - low + 1 < 48) {
+    if (high + 12 <= 107) high += 12;
+    else low = Math.max(21, low - 12);
+  }
+  return { low, high };
+}
