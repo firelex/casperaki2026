@@ -460,7 +460,10 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
         }
       : undefined;
   if (!castingVideo) console.warn('[brain] BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_VOCAL_TAKES_DIR (with BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR) not set — casting videos answer 503.');
-  const tasks = new BackgroundTasks({ store, events, ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), ...(castingVideo ? { castingVideo } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
+  // Music videos told shot by shot (src/musicVideo): the assistant's language model writes the shot lists.
+  const musicVideo = lyricModel && config.taskFilesDir ? { chat: lyricModel, filesDir: resolve(config.taskFilesDir) } : undefined;
+  if (!musicVideo) console.warn('[brain] ASSISTANT_LLM_URL and BRAIN_TASK_FILES_DIR not set — music video shot lists answer 503.');
+  const tasks = new BackgroundTasks({ store, events, ...(musicVideo ? { musicVideo } : {}), ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), ...(castingVideo ? { castingVideo } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
   app.use(createTracksRouter({ isSinging: (owner, songId) => tasks.isSinging(owner, songId) }));
   app.use(createUploadsRouter({ takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   (app.locals as { tasks?: BackgroundTasks }).tasks = tasks;

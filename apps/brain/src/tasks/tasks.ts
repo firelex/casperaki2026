@@ -56,6 +56,18 @@ import { checkDesign, RealisticDesignSchema, type RealisticDesign } from '../ava
 import { makeSpeakingVoice, SpeakingVoiceOptionsSchema, type SpeakingSinger, type SpeakingVoiceDeps } from '../singers/speakingVoiceTask.js';
 import { newSingerId, type ReferenceChoice, type UserSingers } from '../singers/userSingers.js';
 import type { SongsStore, TaskKind, TaskRow, TaskStep } from '../store.js';
+import { musicVideoFacts } from '../musicVideo/facts.js';
+import { writeShotList } from '../musicVideo/writer.js';
+
+export interface MusicVideoDeps {
+  readonly chat: ChatModel;
+  /** Where tasks keep their files (BRAIN_TASK_FILES_DIR): a shot list as <task id>/shot-list.json. */
+  readonly filesDir: string;
+}
+export const MUSIC_VIDEO_NOT_SET_UP = 'Music videos are not set up: the brain needs ASSISTANT_LLM_URL and BRAIN_TASK_FILES_DIR.';
+/** The sections a music video films in this part: the choruses (docs/superpowers/specs/2026-11-29-music-video-shot-list-design.md). */
+export const filmsSection = (name: string): boolean => /^chorus/iu.test(name);
+const MusicVideoShotListOptionsSchema = z.object({ dancers: z.number().int().min(0).max(4), title: z.string().min(1) }).strict();
 
 /** The user-facing refusal while a song is being sung. */
 export const ALREADY_SINGING = 'Already singing';
@@ -113,6 +125,9 @@ export interface BackgroundTasksDeps {
   readonly castingSoundtrack?: CastingSoundtrackDeps;
   /** Casting videos: the video engine's renderer and the folders it reads; without it, they answer 503. */
   readonly castingVideo?: CastingVideoDeps;
+  /** Music videos told shot by shot (src/musicVideo): the language model that writes the shot lists and the task
+   *  files folder; without it, they answer 503. */
+  readonly musicVideo?: MusicVideoDeps;
 }
 
 export interface CastingDeps {
@@ -198,7 +213,7 @@ const CastingOptionsSchema = z
   .strict();
 export const CASTING_NOT_SET_UP = "Casting scripts are not set up: the brain needs the assistant's language model (ASSISTANT_LLM_URL) and BRAIN_SINGERS_DATA_DIR.";
 /** Kinds on a song whose result goes into nothing: done when written, not ready to apply. */
-const NOTHING_TO_APPLY: ReadonlySet<TaskKind> = new Set(['castingScript', 'castingSoundtrack', 'castingVideo']);
+const NOTHING_TO_APPLY: ReadonlySet<TaskKind> = new Set(['castingScript', 'castingSoundtrack', 'castingVideo', 'musicVideoShotList', 'musicVideoRender']);
 
 export interface AddSingerDeps {
   readonly client: VocalsClient;
@@ -574,6 +589,26 @@ export class BackgroundTasks {
     return store.getTask(ownerId, id)!;
   }
 
+  /** Starts DeepSeek writing a music video's treatment and the shot list of its choruses (kind musicVideoShotList). */
+  startMusicVideoShotList(ownerId: string, songId: string, start: { dancers: unknown }): TaskRow {
+    if (!this.deps.musicVideo) throw new TaskError(503, 'no_music_video', MUSIC_VIDEO_NOT_SET_UP);
+    const { store } = this.deps;
+    const project = store.getProject(ownerId, songId);
+    const stored = project ? store.get(songId) : undefined;
+    if (!project || !stored) throw new TaskError(404, 'not_found', 'There is no such song.');
+    const dancers = start.dancers;
+    if (typeof dancers !== 'number' || !Number.isInteger(dancers) || dancers < 0 || dancers > 4) throw new TaskError(400, 'invalid_dancers', 'Choose 0 to 4 backup dancers.');
+    const song = parseSong(JSON.parse(stored.canonical));
+    if (!song.songStructure.some((s) => filmsSection(s.name))) throw new TaskError(400, 'no_chorus', 'The song has no chorus, which the music video films first.');
+    if (store.runningTask(ownerId, songId, 'musicVideoShotList')) throw new TaskError(409, 'already_running', 'A shot list for this song is already being written.');
+    const options = MusicVideoShotListOptionsSchema.parse({ dancers, title: project.title });
+    const id = randomUUID();
+    store.insertTask({ id, ownerId, songId, kind: 'musicVideoShotList', input: stored.canonical, startedAt: this.deps.clock(), options });
+    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
+    this.enqueue(ownerId, id, 'musicVideoShotList');
+    return store.getTask(ownerId, id)!;
+  }
+
   /** Starts making the casting soundtrack of the owner's song from its latest finished casting script. */
   startCastingSoundtrack(ownerId: string, songId: string): TaskRow {
     const c = this.deps.castingSoundtrack;
@@ -864,6 +899,8 @@ export class BackgroundTasks {
       if (!this.deps.castingSoundtrack) throw new TaskError(503, 'no_casting', CASTING_SOUNDTRACK_NOT_SET_UP);
     } else if (task.kind === 'castingScript') {
       if (!this.deps.casting) throw new TaskError(503, 'no_casting', CASTING_NOT_SET_UP);
+    } else if (task.kind === 'musicVideoShotList' || task.kind === 'musicVideoRender') {
+      if (!this.deps.musicVideo) throw new TaskError(503, 'no_music_video', MUSIC_VIDEO_NOT_SET_UP);
     } else if (task.kind === 'castingVideo') {
       if (!this.deps.castingVideo) throw new TaskError(503, 'no_casting', CASTING_VIDEO_NOT_SET_UP);
     } else if (task.kind === 'avatarBuild') {
@@ -1398,6 +1435,19 @@ export class BackgroundTasks {
       render = { ...render, state: 'done', finishedAt: clock(), text: `${Math.round(input.timeline.durationSeconds)} s`, files: [`${CASTING_VIDEO_STAGE}/${CASTING_VIDEO_FILE}`] };
       publish();
       return { orientation: o.orientation, quality: o.quality, soundtrackTaskId: o.soundtrackTaskId, durationSeconds: input.timeline.durationSeconds, file: `${CASTING_VIDEO_STAGE}/${CASTING_VIDEO_FILE}` };
+    }
+    if (task.kind === 'musicVideoShotList') {
+      const m = this.deps.musicVideo;
+      if (!m) throw new Error(MUSIC_VIDEO_NOT_SET_UP);
+      const o = MusicVideoShotListOptionsSchema.parse(task.options);
+      const facts = musicVideoFacts(parseSong(JSON.parse(task.input)), o.title);
+      this.deps.store.setTaskSteps(task.id, [{ id: 'write', label: 'Writing the story and the shots', state: 'running', startedAt: this.deps.clock() }]);
+      const written = await writeShotList(m.chat, facts, { filmSections: filmsSection, dancers: o.dancers });
+      const result = { ...written, dancers: o.dancers };
+      const dir = join(m.filesDir, task.id);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'shot-list.json'), JSON.stringify(result, null, 2));
+      return result;
     }
     if (task.kind === 'castingScript') {
       const c = this.deps.casting;
