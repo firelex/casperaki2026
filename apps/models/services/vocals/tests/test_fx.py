@@ -762,6 +762,73 @@ def test_hard_tune_makes_noisy_voiced_frames_pitched_again():
     assert count == 20 + 100
 
 
+def test_hard_tune_re_pitches_the_noisy_voiced_frames(monkeypatch):
+    """A voice on A3 under a C4 note, breathy (loud noise over it) from 0.4 to 0.6 s, where WORLD reads its voiced
+    frames as noise: hard tune gives them a periodic neighbour's aperiodicity (_periodic_again), so the breathy stretch
+    comes out pitched at C4: the output there repeats at C4's period (normalised correlation over 0.3), where the same
+    resynthesis without the repair is noise (under a fifth of that)."""
+    x = _steady(57.0, 1.2, vib_cents=0.0).astype(np.float64)
+    t = np.arange(len(x)) / SR
+    breathy = (t > 0.4) & (t < 0.6)
+    x[breathy] *= 0.6
+    x = (x + (np.random.default_rng(0).standard_normal(len(x)) * 0.2 * breathy)[:, None]).astype(np.float32)
+    real, got = fx._periodic_again, {}
+
+    def spy(*a):
+        out = real(*a)
+        got["repaired"] = out[1]
+        return out
+
+    def periodicity(z):
+        z = np.asarray(z[n(0.42):n(0.58), 0], dtype=np.float64)
+        lag = int(round(SR / _hz(C4)))
+        a, b = z[:-lag], z[lag:]
+        return float(np.dot(a, b) / np.sqrt(np.dot(a, a) * np.dot(b, b)))
+
+    monkeypatch.setattr(fx, "_periodic_again", spy)
+    y = fx.hard_tune(x, SR, [(X, 1.2 - X, C4)])[0]
+    assert got["repaired"] >= 150, got  # the 200 ms stretch at 1 ms frames
+    monkeypatch.setattr(fx, "_periodic_again", lambda f0, sp, ap, sr, frame_ms: (ap.copy(), 0))
+    y0 = fx.hard_tune(x, SR, [(X, 1.2 - X, C4)])[0]
+    assert periodicity(y) > 0.3 and periodicity(y) > 5 * periodicity(y0), (periodicity(y), periodicity(y0))
+
+
+def test_hard_tune_locks_a_phrase_end_sung_past_the_last_note():
+    """The stage's span may run past the line's last written note, through SoulX's sung extension and release: a span
+    ending 0.4 s after its last note (the stage's own path, _apply) locks the voice there to that last note."""
+    take = TAKE.copy()  # its long note: 220 Hz with a +-30 cent vibrato, 0.5-1.5 s
+    m = {"id": "t", "effect": "hard_tune", "word_start_s": 0.5, "word_end_s": 1.5, "notes": [[0.5, 1.1, A3]],
+         "words": "la"}
+    start = 0.47
+    far = []
+    y, p0, p1, _ = fx._apply(m, take, start, BPM, far)
+    assert (p0, p1) == (start, 1.5) and far == []
+    tail = (1.1 - start + X + 0.03, 1.5 - start + X - 0.06)  # in the patch's time: the 0.4 s past the note, clear of
+    # the step and of the release
+    cents = _cents_off(y, A3, *tail)
+    assert cents.max() < 10, f"worst frame past the last note {cents.max():.1f} cents off A3"
+    assert _cents_off(fx.span(take, start, 1.5), A3, *tail).max() > 20  # the dry voice there has its vibrato
+
+
+def test_hard_tune_voiced_only_in_the_handles_raises():
+    """A voice only in the 0.01 s handles (the interior silent): nothing inside them to tune, and that is the error."""
+    x = _steady(57.0, 1.0)
+    x[n(X):n(1.0 - X)] = 0
+    with pytest.raises(ValueError, match="no voiced singing inside the handles"):
+        fx.hard_tune(x, SR, [(0.3, 0.6, A3)])
+
+
+def test_hard_tune_lifting_the_resynthesis_more_than_6_db_raises(monkeypatch):
+    """The level match never lifts WORLD's resynthesis by more than HARD_TUNE_MAX_GAIN_DB: a resynthesis 10 dB too
+    quiet raises, naming the span."""
+    import pyworld as pw
+
+    real = pw.synthesize
+    monkeypatch.setattr(pw, "synthesize", lambda *a, **k: real(*a, **k) * 10 ** (-10 / 20))
+    with pytest.raises(ValueError, match=r"span of 1\.200 s .* more than the 6 dB"):
+        fx.hard_tune(_steady(57.0, 1.2), SR, [(X, 1.2 - X, A3)])
+
+
 def test_hard_tune_keeps_level():
     seconds = 1.2
     x = _steady(57.16, seconds)
@@ -906,9 +973,9 @@ def test_hard_tune_on_a_real_soulx_take_plays_every_voiced_frame_on_its_note():
     mono = np.ascontiguousarray(x.mean(axis=1).astype(np.float64))
     f0, t = pw.harvest(mono, SR, f0_floor=fx.HARD_TUNE_F0_FLOOR, f0_ceil=fx.HARD_TUNE_F0_CEIL,
                        frame_period=fx.HARD_TUNE_FRAME_MS)
-    new = fx._locked_f0(f0, t, notes)
     target = fx._hard_tune_targets(t, notes)
     lock = (f0 > 0) & np.isfinite(target)
+    new = fx._locked_f0(f0, target, lock)
     assert lock.mean() > 0.4  # a sung take: lots to lock
     assert np.abs(1200 * np.log2(new[lock] / _hz(target[lock]))).max() < 0.01
     assert np.array_equal(new[f0 == 0], f0[f0 == 0]) and np.array_equal(new[~lock], f0[~lock])
@@ -940,7 +1007,7 @@ def test_hard_tune_on_a_real_soulx_take_sounds_on_its_notes(fixture_tuned):
     print(f"fixture hard tune: {len(per_note)} notes, per-note median |dev| tuned {np.median(per_note):.1f} "
           f"(worst {max(per_note):.1f}) vs dry {np.median(dry_note):.1f} (worst {max(dry_note):.1f}) cents; frames "
           f"within 10 cents tuned {within:.1%}, dry {dry_within:.1%}")
-    # measured 2026-11-29: 24 notes, tuned median 2.0 (worst 10.2) vs dry 7.0 (worst 20.5); within 10 cents 96.5 % vs 65 %
+    # measured 2026-11-29: 24 notes, tuned median 2.0 (worst 10.2) vs dry 7.9 (worst 20.5); within 10 cents 96.5 % vs 65.3 %
     assert len(per_note) >= 20
     assert max(per_note) < 15, sorted(per_note)[-5:]
     assert within >= 0.9, f"{within:.1%} of the tuned frames within 10 cents of their note"

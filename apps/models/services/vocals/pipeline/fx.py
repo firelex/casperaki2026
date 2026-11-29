@@ -43,6 +43,7 @@ import base64
 import io
 import json
 import re
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -101,6 +102,7 @@ HARD_TUNE_NOISY_HZ, HARD_TUNE_NOISY_AP, HARD_TUNE_NOISY_DB = 4000.0, 0.6, -15.0 
 # aperiodicity under 4 kHz is over 0.6 comes out of WORLD as noise: it is made pitched again (_periodic_again)
 HARD_TUNE_REPAIR_S = 0.1  # from the nearest periodic voiced frame within this
 HARD_TUNE_MAX_OFF = 6.0  # semitones: a note sung further than this from its written note is reported (still locked)
+HARD_TUNE_MAX_GAIN_DB = 6.0  # the level match never lifts WORLD's resynthesis by more than this (it raises instead)
 HARD_TUNE_EDGE_S = 0.005  # the tuned audio fades in and out of the dry span over this, just inside the handles
 SWELL_REVERB = dict(room_size=0.9, damping=0.4, wet_level=1.0, dry_level=0.0, width=1.0)
 
@@ -505,11 +507,9 @@ def _hard_tune_targets(t: np.ndarray, notes) -> np.ndarray:
     return out
 
 
-def _locked_f0(f0: np.ndarray, t: np.ndarray, notes) -> np.ndarray:
-    """The pitch track (Hz per frame, 0 unvoiced) with every voiced frame that has a target (_hard_tune_targets) set
-    exactly to that note; unvoiced frames, and voiced frames beyond the targets' reach, as they are."""
-    target = _hard_tune_targets(t, notes)
-    lock = (f0 > 0) & np.isfinite(target)
+def _locked_f0(f0: np.ndarray, target: np.ndarray, lock: np.ndarray) -> np.ndarray:
+    """The pitch track (Hz per frame, 0 unvoiced) with every frame in `lock` (voiced, with a target: target is
+    _hard_tune_targets' MIDI per frame) set exactly to its target note; the other frames as they are."""
     out = f0.copy()
     out[lock] = 440 * 2 ** ((target[lock] - 69) / 12)
     return out
@@ -563,9 +563,14 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> tuple[np.ndarray, list[tuple[int
     sample for sample (the engine crossfades them with the untouched take), and the tuned audio crossfades in and out
     of x linearly over HARD_TUNE_EDGE_S just inside them (WORLD's output is not x at the edges). The output is
     sample-aligned with x (WORLD's synthesis has no latency) and as long.
+    The span may run past its last written note (through the sung extension and release of a phrase end): the voice
+    there is locked to the last note, up to HARD_TUNE_REACH_S past it.
     Raises when nothing could be tuned: no frame of the span WORLD finds voiced lies under or near (HARD_TUNE_REACH_S)
-    the notes (silence, breath, or noise only)."""
-    import pyworld as pw
+    the notes (silence, breath, or noise only), or only the handles are voiced; and when the level match would lift
+    the resynthesis by more than HARD_TUNE_MAX_GAIN_DB."""
+    with warnings.catch_warnings():  # pyworld 0.3.5 imports the deprecated pkg_resources for its version string
+        warnings.filterwarnings("ignore", message="pkg_resources is deprecated as an API", category=UserWarning)
+        import pyworld as pw
 
     x = _check(x, sr)
     notes = _notes(notes, len(x) / sr)
@@ -591,7 +596,14 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> tuple[np.ndarray, list[tuple[int
             median = float(np.median(sung[k]))
             if abs(median - m) > HARD_TUNE_MAX_OFF:
                 far.append((i, median))
-    f0_new = _locked_f0(f0, t, notes)
+    # the level match below is over the interior's sung samples (each sample belongs to the frame nearest it)
+    frame = np.minimum(np.round(np.arange(len(x)) / sr * 1000 / fp).astype(int), len(f0) - 1)
+    on = voiced[frame]
+    on[:h] = on[len(x) - h:] = False
+    if not on.any():
+        raise ValueError(f"vocal fx: hard tune: nothing could be tuned under the notes {notes}: WORLD finds no voiced "
+                         f"singing inside the handles (only in the {XFADE_S} s handles, which stay dry)")
+    f0_new = _locked_f0(f0, target, lock)
 
     y = np.empty_like(xd)
     done: list[tuple[int, np.ndarray]] = []
@@ -606,14 +618,16 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> tuple[np.ndarray, list[tuple[int
             done.append((c, same))
         y[:, c] = same
 
-    # level: one gain over the interior's sung samples (each sample belongs to the frame nearest it)
-    frame = np.minimum(np.round(np.arange(len(x)) / sr * 1000 / fp).astype(int), len(f0) - 1)
-    on = voiced[frame]
-    on[:h] = on[len(x) - h:] = False
+    # level: one gain over the interior's sung samples
     ey = float(np.mean(y[on] ** 2))
     if not ey > 0:
         raise ValueError(f"vocal fx: hard tune: WORLD's resynthesis is silent where the voice sings (notes {notes})")
-    y *= np.sqrt(float(np.mean(xd[on] ** 2)) / ey)
+    gain = np.sqrt(float(np.mean(xd[on] ** 2)) / ey)
+    if 20 * np.log10(gain) > HARD_TUNE_MAX_GAIN_DB:
+        raise ValueError(f"vocal fx: hard tune: over the span of {len(x) / sr:.3f} s (notes {notes}) WORLD's "
+                         f"resynthesis is {20 * np.log10(gain):.1f} dB under the voice, more than the "
+                         f"{HARD_TUNE_MAX_GAIN_DB:g} dB the level match may lift")
+    y *= gain
 
     w = np.zeros(len(x))
     w[h:len(x) - h] = 1.0
