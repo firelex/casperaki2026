@@ -13,24 +13,25 @@ The effects (settings below, tuned against the spec's table):
   again (so the saturation's new harmonics stay in the band), level matched;
 - underwater: low-pass at 800 Hz (4th order, forward and back) and a band-stop of -18 dB, half an octave wide, swept from
   200 Hz up to 800 Hz across the span (a smooth spectral mask on a short-time Fourier transform), level matched;
-- band stop: a notch (Q 4) sweeping from 300 Hz up to 3 kHz and back down across the span (log frequency, a spectral mask
-  on a short-time Fourier transform), level matched;
-- word stutter ("n-n-notice"): the word's first 1/16 note played 3 times (2 when the first note is under 3/4 of a beat),
-  each gated to 3/4 of its length, then the whole word time-compressed (Signalsmith Stretch, one call) into the rest of
-  its time, so it ends where it ended;
-- lead-in stutter (add): the word's first 1/16 note retriggered four times through the beat before the word (each slice
-  gated to 3/4 of its length with short fades), slices only: the word itself plays from the take, on time;
+- word stutter ("d-d-dark"): the word's first 0.06 s from its onset (its consonant attack), played on each 1/16 note 3
+  times (2 when the first note is under 3/4 of a beat), then the whole word time-compressed (Signalsmith Stretch, one
+  call) into the rest of its time, so it ends where it ended;
+- lead-in stutter (add): the word's first 0.06 s from its onset retriggered on each 1/16 note of the beat before the
+  onset (short fades), slices only: the word itself plays from the take, on time;
 - tape stop: the last half beat of the word read at a rate falling linearly from 1 to 0 (pitch and speed together), so
   it lasts a beat, faded out over the last 35 % of the fall;
 - delay throw: the echoes only, dotted 1/8, 4 repeats 6 dB apart (the first 4 dB under the word), each repeat band-passed
   again (500 Hz to 4 kHz) so it darkens and thins as it fades, ping-ponged left and right on a stereo take;
-- reverse swell: the word reversed, high-passed at 250 Hz, through a big reverb (wet only, room size 0.9), and the reverb tail
-  reversed back, faded in over its first half: two beats of reverb rising into the word, ending where the word starts, its last quarter (plain RMS) 3 dB under the word's loudness;
+- reverse swell: the word reversed, high-passed at 250 Hz, through a big reverb (wet only, room size 0.9), and the
+  reverb tail reversed back, faded in over its first half: two beats of reverb rising into the word, ending at its
+  onset, its last quarter (plain RMS) 3 dB under the word's loudness;
 - echo: the line's last words copied into the gap after it, a whole number of 1/8 notes later, as a second voice:
-  band-passed 400 Hz to 5 kHz, a short bright reverb, 4 dB under the words, panned 30 % right on a stereo take;
-- reverb throw: the word (high-passed at 200 Hz) into a big bright reverb (about 3 s decay), wet only, 3 dB under the
-  word, faded out after the word to silence by the patch end (the next line, or the decay's end);
-- hard tune: the sung pitch snapped to the melody's note playing at each moment, with zero retune time (see hard_tune).
+  band-passed 400 Hz to 5 kHz, a short bright reverb, 4 dB under the words, panned 30 % right on a stereo take, then
+  1.2 s of tail: the reverb and two further repeats a dotted 1/8 apart, each 6 dB fainter, faded to silence;
+- reverb throw: the word (high-passed at 200 Hz) into a big bright reverb (about 5 s decay), wet only, its wash 3 dB
+  under the word, at full level to the gap's end, then faded to silence 2 s later (under the next line);
+- hard tune: a scoop into each note and a wide vibrato put on the voice, then its pitch snapped to the nearest note of
+  the song's key with zero retune time, so both come out as stair steps (see hard_tune).
 """
 from __future__ import annotations
 
@@ -56,18 +57,28 @@ UNDERWATER_LOW_PASS_HZ, UNDERWATER_ORDER = 800.0, 4
 UNDERWATER_NOTCH_FROM_HZ, UNDERWATER_NOTCH_TO_HZ = 200.0, 800.0
 UNDERWATER_NOTCH_DB, UNDERWATER_NOTCH_OCTAVES = -18.0, 0.5
 STFT_N = 2048
-STUTTER_SLICES_PER_BEAT, STUTTER_GATE, STUTTER_FADE_IN_S, STUTTER_FADE_OUT_S = 4, 0.75, 0.002, 0.008
-BAND_STOP_FROM_HZ, BAND_STOP_TO_HZ, BAND_STOP_Q = 300.0, 3000.0, 4.0
+# Both stutters (owner 2026-11-29): each slice is the word's first STUTTER_SLICE_S from its onset (the consonant attack:
+# "d-d-d-dark", not "da-da-da"), faded out over STUTTER_FADE_OUT_S, one slice per 1/16 note (STUTTER_SLICES_PER_BEAT).
+# Mirrored in the brain (moments.ts STUTTER_SLICE_SEC, SIXTEENTH_BEATS).
+STUTTER_SLICES_PER_BEAT, STUTTER_SLICE_S, STUTTER_FADE_IN_S, STUTTER_FADE_OUT_S = 4, 0.06, 0.002, 0.003
 WORD_STUTTER_REPEATS, WORD_STUTTER_SHORT_REPEATS = 3, 2
 WORD_STUTTER_SHORT_BEATS = 0.75  # a first note under this many beats gets WORD_STUTTER_SHORT_REPEATS slices
 # The word after the slices is played at most this many times faster (at 4x its timing drifted 3-14 ms; 2x keeps the
 # voice natural). Mirrored in the brain's word-stutter rule.
 WORD_STUTTER_MAX_FACTOR = 2.0
 STRETCH_CONTEXT_S = 0.05  # audio either side of the word fed to the stretch with it, so its edges are not the stretch's
-ECHO_LOW_HZ, ECHO_HIGH_HZ, ECHO_DB, ECHO_PAN, ECHO_TAIL_S, ECHO_FADE_OUT_S = 400.0, 5000.0, -4.0, 0.3, 0.4, 0.15
-ECHO_REVERB = dict(room_size=0.2, damping=0.1, wet_level=0.3, dry_level=1.0, width=0.8)
-THROW_HIGH_PASS_HZ, THROW_DB, THROW_TAIL_S, THROW_MIN_TAIL_BEATS = 200.0, -3.0, 3.0, 1.0
-THROW_REVERB = dict(room_size=0.86, damping=0.1, wet_level=1.0, dry_level=0.0, width=1.0)
+ECHO_LOW_HZ, ECHO_HIGH_HZ, ECHO_DB, ECHO_PAN = 400.0, 5000.0, -4.0, 0.3
+# The echo rings on ECHO_TAIL_S after its copied words (owner 2026-11-29: a real echo, not a short blip): their reverb and
+# ECHO_REPEATS further repeats ECHO_REPEAT_BEATS apart (a dotted 1/8), each ECHO_REPEAT_DB fainter and band-passed again,
+# faded to silence at the tail's end. The copy must end by the gap's end; the tail may ring on past it, under the next
+# line. Mirrored in the brain (moments.ts ECHO_TAIL_SEC).
+ECHO_TAIL_S, ECHO_REPEATS, ECHO_REPEAT_BEATS, ECHO_REPEAT_DB = 1.2, 2, 0.75, -6.0
+ECHO_REVERB = dict(room_size=0.5, damping=0.2, wet_level=0.35, dry_level=1.0, width=0.8)
+# The reverb throw (owner 2026-11-29): about 5 s of decay (RT60), its wash over the THROW_LEVEL_S after the word THROW_DB
+# under the word; full level to the gap's end, then faded to silence REVERB_THROW_OVERHANG_S later, under the next line.
+# Mirrored in the brain (moments.ts REVERB_THROW_OVERHANG_SEC).
+THROW_HIGH_PASS_HZ, THROW_DB, THROW_LEVEL_S, REVERB_THROW_OVERHANG_S = 200.0, -3.0, 0.5, 2.0
+THROW_REVERB = dict(room_size=0.945, damping=0.1, wet_level=1.0, dry_level=0.0, width=1.0)
 TAPE_STOP_BEATS, TAPE_FADE_FROM = 0.5, 0.65
 # soulx.py RELEASE_SEC: SoulX sings every phrase with this much rest after its score, and the phrase's last sound (a
 # final "s", its hiss, a fade) runs into it. A tape stop's span (silent after the stop) covers it, so no dry release is
@@ -76,7 +87,13 @@ TAPE_STOP_RELEASE_S = 0.3
 DELAY_BEATS, DELAY_REPEATS, DELAY_FIRST_DB, DELAY_FEEDBACK_DB = 0.75, 4, -4.0, -6.0
 DELAY_LOW_HZ, DELAY_HIGH_HZ, DELAY_PAN = 500.0, 4000.0, 0.6
 WORD_FADE_IN_S, WORD_FADE_OUT_S = 0.005, 0.03
+# SWELL_BEATS mirrored in the brain (moments.ts SWELL_BEATS: the swell rises into a word on a bar's first beat)
 SWELL_BEATS, SWELL_HIGH_PASS_HZ, SWELL_DB, SWELL_FADE_IN, SWELL_FADE_OUT_S = 2.0, 250.0, -3.0, 0.5, 0.015
+# Hard tune's deliberate pitch contour (owner 2026-11-29: a synthetic singer is already on pitch, so a plain hard tune is
+# hardly heard): each note scoops up from HARD_TUNE_SCOOP_ST semitones under over HARD_TUNE_SCOOP_S, then a vibrato of
+# +-HARD_TUNE_VIBRATO_ST semitones at HARD_TUNE_VIBRATO_HZ; snapped to the key, both come out as stair steps.
+HARD_TUNE_SCOOP_ST, HARD_TUNE_SCOOP_S, HARD_TUNE_VIBRATO_HZ, HARD_TUNE_VIBRATO_ST = 1.5, 0.08, 5.5, 0.7
+SCALES = {"major": (0, 2, 4, 5, 7, 9, 11), "minor": (0, 2, 3, 5, 7, 8, 10)}  # semitones from the tonic
 HARD_TUNE_XFADE_PERIODS = 1  # where tuning starts or stops inside the voice, the tuned audio fades over a period
 HARD_TUNE_LEVEL_S = 0.04  # the tuned audio's loudness follows the input's, measured over this (Hann) window
 HARD_TUNE_MAX_OFF = 6.0  # semitones: a note whose median sung pitch is further off than this is an error
@@ -179,24 +196,6 @@ def underwater(x: np.ndarray, sr: int) -> np.ndarray:
     return match_level(w, x)
 
 
-def band_stop(x: np.ndarray, sr: int) -> np.ndarray:
-    """x: samples x channels. A notch of Q BAND_STOP_Q sweeping from 300 Hz up to 3 kHz and back down across x (evenly
-    in log frequency), at x's loudness."""
-    x = _check(x, sr)
-    hop = STFT_N // 4
-    f, t, z = stft(np.asarray(x, dtype=np.float64), fs=sr, nperseg=STFT_N, noverlap=STFT_N - hop, axis=0)
-    pos = np.clip(t / (len(x) / sr), 0, 1)
-    up = 1 - np.abs(2 * pos - 1)  # 0 at the edges, 1 in the middle
-    centre = BAND_STOP_FROM_HZ * (BAND_STOP_TO_HZ / BAND_STOP_FROM_HZ) ** up  # per frame
-    d = f[:, None] ** 2 - centre[None, :] ** 2
-    mask = np.abs(d) / np.sqrt(d ** 2 + (f[:, None] * centre[None, :] / BAND_STOP_Q) ** 2 + 1e-30)  # a notch's gain
-    _, w = istft(z * mask[:, None, :], fs=sr, nperseg=STFT_N, noverlap=STFT_N - hop, time_axis=-1, freq_axis=0)
-    w = w.T[: len(x)]
-    if len(w) != len(x):
-        raise ValueError(f"vocal fx: band stop: the resynthesis is {len(w)} samples, want {len(x)}")
-    return match_level(w, x)
-
-
 def _stretch(take: np.ndarray, sr: int, i0: int, i1: int, n_out: int) -> np.ndarray:
     """take[i0:i1] time-stretched to exactly n_out samples (pitch kept), sample-aligned: Signalsmith Stretch, one
     process() call (the binding resets per call and removes its own latency, so the output's sample k is the input's
@@ -215,45 +214,63 @@ def _stretch(take: np.ndarray, sr: int, i0: int, i1: int, n_out: int) -> np.ndar
     return np.asarray(y[k0:k0 + n_out], dtype=np.float64)
 
 
+def _slice(take: np.ndarray, sr: int, onset_s: float, fade_in_s: float) -> np.ndarray:
+    """The take's first STUTTER_SLICE_S from onset_s, faded in over fade_in_s and out over STUTTER_FADE_OUT_S."""
+    a, b = _bounds(len(take), sr, onset_s, onset_s + STUTTER_SLICE_S, 0.0)
+    return _fade(take[a:b], sr, fade_in_s, STUTTER_FADE_OUT_S)
+
+
 def word_stutter(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float, first_note_end_s: float,
-                 bpm: float) -> tuple[np.ndarray, float, float]:
-    """"n-n-notice": the word's first 1/16 note played WORD_STUTTER_REPEATS times (WORD_STUTTER_SHORT_REPEATS when its
-    first note, which ends at first_note_end_s, is under WORD_STUTTER_SHORT_BEATS), each slice gated to STUTTER_GATE of
-    its length, then the whole word time-compressed into the rest of its time, so it ends at word_end_s. A replace
-    patch: returns (patch, word_start_s, word_end_s), the patch over [word_start_s - XFADE_S, word_end_s + XFADE_S],
-    the take itself at the handles. The compressed word crossfades into the take over its last XFADE_S, so where the
-    voice goes on past the word (legato) the join is the take's own."""
+                 bpm: float, onset_s: float) -> tuple[np.ndarray, float, float]:
+    """"d-d-dark": the word's first STUTTER_SLICE_S from its onset (onset_s, inside its first note: the consonant
+    attack) played on each 1/16 note from the onset, WORD_STUTTER_REPEATS times (WORD_STUTTER_SHORT_REPEATS when its
+    first note, which ends at first_note_end_s, is under WORD_STUTTER_SHORT_BEATS), each faded out over
+    STUTTER_FADE_OUT_S; then the whole word (from word_start_s) time-compressed into the rest of its time, from
+    word_start_s + repeats x 1/16 note to word_end_s, so it ends where it ended. The first note must hold the repeats,
+    and the word is played at most WORD_STUTTER_MAX_FACTOR times faster. word_start_s is the span's start (the onset
+    less ONSET_LEAD_S in the stage). A replace patch: returns (patch, word_start_s, word_end_s), the patch over
+    [word_start_s - XFADE_S, word_end_s + XFADE_S], the take itself at the handles; the first slice is the take from the
+    handle on (no fade in). The compressed word crossfades into the take over its last XFADE_S, so where the voice goes on
+    past the word (legato) the join is the take's own. At a tempo where a 1/16 note is shorter than ONSET_LEAD_S +
+    STUTTER_SLICE_S (over 166 bpm), the last slice's fade-out overlaps the word's start, and they add."""
     take = _check(take, sr, "take")
     _word(word_start_s, word_end_s)
     beat = _beat(bpm)
     if not word_start_s < first_note_end_s <= word_end_s:
         raise ValueError(f"vocal fx: word stutter: the first note ends at {first_note_end_s} s, outside the word "
                          f"({word_start_s}-{word_end_s} s)")
-    slice_s = beat / STUTTER_SLICES_PER_BEAT
+    if not word_start_s <= onset_s < first_note_end_s:
+        raise ValueError(f"vocal fx: word stutter: the onset {onset_s} s lies outside the word's first note "
+                         f"({word_start_s}-{first_note_end_s} s)")
+    step_s = beat / STUTTER_SLICES_PER_BEAT
     first_s = first_note_end_s - word_start_s
     repeats = WORD_STUTTER_SHORT_REPEATS if first_s < WORD_STUTTER_SHORT_BEATS * beat else WORD_STUTTER_REPEATS
-    if first_s < repeats * slice_s:
+    if first_s < repeats * step_s:
         raise ValueError(f"vocal fx: word stutter: the first note of the word at {word_start_s}-{word_end_s} s lasts "
-                         f"{first_s:.3f} s, shorter than its {repeats} slices of a 1/16 note ({repeats * slice_s:.3f} s)")
+                         f"{first_s:.3f} s, shorter than its {repeats} repeats of a 1/16 note ({repeats * step_s:.3f} s)")
     a, b = _bounds(len(take), sr, word_start_s, word_end_s, XFADE_S)
     w0, w1 = int(round(word_start_s * sr)), int(round(word_end_s * sr))
-    left_s = word_end_s - word_start_s - repeats * slice_s  # the time the whole word is compressed into
+    left_s = word_end_s - word_start_s - repeats * step_s  # the time the whole word is compressed into
     if left_s * WORD_STUTTER_MAX_FACTOR < word_end_s - word_start_s - 1e-9:
         factor = f"{(word_end_s - word_start_s) / left_s:.2f} times" if left_s > 0 else "infinitely"
         raise ValueError(f"vocal fx: word stutter: the word at {word_start_s}-{word_end_s} s would be played {factor} "
-                         f"faster after its {repeats} slices, over the limit {WORD_STUTTER_MAX_FACTOR:g}")
-    body = int(round((word_start_s + repeats * slice_s) * sr))
+                         f"faster after its {repeats} repeats, over the limit {WORD_STUTTER_MAX_FACTOR:g}")
+    body = int(round((word_start_s + repeats * step_s) * sr))
     h = int(round(XFADE_S * sr))
     if w1 - body < h:
         raise ValueError(f"vocal fx: word stutter: the word at {word_start_s}-{word_end_s} s leaves "
-                         f"{(w1 - body) / sr:.4f} s after its {repeats} slices, shorter than the {XFADE_S} s it "
+                         f"{(w1 - body) / sr:.4f} s after its {repeats} repeats, shorter than the {XFADE_S} s it "
                          f"crossfades into the take over")
     patch = np.array(take[a:b], dtype=np.float64)
     patch[w0 - a:w1 - a] = 0.0
-    gate = int(round(slice_s * STUTTER_GATE * sr))
-    for k in range(repeats):  # the first slice goes on from the handle (no fade in): it is the take there
-        at = int(round((word_start_s + k * slice_s) * sr)) - a
-        patch[at:at + gate] += _fade(take[w0:w0 + gate], sr, STUTTER_FADE_IN_S if k else 0.0, STUTTER_FADE_OUT_S)
+    on = int(round(onset_s * sr))
+    first = _slice(take, sr, onset_s, 0.0)  # the take from the word's start through its first slice: no fade in
+    patch[w0 - a:on - a] = take[w0:on]
+    patch[on - a:on - a + len(first)] += first
+    piece = _slice(take, sr, onset_s, STUTTER_FADE_IN_S)
+    for k in range(1, repeats):
+        at = int(round((onset_s + k * step_s) * sr)) - a
+        patch[at:at + len(piece)] += piece
     word = _fade(_stretch(take, sr, w0, w1, w1 - body), sr, STUTTER_FADE_IN_S, 0.0)
     ramp = np.linspace(0, 1, h)[:, None]
     word[-h:] = word[-h:] * (1 - ramp) + take[w1 - h:w1] * ramp
@@ -261,24 +278,28 @@ def word_stutter(take: np.ndarray, sr: int, word_start_s: float, word_end_s: flo
     return patch.astype(np.float32), word_start_s, word_end_s
 
 
-def stutter(take: np.ndarray, sr: int, word_start_s: float, bpm: float) -> tuple[np.ndarray, float, float]:
-    """The lead-in stutter, an add patch: the word's first 1/16 note retriggered STUTTER_SLICES_PER_BEAT times through
-    the beat before word_start_s, slices only (the word itself plays from the take, on time). Returns (patch, start_s,
-    end_s): start_s is a beat before the word and may be negative (the beat lies in the previous section), end_s the
-    word's start."""
+def stutter(take: np.ndarray, sr: int, onset_s: float, bpm: float) -> tuple[np.ndarray, float, float]:
+    """The lead-in stutter, an add patch: the word's first STUTTER_SLICE_S from its onset (onset_s) retriggered on each
+    1/16 note of the beat before the onset (STUTTER_SLICES_PER_BEAT slices), slices only (the word itself plays from the
+    take, on time). Returns (patch, start_s, end_s): start_s is a beat before the onset and may be negative (the beat
+    lies in the previous section), end_s the onset. A tempo whose 1/16 note is shorter than STUTTER_SLICE_S (over
+    250 bpm) raises."""
     take = _check(take, sr, "take")
     beat = _beat(bpm)
-    slice_s = beat / STUTTER_SLICES_PER_BEAT
-    start_s, end_s = word_start_s - beat, word_start_s
-    _bounds(len(take), sr, word_start_s, word_start_s + slice_s, 0.0)
-    w0, p0 = int(round(word_start_s * sr)), int(round(start_s * sr))
-    patch = np.zeros((w0 - p0, take.shape[1]))
-    gate = int(round(slice_s * STUTTER_GATE * sr))
-    piece = _fade(take[w0:w0 + gate], sr, STUTTER_FADE_IN_S, STUTTER_FADE_OUT_S)
+    step_s = beat / STUTTER_SLICES_PER_BEAT
+    start_s, end_s = onset_s - beat, onset_s
+    if step_s < STUTTER_SLICE_S:
+        raise ValueError(f"vocal fx: stutter: at {bpm:g} bpm a 1/16 note ({step_s:.3f} s) is shorter than a slice "
+                         f"({STUTTER_SLICE_S} s), so the last slice would run into the word")
+    piece = _slice(take, sr, onset_s, STUTTER_FADE_IN_S)
+    on, p0 = int(round(onset_s * sr)), int(round(start_s * sr))
+    patch = np.zeros((on - p0 + len(piece), take.shape[1]))
     for k in range(STUTTER_SLICES_PER_BEAT):
-        at = int(round((start_s + k * slice_s) * sr)) - p0
-        patch[at:at + gate] += piece
-    return patch.astype(np.float32), start_s, end_s
+        at = int(round((start_s + k * step_s) * sr)) - p0
+        patch[at:at + len(piece)] += piece
+    if np.any(patch[on - p0:]):
+        raise ValueError(f"vocal fx: stutter: the slices run past the word's onset ({onset_s} s)")
+    return patch[:on - p0].astype(np.float32), start_s, end_s
 
 
 def tape_stop(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float,
@@ -343,13 +364,14 @@ def delay_throw(take: np.ndarray, sr: int, word_start_s: float, word_end_s: floa
     return _fade(out, sr, 0.0, WORD_FADE_OUT_S).astype(np.float32)
 
 
-def reverse_swell(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float,
+def reverse_swell(take: np.ndarray, sr: int, onset_s: float, word_end_s: float,
                   bpm: float) -> tuple[np.ndarray, float]:
-    """The word reversed through a big reverb, then reversed back: SWELL_BEATS of reverb rising into the word and
-    ending at word_start_s. Returns (patch, start_s); start_s may be negative (before the section start)."""
+    """The word (from its onset, onset_s) reversed through a big reverb, then reversed back: SWELL_BEATS of reverb
+    rising into the word and ending at its onset. Returns (patch, start_s); start_s may be negative (before the section
+    start)."""
     take = _check(take, sr, "take")
     tail = int(round(SWELL_BEATS * _beat(bpm) * sr))
-    word = _word_audio(take, sr, word_start_s, word_end_s)
+    word = _word_audio(take, sr, onset_s, word_end_s)
     rev = _filt(word[::-1], sr, "highpass", SWELL_HIGH_PASS_HZ, 2)
     padded = np.concatenate([rev, np.zeros((tail, take.shape[1]))])
     wet = Pedalboard([Reverb(**SWELL_REVERB)])(np.ascontiguousarray(padded.T, dtype=np.float32), sr).T
@@ -360,9 +382,9 @@ def reverse_swell(take: np.ndarray, sr: int, word_start_s: float, word_end_s: fl
     # level on the plain RMS of the last quarter (no -60 dBFS gate: a quiet, low word's tail may sit under it)
     top = float(np.sqrt(np.mean(np.square(swell[-tail // 4:]))))
     if not (np.isfinite(top) and top > 0):
-        raise ValueError(f"vocal fx: reverse swell: the reverb of the word at {word_start_s}-{word_end_s} s is silent")
+        raise ValueError(f"vocal fx: reverse swell: the reverb of the word at {onset_s}-{word_end_s} s is silent")
     swell = swell * (loud(word) / top * 10 ** (SWELL_DB / 20))
-    return swell.astype(np.float32), word_start_s - tail / sr
+    return swell.astype(np.float32), onset_s - tail / sr
 
 
 def _pan(x: np.ndarray, side: float) -> np.ndarray:
@@ -371,55 +393,76 @@ def _pan(x: np.ndarray, side: float) -> np.ndarray:
     return x * np.array([np.cos(ang), np.sin(ang)]) * np.sqrt(2)
 
 
+def _delayed(x: np.ndarray, n: int) -> np.ndarray:
+    """x moved n samples later, same length (what moves past the end is cut)."""
+    y = np.zeros_like(x)
+    if n < len(x):  # a repeat moved past the end lies wholly after the tail: none of it is heard
+        y[n:] = x[:len(x) - n]
+    return y
+
+
 def echo(take: np.ndarray, sr: int, words_start_s: float, words_end_s: float, gap_start_s: float,
-         bpm: float) -> tuple[np.ndarray, float]:
+         bpm: float) -> tuple[np.ndarray, float, float]:
     """The words at [words_start_s, words_end_s] copied into the gap after them, as a second voice: band-passed (400 Hz
-    to 5 kHz), a short bright reverb of their own, ECHO_DB under the words, panned ECHO_PAN right on a stereo take.
-    They are moved a whole number of 1/8 notes later from words_start_s (the words' refined start: their onset less
-    ONSET_LEAD_S), the fewest that start them at or after gap_start_s, so they keep their rhythm and their place on the
-    beat grid (their start itself is not snapped to the grid). Returns (patch, start_s); the patch is the words and their reverb's tail, faded to
-    silence."""
+    to 5 kHz), a short bright reverb of their own, ECHO_DB under the words, panned ECHO_PAN right on a stereo take, and
+    ECHO_TAIL_S of tail after the copy: the reverb ringing and ECHO_REPEATS further repeats ECHO_REPEAT_BEATS apart, each
+    ECHO_REPEAT_DB fainter than the one before and band-passed again, at full level through the copy and faded (a half
+    cosine) to silence at the tail's end.
+    The copy is moved a whole number of 1/8 notes later from words_start_s (the words' refined start: their onset less
+    ONSET_LEAD_S), the fewest that start it at or after gap_start_s, so it keeps its rhythm and its place on the beat
+    grid (its start itself is not snapped to the grid). Returns (patch, start_s, copy_end_s): the copy ends at
+    copy_end_s, the patch ECHO_TAIL_S later."""
     take = _check(take, sr, "take")
     if gap_start_s < words_end_s:
         raise ValueError(f"vocal fx: echo: the gap starts ({gap_start_s} s) before the words end ({words_end_s} s)")
-    eighth = _beat(bpm) / 2
+    beat = _beat(bpm)
     words = _word_audio(take, sr, words_start_s, words_end_s)
     band = _filt(words, sr, "bandpass", (ECHO_LOW_HZ, ECHO_HIGH_HZ), 2)
     if not np.isfinite(loud(band)):
         raise ValueError(f"vocal fx: echo: the words at {words_start_s}-{words_end_s} s are silent between "
                          f"{ECHO_LOW_HZ} and {ECHO_HIGH_HZ} Hz (nothing above -60 dBFS)")
-    padded = np.concatenate([band, np.zeros((int(round(ECHO_TAIL_S * sr)), take.shape[1]))])
+    tail = int(round(ECHO_TAIL_S * sr))
+    padded = np.concatenate([band, np.zeros((tail, take.shape[1]))])
     wet = np.array(Pedalboard([Reverb(**ECHO_REVERB)])(np.ascontiguousarray(padded.T, dtype=np.float32), sr).T,
                    dtype=np.float64)
-    wet = wet * (loud(words) / loud(wet[:len(words)]) * 10 ** (ECHO_DB / 20))
+    wet = wet * (loud(words) / loud(wet[:len(words)]) * 10 ** (ECHO_DB / 20))  # the copy alone sets the level
+    out, rep = wet.copy(), wet
+    for k in range(1, ECHO_REPEATS + 1):  # the reverb is linear: a repeat is the copy's reverb, later and fainter
+        rep = _filt(rep, sr, "bandpass", (ECHO_LOW_HZ, ECHO_HIGH_HZ), 2) * 10 ** (ECHO_REPEAT_DB / 20)
+        out += _delayed(rep, int(round(k * ECHO_REPEAT_BEATS * beat * sr)))
     if take.shape[1] == 2:
-        wet = _pan(wet, ECHO_PAN)
-    wet = _fade(wet, sr, 0.0, ECHO_FADE_OUT_S)
-    shift = np.ceil((gap_start_s - words_start_s) / eighth - 1e-9) * eighth
-    return wet.astype(np.float32), words_start_s + float(shift)
+        out = _pan(out, ECHO_PAN)
+    u = np.clip((np.arange(len(out)) - len(words)) / (tail - 1), 0, 1)
+    out = out * (0.5 * (1 + np.cos(np.pi * u)))[:, None]
+    eighth = beat / 2
+    start_s = words_start_s + float(np.ceil((gap_start_s - words_start_s) / eighth - 1e-9) * eighth)
+    return out.astype(np.float32), start_s, start_s + len(words) / sr
 
 
-def reverb_throw(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float, end_s: float,
+def reverb_throw(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float, gap_end_s: float,
                  bpm: float) -> tuple[np.ndarray, float, float]:
-    """The word into a big bright reverb (THROW_REVERB, about 3 s decay), wet only, THROW_DB under the word, faded out
-    (a half cosine) from the word's end to silence at end_s, which is at least THROW_MIN_TAIL_BEATS after the word.
-    Returns (patch, word_start_s, end_s)."""
+    """The word into a big bright reverb (THROW_REVERB, about 5 s decay), wet only, its wash over the THROW_LEVEL_S
+    after the word THROW_DB under the word; at full level to gap_end_s (where the next line starts), then faded (a half
+    cosine) to silence REVERB_THROW_OVERHANG_S later, under the next line. Returns (patch, word_start_s, end_s), end_s
+    being gap_end_s + REVERB_THROW_OVERHANG_S."""
     take = _check(take, sr, "take")
-    tail_s = THROW_MIN_TAIL_BEATS * _beat(bpm)
-    if end_s - word_end_s < tail_s - 0.5 / sr:
-        raise ValueError(f"vocal fx: reverb throw: the patch must end at least a beat ({tail_s} s) after the word "
-                         f"({word_end_s} s), and it ends at {end_s} s")
+    _beat(bpm)
+    if gap_end_s < word_end_s:
+        raise ValueError(f"vocal fx: reverb throw: the gap after the word ends ({gap_end_s} s) before the word does "
+                         f"({word_end_s} s)")
+    end_s = gap_end_s + REVERB_THROW_OVERHANG_S
     word = _word_audio(take, sr, word_start_s, word_end_s)
     a = int(round(word_start_s * sr))
     padded = np.zeros((int(round(end_s * sr)) - a, take.shape[1]))
     padded[:len(word)] = _filt(word, sr, "highpass", THROW_HIGH_PASS_HZ, 2)
     wet = np.array(Pedalboard([Reverb(**THROW_REVERB)])(np.ascontiguousarray(padded.T, dtype=np.float32), sr).T,
                    dtype=np.float64)
-    top = loud(wet[:len(word)])
+    top = loud(wet[len(word):len(word) + int(round(THROW_LEVEL_S * sr))])
     if not np.isfinite(top):
         raise ValueError(f"vocal fx: reverb throw: the reverb of the word at {word_start_s}-{word_end_s} s is silent")
     wet = wet * (loud(word) / top * 10 ** (THROW_DB / 20))
-    u = np.clip((np.arange(len(wet)) - len(word)) / (len(wet) - 1 - len(word)), 0, 1)
+    g = int(round(gap_end_s * sr)) - a  # the fade starts at the gap's end
+    u = np.clip((np.arange(len(wet)) - g) / (len(wet) - 1 - g), 0, 1)
     return (wet * (0.5 * (1 + np.cos(np.pi * u)))[:, None]).astype(np.float32), word_start_s, end_s
 
 
@@ -428,6 +471,52 @@ def _tracker():
     from .transcribe import PitchTracker
 
     return PitchTracker()
+
+
+def _scale(key) -> tuple[int, ...]:
+    """The pitch classes (0 = C .. 11 = B, sorted) of a key {"tonic": 0-11, "mode": "major" | "minor"}."""
+    if not isinstance(key, dict) or set(key) != {"tonic", "mode"}:
+        raise ValueError(f"vocal fx: the key must be {{'tonic': 0-11, 'mode': 'major' or 'minor'}}, got {key!r}")
+    tonic, mode = key["tonic"], key["mode"]
+    if isinstance(tonic, bool) or not isinstance(tonic, int) or not 0 <= tonic <= 11:
+        raise ValueError(f"vocal fx: the key's tonic must be a pitch class, a whole number 0 (C) to 11 (B), got {tonic!r}")
+    if mode not in SCALES:
+        raise ValueError(f"vocal fx: the key's mode must be one of {sorted(SCALES)}, got {mode!r}")
+    return tuple(sorted((tonic + i) % 12 for i in SCALES[mode]))
+
+
+def _snap(midi: np.ndarray, scale: tuple[int, ...]) -> np.ndarray:
+    """Each (fractional) MIDI pitch moved to the nearest note of the scale (pitch classes), the lower one on a tie."""
+    near = np.floor(midi)[:, None] + np.arange(-2, 4)[None, :]  # a diatonic scale's notes are at most 2 apart
+    dist = np.where(np.isin(np.mod(near, 12), scale), np.abs(near - midi[:, None]), np.inf)
+    return near[np.arange(len(midi)), np.argmin(dist, axis=1)]  # argmin takes the first, the lower, on a tie
+
+
+def _contour(n: int, notes, offset: int) -> np.ndarray:
+    """Hard tune's deliberate pitch contour in semitones, per sample of a signal of n samples whose sample `offset` is
+    the notes' time 0: inside each note, a scoop rising linearly from HARD_TUNE_SCOOP_ST under over HARD_TUNE_SCOOP_S,
+    then a vibrato of +-HARD_TUNE_VIBRATO_ST at HARD_TUNE_VIBRATO_HZ (from the scoop's end, rising first); 0 elsewhere."""
+    c = np.zeros(n)
+    for start, end, _ in notes:
+        i0, i1 = offset + int(round(start * SR)), offset + int(round(end * SR))
+        u = (np.arange(i0, i1) - i0) / SR
+        scoop = -HARD_TUNE_SCOOP_ST * (1 - np.clip(u / HARD_TUNE_SCOOP_S, 0, 1))
+        vib = HARD_TUNE_VIBRATO_ST * np.sin(2 * np.pi * HARD_TUNE_VIBRATO_HZ * np.maximum(u - HARD_TUNE_SCOOP_S, 0))
+        c[i0:i1] = scoop + vib
+    return c
+
+
+def _key_target(marks: np.ndarray, contour: np.ndarray, scale: tuple[int, ...], n: int) -> np.ndarray:
+    """The target pitch (Hz) per sample over a run of analysis marks (NaN elsewhere, n samples): the voice's own pitch
+    there (its period, measured mark to mark, interpolated between the periods' centres) plus the contour, snapped to the
+    nearest note of the scale. Zero retune time: the target jumps where the snapped note changes."""
+    periods = np.diff(marks)
+    centres = (marks[1:] + marks[:-1]) / 2
+    idx = np.arange(int(np.floor(marks[0])), int(np.ceil(marks[-1])) + 1)
+    sung = 69 + 12 * np.log2(SR / np.interp(idx, centres, periods) / 440)
+    out = np.full(n, np.nan)
+    out[idx] = 440 * 2 ** ((_snap(sung + contour[idx], scale) - 69) / 12)
+    return out
 
 
 def _notes(notes, seconds: float) -> list[tuple[float, float, int]]:
@@ -564,23 +653,28 @@ def _follow_level(y: np.ndarray, x: np.ndarray, lo: int, hi: int, pad: int) -> n
     return y
 
 
-def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
+def hard_tune(x: np.ndarray, sr: int, notes, key) -> np.ndarray:
     """x: samples x channels, a span with its XFADE_S handles. notes: [(start_s, end_s, midi)] relative to x's start.
+    key: the song's key, {"tonic": 0-11, "mode": "major" | "minor"}.
 
-    Every voiced moment inside a note is re-pitched to that note with zero retune time: a step between notes jumps
-    at the note's boundary, and vibrato is flattened. The target is always the note itself. A real disagreement between
-    the score and the take is an error: a note whose median sung pitch (over its voiced frames) is more than
-    HARD_TUNE_MAX_OFF semitones away raises. A pitch tracker's octave slip on a few frames is a tracking artefact, so
-    inside a note the tracker's reading is moved by whole octaves to the one nearest the note before it guides the
-    period search; it moves nothing. If nothing at all could be tuned (every note over silence, breath or audio too
-    short to hold three periods), that raises; one such note among others is fine (a syllable may be only consonants).
-    Aperiodic moments (consonants, breaths: the period search finds no period there, whatever the tracker says), and
-    moments no note covers (the handles, as the caller passes them), are x itself; where tuning starts or stops inside
-    the voice, the tuned audio crossfades with x over one period. A hard tune is heard where the notes change: the
-    period search follows the voice's own last period through a scoop, a fall or a glide between notes (where the
-    tracker lags or calls it unvoiced), so the output steps to the next note within a period or two. The output is
-    sample-aligned with x (no latency); its loudness follows x's over 40 ms windows (_follow_level), so the span is
-    not level matched as a whole (that would alter the untouched handles).
+    The "Believe" warble (owner 2026-11-29): a synthetic singer is already on pitch, so snapping it to its notes is hardly
+    heard. So a deliberate pitch contour is put on the voice inside each note (_contour: a scoop up from
+    HARD_TUNE_SCOOP_ST semitones under over HARD_TUNE_SCOOP_S, then a +-HARD_TUNE_VIBRATO_ST vibrato at
+    HARD_TUNE_VIBRATO_HZ), and the result is snapped to the nearest note of the song's key (not to the score's note) with
+    zero retune time (_key_target): the scoop and the vibrato's peaks (where the next note of the scale is a semitone
+    away) come out as stair steps, and so does any glide of the voice between notes. The pitch snapped is the voice's own,
+    measured period by period (_marks), so where the singer moves the output steps through the scale's notes.
+
+    The notes say where the voice is tuned and where each scoop starts. A real disagreement between the score and the
+    take is an error: a note whose median sung pitch (over its voiced frames) is more than HARD_TUNE_MAX_OFF semitones
+    away raises. A pitch tracker's octave slip on a few frames is a tracking artefact, so inside a note the tracker's
+    reading is moved by whole octaves to the one nearest the note before it guides the period search; it moves nothing.
+    If nothing at all could be tuned (every note over silence, breath or audio too short to hold three periods), that
+    raises; one such note among others is fine (a syllable may be only consonants). Aperiodic moments (consonants,
+    breaths: the period search finds no period there, whatever the tracker says), and moments no note covers (the
+    handles, as the caller passes them), are x itself; where tuning starts or stops inside the voice, the tuned audio
+    crossfades with x over one period. The output is sample-aligned with x (no latency); its loudness follows x's over
+    40 ms windows (_follow_level), so the span is not level matched as a whole (that would alter the untouched handles).
 
     Pitch: SwiftF0 (pipeline.transcribe.PitchTracker, 16 ms frames) says where the voice is pitched and roughly at what
     pitch; it is steady to a few cents on sung tones, so RMVPE is not needed. Each input period is then located in the
@@ -592,6 +686,7 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
     in phase (they comb when overlapped); it also has no formant control. PSOLA moves the period without resampling the
     grains, so the formants (the vowel's colour) are kept, and its output lines up with its input by construction."""
     x = _check(x, sr)
+    scale = _scale(key)
     notes = _notes(notes, len(x) / sr)
     from .transcribe import to_mono16k
 
@@ -600,9 +695,6 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
     voiced = np.isfinite(midi)
     if not voiced.any():
         raise ValueError("vocal fx: hard tune: no pitched singing found in the span")
-    nearest = np.clip(np.searchsorted(times, t), 0, len(times) - 1)
-    prev = np.clip(nearest - 1, 0, len(times) - 1)
-    nearest = np.where(np.abs(times[prev] - t) < np.abs(times[nearest] - t), prev, nearest)
     sung = np.interp(t, times[voiced], midi[voiced])
     for start, end, m in notes:  # the score and the take must agree on the octave (folding below only fixes frames)
         on = voiced & (times >= start) & (times < end)
@@ -612,27 +704,27 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
                 raise ValueError(f"vocal fx: hard tune: the note ({start:g}, {end:g}, {m}) is {median - m:+.1f} "
                                  f"semitones from the median sung pitch {median:.1f} (MIDI) over it, more than "
                                  f"{HARD_TUNE_MAX_OFF:g}: the notes do not match the take")
-    target = np.full(len(x), np.nan)
+    note_of = np.full(len(x), np.nan)
     for start, end, m in notes:
-        target[int(round(start * sr)):int(round(end * sr))] = m
+        note_of[int(round(start * sr)):int(round(end * sr))] = m
     # Every moment inside a note is tuned where its audio is periodic (_marks decides, period by period): the tracker
     # calls fast pitch changes unvoiced (on SoulX takes, up to 100 ms of a step between notes at full level), and those
     # are the moments a hard tune is heard at.
-    active = np.isfinite(target)
+    active = np.isfinite(note_of)
     # octave slips are folded to the note frame by frame, before interpolating (an interpolated slip has in-between
     # pitches that no folding can repair)
     at = np.clip(np.round(times * sr).astype(int), 0, len(x) - 1)
-    frame_note = target[at]
+    frame_note = note_of[at]
     folded = np.where(np.isfinite(frame_note), midi + 12 * np.round((frame_note - midi) / 12), midi)
     guided = np.where(active, np.interp(t, times[voiced], folded[voiced]), sung)
-    target = np.where(active, target, sung)
 
-    longest = sr / (440 * 2 ** ((min(guided.min(), target.min()) - 69) / 12))  # the longest period, in samples
+    # the longest input period, in samples: a measured period may drift up to HARD_TUNE_TRACK_OFF under the guide
+    longest = sr / (440 * 2 ** ((guided.min() - HARD_TUNE_TRACK_OFF - 69) / 12))
     pad = int(np.ceil(2.3 * longest)) + 4
     xp = np.pad(np.asarray(x, dtype=np.float64), ((pad, pad), (0, 0)))
     mono = xp.mean(axis=1)
     guide = np.pad(440 * 2 ** ((guided - 69) / 12), pad, mode="edge")
-    target_hz = np.pad(440 * 2 ** ((target - 69) / 12), pad, mode="edge")
+    contour = _contour(len(xp), notes, pad)
     out = xp.copy()
     tuned_any = False
     edges = np.flatnonzero(np.diff(np.concatenate([[0], active.astype(np.int8), [0]])))
@@ -640,7 +732,7 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
         for marks in _marks(mono, a, b, guide):
             if len(marks) < 3:
                 continue  # fewer than three periods: nothing to tune here
-            y, lo, hi = _psola(xp, marks, target_hz)
+            y, lo, hi = _psola(xp, marks, _key_target(marks, contour, scale, len(xp)))
             k0, k1 = (int(round(HARD_TUNE_XFADE_PERIODS * SR / guide[i])) for i in (lo, hi))
             if hi - lo < k0 + k1:
                 continue  # too short to fade in and out: nothing to tune here
@@ -660,12 +752,13 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
 # ---- the stage ----------------------------------------------------------------------------------------------------
 ONSET_SEARCH_S = 0.08  # a word's start is looked for this far either side of where the score puts it
 ONSET_LEAD_S = 0.03  # the span starts this long before the onset found (tightening puts the vowel on the beat)
-REPLACE_EFFECTS = ("telephone", "underwater", "hard_tune", "tape_stop", "word_stutter", "band_stop")
+REPLACE_EFFECTS = ("telephone", "underwater", "hard_tune", "tape_stop", "word_stutter")
 ADD_EFFECTS = ("delay_throw", "reverse_swell", "stutter", "echo", "reverb_throw")
 EFFECTS = REPLACE_EFFECTS + ADD_EFFECTS
 # The extra params some effects' moments carry (seconds from the section start, as word_start_s): the echo's copied
 # words start at words_start_s (its word_start_s..word_end_s is its last word); the gap after the line runs from
-# gap_start_s (the line's sung end) to gap_end_s (the next singing), and an echo's or reverb throw's patch ends by it.
+# gap_start_s (the line's sung end) to gap_end_s (the next singing). An echo's copied words end by gap_end_s (its tail
+# rings on up to ECHO_TAIL_S past it); a reverb throw rings on REVERB_THROW_OVERHANG_S past it.
 GAP_PARAMS = {"echo": ("words_start_s", "gap_start_s", "gap_end_s"), "reverb_throw": ("gap_end_s",)}
 NO_ONSET = "no clear start of the word in the audio"
 
@@ -713,41 +806,43 @@ def _onset_of(m: dict) -> float:
     return m["words_start_s"] if m["effect"] == "echo" else m["word_start_s"]
 
 
-def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float):
+def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float, key: dict):
     """-> (patch, start_s, end_s, preview_start_s) of the effect on the moment's range, start_s being the refined start
-    (of _onset_of). preview_start_s is None for a replace effect; for an add effect it is where its preview starts."""
+    (of _onset_of: the onset found less ONSET_LEAD_S). preview_start_s is None for a replace effect; for an add effect
+    it is where its preview starts."""
     effect, end_s = m["effect"], m["word_end_s"]
-    if effect in ("telephone", "underwater", "hard_tune", "band_stop"):
+    onset_s = start_s + ONSET_LEAD_S  # the onset found: where the word's attack starts (a stutter's slices, a swell's end)
+    if effect in ("telephone", "underwater", "hard_tune"):
         x = span(take, start_s, end_s)
         if effect == "hard_tune":
-            y = hard_tune(x, SR, _tune_notes(m["notes"], start_s, len(x)))
+            y = hard_tune(x, SR, _tune_notes(m["notes"], start_s, len(x)), key)
         else:
-            y = {"telephone": telephone, "underwater": underwater, "band_stop": band_stop}[effect](x, SR)
+            y = {"telephone": telephone, "underwater": underwater}[effect](x, SR)
         return y, start_s, end_s, None
     if effect == "tape_stop":
         return (*tape_stop(take, SR, start_s, end_s, bpm), None)
     if effect == "word_stutter":
-        return (*word_stutter(take, SR, start_s, end_s, m["notes"][0][1], bpm), None)
-    # An add effect reads the word's audio from the take. A word on the section's first beat can have its refined start
-    # (the onset less ONSET_LEAD_S) before the take's first sample, where no audio exists: the word's audio then starts
-    # at the take's real start, 0.
+        return (*word_stutter(take, SR, start_s, end_s, m["notes"][0][1], bpm, onset_s), None)
+    if effect == "stutter":
+        patch, at, to = stutter(take, SR, onset_s, bpm)
+        return patch, at, to, max(0.0, at)
+    if effect == "reverse_swell":
+        patch, at = reverse_swell(take, SR, onset_s, end_s, bpm)
+        return patch, at, at + len(patch) / SR, max(0.0, at)
+    # These add effects read the word's audio from its refined start. A word on the section's first beat can have its
+    # refined start (the onset less ONSET_LEAD_S) before the take's first sample, where no audio exists: the word's
+    # audio then starts at the take's real start, 0.
     start_s = max(0.0, start_s)
     if effect == "delay_throw":
         patch = delay_throw(take, SR, start_s, end_s, bpm)
         return patch, start_s, start_s + len(patch) / SR, start_s
-    if effect == "stutter":
-        patch, at, to = stutter(take, SR, start_s, bpm)
-        return patch, at, to, max(0.0, at)
-    if effect == "reverse_swell":
-        patch, at = reverse_swell(take, SR, start_s, end_s, bpm)
-        return patch, at, at + len(patch) / SR, max(0.0, at)
     if effect == "echo":
-        patch, at = echo(take, SR, start_s, end_s, m["gap_start_s"], bpm)
-        p1 = at + len(patch) / SR
-    else:  # reverb_throw: it rings on into the gap, up to its decay's end
-        patch, at, p1 = reverb_throw(take, SR, start_s, end_s, min(m["gap_end_s"], end_s + THROW_TAIL_S), bpm)
-    if p1 > m["gap_end_s"] + 0.5 / SR:
-        raise ValueError(f"the patch ends at {p1:.3f} s, after the gap ends (gap_end_s {m['gap_end_s']} s)")
+        patch, at, copy_end = echo(take, SR, start_s, end_s, m["gap_start_s"], bpm)
+        if copy_end > m["gap_end_s"] + 0.5 / SR:
+            raise ValueError(f"the copied words end at {copy_end:.3f} s, after the gap ends (gap_end_s "
+                             f"{m['gap_end_s']} s); only their {ECHO_TAIL_S} s tail may ring on past it")
+        return patch, at, at + len(patch) / SR, start_s
+    patch, at, p1 = reverb_throw(take, SR, start_s, end_s, m["gap_end_s"], bpm)  # it rings on past the gap's end
     return patch, at, p1, start_s
 
 
@@ -773,10 +868,15 @@ def _preview(take: np.ndarray, patch: np.ndarray, start_s: float, from_s: float,
 def run(params: dict, out_dir, job):
     import soundfile as sf
 
-    _need(params, ("bpm", "sections"), "the params")
+    _need(params, ("bpm", "key", "sections"), "the params")
     bpm = _number(params["bpm"], "bpm")
     if bpm <= 0:
         raise ValueError(f"fx: param 'bpm' must be positive, got {bpm}")
+    key = params["key"]  # the song's key, {"tonic": 0-11, "mode": "major" | "minor"}: hard tune snaps to its scale
+    try:
+        _scale(key)
+    except ValueError as e:
+        raise ValueError(f"fx: param 'key': {e}") from e
     sections = params["sections"]
     if not isinstance(sections, list) or not sections:
         raise ValueError("fx: param 'sections' must be a non-empty list")
@@ -844,7 +944,7 @@ def run(params: dict, out_dir, job):
                 lost.append(f"{m['id']} ({m['effect']}, '{m['words']}')")
                 continue
             try:
-                patch, p0, p1, from_s = _apply(m, take, start, bpm)
+                patch, p0, p1, from_s = _apply(m, take, start, bpm, key)
                 entry = {"id": m["id"], "segment": segment, "file": f"{m['id']}.wav"}
                 sf.write(out / entry["file"], patch, SR, subtype="FLOAT")
                 files.append(entry["file"])

@@ -136,10 +136,12 @@ def test_underwater_band_stop_sweeps():
 
 
 def test_stutter_fills_the_beat_before():
-    """The lead-in stutter is an add patch: the word's first 1/16 retriggered four times through the beat before the
-    word, slices only (the take is not in it), starting and ending at silence."""
-    ws = SHORT[0]
+    """The lead-in stutter is an add patch: the word's first STUTTER_SLICE_S (0.06 s, its consonant attack: "d-d-d-dark",
+    not "da-da-da") from its onset, retriggered on each 1/16 note of the beat before the onset, slices only (the take is
+    not in it), each faded out over STUTTER_FADE_OUT_S (about 3 ms), starting and ending at silence."""
+    ws = SHORT[0]  # the synthetic word's attack starts here: its onset
     patch, start, end = fx.stutter(TAKE, SR, ws, BPM)
+    assert fx.STUTTER_SLICE_S == 0.06 and fx.STUTTER_FADE_OUT_S == pytest.approx(0.003)
     assert start == pytest.approx(ws - BEAT)
     assert end == pytest.approx(ws)
     assert len(patch) == n(end) - n(start)
@@ -150,15 +152,14 @@ def test_stutter_fills_the_beat_before():
         before = patch[max(n(onset - 0.004) - t0, 0):n(onset) - t0]
         after = patch[n(onset + 0.01) - t0:n(onset + 0.04) - t0]
         assert (len(before) == 0 or rms(before) < 0.1 * rms(after)), f"no retrigger at {onset:.3f} s"
-    # each retrigger is the word's first 1/16
-    first = patch[:n(0.05)]
-    word = TAKE[n(ws):n(ws + 0.05)]
-    assert np.corrcoef(first[n(0.01):, 0], word[n(0.01):, 0])[0, 1] > 0.99
-    # slices only: silent between the slices (the take, with the long word's tail before 2.5 s, is not in it)
-    gate = n(sixteenth * fx.STUTTER_GATE)
+        # each slice is the word's first 0.06 s from its onset
+        i, length = n(onset + 0.005) - t0, n(0.045)
+        assert np.corrcoef(patch[i:i + length, 0], TAKE[n(ws + 0.005):n(ws + 0.005) + length, 0])[0, 1] > 0.99
+    # slices only: silent from each slice's end (0.06 s after its grid point) to the next grid point
     for k in range(4):
         at = n(start + k * sixteenth) - t0
-        assert np.abs(patch[at + gate + 2:n(start + (k + 1) * sixteenth) - t0]).max() == 0.0
+        assert np.abs(patch[at + n(fx.STUTTER_SLICE_S) + 1:n(start + (k + 1) * sixteenth) - t0]).max() == 0.0
+        assert rms(patch[at + n(0.045):at + n(0.055)]) > 0.1 * rms(patch[at + n(0.01):at + n(0.04)])  # not gated early
     assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-3
 
 
@@ -199,7 +200,7 @@ def test_word_stutter_repeats_the_first_slice_then_the_word_ends_on_time(first_s
     """n-n-notice: the first 1/16 slice played `repeats` times (3, or 2 when the first note is under 3/4 of a beat),
     then the whole word time-compressed so it ends where it ended (within 5 ms); the handles are the take."""
     take, (ws, mid, we) = _word_take(first_s, 0.35)
-    patch, start, end = fx.word_stutter(take, SR, ws, we, mid, BPM)
+    patch, start, end = fx.word_stutter(take, SR, ws, we, mid, BPM, ws)
     assert (start, end) == (ws, we)
     a = n(ws - X)
     assert len(patch) == n(we + X) - a
@@ -211,10 +212,12 @@ def test_word_stutter_repeats_the_first_slice_then_the_word_ends_on_time(first_s
         before = patch[n(onset - 0.004) - a:n(onset) - a]
         after = patch[n(onset + 0.01) - a:n(onset + 0.03) - a]
         assert rms(before) < 0.1 * rms(after), f"no retrigger at {onset:.3f} s"
-    # each slice is the word's start
+    # each slice is the word's first STUTTER_SLICE_S from its onset (here its start), silent after it to the next 1/16
     for k in range(repeats):
         s = patch[n(ws + k * sixteenth + 0.01) - a:n(ws + k * sixteenth + 0.05) - a, 0]
         assert np.corrcoef(s, take[n(ws + 0.01):n(ws + 0.05), 0])[0, 1] > 0.99
+        gap = patch[n(ws + k * sixteenth + fx.STUTTER_SLICE_S) + 1 - a:n(ws + (k + 1) * sixteenth) - a]
+        assert np.abs(gap).max() == 0.0, f"slice {k} is not cut at {fx.STUTTER_SLICE_S} s"
     # the compressed word ends where the dry word did: measured on the patch up to the word's end, and on the body
     # alone before its end crossfade into the take (which could hide an early end)
     thresh = 0.01 * np.abs(take).max()
@@ -242,7 +245,7 @@ def test_word_stutter_has_no_click_where_the_voice_goes_on_past_the_word():
     """The next word is sung legato: the voice is loud at the word's end. The compressed word meets the take there
     without a jump, and the patch through its crossfades adds none."""
     take, (ws, mid, we) = _word_take(0.4, 0.35, tail_s=0.5)
-    patch, start, end = fx.word_stutter(take, SR, ws, we, mid, BPM)
+    patch, start, end = fx.word_stutter(take, SR, ws, we, mid, BPM, ws)
     out = played(take, patch, start, end)
     assert max_jump(out[n(ws - 0.05):n(we + 0.05)]) < 0.05
 
@@ -254,12 +257,12 @@ def test_word_stutter_compressed_past_its_limit_raises(we):
     stretch, 1.70 s 2.15x: each raises naming the word's times, the factor and the limit."""
     take, _ = _word_take(0.9, 0.0)
     with pytest.raises(ValueError, match=rf"word at 1\.0-{we:g} s.*limit {fx.WORD_STUTTER_MAX_FACTOR:g}"):
-        fx.word_stutter(take, SR, 1.0, we, we, BPM)
+        fx.word_stutter(take, SR, 1.0, we, we, BPM, 1.0)
 
 
 def test_word_stutter_at_its_compression_limit_is_fine():
     take, _ = _word_take(0.9, 0.0)
-    patch, _, _ = fx.word_stutter(take, SR, 1.0, 1.75, 1.75, BPM)  # 0.75 s into 0.375 s: exactly 2x
+    patch, _, _ = fx.word_stutter(take, SR, 1.0, 1.75, 1.75, BPM, 1.0)  # 0.75 s into 0.375 s: exactly 2x
     assert len(patch) == n(1.75 + X) - n(1.0 - X)
 
 
@@ -268,49 +271,22 @@ def test_word_stutter_whose_body_is_shorter_than_its_end_crossfade_raises():
     within the compression limit but under the 10 ms crossfade into the take."""
     take, _ = _word_take(0.9, 0.0)
     with pytest.raises(ValueError, match=r"word at 1\.0-1\.015 s leaves 0\.0075 s .* crossfades"):
-        fx.word_stutter(take, SR, 1.0, 1.015, 1.015, 6000.0)
+        fx.word_stutter(take, SR, 1.0, 1.015, 1.015, 6000.0, 1.0)
 
 
 def test_word_stutter_whose_first_note_is_shorter_than_its_slices_raises():
-    take, (ws, mid, we) = _word_take(0.2, 0.35)  # under 3/4 beat: 2 slices of 0.125 s, 0.25 s
+    take, (ws, mid, we) = _word_take(0.2, 0.35)  # under 3/4 beat: 2 repeats of a 1/16 note, 0.25 s
+    with pytest.raises(ValueError, match=r"first note .* lasts 0\.200 s, shorter than its 2 repeats of a 1/16 note"):
+        fx.word_stutter(take, SR, ws, we, mid, BPM, ws)
     with pytest.raises(ValueError, match="first note"):
-        fx.word_stutter(take, SR, ws, we, mid, BPM)
-    with pytest.raises(ValueError, match="first note"):
-        fx.word_stutter(take, SR, ws, we, we + 0.1, BPM)  # the first note ends after the word
+        fx.word_stutter(take, SR, ws, we, we + 0.1, BPM, ws)  # the first note ends after the word
 
 
-# --- band stop ---
-def test_band_stop_notch_sweeps_up_and_back():
-    """A notch sweeping 300 Hz to 3 kHz and back across the span: in short frames, the frequency the output loses most
-    against the input is near 300 Hz at the start and the end, near 3 kHz in the middle, and near the log-frequency
-    sweep's centre between."""
-    dry = _noise(4.0)
-    wet = fx.band_stop(dry, SR)
-    assert wet.shape == dry.shape and wet.dtype == np.float32
-    frame = 4096
-
-    def deepest(at):
-        i = n(at) - frame // 2
-        w = np.hanning(frame)
-        pd = np.abs(np.fft.rfft(dry[i:i + frame, 0] * w)) ** 2
-        pw = np.abs(np.fft.rfft(wet[i:i + frame, 0] * w)) ** 2
-        f = np.fft.rfftfreq(frame, 1 / SR)
-        k = np.ones(9) / 9  # smoothed over 9 bins (about 100 Hz), noise is spiky bin by bin
-        ratio = np.convolve(pw, k, "same") / np.convolve(pd, k, "same")
-        band = (f > 200) & (f < 4500)
-        return float(f[band][np.argmin(ratio[band])])
-
-    for pos in (0.08, 0.25, 0.5, 0.75, 0.92):
-        want = 300 * 10 ** (1 - abs(2 * pos - 1))
-        got = deepest(pos * 4.0)
-        assert abs(np.log2(got / want)) < 0.25, f"at {pos:.0%} of the span the notch is at {got:.0f} Hz, want {want:.0f}"
-
-
-def test_band_stop_keeps_length_and_level():
-    dry = fx.span(TAKE, 0.6, 1.4)
-    wet = fx.band_stop(dry, SR)
-    assert wet.shape == dry.shape
-    assert abs(db(wet, dry)) < 1.0
+def test_word_stutter_onset_must_lie_in_the_first_note():
+    take, (ws, mid, we) = _word_take(0.4, 0.35)
+    for onset in (ws - 0.01, mid):
+        with pytest.raises(ValueError, match="onset"):
+            fx.word_stutter(take, SR, ws, we, mid, BPM, onset)
 
 
 # --- echo ---
@@ -319,9 +295,9 @@ GAP = (SHORT[1] + 0.05, TAKE_S - 0.1)  # the gap after the short word: from its 
 
 def test_echo_lands_in_the_gap_panned_and_quieter():
     ws, we = SHORT
-    patch, start = fx.echo(TAKE, SR, ws, we, GAP[0], BPM)
+    patch, start, copy_end = fx.echo(TAKE, SR, ws, we, GAP[0], BPM)
     eighth = BEAT / 2
-    assert start >= GAP[0]
+    assert start >= GAP[0] and copy_end == pytest.approx(start + we - ws)
     k = (start - ws) / eighth
     assert abs(k - round(k)) < 1e-9 and start - eighth < GAP[0]  # a whole number of 1/8 later: the first that fits
     assert patch.dtype == np.float32 and patch.shape[1] == 2
@@ -334,17 +310,37 @@ def test_echo_lands_in_the_gap_panned_and_quieter():
 
 def test_echo_on_a_mono_take_is_not_panned():
     mono = TAKE[:, :1].copy()
-    patch, start = fx.echo(mono, SR, *SHORT, GAP[0], BPM)
+    patch, start, _ = fx.echo(mono, SR, *SHORT, GAP[0], BPM)
     assert patch.shape[1] == 1 and start >= GAP[0]
     assert abs(db(patch[:n(SHORT[1] - SHORT[0])], mono[n(SHORT[0]):n(SHORT[1])]) - fx.ECHO_DB) < 1.0
 
 
 def test_echo_is_band_passed():
     take = np.concatenate([_noise(1.0), np.zeros((n(2.0), 2), np.float32)])
-    patch, _ = fx.echo(take, SR, 0.0, 1.0, 1.0, BPM)
+    patch, _, _ = fx.echo(take, SR, 0.0, 1.0, 1.0, BPM)
     w = patch[:n(1.0)]
     assert _band_db(w, take[:n(1.0)], lambda f: f < 150) < -15
     assert _band_db(w, take[:n(1.0)], lambda f: f > 12000) < -15
+
+
+def test_echo_tail_rings_with_fainter_repeats_to_silence():
+    """The copy rings on for ECHO_TAIL_S (1.2 s) after it ends: its reverb and ECHO_REPEATS further repeats a dotted 1/8
+    apart, each ECHO_REPEAT_DB fainter, faded to silence at the patch end (a real echo, not a short blip)."""
+    ws, we = SHORT
+    patch, start, copy_end = fx.echo(TAKE, SR, ws, we, GAP[0], BPM)
+    assert fx.ECHO_TAIL_S == 1.2
+    assert len(patch) == n(we - ws) + n(fx.ECHO_TAIL_S)
+    d = fx.ECHO_REPEAT_BEATS * BEAT
+    copy = rms(patch[n(0.02):n(we - ws)])
+    levels = []
+    for k in range(1, fx.ECHO_REPEATS + 1):
+        before = rms(patch[n(k * d - 0.04):n(k * d - 0.005)])
+        after = rms(patch[n(k * d + 0.02):n(k * d + 0.1)])
+        assert after > 1.3 * before, f"no repeat {k} at {k * d:.3f} s into the echo"
+        levels.append(after)
+    assert copy > levels[0] > levels[1]
+    assert rms(patch[n(0.85):n(1.0)]) > 0.05 * copy  # the last repeat still rings 0.7 s after the copy ends
+    assert np.abs(patch[-1]).max() < 1e-6 and max_jump(patch) < 0.05
 
 
 def test_echo_into_the_words_raises():
@@ -354,38 +350,43 @@ def test_echo_into_the_words_raises():
 
 # --- reverb throw ---
 def test_reverb_throw_is_wet_and_fades_to_silence_by_its_end():
+    """The patch runs from the word to REVERB_THROW_OVERHANG_S (2 s) past the gap's end, at full level up to the gap's
+    end and faded to silence by the patch end; the wash just after the word is THROW_DB under the word (clearly heard)."""
     ws, we = SHORT
-    end = we + 1.0
-    patch, start, p_end = fx.reverb_throw(TAKE, SR, ws, we, end, BPM)
-    assert (start, p_end) == (ws, end)
-    assert len(patch) == n(end) - n(ws)
+    gap_end = we + 0.6
+    patch, start, p_end = fx.reverb_throw(TAKE, SR, ws, we, gap_end, BPM)
+    assert fx.REVERB_THROW_OVERHANG_S == 2.0
+    assert (start, p_end) == (ws, pytest.approx(gap_end + 2.0))
+    assert len(patch) == n(p_end) - n(ws)
     assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-6
-    after = patch[n(we - ws + 0.1):n(we - ws + 0.3)]
-    assert rms(after) > 0.1 * rms(patch[:n(we - ws)])  # the reverb rings on after the word
+    wash = patch[n(we - ws):n(we - ws + fx.THROW_LEVEL_S)]
+    assert abs(db(wash, TAKE[n(ws):n(we)]) - fx.THROW_DB) < 0.5
+    assert fx.THROW_DB >= -3.0
+    assert rms(patch[n(gap_end - ws - 0.2):n(gap_end - ws)]) > 0.3 * rms(wash)  # not faded within the gap
+    assert rms(patch[n(gap_end - ws + 1.0):n(gap_end - ws + 1.2)]) > 0.02 * rms(wash)  # rings on under the next line
     assert max_jump(patch) < 0.05
     # wet only: the word's direct sound is not in it (it correlates poorly with the dry word)
     dry = TAKE[n(ws):n(we), 0].astype(np.float64)
     assert abs(np.corrcoef(patch[:len(dry), 0], dry)[0, 1]) < 0.5
 
 
-def test_reverb_throw_decays_over_about_3_seconds():
-    """The throw's reverb (impulse response): its decay from -5 dB to -35 dB, doubled (RT60), is about 3 s."""
+def test_reverb_throw_decays_over_about_5_seconds():
+    """The throw's reverb (impulse response): its decay from -5 dB to -35 dB, doubled (RT60), is about 5 s."""
     from pedalboard import Pedalboard, Reverb
 
-    x = np.zeros((2, SR * 8), np.float32)
+    x = np.zeros((2, SR * 12), np.float32)
     x[:, 100] = 1
     y = Pedalboard([Reverb(**fx.THROW_REVERB)])(x, SR)[0].astype(np.float64)
     e = np.convolve(y * y, np.ones(n(0.05)) / n(0.05), "same")
     d = 10 * np.log10(e / e.max() + 1e-30)
     pk = int(np.argmax(e))
     rt60 = (np.argmax(d[pk:] < -35) - np.argmax(d[pk:] < -5)) / SR * 2
-    assert 2.5 < rt60 < 3.5, rt60
+    assert 4.5 < rt60 < 5.5, rt60
 
 
-@pytest.mark.parametrize("end", [SHORT[1], SHORT[1] + 0.4])  # no tail; under a beat
-def test_reverb_throw_without_a_beat_after_the_word_raises(end):
-    with pytest.raises(ValueError, match="beat"):
-        fx.reverb_throw(TAKE, SR, *SHORT, end, BPM)
+def test_reverb_throw_whose_gap_ends_before_the_word_raises():
+    with pytest.raises(ValueError, match="gap"):
+        fx.reverb_throw(TAKE, SR, *SHORT, SHORT[1] - 0.1, BPM)
 
 
 def _f0(x, at_s):
@@ -427,10 +428,12 @@ def test_delay_throw_is_echo_only():
 
 
 def test_reverse_swell_ends_at_word():
+    """SWELL_BEATS (2) of reverb rising into the word, ending at its onset."""
     ws, we = SHORT
     patch, start = fx.reverse_swell(TAKE, SR, ws, we, BPM)
-    assert start < ws
-    assert len(patch) == n(ws) - n(start)  # nothing after the word's start
+    assert fx.SWELL_BEATS == 2
+    assert start == pytest.approx(ws - 2 * BEAT, abs=1 / SR)
+    assert len(patch) == n(ws) - n(start)  # nothing after the word's onset
     hop = n(0.01)
     frames = np.array([rms(patch[i:i + hop]) for i in range(0, len(patch) - hop + 1, hop)])
     peak_at = (np.argmax(frames) * hop + hop / 2) / SR
@@ -449,14 +452,12 @@ def _patches():
     ws, we = SHORT
     tele = fx.telephone(fx.span(TAKE, 0.6, 1.4), SR)
     under = fx.underwater(fx.span(TAKE, 0.6, 1.4), SR)
-    band = fx.band_stop(fx.span(TAKE, 0.6, 1.4), SR)
     st, s0, s1 = fx.stutter(TAKE, SR, ws, BPM)
     tp, t0, t1 = fx.tape_stop(TAKE, SR, *LONG, BPM)
-    wst, w0, w1 = fx.word_stutter(TAKE, SR, LONG[0], LONG[0] + 0.8, LONG[0] + 0.8, BPM)
+    wst, w0, w1 = fx.word_stutter(TAKE, SR, LONG[0], LONG[0] + 0.8, LONG[0] + 0.8, BPM, LONG[0])
     return {
         "telephone": (tele, (0.6, 1.4)),
         "underwater": (under, (0.6, 1.4)),
-        "band_stop": (band, (0.6, 1.4)),
         "word_stutter": (wst, (w0, w1)),
         "stutter": (st, None),
         "tape_stop": (tp, (t0, t1)),
@@ -464,11 +465,12 @@ def _patches():
         "reverse_swell": (fx.reverse_swell(TAKE, SR, ws, we, BPM)[0], None),
         "echo": (fx.echo(TAKE, SR, ws, we, GAP[0], BPM)[0], None),
         "reverb_throw": (fx.reverb_throw(TAKE, SR, ws, we, we + 1.0, BPM)[0], None),
+        "hard_tune": (fx.hard_tune(fx.span(TAKE, 0.7, 1.3), SR, [(X, 0.6 + X, A3)], C_MAJOR), (0.7, 1.3)),
     }
 
 
-EFFECTS = ["telephone", "underwater", "band_stop", "word_stutter", "stutter", "tape_stop", "delay_throw",
-           "reverse_swell", "echo", "reverb_throw"]
+EFFECTS = ["telephone", "underwater", "word_stutter", "stutter", "tape_stop", "delay_throw", "reverse_swell", "echo",
+           "reverb_throw", "hard_tune"]
 
 
 @pytest.fixture(scope="module")
@@ -489,7 +491,7 @@ def test_no_clicks(effect, patches):
         assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-3
 
 
-@pytest.mark.parametrize("effect", ["telephone", "underwater", "band_stop", "word_stutter", "tape_stop"])
+@pytest.mark.parametrize("effect", ["telephone", "underwater", "word_stutter", "tape_stop", "hard_tune"])
 def test_no_clicks_through_the_crossfades(effect, patches):
     """A replace patch as played: through each crossfade the jump is no larger than the larger of the take's and the
     patch's own there (the crossfade adds no step). A fixed 0.05 does not fit telephone: its band-passed, level-matched
@@ -548,7 +550,7 @@ def test_reverse_swell_of_silence_raises():
         fx.reverse_swell(take, SR, 1.5, 2.0, BPM)
 
 
-@pytest.mark.parametrize("effect", ["telephone", "underwater", "band_stop"])
+@pytest.mark.parametrize("effect", ["telephone", "underwater"])
 def test_filters_keep_the_timing(effect):
     """Zero-phase: the cross-correlation of input and output peaks at lag 0."""
     dry = fx.span(TAKE, 0.6, 1.4)
@@ -581,9 +583,8 @@ def _faint_take():
     lambda t: fx.delay_throw(t, SR, *SHORT, BPM),
     lambda t: fx.telephone(fx.span(t, 0.6, 1.4), SR),
     lambda t: fx.underwater(fx.span(t, 0.6, 1.4), SR),
-    lambda t: fx.band_stop(fx.span(t, 0.6, 1.4), SR),
     lambda t: fx.echo(t, SR, *SHORT, GAP[0], BPM),
-    lambda t: fx.reverb_throw(t, SR, *SHORT, SHORT[1] + 1.0, BPM),
+    lambda t: fx.reverb_throw(t, SR, *SHORT, SHORT[1] + 0.5, BPM),
     lambda t: fx.match_level(fx.span(TAKE, 0.6, 1.4), fx.span(t, 0.6, 1.4)),
     lambda t: fx.match_level(fx.span(t, 0.6, 1.4), fx.span(TAKE, 0.6, 1.4)),
 ])
@@ -610,8 +611,15 @@ def test_delay_throw_of_a_word_with_nothing_in_the_echo_band_raises():
 
 
 # --- hard tune -------------------------------------------------------------------------------------------------------
+# Hard tune (owner 2026-11-29): a deliberate scoop and a wide vibrato are put on the voice, then its pitch is snapped to
+# the nearest note of the song's key with zero retune time, so the scoops and the vibrato come out as stair steps.
 
-A3, C4 = 57, 60
+A3, C4, D4, E4 = 57, 60, 62, 64
+C_MAJOR = {"tonic": 0, "mode": "major"}
+E_MAJOR = {"tonic": 4, "mode": "major"}
+EB_MAJOR = {"tonic": 3, "mode": "major"}
+C_SCALE = (0, 2, 4, 5, 7, 9, 11)
+SCOOP = fx.HARD_TUNE_SCOOP_S  # each note's first SCOOP seconds rise from below: periods there are not on its note
 
 
 def _sung(f0, seconds=1.2):
@@ -623,6 +631,13 @@ def _sung(f0, seconds=1.2):
     env = np.clip(t / 0.02, 0, 1) * np.clip((seconds - t) / 0.04, 0, 1)
     x = 0.25 * saw * env
     return np.stack([x, x], axis=1).astype(np.float32)
+
+
+def _hz(m):
+    return 440 * 2 ** ((m - 69) / 12)
+
+
+A3_LOW = _hz(57.16)  # 222 Hz: 16 cents over A3; with the +-70 cent vibrato it stays nearest A3 of C major
 
 
 @pytest.fixture(scope="module")
@@ -639,78 +654,122 @@ def _pitch(x, tracker):
     return tracker.track(to_mono16k(np.asarray(x, dtype=np.float32).mean(axis=1), SR))
 
 
-def test_hard_tune_snaps_a_slide(tracker):
-    """A tone sliding from 215 Hz to 225 Hz under one A3 (220 Hz) comes out within 10 cents of 220 Hz in every voiced
-    frame inside the note."""
-    seconds = 1.2
-    x = _sung(lambda t: 215 + 10 * t / seconds, seconds)
-    note = (X, seconds - X, A3)
-    y = fx.hard_tune(x, SR, [note])
-    assert y.shape == x.shape and y.dtype == np.float32
-    t, m = _pitch(y, tracker)
-    inside = (t > note[0] + 0.05) & (t < note[1] - 0.05)
-    assert np.isfinite(m[inside]).mean() > 0.9
-    cents = np.abs(m[inside] - A3)[np.isfinite(m[inside])] * 100
-    assert cents.max() < 10, f"worst frame {cents.max():.1f} cents off A3"
-    t0, m0 = _pitch(x, tracker)  # the input really was off: up to about 39 cents
-    assert np.nanmax(np.abs(m0[inside] - A3)) * 100 > 30
-
-
-def _periods(x):
+def _periods(x, hi_hz=300.0):
     """(time in s, MIDI pitch) of every period of x's fundamental, from the rising zero crossings of x low-passed at
-    300 Hz (zero-phase): a pitch measure with one-period time resolution, unlike a tracker's frames."""
+    hi_hz (zero-phase): a pitch measure with one-period time resolution, unlike a tracker's frames."""
     from scipy.signal import butter, sosfiltfilt
 
-    y = sosfiltfilt(butter(4, 300, btype="lowpass", fs=SR, output="sos"), np.asarray(x, dtype=np.float64).mean(1))
+    y = sosfiltfilt(butter(4, hi_hz, btype="lowpass", fs=SR, output="sos"), np.asarray(x, dtype=np.float64).mean(1))
     up = np.flatnonzero((y[:-1] < 0) & (y[1:] >= 0))
     at = up + (-y[up]) / (y[up + 1] - y[up])  # sub-sample crossing
     return (at[1:] + at[:-1]) / 2 / SR, 69 + 12 * np.log2(SR / np.diff(at) / 440)
 
 
-def test_hard_tune_steps_between_notes():
-    """A steady tone at 233 Hz (MIDI 57.99) under A3 then C4: every period ending more than 20 ms before the boundary
-    is on A3 and every one starting more than 20 ms after it is on C4 (within 10 cents), so the pitch jumps rather
-    than glides."""
-    seconds, boundary = 1.2, 0.6
-    x = _sung(lambda t: np.full_like(t, 233.0), seconds)
-    y = fx.hard_tune(x, SR, [(X, boundary, A3), (boundary, seconds - X, C4)])
-    t, m = _periods(y)
-    half = 0.5 / 250  # half a period, so a period's centre at t spans t +- half
-    before = (t > X + 0.05) & (t + half < boundary - 0.02)
-    after = (t - half > boundary + 0.02) & (t < seconds - X - 0.05)
-    for sel, midi in ((before, A3), (after, C4)):
-        cents = np.abs(m[sel] - midi) * 100
-        assert sel.sum() > 50 and cents.max() < 10, f"worst period {cents.max():.1f} cents off MIDI {midi}"
+def _off_scale(m, scale):
+    """Cents from each MIDI pitch to the nearest note of the scale (pitch classes)."""
+    near = np.round(m)[:, None] + np.arange(-2, 3)[None, :]
+    ok = np.isin(np.mod(near, 12), scale)
+    return np.min(np.where(ok, np.abs(near - m[:, None]), np.inf), axis=1) * 100
 
 
-def test_hard_tune_flattens_vibrato(tracker):
-    """A 0.3 semitone, 5.5 Hz vibrato around 233 Hz under one A3: the output stays within 20 cents of A3 (SwiftF0
-    reads only about half of the vibrato's depth, so what it misses stays as the hard-tune warble)."""
+def _steps(m):
+    """The number of changes between runs (of 2 periods or more) of one semitone in a per-period pitch sequence."""
+    q = np.round(m)
+    runs, i = [], 0
+    while i < len(q):
+        j = i
+        while j < len(q) and q[j] == q[i]:
+            j += 1
+        if j - i >= 2:
+            runs.append(q[i])
+        i = j
+    return sum(1 for a, b in zip(runs, runs[1:]) if a != b)
+
+
+def test_hard_tune_snaps_to_the_key_not_the_score():
+    """A steady 222 Hz (16 cents over A3) under a C4 note: after the scoop every period is on A3, the nearest note of C
+    major (not the note C4); in E flat major, which has no A, every period is on A flat or B flat."""
     seconds = 1.2
-    x = _sung(lambda t: 233 * 2 ** (0.3 / 12 * np.sin(2 * np.pi * 5.5 * t)), seconds)
-    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)])
+    x = _sung(lambda t: np.full_like(t, A3_LOW), seconds)
+    y = fx.hard_tune(x, SR, [(X, seconds - X, C4)], C_MAJOR)
+    assert y.shape == x.shape and y.dtype == np.float32
     t, m = _periods(y)
-    sel = (t > X + 0.05) & (t < seconds - X - 0.05)
+    sel = (t > X + SCOOP + 0.01) & (t < seconds - X - 0.05)
     cents = np.abs(m[sel] - A3) * 100
-    assert cents.max() < 20, f"worst period {cents.max():.1f} cents off A3"
+    assert sel.sum() > 150 and cents.max() < 10, f"worst period {cents.max():.1f} cents off A3"
+    y = fx.hard_tune(x, SR, [(X, seconds - X, C4)], EB_MAJOR)
+    t, m = _periods(y)
+    sel = (t > X + SCOOP + 0.01) & (t < seconds - X - 0.05)
+    on = np.minimum(np.abs(m[sel] - 56), np.abs(m[sel] - 58)) * 100
+    # (a period or two at each step between them lies between: the grains there carry both)
+    assert np.percentile(on, 90) < 20, f"90th percentile {np.percentile(on, 90):.1f} cents off A flat or B flat"
+    assert np.mean(np.abs(m[sel] - A3) < 0.2) < 0.03
+
+
+def test_hard_tune_snaps_a_slide():
+    """A tone sliding from 218 Hz to 222 Hz (16 cents either side of A3) under one A3: after the scoop, every period
+    is within 10 cents of A3 (C major), where the input was up to 16 cents off."""
+    seconds = 1.2
+    x = _sung(lambda t: 218 + 4 * t / seconds, seconds)
+    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)], C_MAJOR)
+    sel = lambda t: (t > X + SCOOP + 0.01) & (t < seconds - X - 0.05)
+    t, m = _periods(y)
+    cents = np.abs(m[sel(t)] - A3) * 100
+    assert cents.max() < 10, f"worst period {cents.max():.1f} cents off A3"
+    t0, m0 = _periods(x)
+    assert np.abs(m0[sel(t0)] - A3).max() * 100 > 12
+
+
+def test_hard_tune_vibrato_becomes_stair_steps():
+    """A steady E4 under one E4 note, in C major (F is a semitone above E, D a whole tone below): the +-70 cent, 5.5 Hz
+    vibrato put on the voice comes out as steps between E4 and F4 (each period within 20 cents of one of them), about
+    once a vibrato cycle each way, where the dry voice holds E4 with no step."""
+    seconds = 1.2
+    x = _sung(lambda t: np.full_like(t, _hz(E4)), seconds)
+    y = fx.hard_tune(x, SR, [(X, seconds - X, E4)], C_MAJOR)
+    t, m = _periods(y, 500.0)
+    sel = (t > X + SCOOP + 0.01) & (t < seconds - X - 0.05)
+    on = np.minimum(np.abs(m[sel] - E4), np.abs(m[sel] - (E4 + 1))) * 100
+    assert np.percentile(on, 90) < 20, f"90th percentile {np.percentile(on, 90):.1f} cents off E4 or F4"
+    f = float(np.mean(np.abs(m[sel] - (E4 + 1)) < 0.2))
+    assert 0.12 < f < 0.4, f"{f:.0%} of the periods on F4"
+    cycles = (seconds - 2 * X - SCOOP - 0.06) * fx.HARD_TUNE_VIBRATO_HZ
+    assert 1.5 * cycles <= _steps(m[sel]) <= 2 * cycles + 2, (_steps(m[sel]), cycles)
+    t0, m0 = _periods(x, 500.0)
+    assert _steps(m0[(t0 > X + 0.05) & (t0 < seconds - X - 0.05)]) == 0
+
+
+def test_hard_tune_scoops_into_each_note():
+    """A steady A3 under two A3 notes meeting at 0.6 s, in C major: each note starts a step under its note (A3 less
+    1.5 semitones is nearest G3) and steps up to A3 a third of the way into its HARD_TUNE_SCOOP_S scoop."""
+    seconds, boundary = 1.2, 0.6
+    x = _sung(lambda t: np.full_like(t, _hz(A3)), seconds)
+    y = fx.hard_tune(x, SR, [(X, boundary, A3), (boundary, seconds - X, A3)], C_MAJOR)
+    t, m = _periods(y)
+    third = SCOOP / 3
+    low = (t > boundary + 0.008) & (t < boundary + third - 0.004)  # the step down at the boundary aside
+    up = (t > boundary + third + 0.008) & (t < boundary + SCOOP + 0.05)
+    assert low.sum() >= 2 and np.abs(m[low] - (A3 - 2)).max() * 100 < 25, m[low]
+    assert np.abs(m[up] - A3).max() * 100 < 15, m[up]
+    before = (t > X + SCOOP + 0.01) & (t < boundary - 0.01)
+    assert np.abs(m[before] - A3).max() * 100 < 10
 
 
 def test_hard_tune_keeps_level():
     seconds = 1.2
-    x = _sung(lambda t: 233 * 2 ** (0.3 / 12 * np.sin(2 * np.pi * 5.5 * t)), seconds)
-    y = fx.hard_tune(x, SR, [(X, 0.6, A3), (0.6, seconds - X, C4)])
+    x = _sung(lambda t: A3_LOW * 2 ** (0.3 / 12 * np.sin(2 * np.pi * 5.5 * t)), seconds)
+    y = fx.hard_tune(x, SR, [(X, 0.6, A3), (0.6, seconds - X, C4)], C_MAJOR)
     assert abs(db(y, x)) < 1.0
 
 
 def test_hard_tune_adds_no_delay_and_leaves_the_handles():
-    """A tone a semitone above A3, pulsing in loudness five times a second, under one A3: its loudness envelope comes
-    out at the same time as the input's (no latency, within 1 ms), and the handles, which no note covers, are the input
-    itself."""
+    """A tone pulsing in loudness five times a second, under one A3: its loudness envelope comes out at the same time as
+    the input's (no latency, within 1 ms), and the handles, which no note covers, are the input itself."""
     seconds = 1.0
-    x = _sung(lambda t: np.full_like(t, 233.0), seconds)
+    x = _sung(lambda t: np.full_like(t, A3_LOW), seconds)
     t = np.arange(len(x)) / SR
     x = (x * (0.65 + 0.35 * np.sign(np.sin(2 * np.pi * 5 * t)))[:, None]).astype(np.float32)
-    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)])
+    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)], C_MAJOR)
     hop = n(0.001)
 
     def env(z):
@@ -728,7 +787,7 @@ def test_hard_tune_adds_no_delay_and_leaves_the_handles():
 def test_hard_tune_on_the_take_has_no_clicks_through_the_crossfades():
     """On the synthetic take's long note, played with its crossfades: no jump larger than the take's own there."""
     start, end = 0.7, 1.3
-    patch = fx.hard_tune(fx.span(TAKE, start, end), SR, [(X, end - start + X, A3)])
+    patch = fx.hard_tune(fx.span(TAKE, start, end), SR, [(X, end - start + X, A3)], C_MAJOR)
     out = played(TAKE, patch, start, end)
     assert max_jump(out) < 0.05
 
@@ -742,19 +801,37 @@ def test_hard_tune_on_the_take_has_no_clicks_through_the_crossfades():
 ])
 def test_hard_tune_bad_notes_raise(notes, what):
     with pytest.raises(ValueError, match=what):
-        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), SR, notes)
+        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), SR, notes, C_MAJOR)
+
+
+@pytest.mark.parametrize("key", [None, "C", {"tonic": 12, "mode": "major"}, {"tonic": -1, "mode": "major"},
+                                 {"tonic": 1.5, "mode": "major"}, {"tonic": True, "mode": "major"},
+                                 {"tonic": 0, "mode": "dorian"}, {"tonic": 0}, {"mode": "minor"},
+                                 {"tonic": 0, "mode": "major", "extra": 1}])
+def test_hard_tune_bad_key_raises(key):
+    with pytest.raises(ValueError, match="key"):
+        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), SR, [(0.1, 0.5, A3)], key)
+
+
+def test_key_scales():
+    assert fx._scale({"tonic": 0, "mode": "major"}) == (0, 2, 4, 5, 7, 9, 11)
+    assert fx._scale({"tonic": 9, "mode": "minor"}) == (0, 2, 4, 5, 7, 9, 11)
+    assert fx._scale({"tonic": 4, "mode": "major"}) == (1, 3, 4, 6, 8, 9, 11)
+    # nearest note of the scale, down on a tie
+    got = fx._snap(np.array([57.16, 57.9, 58.0, 58.1, 64.6, 63.4, 60.0]), (0, 2, 4, 5, 7, 9, 11))
+    assert got.tolist() == [57, 57, 57, 59, 65, 64, 60]
 
 
 def test_hard_tune_notes_an_octave_off_the_singing_raise():
     """The score and the take disagree by an octave (a sung A3 under an A4 note): raise, naming the note and the sung
     pitch, rather than quietly tuning to the sung octave."""
     with pytest.raises(ValueError, match=r"note \(0\.1, 0\.9, 69\).*sung.*57\.0"):
-        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), SR, [(0.1, 0.9, 69)])
+        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), SR, [(0.1, 0.9, 69)], C_MAJOR)
 
 
 def test_hard_tune_other_sample_rates_raise():
     with pytest.raises(ValueError, match="44100"):
-        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), 48000, [(0.1, 0.5, A3)])
+        fx.hard_tune(_sung(lambda t: np.full_like(t, 220.0), 1.0), 48000, [(0.1, 0.5, A3)], C_MAJOR)
 
 
 class _Slipping:
@@ -775,12 +852,12 @@ class _Slipping:
 
 @pytest.mark.parametrize("add", [12, -12])
 def test_hard_tune_ignores_a_tracker_octave_slip(monkeypatch, add):
-    """The tracker slips an octave for 0.1 s inside a steady 233 Hz tone under A3: every period stays on A3."""
+    """The tracker slips an octave for 0.1 s inside a steady 222 Hz tone under A3: every period stays on A3."""
     monkeypatch.setattr(fx, "_tracker", lambda: _Slipping(add))
     seconds = 1.2
-    y = fx.hard_tune(_sung(lambda t: np.full_like(t, 233.0), seconds), SR, [(X, seconds - X, A3)])
+    y = fx.hard_tune(_sung(lambda t: np.full_like(t, A3_LOW), seconds), SR, [(X, seconds - X, A3)], C_MAJOR)
     t, m = _periods(y)
-    sel = (t > 0.1) & (t < 1.1)
+    sel = (t > X + SCOOP + 0.01) & (t < 1.1)
     cents = np.abs(m[sel] - A3) * 100
     assert cents.max() < 10, f"worst period {cents.max():.1f} cents off A3"
 
@@ -789,39 +866,37 @@ def test_hard_tune_follows_the_waveform_where_the_tracker_reads_off(monkeypatch)
     """The tracker reads 3 semitones high for 0.1 s (within the 6 semitone score check, outside a +-15 % search around
     it): the period search follows the waveform's own last period, so that stretch is tuned to A3 like the rest."""
     monkeypatch.setattr(fx, "_tracker", lambda: _Slipping(3))
-    x = _sung(lambda t: np.full_like(t, 233.0), 1.2)
-    y = fx.hard_tune(x, SR, [(X, 1.2 - X, A3)])
+    x = _sung(lambda t: np.full_like(t, A3_LOW), 1.2)
+    y = fx.hard_tune(x, SR, [(X, 1.2 - X, A3)], C_MAJOR)
     t, m = _periods(y)
-    sel = (t > 0.1) & (t < 1.1)
+    sel = (t > X + SCOOP + 0.01) & (t < 1.1)
     assert np.abs(m[sel] - A3).max() * 100 < 10
 
 
-def test_hard_tune_snaps_a_fast_glide_between_notes(tracker):
+def test_hard_tune_turns_a_fast_glide_into_stair_steps():
     """A glide of 5 semitones in 0.1 s (as fast as the fixture take's fastest) from A3 up to D4, under an A3 note then a
-    D4 note meeting at the glide's middle: the tuned pitch steps from A3 to D4 within 2 periods, where the input glides
-    through more than 10, and stays within 20 cents of each note (95 % of periods; under a glide, PSOLA's grains carry
-    the input's changing period: 17 cents measured here, one period 32, about 6 on a glide three times slower)."""
+    D4 note meeting at the glide's middle, in C major: the tuned pitch climbs in steps through the scale's notes (A3, B3,
+    C4, D4; over the glide 85 % of periods within 25 cents of one, 92 % measured), where the dry voice glides through
+    the pitches between (35 % of its periods near a note of the scale, by chance)."""
     seconds, mid, glide = 1.2, 0.6, 0.1
     f0 = lambda t: 220 * 2 ** (5 / 12 * np.clip((t - (mid - glide / 2)) / glide, 0, 1))
     x = _sung(f0, seconds)
-    D4 = A3 + 5
-    y = fx.hard_tune(x, SR, [(X, mid, A3), (mid, seconds - X, D4)])
-    for z, most in ((x, None), (y, 2)):
-        t, m = _periods(z)
-        sel = (t > mid - 0.1) & (t < mid + 0.1)
-        between = int(((m[sel] > A3 + 0.35) & (m[sel] < D4 - 0.35)).sum())
-        if most is None:
-            assert between > 10
-        else:
-            assert between <= most, f"{between} periods between A3 and D4"
-    t, m = _periods(y)
-    away = 3 / 220  # the step and the two-period grains either side of it aside
-    for sel, note in (((t > 0.1) & (t < mid - away), A3), ((t > mid + away) & (t < 1.1), D4)):
-        cents = np.abs(m[sel] - note) * 100
-        assert np.percentile(cents, 95) < 20 and cents.max() < 35, f"95th percentile {np.percentile(cents, 95):.1f}, worst {cents.max():.1f} cents"
+    y = fx.hard_tune(x, SR, [(X, mid, A3), (mid, seconds - X, D4)], C_MAJOR)
+    on = {}
+    for name, z in (("dry", x), ("tuned", y)):
+        t, m = _periods(z, 400.0)
+        sel = (t > mid - glide / 2) & (t < mid + glide / 2)
+        on[name] = (float(np.mean(_off_scale(m[sel], C_SCALE) < 25)), set(np.round(m[sel][_off_scale(m[sel], C_SCALE) < 25])))
+    assert on["tuned"][0] >= 0.85, on
+    assert on["dry"][0] < 0.5, on
+    assert {57.0, 59.0, 60.0, 62.0} <= on["tuned"][1], on
 
 
 FIXTURE_TAKE = Path(__file__).resolve().parents[5] / "packages/engine-adapter/test/fixtures/vocal-fx-split/take.ogg"
+# The fixture take's notes are E, F sharp, G sharp, B, C sharp and D sharp: E major (2026-11-29, by the notes' time in
+# each major scale; E major and B major tie, and the phrases end on E).
+FIXTURE_KEY = E_MAJOR
+E_SCALE = (1, 3, 4, 6, 8, 9, 11)
 
 
 def _take_notes(x, tracker):
@@ -848,93 +923,115 @@ def _take_notes(x, tracker):
     return [(max(a, 0.02), min(b, end), mm) for a, b, mm in notes if min(b, end) > max(a, 0.02)]
 
 
-def test_hard_tune_steps_between_notes_on_a_real_soulx_take(tracker):
-    """The fixture SoulX take, tuned whole: at every note change where the dry voice stays periodic (a glide, not a
-    consonant), the tuned pitch goes from the old note to the new one within 2 periods, where the dry take glides.
-    Per period: a zero-phase band-pass around the two notes (0.7 x the lower to 1.3 x the higher fundamental, so no
-    harmonic passes), rising zero crossings; a period is on a note within 35 cents; a period outside both notes (an
-    irregular glottal cycle, carried through) is not counted as gliding."""
+def _band_periods(z, note):
+    """(crossing positions, period centres in s, MIDI pitch per period) of z around the note (start, end, midi): rising
+    zero crossings of a zero-phase band-pass from 3 semitones under the note to 3 over it (x 0.85 and x 1.15, so no
+    harmonic passes)."""
     from scipy.signal import butter, sosfiltfilt
 
+    lo, hi = 0.85 * _hz(note[2] - 3), 1.15 * _hz(note[2] + 3)
+    f = sosfiltfilt(butter(4, (lo, hi), btype="bandpass", fs=SR, output="sos"), np.asarray(z, np.float64).mean(1))
+    up = np.flatnonzero((f[:-1] < 0) & (f[1:] >= 0))
+    at = up + (-f[up]) / (f[up + 1] - f[up])
+    return at, (at[1:] + at[:-1]) / 2 / SR, 69 + 12 * np.log2(SR / np.diff(at) / 440)
+
+
+def _fixture_periods(z, x, note):
+    """The per-period pitch of z inside the note, counting only periods where the dry take x is periodic there (two of
+    its own periods correlate over 0.8: a vowel, not a consonant or a breath)."""
+    mono = x.mean(axis=1).astype(np.float64)
+    at, td, _ = _band_periods(x, note)
+    ok = np.zeros(len(td), bool)
+    for k in range(len(td)):
+        i, p = int(at[k]), int(round(at[k + 1] - at[k]))
+        u, v = mono[i:i + p], mono[i + p:i + 2 * p]
+        ok[k] = len(v) == p and np.dot(u, v) / (np.sqrt(np.dot(u, u) * np.dot(v, v)) + 1e-12) > 0.8
+    _, tp, mp = _band_periods(z, note)
+    j = np.clip(np.searchsorted(td, tp), 0, len(td) - 1)
+    keep = (tp > note[0]) & (tp < note[1]) & ok[j] & (np.abs(td[j] - tp) < 0.008)
+    return tp[keep], mp[keep]
+
+
+def _jumps(m):
+    """The steps in a per-period pitch sequence: a change of 0.6 semitone or more within 2 periods, with the pitch
+    steady (within 15 cents) over the 3 periods before it and the 3 after it (a jump between plateaus, not a glide)."""
+    out, k = 0, 3
+    while k + 4 < len(m):
+        before, after = m[k - 3:k], m[k + 2:k + 5]
+        if (abs(np.median(after) - np.median(before)) >= 0.6 and np.ptp(before) <= 0.3 and np.ptp(after) <= 0.3):
+            out += 1
+            k += 4
+        else:
+            k += 1
+    return out
+
+
+def test_hard_tune_on_a_real_soulx_take_is_in_key_with_steps(tracker):
+    """The fixture SoulX take, tuned whole in its key (E major): where the dry voice is periodic inside a note, the tuned
+    per-period pitch takes only the key's notes (within 35 cents), and inside the notes it steps (the scoop into each
+    note, the vibrato's peaks where the next note of the scale is a semitone away), where the dry voice holds its notes
+    with hardly a step."""
     x, sr = sf.read(FIXTURE_TAKE, dtype="float32", always_2d=True)
     assert sr == SR
     notes = _take_notes(x, tracker)
-    y = fx.hard_tune(x, SR, notes)
-    hz = lambda mm: 440 * 2 ** ((mm - 69) / 12)
-    mono = x.mean(axis=1).astype(np.float64)
-
-    def periods(z, lo, hi):
-        f = sosfiltfilt(butter(4, (lo, hi), btype="bandpass", fs=SR, output="sos"), np.asarray(z, np.float64).mean(1))
-        up = np.flatnonzero((f[:-1] < 0) & (f[1:] >= 0))
-        at = up + (-f[up]) / (f[up + 1] - f[up])
-        return at, (at[1:] + at[:-1]) / 2 / SR, 69 + 12 * np.log2(SR / np.diff(at) / 440)
-
-    def periodic(at, k):
-        a, p = int(at[k]), int(round(at[k + 1] - at[k]))
-        u, v = mono[a:a + p], mono[a + p:a + 2 * p]
-        return np.dot(u, v) / (np.sqrt(np.dot(u, u) * np.dot(v, v)) + 1e-12) > 0.8
-
-    def step(z, a, b, lo, hi, w):
-        at, tp, mp = periods(z, lo, hi)
-        s = np.flatnonzero((tp > a[1] - w) & (tp < a[1] + w))
-        on_a = [k for k in s if tp[k] < a[1] + 1 / hz(b[2]) and abs(mp[k] - a[2]) <= 0.35]
-        last_a = max(on_a) if on_a else s[0] - 1
-        first_b = min([k for k in s if k > last_a and abs(mp[k] - b[2]) <= 0.35], default=s[-1] + 1)
-        low, high = min(a[2], b[2]) - 0.35, max(a[2], b[2]) + 0.35
-        return sum(1 for k in range(last_a + 1, first_b) if low <= mp[k] <= high)
-
-    W = 0.04
-    dry, wet = [], []
-    for a, b in zip(notes, notes[1:]):
-        if b[0] != a[1] or a[2] == b[2] or abs(a[2] - b[2]) > 7:
+    y = fx.hard_tune(x, SR, notes, FIXTURE_KEY)
+    off, dry_steps, wet_steps = [], [], []
+    for note in notes:
+        if note[1] - note[0] < 0.15:
             continue
-        lo, hi = 0.7 * hz(min(a[2], b[2])), 1.3 * hz(max(a[2], b[2]))
-        at, tp, _ = periods(x, lo, hi)
-        s = np.flatnonzero((tp > a[1] - W) & (tp < a[1] + W))
-        if len(s) == 0 or np.mean([periodic(at, k) for k in s]) < 0.9:
-            continue  # a consonant or a breath at the change: nothing to step
-        dry.append(step(x, a, b, lo, hi, W))
-        wet.append(step(y, a, b, lo, hi, W))
-    # measured 2026-11-29: 10 changes; dry [12, 10, 2, 28, 3, 5, 4, 30, 16, 3], tuned [2, 1, 1, 1, 0, 0, 0, 2, 1, 1]
-    assert len(wet) >= 8, f"only {len(wet)} periodic note changes in the fixture take"
-    assert max(wet) <= 2, f"tuned: {wet} periods in each step (dry: {dry})"
-    assert np.median(dry) >= 4, f"the dry take hardly glides here: {dry}"
+        _, md = _fixture_periods(x, x, note)
+        _, mw = _fixture_periods(y, x, note)
+        if len(md) < 10:
+            continue  # a consonant or a breath: nothing periodic to measure
+        off.append(_off_scale(mw, E_SCALE))
+        dry_steps.append(_jumps(md))
+        wet_steps.append(_jumps(mw))
+    off = np.concatenate(off)
+    in_key = float(np.mean(off < 35))
+    print(f"fixture hard tune: {len(dry_steps)} notes, {in_key:.1%} of tuned periods within 35 cents of E major; "
+          f"steps per note dry {dry_steps}, tuned {wet_steps}")
+    # measured 2026-11-29: 28 notes, 96.0 % in key; steps dry 13 in all, tuned 90 (a note whose neighbours in the
+    # scale are both a whole tone away, F sharp in E major, steps only at its scoop, often lost in its consonant)
+    assert len(dry_steps) >= 20, len(dry_steps)
+    assert in_key >= 0.93, f"{in_key:.1%} of the tuned periods are on a note of E major"
+    assert sum(wet_steps) >= 4 * sum(dry_steps), (dry_steps, wet_steps)
+    assert np.mean([w >= 1 for w in wet_steps]) >= 0.6, wet_steps
 
 
 def test_hard_tune_of_a_note_over_silence_only_raises():
-    x = _sung(lambda t: np.full_like(t, 233.0), 1.2)
+    x = _sung(lambda t: np.full_like(t, A3_LOW), 1.2)
     x[n(0.3):n(0.9)] = 0
     with pytest.raises(ValueError, match=r"nothing could be tuned under the notes \[\(0\.35, 0\.85, 57\)\]"):
-        fx.hard_tune(x, SR, [(0.35, 0.85, A3)])
+        fx.hard_tune(x, SR, [(0.35, 0.85, A3)], C_MAJOR)
 
 
 def test_hard_tune_note_over_silence_beside_a_sung_one_is_fine():
-    x = _sung(lambda t: np.full_like(t, 233.0), 1.2)
+    x = _sung(lambda t: np.full_like(t, A3_LOW), 1.2)
     x[n(0.7):] = 0
-    y = fx.hard_tune(x, SR, [(X, 0.6, A3), (0.75, 1.1, C4)])
+    y = fx.hard_tune(x, SR, [(X, 0.6, A3), (0.75, 1.1, C4)], C_MAJOR)
     t, m = _periods(y)
-    sel = (t > 0.1) & (t < 0.55)
+    sel = (t > X + SCOOP + 0.01) & (t < 0.55)
     assert np.abs(m[sel] - A3).max() * 100 < 10
 
 
 def test_hard_tune_notes_over_the_handles_raise():
-    x = _sung(lambda t: np.full_like(t, 233.0), 1.0)
+    x = _sung(lambda t: np.full_like(t, A3_LOW), 1.0)
     with pytest.raises(ValueError, match="handles"):
-        fx.hard_tune(x, SR, [(0.0, 0.5, A3)])
+        fx.hard_tune(x, SR, [(0.0, 0.5, A3)], C_MAJOR)
     with pytest.raises(ValueError, match="handles"):
-        fx.hard_tune(x, SR, [(0.5, 1.0, A3)])
+        fx.hard_tune(x, SR, [(0.5, 1.0, A3)], C_MAJOR)
 
 
 def test_hard_tune_noisy_onset():
     """A noise burst (a breathy onset) then a voiced note, under one note: no click where tuning fades in, and the
     voiced part is on pitch."""
     seconds = 1.2
-    x = _sung(lambda t: np.full_like(t, 233.0), seconds).astype(np.float64)
+    x = _sung(lambda t: np.full_like(t, A3_LOW), seconds).astype(np.float64)
     t = np.arange(len(x)) / SR
     x *= np.clip((t - 0.25) / 0.02, 0, 1)[:, None]  # the voice starts at 0.25 s
     burst = np.random.default_rng(1).standard_normal(len(x)) * 0.05 * ((t > 0.1) & (t < 0.27))
     x = (x + burst[:, None]).astype(np.float32)
-    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)])
+    y = fx.hard_tune(x, SR, [(X, seconds - X, A3)], C_MAJOR)
     assert max_jump(y) <= max_jump(x) * 1.02 + 1e-4
     tp, m = _periods(y)
     sel = (tp > 0.35) & (tp < 1.1)
@@ -980,8 +1077,8 @@ def _moment(i, effect, ws, we, notes=(), words="la"):
 
 def _params(moments, take=None, sr=SR):
     take = TAKE if take is None else take
-    return {"stage": "fx", "bpm": BPM, "sections": [{"segment": "Chorus 1", "audio": _b64(take, sr),
-                                                       "moments": moments}]}
+    return {"stage": "fx", "bpm": BPM, "key": C_MAJOR,
+            "sections": [{"segment": "Chorus 1", "audio": _b64(take, sr), "moments": moments}]}
 
 
 def test_run_writes_patches_and_json(tmp_path):
@@ -1027,29 +1124,28 @@ def test_run_new_effects(tmp_path):
     """Each new effect through the fx stage: replace ones without previews, add ones with a preview, its start and its
     end."""
     ws = _moment("w", "word_stutter", LONG[0], LONG[0] + 0.8, [(LONG[0], LONG[0] + 0.8, 57)])
-    bs = _moment("b", "band_stop", LONG[0], LONG[1])
     rt = _moment("r", "reverb_throw", LONG[0], LONG[1])
     rt["gap_end_s"] = SHORT[0] - 0.1
     st = _moment("s", "stutter", SHORT[0], SHORT[1])
     (tmp_path / "1").mkdir()
-    (tmp_path / "2").mkdir()
     fx.run(_params([ws]), tmp_path / "1", FakeJob())
     w = json.loads((tmp_path / "1" / "fx.json").read_text())["patches"][0]
     assert "preview_file" not in w and "preview_start_s" not in w
     y, _ = sf.read(tmp_path / "1" / "w.wav", always_2d=True)
     assert abs(len(y) - (w["end_s"] - w["start_s"] + 2 * X) * SR) <= 2
-    fx.run(_params([bs]), tmp_path / "2", FakeJob())
-    b = json.loads((tmp_path / "2" / "fx.json").read_text())["patches"][0]
-    assert "preview_file" not in b and b["end_s"] == LONG[1]
     fx.run(_params([rt, st, _echo_moment("e")]), tmp_path, FakeJob())
     r, s, e = json.loads((tmp_path / "fx.json").read_text())["patches"]
-    # the reverb throw runs from its word into the gap and fades out by the gap's end (or after its 3 s of decay)
-    assert abs(r["start_s"] - (LONG[0] - 0.03)) < 0.05 and r["end_s"] == pytest.approx(SHORT[0] - 0.1)
+    # the reverb throw runs from its word into the gap and on REVERB_THROW_OVERHANG_S past the gap's end
+    assert abs(r["start_s"] - (LONG[0] - 0.03)) < 0.05
+    assert r["end_s"] == pytest.approx(SHORT[0] - 0.1 + fx.REVERB_THROW_OVERHANG_S)
     assert r["preview_start_s"] == r["start_s"] and r["preview_end_s"] == r["end_s"]
-    # the lead-in stutter: the beat before the word, its preview to the word's sung end
-    assert s["end_s"] == pytest.approx(s["start_s"] + BEAT) and s["preview_end_s"] == SHORT[1]
-    assert s["preview_start_s"] == s["start_s"]
-    # the echo: in the gap; its preview from the copied words to the echo's end
+    # the lead-in stutter: the beat before the word's onset (the refined start plus ONSET_LEAD_S), its preview to the
+    # word's sung end
+    onset = fx._refine(fx._onsets(TAKE), SHORT[0]) + fx.ONSET_LEAD_S
+    assert s["end_s"] == pytest.approx(onset) and s["start_s"] == pytest.approx(onset - BEAT)
+    assert s["preview_end_s"] == SHORT[1] and s["preview_start_s"] == s["start_s"]
+    # the echo: its copy in the gap, its tail ringing on ECHO_TAIL_S after the copy; its preview from the copied words
+    # to the echo's end
     assert e["start_s"] >= GAP[0] and e["end_s"] <= GAP[1]
     assert abs(e["preview_start_s"] - (SHORT[0] - 0.03)) < 0.05 and e["preview_end_s"] == e["end_s"]
     for p in (r, s, e):
@@ -1059,20 +1155,25 @@ def test_run_new_effects(tmp_path):
     assert rms(pv[n(0.05):n(0.25)]) > 0.05  # the copied words are heard first
 
 
-def test_run_reverb_throw_ends_after_its_decay_in_a_long_gap(tmp_path):
-    rt = _moment("r", "reverb_throw", *SHORT)
-    rt["gap_end_s"] = TAKE_S + 20.0
-    fx.run(_params([rt]), tmp_path, FakeJob())
-    (r,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
-    assert r["end_s"] == pytest.approx(SHORT[1] + fx.THROW_TAIL_S)
+def test_run_echo_tail_may_ring_past_the_gap_end(tmp_path):
+    """The copied words must end by the gap's end; the tail rings on under the next line, up to ECHO_TAIL_S past it."""
+    ws, we = SHORT
+    shift = np.ceil((GAP[0] - (ws - 0.03)) / (BEAT / 2) - 1e-9) * BEAT / 2  # the copy moves whole 1/8 notes later
+    copy_end = we + shift
+    fx.run(_params([_echo_moment(gap=(GAP[0], copy_end + 0.01))]), tmp_path, FakeJob())
+    (e,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    assert e["end_s"] > copy_end + 0.01 and e["end_s"] <= copy_end + 0.01 + fx.ECHO_TAIL_S + 1e-6
 
 
-def test_run_echo_or_throw_past_the_gap_end_raises(tmp_path):
-    with pytest.raises(ValueError, match=r"fx: m \(echo.*gap_end_s"):
+def test_run_echo_whose_copy_runs_past_the_gap_end_raises(tmp_path):
+    with pytest.raises(ValueError, match=r"fx: m \(echo.*copied words end at .* after the gap ends \(gap_end_s"):
         fx.run(_params([_echo_moment(gap=(GAP[0], GAP[0] + 0.2))]), tmp_path, FakeJob())
+
+
+def test_run_reverb_throw_whose_gap_ends_before_its_word_raises(tmp_path):
     rt = _moment("m", "reverb_throw", *SHORT)
-    rt["gap_end_s"] = SHORT[1] + 0.2  # under a beat
-    with pytest.raises(ValueError, match=r"fx: m \(reverb_throw"):
+    rt["gap_end_s"] = SHORT[1] - 0.2
+    with pytest.raises(ValueError, match=r"fx: m \(reverb_throw.*gap"):
         fx.run(_params([rt]), tmp_path, FakeJob())
 
 
@@ -1118,6 +1219,24 @@ def test_run_fails_when_all_dropped(tmp_path):
 def test_run_rejects_unknown_effect(tmp_path):
     with pytest.raises(ValueError, match="effect"):
         fx.run(_params([_moment("m1", "flanger", LONG[0], LONG[1])]), tmp_path, FakeJob())
+    # band stop was dropped (owner 2026-11-29)
+    assert "band_stop" not in fx.EFFECTS and not hasattr(fx, "band_stop")
+    with pytest.raises(ValueError, match="unknown effect 'band_stop'"):
+        fx.run(_params([_moment("m1", "band_stop", LONG[0], LONG[1])]), tmp_path, FakeJob())
+
+
+def test_run_hard_tune_gets_the_key(tmp_path, monkeypatch):
+    got = {}
+
+    def fake(x, sr, notes, key):
+        got["key"] = key
+        return x
+
+    monkeypatch.setattr(fx, "hard_tune", fake)
+    p = _params([_moment("t", "hard_tune", LONG[0], LONG[1], [(LONG[0], LONG[1], 57)])])
+    p["key"] = {"tonic": 9, "mode": "minor"}
+    fx.run(p, tmp_path, FakeJob())
+    assert got["key"] == {"tonic": 9, "mode": "minor"}
 
 
 def test_run_rejects_missing_param_and_wrong_rate(tmp_path):
@@ -1125,6 +1244,14 @@ def test_run_rejects_missing_param_and_wrong_rate(tmp_path):
     del p["bpm"]
     with pytest.raises(ValueError, match="bpm"):
         fx.run(p, tmp_path, FakeJob())
+    p = _params([_moment("m1", "telephone", LONG[0], LONG[1])])
+    del p["key"]
+    with pytest.raises(ValueError, match="missing param 'key'"):
+        fx.run(p, tmp_path, FakeJob())
+    for bad in ({"tonic": 12, "mode": "major"}, {"tonic": 0, "mode": "lydian"}, "C"):
+        p["key"] = bad
+        with pytest.raises(ValueError, match="param 'key'"):
+            fx.run(p, tmp_path, FakeJob())
     p = _params([_moment("m1", "telephone", LONG[0], LONG[1])])
     del p["sections"][0]["moments"][0]["words"]
     with pytest.raises(ValueError, match="words"):
@@ -1142,7 +1269,7 @@ def test_run_names_the_moment_when_an_effect_fails(tmp_path):
 def test_hard_tune_notes_are_relative_to_the_span_with_its_handles(tmp_path, monkeypatch):
     got = {}
 
-    def fake(x, sr, notes):
+    def fake(x, sr, notes, key):
         got["x"], got["notes"] = len(x), notes
         return x
 
@@ -1179,7 +1306,7 @@ def _run_one(tmp_path, effect, ws, we):
     return p, len(y), tmp_path
 
 
-@pytest.mark.parametrize("effect", ["tape_stop", "band_stop"])
+@pytest.mark.parametrize("effect", ["tape_stop", "telephone"])
 def test_json_times_match_the_patch_length_for_replace_effects(effect, tmp_path):
     p, n_patch, _ = _run_one(tmp_path, effect, *SHORT)
     assert abs(n_patch - (p["end_s"] - p["start_s"] + 2 * X) * SR) <= 2
@@ -1252,10 +1379,24 @@ def test_add_effects_on_a_word_at_the_take_start(tmp_path, effect):
     y, _ = sf.read(tmp_path / p["file"], always_2d=True)
     assert np.abs(y).max() > 0
     if effect == "reverse_swell":
-        assert p["end_s"] == pytest.approx(0.0)  # the swell ends where the word's audio starts
-        assert p["start_s"] == pytest.approx(-fx.SWELL_BEATS * BEAT, abs=1 / SR)
+        onset = fx._refine(fx._onsets(take), 0.006) + fx.ONSET_LEAD_S
+        assert p["end_s"] == pytest.approx(onset)  # the swell ends at the word's onset
+        assert p["start_s"] == pytest.approx(onset - fx.SWELL_BEATS * BEAT, abs=1 / SR)
         # its preview (from the take's start) is not empty: it runs to the word's sung end, the word heard
         pv, _ = sf.read(tmp_path / p["preview_file"], always_2d=True)
         assert p["preview_end_s"] == 0.8 and len(pv) == n(0.8) and rms(pv[n(0.1):n(0.7)]) > 0.05
     else:
         assert p["start_s"] == 0.0
+
+
+def test_echo_at_a_slow_tempo_whose_repeats_fall_past_the_tail():
+    """At 40 bpm a dotted 1/8 is 1.125 s: the second repeat starts after the 1.2 s tail of a 0.3 s copy, so it is not in
+    the patch (and does not fail it)."""
+    patch, _, _ = fx.echo(TAKE, SR, *SHORT, GAP[0], 40.0)
+    assert len(patch) == n(SHORT[1] - SHORT[0]) + n(fx.ECHO_TAIL_S)
+    assert np.isfinite(patch).all() and np.abs(patch[-1]).max() < 1e-6
+
+
+def test_stutter_faster_than_its_slices_raises():
+    with pytest.raises(ValueError, match=r"at 300 bpm a 1/16 note \(0\.050 s\) is shorter than a slice"):
+        fx.stutter(TAKE, SR, SHORT[0], 300.0)
