@@ -379,6 +379,24 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(vocalFxOf(twice)).toHaveLength(1 + second.patches.length);
   });
 
+  it('a second run whose kept effects fill the song finishes with nothing new, sending the service nothing', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
+    // every effect ticked: each line with one is taken, and every other candidate clashes or is over a cap
+    const all = setVocalFxOn(once, vocalFxOf(once).map((a) => a.id));
+    const { client, submitted } = fakeClient((ids) => ids);
+    const run = ctxOf(all, client);
+    const again = await runVocalFx(run.ctx);
+    const n = vocalFxOf(all).length;
+    expect(again.patches).toEqual([]);
+    expect(again.kept).toEqual(vocalFxOf(all).map((a) => a.id));
+    expect(submitted).toHaveLength(0);
+    expect(run.steps().map((st) => [st.id, st.state])).toEqual([['moments', 'done'], ['store', 'done']]);
+    expect(run.steps()[0]!.text).toContain(`Your ${n} kept effects fill the song; nothing new to add.`);
+    expect(vocalFxOf(vocalFxInto(all, again))).toEqual(vocalFxOf(all));
+  });
+
   it('a second run replaces a ticked effect whose take does not play (muted under a rap, say)', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);

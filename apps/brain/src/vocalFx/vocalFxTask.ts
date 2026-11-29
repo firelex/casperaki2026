@@ -134,8 +134,11 @@ export type Planned = z.infer<typeof PlannedSchema>;
 const KeptSchema = z.object({ id: z.string().min(1), effect: z.enum(VOCAL_FX_EFFECTS), position: z.number().int().nonnegative() }).strict();
 
 /** <files>/moments.json: the chosen moments, the effects kept from before, the candidates left out, and the moments
- *  step's text. */
-const MomentsFileSchema = z.object({ moments: z.array(PlannedSchema).min(1), kept: z.array(KeptSchema), dropped: z.array(DroppedSchema), text: z.string().min(1) }).strict();
+ *  step's text. No new moment only when effects were kept (they fill the song: coordinator's ruling 2026-11-29). */
+const MomentsFileSchema = z
+  .object({ moments: z.array(PlannedSchema), kept: z.array(KeptSchema), dropped: z.array(DroppedSchema), text: z.string().min(1) })
+  .strict()
+  .refine((f) => f.moments.length > 0 || f.kept.length > 0, 'a run with no new moment must have kept effects');
 type MomentsFile = z.infer<typeof MomentsFileSchema>;
 
 /** fx.json of the service's fx stage (fx.py run). */
@@ -243,6 +246,9 @@ export function keptMoments(song: Song, lines: readonly Line[]): FixedMoment[] {
     });
 }
 
+/** The moments step's text when the kept effects leave no place for a new one. */
+const fillText = (n: number) => `Your ${n} kept effects fill the song; nothing new to add.`;
+
 /** The moments to render: chosen on the sections whose lead take plays, around the effects kept from before
  *  (keptMoments) and never one the person rejected (generator params vocalFxRejected). */
 async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): Promise<MomentsFile> {
@@ -254,9 +260,10 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): P
   const cues = await lyricCues(ctx.model, lines, ctx.title, song.bpm);
   const { chosen, dropped, kept } = chooseMoments([...cues, ...melodyCandidates(song, lines)], lines, song.bpm, { fixed, rejected });
   const left: Dropped[] = dropped.map(({ c, why }) => ({ segment: c.segment, words: momentWords(c, lines), effect: c.effect, why }));
+  // the kept effects take every place left (coordinator's ruling 2026-11-29): the run finishes with nothing new
+  if (chosen.length === 0 && kept.length > 0) return { moments: [], kept, dropped: left, text: fillText(kept.length) };
   if (chosen.length === 0) {
-    const was = kept.length ? ` besides the ${kept.length} kept from before` : '';
-    throw new Error(`Add vocal FX found no moment for an effect${was}${left.length ? `: ${left.map(droppedText).join('; ')}` : ' (no candidate at all)'}`);
+    throw new Error(`Add vocal FX found no moment for an effect${left.length ? `: ${left.map(droppedText).join('; ')}` : ' (no candidate at all)'}`);
   }
   const moments = chosen.map((c, i) => planMoment(c, i, lines, song.bpm, takes.get(c.segment)!.output.sha256));
   const ticked = moments.filter((m) => m.on).length;
@@ -317,6 +324,11 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       return { value, text: value.text };
     });
     plan = chosen;
+    if (plan.moments.length === 0) {
+      // nothing new to render: the result only keeps the kept effects
+      const kept = plan.kept.map((k) => k.id);
+      return run('store', async () => ({ value: VocalFxResultSchema.parse({ patches: [], dropped: plan.dropped, kept }), text: 'nothing new to store' }));
+    }
     const segments = [...new Set(plan.moments.map((m) => m.segment))];
     const sections = [];
     for (const [i, segment] of segments.entries()) {

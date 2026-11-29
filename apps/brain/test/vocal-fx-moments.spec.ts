@@ -3,6 +3,8 @@ import type { SungNote } from '@casperaki/arrangement';
 import type { Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
+import { TAKE_DELAY_MS } from '../src/sing/singTask.js';
+
 import {
   chooseMoments,
   echoWordsThatFit,
@@ -750,14 +752,17 @@ describe('rejected and kept effects (owner 2026-11-29)', () => {
     expect(chooseMoments(cands, lines, BPM, { rejected: [{ segment: 'verse1', effect: 'underwater', words: 'One Two Three' }] }).chosen).toHaveLength(3);
   });
 
-  it('drops an echo whose copied words, as many as fit, were rejected', () => {
-    const s = song([{ name: 'verse1', bars: 4, notes: [n(1, 0.5, 'Did'), n(1.5, 0.5, 'You'), n(2, 1, 'Know'), n(9.5, 1, 'Yes')] }]);
+  it('drops an echo whose copied words, as many as fit, were rejected, naming those words', () => {
+    // "Yes" at beat 7.25: the gap after "Know" holds a copy of its last 2 words, not all 3
+    const s = song([{ name: 'verse1', bars: 4, notes: [n(1, 0.5, 'Did'), n(1.5, 0.5, 'You'), n(2, 1, 'Know'), n(7.25, 1, 'Yes')] }]);
     const lines = linesOf(s);
     const echo = cand({ segment: 'verse1', line: 0, firstNote: 2, lastNote: 2, effect: 'echo', echoWords: 3, source: 'lyrics' });
-    expect(momentWords({ ...echo, echoWords: echoWordsThatFit(echo, lines, BPM) }, lines)).toBe('Did You Know');
-    const { chosen, dropped } = chooseMoments([echo], lines, BPM, { rejected: [{ segment: 'verse1', effect: 'echo', words: 'Did You Know' }] });
+    expect(echoWordsThatFit(echo, lines, BPM)).toBe(2);
+    const { chosen, dropped } = chooseMoments([echo], lines, BPM, { rejected: [{ segment: 'verse1', effect: 'echo', words: 'You Know' }] });
     expect(chosen).toEqual([]);
     expect(dropped.map((d) => d.why)).toEqual(['you rejected this before']);
+    // the drop is the fitted echo: the "left out" text names the words that matched, not the 3 it might have copied
+    expect(momentWords(dropped[0]!.c, lines)).toBe('You Know');
   });
 
   it('counts kept effects as chosen: the one-per-line rule, the per-effect caps and the adjacency of ticks', () => {
@@ -788,12 +793,34 @@ describe('rejected and kept effects (owner 2026-11-29)', () => {
   });
 
   it('counts kept effects in the 10 suggestions and the 6 ticks, and no new effect overlaps a kept one', () => {
-    const lines = many(4); // 12 lines
-    const fixed = [0, 2, 4, 6].map((i) => ({ ...whole(lines[i]!.segment, lines[i]!.index, (['telephone', 'underwater', 'hardTune', 'telephone'] as const)[i / 2]!, 0), id: `k${i}` }));
-    const cands = lines.map((l, i) => whole(l.segment, l.index, (['hardTune', 'underwater', 'telephone'] as const)[i % 3]!, 12 - i)).filter((_, i) => ![0, 2, 4, 6].includes(i));
-    const { chosen } = chooseMoments(cands, lines, BPM, { fixed });
-    expect(chosen.length + fixed.length).toBeLessThanOrEqual(10);
-    expect(chosen.filter((c) => c.on).length + fixed.length).toBeLessThanOrEqual(6);
+    const lines = many(5); // 15 lines, positions 0-14
+    type E = 'telephone' | 'underwater' | 'hardTune' | 'delayThrow';
+    const on = (i: number, effect: E, strength: number) => {
+      const l = lines[i]!;
+      return effect === 'delayThrow' ? cand({ segment: l.segment, line: l.index, firstNote: 2, lastNote: 2, effect, strength }) : whole(l.segment, l.index, effect, strength);
+    };
+    // 4 kept and ticked (one of each effect), on positions 0, 2, 4, 6
+    const fixed = (['telephone', 'underwater', 'hardTune', 'delayThrow'] as const).map((e, k) => ({ ...on(2 * k, e, 0), id: `k${k}` }));
+    // one candidate on each of positions 7-14, the effects in turn, the earlier the stronger
+    const cycle: E[] = ['telephone', 'underwater', 'hardTune', 'delayThrow'];
+    const cands = [7, 8, 9, 10, 11, 12, 13, 14].map((i) => on(i, cycle[(i - 7) % 4]!, 20 - i));
+    const { chosen, dropped } = chooseMoments(cands, lines, BPM, { fixed });
+    // ranked round robin over verse3 (7, 8), verse4 (9-11), verse5 (12-14): 7, 9, 12, 8, 10, 13 fill the 10 with the 4
+    // kept; 11 and 14 are left out. Ticked: the 4 kept, then 9 and 12 (7 is next to the kept 6) make 6.
+    expect(chosen.map((c) => [c.position, c.effect, c.on])).toEqual([
+      [7, 'telephone', false],
+      [8, 'underwater', false],
+      [9, 'hardTune', true],
+      [10, 'delayThrow', false],
+      [12, 'underwater', true],
+      [13, 'hardTune', false],
+    ]);
+    expect(chosen.length + fixed.length).toBe(10);
+    expect(chosen.filter((c) => c.on).length + fixed.length).toBe(6);
+    expect(dropped.map((d) => [lines.findIndex((l) => l.segment === d.c.segment && l.index === d.c.line), d.why])).toEqual([
+      [11, 'at most 10 effects are suggested per song'],
+      [14, 'at most 10 effects are suggested per song'],
+    ]);
 
     // a new replace line overlapping a kept delay throw's echoes is too close to it
     const s = song([{ name: 'verse1', bars: 4, notes: [n(1, 0.5, 'One'), n(1.5, 0.5, 'Two'), n(2, 1, 'Three'), n(5, 1, 'Go'), n(6, 1, 'Now')] }]);
@@ -804,6 +831,19 @@ describe('rejected and kept effects (owner 2026-11-29)', () => {
     const { chosen: c2, dropped: d2 } = chooseMoments([tel], ls, BPM, { fixed: [throwKept] });
     expect(c2).toEqual([]);
     expect(d2[0]!.why).toMatch(/too close to the delayThrow on "Three"/u);
+  });
+
+  it('finds a kept effect on the second of two identical lines, its start in take time (delay and onset lead)', () => {
+    // "Go Now" twice in one section, at beats 1 and 4 (a 1-beat gap between them splits the lines)
+    const ls = linesOf(song([{ name: 'chorus1', bars: 2, notes: [n(1, 1, 'Go'), n(2, 0.5, 'Now'), n(4, 1, 'Go'), n(5, 0.5, 'Now')] }]));
+    expect(ls.map((l) => l.text)).toEqual(['Go Now', 'Go Now']);
+    // the service's start of the second line's "Go": its score time, plus the take's 6 ms delay, less the 0.03 s lead
+    const startSec = sec(4) + TAKE_DELAY_MS / 1000 - 0.03;
+    expect(fixedMoment({ id: 'x', segment: 'chorus1', effect: 'wordStutter', words: 'Go', startSec, endSec: startSec + 0.5 }, ls, BPM)).toMatchObject({ line: 1, firstNote: 0 });
+    expect(fixedMoment({ id: 'y', segment: 'chorus1', effect: 'telephone', words: 'Go Now', startSec, endSec: startSec + 1 }, ls, BPM)).toMatchObject({ line: 1 });
+    // where the frame decides: 1.245 s read as score time is beat 2.49, nearer the first line's 1; back in score time at
+    // the onset (+0.024 s) it is beat 2.538, nearer the second line's 4
+    expect(fixedMoment({ id: 'z', segment: 'chorus1', effect: 'telephone', words: 'Go Now', startSec: 1.245, endSec: sec(4) }, ls, BPM)).toMatchObject({ line: 1 });
   });
 
   it('finds a kept artifact\'s moment by its section, effect, words and time', () => {

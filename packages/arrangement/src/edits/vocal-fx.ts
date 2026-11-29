@@ -121,6 +121,9 @@ export function rejectVocalFx(song: Song, id: string): Song {
   if (fx.attachedTo.scope !== 'segment') throw new Error(`rejectVocalFx: the vocal-fx artifact "${id}" is not attached to a section`);
   if (fx.vocalFx === undefined) throw new Error(`rejectVocalFx: the vocal-fx artifact "${id}" has no vocalFx`);
   const rejection: VocalFxRejection = { segment: fx.attachedTo.segment, effect: fx.vocalFx.effect, words: fx.vocalFx.words };
+  // rejections live in the generator params; without a generator block there is no such place (generatorParams' own
+  // error talks about regenerating tracks, which is not what the person did)
+  if (song.generator?.params === undefined) throw new Error('rejectVocalFx: this song has no generated parts to remember a rejection in');
   const inner = generatorParams(song).params ?? {};
   const rejected = vocalFxRejectedOf(inner);
   const block = song.generator!.params as Record<string, unknown>;

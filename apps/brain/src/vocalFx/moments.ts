@@ -19,6 +19,7 @@
 import { generatorParams, segmentType, sungMelodyOf, type SungNote, type VocalFxRejection } from '@casperaki/arrangement';
 import { FX_XFADE_SEC, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
+import { TAKE_DELAY_MS } from '../sing/singTask.js';
 import { sungEnds } from './sung.js';
 
 /** A sung line: a run of notes of one section, split where the gap after a note is at least 1 beat (the rule of
@@ -606,7 +607,7 @@ export function chooseMoments(
     // an echo copies the most of its words that fit (its echoWords is the most it may copy)
     const fitted = c.effect === 'echo' ? { ...c, echoWords: echoWordsThatFit(c, lines, bpm) } : c;
     const words = momentWords(fitted, lines);
-    if (rejected.some((r) => r.segment === c.segment && r.effect === c.effect && r.words === words)) dropped.push({ c, why: REJECTED_BEFORE });
+    if (rejected.some((r) => r.segment === c.segment && r.effect === c.effect && r.words === words)) dropped.push({ c: fitted, why: REJECTED_BEFORE });
     else fitting.push(fitted);
   }
   const isFixed = new Set<Candidate>(fixed);
@@ -654,7 +655,8 @@ export function chooseMoments(
 
 /** A vocal-fx artifact of the song as the moment it was made on (FixedMoment): the line of its section whose words
  *  (as the list shows them: the line, the word, an echo's copied words) are its words, the nearest by time when
- *  several are (a repeated line), measured where its patch starts (seconds from the section start): at its word, a
+ *  several are (a repeated line), measured where its patch starts (take seconds from the section start, less the
+ *  take's delay, plus the onset lead the service starts a span by): at its word, a
  *  beat before a lead-in stutter's word, SWELL_BEATS before a reverse swell's, in the gap after an echo's line. Errors
  *  name an artifact whose words no line of its section has. */
 export function fixedMoment(
@@ -676,7 +678,9 @@ export function fixedMoment(
   if (matching.length === 0) {
     throw new Error(`Add vocal FX: the kept ${fx.effect} on "${fx.words}" in ${fx.segment} (${fx.id}) matches no sung line of the section any more: untick or reject it, then run Add vocal FX again`);
   }
-  const at = (fx.startSec * bpm) / 60;
+  // fx.startSec is take time (the score plus the take's delay) and starts ONSET_LEAD_SEC before the onset found: back
+  // to score time at the onset, in beats from the section start
+  const at = ((fx.startSec - TAKE_DELAY_MS / 1000 + ONSET_LEAD_SEC) * bpm) / 60;
   const anchor = (c: Candidate) => {
     const line = lineOf(c, lines);
     const start = line.notes[c.firstNote]!.start;

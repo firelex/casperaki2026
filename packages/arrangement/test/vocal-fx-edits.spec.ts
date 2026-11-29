@@ -132,6 +132,11 @@ describe('rejectVocalFx', () => {
     expect(() => rejectVocalFx(two, takeId)).toThrow(takeId);
   });
 
+  it('on a song with no generator block, says there is nowhere to remember the rejection', () => {
+    const { generator: _g, ...rest } = two;
+    expect(() => rejectVocalFx(rest as typeof two, idA)).toThrow('rejectVocalFx: this song has no generated parts to remember a rejection in');
+  });
+
   it('a song without rejections has none, and malformed ones are an error naming the param', () => {
     expect(vocalFxRejectedOf(generatorParams(sung).params)).toEqual([]);
     expect(() => vocalFxRejectedOf({ [VOCAL_FX_REJECTED_PARAM]: [{ segment: s1, effect: 'flanger', words: 'x' }] })).toThrow(/vocalFxRejected/u);
