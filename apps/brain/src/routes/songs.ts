@@ -12,7 +12,7 @@ import { z } from 'zod';
 
 import { emptySong, orchestrate, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
 import { songLaneNames } from '../songLanes.js';
-import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, genreRecipe, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, parseSong, pruneMixOverrides, SongGenreSchema, withVocalTrackLanes } from '@casperaki/song-schema';
+import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, genreRecipe, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, type LaneMixOverride, parseSong, pruneMixOverrides, SongGenreSchema, withVocalTrackLanes } from '@casperaki/song-schema';
 import type { Song } from '@casperaki/song-schema';
 
 import type { RenderService, RenderStatus } from '../render/renderService.js';
@@ -52,6 +52,13 @@ const EmptyBodySchema = z
   .object({ genre: SongGenreSchema, key: z.string().min(1), bpm: z.number().int().min(40).max(240), title: TitleSchema.optional() })
   .strict();
 
+
+/** Whether two lane changes hold the same values, whatever the order of their fields (a lane change is flat). */
+function sameLaneChange(a: LaneMixOverride | undefined, b: LaneMixOverride | undefined): boolean {
+  if (a === undefined || b === undefined) return false;
+  const canonical = (o: LaneMixOverride) => JSON.stringify(Object.entries(o).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)));
+  return canonical(a) === canonical(b);
+}
 
 const MixBodySchema = z.object({ mixOverrides: MixOverridesSchema.nullable() }).strict();
 
@@ -322,7 +329,7 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
       // kept, not applying, so an undo brings it back) comes along unchanged with the rest of the mix.
       const lanes = new Set(songLaneNames(stored.song));
       const held = project.mixOverrides?.lanes ?? {};
-      const unknown = Object.keys(mix.lanes).filter((l) => !lanes.has(l) && JSON.stringify(held[l]) !== JSON.stringify(mix.lanes[l]));
+      const unknown = Object.keys(mix.lanes).filter((l) => !lanes.has(l) && !sameLaneChange(held[l], mix.lanes[l]));
       if (unknown.length) return res.status(400).json({ error: 'unknown_lanes', message: `This song has no track ${unknown.map((l) => `"${l}"`).join(', ')}.` });
       try {
         applyMixOverrides(mixConfig(), mix, stored.song);

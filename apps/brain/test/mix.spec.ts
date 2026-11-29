@@ -192,7 +192,7 @@ describe('Pro-mode mix', () => {
   it("keeps the mix through an edit, a removed track's change too (it does not apply; an undo brings it back)", async () => {
     const { id, song } = await generate(h);
     const [first, second] = song.instrumentDefinitions;
-    const mix = { lanes: { [first!.name]: { volumeDb: -2 }, [second!.name]: { delay: -12 } } };
+    const mix = { lanes: { [first!.name]: { volumeDb: -2 }, [second!.name]: { delay: -12, reverb: -6 } } };
     await fetch(`${h.url}/api/songs/${id}/mix`, json('PUT', { mixOverrides: mix }));
     const edited = JSON.parse(JSON.stringify({ ...song, instrumentDefinitions: song.instrumentDefinitions.filter((d) => d.name !== second!.name) })) as typeof song;
     const arr = (edited as unknown as { arrangement: Record<string, { instruments: Record<string, unknown>; overrides: Record<string, unknown> }> }).arrangement;
@@ -202,7 +202,8 @@ describe('Pro-mode mix', () => {
     const moved = (await res.json()) as { id: string; project: { mixOverrides: { lanes: Record<string, unknown> } } };
     expect(moved.project.mixOverrides.lanes).toEqual(mix.lanes);
     // a new change of the mix sends the held one along unchanged: accepted; a new change for that lane is not
-    const withHeld = { lanes: { ...mix.lanes, [first!.name]: { volumeDb: -3 } } };
+    // (the held one sent back with its fields in another order is the same change)
+    const withHeld = { lanes: { ...mix.lanes, [first!.name]: { volumeDb: -3 }, [second!.name]: { reverb: -6, delay: -12 } } };
     expect((await fetch(`${h.url}/api/songs/${moved.id}/mix`, json('PUT', { mixOverrides: withHeld }))).status).toBe(200);
     const changed = await fetch(`${h.url}/api/songs/${moved.id}/mix`, json('PUT', { mixOverrides: { lanes: { ...withHeld.lanes, [second!.name]: { delay: -6 } } } }));
     expect(changed.status).toBe(400);

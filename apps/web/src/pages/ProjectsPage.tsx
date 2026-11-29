@@ -12,6 +12,7 @@ import {
 
 import { playbackApi } from '../api/playback';
 import { livePlayer } from '../audio/livePlayer';
+import { isProjectKey, projectLiveKey } from '../audio/projectLiveKeys';
 import { useLivePosition, useLiveState } from '../audio/useLivePlayer';
 import { AppHeader } from '../layout/AppHeader';
 import { VocalsCredit } from '../layout/VocalsCredit';
@@ -93,7 +94,7 @@ export function ProjectsPage() {
   const removal = useMutation({
     mutationFn: (id: string) => songsApi.remove(id),
     onSuccess: (_d, id) => {
-      if (live.key === id) livePlayer.stop();
+      if (isProjectKey(live.key, id)) livePlayer.stop();
       queryClient.removeQueries({ queryKey: songsQueryKeys.song(id) });
       void invalidate();
     },
@@ -114,7 +115,7 @@ export function ProjectsPage() {
       if (failed.length) throw new Error(`${failed.length} of ${ids.length} songs could not be deleted: ${String(failed[0]!.reason?.message ?? failed[0]!.reason)}`);
     },
     onSettled: (_d, _e, ids) => {
-      if (live.key && ids.includes(live.key)) livePlayer.stop();
+      if (ids.some((id) => isProjectKey(live.key, id))) livePlayer.stop();
       for (const id of ids) queryClient.removeQueries({ queryKey: songsQueryKeys.song(id) });
       setSelected(new Set());
       setConfirmBulkDelete(false);
@@ -131,13 +132,24 @@ export function ProjectsPage() {
   });
 
   // Play renders the song live in the browser; no server render needed.
+  // Under the editor's key for the song (its content: audio/projectLiveKeys.ts), so both pages agree on what plays.
+  const songOf = (id: string) => queryClient.fetchQuery({ queryKey: songsQueryKeys.song(id), queryFn: ({ signal }) => songsApi.get(id, signal) });
+  const playKey = useMutation({
+    mutationFn: async ({ p, prepare }: { p: Project; prepare: boolean }) => {
+      const key = await projectLiveKey(p.id, songOf);
+      const fetchPayload = (signal: AbortSignal) => playbackApi.forSaved(p.id, signal);
+      if (prepare) livePlayer.prepare(key, fetchPayload);
+      else await livePlayer.play(key, fetchPayload);
+    },
+  });
   const togglePlay = (p: Project) => {
-    if (live.key === p.id && live.status === 'playing') {
+    if (isProjectKey(live.key, p.id) && live.status === 'playing') {
       void livePlayer.pause();
       return;
     }
-    void livePlayer.play(p.id, (signal) => playbackApi.forSaved(p.id, signal));
+    playKey.mutate({ p, prepare: false });
   };
+  const prepare = (p: Project) => playKey.mutate({ p, prepare: true });
 
   const needle = search.trim().toLowerCase();
   const filtered = projects
@@ -174,7 +186,7 @@ export function ProjectsPage() {
     });
   const exportable = projects.filter((p) => selected.has(p.id) && p.render.state !== 'done' && !renderInFlight(p.render)).map((p) => p.id);
   const filtersOn = Boolean(needle || genreFilter || keyFilter);
-  const actionError = removal.error ?? rename.error ?? render.error ?? bulkDelete.error ?? bulkRender.error;
+  const actionError = removal.error ?? rename.error ?? render.error ?? bulkDelete.error ?? bulkRender.error ?? playKey.error;
 
   return (
     <div className="min-h-screen w-full bg-bg text-fg">
@@ -292,7 +304,7 @@ export function ProjectsPage() {
               liveStatus={live.status}
               onOpen={(p) => navigate(`/editor/${p.id}/timeline`)}
               onTogglePlay={togglePlay}
-              onPrepare={(p) => livePlayer.prepare(p.id, (signal) => playbackApi.forSaved(p.id, signal))}
+              onPrepare={prepare}
             />
           ) : (
             <ul className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
@@ -302,16 +314,16 @@ export function ProjectsPage() {
                     project={p}
                     selected={selected.has(p.id)}
                     onToggleSelected={() => toggleSelected(p.id)}
-                    live={live.key === p.id ? live.status : 'idle'}
-                    liveStep={live.key === p.id ? live.step : ''}
-                    liveError={live.key === p.id ? live.error : undefined}
-                    progress={live.key === p.id && live.durationSec > 0 ? livePos / live.durationSec : 0}
+                    live={isProjectKey(live.key, p.id) ? live.status : 'idle'}
+                    liveStep={isProjectKey(live.key, p.id) ? live.step : ''}
+                    liveError={isProjectKey(live.key, p.id) ? live.error : undefined}
+                    progress={isProjectKey(live.key, p.id) && live.durationSec > 0 ? livePos / live.durationSec : 0}
                     onOpen={() => navigate(`/editor/${p.id}/timeline`)}
                     onDelete={() => removal.mutate(p.id)}
                     onRename={(title) => rename.mutate({ id: p.id, title })}
                     onRender={() => render.mutate(p.id)}
                     onTogglePlay={() => togglePlay(p)}
-                    onPrepare={() => livePlayer.prepare(p.id, (signal) => playbackApi.forSaved(p.id, signal))}
+                    onPrepare={() => prepare(p)}
                   />
                 </li>
               ))}
@@ -794,7 +806,7 @@ function SongTable({
         </thead>
         <tbody>
           {projects.map((p) => {
-            const live = liveKey === p.id ? liveStatus : 'idle';
+            const live = isProjectKey(liveKey, p.id) ? liveStatus : 'idle';
             const r = p.render;
             return (
               <tr
