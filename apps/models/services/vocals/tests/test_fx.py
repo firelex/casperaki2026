@@ -616,3 +616,115 @@ def test_hard_tune_noisy_onset():
     sel = (tp > 0.35) & (tp < 1.1)
     cents = np.abs(m[sel] - A3) * 100
     assert cents.max() < 10, f"worst period {cents.max():.1f} cents off A3"
+
+
+# ---- the fx stage -------------------------------------------------------------------------------------------------
+import base64
+import io
+import json
+
+import soundfile as sf
+
+
+class FakeJob:
+    def __init__(self):
+        self.steps = []
+
+    def check_cancelled(self):
+        pass
+
+    def step(self, step_id, label):
+        job = self
+
+        class Step:
+            def done(self, text, numbers, files):
+                job.steps.append((step_id, label, text, list(files)))
+
+        return Step()
+
+
+def _b64(y, sr=SR):
+    buf = io.BytesIO()
+    sf.write(buf, y, sr, format="WAV", subtype="FLOAT")
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def _moment(i, effect, ws, we, notes=(), words="la"):
+    return {"id": i, "effect": effect, "word_start_s": ws, "word_end_s": we, "notes": [list(x) for x in notes],
+            "words": words}
+
+
+def _params(moments, take=None, sr=SR):
+    take = TAKE if take is None else take
+    return {"stage": "fx", "bpm": BPM, "sections": [{"segment": "Chorus 1", "audio": _b64(take, sr),
+                                                       "moments": moments}]}
+
+
+def test_run_writes_patches_and_json(tmp_path):
+    job = FakeJob()
+    res = fx.run(_params([_moment("m1", "telephone", LONG[0], LONG[1]),
+                          _moment("m2", "delay_throw", SHORT[0], SHORT[1])]), tmp_path, job)
+    assert res == {"file": str(tmp_path / "fx.json"), "kind": "json"}
+    data = json.loads((tmp_path / "fx.json").read_text())
+    assert data["dropped"] == []
+    p1, p2 = data["patches"]
+    assert p1["id"] == "m1" and p1["segment"] == "Chorus 1" and p1["file"] == "m1.wav" and "preview_file" not in p1
+    assert abs(p1["start_s"] - (LONG[0] - 0.03)) < 0.05 and p1["end_s"] == LONG[1]
+    y, sr = sf.read(tmp_path / "m1.wav", always_2d=True)
+    assert sr == SR and abs(len(y) / SR - (p1["end_s"] - p1["start_s"] + 2 * X)) < 2 / SR
+    assert p2["file"] == "m2.wav" and p2["preview_file"] == "m2_preview.wav"
+    assert p2["end_s"] > p2["start_s"] and abs(p2["start_s"] - (SHORT[0] - 0.03)) < 0.05
+    d, _ = sf.read(tmp_path / "m2.wav", always_2d=True)
+    pv, _ = sf.read(tmp_path / "m2_preview.wav", always_2d=True)
+    assert len(pv) == len(d) and np.abs(pv).max() > 0
+    assert len(job.steps) == 1 and job.steps[0][2].startswith("Chorus 1: 2 effects")
+    assert set(job.steps[0][3]) == {"m1.wav", "m2.wav", "m2_preview.wav"}
+
+
+def test_run_runs_every_effect(tmp_path):
+    notes = [(LONG[0] - 0.03, LONG[1], 57)]
+    ms = [_moment("a", "underwater", LONG[0], LONG[1]), _moment("b", "stutter", SHORT[0], SHORT[1]),
+          _moment("c", "tape_stop", LONG[0], LONG[1]), _moment("d", "hard_tune", LONG[0], LONG[1], notes),
+          _moment("e", "reverse_swell", SHORT[0], SHORT[1])]
+    fx.run(_params(ms), tmp_path, FakeJob())
+    data = json.loads((tmp_path / "fx.json").read_text())
+    assert [p["id"] for p in data["patches"]] == list("abcde")
+    assert "preview_file" in data["patches"][4] and "preview_file" not in data["patches"][1]
+
+
+def test_run_drops_a_moment_without_onset(tmp_path):
+    job = FakeJob()
+    fx.run(_params([_moment("m1", "telephone", LONG[0], LONG[1]), _moment("m2", "telephone", 3.5, 3.9)]),
+           tmp_path, job)
+    data = json.loads((tmp_path / "fx.json").read_text())
+    assert [p["id"] for p in data["patches"]] == ["m1"]
+    assert data["dropped"] == [{"id": "m2", "why": "no clear start of the word in the audio"}]
+    assert "m2" in job.steps[0][2]
+
+
+def test_run_fails_when_all_dropped(tmp_path):
+    with pytest.raises(ValueError, match="fx: no moment could be placed.*m2"):
+        fx.run(_params([_moment("m2", "telephone", 3.5, 3.9)]), tmp_path, FakeJob())
+
+
+def test_run_rejects_unknown_effect(tmp_path):
+    with pytest.raises(ValueError, match="effect"):
+        fx.run(_params([_moment("m1", "flanger", LONG[0], LONG[1])]), tmp_path, FakeJob())
+
+
+def test_run_rejects_missing_param_and_wrong_rate(tmp_path):
+    p = _params([_moment("m1", "telephone", LONG[0], LONG[1])])
+    del p["bpm"]
+    with pytest.raises(ValueError, match="bpm"):
+        fx.run(p, tmp_path, FakeJob())
+    p = _params([_moment("m1", "telephone", LONG[0], LONG[1])])
+    del p["sections"][0]["moments"][0]["words"]
+    with pytest.raises(ValueError, match="words"):
+        fx.run(p, tmp_path, FakeJob())
+    with pytest.raises(ValueError, match="44100"):
+        fx.run(_params([_moment("m1", "telephone", LONG[0], LONG[1])], take=TAKE[::2], sr=22050), tmp_path, FakeJob())
+
+
+def test_run_names_the_moment_when_an_effect_fails(tmp_path):
+    with pytest.raises(ValueError, match=r"fx: m1 \(tape_stop, Chorus 1, 'la'\): "):
+        fx.run(_params([_moment("m1", "tape_stop", SHORT[0], SHORT[0] + 0.1)]), tmp_path, FakeJob())

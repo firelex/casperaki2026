@@ -24,7 +24,11 @@ The effects (settings below, tuned against the spec's table):
 """
 from __future__ import annotations
 
+import base64
+import io
+import json
 from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 from pedalboard import Pedalboard, Reverb
@@ -462,3 +466,158 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> np.ndarray:
         raise ValueError(f"vocal fx: hard tune: nothing could be tuned under the notes {notes}: no periodic singing "
                          f"of three periods or more lies under any of them")
     return out[pad:pad + len(x)].astype(np.float32)
+
+
+# ---- the stage ----------------------------------------------------------------------------------------------------
+ONSET_SEARCH_S = 0.08  # a word's start is looked for this far either side of where the score puts it
+ONSET_LEAD_S = 0.03  # the span starts this long before the onset found (tightening puts the vowel on the beat)
+REPLACE_EFFECTS = ("telephone", "underwater", "hard_tune", "stutter", "tape_stop")
+ADD_EFFECTS = ("delay_throw", "reverse_swell")
+EFFECTS = REPLACE_EFFECTS + ADD_EFFECTS
+NO_ONSET = "no clear start of the word in the audio"
+
+
+def _need(d: dict, keys, where: str) -> None:
+    for k in keys:
+        if k not in d:
+            raise ValueError(f"fx: missing param {k!r} in {where}")
+
+
+def _number(v, name: str) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(v):
+        raise ValueError(f"fx: param {name!r} must be a number, got {v!r}")
+    return float(v)
+
+
+def _onsets(take: np.ndarray) -> np.ndarray:
+    """The take's onset times (s), each backtracked to the start of its rise."""
+    import librosa
+
+    return librosa.onset.onset_detect(y=take.mean(axis=1), sr=SR, backtrack=True, units="time")
+
+
+def _refine(onsets: np.ndarray, word_start_s: float):
+    """The onset nearest word_start_s within ONSET_SEARCH_S, less ONSET_LEAD_S; None when there is none."""
+    near = [t for t in onsets if abs(t - word_start_s) <= ONSET_SEARCH_S]
+    if not near:
+        return None
+    return float(min(near, key=lambda t: abs(t - word_start_s))) - ONSET_LEAD_S
+
+
+def _tune_notes(notes, start_s: float, span_len: int) -> list:
+    """The moment's notes (s from the section start) as seconds in the span audio, kept inside its handles."""
+    lo, hi = XFADE_S, span_len / SR - XFADE_S
+    out = []
+    for s, e, m in notes:
+        s, e = max(s - start_s, lo), min(e - start_s, hi)
+        if e > s:
+            out.append((s, e, m))
+    return out
+
+
+def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float):
+    """-> (patch, start_s, end_s) of the effect on the moment's range, start_s being the refined start."""
+    effect, end_s = m["effect"], m["word_end_s"]
+    if effect in ("telephone", "underwater", "hard_tune"):
+        x = span(take, start_s, end_s)
+        if effect == "hard_tune":
+            y = hard_tune(x, SR, _tune_notes(m["notes"], start_s, len(x)))
+        else:
+            y = (telephone if effect == "telephone" else underwater)(x, SR)
+        return y, start_s, end_s
+    if effect == "stutter":
+        return stutter(take, SR, start_s, bpm)
+    if effect == "tape_stop":
+        return tape_stop(take, SR, start_s, end_s, bpm)
+    if effect == "delay_throw":
+        patch = delay_throw(take, SR, start_s, end_s, bpm)
+        return patch, start_s, start_s + len(patch) / SR
+    patch, at = reverse_swell(take, SR, start_s, end_s, bpm)
+    return patch, at, at + len(patch) / SR
+
+
+def _preview(take: np.ndarray, patch: np.ndarray, start_s: float) -> np.ndarray:
+    """The take over the patch's extent with the patch mixed in (from 0 when the patch starts before the take)."""
+    a = int(round(start_s * SR))
+    skip = max(0, -a)
+    a = max(a, 0)
+    patch = patch[skip:]
+    seg = np.zeros((len(patch), take.shape[1]), dtype=np.float64)
+    have = take[a:a + len(patch)]
+    seg[:len(have)] = have
+    return (seg + patch).astype(np.float32)
+
+
+def run(params: dict, out_dir, job):
+    import soundfile as sf
+
+    _need(params, ("bpm", "sections"), "the params")
+    bpm = _number(params["bpm"], "bpm")
+    if bpm <= 0:
+        raise ValueError(f"fx: param 'bpm' must be positive, got {bpm}")
+    sections = params["sections"]
+    if not isinstance(sections, list) or not sections:
+        raise ValueError("fx: param 'sections' must be a non-empty list")
+    for si, sec in enumerate(sections):
+        _need(sec, ("segment", "audio", "moments"), f"sections[{si}]")
+        if not isinstance(sec["moments"], list) or not sec["moments"]:
+            raise ValueError(f"fx: param 'moments' of section {sec['segment']!r} must be a non-empty list")
+        for mi, m in enumerate(sec["moments"]):
+            _need(m, ("id", "effect", "word_start_s", "word_end_s", "notes", "words"), f"sections[{si}].moments[{mi}]")
+            if m["effect"] not in EFFECTS:
+                raise ValueError(f"fx: unknown effect {m['effect']!r} (moment {m['id']}); expected one of {list(EFFECTS)}")
+            _number(m["word_start_s"], "word_start_s")
+            _number(m["word_end_s"], "word_end_s")
+            if not isinstance(m["notes"], list):
+                raise ValueError(f"fx: param 'notes' of moment {m['id']} must be a list")
+            if not isinstance(m["words"], str):
+                raise ValueError(f"fx: param 'words' of moment {m['id']} must be a string")
+    out = Path(out_dir)
+    patches, dropped = [], []
+
+    for sec in sections:
+        job.check_cancelled()
+        segment, moments = sec["segment"], sec["moments"]
+        try:
+            take, sr = sf.read(io.BytesIO(base64.b64decode(sec["audio"], validate=True)), dtype="float32", always_2d=True)
+        except Exception as e:
+            raise ValueError(f"fx: the take of {segment!r} is not a readable WAV file: {e}") from e
+        if sr != SR:
+            raise ValueError(f"fx: the take of {segment!r} must be at {SR} Hz, got {sr}")
+        if len(take) == 0:
+            raise ValueError(f"fx: the take of {segment!r} is empty")
+        st = job.step(segment, f"{segment}: {len(moments)} effects")
+        onsets = _onsets(take)
+        files, placed, lost = [], 0, []
+        for m in moments:
+            job.check_cancelled()
+            start = _refine(onsets, m["word_start_s"])
+            if start is None:
+                dropped.append({"id": m["id"], "why": NO_ONSET})
+                lost.append(f"{m['id']} ({m['effect']}, '{m['words']}')")
+                continue
+            try:
+                patch, p0, p1 = _apply(m, take, start, bpm)
+                entry = {"id": m["id"], "segment": segment, "file": f"{m['id']}.wav"}
+                sf.write(out / entry["file"], patch, SR, subtype="FLOAT")
+                files.append(entry["file"])
+                if m["effect"] in ADD_EFFECTS:
+                    entry["preview_file"] = f"{m['id']}_preview.wav"
+                    sf.write(out / entry["preview_file"], _preview(take, patch, p0), SR, subtype="FLOAT")
+                    files.append(entry["preview_file"])
+            except Exception as e:
+                raise ValueError(f"fx: {m['id']} ({m['effect']}, {segment}, '{m['words']}'): {e}") from e
+            entry["start_s"] = p0
+            entry["end_s"] = p1
+            patches.append(entry)
+            placed += 1
+        text = f"{segment}: {placed} effects"
+        if lost:
+            text += "; dropped, " + NO_ONSET + ": " + ", ".join(lost)
+        st.done(text, {"placed": placed, "dropped": len(lost)}, files)
+
+    if not patches:
+        raise ValueError("fx: no moment could be placed: " + "; ".join(f"{d['id']}: {d['why']}" for d in dropped))
+    path = out / "fx.json"
+    path.write_text(json.dumps({"patches": patches, "dropped": dropped}, indent=2))
+    return {"file": str(path), "kind": "json"}
