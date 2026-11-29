@@ -5,7 +5,7 @@ import { notesToAbc, type ScoreNote } from '../src/editor/sequencer/notation';
 /** The piano school's notes: which hand plays decides the staff, not the pitch. */
 type Hand = 'right' | 'left';
 type HandNote = ScoreNote & { hand: Hand };
-const byHand = (n: ScoreNote) => ((n as HandNote).hand === 'left' ? 'bass' : 'treble');
+const byHand = (n: HandNote) => (n.hand === 'left' ? 'bass' : 'treble');
 const note = (hand: Hand, pitch: number, start: number, length: number, extra: Partial<ScoreNote> = {}): HandNote => ({
   hand,
   pitch,

@@ -421,8 +421,8 @@ function abcLines(measures: readonly string[], perLine = MEASURES_PER_LINE): { m
 }
 
 /** The passage as an ABC tune on a grand staff. `beats` is its length (whole bars). */
-export function notesToAbc(
-  notes: readonly ScoreNote[],
+export function notesToAbc<N extends ScoreNote>(
+  notes: readonly N[],
   opts: {
     beats: number;
     key: string;
@@ -441,8 +441,9 @@ export function notesToAbc(
     oneLine?: boolean;
     /** Beats a bar, in quarter notes (3/4 or 4/4; 4 when absent). */
     meter?: 3 | 4;
-    /** The staff each note goes on (the piano school: the hand decides); by pitch at middle C when absent. */
-    staffOf?: (n: ScoreNote) => 'treble' | 'bass';
+    /** The staff each note goes on (the piano school: the hand decides, so the notes carry their hand); by pitch at
+     *  middle C when absent. */
+    staffOf?: (n: N) => 'treble' | 'bass';
     /** Always both staves, a whole-bar rest in each empty bar, and each staff's words under it (the piano school). */
     grandStaff?: boolean;
     /** Keep the words' capitals as stored (the piano school); lower case (but "I") when absent. */
@@ -456,7 +457,7 @@ export function notesToAbc(
   const total = Math.round(opts.beats * STEPS_PER_BEAT);
   if (total <= 0 || total % STEPS_PER_BAR !== 0) throw new Error(`notesToAbc: ${opts.beats} beats is not whole bars of ${meter}/4`);
   const key = parseKey(opts.key);
-  const staffOf = opts.staffOf ?? ((n: ScoreNote) => (n.pitch >= SPLIT_PITCH ? 'treble' : 'bass'));
+  const staffOf: (n: N) => 'treble' | 'bass' = opts.staffOf ?? ((n) => (n.pitch >= SPLIT_PITCH ? 'treble' : 'bass'));
   const staves = notes.map((n) => {
     const staff = staffOf(n);
     if (staff !== 'treble' && staff !== 'bass') throw new Error(`notesToAbc: staffOf gave "${String(staff)}" for the note at beat ${n.start} (pitch ${n.pitch}); it must be "treble" or "bass"`);

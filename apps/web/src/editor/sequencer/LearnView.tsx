@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
 import { fingerRightHand } from './fingering';
 
@@ -73,6 +73,41 @@ export function Keyboard({ notes, beat, bpm, scale = 1 }: { notes: readonly (Sco
   );
 }
 
+/** A scrolling box around a `Score` follows the playing: the notes sounding now stay in view. */
+export function useScoreFollow(scoreBox: RefObject<HTMLDivElement | null>, beat: number | undefined): void {
+  useEffect(() => {
+    if (beat === undefined) return;
+    const box = scoreBox.current;
+    const now = box?.querySelector('.cs-note-on');
+    if (!box || !now) return;
+    const b = box.getBoundingClientRect();
+    const r = now.getBoundingClientRect();
+    if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - b.height / 3;
+  }, [scoreBox, beat]);
+}
+
+/** 3D: the hands playing on a 3D keyboard; 2D: the flat keys with the finger numbers, no hands (owner 2026-11-29: "a 2D
+ *  vs. 3D toggle"). Shared by Learn and the piano school; `touch`: at least 44 px tall. */
+export function HandModeToggle({ threeD, onChange, hands, size }: { threeD: boolean; onChange(threeD: boolean): void; hands: 'hand' | 'hands'; size: 'compact' | 'touch' }) {
+  const touch = size === 'touch';
+  return (
+    <span className={`flex overflow-hidden border border-line ${touch ? 'rounded-[8px] text-[15px]' : 'rounded-[6px] text-[12px]'}`} role="group" aria-label="Keyboard view">
+      {(['3D', '2D'] as const).map((label) => (
+        <button
+          key={label}
+          type="button"
+          onClick={() => onChange(label === '3D')}
+          aria-pressed={(label === '3D') === threeD}
+          title={label === '3D' ? `The ${hands} playing on a 3D keyboard` : `Flat keys with the finger numbers, no ${hands}`}
+          className={`${touch ? 'min-h-[44px] min-w-[52px] px-3' : 'h-7 px-2'} ${(label === '3D') === threeD ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white'}`}
+        >
+          {label}
+        </button>
+      ))}
+    </span>
+  );
+}
+
 /**
  * Learn (owner 2026-11-29: "show the score above the piano so the user can actually learn how to play things"): the
  * passage's score with a keyboard under it, both following the playhead; full screen on request (the score and the keys
@@ -100,15 +135,7 @@ export function LearnView({
     return notes.map((n, i) => (f[i] !== undefined ? { ...n, finger: f[i] } : n));
   }, [notes]);
   // The score follows the playing: the notes sounding now stay in view (the keyboard stays put below).
-  useEffect(() => {
-    if (beat === undefined) return;
-    const box = scoreBox.current;
-    const now = box?.querySelector('.cs-note-on');
-    if (!box || !now) return;
-    const b = box.getBoundingClientRect();
-    const r = now.getBoundingClientRect();
-    if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - b.height / 3;
-  }, [beat]);
+  useScoreFollow(scoreBox, beat);
   const [full, setFull] = useState(false);
   /** 3D: the hand playing on a 3D keyboard (owner 2026-11-29: "a human hand with fingers playing the melody"); 2D: the
    *  flat keys with the finger numbers, no hand (owner 2026-11-29: "a 2D vs. 3D toggle"). */
@@ -126,19 +153,7 @@ export function LearnView({
     // Fills the detail window (opened to the whole browser window): the score on top (at most 40 %), the hand below.
     <div ref={ref} className={`flex h-full min-h-0 flex-1 flex-col bg-[#1a1b1e] ${full ? 'h-screen w-screen p-4' : ''}`}>
       <div className="flex justify-end gap-2 px-3 pt-2">
-        <span className="flex overflow-hidden rounded-[6px] border border-line text-[12px]">
-          {(['3D', '2D'] as const).map((label) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => setHand(label === '3D')}
-              title={label === '3D' ? 'The hand playing on a 3D keyboard' : 'Flat keys with the finger numbers, no hand'}
-              className={`h-7 px-2 ${(label === '3D') === hand ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </span>
+        <HandModeToggle threeD={hand} onChange={setHand} hands="hand" size="compact" />
         <button type="button" onClick={toggle} className="h-7 rounded-[6px] border border-line px-2 text-[12px] text-white/85 hover:border-white/50" title={full ? 'Leave full screen (Esc)' : 'Full screen'}>
           {full ? 'Exit full screen' : '⛶ Full screen'}
         </button>

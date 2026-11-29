@@ -13,7 +13,7 @@ const ON = 'cs-note-on';
  * notes sounding there are highlighted (abcjs's own note timings, matched
  * to the pattern player's position).
  */
-export function Score({
+export function Score<N extends ScoreNote>({
   notes,
   beats,
   songKey,
@@ -37,15 +37,16 @@ export function Score({
   keepCase?: boolean;
   /** Beats a bar (3/4 or 4/4; 4 when absent). */
   meter?: 3 | 4;
-  /** The staff each note goes on (the piano school: the hand decides); by pitch at middle C when absent. */
-  staffOf?: (n: ScoreNote) => 'treble' | 'bass';
+  /** The staff each note goes on (the piano school: the hand decides, so the notes carry their hand); by pitch at
+   *  middle C when absent. */
+  staffOf?: (n: N) => 'treble' | 'bass';
   /** Always both staves, whole-bar rests in empty bars, each staff's words under it (the piano school). */
   grandStaff?: boolean;
   /** Every bar on one line, scrolling sideways to keep the note being played in view (the band view). */
   oneLine?: boolean;
   /** Notation written elsewhere (drum-kit notation): engraved as it is, instead of `notes`. */
   abc?: string;
-  notes: readonly ScoreNote[];
+  notes: readonly N[];
   beats: number;
   songKey: string;
   bpm: number;
