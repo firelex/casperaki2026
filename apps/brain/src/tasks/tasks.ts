@@ -22,7 +22,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, addedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { canonicalStringifySong, parseSong, rapLineCount, userAudioTracks, type MixOverrides, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -1722,8 +1722,7 @@ export class BackgroundTasks {
 function appliedNote(task: TaskRow, song: Song): string | null {
   if (task.kind !== 'vocalFx') return null;
   const result = VocalFxResultSchema.parse(task.result);
-  if (result.added !== true) return null;
-  const { notes } = addedVocalFx(song, result);
+  const { notes } = result.added === true ? addedVocalFx(song, result) : suggestedVocalFx(song, result);
   return notes.length ? `${notes.join('; ')}.` : null;
 }
 

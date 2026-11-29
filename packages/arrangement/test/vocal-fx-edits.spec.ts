@@ -14,6 +14,7 @@ import {
   rejectVocalFx,
   setTakesMuted,
   setVocalFxOn,
+  suggestedVocalFx,
   sungSections,
   type SungTake,
   type VocalFxResult,
@@ -108,6 +109,29 @@ describe('applyVocalFx', () => {
     const kept = applyVocalFx(approvedSince, displacing);
     expect(vocalFxOf(kept).map((a) => a.id)).toEqual([before[0]!.id, off.id]);
     expect(addedVocalFx(approvedSince, displacing)).toEqual({ removed: [], left: [0], notes: [`the new hardTune on "la" in ${s2} was left out: it overlaps the hardTune on "la" in ${s2}, approved meanwhile`] });
+  });
+
+  it('keeps every effect the song has approved (approved while the run went on), and leaves out a new patch on its moment', () => {
+    // the run started on a song with two pending suggestions (kept: none); the person approved the first meanwhile
+    const made = applyVocalFx(sung, result(patch(s1, 'a', 'c', true), patch(s2, 'b', 'd', false)));
+    const [first, second] = vocalFxOf(made) as [AIArtifact, AIArtifact];
+    const approvedSince = approveVocalFx(made, first.id);
+    const out = applyVocalFx(approvedSince, result(patch(s2, 'b', 'e', true)));
+    expect(vocalFxOf(out).map((a) => a.id)).toEqual([first.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    expect(vocalFxOf(out)[0]).toEqual(vocalFxOf(approvedSince)[0]);
+    expect(vocalFxOf(out).some((a) => a.id === second.id)).toBe(false);
+    // a new patch on the approved one's moment (same section and take, overlapping time) is left out, said so
+    const overlapping = result(patch(s1, 'a', 'f', true), patch(s2, 'b', 'e', true));
+    expect(vocalFxOf(applyVocalFx(approvedSince, overlapping)).map((a) => a.id)).toEqual([first.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    expect(suggestedVocalFx(approvedSince, overlapping)).toEqual({
+      kept: [first.id],
+      left: [0],
+      notes: [`the new hardTune on "la" in ${s1} was left out: it overlaps the hardTune on "la" in ${s1}, approved meanwhile`],
+    });
+    // one made from another take of the section (sung again since) is not in its way: the approved one is silent
+    expect(vocalFxOf(applyVocalFx(approvedSince, result(patch(s1, '9', 'f', true)))).map((a) => a.id)).toEqual([first.id, `vocal-fx:${s1}:hardTune:ffffffff`]);
+    // nothing approved: a result keeps only what it names, as before
+    expect(suggestedVocalFx(made, overlapping)).toEqual({ kept: [], left: [], notes: [] });
   });
 
   it('mutes patches with on:false', () => {

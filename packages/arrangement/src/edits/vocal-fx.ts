@@ -52,29 +52,66 @@ export const VocalFxResultSchema = z
 export type VocalFxResult = z.infer<typeof VocalFxResultSchema>;
 
 /** The song with this result's patches as its vocal-fx artifacts (pending: suggestions; a result that adds, `added`,
- *  goes in by addVocalFx instead), beside the ones it kept
+ *  goes in by addVocalFx instead), beside the ones it keeps (suggestedVocalFx): those the result names as kept
  *  (`kept`), exactly as the song has them now, approved or not (the run left room for them: one un-approved while the
- *  task ran, or a ticked one a result from before approval kept, stays); every other earlier one removed. A kept one
- *  the song no longer has (rejected, or undone, while the task ran) stays gone: the person's later edit stands. Errors name a kept id that is not a vocal-fx artifact, and a new
- *  patch whose id a kept one already has. */
+ *  task ran, or a ticked one a result from before approval kept, stays), and every one the song has approved now (one
+ *  approved while the task ran: owner 2026-11-29, an approval is never lost), but for the new patches that would
+ *  overlap one approved meanwhile (left out); every other earlier one removed. A kept one the song no longer has
+ *  (rejected, or undone, while the task ran) stays gone: the person's later edit stands. Errors name a kept id that is
+ *  not a vocal-fx artifact, and a new patch whose id a kept one already has. */
 export function applyVocalFx(song: Song, result: VocalFxResult): Song {
   const r = VocalFxResultSchema.parse(result);
   for (const p of r.patches) {
     if (!song.songStructure.some((s) => s.name === p.segment)) throw new Error(`applyVocalFx: the song has no section "${p.segment}"`);
   }
   if (r.added) return addVocalFx(song, r);
-  const keep = new Set(r.kept ?? []);
-  for (const id of keep) {
-    const a = song.aiArtifacts.find((x) => x.id === id);
-    if (a !== undefined && a.kind !== VOCAL_FX_KIND) throw new Error(`applyVocalFx: the kept "${id}" is not a vocal-fx artifact`);
-  }
-  const artifacts = artifactsOf(r);
+  const plan = planSuggested(song, r);
+  const keep = new Set(plan.kept);
+  const artifacts = artifactsOf({ ...r, patches: r.patches.filter((_, i) => !plan.left.includes(i)) });
   const kept = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND && keep.has(a.id));
   for (const a of artifacts) {
     if (kept.some((k) => k.id === a.id)) throw new Error(`applyVocalFx: a new patch has the id "${a.id}", which a kept effect already has`);
   }
   return parseSong({ ...song, aiArtifacts: [...song.aiArtifacts.filter((a) => a.kind !== VOCAL_FX_KIND), ...kept, ...artifacts] });
 }
+
+/** How a suggestion run's result (not `added`) goes into the song as it is now: the effects it keeps (the ones it names
+ *  as kept that the song still has, and every one the song has approved), the patches it leaves out (one made from the
+ *  same take as an effect approved meanwhile, in its section, on the same words with the same effect or overlapping it
+ *  in time: two effects on one moment could not play, and the approval stands), and a note naming each left out, for
+ *  the task's message. Errors name a kept id that is not a vocal-fx artifact. */
+export function suggestedVocalFx(song: Song, result: VocalFxResult): { kept: string[]; left: number[]; notes: string[] } {
+  return planSuggested(song, VocalFxResultSchema.parse(result));
+}
+
+function planSuggested(song: Song, r: VocalFxResult): { kept: string[]; left: number[]; notes: string[] } {
+  if (r.added === true) throw new Error('suggestedVocalFx: the result adds its patches (addedVocalFx says how it goes in)');
+  const named = new Set(r.kept ?? []);
+  for (const id of named) {
+    const a = song.aiArtifacts.find((x) => x.id === id);
+    if (a !== undefined && a.kind !== VOCAL_FX_KIND) throw new Error(`applyVocalFx: the kept "${id}" is not a vocal-fx artifact`);
+  }
+  const fx = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND);
+  const approvedSince = fx.filter((a) => a.vocalFx?.approved === true && !named.has(a.id));
+  const left: number[] = [];
+  const notes: string[] = [];
+  r.patches.forEach((p, i) => {
+    const inWay = approvedSince.filter((a) => {
+      const v = a.vocalFx!;
+      const take = a.conditioning?.hashes?.[0];
+      if (take === undefined) throw new Error(`applyVocalFx: the vocal-fx artifact "${a.id}" has no conditioning.hashes[0] (its take's audio hash)`);
+      if (a.attachedTo.scope !== 'segment' || a.attachedTo.segment !== p.segment || take !== p.takeSha256) return false;
+      return (v.effect === p.fx.effect && v.words === p.fx.words) || (v.startSec < p.fx.endSec && p.fx.startSec < v.endSec);
+    });
+    if (inWay.length === 0) return;
+    left.push(i);
+    notes.push(`the new ${p.fx.effect} on "${p.fx.words}" in ${p.segment} was left out: it overlaps ${inWay.map(namedFx).join(' and ')}, approved meanwhile`);
+  });
+  return { kept: fx.filter((a) => named.has(a.id) || approvedSince.includes(a)).map((a) => a.id), left, notes };
+}
+
+/** "the hardTune on "la" in chorus1": a vocal-fx artifact, named in a task's message. */
+const namedFx = (a: AIArtifact) => `the ${a.vocalFx!.effect} on "${a.vocalFx!.words}" in ${a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '?'}`;
 
 /** A result's patches as vocal-fx artifacts (muted where not ticked). */
 function artifactsOf(r: VocalFxResult): AIArtifact[] {
@@ -107,7 +144,7 @@ function planAdded(song: Song, r: VocalFxResult): { removed: string[]; left: num
     if (a !== undefined && a.kind !== VOCAL_FX_KIND) throw new Error(`applyVocalFx: the ${what} "${id}" is not a vocal-fx artifact`);
     return a;
   };
-  const named = (a: AIArtifact) => `the ${a.vocalFx!.effect} on "${a.vocalFx!.words}" in ${a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '?'}`;
+  const named = namedFx;
   const removed = new Set<string>();
   const left: number[] = [];
   const notes: string[] = [];

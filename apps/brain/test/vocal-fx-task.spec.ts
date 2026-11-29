@@ -732,6 +732,28 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(() => withoutSpan({ ...cv, previewStartSec: -0.5 }, 'x')).toThrow(/before the section/u);
   });
 
+  it('apply keeps an effect the person approved (and saved) while the run went on', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await sungSong(h);
+    const first = await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song });
+    await h.tasks.idle();
+    const one = await send('POST', `${h.url}/api/tasks/${(first.body.task as TaskJson).id}/apply`);
+    expect(one.status).toBe(200);
+    const withFx = (await send('GET', `${h.url}/api/songs/${one.body.songId as string}`)).body.song as Song;
+    const pending = vocalFxOf(withFx)[0]!;
+    expect(pending.vocalFx!.approved).toBeUndefined();
+    // a second run starts on the pending effects (it keeps none); meanwhile the person approves one, saved at once
+    const again = await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: one.body.songId, song: withFx });
+    expect(again.status).toBe(201);
+    await h.tasks.idle();
+    const put = await send('PUT', `${h.url}/api/songs/${one.body.songId as string}`, { song: approveVocalFx(withFx, pending.id) });
+    expect(put.status).toBe(200);
+    const applied = await send('POST', `${h.url}/api/tasks/${(again.body.task as TaskJson).id}/apply`);
+    expect(applied.status).toBe(200);
+    const saved = (await send('GET', `${h.url}/api/songs/${applied.body.songId as string}`)).body.song as Song;
+    expect(vocalFxOf(saved).find((a) => a.id === pending.id)).toMatchObject({ id: pending.id, vocalFx: { approved: true } });
+  });
+
   it('apply fails when the take was re-sung', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { id, song } = await sungSong(h);
