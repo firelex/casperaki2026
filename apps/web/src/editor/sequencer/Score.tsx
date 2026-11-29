@@ -31,7 +31,10 @@ export function Score({
   meter,
   staffOf,
   grandStaff,
+  keepCase,
 }: {
+  /** Keep the words' capitals as stored (the piano school). */
+  keepCase?: boolean;
   /** Beats a bar (3/4 or 4/4; 4 when absent). */
   meter?: 3 | 4;
   /** The staff each note goes on (the piano school: the hand decides); by pitch at middle C when absent. */
@@ -79,8 +82,8 @@ export function Score({
   const abc = useMemo(
     () =>
       abcText ??
-      notesToAbc(notes, { beats, key: songKey, bpm, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}), ...(meter ? { meter } : {}), ...(staffOf ? { staffOf } : {}), ...(grandStaff ? { grandStaff } : {}) }),
-    [abcText, notes, beats, songKey, bpm, oneLine, marks, barNumbers, title, subtitle, chords, meter, staffOf, grandStaff],
+      notesToAbc(notes, { beats, key: songKey, bpm, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}), ...(meter ? { meter } : {}), ...(staffOf ? { staffOf } : {}), ...(grandStaff ? { grandStaff } : {}), ...(keepCase ? { keepCase } : {}) }),
+    [abcText, notes, beats, songKey, bpm, oneLine, marks, barNumbers, title, subtitle, chords, meter, staffOf, grandStaff, keepCase],
   );
   useEffect(() => {
     const el = ref.current;

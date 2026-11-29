@@ -12,7 +12,6 @@ const note = (hand: Hand, pitch: number, start: number, length: number, extra: P
   start,
   length,
   ...extra,
-  ...(hand === 'left' ? { fingerBelow: true } : {}),
 });
 const lines = (abc: string, voice: 1 | 2) => abc.split('\n').filter((l) => l.startsWith(`[V:${voice}]`)).map((l) => l.slice(6));
 /** The w: line that follows each line of a voice (undefined when that line has none). */
@@ -91,10 +90,35 @@ describe('notesToAbc for the piano school', () => {
     expect(lines(abc, 1)).toEqual(['z8 !f!!3!E8- | E8 z8 |]']);
   });
 
-  it('puts right-hand fingers above the notes and left-hand fingers below the bass staff', () => {
+  it('puts both hands\' fingers above their notes, the left hand\'s on the bass staff', () => {
     const abc = notesToAbc([note('right', 62, 0, 4, { finger: 2 }), note('left', 59, 4, 4, { finger: 2, dynamic: 'p' })], { beats: 8, key: 'C', staffOf: byHand, grandStaff: true });
     expect(lines(abc, 1)).toEqual(['!2!D16 | z16 |]']);
-    expect(lines(abc, 2)).toEqual(['z16 | !p!"_2"B,16 |]']);
+    expect(lines(abc, 2)).toEqual(['z16 | !p!!2!B,16 |]']);
+  });
+
+  it('puts each finger of a left-hand chord on its note', () => {
+    const abc = notesToAbc([note('right', 60, 0, 4, { finger: 1 }), note('left', 53, 4, 4, { finger: 5 }), note('left', 60, 4, 4, { finger: 1 })], { beats: 8, key: 'C', staffOf: byHand, grandStaff: true });
+    expect(lines(abc, 2)).toEqual(['z16 | [!5!F,!1!C]16 |]']);
+  });
+
+  it('throws when notes starting together have different dynamics', () => {
+    expect(() => notesToAbc([note('right', 60, 0, 4, { dynamic: 'p' }), note('right', 64, 0, 4, { dynamic: 'f' })], { beats: 4, key: 'C' })).toThrow('different dynamics (p, f)');
+  });
+
+  it('throws for a meter other than 3 or 4', () => {
+    expect(() => notesToAbc([note('right', 60, 0, 1)], { beats: 10, key: 'C', meter: 5 as unknown as 3 })).toThrow('meter 5 is not 3 or 4');
+  });
+
+  it('throws when staffOf names neither staff', () => {
+    expect(() => notesToAbc([note('right', 60, 0, 4)], { beats: 4, key: 'C', staffOf: () => 'alto' as unknown as 'treble', grandStaff: true })).toThrow('staffOf gave "alto"');
+  });
+
+  it('keeps the words\' capitals when asked, lower-case by default', () => {
+    const notes = [note('right', 60, 0, 1, { lyric: 'Mid-' }), note('right', 62, 1, 1, { lyric: 'dle' }), note('right', 64, 2, 2, { lyric: 'I' })];
+    expect(wordsOf(notesToAbc(notes, { beats: 4, key: 'C', keepCase: true }), 1)).toEqual(['Mid-dle I']);
+    expect(wordsOf(notesToAbc(notes, { beats: 4, key: 'C' }), 1)).toEqual(['mid-dle I']);
+    const grand = notesToAbc([...notes, note('left', 59, 4, 4, { lyric: 'Swing' })], { beats: 8, key: 'C', staffOf: byHand, grandStaff: true, keepCase: true });
+    expect(wordsOf(grand, 2)).toEqual(['Swing']);
   });
 
   it('puts each hand\'s words under its own staff, skipping the resting staff', () => {

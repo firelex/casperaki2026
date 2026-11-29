@@ -50,6 +50,11 @@ describe('school checks', () => {
     const p = checkExercise(ex([r(61, 1, 0, 4), r(60, 1, 4, 4)]), undefined)
     expect(p.some((s) => s.includes('exercise 3, bar 1, note 1') && s.includes('black key'))).toBe(true)
   })
+  it('flags a word whose syllables are split between the hands', () => {
+    const l: SchoolNote = { hand: 'left', pitch: 60, finger: 1, start: 4, length: 4, syllable: 'dle' }
+    const p = checkExercise(ex([r(60, 1, 0, 2, { syllable: 'Hap-' }), r(62, 2, 2, 2, { syllable: 'Mid-' }), l]), undefined)
+    expect(p).toContain('exercise 3, bar 1, note 2 (right hand, pitch 62): the word goes on ("Mid-") in the other hand\'s next note')
+  })
   it('flags both hands sounding at once', () => {
     const l: SchoolNote = { hand: 'left', pitch: 60, finger: 1, start: 0, length: 4 }
     const p = checkExercise(ex([r(60, 1, 0, 4), l, r(62, 2, 4, 4)]), undefined)

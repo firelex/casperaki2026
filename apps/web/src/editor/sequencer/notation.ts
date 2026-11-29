@@ -23,7 +23,7 @@
  *     piece, held (_) over its tied pieces, skipped (*) on a note without one;
  *   - for the piano school (options `meter`, `staffOf`, `grandStaff`): 3/4 or 4/4, the hand (not the pitch) choosing
  *     the staff, both staves always drawn with whole-bar rests, each staff's words under it, dynamics (!p! / !f!) on
- *     the note where they start, and left-hand fingers below the bass staff.
+ *     the note where they start, both hands' fingers above their notes, and words that keep their capitals (keepCase).
  */
 
 export interface ScoreNote {
@@ -35,8 +35,6 @@ export interface ScoreNote {
   readonly lyric?: string;
   /** The finger that plays it (1 thumb .. 5; the learn view), written above it. */
   readonly finger?: number;
-  /** Write the finger below the note instead (the left hand, under the bass staff; the piano school). */
-  readonly fingerBelow?: boolean;
   /** A dynamic that starts at this note (p soft, f loud), written once, on it. */
   readonly dynamic?: 'p' | 'f';
 }
@@ -204,8 +202,6 @@ interface Event {
   readonly held?: boolean;
   /** The finger of each pitch (in `pitches` order; the learn view). */
   readonly fingers?: readonly (number | undefined)[];
-  /** Which of `fingers` are written below the note (same order). */
-  readonly fingersBelow?: readonly boolean[];
   /** The dynamic starting on it. */
   readonly dynamic?: 'p' | 'f';
 }
@@ -215,7 +211,6 @@ function firstPartMarks(ev: Event): Partial<Event> {
   return {
     ...(ev.lyric !== undefined ? { lyric: ev.lyric } : {}),
     ...(ev.fingers ? { fingers: ev.fingers } : {}),
-    ...(ev.fingersBelow ? { fingersBelow: ev.fingersBelow } : {}),
     ...(ev.dynamic ? { dynamic: ev.dynamic } : {}),
   };
 }
@@ -244,7 +239,7 @@ function staffEvents(notes: readonly ScoreNote[], total: number): Event[] {
     .map((n) => {
       const s = Math.max(0, Math.round(n.start * STEPS_PER_BEAT));
       const e = Math.min(total, Math.max(s + 1, Math.round((n.start + n.length) * STEPS_PER_BEAT)));
-      return { pitch: n.pitch, s, e, lyric: n.lyric, finger: n.finger, fingerBelow: n.fingerBelow === true, dynamic: n.dynamic };
+      return { pitch: n.pitch, s, e, lyric: n.lyric, finger: n.finger, dynamic: n.dynamic };
     })
     .filter((n) => n.s < total);
   const onsets = [...new Set(q.map((n) => n.s))].sort((a, b) => a - b);
@@ -257,9 +252,7 @@ function staffEvents(notes: readonly ScoreNote[], total: number): Event[] {
     const end = Math.min(next, ...group.map((n) => n.e));
     const lyric = group.find((n) => n.lyric !== undefined)?.lyric;
     const pitches = [...new Set(group.map((n) => n.pitch))].sort((a, b) => a - b);
-    const fingered = pitches.map((p) => group.find((n) => n.pitch === p && n.finger !== undefined));
-    const fingers = fingered.map((n) => n?.finger);
-    const fingersBelow = fingered.map((n) => n?.fingerBelow === true);
+    const fingers = pitches.map((p) => group.find((n) => n.pitch === p && n.finger !== undefined)?.finger);
     const dynamics = [...new Set(group.flatMap((n) => (n.dynamic ? [n.dynamic] : [])))];
     if (dynamics.length > 1) throw new Error(`notesToAbc: notes starting together at 16th ${s} have different dynamics (${dynamics.join(', ')})`);
     events.push({
@@ -268,7 +261,6 @@ function staffEvents(notes: readonly ScoreNote[], total: number): Event[] {
       pitches,
       ...(lyric !== undefined ? { lyric } : {}),
       ...(fingers.some((f) => f !== undefined) ? { fingers } : {}),
-      ...(fingersBelow.some(Boolean) ? { fingersBelow } : {}),
       ...(dynamics[0] ? { dynamic: dynamics[0] } : {}),
     });
     pos = end;
@@ -288,6 +280,7 @@ function staffMeasures(
   chords: ReadonlyMap<number, string> = new Map(),
   spellBy: ReadonlyMap<number, string> = chords,
   lyrics = false,
+  keepCase = false,
 ): string[] {
   const keyAcc = keyAccidentals(key.fifths);
   const chordPositions = [...spellBy.keys()].sort((a, b) => a - b);
@@ -377,20 +370,16 @@ function staffMeasures(
       sounding = soundingAt(pos);
       if (ev.pitches.length === 0) out += `z${dur} `;
       else {
-        // Fingers above the first written part of a note (abcjs stacks a chord's); those written below go as
-        // annotations under the staff ("_n"), the top note's first. A dynamic goes on the same first part.
+        // Fingers above the first written part of a note, on either staff (abcjs stacks a chord's); a dynamic goes on
+        // the same first part.
         const first = i === 0 && !ev.held;
         const fingered = first ? ev.fingers : undefined;
-        const below = (k: number) => ev.fingersBelow?.[k] === true;
-        const body = ev.pitches.map((p, k) => (fingered?.[k] !== undefined && !below(k) ? `!${fingered[k]}!` : '') + pitchText(p)).join('');
-        const under = fingered
-          ? ev.pitches.map((_, k) => k).reverse().filter((k) => fingered[k] !== undefined && below(k)).map((k) => `"_${fingered[k]}"`).join('')
-          : '';
+        const body = ev.pitches.map((p, k) => (fingered?.[k] !== undefined ? `!${fingered[k]}!` : '') + pitchText(p)).join('');
         const dynamic = first && ev.dynamic ? `!${ev.dynamic}!` : '';
         const tie = i < parts.length - 1 || ev.tieNext ? '-' : '';
-        out += `${dynamic}${under}${ev.pitches.length > 1 ? `[${body}]` : body}${dur}${tie} `;
+        out += `${dynamic}${ev.pitches.length > 1 ? `[${body}]` : body}${dur}${tie} `;
         // The syllable under this written note (taken out into the w: line by abcLines).
-        if (lyrics) out += `${LYRIC_OPEN}${i > 0 || ev.held ? '_' : ev.lyric !== undefined ? lyricToken(ev.lyric) : '*'}${LYRIC_CLOSE}`;
+        if (lyrics) out += `${LYRIC_OPEN}${i > 0 || ev.held ? '_' : ev.lyric !== undefined ? lyricToken(ev.lyric, keepCase) : '*'}${LYRIC_CLOSE}`;
       }
       pos += len;
     });
@@ -407,13 +396,13 @@ const LYRIC_RE = /\u0002([^\u0003]*)\u0003/gu;
 const MEASURES_PER_LINE = 4;
 
 /**
- * A stored syllable as an ABC lyric token: lower case (but "I", "I'm", …), a trailing
+ * A stored syllable as an ABC lyric token: lower case (but "I", "I'm", …) unless `keepCase`, a trailing
  * "-" kept (the word goes on), spaces as "~", and the characters ABC lyrics reserve removed.
  */
-function lyricToken(syllable: string): string {
+function lyricToken(syllable: string, keepCase: boolean): string {
   const cont = syllable.endsWith('-');
   let t = syllable.replace(/-+$/u, '').replace(/[_*|\\%"]/gu, '').trim().replace(/-/gu, '\\-').replace(/\s+/gu, '~');
-  t = t.replace(/[^~\\-]+/gu, (w) => (/^I($|')/u.test(w) ? w : w.toLowerCase()));
+  if (!keepCase) t = t.replace(/[^~\\-]+/gu, (w) => (/^I($|')/u.test(w) ? w : w.toLowerCase()));
   if (t === '') return '*';
   return cont ? `${t}-` : t;
 }
@@ -456,16 +445,25 @@ export function notesToAbc(
     staffOf?: (n: ScoreNote) => 'treble' | 'bass';
     /** Always both staves, a whole-bar rest in each empty bar, and each staff's words under it (the piano school). */
     grandStaff?: boolean;
+    /** Keep the words' capitals as stored (the piano school); lower case (but "I") when absent. */
+    keepCase?: boolean;
   },
 ): string {
   const meter = opts.meter ?? 4;
+  if (meter !== 3 && meter !== 4) throw new Error(`notesToAbc: meter ${String(meter)} is not 3 or 4`);
+  const keepCase = opts.keepCase === true;
   const STEPS_PER_BAR = meter * STEPS_PER_BEAT;
   const total = Math.round(opts.beats * STEPS_PER_BEAT);
   if (total <= 0 || total % STEPS_PER_BAR !== 0) throw new Error(`notesToAbc: ${opts.beats} beats is not whole bars of ${meter}/4`);
   const key = parseKey(opts.key);
   const staffOf = opts.staffOf ?? ((n: ScoreNote) => (n.pitch >= SPLIT_PITCH ? 'treble' : 'bass'));
-  const treble = notes.filter((n) => staffOf(n) === 'treble');
-  const bass = notes.filter((n) => staffOf(n) === 'bass');
+  const staves = notes.map((n) => {
+    const staff = staffOf(n);
+    if (staff !== 'treble' && staff !== 'bass') throw new Error(`notesToAbc: staffOf gave "${String(staff)}" for the note at beat ${n.start} (pitch ${n.pitch}); it must be "treble" or "bass"`);
+    return staff;
+  });
+  const treble = notes.filter((_, i) => staves[i] === 'treble');
+  const bass = notes.filter((_, i) => staves[i] === 'bass');
   const marks = opts.marks ?? new Map<number, string>();
   const perLine = opts.oneLine ? Number.MAX_SAFE_INTEGER : MEASURES_PER_LINE;
   const head = [
@@ -486,7 +484,7 @@ export function notesToAbc(
     const clef = treble.length === 0 && bass.length > 0 ? 'bass' : 'treble';
     const chords = opts.chords ?? new Map<number, string>();
     const events = chords.size ? splitAt(staffEvents(notes, total), new Set(chords.keys())) : staffEvents(notes, total);
-    const lines = abcLines(staffMeasures(events, STEPS_PER_BAR, key, marks, chords.size === 0, chords, chords, sung), perLine);
+    const lines = abcLines(staffMeasures(events, STEPS_PER_BAR, key, marks, chords.size === 0, chords, chords, sung, keepCase), perLine);
     return [...head, `V:1 clef=${clef}`, `K:${key.abc}`, ...lines.flatMap((l) => [`[V:1] ${l.music}`, ...(l.words !== undefined ? [`w: ${l.words}`] : [])])].join('\n');
   }
   // Grand staff: bar by bar on both staves (no multi-bar rests), so their lines align. Each staff's words (w:) follow
@@ -495,8 +493,8 @@ export function notesToAbc(
   const upEvents = chords.size ? splitAt(staffEvents(treble, total), new Set(chords.keys())) : staffEvents(treble, total);
   const upSung = treble.some((n) => n.lyric !== undefined);
   const downSung = bass.some((n) => n.lyric !== undefined);
-  const up = abcLines(staffMeasures(upEvents, STEPS_PER_BAR, key, marks, false, chords, chords, upSung), perLine);
-  const down = abcLines(staffMeasures(staffEvents(bass, total), STEPS_PER_BAR, key, new Map(), false, new Map(), chords, downSung), perLine);
+  const up = abcLines(staffMeasures(upEvents, STEPS_PER_BAR, key, marks, false, chords, chords, upSung, keepCase), perLine);
+  const down = abcLines(staffMeasures(staffEvents(bass, total), STEPS_PER_BAR, key, new Map(), false, new Map(), chords, downSung, keepCase), perLine);
   const withWords = (voice: 1 | 2, l: { music: string; words: string | undefined }) => [`[V:${voice}] ${l.music}`, ...(l.words !== undefined ? [`w: ${l.words}`] : [])];
   return [
     ...head,

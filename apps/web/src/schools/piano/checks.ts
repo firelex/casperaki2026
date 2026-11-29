@@ -129,6 +129,18 @@ export function checkExercise(e: Exercise, previous: Exercise | undefined): stri
     problems.push(`${at}: ${syl} syllable(s) for ${e.notes.length} notes`)
   }
 
+  // A word goes on ("Mid-") only into the same hand's next note: its words are written under that hand's staff.
+  order.forEach((i, k) => {
+    const n = e.notes[i]
+    if (n.syllable === undefined || !n.syllable.endsWith('-')) return
+    const next = order[k + 1]
+    if (next === undefined) {
+      problems.push(`${where(n, i)}: the word goes on ("${n.syllable}") but no note follows`)
+    } else if (e.notes[next].hand !== n.hand) {
+      problems.push(`${where(n, i)}: the word goes on ("${n.syllable}") in the other hand's next note`)
+    }
+  })
+
   // Lesson step: exactly one new thing, named by newThing; 'review' means none; the first is 'start'.
   if (previous === undefined) {
     if (e.newThing !== 'start') problems.push(`${at}: the first exercise must have newThing "start", not "${e.newThing}"`)
