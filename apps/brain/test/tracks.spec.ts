@@ -3,7 +3,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, applySungVocals, orchestrate, sungSections } from '@casperaki/arrangement';
+import { applyLyricsFirst, applySungVocals, generatorParams, orchestrate, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
 import { vocalFxOf, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
@@ -57,6 +57,28 @@ describe('track editing routes', () => {
     const ticked = await post(`${h.url}/api/tracks/edit`, { song: a.song, op: { kind: 'setVocalFxOn', onIds: [fx!.id] } });
     expect(ticked.status).toBe(200);
     expect(vocalFxOf(((await ticked.json()) as { song: Song }).song)[0]!.muted).toBeUndefined();
+  });
+
+  it('POST /api/tracks/edit rejectVocalFx: the effect is removed and its section, effect and words recorded', async () => {
+    const base = song();
+    const section = sungSections(base)[0]!.name;
+    const takeSha = 'a'.repeat(64);
+    const sung = applySungVocals(base, { melody: {}, takes: [{ segment: section, track: 'Vocal', kind: 'soulx-vocal', sha256: takeSha, durationSeconds: 8, modelId: 'soulx', modelVersion: 'v1', seed: 1 }] });
+    const result = {
+      patches: [{ segment: section, sha256: 'c'.repeat(64), durationSeconds: 1.5, takeSha256: takeSha, on: true, fx: { effect: 'hardTune', mode: 'replace', startSec: 1, endSec: 2, words: 'la', reason: 'because' } }],
+      dropped: [],
+      kept: [],
+    };
+    const applied = (await (await post(`${h.url}/api/tracks/edit`, { song: sung, op: { kind: 'applyVocalFx', result } })).json()) as { song: Song };
+    const [fx] = vocalFxOf(applied.song);
+    const rejected = await post(`${h.url}/api/tracks/edit`, { song: applied.song, op: { kind: 'rejectVocalFx', id: fx!.id } });
+    expect(rejected.status).toBe(200);
+    const body = (await rejected.json()) as { song: Song; track: string };
+    expect(body.track).toBe('Vocal');
+    expect(vocalFxOf(body.song)).toEqual([]);
+    expect(vocalFxRejectedOf(generatorParams(body.song).params)).toEqual([{ segment: section, effect: 'hardTune', words: 'la' }]);
+    const unknown = await post(`${h.url}/api/tracks/edit`, { song: applied.song, op: { kind: 'rejectVocalFx', id: 'vocal-fx:nope' } });
+    expect(unknown.status).toBeGreaterThanOrEqual(400);
   });
 
   it('POST /api/tracks/edit moveUserAudio: an uploaded track added, then moved left past the song start', async () => {

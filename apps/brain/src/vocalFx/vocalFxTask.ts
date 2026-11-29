@@ -16,8 +16,8 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { parseKey, type ParsedKey } from '@casperaki/music-theory';
-import { applyVocalFx, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
-import { isTakeFresh, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { applyVocalFx, generatorParams, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
+import { isTakeFresh, isVocalFxPlaying, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatModel } from '../llm/chatModel.js';
@@ -26,7 +26,7 @@ import { decodeToWav } from '../sing/transcribeTask.js';
 import { JobLostError, type VocalsClient } from '../sing/vocalsClient.js';
 import type { TaskJobs, TaskStep } from '../store.js';
 import { lyricCues } from './cues.js';
-import { chooseMoments, gapParams, lineWords, linesOf, melodyCandidates, momentWords, tickMoments, type Line } from './moments.js';
+import { chooseMoments, fixedMoment, gapParams, lineWords, linesOf, melodyCandidates, momentWords, tickMoments, type FixedMoment, type Line } from './moments.js';
 
 /** The message an Add vocal FX result fails with when a take it was made from was sung again. */
 export const VOCAL_FX_CHANGED = 'The vocal was sung again while effects were added: run Add vocal FX again';
@@ -130,8 +130,12 @@ const PlannedSchema = z
   .strict();
 export type Planned = z.infer<typeof PlannedSchema>;
 
-/** <files>/moments.json: the chosen moments, the candidates left out, and the moments step's text. */
-const MomentsFileSchema = z.object({ moments: z.array(PlannedSchema).min(1), dropped: z.array(DroppedSchema), text: z.string().min(1) }).strict();
+/** A vocal-fx artifact the run keeps (keptMoments): its id, effect and its line's position among the sung lines. */
+const KeptSchema = z.object({ id: z.string().min(1), effect: z.enum(VOCAL_FX_EFFECTS), position: z.number().int().nonnegative() }).strict();
+
+/** <files>/moments.json: the chosen moments, the effects kept from before, the candidates left out, and the moments
+ *  step's text. */
+const MomentsFileSchema = z.object({ moments: z.array(PlannedSchema).min(1), kept: z.array(KeptSchema), dropped: z.array(DroppedSchema), text: z.string().min(1) }).strict();
 type MomentsFile = z.infer<typeof MomentsFileSchema>;
 
 /** fx.json of the service's fx stage (fx.py run). */
@@ -228,21 +232,39 @@ export function serviceKey(song: Song): ParsedKey {
   }
 }
 
-/** The moments to render: chosen on the sections whose lead take plays. */
+/** The song's vocal-fx artifacts a new run keeps (owner 2026-11-29): the ticked ones that play (isVocalFxPlaying:
+ *  their take unchanged, fresh and unmuted), as moments on their lines (fixedMoment). Every other one is replaced. */
+export function keptMoments(song: Song, lines: readonly Line[]): FixedMoment[] {
+  return vocalFxOf(song)
+    .filter((a) => isVocalFxPlaying(song, a))
+    .map((a) => {
+      if (a.attachedTo.scope !== 'segment') throw new Error(`Add vocal FX: the vocal-fx artifact "${a.id}" is not attached to a section`);
+      return fixedMoment({ id: a.id, segment: a.attachedTo.segment, ...a.vocalFx! }, lines, song.bpm);
+    });
+}
+
+/** The moments to render: chosen on the sections whose lead take plays, around the effects kept from before
+ *  (keptMoments) and never one the person rejected (generator params vocalFxRejected). */
 async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): Promise<MomentsFile> {
   const song = ctx.input;
   const lines: Line[] = linesOf(song).filter((l) => takes.has(l.segment));
   if (lines.length === 0) throw new Error('Add vocal FX: no section with a playing lead take has sung words');
+  const fixed = keptMoments(song, lines);
+  const rejected = vocalFxRejectedOf(generatorParams(song).params);
   const cues = await lyricCues(ctx.model, lines, ctx.title, song.bpm);
-  const { chosen, dropped } = chooseMoments([...cues, ...melodyCandidates(song, lines)], lines, song.bpm);
+  const { chosen, dropped, kept } = chooseMoments([...cues, ...melodyCandidates(song, lines)], lines, song.bpm, { fixed, rejected });
   const left: Dropped[] = dropped.map(({ c, why }) => ({ segment: c.segment, words: momentWords(c, lines), effect: c.effect, why }));
   if (chosen.length === 0) {
-    throw new Error(`Add vocal FX found no moment for an effect${left.length ? `: ${left.map(droppedText).join('; ')}` : ' (no candidate at all)'}`);
+    const was = kept.length ? ` besides the ${kept.length} kept from before` : '';
+    throw new Error(`Add vocal FX found no moment for an effect${was}${left.length ? `: ${left.map(droppedText).join('; ')}` : ' (no candidate at all)'}`);
   }
   const moments = chosen.map((c, i) => planMoment(c, i, lines, song.bpm, takes.get(c.segment)!.output.sha256));
   const ticked = moments.filter((m) => m.on).length;
-  const text = [`${moments.length} moments, ${ticked} ticked`, ...(left.length ? [`left out: ${left.map(droppedText).join('; ')}`] : [])].join('; ');
-  return { moments, dropped: left, text };
+  const text = [
+    `${moments.length} moments, ${ticked} ticked${kept.length ? `; ${kept.length} kept from before (ticked and playing)` : ''}`,
+    ...(left.length ? [`left out: ${left.map(droppedText).join('; ')}`] : []),
+  ].join('; ');
+  return { moments, kept, dropped: left, text };
 }
 
 /** Encodes a patch WAV and stores it as a take: its sha256. */
@@ -404,9 +426,10 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     const missing = plan.moments.filter((m) => !seen.has(m.id)).map((m) => m.id);
     if (missing.length) throw new Error(`the vocal service's fx.json neither placed nor dropped the moments ${missing.join(', ')}`);
     if (patches.length === 0) throw new Error(`the vocal service placed no effect: ${lost.map(droppedText).join('; ')}`);
-    // A ticked moment the service left out makes room: the next placed ones that the tick rules allow are ticked.
+    // A ticked moment the service left out makes room: the next placed ones that the tick rules allow are ticked (the
+    // kept effects counting as ticked).
     const ranked = [...placed].sort((a, b) => a.rank - b.rank);
-    const ticked = tickMoments(ranked, (m) => m.position, new Set(placed.filter((m) => m.on)));
+    const ticked = tickMoments<{ readonly effect: VocalFxEffect; readonly position: number }>([...plan.kept, ...ranked], (m) => m.position, new Set([...plan.kept, ...placed.filter((m) => m.on)]));
     const promoted = placed.filter((m) => ticked.has(m) && !m.on);
     patches.forEach((p, i) => (p.on = ticked.has(placed[i]!)));
     if (lost.length) {
@@ -415,7 +438,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       const instead = promoted.length ? `; ticked instead: ${promoted.map((m) => `${m.effect} on "${m.words}" in ${sectionLabel(m.segment)}`).join('; ')}` : '';
       brain.set('moments', { ...step, text: `${plan.text}; the vocal service left out: ${lost.map(droppedText).join('; ')}${instead}` });
     }
-    const value = VocalFxResultSchema.parse({ patches, dropped: [...plan.dropped, ...lost] });
+    const value = VocalFxResultSchema.parse({ patches, dropped: [...plan.dropped, ...lost], kept: plan.kept.map((k) => k.id) });
     return { value, text: [`${patches.length} effects stored`, ...farTexts].join('; ') };
   });
 }

@@ -1,17 +1,21 @@
 // Add vocal FX (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, section 2): patches applied to a song, ticked on
 // and off by hand, and left alone when a take is muted.
-import { VOCAL_FX_KIND, vocalFxOf } from '@casperaki/song-schema';
+import { VOCAL_FX_KIND, vocalFxOf, type AIArtifact } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import {
   applySungVocals,
   applyVocalFx,
+  generatorParams,
   orchestrate,
+  rejectVocalFx,
   setTakesMuted,
   setVocalFxOn,
   sungSections,
   type SungTake,
   type VocalFxResult,
+  VOCAL_FX_REJECTED_PARAM,
+  vocalFxRejectedOf,
 } from '../src/index.js';
 
 const base = orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' });
@@ -25,7 +29,7 @@ const patch = (segment: string, takeN: string, n: string, on: boolean) => ({
   segment, sha256: sha(n), durationSeconds: 1.5, takeSha256: sha(takeN), on,
   fx: { effect: 'hardTune' as const, mode: 'replace' as const, startSec: 1, endSec: 2, words: 'la', reason: 'because' },
 });
-const result = (...patches: ReturnType<typeof patch>[]): VocalFxResult => ({ patches, dropped: [] });
+const result = (...patches: ReturnType<typeof patch>[]): VocalFxResult => ({ patches, dropped: [], kept: [] });
 
 describe('applyVocalFx', () => {
   it('replaces earlier vocal-fx artifacts', () => {
@@ -41,6 +45,23 @@ describe('applyVocalFx', () => {
     });
     expect(a.muted).toBeUndefined();
     expect(twice.aiArtifacts.filter((x) => x.kind !== VOCAL_FX_KIND)).toEqual(sung.aiArtifacts);
+  });
+
+  it('keeps the artifacts the result names as kept, as they are now, and replaces every other one', () => {
+    const once = applyVocalFx(sung, result(patch(s1, 'a', 'c', true), patch(s2, 'b', 'd', false)));
+    const [keep, drop] = vocalFxOf(once) as [AIArtifact, AIArtifact];
+    const out = applyVocalFx(once, { ...result(patch(s2, 'b', 'e', true)), kept: [keep.id] });
+    expect(vocalFxOf(out).map((a) => a.id)).toEqual([keep.id, `vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    expect(vocalFxOf(out)[0]).toEqual(keep);
+    expect(vocalFxOf(out).some((a) => a.id === drop.id)).toBe(false);
+    // a kept effect the person rejected (or a later undo removed) while the task ran is simply not there: their later
+    // edit stands
+    const gone = applyVocalFx(rejectVocalFx(once, keep.id), { ...result(patch(s2, 'b', 'e', true)), kept: [keep.id] });
+    expect(vocalFxOf(gone).map((a) => a.id)).toEqual([`vocal-fx:${s2}:hardTune:eeeeeeee`]);
+    // a kept id that is not a vocal-fx artifact, or a new patch taking a kept one's id, is an error
+    const takeId = sung.aiArtifacts.find((a) => a.kind === 'soulx-vocal')!.id;
+    expect(() => applyVocalFx(once, { ...result(patch(s2, 'b', 'e', true)), kept: [takeId] })).toThrow(takeId);
+    expect(() => applyVocalFx(once, { ...result(patch(s1, 'a', 'c', true)), kept: [keep.id] })).toThrow(/already/u);
   });
 
   it('mutes patches with on:false', () => {
@@ -76,5 +97,43 @@ describe('setTakesMuted', () => {
     expect(vocalFxOf(muted)).toEqual(before);
     expect(muted.aiArtifacts.find((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === s1)!.muted).toBe(true);
     expect(vocalFxOf(setTakesMuted(muted, 'Vocal', s1, false))).toEqual(before);
+  });
+});
+
+describe('rejectVocalFx', () => {
+  const two = applyVocalFx(sung, result(patch(s1, 'a', 'c', true), { ...patch(s2, 'b', 'd', false), fx: { ...patch(s2, 'b', 'd', false).fx, effect: 'telephone', words: 'call me' } }));
+  const [idA, idB] = vocalFxOf(two).map((a) => a.id) as [string, string];
+
+  it('removes the artifact and records its section, effect and words in the generator params', () => {
+    const out = rejectVocalFx(two, idB);
+    expect(vocalFxOf(out).map((a) => a.id)).toEqual([idA]);
+    expect(vocalFxRejectedOf(generatorParams(out).params)).toEqual([{ segment: s2, effect: 'telephone', words: 'call me' }]);
+    expect((generatorParams(out).params as Record<string, unknown>)[VOCAL_FX_REJECTED_PARAM]).toEqual([{ segment: s2, effect: 'telephone', words: 'call me' }]);
+    // everything else of the song stays
+    expect(out.aiArtifacts.filter((x) => x.kind !== VOCAL_FX_KIND)).toEqual(two.aiArtifacts.filter((x) => x.kind !== VOCAL_FX_KIND));
+    const twice = rejectVocalFx(out, idA);
+    expect(vocalFxOf(twice)).toEqual([]);
+    expect(vocalFxRejectedOf(generatorParams(twice).params)).toEqual([
+      { segment: s2, effect: 'telephone', words: 'call me' },
+      { segment: s1, effect: 'hardTune', words: 'la' },
+    ]);
+  });
+
+  it('records a rejection once, however often the same effect on the same words is rejected', () => {
+    const out = rejectVocalFx(two, idB);
+    const again = applyVocalFx(out, result({ ...patch(s2, 'b', 'e', true), fx: { ...patch(s2, 'b', 'e', true).fx, effect: 'telephone', words: 'call me' } }));
+    const id = vocalFxOf(again).find((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === s2)!.id;
+    expect(vocalFxRejectedOf(generatorParams(rejectVocalFx(again, id)).params)).toEqual([{ segment: s2, effect: 'telephone', words: 'call me' }]);
+  });
+
+  it('throws on an id that is not a vocal-fx artifact of the song', () => {
+    expect(() => rejectVocalFx(two, 'vocal-fx:nope')).toThrow(/vocal-fx:nope/u);
+    const takeId = sung.aiArtifacts.find((a) => a.kind === 'soulx-vocal')!.id;
+    expect(() => rejectVocalFx(two, takeId)).toThrow(takeId);
+  });
+
+  it('a song without rejections has none, and malformed ones are an error naming the param', () => {
+    expect(vocalFxRejectedOf(generatorParams(sung).params)).toEqual([]);
+    expect(() => vocalFxRejectedOf({ [VOCAL_FX_REJECTED_PARAM]: [{ segment: s1, effect: 'flanger', words: 'x' }] })).toThrow(/vocalFxRejected/u);
   });
 });

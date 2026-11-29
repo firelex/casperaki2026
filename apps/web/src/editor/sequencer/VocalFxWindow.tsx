@@ -8,7 +8,7 @@ import type { TrackEdit } from '../../api/tracks';
 import { vocalFxPreviewUrl } from '../../api/vocalFx';
 import { fnv1a } from '../../audio/useLiveTransport';
 import { staleTakes } from '../singing';
-import { editTicks, ROWS_CHANGED, sameRows, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from './vocalFxList';
+import { editTicks, rejectOp, ROWS_CHANGED, sameRows, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from './vocalFxList';
 
 // Add vocal FX's list (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, "What the person sees"): where each effect
 // is, heard with and without it or in the song; Edit chooses which are used (no new render).
@@ -34,7 +34,8 @@ function togglePreview(url: string): Promise<void> {
 
 const SMALL = 'h-7 rounded-full border border-white/25 bg-transparent px-3 text-[12px] text-white hover:border-white/60 hover:bg-transparent';
 
-/** One effect: tick, section, words, effect, reason, and its play buttons (none when it is out of date). */
+/** One effect: tick, section, words, effect, reason, its play buttons (none when it is out of date), and Reject
+ *  (outside Edit: rejecting changes the rows, which would end Edit). */
 export function VocalFxRow({
   row,
   editing,
@@ -42,6 +43,8 @@ export function VocalFxRow({
   onTick,
   onPlay,
   onInSong,
+  onReject,
+  busy = false,
 }: {
   row: VocalFxRowData;
   editing: boolean;
@@ -49,6 +52,9 @@ export function VocalFxRow({
   onTick(): void;
   onPlay(which: 'with' | 'without'): void;
   onInSong(): void;
+  onReject(): void;
+  /** An edit of the list is being sent: Reject waits. */
+  busy?: boolean;
 }) {
   return (
     <li className="flex items-center gap-3 rounded-[8px] bg-white/[0.04] px-3 py-2 text-[13px]" aria-label={`${row.effect} on “${row.words}” in ${row.section}`}>
@@ -86,6 +92,20 @@ export function VocalFxRow({
             </Button>
           ) : null}
         </span>
+      )}
+      {editing ? null : (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-7 shrink-0 rounded-full px-3 text-[12px] text-white/60 hover:bg-white/10 hover:text-white"
+          disabled={busy}
+          title="Remove this effect; Add vocal FX will not suggest it on these words here again"
+          aria-label={`Reject the ${row.effect.toLowerCase()} on “${row.words}”`}
+          onClick={onReject}
+        >
+          Reject
+        </Button>
       )}
     </li>
   );
@@ -131,6 +151,18 @@ export function VocalFxWindow({
       setError(`Could not play the ${row.effect.toLowerCase()} on “${row.words}” ${which} it: ${err instanceof Error ? err.message : String(err)}`),
     );
   };
+  const reject = async (row: VocalFxRowData) => {
+    stopPreview();
+    setSaving(true);
+    setError(undefined);
+    try {
+      await runEdit(rejectOp(row), 'Rejecting a vocal FX');
+    } catch (err) {
+      setError(`Rejecting the ${row.effect.toLowerCase()} on “${row.words}” failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setSaving(false);
+    }
+  };
   const save = async () => {
     if (!rows || !ticks) throw new Error('Save without the list in Edit');
     setSaving(true);
@@ -152,7 +184,7 @@ export function VocalFxWindow({
           <div className="min-w-0 flex-1">
             <DialogTitle className="text-[17px] font-semibold text-white">Vocal FX</DialogTitle>
             <DialogDescription className="mt-1 text-[13px] text-white/55">
-              Effects on the lead vocal, each on a word or line. Hear each with and without it; Edit chooses which are used.
+              Effects on the lead vocal, each on a word or line. Hear each with and without it; Edit chooses which are used; Reject removes one, and it is not suggested there again. Running Add vocal FX again keeps the ticked ones.
             </DialogDescription>
           </div>
           {rows && rows.length > 0 ? (
@@ -197,6 +229,8 @@ export function VocalFxWindow({
                     stopPreview();
                     playFrom(r.inSongSec);
                   }}
+                  onReject={() => void reject(r)}
+                  busy={saving}
                 />
               ))}
             </ul>
@@ -205,7 +239,7 @@ export function VocalFxWindow({
 
         <div className="flex items-center justify-between gap-3 border-t border-line/60 px-5 py-3 text-[12px]">
           <span className={error ? 'text-err' : 'text-white/55'} role={error ? 'alert' : 'status'}>
-            {error ?? (saving ? 'Choosing vocal FX…' : '')}
+            {error ?? (saving ? (editing ? 'Choosing vocal FX…' : 'Rejecting…') : '')}
           </span>
           <button type="button" onClick={onClose} className="h-9 rounded-full px-4 text-[14px] text-white/80 hover:text-white">
             Done

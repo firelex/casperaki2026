@@ -10,7 +10,7 @@ import { AIArtifactSchema, type AIArtifact, type Song } from '@casperaki/song-sc
 import { OLD_STUTTER_VOCAL_FX, OLD_VOCAL_FX_PREVIEW } from '@casperaki/song-schema/vocal-fx';
 
 import { VocalFxRow } from '../src/editor/sequencer/VocalFxWindow';
-import { editTicks, inSongSec, sameRows, saveOp, toggleTick, VOCAL_FX_LABELS, vocalFxRows, type VocalFxRowData } from '../src/editor/sequencer/vocalFxList';
+import { editTicks, inSongSec, rejectOp, sameRows, saveOp, toggleTick, VOCAL_FX_LABELS, vocalFxRows, type VocalFxRowData } from '../src/editor/sequencer/vocalFxList';
 import { vocalFxMenu } from '../src/editor/singing';
 import { vocalFxPreviewUrl } from '../src/api/vocalFx';
 import { buildSequencerModel, clipTakes } from '../src/editor/sequencerModel';
@@ -83,7 +83,7 @@ describe('the Vocal FX list', () => {
 
   it('renders a row with its words, effect and reason', () => {
     const row = vocalFxRows(song(), NO_STALE)[1]!;
-    const html = renderToStaticMarkup(createElement(VocalFxRow, { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    const html = renderToStaticMarkup(createElement(VocalFxRow, { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {} }));
     expect(html).toContain('Chorus 1');
     expect(html).toContain('“believe”');
     expect(html).toContain('Hard tune');
@@ -102,7 +102,7 @@ describe('the Vocal FX list', () => {
     expect([row.state, row.previewNote]).toEqual(['playing', OLD_VOCAL_FX_PREVIEW]);
     // the other rows, a new add effect among them, have their previews
     expect(rows.filter((r) => r.id !== 'fx-old-swell').map((r) => r.previewNote)).toEqual([undefined, undefined, undefined, undefined]);
-    const html = renderToStaticMarkup(createElement(VocalFxRow, { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    const html = renderToStaticMarkup(createElement(VocalFxRow, { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {} }));
     expect(html).toContain("This effect was made before previews ran to the word&#x27;s end: run Add vocal FX again to hear it here.");
     expect(html).not.toContain('▶ with');
     expect(html).not.toContain('▶ without');
@@ -127,7 +127,7 @@ describe('the Vocal FX list', () => {
     const row = vocalFxRows(withOld, NO_STALE).find((r) => r.id === 'fx-old-stutter')!;
     expect([row.state, row.outOfDateNote]).toEqual(['outOfDate', OLD_STUTTER_VOCAL_FX]);
     expect(vocalFxRows(song(), NO_STALE).map((r) => r.outOfDateNote)).toEqual([undefined, undefined, undefined, undefined]);
-    const html = renderToStaticMarkup(createElement(VocalFxRow, { row, editing: true, ticked: false, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    const html = renderToStaticMarkup(createElement(VocalFxRow, { row, editing: true, ticked: false, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {} }));
     expect(html).toContain('This stutter was made before stutters changed: run Add vocal FX again.');
     expect(html).not.toContain('out of date: run Add vocal FX again');
     expect(html).not.toContain('▶');
@@ -137,7 +137,7 @@ describe('the Vocal FX list', () => {
   it('marks a row whose take is gone as out of date, with no play buttons', () => {
     const rows = vocalFxRows(song(), NO_STALE);
     expect(rows.map((r) => r.state)).toEqual(['playing', 'playing', 'playing', 'outOfDate']);
-    const html = renderToStaticMarkup(createElement(VocalFxRow, { row: rows[3]!, editing: false, ticked: false, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    const html = renderToStaticMarkup(createElement(VocalFxRow, { row: rows[3]!, editing: false, ticked: false, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {} }));
     expect(html).toContain('out of date: run Add vocal FX again');
     expect(html).not.toContain('▶');
   });
@@ -152,7 +152,7 @@ describe('the Vocal FX list', () => {
     const muted = { ...s, aiArtifacts: s.aiArtifacts.map((a) => (a.id === 'take-chorus1' ? { ...a, muted: true } : a)) } as Song;
     const rows = vocalFxRows(muted, NO_STALE);
     expect(rows.map((r) => r.state)).toEqual(['playing', 'takeMuted', 'takeMuted', 'outOfDate']);
-    const html = renderToStaticMarkup(createElement(VocalFxRow, { row: rows[1]!, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    const html = renderToStaticMarkup(createElement(VocalFxRow, { row: rows[1]!, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {} }));
     expect(html).toContain('silent: its take is muted here (for example under the rap)');
     expect(html).not.toContain('out of date');
     expect(html).toContain('✓');
@@ -163,7 +163,7 @@ describe('the Vocal FX list', () => {
 
   it('in Edit, an out-of-date row has a disabled checkbox', () => {
     const rows = vocalFxRows(song(), NO_STALE);
-    const html = (i: number) => renderToStaticMarkup(createElement(VocalFxRow, { row: rows[i]!, editing: true, ticked: false, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    const html = (i: number) => renderToStaticMarkup(createElement(VocalFxRow, { row: rows[i]!, editing: true, ticked: false, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {} }));
     expect(html(3)).toMatch(/<input[^>]*type="checkbox"[^>]*disabled=""/u);
     expect(html(0)).not.toMatch(/disabled=""/u);
   });
@@ -201,6 +201,16 @@ describe('the Vocal FX list', () => {
     // Cancel = drop `ticks`; nothing was sent, and the song's rows are as before.
     expect(vocalFxRows(song(), NO_STALE)).toEqual(before);
     expect(editTicks(before).has('fx-verse-phone')).toBe(true);
+  });
+
+  it('each row has a Reject button outside Edit (out-of-date rows too), which sends rejectVocalFx with its id', () => {
+    const rows = vocalFxRows(song(), NO_STALE);
+    const html = (i: number, editing: boolean) => renderToStaticMarkup(createElement(VocalFxRow, { row: rows[i]!, editing, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {} }));
+    expect(html(1, false)).toContain('>Reject<');
+    expect(html(1, false)).toContain('aria-label="Reject the hard tune on “believe”"');
+    expect(html(3, false)).toContain('>Reject<'); // out of date
+    expect(html(1, true)).not.toContain('>Reject<');
+    expect(rejectOp(rows[1]!)).toEqual({ kind: 'rejectVocalFx', id: 'fx-chorus-tune' });
   });
 
   it('serves the previews from the brain', () => {

@@ -163,9 +163,14 @@ playing:
 So patches play wherever the take plays: the web player, the server render, the stem and DAW exports, the videos, and
 the backing mix sent to Add ACE layer. *(My call: an effect is part of the vocal.)*
 
-Running the task again replaces all of the song's `vocal-fx` artifacts. Re-singing a section leaves that section's old
-patches unplayed (their take hash no longer matches), and the list shows them as "out of date: run Add vocal FX
-again". *(My call.)*
+Running the task again keeps every `vocal-fx` artifact that is ticked on and still playing (its take unchanged and
+fresh) and replaces the others (unticked ones, and ones whose take changed) with the new suggestions. The new run
+treats the kept effects as already chosen: no new effect overlaps one, and they count in the one-effect-per-line rule,
+the caps and the ticking rules (2026-11-29, owner 2026-11-29). Each row of the list also has **Reject**: it removes
+that artifact and records `{segment, effect, words}` in the generator params (`vocalFxRejected`), and no later run
+suggests that effect on those words in that section again (2026-11-29, owner 2026-11-29). Re-singing a section leaves
+that section's old patches unplayed (their take hash no longer matches), and the list shows them as "out of date: run
+Add vocal FX again". *(My call.)*
 
 ### 3. The effects (version 1)
 

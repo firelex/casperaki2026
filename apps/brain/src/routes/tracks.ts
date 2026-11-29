@@ -17,6 +17,7 @@
 //       | { kind: 'setRapLyrics', lyrics }  the rap's words of some sections (section → lines)
 //       | { kind: 'applyVocalFx', result }  a finished Add vocal FX task's patches as the song's vocal-fx artifacts
 //       | { kind: 'setVocalFxOn', onIds }  exactly these vocal-fx artifacts ticked on, the rest muted
+//       | { kind: 'rejectVocalFx', id }  that vocal-fx artifact removed, and never suggested again on those words there
 //       | { kind: 'setTakesMuted', track, segment, muted }  every take of a track in a section muted or unmuted
 //       | { kind: 'addUserAudio' | 'moveUserAudio' | 'deleteUserAudio' | 'setUserAudioNotes', track, ... }  uploaded tracks
 //       | { kind: 'setTrackOrder', order }  the track list in the order the user dragged it
@@ -58,7 +59,7 @@ import {
   TrackEditRequestSchema,
   trackOptions,
 } from '@casperaki/arrangement';
-import { AceLayerResultSchema, applyAceLayer, applyVocalFx, setVocalFxOn, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, applyAceLayer, applyVocalFx, rejectVocalFx, setVocalFxOn, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { addUserAudioTrack, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioFades, setUserAudioNotes, setUserAudioTake, trimUserAudio } from '@casperaki/arrangement';
 import { contentHash, parseSong, USER_AUDIO_GROUPS, type Song } from '@casperaki/song-schema';
 
@@ -80,6 +81,7 @@ const VocalEditSchema = z.union([
   z.object({ kind: z.literal('setRapLyrics'), lyrics: z.record(z.string().min(1), z.array(z.string())) }).strict(),
   z.object({ kind: z.literal('applyVocalFx'), result: VocalFxResultSchema }).strict(),
   z.object({ kind: z.literal('setVocalFxOn'), onIds: z.array(z.string().min(1)) }).strict(),
+  z.object({ kind: z.literal('rejectVocalFx'), id: z.string().min(1) }).strict(),
   z.object({ kind: z.literal('setTakesMuted'), track: z.string().min(1), segment: z.string().min(1), muted: z.boolean() }).strict(),
   // The lead's words in a section edited note by note (every lead note's syllable, in order).
   z.object({ kind: z.literal('editLyrics'), section: z.string().min(1), syllables: z.array(z.string()).min(1) }).strict(),
@@ -186,6 +188,7 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
     if (op.kind === 'setUserAudioNotes') return run(res, () => ({ song: setUserAudioNotes(song, op.track, op.notes), track: op.track }));
     if (op.kind === 'applyVocalFx') return run(res, () => ({ song: applyVocalFx(song, op.result), track: 'Vocal' }));
     if (op.kind === 'setVocalFxOn') return run(res, () => ({ song: setVocalFxOn(song, op.onIds), track: 'Vocal' }));
+    if (op.kind === 'rejectVocalFx') return run(res, () => ({ song: rejectVocalFx(song, op.id), track: 'Vocal' }));
     if (op.kind === 'setTakesMuted') return run(res, () => ({ song: setTakesMuted(song, op.track, op.segment, op.muted), track: op.track }));
     if (op.kind === 'applySung') return run(res, () => ({ song: applySungVocalsOver(song, op.result, parseSong(op.sungOver), { partial: op.partial === true }), track: 'Vocal' }));
     return run(res, () => editTrack(song, op));
