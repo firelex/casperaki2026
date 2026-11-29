@@ -57,13 +57,46 @@ import { makeSpeakingVoice, SpeakingVoiceOptionsSchema, type SpeakingSinger, typ
 import { newSingerId, type ReferenceChoice, type UserSingers } from '../singers/userSingers.js';
 import type { SongsStore, TaskKind, TaskRow, TaskStep } from '../store.js';
 import { musicVideoFacts } from '../musicVideo/facts.js';
+import { musicVideoInput, shotsInSpan } from '../musicVideo/input.js';
+import { checkShotList, ROLES, type AvatarRenderRequest, type RoleId, type ShotList } from '@casperaki/video';
 import { writeShotList } from '../musicVideo/writer.js';
 
 export interface MusicVideoDeps {
   readonly chat: ChatModel;
   /** Where tasks keep their files (BRAIN_TASK_FILES_DIR): a shot list as <task id>/shot-list.json. */
   readonly filesDir: string;
+  /** Rendering a span of a music video; without it, rendering answers 503. */
+  readonly render?: MusicVideoRenderDeps;
 }
+export interface MusicVideoRenderDeps {
+  readonly avatars: UserAvatars;
+  /** The Character Studio packs (BRAIN_AVATAR_PACKS_DIR) and the dance clips (BRAIN_DANCE_CLIPS_DIR). */
+  readonly packsDir: string;
+  readonly danceClipsDir: string;
+  /** The sung takes (BRAIN_VOCAL_TAKES_DIR): the singer's mouth follows them. */
+  readonly vocalTakesDir: string;
+  readonly ffmpegBin: string;
+  /** One sub-directory per song (BRAIN_VIDEOS_DIR): the span as <songId>/shots-landscape-<quality>.mp4. */
+  readonly videosDir: string;
+  /** The owner's song exported with its mix, and its length. */
+  readonly exportSong: (ownerId: string, songId: string) => Promise<{ path: string; seconds: number }>;
+  /** The exported master's level per bin (measured from its wav). */
+  readonly masterLevels: (songId: string, binSeconds: number) => number[];
+  /** The engine's renderAvatarVideo (injected so tests need no Chrome). */
+  readonly renderVideo: (request: AvatarRenderRequest) => Promise<void>;
+  readonly renderConcurrency?: number | undefined;
+}
+export const MUSIC_VIDEO_RENDER_NOT_SET_UP = 'Music video rendering is not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_VOCAL_TAKES_DIR, BRAIN_VIDEOS_DIR and rendering.';
+const MusicVideoRenderOptionsSchema = z
+  .object({
+    shotListTaskId: z.string().min(1),
+    span: z.object({ fromBar: z.number().int().nonnegative(), toBar: z.number().int().positive() }).strict(),
+    dancerIds: z.array(z.string().min(1)).max(4),
+    quality: z.enum(['full', 'preview']),
+    singerAvatarId: z.string().min(1),
+  })
+  .strict();
+type MusicVideoShotListResult = { treatment: unknown; shotList: ShotList; dancers: number };
 export const MUSIC_VIDEO_NOT_SET_UP = 'Music videos are not set up: the brain needs ASSISTANT_LLM_URL and BRAIN_TASK_FILES_DIR.';
 /** The sections a music video films in this part: the choruses (docs/superpowers/specs/2026-11-29-music-video-shot-list-design.md). */
 export const filmsSection = (name: string): boolean => /^chorus/iu.test(name);
@@ -606,6 +639,43 @@ export class BackgroundTasks {
     store.insertTask({ id, ownerId, songId, kind: 'musicVideoShotList', input: stored.canonical, startedAt: this.deps.clock(), options });
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
     this.enqueue(ownerId, id, 'musicVideoShotList');
+    return store.getTask(ownerId, id)!;
+  }
+
+  /** Starts rendering a span of bars of the owner's song as a music video from a written shot list (kind
+   *  musicVideoRender), the singer the avatar whose voice sang the song's latest Sing, the dancers in role order. */
+  startMusicVideoRender(ownerId: string, songId: string, start: { shotListTaskId: unknown; span: unknown; dancerIds: unknown; quality: unknown }): TaskRow {
+    const r = this.deps.musicVideo?.render;
+    if (!r) throw new TaskError(503, 'no_music_video', MUSIC_VIDEO_RENDER_NOT_SET_UP);
+    const { store } = this.deps;
+    const project = store.getProject(ownerId, songId);
+    const stored = project ? store.get(songId) : undefined;
+    if (!project || !stored) throw new TaskError(404, 'not_found', 'There is no such song.');
+    const body = MusicVideoRenderOptionsSchema.omit({ singerAvatarId: true }).safeParse(start);
+    if (!body.success) throw new TaskError(400, 'invalid_body', `The request is not right: ${body.error.issues[0]!.path.join('.')}: ${body.error.issues[0]!.message}.`);
+    const list = store.getTask(ownerId, body.data.shotListTaskId);
+    if (!list || list.kind !== 'musicVideoShotList' || list.state !== 'done' || list.songId !== songId) {
+      throw new TaskError(400, 'no_shot_list', 'There is no finished shot list of this version of the song with that id: write the shot list first.');
+    }
+    const singerId = songSinger(store, ownerId, songId);
+    if (singerId === undefined) throw new TaskError(400, 'not_sung', 'The song has no sung lead take: Sing it first.');
+    const singerAvatar = r.avatars.list(ownerId).find((a) => a.singerId === singerId);
+    if (!singerAvatar) throw new TaskError(400, 'no_singer_avatar', 'None of your avatars has the voice that sang this song: give one of them that singer first.');
+    for (const id of body.data.dancerIds) if (!r.avatars.get(ownerId, id)) throw new TaskError(400, 'unknown_avatar', `You have no avatar "${id}" to dance.`);
+    if (body.data.dancerIds.includes(singerAvatar.id)) throw new TaskError(400, 'invalid_body', `${singerAvatar.name} sings, so cannot also dance.`);
+    const { shotList } = list.result as MusicVideoShotListResult;
+    const roles = ROLES.slice(0, 1 + body.data.dancerIds.length) as RoleId[];
+    try {
+      checkShotList(shotsInSpan(shotList, body.data.span), { beatsPerBar: 4, span: body.data.span, boundRoles: roles });
+    } catch (err) {
+      throw new TaskError(400, 'invalid_span', `The shot list does not film bars ${body.data.span.fromBar} to ${body.data.span.toBar} with these people: ${(err as Error).message}`);
+    }
+    if (store.runningTask(ownerId, songId, 'musicVideoRender')) throw new TaskError(409, 'already_running', 'A music video of this song is already being rendered.');
+    const options = MusicVideoRenderOptionsSchema.parse({ ...body.data, singerAvatarId: singerAvatar.id });
+    const id = randomUUID();
+    store.insertTask({ id, ownerId, songId, kind: 'musicVideoRender', input: stored.canonical, startedAt: this.deps.clock(), options });
+    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
+    this.enqueue(ownerId, id, 'musicVideoRender');
     return store.getTask(ownerId, id)!;
   }
 
@@ -1435,6 +1505,72 @@ export class BackgroundTasks {
       render = { ...render, state: 'done', finishedAt: clock(), text: `${Math.round(input.timeline.durationSeconds)} s`, files: [`${CASTING_VIDEO_STAGE}/${CASTING_VIDEO_FILE}`] };
       publish();
       return { orientation: o.orientation, quality: o.quality, soundtrackTaskId: o.soundtrackTaskId, durationSeconds: input.timeline.durationSeconds, file: `${CASTING_VIDEO_STAGE}/${CASTING_VIDEO_FILE}` };
+    }
+    if (task.kind === 'musicVideoRender') {
+      const r = this.deps.musicVideo?.render;
+      if (!r) throw new Error(MUSIC_VIDEO_RENDER_NOT_SET_UP);
+      const { store, events, clock } = this.deps;
+      const o = MusicVideoRenderOptionsSchema.parse(task.options);
+      const songId = songIdOf(task);
+      const list = store.getTask(task.ownerId, o.shotListTaskId);
+      if (!list || list.state !== 'done') throw new Error(`the shot list ${o.shotListTaskId} is gone: write it again`);
+      const person = (id: string) => {
+        const a = r.avatars.get(task.ownerId, id);
+        if (!a) throw new Error(`the avatar ${id} is gone`);
+        return a.style === 'anime' ? { id: a.id, name: a.name, recipe: a.recipe } : { id: a.id, name: a.name, vrm: r.avatars.vrmPath(task.ownerId, a.id) };
+      };
+      let steps: TaskStep[] = [
+        { id: 'export', label: 'Export the song', state: 'running', startedAt: clock() },
+        { id: 'render', label: 'Film the shots', state: 'waiting' },
+      ];
+      const publish = () => {
+        store.setTaskSteps(task.id, steps);
+        events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: task.songId, state: 'running' });
+      };
+      publish();
+      const song = parseSong(JSON.parse(task.input));
+      const exported = await r.exportSong(task.ownerId, songId);
+      const bins = CASTING_BIN_SECONDS;
+      const input = musicVideoInput({
+        song,
+        title: (MusicVideoShotListOptionsSchema.parse(list.options)).title,
+        audio: { path: exported.path, durationSeconds: exported.seconds },
+        binSeconds: bins,
+        master: r.masterLevels(songId, bins),
+        voice: takeLevels(song, isLeadTake, { takesDir: r.vocalTakesDir, ffmpegBin: r.ffmpegBin, binSeconds: bins, toSeconds: exported.seconds }),
+        singer: person(o.singerAvatarId),
+        dancers: o.dancerIds.map(person),
+        shotList: (list.result as MusicVideoShotListResult).shotList,
+        span: o.span,
+      });
+      steps = [{ ...steps[0]!, state: 'done', finishedAt: clock() }, { ...steps[1]!, state: 'running', startedAt: clock() }];
+      publish();
+      const dir = join(r.videosDir, songId);
+      mkdirSync(dir, { recursive: true });
+      const out = join(dir, `shots-landscape-${o.quality}.mp4`);
+      const tmp = `${out}.tmp.mp4`;
+      let last = -1;
+      await r.renderVideo({
+        input,
+        packsDir: r.packsDir,
+        clipsDir: r.danceClipsDir,
+        outPath: tmp,
+        orientation: 'landscape',
+        quality: o.quality,
+        ...(r.renderConcurrency !== undefined ? { concurrency: r.renderConcurrency } : {}),
+        onProgress: (p) => {
+          const pct = Math.floor(p * 100);
+          if (pct === last) return;
+          last = pct;
+          steps = [steps[0]!, { ...steps[1]!, text: `${pct}%` }];
+          publish();
+        },
+      });
+      if (!existsSync(tmp)) throw new Error('the video renderer finished but wrote no file');
+      renameSync(tmp, out);
+      steps = [steps[0]!, { ...steps[1]!, state: 'done', finishedAt: clock(), text: 'filmed' }];
+      publish();
+      return { file: out, span: o.span, quality: o.quality };
     }
     if (task.kind === 'musicVideoShotList') {
       const m = this.deps.musicVideo;
