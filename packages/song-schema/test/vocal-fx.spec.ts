@@ -62,12 +62,12 @@ describe('vocal-fx artifact schema', () => {
     const v = { effect: 'reverseSwell', mode: 'add', startSec: -1.5, endSec: 0.1, previewEndSec: 0.6, words: 'w', reason: 'r' };
     expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v })).vocalFx?.startSec).toBe(-1.5);
   });
-  it('an add effect needs previewEndSec, not before endSec; a replace effect has none', () => {
+  it('an add effect made before previewEndSec still parses; previewEndSec is not before endSec; a replace effect has none', () => {
     const add = { effect: 'reverseSwell', mode: 'add', startSec: -1.5, endSec: 0.1, words: 'w', reason: 'r' };
-    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: add }))).toThrow(/previewEndSec is required/);
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: add })).vocalFx?.previewEndSec).toBeUndefined();
     expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...add, previewEndSec: 0.05 } }))).toThrow(/previewEndSec must not be before endSec/);
     const replace = { effect: 'hardTune', mode: 'replace', startSec: 1.5, endSec: 2.5, previewEndSec: 3, words: 'w', reason: 'r' };
-    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: replace }))).toThrow(/previewEndSec is required for an add effect and only for one/);
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: replace }))).toThrow(/previewEndSec is only for an add effect/);
   });
   it('a vocal-fx artifact parses', () => {
     expect(AIArtifactSchema.parse(fxArtifact()).vocalFx?.effect).toBe('hardTune');

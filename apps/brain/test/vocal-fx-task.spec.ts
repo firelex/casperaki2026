@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { VOCAL_FX_KIND, VOCAL_FX_MODE, vocalFxOf, type Song } from '@casperaki/song-schema';
+import { OLD_VOCAL_FX_PREVIEW, VOCAL_FX_KIND, VOCAL_FX_MODE, vocalFxOf, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -352,13 +352,28 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     // a reverse swell on a beat-0 word: its "without" runs from the take's start to the word's end, not empty
     const swell = { effect: 'reverseSwell', mode: 'add', startSec: -1, endSec: 0, previewEndSec: 0.6, words: 'w', reason: 'r' } as const;
     expect(withoutSpan(swell, 'x')).toEqual([0, 0.6]);
-    expect(() => withoutSpan({ ...swell, previewEndSec: undefined }, 'x')).toThrow(/no previewEndSec/u);
+    expect(() => withoutSpan({ ...swell, previewEndSec: undefined }, 'x')).toThrow(OLD_VOCAL_FX_PREVIEW);
+    // a new add effect always has its previewEndSec
+    for (const a of fx) if (a.vocalFx!.mode === 'add') expect(a.vocalFx!.previewEndSec).toBeGreaterThan(a.vocalFx!.startSec);
     const unknown = await fetch(`${h.url}/api/songs/${sid}/vocal-fx/${encodeURIComponent('vocal-fx:nowhere:hardTune:00000000')}/with`);
     expect(unknown.status).toBe(404);
     expect(((await unknown.json()) as { message: string }).message).toMatch(/vocal-fx:nowhere:hardTune:00000000/u);
     // a song the owner has no project for
     const other = await fetch(`${h.url}/api/songs/nosuchsong/vocal-fx/${encodeURIComponent(fx[0]!.id)}/with`);
     expect(other.status).toBe(404);
+    // an add effect made before previewEndSec: the song loads, and both previews answer 409 naming why
+    const old: Song = { ...saved, aiArtifacts: saved.aiArtifacts.map((a) => (a.id === add!.id ? { ...a, vocalFx: { ...a.vocalFx!, previewEndSec: undefined } } : a)) };
+    delete (old.aiArtifacts.find((a) => a.id === add!.id)!.vocalFx as { previewEndSec?: number }).previewEndSec;
+    const put = await send('PUT', `${h.url}/api/songs/${sid}`, { song: old });
+    expect(put.status).toBeLessThan(300);
+    const oldId = put.body.id as string;
+    const loaded = await send('GET', `${h.url}/api/songs/${oldId}`);
+    expect(loaded.status).toBe(200);
+    expect(vocalFxOf(loaded.body.song as Song).find((a) => a.id === add!.id)!.vocalFx!.previewEndSec).toBeUndefined();
+    for (const which of ['with', 'without']) {
+      const res = await fetch(`${h.url}/api/songs/${oldId}/vocal-fx/${encodeURIComponent(add!.id)}/${which}`);
+      expect([which, res.status, await res.json()]).toEqual([which, 409, { error: 'old_vocal_fx', message: OLD_VOCAL_FX_PREVIEW }]);
+    }
   });
 
   it('apply fails when the take was re-sung', async () => {

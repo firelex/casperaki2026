@@ -6,6 +6,7 @@
 //                                                     effect's previewSha256)
 //   GET /api/songs/:songId/vocal-fx/:fxId/without  -> audio/mpeg: the take the patch was made from, cut to the same span
 //                                                     (an add effect's: to its previewEndSec, past the word it is on)
+//   409 for an add effect made before previews ran to the word's end (no previewEndSec: OLD_VOCAL_FX_PREVIEW);
 //   404 for a song the owner has no project for, an unknown effect, or audio that is gone (the message names it);
 //   400 for another :which; 503 when the brain has no takes directory (BRAIN_VOCAL_TAKES_DIR).
 
@@ -15,7 +16,7 @@ import { join } from 'node:path';
 
 import { Router, type Request } from 'express';
 
-import { FX_XFADE_SEC, VOCAL_FX_KIND, vocalFxTakeOf, type VocalFx } from '@casperaki/song-schema';
+import { FX_XFADE_SEC, OLD_VOCAL_FX_PREVIEW, VOCAL_FX_KIND, vocalFxTakeOf, type VocalFx } from '@casperaki/song-schema';
 
 import type { SongsStore } from '../store.js';
 
@@ -55,7 +56,7 @@ export function withoutSpan(v: VocalFx, fxId: string): [number, number] {
   let span: [number, number];
   if (v.mode === 'replace') span = [v.startSec - FX_XFADE_SEC, v.endSec + FX_XFADE_SEC];
   else {
-    if (v.previewEndSec === undefined) throw new Error(`the add effect "${fxId}" has no previewEndSec`);
+    if (v.previewEndSec === undefined) throw new PreviewError(409, 'old_vocal_fx', OLD_VOCAL_FX_PREVIEW);
     span = [Math.max(0, v.startSec), v.previewEndSec];
   }
   if (!(span[1] > span[0])) throw new Error(`the vocal effect "${fxId}" has an empty span to play without it (${span[0]}-${span[1]} s)`);
@@ -82,6 +83,7 @@ export function createVocalFxRouter(deps: VocalFxRouterDeps): Router {
         if (!existsSync(path)) throw new PreviewError(404, 'no_audio', `${what} (${sha}.ogg) is missing from the takes.`);
         return path;
       };
+      if (v.mode === 'add' && v.previewEndSec === undefined) throw new PreviewError(409, 'old_vocal_fx', OLD_VOCAL_FX_PREVIEW);
       let mp3: Buffer;
       if (which === 'with') {
         if (v.mode === 'add') {

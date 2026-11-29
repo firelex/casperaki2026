@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import type { AIArtifact, Song } from '@casperaki/song-schema';
+import { AIArtifactSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { OLD_VOCAL_FX_PREVIEW } from '@casperaki/song-schema/vocal-fx';
 
 import { VocalFxRow } from '../src/editor/sequencer/VocalFxWindow';
 import { editTicks, inSongSec, sameRows, saveOp, toggleTick, vocalFxRows, type VocalFxRowData } from '../src/editor/sequencer/vocalFxList';
@@ -29,7 +30,8 @@ function take(segment: string, audio: string): AIArtifact {
   } as AIArtifact;
 }
 
-function fx(id: string, segment: string, takeSha: string, o: { effect: string; mode: 'replace' | 'add'; startSec: number; words: string; reason: string; muted?: boolean }): AIArtifact {
+/** A vocal-fx artifact; an add effect has its previewEndSec unless `old` (made before previews ran to the word's end). */
+function fx(id: string, segment: string, takeSha: string, o: { effect: string; mode: 'replace' | 'add'; startSec: number; words: string; reason: string; muted?: boolean; old?: boolean }): AIArtifact {
   return {
     id,
     kind: 'vocal-fx',
@@ -38,7 +40,7 @@ function fx(id: string, segment: string, takeSha: string, o: { effect: string; m
     conditioning: { hashes: [takeSha] },
     output: { uri: `vocal-take:${sha('9')}.ogg`, sha256: sha('9'), durationSeconds: 1 },
     attachedTo: { scope: 'segment', segment, instrument: 'Vocal' },
-    vocalFx: { effect: o.effect, mode: o.mode, startSec: o.startSec, endSec: o.startSec + 1, words: o.words, reason: o.reason },
+    vocalFx: { effect: o.effect, mode: o.mode, startSec: o.startSec, endSec: o.startSec + 1, words: o.words, reason: o.reason, ...(o.mode === 'add' && !o.old ? { previewEndSec: o.startSec + 2 } : {}) },
     ...(o.muted ? { muted: true } : {}),
   } as AIArtifact;
 }
@@ -88,6 +90,22 @@ describe('the Vocal FX list', () => {
     expect(html).toContain('held note, top of the hook');
     expect(html).toContain('▶ with');
     expect(html).toContain('▶ without');
+    expect(html).toContain('▶ in song');
+  });
+
+  it('an add effect made before previews ran to the word\'s end parses, and its row shows why in place of the preview buttons', () => {
+    const old = fx('fx-old-swell', 'chorus1', sha('b'), { effect: 'reverseSwell', mode: 'add', startSec: -1, words: 'Casper', reason: 'r', old: true });
+    expect(AIArtifactSchema.parse(old).vocalFx?.previewEndSec).toBeUndefined();
+    const withOld = { ...song(), aiArtifacts: [...song().aiArtifacts, old] } as Song;
+    const rows = vocalFxRows(withOld, NO_STALE);
+    const row = rows.find((r) => r.id === 'fx-old-swell')!;
+    expect([row.state, row.previewNote]).toEqual(['playing', OLD_VOCAL_FX_PREVIEW]);
+    // the other rows, a new add effect among them, have their previews
+    expect(rows.filter((r) => r.id !== 'fx-old-swell').map((r) => r.previewNote)).toEqual([undefined, undefined, undefined, undefined]);
+    const html = renderToStaticMarkup(createElement(VocalFxRow, { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {} }));
+    expect(html).toContain("This effect was made before previews ran to the word&#x27;s end: run Add vocal FX again to hear it here.");
+    expect(html).not.toContain('▶ with');
+    expect(html).not.toContain('▶ without');
     expect(html).toContain('▶ in song');
   });
 

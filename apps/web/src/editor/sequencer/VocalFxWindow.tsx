@@ -68,12 +68,18 @@ export function VocalFxRow({
       ) : (
         <span className="flex shrink-0 items-center gap-1">
           {row.state === 'takeMuted' ? <span className="mr-1 text-[12px] text-white/45">silent: its take is muted here (for example under the rap)</span> : null}
-          <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => onPlay('with')}>
-            ▶ with
-          </Button>
-          <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => onPlay('without')}>
-            ▶ without
-          </Button>
+          {row.previewNote !== undefined ? (
+            <span className="mr-1 text-[12px] text-white/45">{row.previewNote}</span>
+          ) : (
+            <>
+              <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => onPlay('with')}>
+                ▶ with
+              </Button>
+              <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => onPlay('without')}>
+                ▶ without
+              </Button>
+            </>
+          )}
           {row.state === 'playing' ? (
             <Button type="button" size="sm" variant="outline" className={SMALL} onClick={onInSong}>
               ▶ in song

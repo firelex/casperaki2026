@@ -45,15 +45,20 @@ export const VocalFxSchema = z
     reason: z.string(),
     previewSha256: Sha256Schema.optional(),
     /** An add effect only: where its preview (and the take heard "without" it) ends, seconds from the section start:
-     *  the end of the patch or of the sung word, whichever is later (a reverse swell's patch ends where its word starts). */
+     *  the end of the patch or of the sung word, whichever is later (a reverse swell's patch ends where its word starts).
+     *  Always written for a new add effect; an add effect made before it has none (it still plays: the clip does not
+     *  use it), and its previews are refused (OLD_VOCAL_FX_PREVIEW). */
     previewEndSec: z.number().finite().optional(),
   })
   .strict()
   .refine((f) => f.endSec > f.startSec, 'endSec must be greater than startSec')
   .refine((f) => f.mode === VOCAL_FX_MODE[f.effect], 'mode must match the effect (VOCAL_FX_MODE)')
-  .refine((f) => (f.mode === 'add') === (f.previewEndSec !== undefined), 'previewEndSec is required for an add effect and only for one')
+  .refine((f) => f.mode === 'add' || f.previewEndSec === undefined, 'previewEndSec is only for an add effect')
   .refine((f) => f.previewEndSec === undefined || f.previewEndSec >= f.endSec, 'previewEndSec must not be before endSec');
 export type VocalFx = z.infer<typeof VocalFxSchema>;
+
+/** Why an add effect made before previews ran to the word's end (no previewEndSec) has no previews. */
+export const OLD_VOCAL_FX_PREVIEW = "This effect was made before previews ran to the word's end: run Add vocal FX again to hear it here.";
 
 export function vocalFxOf(song: Song): AIArtifact[] {
   return song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND);

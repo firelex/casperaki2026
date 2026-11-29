@@ -1,5 +1,5 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
-import { sectionStartSec, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
+import { OLD_VOCAL_FX_PREVIEW, sectionStartSec, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 
 import { takeKey } from '../singing';
 import { rapSectionLabel } from './RapDialog';
@@ -45,6 +45,9 @@ export interface VocalFxRowData {
   readonly state: VocalFxRowState;
   /** Where "in song" starts playing (seconds from the song start). */
   readonly inSongSec: number;
+  /** Shown instead of the "with" and "without" buttons when the effect has no previews: an add effect made before
+   *  previews ran to the word's end (OLD_VOCAL_FX_PREVIEW). */
+  readonly previewNote?: string;
 }
 
 /** One bar before an effect (seconds from the song start), never before the song starts. */
@@ -73,6 +76,7 @@ export function vocalFxRows(song: Song, stale: ReadonlySet<string>): VocalFxRowD
       on: a.muted !== true,
       state: vocalFxRowState(song, a, stale),
       inSongSec: inSongSec(song, segment, v.startSec),
+      ...(v.mode === 'add' && v.previewEndSec === undefined ? { previewNote: OLD_VOCAL_FX_PREVIEW } : {}),
     };
     return { row, index, startSec: v.startSec };
   });
