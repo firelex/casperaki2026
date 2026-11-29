@@ -83,10 +83,17 @@ export const MAX_ECHO_WORDS = 3;
 /** Mirrors fx.py REVERB_THROW_OVERHANG_S (owner 2026-11-29): a reverb throw rings on this long past the gap's end,
  *  under the next line. */
 export const REVERB_THROW_OVERHANG_SEC = 2.0;
+/** fx.py ONSET_LEAD_S, for the stutter tempo limits below (ONSET_LEAD_SEC is the same, defined with the onset search). */
+const ONSET_LEAD_SEC_FX = 0.03;
 /** Mirrors fx.py STUTTER_SLICE_S and the 1/16 grid (owner 2026-11-29): each stutter slice is STUTTER_SLICE_SEC of the
  *  word's start, repeated every 1/16 note. */
 export const STUTTER_SLICE_SEC = 0.06;
 export const SIXTEENTH_BEATS = 0.25;
+/** fx.py stutter raises where a 1/16 note is shorter than a slice (over 250 bpm); fx.py word_stutter's last slice runs
+ *  into the word where a 1/16 note is shorter than ONSET_LEAD_SEC + STUTTER_SLICE_SEC (over 166 bpm). The tempos
+ *  above which each stutter is refused. */
+export const STUTTER_MAX_BPM = 60 / (STUTTER_SLICE_SEC / SIXTEENTH_BEATS);
+export const WORD_STUTTER_MAX_BPM = 60 / ((ONSET_LEAD_SEC_FX + STUTTER_SLICE_SEC) / SIXTEENTH_BEATS);
 /** Mirror fx.py WORD_STUTTER_REPEATS, WORD_STUTTER_SHORT_REPEATS, WORD_STUTTER_SHORT_BEATS and
  *  WORD_STUTTER_MAX_FACTOR: a word stutter repeats its first slice 3 times (2 when the first note is under 3/4 of a
  *  beat), one per 1/16 note, then plays the whole word in the time left, at most 2 times faster. */
@@ -121,7 +128,7 @@ const wordStutterStrength = (chorus: boolean, wordIndex: number) => Math.max(0.2
  *  each word's start up to ONSET_SEARCH_SEC either side of the score and starts the span ONSET_LEAD_SEC before the
  *  onset found. */
 export const ONSET_SEARCH_SEC = 0.08;
-export const ONSET_LEAD_SEC = 0.03;
+export const ONSET_LEAD_SEC = ONSET_LEAD_SEC_FX;
 /** A span may start this much earlier than the score. */
 export const ONSET_SLACK_SEC = ONSET_SEARCH_SEC + ONSET_LEAD_SEC;
 /** ...and this much later. */
@@ -380,6 +387,7 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
   switch (c.effect) {
     case 'stutter': {
       const syllables = c.lastNote - c.firstNote + 1;
+      if (bpm > STUTTER_MAX_BPM + EPS) return `a lead-in stutter needs a 1/16 note at least as long as its ${STUTTER_SLICE_SEC} s slice: at most ${STUTTER_MAX_BPM} bpm, and the song is at ${bpm}`;
       if (syllables > 2) return `a lead-in stutter needs a word of 1 or 2 syllables, and this one has ${syllables}`;
       if (Math.abs(first.start * 2 - Math.round(first.start * 2)) > EPS) return `a lead-in stutter needs a word starting on a beat or half beat, and this one starts at beat ${first.start}`;
       // its slices are cut from the word's start, which may be found ONSET_LATE_SEC late
@@ -398,6 +406,7 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
       return null;
     }
     case 'wordStutter': {
+      if (bpm > WORD_STUTTER_MAX_BPM + EPS) return `a stutter's slices must end before the next one starts: at most ${Math.floor(WORD_STUTTER_MAX_BPM)} bpm, and the song is at ${bpm}`;
       const syllables = line.notes.slice(c.firstNote, c.lastNote + 1).filter((x) => x.word !== '-').length;
       const length = sungLength(line, c);
       if (syllables < 2 && length < WORD_STUTTER_ONE_SYLLABLE_BEATS - EPS) return `a stutter needs a word of at least 2 syllables, or one lasting at least a beat, and this one has 1 syllable sung for ${length} beats`;
@@ -439,7 +448,10 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
     }
     case 'reverseSwell':
       if (wi !== 0) return 'a reverse swell rises into the first word of a line';
-      return Math.abs(first.start / 4 - Math.round(first.start / 4)) < EPS ? null : `a reverse swell rises into a word on a bar's first beat, and this one starts at beat ${first.start}`;
+      if (Math.abs(first.start / 4 - Math.round(first.start / 4)) > EPS) return `a reverse swell rises into a word on a bar's first beat, and this one starts at beat ${first.start}`;
+      // it ends at the word's onset as found, which may be ONSET_SLACK_SEC early (extent)
+      if (line.sectionStart + first.start - SWELL_BEATS - (ONSET_SLACK_SEC * bpm) / 60 < -EPS) return `a reverse swell rises through the ${SWELL_BEATS} beats before the word, and the word at beat ${first.start} of the song's first section leaves no room before the song starts`;
+      return null;
     default:
       throw new Error(`fitsMelody: no rule for the effect "${c.effect}"`);
   }
@@ -503,30 +515,40 @@ export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[
 }
 
 /** The beats of the song a moment takes: its notes as sung, plus the beat (and the onset slack) a lead-in stutter fills
- *  before its word, the SWELL_BEATS before a reverse swell's word, the half beat (at least RELEASE_SEC) a tape stop runs past
- *  its word, a delay throw's echoes after its word, an echo's copied words and their copy in the gap, and a reverb
- *  throw's ring to the gap's end. `overhang`: measured against an add effect on a line's first word, a reverb throw
- *  also takes the REVERB_THROW_OVERHANG_SEC and an echo the ECHO_TAIL_SEC they ring on under the next line (two add
- *  effects would pile up on that word; anything else under the ring does not clash). */
-function extent(c: Candidate, lines: readonly Line[], bpm: number, overhang = false): [number, number] {
+ *  before its word, the SWELL_BEATS (and the onset slack: the swell ends at the onset as found) before a reverse
+ *  swell's word, the half beat (at least RELEASE_SEC) a tape stop runs past its word, a delay throw's echoes after its
+ *  word, an echo's copied words and the gap after its line, and a reverb throw's ring to the gap's end. `againstAdd`:
+ *  measured against another add effect, an echo and a reverb throw take what they really sound over, under the next
+ *  line too: an echo to its copy's latest end plus ECHO_TAIL_SEC (not the gap's end: the silent rest of the gap is
+ *  free), a reverb throw to REVERB_THROW_OVERHANG_SEC past the gap's end (two add effects would pile up there; a
+ *  replace effect under the ring does not clash). */
+function extent(c: Candidate, lines: readonly Line[], bpm: number, againstAdd = false): [number, number] {
   const line = lineOf(c, lines);
   const from = line.sectionStart + line.notes[c.firstNote]!.start;
   const to = line.sectionStart + sungEnd(line, c.lastNote);
   const beatsOf = (sec: number) => (sec * bpm) / 60;
   if (c.effect === 'stutter') return [from - STUTTER_GAP_BEATS - beatsOf(ONSET_SLACK_SEC), to];
-  if (c.effect === 'reverseSwell') return [from - SWELL_BEATS, to];
+  if (c.effect === 'reverseSwell') return [from - SWELL_BEATS - beatsOf(ONSET_SLACK_SEC), to];
   if (c.effect === 'tapeStop') return [from, to + tapeStopRunOn(bpm)];
   if (c.effect === 'delayThrow') return [from, to + DELAY_REPEATS * DELAY_BEATS];
+  const gap = line.sectionStart + gapEnd(line, lines, c.lastNote);
   if (c.effect === 'echo') {
     const words = lineWords(line);
-    return [line.sectionStart + line.notes[echoFirstNote(c, words)]!.start, line.sectionStart + gapEnd(line, lines, c.lastNote) + (overhang ? beatsOf(ECHO_TAIL_SEC) : 0)];
+    const ring = line.sectionStart + echoEnd(line, words, echoBound(c), bpm) + beatsOf(ECHO_TAIL_SEC);
+    return [line.sectionStart + line.notes[echoFirstNote(c, words)]!.start, againstAdd ? ring : gap];
   }
-  if (c.effect === 'reverbThrow') return [from, line.sectionStart + gapEnd(line, lines, c.lastNote) + (overhang ? beatsOf(REVERB_THROW_OVERHANG_SEC) : 0)];
+  if (c.effect === 'reverbThrow') return [from, gap + (againstAdd ? beatsOf(REVERB_THROW_OVERHANG_SEC) : 0)];
   return [from, to];
 }
 
-/** Lyric cues first (in the model's order), then melody moments by strength; within each, spread across the sections
- *  (round robin, sections in order of their best moment). */
+/** An entry effect: a reverse swell or a lead-in stutter into a chorus's first word. It ranks in a tier of its own,
+ *  ahead of every other moment, so a line end of the section before yields to it (review ruling 2026-11-29). */
+export const isEntry = (c: Pick<Candidate, 'segment' | 'line' | 'firstNote' | 'effect'>): boolean =>
+  (c.effect === 'reverseSwell' || c.effect === 'stutter') && c.line === 0 && c.firstNote === 0 && segmentType(c.segment) === 'chorus';
+
+/** Entry effects first (isEntry: the model's, then the melody's by strength), then lyric cues (in the model's order),
+ *  then melody moments by strength; within each tier, spread across the sections (round robin, sections in order of
+ *  their best moment). */
 function rank(cands: readonly Candidate[]): Candidate[] {
   const spread = (tier: Candidate[]) => {
     const queues = new Map<string, Candidate[]>();
@@ -535,14 +557,15 @@ function rank(cands: readonly Candidate[]): Candidate[] {
     for (let round = 0; out.length < tier.length; round++) for (const q of queues.values()) if (q[round]) out.push(q[round]!);
     return out;
   };
-  const lyrics = cands.filter((c) => c.source === 'lyrics');
-  const melody = cands.filter((c) => c.source === 'melody').sort((a, b) => b.strength - a.strength);
-  return [...spread(lyrics), ...spread(melody)];
+  const entries = [...cands.filter((c) => isEntry(c) && c.source === 'lyrics'), ...cands.filter((c) => isEntry(c) && c.source === 'melody').sort((a, b) => b.strength - a.strength)];
+  const lyrics = cands.filter((c) => !isEntry(c) && c.source === 'lyrics');
+  const melody = cands.filter((c) => !isEntry(c) && c.source === 'melody').sort((a, b) => b.strength - a.strength);
+  return [...spread(entries), ...spread(lyrics), ...spread(melody)];
 }
 
 /**
- * The moments to suggest: every candidate checked against the melody (fitsMelody), then taken in rank order (lyric
- * cues first, then strength, spread across sections), dropping one on a line that already has an effect, one past
+ * The moments to suggest: every candidate checked against the melody (fitsMelody), then taken in rank order (entry
+ * effects, lyric cues, then strength, spread across sections), dropping one on a line that already has an effect, one past
  * MAX_PER_EFFECT of its effect, one that overlaps another (replace effects of a section also keep MIN_REPLACE_GAP_SEC
  * apart), and all after the 10th. The
  * first 6 are ticked (`on`, tickMoments). `chosen` is in song order, each with its `rank` (0 first) and its line's
@@ -579,15 +602,16 @@ export function chooseMoments(
     }
     // in song time, across section boundaries; replace pairs split the same take only within a section
     const clash = kept.find((k) => {
-      const onFirstWord = (x: Candidate) => VOCAL_FX_MODE[x.effect] === 'add' && x.firstNote === 0;
-      const [a0, a1] = extent(c, lines, bpm, onFirstWord(k));
-      const [b0, b1] = extent(k, lines, bpm, onFirstWord(c));
+      const [a0, a1] = extent(c, lines, bpm, VOCAL_FX_MODE[k.effect] === 'add');
+      const [b0, b1] = extent(k, lines, bpm, VOCAL_FX_MODE[c.effect] === 'add');
       const gapBeats = Math.max(b0 - a1, a0 - b1);
       if (k.segment === c.segment && VOCAL_FX_MODE[c.effect] === 'replace' && VOCAL_FX_MODE[k.effect] === 'replace') return gapBeats * beatSec < MIN_REPLACE_GAP_SEC - EPS;
       return gapBeats < -EPS;
     });
     if (clash) {
-      dropped.push({ c, why: `too close to the ${clash.effect} on "${momentWords(clash, lines)}"` });
+      // a line end that clashes with an entry effect yields to it; the line's other effects are still tried (they come
+      // later in the rank order)
+      dropped.push({ c, why: `too close to the ${clash.effect} on "${momentWords(clash, lines)}"${isEntry(clash) ? ', which leads into the chorus' : ''}` });
       continue;
     }
     kept.push(c);

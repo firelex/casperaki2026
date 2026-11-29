@@ -193,8 +193,8 @@ describe('fitsMelody', () => {
     for (const effect of ['hardTune', 'telephone', 'underwater'] as const) {
       expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 1, effect }), lines, BPM)).toMatch(/before its first word inside the section/u);
     }
-    // an add effect may start on beat 0
-    expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'reverseSwell' }), lines, BPM)).toBeNull();
+    // an add effect is not held to it, but a reverse swell must not start before the song does (review ruling)
+    expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'reverseSwell' }), lines, BPM)).toMatch(/before the song starts/u);
     // 0.25 beats = 0.125 s is enough
     const t = song([{ name: 'verse1', bars: 2, notes: [n(0.25, 1, 'Go')] }]);
     expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'telephone' }), linesOf(t), BPM)).toBeNull();
@@ -273,9 +273,10 @@ describe('chooseMoments', () => {
     const lines = linesOf(s);
     const thrown = cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect: 'delayThrow', strength: 3 });
     const swell = cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 0, effect: 'reverseSwell', strength: 1 });
+    // the swell leads into the chorus: it ranks first, and the stronger throw yields to it
     const r = chooseMoments([thrown, swell], lines, BPM);
-    expect(r.chosen.map((c) => c.effect)).toEqual(['delayThrow']);
-    expect(r.dropped).toEqual([{ c: swell, why: expect.stringMatching(/too close to the delayThrow on "Home"/u) }]);
+    expect(r.chosen.map((c) => c.effect)).toEqual(['reverseSwell']);
+    expect(r.dropped).toEqual([{ c: thrown, why: expect.stringMatching(/too close to the reverseSwell on "Here", which leads into the chorus/u) }]);
     // with the verse 1 bar longer the swell (from beat 10) clears the echoes (to 8)
     const longer = song([
       { name: 'verse1', bars: 3, notes: [n(1, 1, 'Go'), n(2, 2, 'Home')] },
@@ -438,9 +439,10 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
       const lines = linesOf(s);
       // "Far" sung to 6.5; a delay throw's echoes run 3 beats on, to 9.5, over the stutter's beat (from 8 - 1.22)
       const thrown = cand({ segment: 'verse1', line: 1, firstNote: 0, lastNote: 0, effect: 'delayThrow', strength: 3 });
+      // the stutter leads into the chorus: the throw yields to it
       const r = chooseMoments([thrown, { ...lead, strength: 1 }], lines, BPM);
-      expect(r.chosen.map((c) => c.effect)).toEqual(['delayThrow']);
-      expect(r.dropped[0]!.why).toMatch(/too close to the delayThrow on "Far"/u);
+      expect(r.chosen.map((c) => c.effect)).toEqual(['stutter']);
+      expect(r.dropped[0]!.why).toMatch(/too close to the stutter on "Here", which leads into the chorus/u);
     });
 
     it('is suggested on a section\'s first word, a chorus\'s above a verse\'s', () => {
@@ -627,9 +629,10 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
   });
 
   it('caps each effect at 3 suggestions and 2 ticks: a delay throw, an echo and a reverb throw count separately', () => {
-    // 4 sections of three lines (each "One Two Three", sung to 3 beats after its start, 5 beats before the next)
-    const line = (at: number) => [n(at, 0.5, 'One', 60), n(at + 0.5, 0.5, 'Two', 60), n(at + 1, 1, 'Three', 60)];
-    const s = song(Array.from({ length: 4 }, (_, i) => ({ name: `verse${i + 1}`, bars: 8, notes: [...line(1), ...line(9), ...line(17)] })));
+    // 4 sections of three lines 12 beats apart (each "One Two Three", "Three" 4 beats in and sung to 6, 6 beats
+    // before the next line: a reverb throw's 2 s ring ends where the next line's "Three" starts)
+    const line = (at: number) => [n(at, 2, 'One', 60), n(at + 2, 2, 'Two', 60), n(at + 4, 1, 'Three', 60)];
+    const s = song(Array.from({ length: 4 }, (_, i) => ({ name: `verse${i + 1}`, bars: 10, notes: [...line(1), ...line(13), ...line(25)] })));
     const lines = linesOf(s);
     const effects = ['delayThrow', 'echo', 'reverbThrow'] as const;
     const cands = lines.map((l, i) =>
@@ -645,5 +648,83 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
       expect(chosen.filter((c) => c.effect === e)).toHaveLength(3);
       expect(chosen.filter((c) => c.effect === e && c.on).length).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+describe('review fixes (2026-11-29)', () => {
+  /** A line of k + 1 notes alternating pitch (k changes: hard tune strength k / 2) from `at`. */
+  const busy = (at: number, k: number) => Array.from({ length: k + 1 }, (_, i) => n(at + i * 0.5, 0.5, `W${i}`, i % 2 ? 62 : 60));
+
+  it('a chorus entry effect is chosen and ticked after a busy verse, whose last line end yields to it', () => {
+    // verse1: a hard-tune line (strength 4), then "So Far" sung to 12, 4 beats before the chorus; chorus1 opens on
+    // its beat 0 (the reviewer's probe)
+    const s = song([
+      { name: 'verse1', bars: 4, notes: [...busy(0.5, 8), n(9, 1, 'So'), n(10, 1, 'Far')] },
+      { name: 'chorus1', bars: 4, notes: [n(0, 1, 'Here'), n(1, 1, 'We'), n(2, 1, 'Go'), ...busy(6, 6)] },
+    ]);
+    const lines = linesOf(s);
+    const { chosen, dropped } = chooseMoments(melodyCandidates(s, lines), lines, BPM);
+    const entry = chosen.find((c) => c.segment === 'chorus1' && c.line === 0)!;
+    expect(entry).toMatchObject({ effect: 'reverseSwell', on: true });
+    // "Far" keeps an effect that does not ring under the swell, or none, each refusal named
+    const farEnd = dropped.filter((d) => d.c.segment === 'verse1' && d.c.line === 1 && /leads into the chorus/u.test(d.why)).map((d) => d.c.effect);
+    expect(farEnd.length).toBeGreaterThan(0);
+    for (const c of chosen.filter((x) => x.segment === 'verse1' && x.line === 1)) expect(['tapeStop', 'wordStutter', 'hardTune']).toContain(c.effect);
+  });
+
+  it('widens a reverse swell\'s extent by the onset slack (it ends at the onset as found)', () => {
+    // "Home" 1..1.9 sung to 2.9: a delay throw's echoes end at 5.9, inside the 0.22 beats before the swell's 2 beats
+    const s = song([
+      { name: 'verse1', bars: 2, notes: [n(1, 0.9, 'Home')] },
+      { name: 'chorus1', bars: 2, notes: [n(0, 1, 'Here'), n(1, 1, 'We')] },
+    ]);
+    const lines = linesOf(s);
+    const thrown = cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'delayThrow', strength: 3 });
+    const swell = cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 0, effect: 'reverseSwell', strength: 1 });
+    expect(chooseMoments([thrown, swell], lines, BPM).chosen.map((c) => c.effect)).toEqual(['reverseSwell']);
+  });
+
+  it('a reverb throw\'s ring clashes with any add effect starting under it, not only on the next line\'s first word', () => {
+    // "Know" sung to 3; the gap ends at "Yes" (9) and the ring at 13; "Now" (10) ends the next line
+    const t = linesOf(song([{ name: 'verse1', bars: 4, notes: [n(1, 1, 'Know'), n(9, 1, 'Yes'), n(10, 1, 'Now')] }]));
+    const rt = cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'reverbThrow', strength: 3 });
+    const dt = cand({ segment: 'verse1', line: 1, firstNote: 1, lastNote: 1, effect: 'delayThrow', strength: 1 });
+    const r = chooseMoments([rt, dt], t, BPM);
+    expect(r.chosen.map((c) => c.effect)).toEqual(['reverbThrow']);
+    expect(r.dropped[0]!.why).toMatch(/too close to the reverbThrow/u);
+  });
+
+  it('an echo clashes with an entry effect only where its copy and tail still sound, not over the silent rest of its gap', () => {
+    // verse1 (16 beats): "Know" sung to 3, its copy ends by 5.5 and its tail by 7.9; the gap runs to the section end
+    // (16), the chorus's swell rises from 13.78
+    const s = song([
+      { name: 'verse1', bars: 4, notes: [n(1, 1, 'Know')] },
+      { name: 'chorus1', bars: 2, notes: [n(0, 1, 'Here'), n(1, 1, 'We')] },
+    ]);
+    const lines = linesOf(s);
+    const echo = cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'echo', echoWords: 1 });
+    const swell = cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 0, effect: 'reverseSwell' });
+    expect(chooseMoments([echo, swell], lines, BPM).chosen.map((c) => c.effect)).toEqual(['echo', 'reverseSwell']);
+    // with the verse 2 bars long, the tail (to 7.9) rings under the swell (from 5.78)
+    const short = linesOf(song([
+      { name: 'verse1', bars: 2, notes: [n(1, 1, 'Know')] },
+      { name: 'chorus1', bars: 2, notes: [n(0, 1, 'Here'), n(1, 1, 'We')] },
+    ]));
+    expect(chooseMoments([echo, swell], short, BPM).chosen.map((c) => c.effect)).toEqual(['reverseSwell']);
+  });
+
+  it('refuses a lead-in stutter above 250 bpm and a word stutter above 166 bpm', () => {
+    const lead = (bpm: number) => {
+      const s = song([{ name: 'verse1', bars: 4, notes: [n(4, 1, 'Go'), n(5, 1, 'Now')] }], bpm);
+      return fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'stutter' }), linesOf(s), bpm);
+    };
+    expect(lead(250)).toBeNull();
+    expect(lead(251)).toMatch(/at most 250 bpm/u);
+    const ws = (bpm: number) => {
+      const s = song([{ name: 'verse1', bars: 4, notes: [n(4, 2, 'No-'), n(6, 2, 'Tice')] }], bpm);
+      return fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 1, effect: 'wordStutter' }), linesOf(s), bpm);
+    };
+    expect(ws(166)).toBeNull();
+    expect(ws(167)).toMatch(/at most 166 bpm/u);
   });
 });
