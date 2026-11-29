@@ -58,7 +58,7 @@ function shotSystem(dancers: number): string {
   const roles = SHOT_VOCABULARY.roles.slice(0, 1 + dancers);
   return [
     'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
-    'The style is a modern MTV pop video: very frequent cuts (a new shot every beat or two), slow, gentle camera movements in between (a slow push in, a slow drift, sometimes holding still), close-ups of the face and the hands, quick cuts to the backup dancers, wide shots of everyone dancing, strobes and flashes only on the big moments.',
+    'The style is a modern MTV pop video: very frequent cuts (a new shot every beat or two), slow, gentle camera movements in between (a slow push in, a slow drift, sometimes holding still), close-ups of the face and the hands, quick cuts to each of the backup dancers in turn (every backup dancer gets several close or medium shots of their own in each chorus, not only the singer), wide shots of everyone dancing, strobes and flashes only on the big moments.',
     'Times are bars and beats counted from the start of this section: bar 0 is its first bar, beats are 0 to 3 in a bar (a beat may be 0.25, 0.5 or 0.75 for an off-beat cut).',
     'Rules (an answer breaking one is thrown away):',
     '- The shots follow each other with no gap and no overlap: the first starts at bar 0 beat 0, each starts where the one before ends, the last ends at the end of the section (the bar after its last bar, beat 0).',
