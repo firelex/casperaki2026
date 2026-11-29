@@ -2,7 +2,7 @@
 // overlapped): the strums written as slashes (rhythm notation) under the chord names, and a diagram per chord change
 // (the shape on the strings and frets, with the fretting fingers).
 
-import type { FretPos } from './fretboard';
+import { strikes, type FretPos } from './fretboard';
 
 const SIXTEENTHS = 4;
 const BAR = 16;
@@ -16,22 +16,9 @@ export function chordAtBeat(chordsByBar: readonly (readonly string[])[], beat: n
   return bar[Math.min(bar.length - 1, Math.floor(((beat % 4) / 4) * bar.length))];
 }
 
-interface Strum {
-  readonly start: number;
-  readonly length: number;
-  readonly idx: number[];
-}
-
-/** The notes struck together (to the millibeat), in time order. */
-function strums(notes: readonly { start: number; length: number }[]): Strum[] {
-  const by = new Map<number, number[]>();
-  notes.forEach((n, i) => {
-    const k = Math.round(n.start * 1000);
-    by.set(k, [...(by.get(k) ?? []), i]);
-  });
-  return [...by.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([, idx]) => ({ start: notes[idx[0]!]!.start, length: Math.max(...idx.map((i) => notes[i]!.length)), idx }));
+/** The strums: notes struck together (fretboard.ts `strikes`: a recorded strum's strings a moment apart are one). */
+export function strumsOf(notes: readonly { start: number; length: number }[]): { start: number; length: number; idx: number[] }[] {
+  return strikes(notes);
 }
 
 /** A length split into lengths one note can have. */
@@ -69,7 +56,7 @@ export function strumsToAbc(notes: readonly { start: number; length: number }[],
     }
   };
   let shown: string | undefined;
-  const list = strums(notes);
+  const list = strumsOf(notes);
   list.forEach((s, i) => {
     const at = Math.round(s.start * SIXTEENTHS);
     if (at < pos || at >= total) return;
@@ -102,7 +89,7 @@ export function chordShapes(
   strings = 6,
 ): ChordShape[] {
   const out: ChordShape[] = [];
-  for (const s of strums(notes)) {
+  for (const s of strumsOf(notes)) {
     const frets: (number | undefined)[] = Array.from({ length: strings }, () => undefined);
     const fingers: (number | undefined)[] = Array.from({ length: strings }, () => undefined);
     for (const i of s.idx) {

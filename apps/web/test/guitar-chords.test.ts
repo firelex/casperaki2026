@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { chordAtBeat, chordShapes, strumsToAbc } from '../src/editor/sequencer/guitarChords';
+import { chordAtBeat, chordShapes, strumsOf, strumsToAbc } from '../src/editor/sequencer/guitarChords';
 import { fretNotes, GUITAR_TUNING } from '../src/editor/sequencer/fretboard';
 
 const strum = (start: number, length: number, ...pitches: number[]) => pitches.map((pitch) => ({ pitch, start, length }));
@@ -40,5 +40,14 @@ describe('guitar chords', () => {
     ]);
     expect(shapes[0]!.frets).toEqual([undefined, 3, 2, 0, 1, 0]);
     expect(shapes[0]!.fingers).toEqual([undefined, 3, 2, 0, 1, 0]);
+  });
+
+  // Owner 2026-11-29: "I'm not sure the rhythm slashes are accurate": a recorded strum's strings come a few
+  // milliseconds apart, and each was its own strum.
+  it("a strum's strings struck a moment apart are one strum", () => {
+    const staggered = [48, 52, 55, 60, 64].map((pitch, i) => ({ pitch, start: 1 + i * 0.012, length: 0.9 }));
+    expect(strumsOf(staggered).map((s) => [s.start, s.idx.length])).toEqual([[1, 5]]);
+    const body = strumsToAbc(staggered, [['C']], { beats: 4, bpm: 100 }).split('\n').at(-1)!;
+    expect(body).toBe('z4 "C"!style=rhythm!B4 z8 |]');
   });
 });

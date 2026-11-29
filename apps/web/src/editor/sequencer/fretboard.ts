@@ -21,6 +21,23 @@ export interface FretPos {
   readonly finger: number;
 }
 
+/** Notes struck together: within an eighth of a beat of a group's first note (a recorded strum's strings come a
+ *  few milliseconds apart; owner 2026-11-29, the rhythm slashes were not accurate). In time order, with the indices of
+ *  their notes and how long the group rings. */
+export function strikes(notes: readonly { start: number; length: number }[]): { start: number; length: number; idx: number[] }[] {
+  const order = notes.map((_, i) => i).sort((a, b) => notes[a]!.start - notes[b]!.start);
+  const out: { start: number; length: number; idx: number[] }[] = [];
+  for (const i of order) {
+    const n = notes[i]!;
+    const g = out[out.length - 1];
+    if (g && n.start - g.start < 0.125) {
+      g.idx.push(i);
+      g.length = Math.max(g.length, n.start + n.length - g.start);
+    } else out.push({ start: n.start, length: n.length, idx: [i] });
+  }
+  return out;
+}
+
 /** How a part is learnt: on the piano, or on a fretboard (by its sound's type). */
 export function learnKind(lowLevelType: string | undefined): 'piano' | 'guitar' | 'bass' {
   if (lowLevelType?.startsWith('basses')) return 'bass';
@@ -109,14 +126,8 @@ function chordFingers(c: Choice): (number | undefined)[] {
 export function fretNotes(notes: readonly { pitch: number; start: number; length: number }[], tuning: readonly number[]): (FretPos | undefined)[] {
   const out: (FretPos | undefined)[] = notes.map(() => undefined);
   if (notes.length === 0) return out;
-  const byStart = new Map<number, number[]>();
-  notes.forEach((n, i) => {
-    const k = Math.round(n.start * 1000);
-    byStart.set(k, [...(byStart.get(k) ?? []), i]);
-  });
-  const groups = [...byStart.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([, idx]) => {
+  const groups = strikes(notes)
+    .map(({ idx }) => {
       const pitches = [...new Set(idx.map((i) => notes[i]!.pitch))].sort((a, b) => a - b);
       return { pitches, from: pitches.map((p) => idx.filter((i) => notes[i]!.pitch === p)) };
     });

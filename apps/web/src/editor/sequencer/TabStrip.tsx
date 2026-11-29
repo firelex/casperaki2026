@@ -22,7 +22,7 @@ export function TabStrip({ notes, strings, beats, beat }: { notes: readonly Fret
   const W = left + beats * perBeat + 14;
   const H = top * 2 + gap * (strings - 1);
   const x = (b: number) => left + b * perBeat;
-  const box = useFollow(beat === undefined ? undefined : x(Math.floor(beat)));
+  const box = useFollow(beat === undefined ? undefined : x(beat));
   const y = (s: number) => top + (strings - 1 - s) * gap;
   const on = (n: FrettedNote) => beat !== undefined && beat >= n.start && beat < n.start + n.length;
   return (

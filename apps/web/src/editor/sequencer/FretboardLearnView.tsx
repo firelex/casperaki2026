@@ -5,8 +5,9 @@ import { FretboardScene } from './fretboardScene';
 import type { ScoreNote } from './notation';
 import { Score } from './Score';
 import { TabStrip, type FrettedNote } from './TabStrip';
-import { ChordDiagrams, ChordTab } from './ChordDiagrams';
-import { chordShapes, strumsToAbc } from './guitarChords';
+import { ChordDiagrams } from './ChordDiagrams';
+import { chordShapes } from './guitarChords';
+import { StrumChart } from './StrumChart';
 
 /** The 3D neck with the notes sounding now pressed (fretboardScene.ts). Fills its container. */
 function Fretboard3D({ notes, kind, beat, bpm }: { notes: readonly FrettedNote[]; kind: 'guitar' | 'bass'; beat: number | undefined; bpm: number }) {
@@ -85,7 +86,6 @@ export function FretboardLearnView({
   const unplayable = fretted.filter((n) => !n.pos).length;
   // The guitar strums chords (owner 2026-11-29: "the score for guitar should be chords, not notes"): slashes under the
   // chord names, and a diagram per chord change instead of the tablature (its numbers overlapped).
-  const strumAbc = useMemo(() => (kind === 'guitar' ? strumsToAbc(notes, chordsByBar, { beats, bpm }) : undefined), [kind, notes, chordsByBar, beats, bpm]);
   const shapes = useMemo(
     () => (kind === 'guitar' ? chordShapes(notes, fretted.map((n) => n.pos), chordsByBar, tuning.length) : []),
     [kind, notes, fretted, chordsByBar, tuning],
@@ -104,19 +104,13 @@ export function FretboardLearnView({
         </button>
       </div>
       <div className="mx-auto max-h-[45%] w-full max-w-[1400px] shrink-0 overflow-auto">
-        {strumAbc ? (
+        {kind === 'guitar' ? (
           <>
-            <Score
-              abc={strumAbc}
-              notes={[]}
-              beats={beats}
-              songKey={songKey}
-              bpm={bpm}
-              beat={beat}
-              caption="The strums under the chord names. Below: the chords as tablature (a column per chord, a line per string, the highest at the top), each chord's shape (the strings, lowest on the left; the fretting finger on each dot, o an open string, x one not played) and the neck."
-            />
-            <ChordTab shapes={shapes} beat={beat} />
+            <StrumChart notes={notes} positions={fretted.map((n) => n.pos)} chordsByBar={chordsByBar} strings={tuning.length} beats={beats} beat={beat} />
             <ChordDiagrams shapes={shapes} beat={beat} />
+            <p className="mx-4 mb-1 text-[11px] text-white/45">
+              Above: the chord names, a slash for each strum (the line after it as long as it rings) and the chords as tablature (a line per string, the highest at the top). Below: each chord&apos;s shape (the strings, lowest on the left; the fretting finger on each dot, o an open string, x one not played) and the neck.
+            </p>
           </>
         ) : (
           <>
