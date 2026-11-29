@@ -1713,19 +1713,6 @@ export function TimelineView() {
                 }
               : undefined
           }
-          vocalFx={
-            detailTrack.name === LEAD_VOCAL_NAME && viewSong && sungLines
-              ? {
-                  menu: (starts) =>
-                    'error' in sungLines
-                      ? { none: sungLines.error }
-                      : stale.data === undefined
-                        ? { none: 'Checking the sung takes…' }
-                        : addEffectMenu({ song: viewSong, lines: sungLines.lines, playing: playingTakes(viewSong, stale.data) }, model.sections[detail.section]!.name, starts),
-                  onPlace: startPlace,
-                }
-              : undefined
-          }
           pianoName={detailTrack.isVocal ? previewPiano : undefined}
           soundName={detailSound}
           drumKit={drumKit.data ?? (drumKit.isError ? { error: drumKit.error.message } : undefined)}
