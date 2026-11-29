@@ -7,7 +7,9 @@
 import { segmentType, type VocalFxRejection } from '@casperaki/arrangement';
 import type { VocalFxEffect } from '@casperaki/song-schema';
 import {
+  clashRefusal,
   clashWith,
+  exactEchoRefusal,
   echoWordsThatFit,
   fitsMelody,
   gapAfter,
@@ -218,22 +220,6 @@ export function tickMoments<T extends { readonly effect: VocalFxEffect }>(ranked
   return on;
 }
 
-/** Why an echo of exactly its `echoWords` words does not fit the gap after its line, or null (a copy or a placed echo
- *  keeps the words it was asked for: fewer would be other words). */
-function exactEchoRefusal(c: Candidate, lines: readonly Line[], bpm: number): string | null {
-  if (c.effect !== 'echo') return null;
-  const want = c.echoWords!;
-  const fit = echoWordsThatFit(c, lines, bpm);
-  return fit >= want ? null : `only ${fit} of the echo's ${want} words fit the gap after the line`;
-}
-
-/** Why a moment is refused by the overlap and spacing rules against `others`, or null. */
-function clashRefusal(c: Candidate, others: readonly Candidate[], lines: readonly Line[], bpm: number, kept: ReadonlySet<Candidate>): string | null {
-  const clash = clashWith(c, others, lines, bpm);
-  if (clash === undefined) return null;
-  return `too close to the ${clash.effect} on "${momentWords(clash, lines)}"${kept.has(clash) ? ', which is already in the song' : ''}`;
-}
-
 /** A chosen moment's copy into another section of its type (copyMoments): `copyOf` is the chosen moment's index. */
 export type MomentCopy = Candidate & { on: boolean; rank: number; position: number; copyOf: number };
 
@@ -293,28 +279,4 @@ export function copyMoments(
     }
   });
   return { copies, skipped };
-}
-
-/**
- * The moments a person placed (the piano roll's Add vocal effect, Approve in every Chorus, an older effect approved and
- * rendered again): no caps apply (the person chose them), but each must fit the melody (fitsMelody; an echo keeps
- * exactly its words) and overlap nothing already in the song (`existing`: every vocal-fx artifact whose take plays,
- * any state) nor a placed one accepted before it (clashWith). `lines` are the lines of the sections whose lead take
- * plays: a moment elsewhere is refused. Each refused one comes with why.
- */
-export function checkPlaced<T extends Candidate>(placed: readonly T[], lines: readonly Line[], bpm: number, existing: readonly FixedMoment[]): { accepted: T[]; refused: { c: T; why: string }[] } {
-  if (!(bpm > 0)) throw new Error(`checkPlaced: the tempo must be positive, got ${bpm}`);
-  const accepted: T[] = [];
-  const refused: { c: T; why: string }[] = [];
-  const isKept = new Set<Candidate>(existing);
-  for (const c of placed) {
-    if (!lines.some((l) => l.segment === c.segment)) {
-      refused.push({ c, why: 'its lead take does not play (sing the section, or unmute its take)' });
-      continue;
-    }
-    const why = fitsMelody(c, lines, bpm) ?? exactEchoRefusal(c, lines, bpm) ?? clashRefusal(c, [...existing, ...accepted], lines, bpm, isKept);
-    if (why !== null) refused.push({ c, why });
-    else accepted.push(c);
-  }
-  return { accepted, refused };
 }

@@ -167,17 +167,21 @@ describe('the Vocal FX list', () => {
     ]);
   });
 
-  it('Approve says when it re-renders an older effect, and is a plain button without "every <type>" (owner 2026-11-29)', () => {
+  it('Approve is a plain button without "every <type>"; Re-render shows only when offered (owner 2026-11-29)', () => {
     // (the split menu with "every Chorus" is a Radix dropdown, which this test's server render cannot mount: its
     // label comes from vocalFxPlace.everyLabel, tested in vocal-fx-place.test.ts)
     const row = vocalFxRows(song(), NO_STALE)[1]!;
     const base = { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {}, onApprove: () => {}, onUnapprove: () => {} };
-    const plain = renderToStaticMarkup(createElement(VocalFxRow, { ...base, approveText: 'Approve (re-renders it)' }));
-    expect(plain).toContain('>Approve (re-renders it)<');
+    const plain = renderToStaticMarkup(createElement(VocalFxRow, base));
+    expect(plain).toContain('>Approve<');
     expect(plain).not.toContain('▾');
+    expect(plain).not.toContain('Re-render');
+    const older = renderToStaticMarkup(createElement(VocalFxRow, { ...base, rerender: { note: 'Placed anyway in Chorus 1: a delay throw needs a gap.', onSelect: () => {} } }));
+    expect(older).toContain('>Re-render<');
+    expect(older).toContain('a delay throw needs a gap');
   });
 
-    it('renders a row with its words, effect and reason', () => {
+  it('renders a row with its words, effect and reason', () => {
     const row = vocalFxRows(song(), NO_STALE)[1]!;
     const html = renderToStaticMarkup(createElement(VocalFxRow, { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {}, onApprove: () => {}, onUnapprove: () => {} }));
     expect(html).toContain('Chorus 1');

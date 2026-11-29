@@ -18,7 +18,7 @@ import { useMetronome } from './metronome';
 import { patternPlayer } from '../../audio/livePlayer';
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
-import { notesForMenu, skippedMessage, type AddEffectMenu, type Skipped } from './vocalFxPlace';
+import { notesForMenu, planMessage, type AddEffectMenu, type PlacePlan } from './vocalFxPlace';
 
 /** Default row heights; vertical zoom scales them. */
 export const DRUM_ROW_BASE = 26;
@@ -221,10 +221,10 @@ export function ClipDetail({
   /** Add vocal effect: what was started (or why not), under the piano roll. */
   const [fxNote, setFxNote] = useState<{ text: string; error: boolean } | undefined>(undefined);
   const placeFx = vocalFx
-    ? (place: readonly PlaceMoment[], skipped: readonly Skipped[]) => {
+    ? (plan: PlacePlan) => {
         setFxNote({ text: 'Starting Add vocal FX…', error: false });
-        vocalFx.onPlace(place).then(
-          () => setFxNote({ text: [`Rendering ${place.length === 1 ? 'the effect' : `${place.length} effects`} (Tasks menu); they arrive approved.`, skippedMessage(skipped)].filter(Boolean).join(' '), error: false }),
+        vocalFx.onPlace(plan.place).then(
+          () => setFxNote({ text: [`Rendering ${plan.place.length === 1 ? 'the effect' : `${plan.place.length} effects`} (Tasks menu); they arrive approved.`, planMessage(plan)].filter(Boolean).join(' '), error: false }),
           (err: unknown) => setFxNote({ text: `Add vocal effect failed: ${err instanceof Error ? err.message : String(err)}`, error: true }),
         );
       }
@@ -1002,7 +1002,7 @@ export function PianoRoll({
   );
 }
 
-type PianoRollFx = { menu(starts: number[]): AddEffectMenu; onPlace(place: readonly PlaceMoment[], skipped: readonly Skipped[]): void };
+type PianoRollFx = { menu(starts: number[]): AddEffectMenu; onPlace(plan: PlacePlan): void };
 
 const FX_MENU = 'z-50 min-w-[260px] max-w-[420px] rounded-[10px] border border-line bg-panel p-1 text-white shadow-2xl';
 const FX_ITEM = 'flex cursor-pointer flex-col items-start rounded-[6px] px-3 py-1.5 text-[13px] outline-none data-[highlighted]:bg-white/10 data-[disabled]:cursor-default';
@@ -1025,9 +1025,10 @@ function FxMenu({ fx, menuFor, onClose, children }: { fx: PianoRollFx | undefine
           <>
             <ContextMenuLabel className="px-3 py-2 text-[12px] font-normal text-white/50">Add vocal effect on {menu.title}</ContextMenuLabel>
             {menu.items.map((it) => (
-              <ContextMenuItem key={it.effect} className={FX_ITEM} disabled={it.place === undefined} onSelect={() => it.place && fx.onPlace([it.place], [])}>
-                <span className={it.place ? '' : 'text-white/40'}>{it.label}</span>
+              <ContextMenuItem key={it.effect} className={FX_ITEM} disabled={it.plan === undefined} onSelect={() => it.plan && fx.onPlace(it.plan)}>
+                <span className={it.plan ? '' : 'text-white/40'}>{it.label}</span>
                 {it.why ? <span className="text-[11px] leading-snug text-white/35">{it.why}</span> : null}
+                {it.plan && planMessage(it.plan) ? <span className="text-[11px] leading-snug text-amber-200/70">{planMessage(it.plan)}</span> : null}
               </ContextMenuItem>
             ))}
             {menu.items.some((it) => it.everywhere) ? (
@@ -1036,9 +1037,9 @@ function FxMenu({ fx, menuFor, onClose, children }: { fx: PianoRollFx | undefine
                 {menu.items.flatMap((it) =>
                   it.everywhere
                     ? [
-                        <ContextMenuItem key={`${it.effect}-every`} className={FX_ITEM} onSelect={() => fx.onPlace(it.everywhere!.place, it.everywhere!.skipped)}>
+                        <ContextMenuItem key={`${it.effect}-every`} className={FX_ITEM} onSelect={() => fx.onPlace(it.everywhere!.plan)}>
                           <span>{it.everywhere.label}</span>
-                          {it.everywhere.skipped.length ? <span className="text-[11px] leading-snug text-white/35">{skippedMessage(it.everywhere.skipped)}</span> : null}
+                          {planMessage(it.everywhere.plan) ? <span className="text-[11px] leading-snug text-amber-200/70">{planMessage(it.everywhere.plan)}</span> : null}
                         </ContextMenuItem>,
                       ]
                     : [],

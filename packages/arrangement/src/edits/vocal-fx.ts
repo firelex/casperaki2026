@@ -6,6 +6,8 @@ import { z } from 'zod';
 
 import { parseSong, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_KIND, VocalFxSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
 
+import { vocalFxRejectedOf, VOCAL_FX_REJECTED_PARAM, type VocalFxRejection } from '@casperaki/song-schema/vocal-fx-rejected';
+
 import { generatorParams } from './track-edits.js';
 
 export const VOCAL_FX_MODEL_ID = 'casperaki-vocal-fx';
@@ -41,10 +43,14 @@ export const VocalFxResultSchema = z
     /** With `added` only: the ids of older effects this run rendered again (approving an effect made by an older
      *  version): each is removed, its new patch taking its place. */
     replaced: z.array(z.string().min(1)).optional(),
+    /** With `added` only: the ids of the pending, unticked suggestions its placed moments overlap (owner 2026-11-29: a
+     *  placement displaces them). Each is removed if it is still pending and unticked when the result goes in; one
+     *  the person ticked or approved since stays (their later edit stands). */
+    displaced: z.array(z.string().min(1)).optional(),
   })
   .strict()
   .refine((r) => r.added === undefined || r.kept === undefined, 'a result that adds its patches (added) keeps every effect, so it has no kept list')
-  .refine((r) => r.replaced === undefined || r.added === true, 'only a result that adds its patches (added) replaces effects');
+  .refine((r) => (r.replaced === undefined && r.displaced === undefined) || r.added === true, 'only a result that adds its patches (added) replaces or displaces effects');
 export type VocalFxResult = z.infer<typeof VocalFxResultSchema>;
 
 /** The song with this result's patches as its vocal-fx artifacts (pending: suggestions; a result that adds, `added`,
@@ -88,7 +94,7 @@ function artifactsOf(r: VocalFxResult): AIArtifact[] {
 }
 
 /** A result that adds (`added`, the person's placed moments): every effect of the song stays exactly as it is, except
- *  the `replaced` ones, which are removed (a replaced one the song no longer has stays gone: the person's later edit
+ *  the `displaced` ones still pending and unticked, and the `replaced` ones, which are removed (a replaced one the song no longer has stays gone: the person's later edit
  *  stands); the new patches come after them. Errors name a replaced id that is not a vocal-fx artifact, and a new
  *  patch whose id an artifact of the song already has. */
 function addVocalFx(song: Song, r: VocalFxResult): Song {
@@ -97,7 +103,13 @@ function addVocalFx(song: Song, r: VocalFxResult): Song {
     const a = song.aiArtifacts.find((x) => x.id === id);
     if (a !== undefined && a.kind !== VOCAL_FX_KIND) throw new Error(`applyVocalFx: the replaced "${id}" is not a vocal-fx artifact`);
   }
-  const rest = song.aiArtifacts.filter((a) => !(a.kind === VOCAL_FX_KIND && replaced.has(a.id)));
+  const displaced = new Set(r.displaced ?? []);
+  for (const id of displaced) {
+    const a = song.aiArtifacts.find((x) => x.id === id);
+    if (a !== undefined && a.kind !== VOCAL_FX_KIND) throw new Error(`applyVocalFx: the displaced "${id}" is not a vocal-fx artifact`);
+  }
+  const gone = (a: AIArtifact) => a.kind === VOCAL_FX_KIND && (replaced.has(a.id) || (displaced.has(a.id) && a.muted === true && a.vocalFx?.approved !== true));
+  const rest = song.aiArtifacts.filter((a) => !gone(a));
   const artifacts = artifactsOf(r);
   for (const a of artifacts) {
     if (rest.some((k) => k.id === a.id)) throw new Error(`applyVocalFx: a new patch has the id "${a.id}", which an artifact of the song already has`);
@@ -162,30 +174,10 @@ export function unapproveVocalFx(song: Song, id: string): Song {
   });
 }
 
-/** The generator params key of the effects the person rejected (owner 2026-11-29): Add vocal FX never suggests the
- *  same effect on the same words in the same section again. */
-export const VOCAL_FX_REJECTED_PARAM = 'vocalFxRejected';
-
-export const VocalFxRejectionSchema = z
-  .object({
-    /** The section, as the song names it (the artifact's attachedTo.segment). */
-    segment: z.string().min(1),
-    effect: z.enum(VOCAL_FX_EFFECTS),
-    /** The words the list showed (the artifact's vocalFx.words). */
-    words: z.string(),
-  })
-  .strict();
-export type VocalFxRejection = z.infer<typeof VocalFxRejectionSchema>;
-export const VocalFxRejectedSchema = z.array(VocalFxRejectionSchema);
-
-/** The rejected effects in generator params (none when the key is absent). Errors name a malformed record. */
-export function vocalFxRejectedOf(params: Readonly<Record<string, unknown>> | undefined): VocalFxRejection[] {
-  const raw = params?.[VOCAL_FX_REJECTED_PARAM];
-  if (raw === undefined) return [];
-  const r = VocalFxRejectedSchema.safeParse(raw);
-  if (!r.success) throw new Error(`the song's generator params "${VOCAL_FX_REJECTED_PARAM}" are not a list of {segment, effect, words}: ${r.error.message}`);
-  return r.data;
-}
+// The rejected effects' record (owner 2026-11-29: Add vocal FX never suggests the same effect on the same words in the
+// same section again) lives in @casperaki/song-schema/vocal-fx-rejected (the web's Approve in every Chorus reads it
+// too); re-exported here.
+export { VOCAL_FX_REJECTED_PARAM, VocalFxRejectedSchema, VocalFxRejectionSchema, vocalFxRejectedOf, type VocalFxRejection } from '@casperaki/song-schema/vocal-fx-rejected';
 
 /** Whether two rejections name the same effect on the same words in the same section. */
 export const sameRejection = (a: VocalFxRejection, b: VocalFxRejection): boolean => a.segment === b.segment && a.effect === b.effect && a.words === b.words;
