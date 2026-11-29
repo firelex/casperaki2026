@@ -228,6 +228,13 @@ describe('chooseMoments', () => {
     expect(chosen.filter((c) => c.effect === 'reverseSwell').map((c) => [c.segment, c.firstNote, c.on])).toEqual([['chorus1', 0, true]]);
   });
 
+  it('keeps a reverse swell on a chorus word at beat 0 (the case it is for: its swell rises before the section)', () => {
+    const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'So')] }, { name: 'chorus1', bars: 2, notes: [n(0, 1, 'Here'), n(1, 1, 'We'), n(2, 1, 'Go'), n(3, 1, 'On'), n(4, 1, 'And'), n(5, 1, 'On'), n(6, 1.75, 'Now')] }]);
+    const lines = linesOf(s);
+    const { chosen } = chooseMoments(melodyCandidates(s, lines), lines, BPM);
+    expect(chosen.filter((c) => c.effect === 'reverseSwell').map((c) => [c.segment, c.firstNote, c.on])).toEqual([['chorus1', 0, true]]);
+  });
+
   it('drops overlaps, counting the beat a stutter takes before its word', () => {
     // line 0 "Go now" is sung to 3 and the echoes of a throw on "Now" run 3 beats more, to 6; line 1 "Wait" starts at
     // 6.5: only the stutter's beat (5.5..6.5) overlaps them
