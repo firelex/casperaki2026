@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
-import { LINE_EFFECTS, lineWords, MAX_ON, type Candidate, type Line } from './moments.js';
+import { fitsMelody, LINE_EFFECTS, lineWords, MAX_ON, type Candidate, type Line } from './moments.js';
 
 export const MAX_ROUNDS = 3;
 /** The most cues the model may give. */
@@ -38,7 +38,7 @@ const AnswerSchema = z.object({
   ),
 });
 
-const norm = (w: string) => w.toLowerCase().replace(/[‘’`]/gu, "'").replace(/[^a-z']/gu, '');
+const norm = (w: string) => w.toLowerCase().replace(/[‘’`]/gu, "'").replace(/[^a-z0-9']/gu, '');
 
 function brief(lines: readonly Line[], title: string): string {
   const sung = lines.map((l) => `- ${sectionLabel(l.segment)}, line ${l.index + 1}: ${l.text}`);
@@ -61,7 +61,7 @@ function brief(lines: readonly Line[], title: string): string {
 }
 
 /** The candidates of an answer, or what is wrong with it (for the model). */
-function parse(text: string, lines: readonly Line[]): Candidate[] | string {
+function parse(text: string, lines: readonly Line[], bpm: number): Candidate[] | string {
   let raw: unknown;
   try {
     raw = JSON.parse(text.trim().replace(/^```(?:json)?\s*/u, '').replace(/\s*```$/u, ''));
@@ -90,28 +90,32 @@ function parse(text: string, lines: readonly Line[]): Candidate[] | string {
       continue;
     }
     const effect = cue.effect as VocalFxEffect;
-    const word = lineWords(line).find((w) => norm(w.text) === norm(cue.word) && norm(w.text) !== '');
-    if (!word) {
+    const whole = LINE_EFFECTS.includes(effect);
+    const matches = lineWords(line).filter((w) => norm(w.text) !== '' && norm(w.text) === norm(cue.word));
+    if (matches.length === 0) {
       problems.push(`"${cue.word}" is not a word of ${label}, line ${cue.line} ("${line.text}"); copy one word of that line exactly.`);
       continue;
     }
-    const whole = LINE_EFFECTS.includes(effect);
-    out.push({
+    const as = (w: (typeof matches)[number]): Candidate => ({
       segment: line.segment,
       line: line.index,
-      firstNote: whole ? 0 : word.firstNote,
-      lastNote: whole ? line.notes.length - 1 : word.lastNote,
+      firstNote: whole ? 0 : w.firstNote,
+      lastNote: whole ? line.notes.length - 1 : w.lastNote,
       effect,
       reason: cue.reason.trim(),
       source: 'lyrics',
       strength: 0,
     });
+    // A word sung more than once in the line: the first place where the effect fits the melody, else the first
+    // (chooseMoments then drops it, naming why).
+    const options = matches.map(as);
+    out.push(options.find((c) => fitsMelody(c, lines, bpm) === null) ?? options[0]!);
   }
   return problems.length ? problems.join('\n') : out;
 }
 
 /** The model's effect cues for the song's sung lines, as candidates (source 'lyrics'), best first. */
-export async function lyricCues(model: ChatModel, lines: readonly Line[], title: string): Promise<Candidate[]> {
+export async function lyricCues(model: ChatModel, lines: readonly Line[], title: string, bpm: number): Promise<Candidate[]> {
   if (lines.length === 0) throw new Error('Add vocal FX: there are no sung lines to read');
   const messages: ChatMessage[] = [
     { role: 'system', content: 'You are a music producer who chooses vocal effects for pop songs. You answer in JSON.' },
@@ -120,7 +124,7 @@ export async function lyricCues(model: ChatModel, lines: readonly Line[], title:
   let wrong = '';
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     const text = await model.complete(messages, { thinking: round === MAX_ROUNDS });
-    const parsed = parse(text, lines);
+    const parsed = parse(text, lines, bpm);
     if (typeof parsed !== 'string') return parsed;
     wrong = parsed;
     messages.push({ role: 'assistant', content: text }, { role: 'user', content: `Your last answer needs fixing:\n${parsed}\nAnswer again with the whole list, as JSON in exactly the form asked for.` });

@@ -5,14 +5,18 @@
 // Beats are counted from the section start, as SungNote does. Note indices (firstNote, lastNote) are indices into the
 // line's notes. A word effect covers all the notes of one word; a line effect (telephone, underwater) covers the whole
 // line. The vocals service (apps/models/services/vocals/pipeline/fx.py) fails the whole task on a moment it cannot
-// render, so everything it would refuse is refused here first.
+// render. Checked here first, allowing for the service moving a word's start by its onset search: a replace effect's
+// span (with its crossfade handle) must start inside the take; a stutter's extra beat too; a tape stop's word must
+// still hold the half beat it slows; two replace spans of a section must leave room for both crossfades. Other
+// refusals of the service (a silent span, notes that do not match the take) depend on the audio and are not checked.
 
 import { generatorParams, segmentType, sungMelodyOf, type SungNote } from '@casperaki/arrangement';
 import { FX_XFADE_SEC, VOCAL_FX_MODE, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 /** A sung line: a run of notes of one section, split where the gap after a note is at least 1 beat (the rule of
- *  `endOfPhrase` in sung-melody.ts). `index` counts the section's lines from 0; `sectionBeats` is the section's length. */
-export type Line = { segment: string; index: number; notes: SungNote[]; text: string; sectionBeats: number };
+ *  `endOfPhrase` in sung-melody.ts). `index` counts the section's lines from 0; `sectionBeats` is the section's length, `sectionStart` the beats of the
+ *  song before it (every bar is 4 beats). */
+export type Line = { segment: string; index: number; notes: SungNote[]; text: string; sectionBeats: number; sectionStart: number };
 
 export type Candidate = {
   segment: string;
@@ -54,9 +58,19 @@ export const SWELL_STRENGTH = 2;
 const throwStrength = (gapBeats: number) => Math.min(gapBeats, 4) / 2;
 const tapeStopStrength = (gapBeats: number) => Math.min(gapBeats, 8) / 4;
 
-/** The vocals service looks for each word's start up to 0.08 s either side of the score and starts the span 0.03 s
- *  before the onset found (fx.py ONSET_SEARCH_S, ONSET_LEAD_S): a span may start this much earlier than the score. */
-export const ONSET_SLACK_SEC = 0.08 + 0.03;
+/** Mirrors fx.py ONSET_SEARCH_S and ONSET_LEAD_S (apps/models/services/vocals/pipeline/fx.py): the service looks for
+ *  each word's start up to ONSET_SEARCH_SEC either side of the score and starts the span ONSET_LEAD_SEC before the
+ *  onset found. */
+export const ONSET_SEARCH_SEC = 0.08;
+export const ONSET_LEAD_SEC = 0.03;
+/** A span may start this much earlier than the score. */
+export const ONSET_SLACK_SEC = ONSET_SEARCH_SEC + ONSET_LEAD_SEC;
+/** ...and this much later. */
+export const ONSET_LATE_SEC = ONSET_SEARCH_SEC - ONSET_LEAD_SEC;
+/** Mirrors fx.py DELAY_BEATS and DELAY_REPEATS: a delay throw's echoes repeat every dotted 1/8 note, this many times,
+ *  so its patch ends DELAY_REPEATS x DELAY_BEATS after the word's end. */
+export const DELAY_BEATS = 0.75;
+export const DELAY_REPEATS = 4;
 /** Two replace effects of a section must be this far apart in score time: two crossfades, plus the onset slack. */
 export const MIN_REPLACE_GAP_SEC = 2 * FX_XFADE_SEC + ONSET_SLACK_SEC;
 
@@ -64,6 +78,12 @@ export const MAX_SUGGESTIONS = 10;
 export const MAX_ON = 6;
 
 const end = (n: SungNote) => n.start + n.duration;
+
+/** Whether a tape stop's word is long enough: the half beat it slows, even when the service finds the word's start
+ *  ONSET_LATE_SEC late. */
+export function tapeStopWordFits(lengthBeats: number, bpm: number): boolean {
+  return lengthBeats * (60 / bpm) >= TAPE_STOP_SOURCE_BEATS * (60 / bpm) + ONSET_LATE_SEC - EPS;
+}
 
 /** The words of a line, by the fullWord convention ("Wal-" + "King" → "Walking"). A word still open at the line's end
  *  (its last syllable never sung) ends there. */
@@ -92,8 +112,11 @@ export function lineWords(line: Pick<Line, 'notes'>): Word[] {
 export function linesOf(song: Song): Line[] {
   const melody = sungMelodyOf(generatorParams(song).params);
   const out: Line[] = [];
+  let sectionStart = 0;
   for (const section of song.songStructure) {
     const notes = melody[section.name];
+    const start = sectionStart;
+    sectionStart += section.bars.length * BEATS_PER_BAR;
     if (!notes) continue;
     const sorted = [...notes].sort((a, b) => a.start - b.start);
     for (const n of sorted) {
@@ -102,7 +125,7 @@ export function linesOf(song: Song): Line[] {
     let run: SungNote[] = [];
     const flush = () => {
       const index = out.filter((l) => l.segment === section.name).length;
-      out.push({ segment: section.name, index, notes: run, text: lineWords({ notes: run }).map((w) => w.text).join(' '), sectionBeats: section.bars.length * BEATS_PER_BAR });
+      out.push({ segment: section.name, index, notes: run, text: lineWords({ notes: run }).map((w) => w.text).join(' '), sectionBeats: section.bars.length * BEATS_PER_BAR, sectionStart: start });
       run = [];
     };
     sorted.forEach((n, i) => {
@@ -154,15 +177,20 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
   if (!Number.isInteger(c.firstNote) || !Number.isInteger(c.lastNote) || c.firstNote < 0 || c.lastNote > last || c.firstNote > c.lastNote) {
     throw new Error(`Add vocal FX: a moment on ${c.segment} line ${c.line} names notes ${c.firstNote}-${c.lastNote}, but the line has notes 0-${last}`);
   }
+  const first = line.notes[c.firstNote]!;
+  const lastNote = line.notes[c.lastNote]!;
+  const beatSec = 60 / bpm;
+  // the service may start the span ONSET_SLACK_SEC early, and its crossfade handle before that must lie in the take
+  // (a stutter is measured from its extra beat, below)
+  if (VOCAL_FX_MODE[c.effect] === 'replace' && c.effect !== 'stutter' && first.start * beatSec < ONSET_SLACK_SEC + FX_XFADE_SEC - EPS) {
+    return `a ${c.effect} needs ${(ONSET_SLACK_SEC + FX_XFADE_SEC).toFixed(2)} s before its first word inside the section, and the word at beat ${first.start} has ${(first.start * beatSec).toFixed(3)} s`;
+  }
   if (LINE_EFFECTS.includes(c.effect)) {
     return c.firstNote === 0 && c.lastNote === last ? null : `${c.effect} covers a whole line, not notes ${c.firstNote}-${c.lastNote} of it`;
   }
   const words = lineWords(line);
   const wi = words.findIndex((w) => w.firstNote === c.firstNote && w.lastNote === c.lastNote);
   if (wi < 0) return `${c.effect} covers one whole word, not notes ${c.firstNote}-${c.lastNote} of the line`;
-  const first = line.notes[c.firstNote]!;
-  const lastNote = line.notes[c.lastNote]!;
-  const beatSec = 60 / bpm;
   switch (c.effect) {
     case 'stutter': {
       const syllables = c.lastNote - c.firstNote + 1;
@@ -185,7 +213,7 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
       const after = line.sectionBeats - end(lastNote);
       if (after < TAPE_STOP_GAP_BEATS - EPS) return `a tape stop needs ${TAPE_STOP_GAP_BEATS} beats without singing to the section end, and this word has ${after}`;
       const length = line.notes.slice(c.firstNote, c.lastNote + 1).reduce((a, n) => a + n.duration, 0);
-      if (length < TAPE_STOP_SOURCE_BEATS - EPS) return `a tape stop needs a word of at least half a beat, and this one lasts ${length} beats`;
+      if (!tapeStopWordFits(length, bpm)) return `a tape stop needs a word of at least half a beat plus ${ONSET_LATE_SEC.toFixed(2)} s, and this one lasts ${length} beats`;
       return null;
     }
     case 'reverseSwell':
@@ -199,7 +227,8 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
 
 /** The moments the melody suggests (spec §4): held notes and big jumps (hard tune), line ends before a gap (delay
  *  throw), a chorus's first word after another section (reverse swell), a section's last word before a long vocal gap
- *  (tape stop). Every one fits the melody. */
+ *  (tape stop). Not checked here against what the service needs (a word too near the section start): chooseMoments
+ *  runs fitsMelody on every candidate. */
 export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[] {
   const out: Candidate[] = [];
   const add = (line: Line, w: Word, effect: VocalFxEffect, strength: number, reason: string) =>
@@ -235,22 +264,23 @@ export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[
 
     const isLastLine = lines.filter((l) => l.segment === line.segment).at(-1) === line;
     const lastLength = line.notes.slice(lastWord.firstNote).reduce((a, n) => a + n.duration, 0);
-    if (isLastLine && after >= TAPE_STOP_GAP_BEATS - EPS && lastLength >= TAPE_STOP_SOURCE_BEATS - EPS) {
+    if (isLastLine && after >= TAPE_STOP_GAP_BEATS - EPS && tapeStopWordFits(lastLength, song.bpm)) {
       add(line, lastWord, 'tapeStop', tapeStopStrength(after), `The last word of the section, before ${after} beats without singing.`);
     }
   }
   return out;
 }
 
-/** The beats a moment takes in its section: its notes, plus the beat a stutter fills before its word, the swell before
- *  a reverse swell's word, and the half beat a tape stop runs past its word. */
+/** The beats of the song a moment takes: its notes, plus the beat a stutter fills before its word, the swell before a
+ *  reverse swell's word, the half beat a tape stop runs past its word, and a delay throw's echoes after its word. */
 function extent(c: Candidate, lines: readonly Line[]): [number, number] {
   const line = lineOf(c, lines);
-  const from = line.notes[c.firstNote]!.start;
-  const to = end(line.notes[c.lastNote]!);
+  const from = line.sectionStart + line.notes[c.firstNote]!.start;
+  const to = line.sectionStart + end(line.notes[c.lastNote]!);
   if (c.effect === 'stutter') return [from - STUTTER_GAP_BEATS, to];
   if (c.effect === 'reverseSwell') return [from - SWELL_BEATS, to];
   if (c.effect === 'tapeStop') return [from, to + TAPE_STOP_SOURCE_BEATS];
+  if (c.effect === 'delayThrow') return [from, to + DELAY_REPEATS * DELAY_BEATS];
   return [from, to];
 }
 
@@ -301,11 +331,11 @@ export function chooseMoments(
       continue;
     }
     const [a0, a1] = extent(c, lines);
+    // in song time, across section boundaries; replace pairs split the same take only within a section
     const clash = kept.find((k) => {
-      if (k.segment !== c.segment) return false;
       const [b0, b1] = extent(k, lines);
       const gapBeats = Math.max(b0 - a1, a0 - b1);
-      if (VOCAL_FX_MODE[c.effect] === 'replace' && VOCAL_FX_MODE[k.effect] === 'replace') return gapBeats * beatSec < MIN_REPLACE_GAP_SEC - EPS;
+      if (k.segment === c.segment && VOCAL_FX_MODE[c.effect] === 'replace' && VOCAL_FX_MODE[k.effect] === 'replace') return gapBeats * beatSec < MIN_REPLACE_GAP_SEC - EPS;
       return gapBeats < -EPS;
     });
     if (clash) {

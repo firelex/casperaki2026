@@ -9,9 +9,9 @@ import type { Line } from '../src/vocalFx/moments.js';
 const n = (start: number, duration: number, word: string): SungNote => ({ start, duration, midi: 64, word, phonemes: ['ah'] });
 
 const LINES: Line[] = [
-  { segment: 'verse1', index: 0, notes: [n(0, 1, 'Call'), n(1, 1, 'Me'), n(2, 1, 'On'), n(3, 0.5, 'The'), n(3.5, 0.5, 'Phone')], text: 'Call Me On The Phone', sectionBeats: 16 },
-  { segment: 'verse1', index: 1, notes: [n(6, 1, 'Fall-'), n(7, 1, 'Ing'), n(8, 1, 'Down')], text: 'Falling Down', sectionBeats: 16 },
-  { segment: 'chorus1', index: 0, notes: [n(0, 2, 'E-'), n(2, 1, 'Cho')], text: 'Echo', sectionBeats: 16 },
+  { segment: 'verse1', index: 0, notes: [n(0, 1, 'Call'), n(1, 1, 'Me'), n(2, 1, 'On'), n(3, 0.5, 'The'), n(3.5, 0.5, 'Phone')], text: 'Call Me On The Phone', sectionBeats: 16, sectionStart: 0 },
+  { segment: 'verse1', index: 1, notes: [n(6, 1, 'Fall-'), n(7, 1, 'Ing'), n(8, 1, 'Down')], text: 'Falling Down', sectionBeats: 16, sectionStart: 0 },
+  { segment: 'chorus1', index: 0, notes: [n(0, 2, 'E-'), n(2, 1, 'Cho')], text: 'Echo', sectionBeats: 16, sectionStart: 0 },
 ];
 
 /** A model that answers from a list, recording what it was sent. */
@@ -39,7 +39,7 @@ describe('lyricCues', () => {
         { section: 'Chorus 1', line: 1, word: 'echo,', effect: 'delayThrow', reason: 'An echo on the word echo.' },
       ]),
     ]);
-    const cues = await lyricCues(m, LINES, 'Night Call');
+    const cues = await lyricCues(m, LINES, 'Night Call', 120);
     expect(cues).toEqual([
       { segment: 'verse1', line: 0, firstNote: 0, lastNote: 4, effect: 'telephone', reason: 'The singer is on the phone.', source: 'lyrics', strength: 0 },
       { segment: 'verse1', line: 1, firstNote: 0, lastNote: 1, effect: 'tapeStop', reason: 'The voice falls like the words.', source: 'lyrics', strength: 0 },
@@ -55,9 +55,27 @@ describe('lyricCues', () => {
     for (const effect of ['hardTune', 'delayThrow', 'stutter', 'telephone', 'underwater', 'reverseSwell', 'tapeStop']) expect(prompt).toContain(`"${effect}"`);
   });
 
+  it('puts a cue on a repeated word where its effect fits the melody', async () => {
+    // "Again and again": only the second "again" has the gap after it a delay throw needs
+    const lines: Line[] = [
+      { segment: 'verse1', index: 0, notes: [n(1, 0.5, 'A-'), n(1.5, 0.5, 'Gain'), n(2, 0.5, 'And'), n(2.5, 0.5, 'A-'), n(3, 1, 'Gain')], text: 'Again And Again', sectionBeats: 16, sectionStart: 0 },
+    ];
+    const { m } = model([answer([{ section: 'Verse 1', line: 1, word: 'again', effect: 'delayThrow', reason: 'Again and again.' }])]);
+    expect(await lyricCues(m, lines, 'Again', 120)).toMatchObject([{ firstNote: 3, lastNote: 4 }]);
+    // a stutter fits neither "again" (no beat free before either): the first is taken, and chooseMoments drops it
+    const { m: m2 } = model([answer([{ section: 'Verse 1', line: 1, word: 'again', effect: 'stutter', reason: 'Again.' }])]);
+    expect(await lyricCues(m2, lines, 'Again', 120)).toMatchObject([{ firstNote: 0, lastNote: 1 }]);
+  });
+
+  it('matches words with digits', async () => {
+    const lines: Line[] = [{ segment: 'verse1', index: 0, notes: [n(1, 1, 'Take'), n(2, 1, '2')], text: 'Take 2', sectionBeats: 16, sectionStart: 0 }];
+    const { m } = model([answer([{ section: 'Verse 1', line: 1, word: '2', effect: 'stutter', reason: 'Take two.' }])]);
+    expect(await lyricCues(m, lines, 'Two', 120)).toMatchObject([{ firstNote: 1, lastNote: 1 }]);
+  });
+
   it('accepts an empty list of cues', async () => {
     const { m } = model([answer([])]);
-    expect(await lyricCues(m, LINES, 'Night Call')).toEqual([]);
+    expect(await lyricCues(m, LINES, 'Night Call', 120)).toEqual([]);
   });
 
   it('re-asks once on an unknown word, then succeeds', async () => {
@@ -65,7 +83,7 @@ describe('lyricCues', () => {
       answer([{ section: 'Verse 1', line: 1, word: 'radio', effect: 'telephone', reason: 'Phones.' }]),
       answer([{ section: 'Verse 1', line: 1, word: 'Phone', effect: 'telephone', reason: 'Phones.' }]),
     ]);
-    const cues = await lyricCues(m, LINES, 'Night Call');
+    const cues = await lyricCues(m, LINES, 'Night Call', 120);
     expect(cues).toHaveLength(1);
     expect(sent).toHaveLength(2);
     expect(sent[1]!.at(-1)!.content).toMatch(/"radio" is not a word of Verse 1, line 1/u);
@@ -78,23 +96,23 @@ describe('lyricCues', () => {
       answer([{ section: 'Verse 1', line: 9, word: 'Call', effect: 'stutter', reason: 'x' }]),
       answer([{ section: 'Verse 1', line: 1, word: 'Call', effect: 'autotune', reason: 'x' }]),
     ]);
-    await expect(lyricCues(m, LINES, 'Night Call')).rejects.toThrow(/^Add vocal FX: the language model gave no usable answer: /u);
+    await expect(lyricCues(m, LINES, 'Night Call', 120)).rejects.toThrow(/^Add vocal FX: the language model gave no usable answer: /u);
     expect(sent[1]!.at(-1)!.content).toMatch(/no section "Bridge"/u);
     expect(sent[2]!.at(-1)!.content).toMatch(/Verse 1 has no line 9/u);
     const { m: m2, sent: sent2 } = model([answer(seven), answer([])]);
-    expect(await lyricCues(m2, LINES, 'Night Call')).toEqual([]);
+    expect(await lyricCues(m2, LINES, 'Night Call', 120)).toEqual([]);
     expect(sent2[1]!.at(-1)!.content).toMatch(/7 cues.*at most 6/u);
   });
 
   it('throws after 3 bad answers, with the last error', async () => {
     expect(MAX_ROUNDS).toBe(3);
     const { m, sent } = model(['not json', 'still not', answer([{ section: 'Verse 1', line: 1, word: 'Call', effect: 'stutter' }])]);
-    await expect(lyricCues(m, LINES, 'Night Call')).rejects.toThrow(/Add vocal FX: the language model gave no usable answer: .*"reason"/u);
+    await expect(lyricCues(m, LINES, 'Night Call', 120)).rejects.toThrow(/Add vocal FX: the language model gave no usable answer: .*"reason"/u);
     expect(sent).toHaveLength(3);
   });
 
   it('throws when there are no lines to read', async () => {
     const { m } = model([]);
-    await expect(lyricCues(m, [], 'Night Call')).rejects.toThrow(/no sung lines/u);
+    await expect(lyricCues(m, [], 'Night Call', 120)).rejects.toThrow(/no sung lines/u);
   });
 });
