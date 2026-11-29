@@ -1,0 +1,100 @@
+// Uploaded tracks in the track model (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md).
+
+import type { Song } from '@casperaki/song-schema';
+import { describe, expect, it } from 'vitest';
+
+import { buildSequencerModel, orderTracks } from '../src/editor/sequencerModel';
+import { makeFixtureSong } from './fixture';
+
+const SHA = 'a'.repeat(64);
+
+function withUpload(song: Song, o: { track?: string; group?: string; startSec?: number; durationSeconds?: number; bpm?: number; transcription?: unknown } = {}): Song {
+  const track = o.track ?? 'Guitar take';
+  return {
+    ...song,
+    aiArtifacts: [
+      ...song.aiArtifacts,
+      {
+        id: `user-audio:${track}:${SHA.slice(0, 8)}`,
+        kind: 'user-audio',
+        modelId: 'user',
+        modelVersion: 'upload',
+        output: { uri: `vocal-take:${SHA}.ogg`, sha256: SHA, durationSeconds: o.durationSeconds ?? 10, lufs: -24 },
+        attachedTo: { scope: 'track', instrument: track, group: o.group ?? 'electricGuitars', startSec: o.startSec ?? 0, bpm: o.bpm ?? song.bpm },
+        ...(o.transcription ? { transcription: o.transcription } : {}),
+      },
+    ],
+  } as Song;
+}
+
+describe('uploaded tracks in the track model', () => {
+  it('user audio track has one clip at its start', () => {
+    const { song } = makeFixtureSong();
+    const secPerBar = (4 * 60) / song.bpm;
+    const m = buildSequencerModel(withUpload(song, { startSec: secPerBar * 2.5, durationSeconds: secPerBar * 3 }));
+    const t = m.tracks.find((x) => x.name === 'Guitar take')!;
+    expect(t.audioOnly).toBe(true);
+    expect(t.userAudio).toEqual({ group: 'electricGuitars', startSec: secPerBar * 2.5, durationSec: secPerBar * 3, stale: false });
+    expect(t.clips).toHaveLength(1);
+    expect(t.clips[0]!.startBar).toBeCloseTo(2.5, 9);
+    expect(t.clips[0]!.bars).toBeCloseTo(3, 9);
+    const holding = m.sections.findIndex((s) => s.startBar <= 2.5 && 2.5 < s.startBar + s.bars);
+    expect(t.clips[0]!.section).toBe(holding);
+  });
+
+  it('a clip before the song starts belongs to the first section', () => {
+    const { song } = makeFixtureSong();
+    const t = buildSequencerModel(withUpload(song, { startSec: -1 })).tracks.find((x) => x.name === 'Guitar take')!;
+    expect(t.clips[0]!.section).toBe(0);
+    expect(t.clips[0]!.startBar).toBeLessThan(0);
+  });
+
+  it('stale user audio is marked', () => {
+    const { song } = makeFixtureSong();
+    const t = buildSequencerModel(withUpload(song, { bpm: song.bpm + 3 })).tracks.find((x) => x.name === 'Guitar take')!;
+    expect(t.userAudio!.stale).toBe(true);
+    expect(t.clips[0]!.stale).toBe(true);
+  });
+
+  it('vocal transcription becomes notes', () => {
+    const { song } = makeFixtureSong();
+    const secPerBeat = 60 / song.bpm;
+    const m = buildSequencerModel(
+      withUpload(song, {
+        track: 'Vocal 2',
+        group: 'vocals',
+        startSec: secPerBeat * 4,
+        transcription: [
+          { onsetSec: secPerBeat * 1.02, offsetSec: secPerBeat * 2, midi: 64 }, // beat 5 after the clip's start (rounded to a 16th)
+          { onsetSec: secPerBeat * 3, offsetSec: secPerBeat * 3.05, midi: 67 }, // shorter than a 16th: a 16th long
+        ],
+      }),
+    );
+    const t = m.tracks.find((x) => x.name === 'Vocal 2')!;
+    expect(t.isVocal).toBe(true);
+    expect(t.clips[0]!.notes).toEqual([
+      { start: 5, length: 1, pitch: 64, kind: 'note' },
+      { start: 7, length: 0.25, pitch: 67, kind: 'note' },
+    ]);
+    expect(t.pitchRange).toEqual({ low: 64, high: 67 });
+  });
+
+  it('trackOrder ignores unknown names and ranks unlisted tracks', () => {
+    const { song } = makeFixtureSong();
+    const tracks = buildSequencerModel(withUpload(song)).tracks;
+    const names = tracks.map((t) => t.name);
+    const last = names[names.length - 1]!;
+    const ordered = orderTracks(tracks, ['Guitar take', 'Gone track', last]).map((t) => t.name);
+    expect(ordered.slice(0, 2)).toEqual(['Guitar take', last]);
+    expect(ordered.slice(2)).toEqual(names.filter((n) => n !== 'Guitar take' && n !== last));
+    expect(orderTracks(tracks, undefined)).toEqual(tracks);
+  });
+
+  it('the model follows the song trackOrder', () => {
+    const { song } = makeFixtureSong();
+    const up = withUpload(song);
+    const first = buildSequencerModel(up).tracks[0]!.name;
+    const m = buildSequencerModel({ ...up, trackOrder: ['Guitar take', first] });
+    expect(m.tracks.slice(0, 2).map((t) => t.name)).toEqual(['Guitar take', first]);
+  });
+});

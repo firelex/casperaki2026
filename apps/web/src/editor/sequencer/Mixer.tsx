@@ -38,8 +38,10 @@ const BUS_NAMES: Readonly<Record<string, string>> = {
   acousticGuitars: 'Acoustic guitars',
   electricGuitars: 'Electric guitars',
   orchestral: 'Orchestral',
+  vocals: 'Vocals',
 };
-function busName(bus: string): string {
+/** A group bus as people call it ("electricGuitars" -> "Electric guitars"). */
+export function busName(bus: string): string {
   return BUS_NAMES[bus] ?? bus;
 }
 /** One colour per group bus (in the order the buses appear), shown as a band on the bus and its tracks. */

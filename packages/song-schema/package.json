@@ -30,6 +30,10 @@
     "./genres": {
       "types": "./dist/genres.d.ts",
       "import": "./dist/genres.js"
+    },
+    "./user-audio": {
+      "types": "./dist/user-audio.d.ts",
+      "import": "./dist/user-audio.js"
     }
   },
   "files": [

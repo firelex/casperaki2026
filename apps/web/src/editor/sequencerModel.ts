@@ -7,6 +7,7 @@
 
 import type { Song } from '@casperaki/song-schema';
 import { RAP_TRACK } from '@casperaki/song-schema/ace-layer';
+import { isUserAudioFresh, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 
 import { LEAD_VOCAL_NAME } from '../types/song';
 import { audioOnlyTracks } from './audioOnlyTracks';
@@ -63,6 +64,9 @@ export interface SeqTrack {
   readonly isVocal: boolean;
   /** Only sung audio, no instrument and no notes (ad-libs): its clips are the takes. */
   readonly audioOnly?: boolean;
+  /** An uploaded or recorded track: one clip from startSec (seconds; may be negative) through its group bus; stale when
+   *  the song's tempo changed since it was added (it is not played). */
+  readonly userAudio?: { readonly group: UserAudioGroup; readonly startSec: number; readonly durationSec: number; readonly stale: boolean };
   /** No audio at all yet (the Rap track after Write rap lyrics, before Rap): no mixer strip. */
   readonly wordsOnly?: boolean;
   readonly clips: readonly SeqClip[];
@@ -299,6 +303,30 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
     );
   }
 
+  // Uploaded tracks (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md): one clip each, from its
+  // start; it belongs to the section holding its start (the first one when it starts before the song). A vocal's
+  // transcribed notes are placed from the clip's start, rounded to 16ths, at least a 16th long.
+  const secPerBeat = 60 / song.bpm;
+  const userInfo = new Map<string, NonNullable<SeqTrack['userAudio']>>();
+  for (const a of userAudioTracks(song)) {
+    const at = a.attachedTo;
+    const durationSec = a.output.durationSeconds;
+    if (durationSec === undefined) throw new Error(`The uploaded track "${at.instrument}" has no duration`);
+    const startBar = at.startSec / secPerBeat / BEATS_PER_BAR;
+    const holding = sections.findIndex((x) => x.startBar <= startBar && startBar < x.startBar + x.bars);
+    const q = (beats: number) => Math.round(beats * 4) / 4;
+    const notes: SeqNote[] = (a.transcription ?? []).map((n) => {
+      const start = q((at.startSec + n.onsetSec) / secPerBeat);
+      return { start, length: Math.max(0.25, q((at.startSec + n.offsetSec) / secPerBeat) - start), pitch: n.midi, kind: 'note' as const };
+    });
+    const stale = !isUserAudioFresh(song, a);
+    clipsByTrack.set(at.instrument, [
+      { section: holding >= 0 ? holding : 0, startBar, bars: durationSec / secPerBeat / BEATS_PER_BAR, notes, ...(stale ? { stale: true } : {}) },
+    ]);
+    userInfo.set(at.instrument, { group: at.group, startSec: at.startSec, durationSec, stale });
+    audioOnly.add(at.instrument);
+  }
+
   // The rap's words (Write rap lyrics) on the Rap track, rapped or not yet (owner 2026-11-28: "we should have a text
   // track so I can open this and see").
   const rapWords = rapLyricsIn(song);
@@ -325,7 +353,9 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
 
   const tracks: SeqTrack[] = [...clipsByTrack.entries()]
     .map(([name, rawClips]) => {
+      const user = userInfo.get(name);
       const clips = rawClips.map((c) => {
+        if (user) return c;
         const key = takeKey(name, sections[c.section]!.name);
         return { ...c, ...(stale.has(key) ? { stale: true } : {}), ...(muted.has(key) ? { muted: true } : {}) };
       });
@@ -334,8 +364,9 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
         name,
         color: trackColor(name),
         isDrums: name.toLowerCase().startsWith('drum'),
-        isVocal: name.toLowerCase().includes('vocal'),
+        isVocal: name.toLowerCase().includes('vocal') || user?.group === 'vocals',
         ...(audioOnly.has(name) ? { audioOnly: true } : {}),
+        ...(user ? { userAudio: user } : {}),
         ...(clips.length > 0 && clips.every((c) => c.wordsOnly) ? { wordsOnly: true } : {}),
         clips,
         pitchRange: pitches.length ? { low: Math.min(...pitches), high: Math.max(...pitches) } : null,
@@ -343,7 +374,17 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
     })
     .sort((a, b) => trackRank(a.name) - trackRank(b.name) || a.name.localeCompare(b.name));
 
-  return { sections, totalBars: bar, tracks };
+  return { sections, totalBars: bar, tracks: orderTracks(tracks, song.trackOrder) };
+}
+
+/** The tracks in the order the user dragged them (song.trackOrder; names it does not know are skipped), then the
+ *  tracks it does not list in their own order (by kind). */
+export function orderTracks<T extends { readonly name: string }>(tracks: readonly T[], trackOrder: readonly string[] | undefined): T[] {
+  if (!trackOrder) return [...tracks];
+  const byName = new Map(tracks.map((t) => [t.name, t]));
+  const listed = trackOrder.filter((n) => byName.has(n));
+  const seen = new Set(listed);
+  return [...listed.map((n) => byName.get(n)!), ...tracks.filter((t) => !seen.has(t.name))];
 }
 
 /** Whether a track's menu offers Write rap lyrics… and Rap…: the lead Vocal's, and the Rap track's own (owner
