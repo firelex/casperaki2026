@@ -3,8 +3,8 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, orchestrate, sungSections } from '@casperaki/arrangement';
-import type { Song } from '@casperaki/song-schema';
+import { applyLyricsFirst, applySungVocals, orchestrate, sungSections } from '@casperaki/arrangement';
+import { vocalFxOf, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -38,6 +38,26 @@ describe('track editing routes', () => {
   let h: Harness;
   beforeEach(async () => { h = await boot(); });
   afterEach(async () => { await h.stop(); });
+
+  it('POST /api/tracks/edit applyVocalFx then setVocalFxOn: patches stored, ticked by id', async () => {
+    const base = song();
+    const section = sungSections(base)[0]!.name;
+    const takeSha = 'a'.repeat(64);
+    const sung = applySungVocals(base, { melody: {}, takes: [{ segment: section, track: 'Vocal', kind: 'soulx-vocal', sha256: takeSha, durationSeconds: 8, modelId: 'soulx', modelVersion: 'v1', seed: 1 }] });
+    const result = {
+      patches: [{ segment: section, sha256: 'c'.repeat(64), durationSeconds: 1.5, takeSha256: takeSha, on: false, fx: { effect: 'hardTune', mode: 'replace', startSec: 1, endSec: 2, words: 'la', reason: 'because' } }],
+      dropped: [],
+    };
+    const applied = await post(`${h.url}/api/tracks/edit`, { song: sung, op: { kind: 'applyVocalFx', result } });
+    expect(applied.status).toBe(200);
+    const a = (await applied.json()) as { song: Song; track: string };
+    expect(a.track).toBe('Vocal');
+    const [fx] = vocalFxOf(a.song);
+    expect(fx!.muted).toBe(true);
+    const ticked = await post(`${h.url}/api/tracks/edit`, { song: a.song, op: { kind: 'setVocalFxOn', onIds: [fx!.id] } });
+    expect(ticked.status).toBe(200);
+    expect(vocalFxOf(((await ticked.json()) as { song: Song }).song)[0]!.muted).toBeUndefined();
+  });
 
   it('POST /api/tracks/edit moveUserAudio: an uploaded track added, then moved left past the song start', async () => {
     const sha = 'e'.repeat(64);

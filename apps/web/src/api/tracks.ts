@@ -38,6 +38,10 @@ export type TrackEdit =
   | { readonly kind: 'applyAceLayer'; readonly result: unknown }
   /** The rap's words of some sections (section → lines): a finished Write rap lyrics task merged into unsaved edits. */
   | { readonly kind: 'setRapLyrics'; readonly lyrics: Readonly<Record<string, readonly string[]>> }
+  /** A finished Add vocal FX task's result (the apply response's `result`): its patches as the song's vocal-fx artifacts. */
+  | { readonly kind: 'applyVocalFx'; readonly result: unknown }
+  /** Exactly these vocal-fx artifacts ticked on (the rest muted). */
+  | { readonly kind: 'setVocalFxOn'; readonly onIds: readonly string[] }
   /** Every take of a track in a section muted or unmuted (right-click a clip). */
   | { readonly kind: 'setTakesMuted'; readonly track: string; readonly segment: string; readonly muted: boolean }
   /** The lead's words in a section edited note by note: every lead note's syllable in time order. */

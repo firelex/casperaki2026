@@ -7,6 +7,7 @@ import {
   aceInstrumentOfTrack,
   parseSong,
   SUNG_TAKE_KINDS,
+  VOCAL_FX_KIND,
   type AIArtifact,
   type Song,
 } from '@casperaki/song-schema';
@@ -65,9 +66,9 @@ export function muteUnderRap(song: Song, sections: readonly string[]): Song {
   return parseSong({ ...song, aiArtifacts: song.aiArtifacts.map((a) => (isSungTake(a) && rapped.has(segmentOf(a)!) ? { ...a, muted: true } : a)) });
 }
 
-/** The song with every take of `track` in `segment` muted or unmuted (unmuted: no `muted` field). */
+/** The song with every take of `track` in `segment` muted or unmuted (unmuted: no `muted` field). Vocal-fx patches share a take's section and track but keep their own ticks. */
 export function setTakesMuted(song: Song, track: string, segment: string, muted: boolean): Song {
-  const hit = (a: AIArtifact) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment && a.attachedTo.instrument === track;
+  const hit = (a: AIArtifact) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment && a.attachedTo.instrument === track && a.kind !== VOCAL_FX_KIND;
   if (!song.aiArtifacts.some(hit)) throw new Error(`setTakesMuted: ${track} has no take in ${segment}`);
   return parseSong({
     ...song,
