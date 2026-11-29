@@ -6,6 +6,7 @@ import { AvatarVideoInputSchema, type AvatarVideoInput, type ShotList } from '@c
 import type { Song } from '@casperaki/song-schema';
 
 import { engineAvatarId, songToAvatarInput, type VideoAvatar } from '../video/videoInput.js';
+import { sultryOutfit } from './costume.js';
 
 const LEAD_VOCAL = 'Vocal';
 const BEATS_PER_BAR = 4;
@@ -42,18 +43,37 @@ export function musicVideoInput(args: {
   voice: readonly number[];
   singer: Omit<VideoAvatar, 'sings'>;
   dancers: readonly Omit<VideoAvatar, 'sings'>[];
+  /** The rapper, with his voice's levels (the master's bins) and where the song is rapped. */
+  rapper?: Omit<VideoAvatar, 'sings'>;
+  rapVoice?: readonly number[];
+  rap?: readonly { startSeconds: number; endSeconds: number }[];
   shotList: ShotList;
   span: { fromBar: number; toBar: number };
 }): AvatarVideoInput {
+  // Whoever dances sultry in the filmed bars is dressed for it (owner 2026-11-29: "mini skirts in bright colors and
+  // crazy hairdo"), for the video only.
+  const filmed = shotsInSpan(args.shotList, args.span);
+  const sultry = new Set(filmed.shots.flatMap((s) => s.cast.filter((c) => c.action === 'slowDance').map((c) => c.who)));
+  const dancers = args.dancers.map((d, i) => {
+    if (!sultry.has(`dancer${i + 1}` as never)) return d;
+    if (!d.recipe) throw new Error(`musicVideoInput: ${d.name} dances sultry, but the outfit needs an anime avatar (a recipe)`);
+    return { ...d, recipe: sultryOutfit(d.recipe, i) };
+  });
   const base = songToAvatarInput({
     title: args.title,
     artist: args.singer.name,
     song: args.song,
     audio: args.audio,
     levels: { binSeconds: args.binSeconds, master: [...args.master], tracks: [{ name: 'Vocal', role: 'leadVocal', levels: [...args.voice] }] },
-    avatars: [{ ...args.singer, sings: true }, ...args.dancers.map((d) => ({ ...d, sings: false }))],
+    avatars: [{ ...args.singer, sings: true }, ...dancers.map((d) => ({ ...d, sings: false })), ...(args.rapper ? [{ ...args.rapper, sings: false }] : [])],
   });
+  if (args.rapper && (!args.rapVoice || !args.rap)) throw new Error('musicVideoInput: a rapper needs the rap voice and where the song is rapped');
+  const rapperId = args.rapper ? engineAvatarId(args.rapper.id) : undefined;
+  const avatars = base.avatars.map((a) => (a.id === rapperId ? { ...a, raps: true } : a));
   const roles: Record<string, string> = { singer: engineAvatarId(args.singer.id) };
   args.dancers.forEach((d, i) => (roles[`dancer${i + 1}`] = engineAvatarId(d.id)));
-  return AvatarVideoInputSchema.parse({ ...base, shots: shotsInSpan(args.shotList, args.span), roles, span: args.span, melody: leadNoteStarts(args.song) });
+  if (rapperId) roles.rapper = rapperId;
+  // The rap voice in the master's bins, as the lead voice is (silent past the takes' end).
+  const rap = args.rapper ? { rapVoice: base.master.map((_, i) => args.rapVoice![i] ?? 0), rap: [...args.rap!] } : {};
+  return AvatarVideoInputSchema.parse({ ...base, avatars, ...rap, shots: shotsInSpan(args.shotList, args.span), roles, span: args.span, melody: leadNoteStarts(args.song) });
 }
