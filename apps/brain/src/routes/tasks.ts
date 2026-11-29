@@ -16,7 +16,8 @@
 //                                     /api/singers), the chosen sections only (none: every section with a melody)
 //   POST /api/tasks { kind: 'writeRapLyrics', songId, song, style, sections } -> 201 { task }   the rap's words of those
 //                                     sections, written by the language model (result { rapLyrics: section → lines })
-//   POST /api/tasks { kind: 'vocalFx', songId, song } -> 201 { task }   Add vocal FX: effect patches on the sung lead
+//   POST /api/tasks { kind: 'vocalFx', songId, song, place? } -> 201 { task }   Add vocal FX: effect patches on the sung lead
+//                                     (place: exactly these moments, approved, added: 400 invalid_place / invalid_options)
 //                                     (src/vocalFx/vocalFxTask.ts; 400 no_takes when no section's lead take plays);
 //                                     previews: GET /api/songs/:songId/vocal-fx/:fxId/:which (src/routes/vocalFx.ts)
 //   POST /api/tasks/:id/apply      -> { task, songId, result } a ready result saved into the song (its new id);
@@ -42,6 +43,7 @@ import { MAX_RECORDING_BYTES } from '../sing/transcribeTask.js';
 import { AddSingerOptionsSchema } from '../singers/addSingerTask.js';
 import { SpeakingVoiceOptionsSchema } from '../singers/speakingVoiceTask.js';
 import { TaskError, type BackgroundTasks } from '../tasks/tasks.js';
+import { VocalFxPlaceSchema } from '../vocalFx/vocalFxTask.js';
 import { ownerOf } from './songs.js';
 
 const KEEP_MS = 24 * 3600_000;
@@ -61,7 +63,9 @@ const StartBody = z.union([
     })
     .strict(),
   z.object({ kind: z.literal('transcribeTrack'), songId: z.string().min(1), song: z.unknown(), track: z.string().min(1) }).strict(),
-  z.object({ kind: z.literal('vocalFx'), songId: z.string().min(1), song: z.unknown() }).strict(),
+  // Add vocal FX; `place`: render exactly these moments (the piano roll's Add vocal effect, Approve in every Chorus),
+  // checked in full by the task's VocalFxOptionsSchema.
+  z.object({ kind: z.literal('vocalFx'), songId: z.string().min(1), song: z.unknown(), place: z.array(VocalFxPlaceSchema).min(1).optional() }).strict(),
   z.object({ kind: z.literal('cleanTrack'), songId: z.string().min(1), song: z.unknown(), track: z.string().min(1), separate: z.boolean(), dereverb: z.boolean(), chain: z.boolean() }).strict(),
   // The ACE layer's own options (instrument, words, range) are checked by the task (AceLayerOptionsSchema).
   z.object({ kind: z.literal('aceLayer'), songId: z.string().min(1), song: z.unknown(), instrument: z.string(), words: z.string().optional(), range: z.unknown().optional(), sectionKinds: z.unknown().optional(), sections: z.unknown().optional(), lyrics: z.unknown().optional(), voice: z.unknown().optional(), rapWords: z.unknown().optional() }).strict(),
@@ -122,7 +126,7 @@ export function createTasksRouter({ store, tasks, now, ffmpegBin }: { store: Son
       );
     }
     if (b.kind === 'cleanTrack') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startCleanTrack(owner, b.songId, song, { track: b.track, separate: b.separate, dereverb: b.dereverb, chain: b.chain })) }));
-    if (b.kind === 'vocalFx') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startVocalFx(owner, b.songId, song)) }));
+    if (b.kind === 'vocalFx') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startVocalFx(owner, b.songId, song, b.place !== undefined ? { place: b.place } : undefined)) }));
     if (b.kind === 'transcribeTrack') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startTranscribeTrack(owner, b.songId, song, b.track)) }));
     if (b.kind === 'aceLayer') {
       const { instrument, words, range, sectionKinds, sections, lyrics, voice, rapWords } = b;

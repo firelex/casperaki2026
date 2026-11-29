@@ -4,8 +4,6 @@
 // the borrowed melody's, the chords staying the precedent's. Notes are in the lane's register, as the melody bank
 // writes them.
 
-import { z } from 'zod';
-
 import { MidiNoteSchema, BarBeatSchema } from '@casperaki/song-schema';
 
 import type { VocalBarsLike } from './lyric-lines.js';
@@ -14,33 +12,10 @@ import { applyLyricsToSegments, type PhrasePlanLine, type SyllableToken } from '
 import { beatKey } from './written-lyrics.js';
 import type { VocalBar, VocalNoteEvent, VocalSegment } from './types.js';
 
-export const SUNG_MELODY_PARAM = 'sungMelody';
-
-export const SungNoteSchema = z
-  .object({
-    /** Beats from the section start. */
-    start: z.number().min(0),
-    duration: z.number().positive(),
-    midi: z.number().int().min(0).max(127),
-    /** fullWord convention: "Un-" continues into the next syllable. Absent before lyrics are written. */
-    word: z.string().min(1).optional(),
-    /** Vocaloid phonemes, lowercase with stress digits. Absent exactly when the word is. */
-    phonemes: z.array(z.string().min(1)).optional(),
-  })
-  .strict()
-  .refine((n) => (n.word === undefined) === (n.phonemes === undefined), { message: 'a sung note has a word and its phonemes, or neither' });
-export type SungNote = z.infer<typeof SungNoteSchema>;
-
-/** Section name (as the generator names it) → the notes sung there. */
-export const SungMelodySchema = z.record(z.string().min(1), z.array(SungNoteSchema).min(1));
-export type SungMelody = z.infer<typeof SungMelodySchema>;
-
-/** The sung melody in generator params (empty when the key is absent). */
-export function sungMelodyOf(params: Readonly<Record<string, unknown>> | undefined): SungMelody {
-  const raw = params?.[SUNG_MELODY_PARAM];
-  if (raw === undefined) return {};
-  return SungMelodySchema.parse(raw);
-}
+// The schema of the sung melody lives in @casperaki/song-schema/sung-melody (browser-safe: the web's Add vocal effect
+// menu reads the sung lines too); re-exported here, where it always was.
+export { SUNG_MELODY_PARAM, SungMelodySchema, SungNoteSchema, sungMelodyOf, type SungMelody, type SungNote } from '@casperaki/song-schema/sung-melody';
+import type { SungNote } from '@casperaki/song-schema/sung-melody';
 
 const BEATS_PER_BAR = 4;
 const EPS = 1e-6;

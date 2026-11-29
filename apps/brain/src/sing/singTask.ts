@@ -9,6 +9,7 @@
 // The brain only sends requests and waits (the service does the model work); it polls the service every `pollMs`.
 
 import { execFile } from 'node:child_process';
+import { TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -366,8 +367,9 @@ export const LEAD_TAKE_LUFS = -16.8;
 
 /** Every take starts this much later than SoulX placed it: in the mix the vocal measured about 6 ms ahead of the
  *  backing (onset cross-correlation, Tangerine Sidewalk and the approved demo, 2026-11-25), the backing's drum and
- *  instrument samples sounding a few ms after their grid time. */
-export const TAKE_DELAY_MS = 6;
+ *  instrument samples sounding a few ms after their grid time. Defined in @casperaki/song-schema/vocal-fx-moments (the
+ *  web app's vocal-fx menu needs it too). */
+export { TAKE_DELAY_MS };
 
 /** A take's WAV encoded as Ogg Vorbis, `gainDb` louder (or quieter) and TAKE_DELAY_MS later. */
 export function encodeTake(ffmpegBin: string, src: string, dest: string, gainDb: number): Promise<void> {

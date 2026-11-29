@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@teamsuzie/ui';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@teamsuzie/ui';
+import type { PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import type { DrumKitRow } from '../../api/tracks';
 import { BEATS_PER_BAR, DRUM_KIT, DRUM_ROLE_BY_PITCH, drumName, midiName, type SeqClip, type SeqNote, type SeqSection, type SeqTrack } from '../sequencerModel';
 import { resolveColor } from './layout';
@@ -17,6 +18,7 @@ import { useMetronome } from './metronome';
 import { patternPlayer } from '../../audio/livePlayer';
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
+import { notesForMenu, skippedMessage, type AddEffectMenu, type Skipped } from './vocalFxPlace';
 
 /** Default row heights; vertical zoom scales them. */
 export const DRUM_ROW_BASE = 26;
@@ -71,6 +73,7 @@ export function ClipDetail({
   notesFromSong,
   pianoName,
   onEditLyrics,
+  vocalFx,
 }: {
   track: SeqTrack;
   clip: SeqClip;
@@ -112,6 +115,10 @@ export function ClipDetail({
   pianoName?: string | undefined;
   /** The lead vocal: its words edited note by note (every note's syllable, in time order). */
   onEditLyrics?: ((syllables: string[]) => void) | undefined;
+  /** The lead vocal (owner 2026-11-29): right-click a note, a word or a selection of notes in the piano roll → Add
+   *  vocal effect. `menu`: the menu for notes starting at these beats (vocalFxPlace.addEffectMenu); `onPlace` starts
+   *  Add vocal FX on exactly those moments. */
+  vocalFx?: { menu(starts: number[]): AddEffectMenu; onPlace(place: readonly PlaceMoment[]): Promise<void> } | undefined;
   /** Drums: the kit (each drum's sound), or why it could not be read. */
   drumKit?: { kit: readonly DrumKitRow[] } | { error: string } | undefined;
   /** Drums: replace one drum's sound (`reset`: back to the style's own). */
@@ -211,6 +218,17 @@ export function ClipDetail({
     return () => window.removeEventListener('keydown', onKey, true);
   });
   const selectionProps = { sel, onSel: setSel, looping: previewPlaying };
+  /** Add vocal effect: what was started (or why not), under the piano roll. */
+  const [fxNote, setFxNote] = useState<{ text: string; error: boolean } | undefined>(undefined);
+  const placeFx = vocalFx
+    ? (place: readonly PlaceMoment[], skipped: readonly Skipped[]) => {
+        setFxNote({ text: 'Starting Add vocal FX…', error: false });
+        vocalFx.onPlace(place).then(
+          () => setFxNote({ text: [`Rendering ${place.length === 1 ? 'the effect' : `${place.length} effects`} (Tasks menu); they arrive approved.`, skippedMessage(skipped)].filter(Boolean).join(' '), error: false }),
+          (err: unknown) => setFxNote({ text: `Add vocal effect failed: ${err instanceof Error ? err.message : String(err)}`, error: true }),
+        );
+      }
+    : undefined;
 
   const apply = (edit: { pitch: number; step: number; on: boolean }, s: DrumScope) =>
     onSetDrumHit(s === 'all' ? [...sameKind] : [section.name], edit.pitch, edit.step, edit.on);
@@ -430,6 +448,7 @@ export function ClipDetail({
               head={previewBeat}
               keyH={Math.round(KEY_ROW_BASE * vZoom)}
               {...(lyric ? { lyric } : {})}
+              {...(vocalFx && placeFx ? { fx: { menu: vocalFx.menu, onPlace: placeFx } } : {})}
               busy={busy}
               {...selectionProps}
             />
@@ -440,6 +459,11 @@ export function ClipDetail({
           )}
         </div>
         {editError ? <p className="border-t border-line/60 px-5 py-2 text-[13px] text-err" role="alert">{editError}</p> : null}
+        {fxNote ? (
+          <p className={`border-t border-line/60 px-5 py-2 text-[13px] ${fxNote.error ? 'text-err' : 'text-white/70'}`} role={fxNote.error ? 'alert' : 'status'}>
+            {fxNote.text}
+          </p>
+        ) : null}
         <p hidden={showLearn} className="border-t border-line/60 px-5 py-3 text-[12px] text-white/45">
           {track.isDrums
             ? 'Click a cell to add or remove a hit. Undo with Ctrl+Z. Fills at the ends of sections come on top of this bar. Space plays and pauses.'
@@ -865,11 +889,14 @@ export function PianoRoll({
   head,
   keyH: KEY_ROW_H,
   lyric,
+  fx,
   busy,
   ...selection
 }: SelectionProps & {
   /** Height of one key row (vertical zoom). */
   keyH: number;
+  /** The lead vocal: right-click a note (or a selection) → Add vocal effect. */
+  fx?: PianoRollFx;
   /** The lead vocal: click a word to change it, Tab to the next note, Enter saves, Esc closes the word. */
   lyric?: LyricEdit;
   busy?: boolean;
@@ -892,6 +919,8 @@ export function PianoRoll({
   const isBlack = (p: number) => [1, 3, 6, 8, 10].includes(((p % 12) + 12) % 12);
   const editing = lyric?.editing;
   const draft = lyric?.draft ?? {};
+  /** The notes (their starts) the open right-click menu is on. */
+  const [fxNotes, setFxNotes] = useState<number[] | undefined>(undefined);
   return (
     <Selectable beats={beats} pxPerBeat={pxPerBeat} grid={grid} {...selection}>
       <div className="flex">
@@ -907,7 +936,20 @@ export function PianoRoll({
           ))}
         </div>
         {/* Notes that ring past the section's end are cut at its edge. */}
-        <div className="relative overflow-hidden" style={{ width: gridW, height }}>
+        <FxMenu fx={fx} menuFor={fxNotes} onClose={() => setFxNotes(undefined)}>
+        <div
+          className="relative overflow-hidden"
+          style={{ width: gridW, height }}
+          {...(fx
+            ? {
+                onContextMenu: (e: React.MouseEvent) => {
+                  const el = (e.target as HTMLElement).closest('[data-note]');
+                  const i = el === null ? undefined : Number(el.getAttribute('data-note'));
+                  setFxNotes(i === undefined ? undefined : notesForMenu(notes, i, selection.sel).map((k) => notes[k]!.start));
+                },
+              }
+            : {})}
+        >
           {Array.from({ length: rows }, (_, i) => high - i).map((p, i) => (
             <span key={p} className={`absolute left-0 right-0 ${isBlack(p) ? 'bg-black/25' : ''} ${p % 12 === 0 ? 'border-b border-white/15' : ''}`} style={{ top: i * KEY_ROW_H, height: KEY_ROW_H }} />
           ))}
@@ -915,6 +957,7 @@ export function PianoRoll({
           {notes.map((n, i) => (
             <span
               key={i}
+              data-note={i}
               {...(lyric && n.label !== undefined && !busy
                 ? {
                     onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
@@ -953,8 +996,59 @@ export function PianoRoll({
           ) : null}
           <Playhead head={head} pxPerBeat={pxPerBeat} />
         </div>
+        </FxMenu>
       </div>
     </Selectable>
+  );
+}
+
+type PianoRollFx = { menu(starts: number[]): AddEffectMenu; onPlace(place: readonly PlaceMoment[], skipped: readonly Skipped[]): void };
+
+const FX_MENU = 'z-50 min-w-[260px] max-w-[420px] rounded-[10px] border border-line bg-panel p-1 text-white shadow-2xl';
+const FX_ITEM = 'flex cursor-pointer flex-col items-start rounded-[6px] px-3 py-1.5 text-[13px] outline-none data-[highlighted]:bg-white/10 data-[disabled]:cursor-default';
+
+/** The piano roll's right-click menu on the lead's notes: "Add vocal effect on “Notice”", every suggested effect
+ *  (greyed with why where it does not fit), then the same effects "here and in every Chorus". Without `fx`, just the
+ *  children. */
+function FxMenu({ fx, menuFor, onClose, children }: { fx: PianoRollFx | undefined; menuFor: number[] | undefined; onClose(): void; children: ReactNode }) {
+  if (!fx) return <>{children}</>;
+  const menu = menuFor === undefined ? undefined : fx.menu(menuFor);
+  return (
+    <ContextMenu onOpenChange={(open) => (open ? undefined : onClose())}>
+      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuContent className={FX_MENU} onContextMenu={(e) => e.preventDefault()}>
+        {menu === undefined ? (
+          <ContextMenuLabel className="px-3 py-2 text-[12px] font-normal text-white/50">Right-click a note to add a vocal effect.</ContextMenuLabel>
+        ) : 'none' in menu ? (
+          <ContextMenuLabel className="px-3 py-2 text-[12px] font-normal text-white/50">{menu.none}</ContextMenuLabel>
+        ) : (
+          <>
+            <ContextMenuLabel className="px-3 py-2 text-[12px] font-normal text-white/50">Add vocal effect on {menu.title}</ContextMenuLabel>
+            {menu.items.map((it) => (
+              <ContextMenuItem key={it.effect} className={FX_ITEM} disabled={it.place === undefined} onSelect={() => it.place && fx.onPlace([it.place], [])}>
+                <span className={it.place ? '' : 'text-white/40'}>{it.label}</span>
+                {it.why ? <span className="text-[11px] leading-snug text-white/35">{it.why}</span> : null}
+              </ContextMenuItem>
+            ))}
+            {menu.items.some((it) => it.everywhere) ? (
+              <>
+                <ContextMenuSeparator className="my-1 h-px bg-line" />
+                {menu.items.flatMap((it) =>
+                  it.everywhere
+                    ? [
+                        <ContextMenuItem key={`${it.effect}-every`} className={FX_ITEM} onSelect={() => fx.onPlace(it.everywhere!.place, it.everywhere!.skipped)}>
+                          <span>{it.everywhere.label}</span>
+                          {it.everywhere.skipped.length ? <span className="text-[11px] leading-snug text-white/35">{skippedMessage(it.everywhere.skipped)}</span> : null}
+                        </ContextMenuItem>,
+                      ]
+                    : [],
+                )}
+              </>
+            ) : null}
+          </>
+        )}
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }
 

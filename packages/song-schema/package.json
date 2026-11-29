@@ -42,6 +42,18 @@
     "./user-audio": {
       "types": "./dist/user-audio.d.ts",
       "import": "./dist/user-audio.js"
+    },
+    "./sung-melody": {
+      "types": "./dist/sung-melody.d.ts",
+      "import": "./dist/sung-melody.js"
+    },
+    "./sung-ends": {
+      "types": "./dist/sung-ends.d.ts",
+      "import": "./dist/sung-ends.js"
+    },
+    "./vocal-fx-moments": {
+      "types": "./dist/vocal-fx-moments.d.ts",
+      "import": "./dist/vocal-fx-moments.js"
     }
   },
   "files": [

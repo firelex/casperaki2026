@@ -19,6 +19,7 @@
  */
 
 import type { Song } from '@casperaki/song-schema';
+import type { PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import type { AceAdlibVoice, AceInstrument } from '@casperaki/song-schema/ace-layer';
 
 import { defaultBrainClient } from './client';
@@ -78,8 +79,10 @@ export const tasksApi = {
   /** Write rap lyrics: the language model writes the words of `sections` in `style` (result { rapLyrics }). */
   startWriteRapLyrics: (songId: string, song: Song, style: string, sections: readonly string[]) =>
     defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'writeRapLyrics', songId, song, style, sections }),
-  /** Add vocal FX: word-painting effects on the lead vocal's fresh sung takes (result: VocalFxResultSchema). */
-  startVocalFx: (songId: string, song: Song) => defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'vocalFx', songId, song }),
+  /** Add vocal FX: word-painting effects on the lead vocal's fresh sung takes (result: VocalFxResultSchema); `place`:
+   *  exactly these moments, arriving approved and added beside the song's effects (owner 2026-11-29). */
+  startVocalFx: (songId: string, song: Song, place?: readonly PlaceMoment[]) =>
+    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'vocalFx', songId, song, ...(place !== undefined ? { place } : {}) }),
   /** Transcribe melody: `recording.data` is the file as base64. */
   startTranscribe: (songId: string, song: Song, segment: string, recording: { name: string; type: string; data: string }, hasBacking: boolean) =>
     defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'transcribe', songId, song, segment, recording, hasBacking }),

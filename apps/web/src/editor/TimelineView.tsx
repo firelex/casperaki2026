@@ -66,6 +66,8 @@ import { AddTrackDialog, ChangeSoundDialog, DrumSoundDialog } from './sequencer/
 import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialogs';
 import { TransitionsWindow } from './sequencer/TransitionsWindow';
 import { VocalFxWindow } from './sequencer/VocalFxWindow';
+import { addEffectMenu } from './sequencer/vocalFxPlace';
+import { linesOf, type Line, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import { SEND_STRIP_H, VocalFxBlocks, VocalSendStrip } from './sequencer/VocalFxLane';
 import { vocalFxBlocks, vocalSendSections } from './sequencer/vocalFxTimeline';
 import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
@@ -974,6 +976,22 @@ export function TimelineView() {
       setTaskError(`Add vocal FX failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
+  /** Add vocal FX on exactly these moments (owner 2026-11-29: the piano roll's Add vocal effect, Approve in every
+   *  Chorus, an older effect approved): they arrive approved, added beside the song's effects. Errors go to the caller. */
+  const startPlace = async (place: readonly PlaceMoment[]) => {
+    await onSaved((songId, song) => tasksApi.startVocalFx(songId, song, place));
+    await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
+  };
+  /** The song's sung lines for the piano roll's Add vocal effect menu, or why there are none (a sung note without a
+   *  word: linesOf says which). */
+  const sungLines = useMemo((): { lines: Line[] } | { error: string } | undefined => {
+    if (!viewSong) return undefined;
+    try {
+      return { lines: linesOf(viewSong) };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : String(err) };
+    }
+  }, [viewSong]);
   const justApplied = useJustApplied();
   useEffect(() => {
     if (activeSong && takeJustApplied('vocalFx', activeSong.id)) openVocalFx(undefined);
@@ -1523,6 +1541,7 @@ export function TimelineView() {
             setVocalFxFocus(undefined);
           }}
           runEdit={(op, label) => edits.run(op, label)}
+          startPlace={startPlace}
           playFrom={playFrom}
         />
       ) : null}
@@ -1679,6 +1698,14 @@ export function TimelineView() {
           onEditLyrics={
             detailTrack.name === LEAD_VOCAL_NAME
               ? (syllables) => void edits.run({ kind: 'editLyrics', section: model.sections[detail.section]!.name, syllables }, `Changing the words of ${model.sections[detail.section]!.name}`, activeSong?.id)
+              : undefined
+          }
+          vocalFx={
+            detailTrack.name === LEAD_VOCAL_NAME && viewSong && sungLines
+              ? {
+                  menu: (starts) => ('error' in sungLines ? { none: sungLines.error } : addEffectMenu(viewSong, sungLines.lines, model.sections[detail.section]!.name, starts)),
+                  onPlace: startPlace,
+                }
               : undefined
           }
           pianoName={detailTrack.isVocal ? previewPiano : undefined}
