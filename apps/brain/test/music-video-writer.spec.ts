@@ -190,7 +190,11 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     // Only the night street, the rapper alone.
     expect(rapPrompt).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'nightStreet')!.description);
     expect(rapPrompt).not.toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
-    expect(rapPrompt).toContain('only the rapper is in the shots');
+    // The rap's editorial ideas (owner 2026-11-29): the backup dancers dancing slowly behind him, slow-motion moments
+    // where he dances instead of rapping, black-and-white glitches.
+    expect(rapPrompt).toContain(SHOT_VOCABULARY.actions.find((a) => a.id === 'slowDance')!.description);
+    for (const id of ['slowMotion', 'monoGlitch']) expect(rapPrompt).toContain(SHOT_VOCABULARY.effects.find((e) => e.id === id)!.description);
+    expect(rapPrompt).toContain('dancing slowly in the background');
     // The choruses: only the neon set (the others are not lit for the film's bloom: the concert stage burned out white).
     const chorusSets = calls.find((c) => c[1]!.content.includes(`THE SECTION: ${choruses[0]!.name} `))!.map((m) => m.content).join('\n');
     expect(chorusSets).toContain(SHOT_VOCABULARY.sets.find((x) => x.id === 'neonChorus')!.description);
@@ -199,9 +203,15 @@ describe('the rap (owner 2026-11-29: "let\'s focus on the rap next"): performed 
     expect(chorusPrompt).not.toContain(rapAction);
     expect(out.shotList.shots.some((s) => s.cast.some((c) => c.who === 'rapper' && c.action === 'rap'))).toBe(true);
   });
-  it('fails on anyone but the rapper in the rapped section, or another set', async () => {
+  it('takes the backup dancers dancing slowly at the back of the rapped section', async () => {
+    const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'dancer1', mark: 'backLeft', action: 'slowDance' }]) : goodShots(bars)));
+    await expect(writeRap(chat)).resolves.toBeTruthy();
+  });
+  it('fails on the singer in the rapped section, a dancer not dancing slowly at the back, or another set', async () => {
     const { chat } = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'singer', mark: 'left', action: 'dance' }]) : goodShots(bars)));
-    await expect(writeRap(chat)).rejects.toThrow(/rapped.*only the rapper.*singer/);
+    await expect(writeRap(chat)).rejects.toThrow(/rapped.*singer/);
+    const front = model((name, bars) => (name === verse.name ? rapShots(bars, [{ who: 'dancer1', mark: 'left', action: 'slowDance' }]) : goodShots(bars)));
+    await expect(writeRap(front.chat)).rejects.toThrow(/rapped.*dancer1/);
     const neon = model((name, bars) => (name === verse.name ? rapShots(bars, [], 'neonChorus') : goodShots(bars)));
     await expect(writeRap(neon.chat)).rejects.toThrow(/neonChorus/);
   });

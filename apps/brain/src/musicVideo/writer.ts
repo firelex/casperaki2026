@@ -58,7 +58,7 @@ const TREATMENT_SYSTEM = [
 /** What a performance section (a chorus: all dancing and singing, owner 2026-11-29: "in the chorus we focus on the
  *  dancing") may use: no phone, no close-up onto the phone, no shot from behind past someone's head ("remove the shot
  *  from back from the chorus"). */
-const PERFORMANCE_ACTIONS = new Set(['sing', 'dance', 'idle', 'rap']);
+const PERFORMANCE_ACTIONS = new Set(['sing', 'dance', 'idle', 'rap', 'slowDance']);
 const PERFORMANCE_FRAMINGS_LEFT_OUT = new Set(['closeHands', 'overShoulder']);
 /** The sets a performance section is filmed on: the neon set, the one lit for the film's bloom and blur (the dance
  *  floor's concert stage burned out white under it, 2026-11-29). */
@@ -72,12 +72,15 @@ function shotSystem(dancers: number, performance: boolean, rapper: boolean, rapp
   // Rapping only where the song is rapped.
   const allowed = performance ? (rapped ? RAP_SETS : PERFORMANCE_SETS) : undefined;
   const sets = allowed ? SHOT_VOCABULARY.sets.filter((x) => allowed.has(x.id)) : SHOT_VOCABULARY.sets;
-  const actions = (performance ? SHOT_VOCABULARY.actions.filter((a) => PERFORMANCE_ACTIONS.has(a.id)) : SHOT_VOCABULARY.actions).filter((a) => rapped || a.id !== 'rap');
+  // Rapping, and dancing slowly in the background, only where the song is rapped.
+  const actions = (performance ? SHOT_VOCABULARY.actions.filter((a) => PERFORMANCE_ACTIONS.has(a.id)) : SHOT_VOCABULARY.actions).filter((a) => rapped || (a.id !== 'rap' && a.id !== 'slowDance'));
   const framings = performance ? SHOT_VOCABULARY.framings.filter((f) => !PERFORMANCE_FRAMINGS_LEFT_OUT.has(f.id)) : SHOT_VOCABULARY.framings;
   return [
     'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
     ...(performance && rapped
-      ? ['This section is rapped, on the night street: only the rapper is in the shots, rapping (action "rap") on the front mark, filmed from every angle with the same quick cuts; no singer and no dancers. Nobody holds a phone or any other prop.']
+      ? [
+          `This section is rapped, on the night street: the rapper raps (action "rap") on the front mark, filmed from every angle with the same quick cuts. No singer.${dancers > 0 ? ' The backup dancers may be dancing slowly in the background behind him (action "slowDance", only on the marks backLeft and backRight), in some shots, with a few quick cuts to them.' : ''} Once or twice, for a bar or two, a slow-motion moment (effect "slowMotion"): the rapper stops rapping and does big hip-hop dance moves (action "dance"). Some cuts come in through a black-and-white glitch (effect "monoGlitch"). Nobody holds a phone or any other prop.`,
+        ]
       : performance
         ? [`This section is pure performance: everyone dances, the singer sings and dances; nobody holds a phone or any other prop.${rapper ? ' Nobody raps here; the rapper may dance in it or be left out.' : ''}`]
         : []),
@@ -179,8 +182,9 @@ export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o:
     }
     const cast = parsed.data.shots.flatMap((x) => x.cast);
     if (!rapped && cast.some((c) => c.action === 'rap')) throw new MusicVideoWriterError(`music video writer: ${s.name} is not rapped, but its shots have someone "rap": ${answer.slice(0, 400)}`);
-    const other = cast.find((c) => c.who !== 'rapper');
-    if (rapped && other) throw new MusicVideoWriterError(`music video writer: ${s.name} is rapped, with only the rapper in it, but its shots have the ${other.who}: ${answer.slice(0, 400)}`);
+    // In a rap: the rapper, and the backup dancers only dancing slowly at the back.
+    const other = cast.find((c) => c.who !== 'rapper' && !(/^dancer/u.test(c.who) && c.action === 'slowDance' && (c.mark === 'backLeft' || c.mark === 'backRight')));
+    if (rapped && other) throw new MusicVideoWriterError(`music video writer: ${s.name} is rapped (the rapper, and backup dancers only dancing slowly at the back), but its shots have the ${other.who} "${other.action}" on ${other.mark}: ${answer.slice(0, 400)}`);
     if (performance) {
       const prop = parsed.data.shots.flatMap((x) => x.cast).find((c) => !PERFORMANCE_ACTIONS.has(c.action));
       const hands = parsed.data.shots.find((x) => x.camera !== 'auto' && PERFORMANCE_FRAMINGS_LEFT_OUT.has(x.camera.framing));
