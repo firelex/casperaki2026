@@ -93,6 +93,8 @@ describe('an exercise page', () => {
     expect(boxes).toHaveLength(2); // Click, then Repeat
     expect(boxes[1]).not.toMatch(/ checked=""/u);
     expect(text(html)).not.toContain('Count-in');
+    // the full-screen score (owner: "the score of every exercise in full-screen"), a touch-sized button
+    expect(html).toMatch(/<button[^>]*min-h-\[44px\][^>]*>[^<]*(<[^>]+>[^<]*)*?Full screen/u);
     expect(text(html)).toContain('Play');
     // the 3D / 2D choice, as in Learn
     expect(text(html)).toContain('3D');

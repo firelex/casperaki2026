@@ -32,7 +32,13 @@ export function Score<N extends ScoreNote>({
   staffOf,
   grandStaff,
   keepCase,
+  barsPerLine,
+  staffWidth,
 }: {
+  /** Bars a line (the piano school's full-screen score); four when absent. */
+  barsPerLine?: number;
+  /** The staff's width in abcjs units (the full-screen score, scaled to its box afterwards); else from the box. */
+  staffWidth?: number;
   /** Keep the words' capitals as stored (the piano school). */
   keepCase?: boolean;
   /** Beats a bar (3/4 or 4/4; 4 when absent). */
@@ -83,8 +89,8 @@ export function Score<N extends ScoreNote>({
   const abc = useMemo(
     () =>
       abcText ??
-      notesToAbc(notes, { beats, key: songKey, bpm, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}), ...(meter ? { meter } : {}), ...(staffOf ? { staffOf } : {}), ...(grandStaff ? { grandStaff } : {}), ...(keepCase ? { keepCase } : {}) }),
-    [abcText, notes, beats, songKey, bpm, oneLine, marks, barNumbers, title, subtitle, chords, meter, staffOf, grandStaff, keepCase],
+      notesToAbc(notes, { beats, key: songKey, bpm, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}), ...(meter ? { meter } : {}), ...(staffOf ? { staffOf } : {}), ...(grandStaff ? { grandStaff } : {}), ...(keepCase ? { keepCase } : {}), ...(barsPerLine ? { barsPerLine } : {}) }),
+    [abcText, notes, beats, songKey, bpm, oneLine, marks, barNumbers, title, subtitle, chords, meter, staffOf, grandStaff, keepCase, barsPerLine],
   );
   useEffect(() => {
     const el = ref.current;
@@ -92,7 +98,7 @@ export function Score<N extends ScoreNote>({
     const [tune] = abcjs.renderAbc(el, abc, {
       // One line: drawn at its own width (about 170 px a bar) and scrolled; otherwise fitted to the width.
       ...(oneLine ? {} : { responsive: 'resize' as const }),
-      staffwidth: oneLine ? Math.max(600, (beats / (meter ?? 4)) * 170) : Math.max(480, el.clientWidth - 48),
+      staffwidth: staffWidth ?? (oneLine ? Math.max(600, (beats / (meter ?? 4)) * 170) : Math.max(480, el.clientWidth - 48)),
       // Lines are broken in the ABC (four measures each), not by abcjs.
       // A short last line spans the width like the others.
       format: { stretchlast: 1 },
@@ -143,7 +149,7 @@ export function Score<N extends ScoreNote>({
     };
     el.addEventListener('click', onClick);
     return () => el.removeEventListener('click', onClick);
-  }, [abc, bpm, oneLine]);
+  }, [abc, bpm, oneLine, staffWidth]);
 
   // Follow the player: cursor at the last note event at or before the position; redrawn only when that event changes.
   useEffect(() => {

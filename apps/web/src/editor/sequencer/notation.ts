@@ -448,8 +448,13 @@ export function notesToAbc<N extends ScoreNote>(
     grandStaff?: boolean;
     /** Keep the words' capitals as stored (the piano school); lower case (but "I") when absent. */
     keepCase?: boolean;
+    /** Bars a line (the piano school's full-screen score); four when absent. */
+    barsPerLine?: number;
   },
 ): string {
+  if (opts.barsPerLine !== undefined && !(Number.isInteger(opts.barsPerLine) && opts.barsPerLine >= 1)) {
+    throw new Error(`notesToAbc: barsPerLine must be a whole number of bars, got ${opts.barsPerLine}`);
+  }
   const meter = opts.meter ?? 4;
   if (meter !== 3 && meter !== 4) throw new Error(`notesToAbc: meter ${String(meter)} is not 3 or 4`);
   const keepCase = opts.keepCase === true;
@@ -466,7 +471,7 @@ export function notesToAbc<N extends ScoreNote>(
   const treble = notes.filter((_, i) => staves[i] === 'treble');
   const bass = notes.filter((_, i) => staves[i] === 'bass');
   const marks = opts.marks ?? new Map<number, string>();
-  const perLine = opts.oneLine ? Number.MAX_SAFE_INTEGER : MEASURES_PER_LINE;
+  const perLine = opts.oneLine ? Number.MAX_SAFE_INTEGER : (opts.barsPerLine ?? MEASURES_PER_LINE);
   const head = [
     'X:1',
     ...(opts.title ? [`T:${opts.title.replace(/\n/gu, ' ')}`] : []),
