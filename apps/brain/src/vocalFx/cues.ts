@@ -17,7 +17,7 @@ export const MAX_CUES = MAX_ON;
 
 /** What each effect sounds like and the words it suits, for the model. */
 const EFFECT_HELP: Record<VocalFxEffect, string> = {
-  hardTune: 'the voice snapped hard onto the notes, robotic and electronic, like a famous pop "auto-tune" sound. On one word. Suits words about robots, machines, electricity, computers, being numb or artificial.',
+  hardTune: 'the voice snapped hard onto the notes, robotic and electronic, like a famous pop "auto-tune" sound: it jumps from note to note with no slide between them. On a whole line, and only heard on a line whose tune moves between several notes. Suits lines about robots, machines, electricity, computers, being numb or artificial.',
   delayThrow: 'the word repeats a few times as a fading echo after it is sung. On one word at the end of a line. Suits words like "echo", "again", "calling", "away", "gone", names being called out.',
   stutter: 'the start of the word is repeated quickly a few times just before the word ("g-g-g-go"), like a DJ scratch. On one short word at the start of a line. Suits words like "go", "stop", "again", "now", "break", short punchy words.',
   telephone: 'the whole line sounds thin and crackly, as if heard through a phone or an old radio. On a whole line. Suits lines about phones, calls, radios, messages, voices from far away, memories.',

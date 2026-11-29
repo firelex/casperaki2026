@@ -3,8 +3,8 @@
 // cue too) against the melody, and the choice of at most 10 moments with the best 6 ticked.
 //
 // Beats are counted from the section start, as SungNote does. Note indices (firstNote, lastNote) are indices into the
-// line's notes. A word effect covers all the notes of one word; a line effect (telephone, underwater) covers the whole
-// line. The vocals service (apps/models/services/vocals/pipeline/fx.py) fails the whole task on a moment it cannot
+// line's notes. A word effect covers all the notes of one word; a line effect (telephone, underwater, hard tune) covers
+// the whole line. The vocals service (apps/models/services/vocals/pipeline/fx.py) fails the whole task on a moment it cannot
 // render. Checked here first, allowing for the service moving a word's start by its onset search: a replace effect's
 // span (with its crossfade handle) must start inside the take; a stutter's extra beat too; a tape stop's word must
 // still hold the half beat it slows; two replace spans of a section must leave room for both crossfades. Other
@@ -44,12 +44,15 @@ export type Word = { text: string; firstNote: number; lastNote: number };
 
 const EPS = 1e-6;
 const BEATS_PER_BAR = 4;
-/** Effects that cover a whole line; every other effect covers one word. */
-export const LINE_EFFECTS: readonly VocalFxEffect[] = ['telephone', 'underwater'];
+/** Effects that cover a whole line; every other effect covers one word. Hard tune is heard only where the pitch
+ *  changes (SoulX already sings a held note on its pitch, so snapping it changes nothing): it covers a line. */
+export const LINE_EFFECTS: readonly VocalFxEffect[] = ['telephone', 'underwater', 'hardTune'];
 
-/** hardTune: a held note of at least this many beats, or a jump of at least this many semitones. */
-export const HELD_BEATS = 1.5;
-export const JUMP_SEMITONES = 7;
+/** hardTune: a line needs at least this many pitch changes (a note on another pitch than the note before it). */
+export const MIN_PITCH_CHANGES = 2;
+/** At most this many suggestions of one effect, and this many of them ticked (variety: owner 2026-11-29). */
+export const MAX_PER_EFFECT = 3;
+export const MAX_ON_PER_EFFECT = 2;
 /** delayThrow and stutter: the gap after (before) the word, in beats. */
 export const THROW_GAP_BEATS = 1;
 export const STUTTER_GAP_BEATS = 1;
@@ -62,6 +65,8 @@ export const SWELL_BEATS = 2;
 /** Ranking weights of the melody moments (builder's call, to be tuned by ear). */
 export const SWELL_STRENGTH = 2;
 const throwStrength = (gapBeats: number) => Math.min(gapBeats, 4) / 2;
+/** Hard tune ranks by the line's pitch changes: 4 changes weigh as a swell. */
+const tuneStrength = (changes: number) => changes / 2;
 const tapeStopStrength = (gapBeats: number) => Math.min(gapBeats, 8) / 4;
 
 /** Mirrors fx.py ONSET_SEARCH_S and ONSET_LEAD_S (apps/models/services/vocals/pipeline/fx.py): the service looks for
@@ -88,6 +93,9 @@ export const MAX_SUGGESTIONS = 10;
 export const MAX_ON = 6;
 
 const end = (n: SungNote) => n.start + n.duration;
+/** The pitch changes of notes first..last of a line: each note on another pitch than the one before it. */
+export const pitchChanges = (line: Pick<Line, 'notes'>, first: number, last: number): number =>
+  line.notes.slice(first + 1, last + 1).filter((n, i) => n.midi !== line.notes[first + i]!.midi).length;
 /** Where the voice stops singing the line's note i. */
 const sungEnd = (line: Pick<Line, 'notes' | 'sungEnds'>, i: number): number => {
   const e = line.sungEnds[i];
@@ -226,7 +234,13 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
     return `a ${c.effect} needs ${(ONSET_SLACK_SEC + FX_XFADE_SEC).toFixed(2)} s before its first word inside the section, and the word at beat ${first.start} has ${(first.start * beatSec).toFixed(3)} s`;
   }
   if (LINE_EFFECTS.includes(c.effect)) {
-    return c.firstNote === 0 && c.lastNote === last ? null : `${c.effect} covers a whole line, not notes ${c.firstNote}-${c.lastNote} of it`;
+    if (c.firstNote !== 0 || c.lastNote !== last) return `${c.effect} covers a whole line, not notes ${c.firstNote}-${c.lastNote} of it`;
+    if (c.effect !== 'hardTune') return null;
+    const changes = pitchChanges(line, 0, last);
+    if (changes < MIN_PITCH_CHANGES) return `a hard tune is heard where the pitch changes, and needs a line with at least ${MIN_PITCH_CHANGES} changes; this one has ${changes}`;
+    // the service may find the line's start ONSET_LATE_SEC late: the line must still last after it
+    const length = sungLength(line, c);
+    return length * beatSec > ONSET_LATE_SEC + EPS ? null : `a hard tune needs a line sung for more than ${ONSET_LATE_SEC.toFixed(2)} s, and this one lasts ${(length * beatSec).toFixed(3)} s`;
   }
   const words = lineWords(line);
   const wi = words.findIndex((w) => w.firstNote === c.firstNote && w.lastNote === c.lastNote);
@@ -261,17 +275,12 @@ export function fitsMelody(c: Candidate, lines: readonly Line[], bpm: number): s
     }
     case 'reverseSwell':
       return wi === 0 ? null : 'a reverse swell rises into the first word of a line';
-    case 'hardTune': {
-      // the service may find the word's start ONSET_LATE_SEC late: the word must still last after it
-      const length = sungLength(line, c);
-      return length * beatSec > ONSET_LATE_SEC + EPS ? null : `a hard tune needs a word sung for more than ${ONSET_LATE_SEC.toFixed(2)} s, and this one lasts ${(length * beatSec).toFixed(3)} s`;
-    }
     default:
       throw new Error(`fitsMelody: no rule for the effect "${c.effect}"`);
   }
 }
 
-/** The moments the melody suggests (spec §4): held notes and big jumps (hard tune), line ends before a gap (delay
+/** The moments the melody suggests (spec §4): lines whose pitch changes most (hard tune), line ends before a gap (delay
  *  throw), a chorus's first word after another section (reverse swell), a section's last word before a long vocal gap
  *  (tape stop). Not checked here against what the service needs (a word too near the section start): chooseMoments
  *  runs fitsMelody on every candidate. */
@@ -282,22 +291,9 @@ export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[
   const order = song.songStructure.map((s) => s.name);
   for (const line of lines) {
     const words = lineWords(line);
-    const wordOf = (note: number) => words.find((w) => w.firstNote <= note && note <= w.lastNote)!;
-    // hard tune: the strongest reason per word
-    const tune = new Map<Word, { strength: number; reason: string }>();
-    const offer = (w: Word, strength: number, reason: string) => {
-      const had = tune.get(w);
-      if (!had || strength > had.strength) tune.set(w, { strength, reason });
-    };
-    line.notes.forEach((note, i) => {
-      if (note.duration >= HELD_BEATS - EPS) offer(wordOf(i), note.duration, `A note held for ${note.duration} beats.`);
-      const prev = line.notes[i - 1];
-      if (prev) {
-        const jump = Math.abs(note.midi - prev.midi);
-        if (jump >= JUMP_SEMITONES) offer(wordOf(i), jump / 4, `A jump of ${jump} semitones.`);
-      }
-    });
-    for (const [w, t] of tune) add(line, w, 'hardTune', t.strength, t.reason);
+    const all: Word = { text: line.text, firstNote: 0, lastNote: line.notes.length - 1 };
+    const changes = pitchChanges(line, 0, line.notes.length - 1);
+    if (changes >= MIN_PITCH_CHANGES) add(line, all, 'hardTune', tuneStrength(changes), `The melody changes note ${changes} times in this line.`);
 
     const lastWord = words.at(-1)!;
     const after = gapAfter(line, lines, line.notes.length - 1);
@@ -347,8 +343,9 @@ function rank(cands: readonly Candidate[]): Candidate[] {
 
 /**
  * The moments to suggest: every candidate checked against the melody (fitsMelody), then taken in rank order (lyric
- * cues first, then strength, spread across sections), dropping one on a line that already has an effect, one that
- * overlaps another (replace effects of a section also keep MIN_REPLACE_GAP_SEC apart), and all after the 10th. The
+ * cues first, then strength, spread across sections), dropping one on a line that already has an effect, one past
+ * MAX_PER_EFFECT of its effect, one that overlaps another (replace effects of a section also keep MIN_REPLACE_GAP_SEC
+ * apart), and all after the 10th. The
  * first 6 are ticked (`on`, tickMoments). `chosen` is in song order, each with its `rank` (0 first) and its line's
  * `position` (tickMoments); `dropped` names why each was left out.
  */
@@ -376,6 +373,10 @@ export function chooseMoments(
       dropped.push({ c, why: 'another effect on this line ranks higher' });
       continue;
     }
+    if (kept.filter((k) => k.effect === c.effect).length >= MAX_PER_EFFECT) {
+      dropped.push({ c, why: `at most ${MAX_PER_EFFECT} ${c.effect} effects are suggested per song` });
+      continue;
+    }
     const [a0, a1] = extent(c, lines, bpm);
     // in song time, across section boundaries; replace pairs split the same take only within a section
     const clash = kept.find((k) => {
@@ -400,10 +401,11 @@ export function chooseMoments(
 
 /**
  * The moments ticked by default: `already` (ticked before), then the others in rank order (`ranked`, best first) up to
- * MAX_ON, skipping one whose line is next to a ticked one's. `positionOf` is a moment's line's index among the song's
- * sung lines in song order, so a section's last line and the next section's first line are next to each other too.
+ * MAX_ON, skipping one whose line is next to a ticked one's and one whose effect already has MAX_ON_PER_EFFECT ticked.
+ * `positionOf` is a moment's line's index among the song's sung lines in song order, so a section's last line and the
+ * next section's first line are next to each other too.
  */
-export function tickMoments<T>(ranked: readonly T[], positionOf: (m: T) => number, already: ReadonlySet<T> = new Set()): Set<T> {
+export function tickMoments<T extends { readonly effect: VocalFxEffect }>(ranked: readonly T[], positionOf: (m: T) => number, already: ReadonlySet<T> = new Set()): Set<T> {
   const on = new Set<T>(already);
   for (const m of ranked) {
     if (on.size >= MAX_ON) break;
@@ -411,6 +413,7 @@ export function tickMoments<T>(ranked: readonly T[], positionOf: (m: T) => numbe
     const at = positionOf(m);
     if (!(at >= 0)) throw new Error(`tickMoments: a moment has no line position (${at})`);
     if ([...on].some((t) => Math.abs(positionOf(t) - at) === 1)) continue;
+    if ([...on].filter((t) => t.effect === m.effect).length >= MAX_ON_PER_EFFECT) continue;
     on.add(m);
   }
   return on;

@@ -202,7 +202,9 @@ The exact settings are the builder's to tune by ear against the table. Each effe
 Two sources, both producing candidates `{section, note indices, effect, reason}`:
 
 1. **Rules on the melody** (TypeScript in the brain, pure and unit-tested):
-   - a held note of at least 1.5 beats, or a jump of a fifth or more → hard tune;
+   - a line whose melody changes note at least twice → hard tune, on the whole line, ranked by its note changes
+     (owner 2026-11-29: SoulX already sings a held note on its pitch, so hard tune is heard only where the pitch
+     changes; it was a held-note word effect before);
    - a gap of at least 1 beat after a phrase's last word (`endOfPhrase`) → delay throw;
    - the first word after a section boundary going into a chorus → reverse swell;
    - the last word before a vocal gap of at least 1 bar at a section's end → tape stop.
@@ -217,6 +219,9 @@ Two sources, both producing candidates `{section, note indices, effect, reason}`
    The prompt is written in plain English and fully explains the task (the owner's rule). The model's JSON answer is
    checked against a schema. A malformed answer fails the task.
 
+All ends and gaps are measured from where the voice stops: SoulX sings a phrase's last note up to a beat past its
+written end (`apps/brain/src/vocalFx/sung.ts` mirrors `soulx.py`).
+
 **Merging:**
 - The rules check each LLM cue against the melody: a stutter needs a short word (one or two syllables) whose first
   note starts on a beat or half beat, with a gap of at least 1 beat before it. A throw needs a gap of at least 1 beat
@@ -226,6 +231,9 @@ Two sources, both producing candidates `{section, note indices, effect, reason}`
 - At most **10** suggestions per song.
 - The best **6** are ticked by default. Ranking (my call): meaning cues first, then the strongest melody moments,
   spread across sections, with at most one effect per line.
+- At most **3** suggestions of one effect, and at most **2** of them ticked (owner 2026-11-29: the list was flooded by
+  hard tune). No two ticked effects on adjacent lines, a section's last line and the next section's first line
+  included. A ticked moment the service drops is replaced by the next suggestion these rules allow.
 
 ### 5. Task flow
 

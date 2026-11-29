@@ -249,15 +249,17 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const lines = linesOf(song);
     const { chosen } = chooseMoments(melodyCandidates(song, lines), lines, song.bpm);
     const ids = chosen.map((_, i) => `m${i}`);
-    const firstOn = chosen.findIndex((c) => c.on);
-    // the fixture must have a ticked moment and an unticked one that its loss would let in
-    const freed = tickMoments(
-      chosen.filter((_, i) => i !== firstOn).sort((a, b) => a.rank - b.rank),
-      (c) => c.position,
-      new Set(chosen.filter((c, i) => c.on && i !== firstOn)),
-    );
+    // the ticked moment whose loss lets an unticked one in (the fixture must have one)
+    const freedBy = (drop: number) =>
+      tickMoments(
+        chosen.filter((_, i) => i !== drop).sort((a, b) => a.rank - b.rank),
+        (c) => c.position,
+        new Set(chosen.filter((c, i) => c.on && i !== drop)),
+      );
+    const firstOn = chosen.findIndex((c, i) => c.on && chosen.some((u) => !u.on && freedBy(i).has(u)));
+    expect(firstOn).toBeGreaterThanOrEqual(0);
+    const freed = freedBy(firstOn);
     const promoted = chosen.filter((c) => freed.has(c) && !c.on);
-    expect(promoted.length).toBeGreaterThan(0);
     const { client } = fakeClient((all) => all.filter((id) => id !== ids[firstOn]));
     const run = ctxOf(song, client);
     const result = await runVocalFx(run.ctx);
