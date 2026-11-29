@@ -1,4 +1,4 @@
-import type { Song } from '@casperaki/song-schema';
+import type { Song, UserAudioGroup } from '@casperaki/song-schema';
 import { defaultBrainClient } from './client';
 
 /** Instrument families the generator can write a part for. */
@@ -42,6 +42,23 @@ export type TrackEdit =
   | { readonly kind: 'setTakesMuted'; readonly track: string; readonly segment: string; readonly muted: boolean }
   /** The lead's words in a section edited note by note: every lead note's syllable in time order. */
   | { readonly kind: 'editLyrics'; readonly section: string; readonly syllables: readonly string[] }
+  /** Uploaded and recorded tracks: added after its audio went up (uploadTrackAudio), moved, deleted; a vocal's notes. */
+  | {
+      readonly kind: 'addUserAudio';
+      readonly track: string;
+      readonly group: UserAudioGroup;
+      readonly startSec: number;
+      readonly sha256: string;
+      readonly durationSeconds: number;
+      readonly lufs: number;
+      readonly after?: string;
+      readonly order?: readonly string[];
+    }
+  | { readonly kind: 'moveUserAudio'; readonly track: string; readonly startSec: number }
+  | { readonly kind: 'deleteUserAudio'; readonly track: string }
+  | { readonly kind: 'setUserAudioNotes'; readonly track: string; readonly notes: readonly { onsetSec: number; offsetSec: number; midi: number }[] }
+  /** The track list in the order the user dragged it. */
+  | { readonly kind: 'setTrackOrder'; readonly order: readonly string[] }
   /** A finished Sing task's result (the apply response's `result`) put into the working copy. */
   | {
       readonly kind: 'applySung';

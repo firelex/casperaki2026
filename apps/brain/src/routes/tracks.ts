@@ -16,6 +16,8 @@
 //       | { kind: 'applyAceLayer', result }  a finished ACE layer task's clips on their "ACE <Instrument>" track
 //       | { kind: 'setRapLyrics', lyrics }  the rap's words of some sections (section → lines)
 //       | { kind: 'setTakesMuted', track, segment, muted }  every take of a track in a section muted or unmuted
+//       | { kind: 'addUserAudio' | 'moveUserAudio' | 'deleteUserAudio' | 'setUserAudioNotes', track, ... }  uploaded tracks
+//       | { kind: 'setTrackOrder', order }  the track list in the order the user dragged it
 //       | { kind: 'editLyrics', section, syllables }  the lead's words edited note by note (every chorus, the backings follow)
 //       | { kind: 'applyLyrics', lyrics }  written lyrics (section → lines) on the vocal tracks (a finished Write
 //                                          lyrics task merged into unsaved edits, tasks before 2026-11-27)
@@ -54,7 +56,8 @@ import {
   trackOptions,
 } from '@casperaki/arrangement';
 import { AceLayerResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
-import { contentHash, parseSong, type Song } from '@casperaki/song-schema';
+import { addUserAudioTrack, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioNotes } from '@casperaki/arrangement';
+import { contentHash, parseSong, USER_AUDIO_GROUPS, type Song } from '@casperaki/song-schema';
 
 import { SingResultSchema } from '../sing/singTask.js';
 import { ownerOf } from './songs.js';
@@ -75,6 +78,31 @@ const VocalEditSchema = z.union([
   z.object({ kind: z.literal('setTakesMuted'), track: z.string().min(1), segment: z.string().min(1), muted: z.boolean() }).strict(),
   // The lead's words in a section edited note by note (every lead note's syllable, in order).
   z.object({ kind: z.literal('editLyrics'), section: z.string().min(1), syllables: z.array(z.string()).min(1) }).strict(),
+  // Uploaded and recorded tracks (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md): added (after
+  // the audio went up to POST /api/uploads/track), moved left or right, deleted, a vocal's notes; the track order.
+  z
+    .object({
+      kind: z.literal('addUserAudio'),
+      track: z.string().min(1),
+      group: z.enum(USER_AUDIO_GROUPS),
+      startSec: z.number().finite(),
+      sha256: z.string().min(1),
+      durationSeconds: z.number().positive(),
+      lufs: z.number().finite(),
+      after: z.string().min(1).optional(),
+      order: z.array(z.string().min(1)).optional(),
+    })
+    .strict(),
+  z.object({ kind: z.literal('moveUserAudio'), track: z.string().min(1), startSec: z.number().finite() }).strict(),
+  z.object({ kind: z.literal('deleteUserAudio'), track: z.string().min(1) }).strict(),
+  z.object({ kind: z.literal('setTrackOrder'), order: z.array(z.string().min(1)) }).strict(),
+  z
+    .object({
+      kind: z.literal('setUserAudioNotes'),
+      track: z.string().min(1),
+      notes: z.array(z.object({ onsetSec: z.number().min(0), offsetSec: z.number().min(0), midi: z.number().int().min(0).max(127) }).strict()),
+    })
+    .strict(),
 ]);
 /** songId: the saved project the working song belongs to (a new melody waits while the project is being sung). */
 const EditBody = z.object({ song: z.unknown(), songId: z.string().min(1).optional(), op: z.union([TrackEditRequestSchema, VocalEditSchema]) }).strict();
@@ -134,6 +162,14 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
     if (op.kind === 'applyLyrics') return run(res, () => ({ song: applyWrittenLyrics(song, op.lyrics), track: 'Vocal' }));
     if (op.kind === 'setRapLyrics') return run(res, () => ({ song: applyRapLyrics(song, op.lyrics), track: 'Vocal' }));
     if (op.kind === 'editLyrics') return run(res, () => ({ song: editLyricSyllables(song, op.section, op.syllables), track: 'Vocal' }));
+    if (op.kind === 'addUserAudio') {
+      const { kind: _k, ...upload } = op;
+      return run(res, () => ({ song: addUserAudioTrack(song, upload), track: op.track }));
+    }
+    if (op.kind === 'moveUserAudio') return run(res, () => ({ song: moveUserAudio(song, op.track, op.startSec), track: op.track }));
+    if (op.kind === 'deleteUserAudio') return run(res, () => ({ song: deleteUserAudioTrack(song, op.track), track: op.track }));
+    if (op.kind === 'setTrackOrder') return run(res, () => ({ song: setTrackOrder(song, op.order), track: op.order[0] ?? '' }));
+    if (op.kind === 'setUserAudioNotes') return run(res, () => ({ song: setUserAudioNotes(song, op.track, op.notes), track: op.track }));
     if (op.kind === 'setTakesMuted') return run(res, () => ({ song: setTakesMuted(song, op.track, op.segment, op.muted), track: op.track }));
     if (op.kind === 'applySung') return run(res, () => ({ song: applySungVocalsOver(song, op.result, parseSong(op.sungOver), { partial: op.partial === true }), track: 'Vocal' }));
     return run(res, () => editTrack(song, op));

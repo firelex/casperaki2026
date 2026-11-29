@@ -163,7 +163,7 @@ export function aceLyrics(song: Song, words: string): string {
 /** Every track name the song uses (instrument tracks and audio-only tracks such as Ad-libs or earlier ACE layers). */
 export function trackNames(song: Song): string[] {
   const names = song.instrumentDefinitions.map((d) => d.name);
-  for (const a of song.aiArtifacts) if (a.attachedTo.scope === 'segment' && a.attachedTo.instrument) names.push(a.attachedTo.instrument);
+  for (const a of song.aiArtifacts) if (a.attachedTo.scope !== 'song' && a.attachedTo.instrument) names.push(a.attachedTo.instrument);
   return [...new Set(names)];
 }
 

@@ -39,6 +39,27 @@ describe('track editing routes', () => {
   beforeEach(async () => { h = await boot(); });
   afterEach(async () => { await h.stop(); });
 
+  it('POST /api/tracks/edit moveUserAudio: an uploaded track added, then moved left past the song start', async () => {
+    const sha = 'e'.repeat(64);
+    const added = await post(`${h.url}/api/tracks/edit`, {
+      song: song(),
+      op: { kind: 'addUserAudio', track: 'Guitar take', group: 'electricGuitars', startSec: 1, sha256: sha, durationSeconds: 20, lufs: -24 },
+    });
+    expect(added.status).toBe(200);
+    const withTrack = ((await added.json()) as { song: Song }).song;
+    const moved = await post(`${h.url}/api/tracks/edit`, { song: withTrack, op: { kind: 'moveUserAudio', track: 'Guitar take', startSec: -0.5 } });
+    expect(moved.status).toBe(200);
+    const body = (await moved.json()) as { song: Song; track: string };
+    expect(body.track).toBe('Guitar take');
+    expect(body.song.aiArtifacts.find((a) => a.kind === 'user-audio')!.attachedTo).toMatchObject({ scope: 'track', startSec: -0.5 });
+    const taken = await post(`${h.url}/api/tracks/edit`, {
+      song: withTrack,
+      op: { kind: 'addUserAudio', track: 'Guitar take', group: 'bass', startSec: 0, sha256: sha, durationSeconds: 20, lufs: -24 },
+    });
+    expect(taken.status).toBe(500);
+    expect(((await taken.json()) as { message: string }).message).toMatch(/already exists/u);
+  });
+
   it('applies lyrics written first and bends a new rhythm to them', async () => {
     const base = orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' });
     const lyrics = {

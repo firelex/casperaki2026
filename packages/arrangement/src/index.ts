@@ -406,4 +406,14 @@ export { applySungVocals, applySungVocalsOver, applyWrittenLyrics, editLyricSyll
 export { VOCAL_MELODY_PARAM } from './vocals/vocal-melody.js';
 export { HOLD_BEATS } from './vocals/written-lyrics.js';
 export { ACE_MODEL_ID, AceLayerResultSchema, applyAceLayer, type AceLayerResult } from './edits/ace-layer.js';
+export {
+  addUserAudioTrack,
+  deleteUserAudioTrack,
+  moveUserAudio,
+  setTrackOrder,
+  setUserAudioNotes,
+  takenTrackNames,
+  type TranscribedNote,
+  type UserAudioUpload,
+} from './edits/user-audio.js';
 export { applyRapLyrics, muteUnderRap, RAP_LYRICS_PARAM, rapLyricsOf, rapSections, setTakesMuted } from './edits/rap.js';
