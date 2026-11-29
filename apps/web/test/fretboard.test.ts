@@ -77,4 +77,9 @@ describe('which parts are learnt on a fretboard', () => {
     fretNotes(notes, GUITAR_TUNING);
     expect(performance.now() - t).toBeLessThan(1500);
   });
+
+  it('chord fingers: two strings on one fret take two fingers (Am: 2 3 1); a barre is the first finger (F: 1 3 4 2 1 1)', () => {
+    expect(fretNotes(chord(45, 52, 57, 60, 64), GUITAR_TUNING).map((p) => p!.finger)).toEqual([0, 2, 3, 1, 0]);
+    expect(fretNotes(chord(41, 48, 53, 57, 60, 65), GUITAR_TUNING).map((p) => p!.finger)).toEqual([1, 3, 4, 2, 1, 1]);
+  });
 });

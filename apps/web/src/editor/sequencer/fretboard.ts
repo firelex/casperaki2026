@@ -83,6 +83,28 @@ function move(a: Choice, b: Choice): number {
   return a.position === b.position ? 0 : FRET_W.shift + FRET_W.perFret * Math.abs(a.position - b.position);
 }
 
+/**
+ * The fretting fingers of one choice (per note; 0 for an open string): one finger per fret from the hand's position,
+ * notes on the same fret taking rising fingers string by string (Am: 2 3 1), several strings on the hand's first fret
+ * a barre with the first finger (F: 1 3 4 2 1 1); never past the fourth.
+ */
+function chordFingers(c: Choice): (number | undefined)[] {
+  const fingers: (number | undefined)[] = c.at.map((a) => (a ? (a.fret === 0 ? 0 : undefined) : undefined));
+  const fretted = c.at
+    .map((a, i) => ({ a, i }))
+    .filter((x): x is { a: { string: number; fret: number }; i: number } => x.a !== undefined && x.a.fret > 0)
+    .sort((x, y) => x.a.fret - y.a.fret || x.a.string - y.a.string);
+  const barre = fretted.filter((x) => x.a.fret === c.position).length >= 2 && fretted.some((x) => x.a.fret > c.position!);
+  let last = 0;
+  for (const { a, i } of fretted) {
+    const natural = a.fret - c.position! + 1;
+    const f = barre && a.fret === c.position ? 1 : Math.min(4, Math.max(natural, last + 1));
+    fingers[i] = f;
+    last = Math.max(last, f);
+  }
+  return fingers;
+}
+
 /** Each note's string, fret and finger (in the order given), undefined for a note out of reach. */
 export function fretNotes(notes: readonly { pitch: number; start: number; length: number }[], tuning: readonly number[]): (FretPos | undefined)[] {
   const out: (FretPos | undefined)[] = notes.map(() => undefined);
@@ -128,10 +150,10 @@ export function fretNotes(notes: readonly { pitch: number; start: number; length
     k = back[g]![k]!;
   }
   picked.forEach((c, g) => {
+    const fingers = chordFingers(c);
     c.at.forEach((a, i) => {
       if (!a) return;
-      const finger = a.fret === 0 ? 0 : a.fret - c.position! + 1;
-      groups[g]!.from[i]!.forEach((n) => (out[n] = { string: a.string, fret: a.fret, finger }));
+      groups[g]!.from[i]!.forEach((n) => (out[n] = { string: a.string, fret: a.fret, finger: fingers[i]! }));
     });
   });
   return out;
