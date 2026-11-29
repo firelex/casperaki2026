@@ -1,6 +1,6 @@
 // What the piano school's pages need from an exercise: where it is (by the page's address), its notes for the score,
-// the keys and the hands, and what to ask the brain to play. The song played starts with one silent bar, the count-in
-// (the metronome clicks it on the player's own clock), so the music starts exactly one bar after Play.
+// the keys and the hands, and what to ask the brain to play. There is no count-in (owner 2026-11-29: "no count-in"):
+// the music starts at once.
 
 import type { PianoExerciseNote } from '../../api/schools';
 import type { ScoreNote } from '../../editor/sequencer/notation';
@@ -35,24 +35,19 @@ export function schoolScoreNotes(ex: Exercise): SchoolScoreNote[] {
 /** The exercise's beats (whole bars of its meter). */
 export const exerciseBeats = (ex: Exercise): number => ex.bars * ex.meter;
 
-/** The count-in: one bar of the exercise's meter, in beats. */
-export const countInBeats = (ex: Exercise): number => ex.meter;
-
-/** What to ask the brain for: the notes one count-in bar later, at `bpm`, each with its dynamic (p and f are heard). */
+/** What to ask the brain for: the notes as written, at `bpm`, each with its dynamic (p and f are heard). */
 export function exerciseRequest(ex: Exercise, bpm: number): { bpm: number; meter: 3 | 4; notes: PianoExerciseNote[] } {
-  const shift = countInBeats(ex);
   return {
     bpm,
     meter: ex.meter,
-    notes: ex.notes.map((n) => ({ pitch: n.pitch, start: n.start + shift, length: n.length, ...(n.dynamic !== undefined ? { dynamic: n.dynamic } : {}) })),
+    notes: ex.notes.map((n) => ({ pitch: n.pitch, start: n.start, length: n.length, ...(n.dynamic !== undefined ? { dynamic: n.dynamic } : {}) })),
   };
 }
 
-/** The loop (song seconds at `bpm`): the exercise itself, from after the count-in to its last bar's end. The song around
- *  it is in whole 4/4 bars, so a 3/4 exercise may have silence after its end, which the loop leaves out. */
+/** The loop (song seconds at `bpm`): the exercise itself, from its start to its last bar's end. The song around it is in
+ *  whole 4/4 bars, so a 3/4 exercise may have silence after its end, which the loop leaves out. */
 export function exerciseLoop(ex: Exercise, bpm: number): { start: number; end: number } {
-  const spb = 60 / bpm;
-  return { start: countInBeats(ex) * spb, end: (countInBeats(ex) + exerciseBeats(ex)) * spb };
+  return { start: 0, end: (exerciseBeats(ex) * 60) / bpm };
 }
 
 /** The volume an address names ("1"), or an error naming what is not there. */
@@ -69,10 +64,3 @@ export function findExercise(volume: string, exercise: string): { volume: Volume
   return e ? { volume: found.volume, exercise: e } : { error: `Volume ${found.volume.number} of the piano school has no exercise "${exercise}".` };
 }
 
-/** Where the music is at a beat of the song played (undefined: stopped): during the count-in bar (the first `meter`
- *  beats) still, with the count (1..meter); then the exercise's beat, from 0. */
-export function musicPosition(songBeat: number | undefined, meter: 3 | 4): { beat: number | undefined; countingIn: boolean; count: number | undefined } {
-  if (songBeat === undefined) return { beat: undefined, countingIn: false, count: undefined };
-  if (songBeat < meter) return { beat: undefined, countingIn: true, count: Math.floor(songBeat) + 1 };
-  return { beat: songBeat - meter, countingIn: false, count: undefined };
-}

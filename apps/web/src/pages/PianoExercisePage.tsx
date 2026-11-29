@@ -16,7 +16,7 @@ import { usePracticeTempo } from '../editor/sequencer/practiceTempo';
 import { Score } from '../editor/sequencer/Score';
 import { AppHeader } from '../layout/AppHeader';
 import type { Exercise, Volume } from '../schools/piano/exercise';
-import { exerciseBeats, exerciseLoop, exerciseRequest, findExercise, musicPosition, schoolScoreNotes, staffOfHand } from '../schools/piano/playback';
+import { exerciseBeats, exerciseLoop, exerciseRequest, findExercise, schoolScoreNotes, staffOfHand } from '../schools/piano/playback';
 
 /** The exercises' songs in the detail player (patternPlayer) carry this key prefix. */
 const KEY_PREFIX = 'school:piano:';
@@ -29,7 +29,7 @@ const NAV_LINK =
  * One exercise of the piano school (docs/superpowers/specs/2026-11-29-piano-school-design.md): its title and what it
  * teaches, the score on two staves (the right hand's notes on the treble staff, the left hand's on the bass staff, the
  * fingers above the notes, the words under them, the dynamics), and below it the keyboard with the two hands playing
- * it (3D, or the flat keys with the finger numbers). Play counts in one bar, then the concert grand plays it while the
+ * it (3D, or the flat keys with the finger numbers), middle C in the centre. Play starts the concert grand at once; the
  * score, the keys and the hands follow; the child then plays along on their own piano (Casperaki does not listen).
  * Fits a tablet without page scroll: the score scrolls on its own, the hands get the rest.
  */
@@ -78,12 +78,12 @@ export function ExerciseHeading({ exercise }: { exercise: Exercise }) {
 function ExercisePractice({ volume, exercise }: { volume: Volume; exercise: Exercise }) {
   const [practiceBpm, setPracticeBpm] = useState<number | undefined>(undefined);
   const [click, setClick] = useState(false);
-  const [repeat, setRepeat] = useState(true);
+  const [repeat, setRepeat] = useState(false);
   const [threeD, setThreeD] = useState(true);
   const playBpm = practiceBpm ?? exercise.bpm;
   const meter = exercise.meter;
 
-  // The song played: the exercise at the practice tempo, one count-in bar first; its key is per exercise and tempo, so
+  // The song played: the exercise at the practice tempo; its key is per exercise and tempo, so
   // a new tempo is rendered again.
   const body = useMemo(() => exerciseRequest(exercise, playBpm), [exercise, playBpm]);
   const key = `${KEY_PREFIX}${fnv1a(JSON.stringify(body))}`;
@@ -105,43 +105,30 @@ function ExercisePractice({ volume, exercise }: { volume: Volume; exercise: Exer
   // tempo's, and the clock, the click and the loop go by it.
   const audioBpm = usePracticeTempo({ player: patternPlayer, playKey: key, playFetch: fetchSong, bpm: playBpm, owns: ownsKey });
   const seconds = useLivePosition(playing, patternPlayer);
-  // One clock for the score, the keys and the hands, in the song's beats (the count-in bar first).
-  const songBeat = usePlayClock(playing ? (seconds * audioBpm) / 60 : undefined, audioBpm);
-  /** The beat of the exercise: undefined before the music starts (still, while the count-in clicks). */
-  const { beat, count } = musicPosition(songBeat, meter);
+  // One clock for the score, the keys and the hands, in the exercise's beats (no count-in: the music starts at once).
+  const beat = usePlayClock(playing ? (seconds * audioBpm) / 60 : undefined, audioBpm);
 
-  // The click (and the count-in) only while playing: no timer runs while stopped.
-  useMetronome({ click: click && playing, countIn: playing, meter, bpm: audioBpm, player: patternPlayer });
+  // The click only while playing: no timer runs while stopped.
+  useMetronome({ click: click && playing, countIn: false, meter, bpm: audioBpm, player: patternPlayer });
 
   const play = () => {
     // One thing plays at a time: a song pauses where it is.
     void livePlayer.pause();
-    // From the start, count-in included: the loop goes on only once the music has started (turned on before it, the
-    // player would jump over the count-in to the loop's start).
-    patternPlayer.setLooping(false);
+    // From the start; the loop (the exercise alone, without the 4/4 song's silence after a 3/4 exercise) on when
+    // Repeat is.
     patternPlayer.setLoopRange(exerciseLoop(exercise, playBpm));
+    patternPlayer.setLooping(repeat);
     if (patternPlayer.isLoaded(key)) patternPlayer.seek(0);
     void patternPlayer.play(key, fetchSong);
   };
   const stop = () => {
     void patternPlayer.pause().then(() => patternPlayer.seek(0));
   };
-
-  // Repeat: the loop (the exercise alone, no count-in) goes on once the player itself has passed the loop's start;
-  // off, Play plays the exercise once.
-  useEffect(() => {
-    if (!playing) return;
-    if (!repeat) {
-      if (patternPlayer.getState().looping) patternPlayer.setLooping(false);
-      return;
-    }
-    const id = window.setInterval(() => {
-      const st = patternPlayer.getState();
-      if (st.looping || !st.loopRange || st.status !== 'playing') return;
-      if (patternPlayer.renderPosition() >= st.loopRange.start) patternPlayer.setLooping(true);
-    }, 40);
-    return () => window.clearInterval(id);
-  }, [playing, repeat]);
+  // Repeat (off by default; owner 2026-11-29: "no auto-repeat"): applies at once to the exercise playing.
+  const changeRepeat = (on: boolean) => {
+    setRepeat(on);
+    if (ours && patternPlayer.getState().loopRange) patternPlayer.setLooping(on);
+  };
 
   // Leaving the exercise: its player stops.
   useEffect(
@@ -194,21 +181,18 @@ function ExercisePractice({ volume, exercise }: { volume: Volume; exercise: Exer
           onClick={playing ? stop : play}
           disabled={loading}
           className={`min-h-[44px] min-w-[112px] rounded-full px-5 text-[16px] font-semibold ${playing ? 'bg-sky-400/25 text-sky-100 hover:bg-sky-400/35' : 'bg-white text-black hover:bg-white/85'}`}
-          title={playing ? 'Stop, back to the start' : 'Count in one bar, then play the exercise'}
+          title={playing ? 'Stop, back to the start' : 'Play the exercise'}
         >
           <span aria-hidden="true">{playing ? '■' : '▶'}</span>
           {loading ? 'Loading…' : playing ? 'Stop' : 'Play'}
         </Button>
-        <span className="w-[92px] text-[15px] font-semibold text-accent" aria-live="polite">
-          {count !== undefined ? `Count-in ${count}` : ''}
-        </span>
         <PracticeControls
           songBpm={exercise.bpm}
           practiceBpm={practiceBpm}
           onPracticeBpm={setPracticeBpm}
           click={click}
           onClick={setClick}
-          repeat={{ on: repeat, onChange: setRepeat }}
+          repeat={{ on: repeat, onChange: changeRepeat }}
           tempoName="exercise"
           size="touch"
         />
@@ -240,11 +224,11 @@ function ExercisePractice({ volume, exercise }: { volume: Volume; exercise: Exer
       </div>
       {threeD ? (
         <div className="min-h-0 flex-1 px-2 pb-2">
-          <PianoHand notes={notes} beat={beat} bpm={audioBpm} />
+          <PianoHand notes={notes} beat={beat} bpm={audioBpm} middleC />
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-x-auto px-4 pb-4 pt-2">
-          <Keyboard notes={notes} beat={beat} bpm={audioBpm} scale={1.8} />
+          <Keyboard notes={notes} beat={beat} bpm={audioBpm} scale={1.8} middleC />
         </div>
       )}
     </main>
