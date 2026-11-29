@@ -201,7 +201,7 @@ describe('vocal fx patches', () => {
     const c = wet(withFx([fx(seg, 'stutter', 5, 6, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]));
     expect(c).toHaveLength(5);
     close(c[0]!, { startSec: S(seg), durationSec: 2, fadeOutSec: X, key: whole.key, sourcePath: whole.sourcePath });
-    expect(c[1]).toMatchObject({ key: `take-${sha('a')}.ogg` });
+    close(c[1]!, { startSec: S(seg) + 2 - X, durationSec: 1 + 2 * X, fadeInSec: X, fadeOutSec: X, key: `take-${sha('a')}.ogg`, sourcePath: `/t/${sha('a')}.ogg` });
     close(c[2]!, { startSec: S(seg) + 3, offsetSec: 3, durationSec: 2, fadeInSec: X, fadeOutSec: X, key: whole.key, sourcePath: whole.sourcePath });
     close(c[3]!, { startSec: S(seg) + 5 - X, durationSec: 1 + 2 * X, fadeInSec: X, fadeOutSec: X, key: `take-${sha('b')}.ogg`, sourcePath: `/t/${sha('b')}.ogg` });
     close(c[4]!, { startSec: S(seg) + 6, offsetSec: 6, durationSec: 9.6 - 6, fadeInSec: X, key: whole.key, sourcePath: whole.sourcePath });
@@ -210,6 +210,15 @@ describe('vocal fx patches', () => {
   it('overlapping replace patches throw', () => {
     const song = withFx([fx(seg, 'stutter', 2, 4, true, sha('b')), fx(seg, 'hardTune', 3, 5, true, sha('a'))]);
     expect(() => wet(song)).toThrow(`engine-adapter: vocal FX patches overlap in ${seg}`);
+  });
+
+  it('replace patches closer than 2 x the crossfade throw, touching or just under', () => {
+    const touching = withFx([fx(seg, 'stutter', 3, 4, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]);
+    expect(() => wet(touching)).toThrow(new RegExp(`vocal FX patches in ${seg} are too close \\(vocal-fx:${seg}:hardTune:\\w+, vocal-fx:${seg}:stutter:\\w+\\): they need at least 0.02 s`));
+    const under = withFx([fx(seg, 'stutter', 3.019, 4, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]);
+    expect(() => wet(under)).toThrow(/are too close/);
+    const ok = withFx([fx(seg, 'stutter', 3.021, 4, true, sha('b')), fx(seg, 'hardTune', 2, 3, true, sha('a'))]);
+    expect(wet(ok)).toHaveLength(5);
   });
 
   it('a replace patch without room for its handles throws, naming the section and patch', () => {

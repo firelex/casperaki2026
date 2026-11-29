@@ -11,14 +11,25 @@ import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, FX_XFADE_SEC, isTa
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
 
-export interface AudioClip {
-  readonly segment: string;
+interface AudioClipBase {
   /** The engine's sample key for this clip's audio. */
   readonly key: string;
   /** Absolute path of the audio file. */
   readonly sourcePath: string;
   readonly durationSec: number;
 }
+/** A clip that plays from the start of its section. */
+export interface SegmentAudioClip extends AudioClipBase {
+  readonly segment: string;
+}
+/** A clip that plays from an absolute time in the song (may be negative); a window of its file, with fades. */
+export interface TimedAudioClip extends AudioClipBase {
+  readonly startSec: number;
+  readonly offsetSec?: number;
+  readonly fadeInSec?: number;
+  readonly fadeOutSec?: number;
+}
+export type AudioClip = SegmentAudioClip | TimedAudioClip;
 
 /** Effect sends (dB, -100 = no send) carried in the instrument JSON for the engine to honour. */
 // Every vocal gets a light reverb and delay (owner, 2026-11-25: reverb -14 dB, delay -24 dB, no chorus). The two lanes
@@ -57,7 +68,7 @@ export function buildVocalClipsInsts(
     ...(takes.some((a) => trackOf(a) === track && a.kind === ACE_LAYER_KIND) ? [{ track, name: track, kind: ACE_LAYER_KIND, sends: undefined, lowLevelType: aceType(track) }] : []),
   ]).filter((l) => takes.some((a) => trackOf(a) === l.track && a.kind === l.kind));
   return lanes.map((lane, i) => {
-    const clips: Record<string, unknown>[] = [];
+    const clips: AudioClip[] = [];
     for (const seg of song.songStructure) {
       const a = takes.find((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === seg.name && trackOf(x) === lane.track && x.kind === lane.kind);
       if (!a) continue;
@@ -107,18 +118,21 @@ function playingPatches(song: Song, segment: string, take: AIArtifact): PatchCli
 /** The clips of one section's take with its playing patches. An add patch plays on top of the whole take. Each replace
  *  patch cuts the take: the take stops at the patch start (fading out), the patch plays with FX_XFADE_SEC handles on both
  *  sides, and the take resumes at the patch end (fading in), from the same point of the file. */
-function vocalFxClips(song: Song, segment: string, takeSha: string, takeDur: number, patches: PatchClip[], dir: string): Record<string, unknown>[] {
+function vocalFxClips(song: Song, segment: string, takeSha: string, takeDur: number, patches: PatchClip[], dir: string): AudioClip[] {
   const S = sectionStartSec(song, segment);
   const X = FX_XFADE_SEC;
   const src = (sha: string) => ({ key: `take-${sha}.ogg`, sourcePath: `${dir}/${sha}.ogg` });
   const replaces = patches.filter((p) => p.mode === 'replace');
   const adds = patches.filter((p) => p.mode === 'add');
-  const out: Record<string, unknown>[] = [];
+  const out: AudioClip[] = [];
   if (replaces.length === 0) {
     out.push({ segment, ...src(takeSha), durationSec: takeDur });
   } else {
     for (let i = 1; i < replaces.length; i++) {
-      if (replaces[i]!.startSec < replaces[i - 1]!.endSec) throw new Error(`engine-adapter: vocal FX patches overlap in ${segment} ("${replaces[i - 1]!.id}" and "${replaces[i]!.id}")`);
+      const a = replaces[i - 1]!;
+      const b = replaces[i]!;
+      if (b.startSec < a.endSec) throw new Error(`engine-adapter: vocal FX patches overlap in ${segment} ("${a.id}" and "${b.id}")`);
+      if (b.startSec - a.endSec < 2 * X) throw new Error(`engine-adapter: vocal FX patches in ${segment} are too close (${a.id}, ${b.id}): they need at least ${2 * X} s between them`);
     }
     for (const p of replaces) {
       if (p.startSec - X < 0 || p.endSec + X > takeDur) {
