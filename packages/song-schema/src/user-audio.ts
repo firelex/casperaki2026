@@ -51,6 +51,29 @@ export interface UserAudioAttachment {
   readonly group: UserAudioGroup;
   readonly startSec: number;
   readonly bpm: number;
+  readonly offsetSec?: number;
+  readonly lengthSec?: number;
+  readonly fadeInSec?: number;
+  readonly fadeOutSec?: number;
+}
+
+/** The part of its file an uploaded track plays: from `startSec` in the song, the file from `offsetSec` for
+ *  `lengthSec`, with its fades (an untrimmed track: the whole file, no fades). */
+export interface UserAudioWindow {
+  readonly startSec: number;
+  readonly offsetSec: number;
+  readonly lengthSec: number;
+  readonly fadeInSec: number;
+  readonly fadeOutSec: number;
+}
+
+/** An uploaded track's window (throws without the file's duration). */
+export function userAudioWindow(a: AIArtifact & { attachedTo: UserAudioAttachment }): UserAudioWindow {
+  const duration = a.output.durationSeconds;
+  if (duration === undefined) throw new Error(`the uploaded track "${a.attachedTo.instrument}" has no duration`);
+  const at = a.attachedTo;
+  const offsetSec = at.offsetSec ?? 0;
+  return { startSec: at.startSec, offsetSec, lengthSec: at.lengthSec ?? duration - offsetSec, fadeInSec: at.fadeInSec ?? 0, fadeOutSec: at.fadeOutSec ?? 0 };
 }
 
 /** The song's uploaded tracks (track-scoped user-audio artifacts), in song order. */

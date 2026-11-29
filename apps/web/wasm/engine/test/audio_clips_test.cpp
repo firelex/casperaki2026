@@ -37,8 +37,8 @@ std::string readFile(const fs::path& p) {
     return ss.str();
 }
 
-// 16-bit stereo 330 Hz sine WAV of `sec` seconds at `rate` (44.1 kHz by default).
-void writeSineWav(const fs::path& p, double sec, int rate = 44100) {
+// 16-bit stereo 330 Hz sine WAV of `sec` seconds at `rate` (44.1 kHz by default), silent for its first `silentSec`.
+void writeSineWav(const fs::path& p, double sec, int rate = 44100, double silentSec = 0) {
     const int ch = 2;
     const uint32_t n = (uint32_t)std::llround(sec * rate);
     std::ofstream f(p, std::ios::binary);
@@ -48,7 +48,7 @@ void writeSineWav(const fs::path& p, double sec, int rate = 44100) {
     f.write("fmt ", 4); u32(16); u16(1); u16(ch); u32(rate); u32(rate * ch * 2); u16(ch * 2); u16(16);
     f.write("data", 4); u32(n * ch * 2);
     for (uint32_t i = 0; i < n; ++i) {
-        const int16_t s = (int16_t)std::lround(0.4 * 32767 * std::sin(2 * M_PI * 330.0 * i / rate));
+        const int16_t s = i < silentSec * rate ? 0 : (int16_t)std::lround(0.4 * 32767 * std::sin(2 * M_PI * 330.0 * i / rate));
         u16((uint16_t)s); u16((uint16_t)s);
     }
 }
@@ -329,6 +329,58 @@ int main() {
             }
             check(threw, "a clip with both segment and startSec throws");
         }
+    }
+
+    // (7) a trimmed uploaded clip: offsetSec skips into its file; fadeInSec / fadeOutSec ramp it in and out.
+    {
+        const fs::path late = tmp / "late.wav";
+        writeSineWav(late, 2.0, 44100, 0.5);  // silent for 0.5 s, then the tone
+        auto inst = [&](nlohmann::json clip) {
+            clip["key"] = "take-t.wav";
+            clip["sourcePath"] = late.string();
+            return nlohmann::json{{"id", 60200}, {"name", "Trimmed"}, {"type", "audioClips"}, {"lowLevelType", "synthsArpeggiated"},
+                                  {"clips", nlohmann::json::array({clip})}};
+        };
+        auto peak = [&](const nlohmann::json& in, double from, double to) {
+            std::vector<std::string> strs = instStrings;
+            strs.push_back(in.dump());
+            ResolvedEvents all = Resolver().resolve(songText, strs);
+            ResolvedEvents one;
+            one.lengthSec = all.lengthSec;
+            one.secPerBeat = all.secPerBeat;
+            for (const auto& t : all.tracks) if (t.name == "Trimmed") one.tracks.push_back(t);
+            std::vector<nlohmann::json> insts = {in};
+            Mixer m(44100.0, 128, 0.5, stubs);
+            SampleLibrary lib("/");
+            lib.loadInto(m, genreDir, insts);
+            m.build(one, insts);
+            AudioBuffer block(2, 128);
+            double pk = 0;
+            long pos = 0;
+            while (pos < (long)(4.0 * 44100)) {
+                m.pullBlock(block, 128);
+                for (int i = 0; i < 128; ++i, ++pos)
+                    if (pos >= (long)(from * 44100) && pos < (long)(to * 44100)) pk = std::max(pk, (double)std::abs(block.getReadPointer(0)[i]));
+            }
+            return pk;
+        };
+        // clip with offsetSec skips into its file: from 1.0 s it plays the file from 0.5 s (the tone), for 1.0 s
+        const auto trimmed = inst({{"startSec", 1.0}, {"offsetSec", 0.5}, {"durationSec", 1.0}});
+        check(peak(trimmed, 1.02, 1.4) > 0.1, "a clip trimmed by 0.5 s plays its file from 0.5 s (the tone at once)");
+        check(peak(trimmed, 2.05, 3.0) < 1e-6, "a trimmed clip stops after its length");
+        check(peak(inst({{"startSec", 1.0}, {"durationSec", 1.0}}), 1.02, 1.45) < 1e-6, "untrimmed, the file's silent start plays first");
+        // clip fades in and out
+        const auto faded = inst({{"startSec", 0.0}, {"offsetSec", 0.5}, {"durationSec", 1.5}, {"fadeInSec", 0.5}, {"fadeOutSec", 0.5}});
+        const double full = peak(faded, 0.6, 0.9);
+        check(full > 0.1, "a faded clip is at full level between its fades");
+        check(peak(faded, 0.0, 0.1) < 0.25 * full, "a fade-in starts quiet");
+        check(peak(faded, 1.4, 1.5) < 0.25 * full, "a fade-out ends quiet");
+        // a clip that reads past its file's end throws
+        bool threw = false;
+        try { peak(inst({{"startSec", 0.0}, {"offsetSec", 1.5}, {"durationSec", 1.0}}), 0, 1); } catch (const std::exception& e) {
+            threw = std::string(e.what()).find("past the end") != std::string::npos;
+        }
+        check(threw, "a clip reading past its file's end throws");
     }
 
     fs::remove_all(tmp);

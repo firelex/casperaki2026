@@ -413,6 +413,8 @@ export {
   setTrackOrder,
   setUserAudioNotes,
   setUserAudioTake,
+  setUserAudioFades,
+  trimUserAudio,
   takenTrackNames,
   type TranscribedNote,
   type UserAudioUpload,

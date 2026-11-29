@@ -6,7 +6,7 @@
 // passed in as `vocalTakesDir`). The brain puts on the song exactly the stored takes that match its sections now
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
-import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, isTakeFresh, isUserAudioFresh, SUNG_TAKE_KINDS, USER_AUDIO_GROUP_TYPES, userAudioTracks, type Song } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, isTakeFresh, isUserAudioFresh, SUNG_TAKE_KINDS, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, type Song } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -89,6 +89,7 @@ export function buildUserAudioInsts(
     if (!m) throw new Error(`engine-adapter: the uploaded track "${at.instrument}" has an unknown uri "${a.output.uri}" (want vocal-take:<sha256>.ogg)`);
     if (a.output.durationSeconds === undefined) throw new Error(`engine-adapter: the uploaded track "${at.instrument}" has no durationSeconds`);
     if (!o.vocalTakesDir) throw new Error('engine-adapter: the song has uploaded tracks but no takes directory was given (set CASPERAKI_VOCAL_TAKES_DIR)');
+    const w = userAudioWindow(a);
     return {
       filename: `inst-${o.firstFilenameIndex + i}.json`,
       json: {
@@ -96,7 +97,18 @@ export function buildUserAudioInsts(
         name: at.instrument,
         type: AUDIO_CLIPS_TYPE,
         lowLevelType: USER_AUDIO_GROUP_TYPES[at.group],
-        clips: [{ startSec: at.startSec, key: `take-${m[1]}.ogg`, sourcePath: `${o.vocalTakesDir.replace(/\/$/u, '')}/${m[1]}.ogg`, durationSec: a.output.durationSeconds }],
+        // Its window of the file (trimmed: from offsetSec for lengthSec) and its fades; nothing for an untrimmed one.
+        clips: [
+          {
+            startSec: w.startSec,
+            ...(w.offsetSec > 0 ? { offsetSec: w.offsetSec } : {}),
+            ...(w.fadeInSec > 0 ? { fadeInSec: w.fadeInSec } : {}),
+            ...(w.fadeOutSec > 0 ? { fadeOutSec: w.fadeOutSec } : {}),
+            key: `take-${m[1]}.ogg`,
+            sourcePath: `${o.vocalTakesDir.replace(/\/$/u, '')}/${m[1]}.ogg`,
+            durationSec: w.lengthSec,
+          },
+        ],
       },
     };
   });

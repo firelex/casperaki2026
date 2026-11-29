@@ -11,6 +11,7 @@ import {
   USER_AUDIO_KIND,
   userAudioNameProblem,
   userAudioTracks,
+  userAudioWindow,
   type AIArtifact,
   type Song,
   type UserAudioGroup,
@@ -85,9 +86,8 @@ export function addUserAudioTrack(song: Song, t: UserAudioUpload): Song {
 /** The song with an uploaded track starting at `startSec` (seconds from the song's start; may be negative). */
 export function moveUserAudio(song: Song, track: string, startSec: number): Song {
   if (!Number.isFinite(startSec)) throw new Error(`moveUserAudio: startSec ${startSec} is not a number`);
-  const duration = uploadOf(song, track).output.durationSeconds;
-  if (duration === undefined) throw new Error(`moveUserAudio: "${track}" has no duration`);
-  if (startSec <= -duration) throw new Error(`moveUserAudio: "${track}" would lie wholly before the song (start ${startSec} s, ${duration} s long)`);
+  const { lengthSec } = userAudioWindow(uploadOf(song, track));
+  if (startSec <= -lengthSec) throw new Error(`moveUserAudio: "${track}" would lie wholly before the song (start ${startSec} s, ${lengthSec} s long)`);
   return coverUserAudio(replacing(song, track, (a) => ({ ...a, attachedTo: { ...(a.attachedTo as Extract<AIArtifact['attachedTo'], { scope: 'track' }>), startSec } })));
 }
 
@@ -120,4 +120,41 @@ export function setUserAudioTake(song: Song, track: string, take: { readonly sha
       output: { uri: `vocal-take:${sha256}.ogg`, sha256, durationSeconds: take.durationSeconds, lufs: LufsSchema.parse(take.lufs) },
     })),
   );
+}
+
+/** The song with an uploaded track trimmed (an edge dragged): it plays its file from `offsetSec` for `lengthSec`,
+ *  from `startSec` in the song. Fades that no longer fit are shortened to fit, in proportion. */
+export function trimUserAudio(song: Song, track: string, w: { readonly startSec: number; readonly offsetSec: number; readonly lengthSec: number }): Song {
+  const a = uploadOf(song, track);
+  const duration = a.output.durationSeconds;
+  if (duration === undefined) throw new Error(`trimUserAudio: "${track}" has no duration`);
+  if (!(w.offsetSec >= 0)) throw new Error(`trimUserAudio: the offset into "${track}" must be 0 s or more (got ${w.offsetSec})`);
+  if (!(w.lengthSec > 0)) throw new Error(`trimUserAudio: the length of "${track}" must be more than 0 s (got ${w.lengthSec})`);
+  if (w.offsetSec + w.lengthSec > duration + 1e-6) throw new Error(`trimUserAudio: "${track}" would play past the end of its ${duration} s file`);
+  if (!Number.isFinite(w.startSec) || w.startSec <= -w.lengthSec) throw new Error(`trimUserAudio: "${track}" would lie wholly before the song`);
+  const at = a.attachedTo;
+  const fades = (at.fadeInSec ?? 0) + (at.fadeOutSec ?? 0);
+  const k = fades > w.lengthSec ? w.lengthSec / fades : 1;
+  return coverUserAudio(
+    replacing(song, track, (x) => ({
+      ...x,
+      attachedTo: {
+        ...at,
+        startSec: w.startSec,
+        offsetSec: w.offsetSec,
+        lengthSec: w.lengthSec,
+        ...(at.fadeInSec !== undefined ? { fadeInSec: at.fadeInSec * k } : {}),
+        ...(at.fadeOutSec !== undefined ? { fadeOutSec: at.fadeOutSec * k } : {}),
+      },
+    })),
+  );
+}
+
+/** The song with an uploaded track's fades (seconds; 0: none). Both together fit in the clip. */
+export function setUserAudioFades(song: Song, track: string, f: { readonly fadeInSec: number; readonly fadeOutSec: number }): Song {
+  const a = uploadOf(song, track);
+  const { lengthSec } = userAudioWindow(a);
+  if (!(f.fadeInSec >= 0) || !(f.fadeOutSec >= 0)) throw new Error(`setUserAudioFades: fades of "${track}" must be 0 s or more`);
+  if (f.fadeInSec + f.fadeOutSec > lengthSec + 1e-6) throw new Error(`setUserAudioFades: the fades of "${track}" are longer than the clip (${lengthSec} s)`);
+  return replacing(song, track, (x) => ({ ...x, attachedTo: { ...a.attachedTo, fadeInSec: f.fadeInSec, fadeOutSec: f.fadeOutSec } }));
 }

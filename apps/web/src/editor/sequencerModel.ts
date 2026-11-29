@@ -7,7 +7,7 @@
 
 import type { Song } from '@casperaki/song-schema';
 import { RAP_TRACK } from '@casperaki/song-schema/ace-layer';
-import { isUserAudioFresh, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
+import { isUserAudioFresh, userAudioTracks, userAudioWindow, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 
 import { LEAD_VOCAL_NAME } from '../types/song';
 import { audioOnlyTracks } from './audioOnlyTracks';
@@ -66,7 +66,17 @@ export interface SeqTrack {
   readonly audioOnly?: boolean;
   /** An uploaded or recorded track: one clip from startSec (seconds; may be negative) through its group bus; stale when
    *  the song's tempo changed since it was added (it is not played). */
-  readonly userAudio?: { readonly group: UserAudioGroup; readonly startSec: number; readonly durationSec: number; readonly stale: boolean };
+  readonly userAudio?: {
+    readonly group: UserAudioGroup;
+    readonly startSec: number;
+    /** The file's length; the clip plays it from offsetSec for lengthSec (trimmed), with its fades. */
+    readonly durationSec: number;
+    readonly offsetSec: number;
+    readonly lengthSec: number;
+    readonly fadeInSec: number;
+    readonly fadeOutSec: number;
+    readonly stale: boolean;
+  };
   /** No audio at all yet (the Rap track after Write rap lyrics, before Rap): no mixer strip. */
   readonly wordsOnly?: boolean;
   readonly clips: readonly SeqClip[];
@@ -312,18 +322,23 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
     const at = a.attachedTo;
     const durationSec = a.output.durationSeconds;
     if (durationSec === undefined) throw new Error(`The uploaded track "${at.instrument}" has no duration`);
+    const w = userAudioWindow(a);
     const startBar = at.startSec / secPerBeat / BEATS_PER_BAR;
     const holding = sections.findIndex((x) => x.startBar <= startBar && startBar < x.startBar + x.bars);
     const q = (beats: number) => Math.round(beats * 4) / 4;
-    const notes: SeqNote[] = (a.transcription ?? []).map((n) => {
-      const start = q((at.startSec + n.onsetSec) / secPerBeat);
-      return { start, length: Math.max(0.25, q((at.startSec + n.offsetSec) / secPerBeat) - start), pitch: n.midi, kind: 'note' as const };
-    });
+    // The notes inside the clip's window of the file, at their place in the song.
+    const songSec = (fileSec: number) => at.startSec + fileSec - w.offsetSec;
+    const notes: SeqNote[] = (a.transcription ?? [])
+      .filter((n) => n.onsetSec >= w.offsetSec && n.onsetSec < w.offsetSec + w.lengthSec)
+      .map((n) => {
+        const start = q(songSec(n.onsetSec) / secPerBeat);
+        return { start, length: Math.max(0.25, q(songSec(n.offsetSec) / secPerBeat) - start), pitch: n.midi, kind: 'note' as const };
+      });
     const stale = !isUserAudioFresh(song, a);
     clipsByTrack.set(at.instrument, [
-      { section: holding >= 0 ? holding : 0, startBar, bars: durationSec / secPerBeat / BEATS_PER_BAR, notes, ...(stale ? { stale: true } : {}) },
+      { section: holding >= 0 ? holding : 0, startBar, bars: w.lengthSec / secPerBeat / BEATS_PER_BAR, notes, ...(stale ? { stale: true } : {}) },
     ]);
-    userInfo.set(at.instrument, { group: at.group, startSec: at.startSec, durationSec, stale });
+    userInfo.set(at.instrument, { group: at.group, startSec: at.startSec, durationSec, offsetSec: w.offsetSec, lengthSec: w.lengthSec, fadeInSec: w.fadeInSec, fadeOutSec: w.fadeOutSec, stale });
     audioOnly.add(at.instrument);
   }
 

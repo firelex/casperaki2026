@@ -55,6 +55,9 @@ export type TrackEdit =
       readonly order?: readonly string[];
     }
   | { readonly kind: 'moveUserAudio'; readonly track: string; readonly startSec: number }
+  /** Trimmed (an edge dragged): the file from offsetSec for lengthSec, from startSec in the song. */
+  | { readonly kind: 'trimUserAudio'; readonly track: string; readonly startSec: number; readonly offsetSec: number; readonly lengthSec: number }
+  | { readonly kind: 'setUserAudioFades'; readonly track: string; readonly fadeInSec: number; readonly fadeOutSec: number }
   | { readonly kind: 'deleteUserAudio'; readonly track: string }
   /** A cleaned-up track's new audio (a finished Clean up task). */
   | { readonly kind: 'setUserAudioTake'; readonly track: string; readonly sha256: string; readonly durationSeconds: number; readonly lufs: number }

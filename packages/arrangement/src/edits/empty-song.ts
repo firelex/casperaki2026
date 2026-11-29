@@ -4,7 +4,7 @@
 // nothing is regenerated from it. It starts as one 8-bar section ("part1") and grows by 8-bar sections ("part2", ...)
 // to hold its uploaded tracks (coverUserAudio); it never shrinks.
 
-import { EMPTY_SONG_GENERATOR, isEmptySong, parseSong, userAudioTracks, type Song } from '@casperaki/song-schema';
+import { EMPTY_SONG_GENERATOR, isEmptySong, parseSong, userAudioTracks, userAudioWindow, type Song } from '@casperaki/song-schema';
 
 export { EMPTY_SONG_GENERATOR, isEmptySong };
 
@@ -33,7 +33,10 @@ export function emptySong(o: { genre: string; key: string; bpm: number; seed: st
 export function coverUserAudio(song: Song): Song {
   if (!isEmptySong(song)) return song;
   const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;
-  const end = Math.max(0, ...userAudioTracks(song).map((a) => a.attachedTo.startSec + (a.output.durationSeconds ?? 0)));
+  const end = Math.max(0, ...userAudioTracks(song).map((a) => {
+    const w = userAudioWindow(a);
+    return w.startSec + w.lengthSec;
+  }));
   const bars = song.songStructure.reduce((n, s) => n + s.bars.length, 0);
   const need = Math.ceil((end / secPerBar - bars) / EMPTY_SECTION_BARS);
   if (need <= 0) return song;

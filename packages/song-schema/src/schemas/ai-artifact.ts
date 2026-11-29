@@ -29,6 +29,12 @@ export const AIArtifactAttachmentSchema = z.union([
       group: z.enum(USER_AUDIO_GROUPS),
       startSec: z.number().finite(),
       bpm: z.number().positive(),
+      /** Trimmed (dragging an edge): how far into the file it starts and how long it plays (absent: untrimmed). */
+      offsetSec: z.number().min(0).optional(),
+      lengthSec: z.number().positive().optional(),
+      /** Linear fade-in and fade-out (seconds; absent: none). */
+      fadeInSec: z.number().min(0).optional(),
+      fadeOutSec: z.number().min(0).optional(),
     })
     .strict(),
 ]);

@@ -11,6 +11,8 @@ import {
   setTrackOrder,
   setUserAudioNotes,
   setUserAudioTake,
+  trimUserAudio,
+  setUserAudioFades,
   type AceLayerResult,
 } from '../src/index.js';
 import { vocalTakeFingerprint } from '@casperaki/song-schema';
@@ -108,5 +110,22 @@ describe('uploaded tracks: song edits', () => {
     expect(a!.attachedTo).toMatchObject({ startSec: 1.5, group: 'vocals', instrument: 'Vocal 2' });
     expect(a!.transcription).toEqual(notes);
     expect(a!.id).toBe(`user-audio:Vocal 2:${sha2.slice(0, 8)}`);
+  });
+
+  it('trimUserAudio keeps a window of the file (start, how far in, how long), and refuses one outside it', () => {
+    const song = trimUserAudio(add(), 'Guitar take', { startSec: 2.5, offsetSec: 0.5, lengthSec: 20 });
+    expect(userAudioTracks(song)[0]!.attachedTo).toMatchObject({ startSec: 2.5, offsetSec: 0.5, lengthSec: 20 });
+    expect(() => trimUserAudio(add(), 'Guitar take', { startSec: 0, offsetSec: 25, lengthSec: 10 })).toThrow(/past the end/u);
+    expect(() => trimUserAudio(add(), 'Guitar take', { startSec: 0, offsetSec: -1, lengthSec: 10 })).toThrow(/offset/u);
+    expect(() => trimUserAudio(add(), 'Guitar take', { startSec: 0, offsetSec: 0, lengthSec: 0 })).toThrow(/length/u);
+  });
+
+  it('setUserAudioFades sets the fades within the clip, and keeps them inside a later trim', () => {
+    const song = setUserAudioFades(add(), 'Guitar take', { fadeInSec: 2, fadeOutSec: 3 });
+    expect(userAudioTracks(song)[0]!.attachedTo).toMatchObject({ fadeInSec: 2, fadeOutSec: 3 });
+    expect(() => setUserAudioFades(add(), 'Guitar take', { fadeInSec: 20, fadeOutSec: 20 })).toThrow(/longer than the clip/u);
+    const shorter = trimUserAudio(song, 'Guitar take', { startSec: 2, offsetSec: 0, lengthSec: 4 });
+    const at = userAudioTracks(shorter)[0]!.attachedTo;
+    expect(at.fadeInSec! + at.fadeOutSec!).toBeLessThanOrEqual(4);
   });
 });

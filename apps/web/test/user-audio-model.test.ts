@@ -8,7 +8,7 @@ import { makeFixtureSong } from './fixture';
 
 const SHA = 'a'.repeat(64);
 
-function withUpload(song: Song, o: { track?: string; group?: string; startSec?: number; durationSeconds?: number; bpm?: number; transcription?: unknown } = {}): Song {
+function withUpload(song: Song, o: { track?: string; group?: string; startSec?: number; durationSeconds?: number; bpm?: number; transcription?: unknown; trim?: Record<string, number> } = {}): Song {
   const track = o.track ?? 'Guitar take';
   return {
     ...song,
@@ -20,7 +20,7 @@ function withUpload(song: Song, o: { track?: string; group?: string; startSec?: 
         modelId: 'user',
         modelVersion: 'upload',
         output: { uri: `vocal-take:${SHA}.ogg`, sha256: SHA, durationSeconds: o.durationSeconds ?? 10, lufs: -24 },
-        attachedTo: { scope: 'track', instrument: track, group: o.group ?? 'electricGuitars', startSec: o.startSec ?? 0, bpm: o.bpm ?? song.bpm },
+        attachedTo: { scope: 'track', instrument: track, group: o.group ?? 'electricGuitars', startSec: o.startSec ?? 0, bpm: o.bpm ?? song.bpm, ...(o.trim ?? {}) },
         ...(o.transcription ? { transcription: o.transcription } : {}),
       },
     ],
@@ -34,7 +34,7 @@ describe('uploaded tracks in the track model', () => {
     const m = buildSequencerModel(withUpload(song, { startSec: secPerBar * 2.5, durationSeconds: secPerBar * 3 }));
     const t = m.tracks.find((x) => x.name === 'Guitar take')!;
     expect(t.audioOnly).toBe(true);
-    expect(t.userAudio).toEqual({ group: 'electricGuitars', startSec: secPerBar * 2.5, durationSec: secPerBar * 3, stale: false });
+    expect(t.userAudio).toEqual({ group: 'electricGuitars', startSec: secPerBar * 2.5, durationSec: secPerBar * 3, offsetSec: 0, lengthSec: secPerBar * 3, fadeInSec: 0, fadeOutSec: 0, stale: false });
     expect(t.clips).toHaveLength(1);
     expect(t.clips[0]!.startBar).toBeCloseTo(2.5, 9);
     expect(t.clips[0]!.bars).toBeCloseTo(3, 9);
@@ -97,5 +97,29 @@ describe('uploaded tracks in the track model', () => {
     const names = m.tracks.map((t) => t.name);
     expect(names.indexOf('Guitar take')).toBeLessThan(names.indexOf(first));
     expect(names[0]).toBe('Guitar take');
+  });
+
+  it('a trimmed clip shows its window, and only the notes inside it', () => {
+    const { song } = makeFixtureSong();
+    const secPerBeat = 60 / song.bpm;
+    const m = buildSequencerModel(
+      withUpload(song, {
+        track: 'Vocal 2',
+        group: 'vocals',
+        startSec: secPerBeat * 8,
+        durationSeconds: secPerBeat * 16,
+        trim: { offsetSec: secPerBeat * 4, lengthSec: secPerBeat * 4, fadeInSec: secPerBeat },
+        transcription: [
+          { onsetSec: secPerBeat * 1, offsetSec: secPerBeat * 2, midi: 60 }, // before the window: hidden
+          { onsetSec: secPerBeat * 5, offsetSec: secPerBeat * 6, midi: 64 }, // in it: at beat 8 + (5 - 4) = 9
+          { onsetSec: secPerBeat * 9, offsetSec: secPerBeat * 10, midi: 67 }, // after it: hidden
+        ],
+      }),
+    );
+    const t = m.tracks.find((x) => x.name === 'Vocal 2')!;
+    expect(t.clips[0]!.startBar).toBeCloseTo(2, 9);
+    expect(t.clips[0]!.bars).toBeCloseTo(1, 9);
+    expect(t.clips[0]!.notes).toEqual([{ start: 9, length: 1, pitch: 64, kind: 'note' }]);
+    expect(t.userAudio).toMatchObject({ offsetSec: secPerBeat * 4, lengthSec: secPerBeat * 4, fadeInSec: secPerBeat, fadeOutSec: 0 });
   });
 });

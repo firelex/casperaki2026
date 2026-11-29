@@ -693,6 +693,11 @@ private:
                 c.endSec = c.startSec + cj.at("durationSec").get<double>();
                 c.source = cj.at("key").get<std::string>();
                 c.loop = false;
+                c.sourceOffsetSec = cj.value("offsetSec", 0.0);
+                c.fadeInSec = cj.value("fadeInSec", 0.0);
+                c.fadeOutSec = cj.value("fadeOutSec", 0.0);
+                if (c.sourceOffsetSec < 0 || c.fadeInSec < 0 || c.fadeOutSec < 0)
+                    throw std::runtime_error("Resolver: audioClips '" + inst.name + "' clip has a negative offsetSec, fadeInSec or fadeOutSec");
                 track.clips.push_back(std::move(c));
                 continue;
             }

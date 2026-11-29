@@ -583,6 +583,8 @@ private:
         float gain = 1.0f;
         std::array<float, 3> sendGain{{0.0f, 0.0f, 0.0f}};
         long loopFrames = 0;   // loop period (frames of `data`); set for every looped clip
+        long srcOffset = 0;    // an uploaded clip's trim: the first frame of `data` it plays
+        long fadeIn = 0, fadeOut = 0;  // its linear fades (frames)
     };
     struct WaveSource : Source {
         std::vector<WaveClipRT> clips;
@@ -617,13 +619,16 @@ private:
             const int srcCh = data->audio.getNumChannels();
             const long lo = std::max(c.start, pos);
             long hi = std::min(c.end, blockEnd);
-            if (!c.loop) hi = std::min(hi, c.start + (long)data->frames);
-            const float g = c.gain * gainScale;
+            if (!c.loop) hi = std::min(hi, c.start + (long)data->frames - c.srcOffset);
+            const float g0 = c.gain * gainScale;
             for (long i = lo; i < hi; ++i) {
                 if (i < 0) continue;
                 const long rel = i - c.start;
-                const int srcIdx = c.loop ? (int)(rel % c.loopFrames) : (int)rel;
+                const int srcIdx = c.loop ? (int)(rel % c.loopFrames) : (int)(rel + c.srcOffset);
                 const int local = (int)(i - pos);
+                float g = g0;
+                if (c.fadeIn > 0 && rel < c.fadeIn) g *= (float)rel / (float)c.fadeIn;
+                if (c.fadeOut > 0 && c.end - i <= c.fadeOut) g *= (float)(c.end - i) / (float)c.fadeOut;
                 for (int ch = 0; ch < 2; ++ch) {
                     const float s = data->audio.getReadPointer(std::min(ch, srcCh - 1))[srcIdx];
                     out.getWritePointer(ch)[local] += g * s;  // per-clip; 1.0f -> byte-identical
@@ -1051,7 +1056,13 @@ private:
             auto data = realOr(c.source, stubs_.tone);
             long loopFrames = 0;
             if (c.loop) loopFrames = loopPeriodFrames(*data, data == stubs_.tone, c.source);
-            src->clips.push_back({start, end, data, c.loop, clipGain, clipSendGain, loopFrames});
+            WaveClipRT rt{start, end, data, c.loop, clipGain, clipSendGain, loopFrames};
+            rt.srcOffset = (long)std::lround(c.sourceOffsetSec * sampleRate_);
+            rt.fadeIn = (long)std::lround(c.fadeInSec * sampleRate_);
+            rt.fadeOut = (long)std::lround(c.fadeOutSec * sampleRate_);
+            if (rt.srcOffset > 0 && data != stubs_.tone && rt.srcOffset + (long)std::lround((c.endSec - c.startSec) * sampleRate_) > (long)data->frames + 1)
+                throw std::runtime_error("Mixer: the clip of '" + track.name + "' (" + c.source + ") reads past the end of its file");
+            src->clips.push_back(std::move(rt));
         }
         lane.sources.push_back(std::move(src));
     }

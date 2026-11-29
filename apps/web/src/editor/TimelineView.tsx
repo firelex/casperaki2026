@@ -67,7 +67,7 @@ import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialog
 import { TransitionsWindow } from './sequencer/TransitionsWindow';
 import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
 import { UserTrackDialog, type UserTrackChoice } from './sequencer/UserTrackDialog';
-import { nudgedStart, reordered } from './sequencer/dragging';
+import { fadeFromDrag, nudgedStart, reordered, trimmedEdge } from './sequencer/dragging';
 import { DeleteTrackDialog } from './sequencer/DeleteTrackDialog';
 import { CleanUpDialog } from './sequencer/CleanUpDialog';
 import { playTakeWithSong, startTrackRecording } from './recordTrack';
@@ -641,6 +641,41 @@ export function TimelineView() {
   /** An uploaded clip being dragged left or right (px so far), or a track being dragged up or down (rows so far). */
   const [clipDrag, setClipDrag] = useState<{ track: string; dx: number } | undefined>(undefined);
   const [trackDrag, setTrackDrag] = useState<{ track: string; rows: number } | undefined>(undefined);
+  /** An uploaded clip's edge or fade handle being dragged: the window and fades it would have. */
+  const [clipEdit, setClipEdit] = useState<{ track: string; startSec: number; offsetSec: number; lengthSec: number; fadeInSec: number; fadeOutSec: number } | undefined>(undefined);
+  /** Press on an edge or a fade handle of an uploaded clip: dragging trims it (snapped to 16ths; Shift: freely) or sets
+   *  the fade; the edit goes in on release. */
+  const beginClipHandle = (e: ReactPointerEvent<HTMLElement>, t: SeqTrack, handle: 'left' | 'right' | 'fadeIn' | 'fadeOut') => {
+    const u = t.userAudio;
+    if (e.button !== 0 || !u) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const x0 = e.clientX;
+    const at = (ev: PointerEvent) => {
+      const dx = ev.clientX - x0;
+      if (handle === 'left' || handle === 'right') {
+        const w = trimmedEdge(u, handle, dx, px, secondsPerBar, ev.shiftKey);
+        const k = Math.min(1, w.lengthSec / Math.max(1e-9, u.fadeInSec + u.fadeOutSec));
+        return { track: t.name, ...w, fadeInSec: u.fadeInSec * k, fadeOutSec: u.fadeOutSec * k };
+      }
+      const fadeInSec = handle === 'fadeIn' ? fadeFromDrag(u.fadeInSec, dx, px, secondsPerBar, u.lengthSec - u.fadeOutSec) : u.fadeInSec;
+      const fadeOutSec = handle === 'fadeOut' ? fadeFromDrag(u.fadeOutSec, -dx, px, secondsPerBar, u.lengthSec - u.fadeInSec) : u.fadeOutSec;
+      return { track: t.name, startSec: u.startSec, offsetSec: u.offsetSec, lengthSec: u.lengthSec, fadeInSec, fadeOutSec };
+    };
+    const move = (ev: PointerEvent) => setClipEdit(at(ev));
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      setClipEdit(undefined);
+      if (Math.abs(ev.clientX - x0) < 2) return;
+      const w = at(ev);
+      if (handle === 'left' || handle === 'right') {
+        void edits.run({ kind: 'trimUserAudio', track: t.name, startSec: w.startSec, offsetSec: w.offsetSec, lengthSec: w.lengthSec }, `Trimming ${t.name}`);
+      } else void edits.run({ kind: 'setUserAudioFades', track: t.name, fadeInSec: w.fadeInSec, fadeOutSec: w.fadeOutSec }, `Fading ${t.name}`);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
   /** Press on an uploaded clip: dragging moves it (snapped to 16ths; Shift: freely); a press that doesn't move is a click. */
   const beginClipDrag = (e: ReactPointerEvent<HTMLElement>, t: SeqTrack) => {
     if (e.button !== 0 || !t.userAudio) return;
@@ -1217,15 +1252,47 @@ export function TimelineView() {
                       />
                     ))}
                   {t.userAudio
-                    ? t.clips.map((c) => (
-                        <div
-                          key={`user-${c.section}`}
-                          className={`absolute top-0 bottom-0 cursor-ew-resize rounded-[3px] ${clipDrag?.track === t.name ? 'border-2 border-accent bg-accent/10' : 'border border-white/25'}`}
-                          style={{ left: c.startBar * px + (clipDrag?.track === t.name ? clipDrag.dx : 0), width: c.bars * px }}
-                          title={t.userAudio!.stale ? 'The tempo changed since this was added: it does not play. Upload or record it again.' : 'Drag left or right to move it (Shift: off the grid)'}
-                          onPointerDown={(e) => beginClipDrag(e, t)}
-                        />
-                      ))
+                    ? (() => {
+                        const u = t.userAudio;
+                        const e = clipEdit?.track === t.name ? clipEdit : u;
+                        const left = (e.startSec / secondsPerBar) * px + (clipDrag?.track === t.name ? clipDrag.dx : 0);
+                        const w = (e.lengthSec / secondsPerBar) * px;
+                        const fin = (e.fadeInSec / secondsPerBar) * px;
+                        const fout = (e.fadeOutSec / secondsPerBar) * px;
+                        const active = clipDrag?.track === t.name || clipEdit?.track === t.name;
+                        return (
+                          <div
+                            className={`group absolute top-0 bottom-0 cursor-grab rounded-[3px] ${active ? 'border-2 border-accent bg-accent/10' : 'border border-white/25'}`}
+                            style={{ left, width: w }}
+                            title={u.stale ? 'The tempo changed since this was added: it does not play. Upload or record it again.' : 'Drag to move it, its edges to trim it, its top corners to fade it (Shift: off the grid)'}
+                            onPointerDown={(ev) => beginClipDrag(ev, t)}
+                          >
+                            {/* Fade ramps. */}
+                            <svg className="pointer-events-none absolute inset-0 h-full w-full" preserveAspectRatio="none" aria-hidden="true">
+                              {fin > 0 ? <polygon points={`0,0 ${fin},0 0,${rowH}`} className="fill-black/45" /> : null}
+                              {fout > 0 ? <polygon points={`${w - fout},0 ${w},0 ${w},${rowH}`} className="fill-black/45" /> : null}
+                              {fin > 0 ? <line x1={0} y1={rowH} x2={fin} y2={0} className="stroke-white/70" strokeWidth={1} /> : null}
+                              {fout > 0 ? <line x1={w - fout} y1={0} x2={w} y2={rowH} className="stroke-white/70" strokeWidth={1} /> : null}
+                            </svg>
+                            {/* Trim edges. */}
+                            <div className="absolute top-0 bottom-0 left-0 w-[6px] cursor-col-resize hover:bg-white/30" onPointerDown={(ev) => beginClipHandle(ev, t, 'left')} title="Drag to trim the start" />
+                            <div className="absolute top-0 bottom-0 right-0 w-[6px] cursor-col-resize hover:bg-white/30" onPointerDown={(ev) => beginClipHandle(ev, t, 'right')} title="Drag to trim the end" />
+                            {/* Fade handles at the top corners (at the end of each fade). */}
+                            <div
+                              className="absolute top-0 h-[8px] w-[8px] -translate-x-1/2 cursor-ew-resize rounded-[2px] border border-white/80 bg-panel opacity-0 group-hover:opacity-100"
+                              style={{ left: Math.max(4, fin) }}
+                              onPointerDown={(ev) => beginClipHandle(ev, t, 'fadeIn')}
+                              title="Drag to fade in"
+                            />
+                            <div
+                              className="absolute top-0 h-[8px] w-[8px] translate-x-1/2 cursor-ew-resize rounded-[2px] border border-white/80 bg-panel opacity-0 group-hover:opacity-100"
+                              style={{ right: Math.max(4, fout) }}
+                              onPointerDown={(ev) => beginClipHandle(ev, t, 'fadeOut')}
+                              title="Drag to fade out"
+                            />
+                          </div>
+                        );
+                      })()
                     : null}
                 </div>
                 </div>

@@ -121,6 +121,12 @@ describe('uploaded tracks lowered to audioClips lanes', () => {
     expect(insts[0]!.clips).toEqual([{ startSec: -0.25, key: `take-${SHA}.ogg`, sourcePath: `/t/${SHA}.ogg`, durationSec: 30 }]);
   });
 
+  it('a trimmed, faded upload plays its window of the file', () => {
+    const at = { scope: 'track' as const, instrument: 'Guitar take', group: 'electricGuitars' as const, startSec: 3, bpm: SONG.bpm, offsetSec: 1.5, lengthSec: 10, fadeInSec: 0.5, fadeOutSec: 2 };
+    const [inst] = clipsInsts(lower(withUpload(upload({ attachedTo: at })), '/t'));
+    expect(inst!.clips).toEqual([{ startSec: 3, offsetSec: 1.5, fadeInSec: 0.5, fadeOutSec: 2, key: `take-${SHA}.ogg`, sourcePath: `/t/${SHA}.ogg`, durationSec: 10 }]);
+  });
+
   it('a stale user track is left out (the tempo changed)', () => {
     const song = { ...withUpload(upload()), bpm: SONG.bpm + 1 };
     expect(clipsInsts(lower(song, '/t'))).toEqual([]);

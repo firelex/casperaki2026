@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nudgedStart, reordered } from '../src/editor/sequencer/dragging';
+import { fadeFromDrag, nudgedStart, reordered, trimmedEdge } from '../src/editor/sequencer/dragging';
 
 describe('dragging uploaded clips and tracks', () => {
   // 120 bpm: a bar is 2 s, a 16th 0.125 s; 40 px per bar
@@ -25,5 +25,31 @@ describe('dragging uploaded clips and tracks', () => {
     expect(reordered(['A', 'B', 'C', 'D'], 'D', 0)).toEqual(['D', 'A', 'B', 'C']);
     expect(reordered(['A', 'B', 'C'], 'B', 9)).toEqual(['A', 'C', 'B']);
     expect(() => reordered(['A'], 'X', 0)).toThrow(/X/u);
+  });
+});
+
+describe('trimming and fading an uploaded clip', () => {
+  const px = 40;
+  const secPerBar = 2; // a 16th is 0.125 s
+  const clip = { startSec: 1, offsetSec: 0.5, lengthSec: 4, durationSec: 6 };
+
+  it('the left edge moves the start and the offset together, the end stays', () => {
+    expect(trimmedEdge(clip, 'left', 5, px, secPerBar, false)).toEqual({ startSec: 1.25, offsetSec: 0.75, lengthSec: 3.75 });
+  });
+  it('the left edge cannot reach before the file start or past the end', () => {
+    expect(trimmedEdge(clip, 'left', -100, px, secPerBar, false)).toEqual({ startSec: 0.5, offsetSec: 0, lengthSec: 4.5 });
+    expect(trimmedEdge(clip, 'left', 1000, px, secPerBar, false).lengthSec).toBe(0.125);
+  });
+  it('the right edge changes the length, within the file', () => {
+    expect(trimmedEdge(clip, 'right', -10, px, secPerBar, false)).toEqual({ startSec: 1, offsetSec: 0.5, lengthSec: 3.5 });
+    expect(trimmedEdge(clip, 'right', 1000, px, secPerBar, false).lengthSec).toBe(5.5);
+  });
+  it('with Shift it moves freely', () => {
+    expect(trimmedEdge(clip, 'right', -3, px, secPerBar, true).lengthSec).toBeCloseTo(3.85, 9);
+  });
+  it('a fade follows the drag, within its room', () => {
+    expect(fadeFromDrag(0, 10, px, secPerBar, 3)).toBeCloseTo(0.5, 9);
+    expect(fadeFromDrag(1, -100, px, secPerBar, 3)).toBe(0);
+    expect(fadeFromDrag(1, 1000, px, secPerBar, 3)).toBe(3);
   });
 });

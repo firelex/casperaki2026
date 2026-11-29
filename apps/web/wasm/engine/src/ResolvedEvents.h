@@ -59,6 +59,9 @@ struct Clip {
     bool loop = false;     // internal render hint: loops tile, transition FX play once
     std::string lowLevel;  // transition clip's lowLevelType (for per-clip mix gain via
                            // getInstrumentTargetVolume); "" => use the lane gain
+    double sourceOffsetSec = 0;  // an uploaded clip's trim: how far into its file it starts
+    double fadeInSec = 0;        // an uploaded clip's fade-in and fade-out (linear)
+    double fadeOutSec = 0;
 
     // type == "step"
     std::vector<StepChannel> channels;

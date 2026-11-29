@@ -18,3 +18,34 @@ export function reordered(order: readonly string[], from: string, toIndex: numbe
   const at = Math.max(0, Math.min(rest.length, toIndex));
   return [...rest.slice(0, at), from, ...rest.slice(at)];
 }
+
+/** An uploaded clip's window: from `startSec` in the song it plays its file from `offsetSec` for `lengthSec`
+ *  (the file is `durationSec` long). */
+export interface ClipWindow {
+  readonly startSec: number;
+  readonly offsetSec: number;
+  readonly lengthSec: number;
+  readonly durationSec: number;
+}
+
+/** The window after dragging an edge by `dxPx`: the left edge moves the start and the offset together (the end stays),
+ *  the right edge the length. The edge lands on the sixteenth grid of the song unless `free`; the clip keeps at least
+ *  a sixteenth and stays within its file. */
+export function trimmedEdge(w: ClipWindow, edge: 'left' | 'right', dxPx: number, pxPerBar: number, secPerBar: number, free: boolean): { startSec: number; offsetSec: number; lengthSec: number } {
+  const sixteenth = secPerBar / 16;
+  const snap = (sec: number) => (free ? sec : Math.round(sec / sixteenth) * sixteenth);
+  const dx = (dxPx / pxPerBar) * secPerBar;
+  if (edge === 'left') {
+    const end = w.startSec + w.lengthSec;
+    const start = Math.min(end - sixteenth, Math.max(w.startSec - w.offsetSec, snap(w.startSec + dx)));
+    const delta = start - w.startSec;
+    return { startSec: start, offsetSec: w.offsetSec + delta, lengthSec: w.lengthSec - delta };
+  }
+  const end = Math.min(w.startSec + w.durationSec - w.offsetSec, Math.max(w.startSec + sixteenth, snap(w.startSec + w.lengthSec + dx)));
+  return { startSec: w.startSec, offsetSec: w.offsetSec, lengthSec: end - w.startSec };
+}
+
+/** A fade's length after dragging its handle by `dxPx` (seconds, between 0 and `maxSec`). */
+export function fadeFromDrag(fadeSec: number, dxPx: number, pxPerBar: number, secPerBar: number, maxSec: number): number {
+  return Math.min(maxSec, Math.max(0, fadeSec + (dxPx / pxPerBar) * secPerBar));
+}
