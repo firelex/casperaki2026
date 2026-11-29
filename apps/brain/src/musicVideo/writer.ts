@@ -1,0 +1,153 @@
+// The music video writer (docs/superpowers/specs/2026-11-29-music-video-shot-list-design.md, "DeepSeek writes the
+// shot list"): first a treatment of the whole song (per section: now or a memory, the setting, what happens, and the
+// name in the phone's chat), then, one call per section to be filmed, its shots and phone events, chosen only from
+// what the video engine can film (its SHOT_VOCABULARY). The answers are checked with the engine's own schema and
+// checks; nothing is repaired: an answer that is not what was asked for fails, quoting it.
+
+import { checkShotList, ROLES, SHOT_VOCABULARY, ShotListSchema, type RoleId, type ShotList } from '@casperaki/video';
+import { z } from 'zod';
+
+import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
+import type { MusicVideoFacts, MusicVideoSection } from './facts.js';
+
+export class MusicVideoWriterError extends Error {}
+
+export interface Treatment {
+  readonly contact: string;
+  readonly sections: readonly { name: string; time: 'now' | 'memory'; setting: string; happens: string }[];
+}
+
+const TreatmentSchema = z
+  .object({
+    contact: z.string().min(1),
+    sections: z.array(z.object({ name: z.string().min(1), time: z.enum(['now', 'memory']), setting: z.string().min(1), happens: z.string().min(1) })),
+  })
+  .strict();
+
+const SectionAnswerSchema = z.object({ shots: z.array(z.unknown()).min(1), phone: z.array(z.unknown()).optional() }).strict();
+
+function parseJson(answer: string, what: string): unknown {
+  try {
+    return JSON.parse(answer);
+  } catch {
+    throw new MusicVideoWriterError(`music video writer: ${what}: the answer is not JSON: ${answer.slice(0, 300)}`);
+  }
+}
+
+const list = (items: readonly { id: string; description: string }[]) => items.map((i) => `- ${i.id}: ${i.description}`).join('\n');
+
+function songText(facts: MusicVideoFacts): string {
+  const parts = facts.sections.map((s) => {
+    const sung = s.lines.length ? s.lines.map((l) => `    "${l.text}"`).join('\n') : '    (no sung words)';
+    const rap = s.rapLines.length ? `\n  Rapped lines:\n${s.rapLines.map((l) => `    "${l}"`).join('\n')}` : '';
+    return `- ${s.name} (${s.bars} bars, ${s.seconds} seconds)\n  Sung lines:\n${sung}${rap}`;
+  });
+  return `The song "${facts.title}" (${facts.genre ? `${facts.genre}, ` : ''}${facts.bpm} beats per minute, ${facts.beatsPerBar} beats in a bar). Its sections, in order:\n${parts.join('\n')}`;
+}
+
+const TREATMENT_SYSTEM = [
+  'You are the director of a pop music video, writing its treatment: the story the video tells, section by section.',
+  'Read the lyrics closely: they tell a story. A section can show the present ("now") or a memory of the past ("memory").',
+  'For a pop song whose verses remember how a relationship happened and whose chorus is about the present, the verses are memories and the choruses are the present.',
+  'The present-day choruses are high-energy performance: the singer with backup dancers, dancing and singing, and her phone as a prop when the lyrics are about messages, blocking or checking.',
+  'Also give the name of the other person as it would show at the top of a chat on the singer\'s phone (a short first name).',
+  'Answer with JSON only, no other text: {"contact": "<name>", "sections": [{"name": "<the section name exactly as given>", "time": "now" or "memory", "setting": "<one sentence: where it happens>", "happens": "<one or two sentences: what we see>"}]}, one entry for every section, in the order given.',
+].join('\n');
+
+function shotSystem(dancers: number): string {
+  const roles = SHOT_VOCABULARY.roles.slice(0, 1 + dancers);
+  return [
+    'You are the director of a pop music video, writing the shot list of one section: shot by shot, where it happens, who is in it, what each person does and how the camera films it.',
+    'The style is "MTV on steroids": many short shots, cutting on the beat, close-ups of the face and the hands, wide shots of everyone dancing, the camera always moving, strobes and flashes on the big moments.',
+    'Times are bars and beats counted from the start of this section: bar 0 is its first bar, beats are 0 to 3 in a bar (a beat may be 0.25, 0.5 or 0.75 for an off-beat cut).',
+    'Rules (an answer breaking one is thrown away):',
+    '- The shots follow each other with no gap and no overlap: the first starts at bar 0 beat 0, each starts where the one before ends, the last ends at the end of the section (the bar after its last bar, beat 0).',
+    '- Cut on a bar line, or where a sung line starts. Use at least five different framings in the section and never the same framing twice in a row. Most shots are one or two beats to one bar long.',
+    '- Everyone in a shot stands on a different mark. The person the camera films ("on") is in that shot.',
+    '- closeHands only on someone whose action is "phone" (it is seen from their own eyes).',
+    '- "camera" is either an object {"framing", "on", "move"} or the word "auto" to let the cinematographer choose (it cuts every half bar with varied framings).',
+    'The sets (where a shot happens):',
+    list(SHOT_VOCABULARY.sets),
+    'The people (use only these):',
+    list(roles),
+    'The marks (where someone stands):',
+    list(SHOT_VOCABULARY.marks),
+    'The actions (what someone does):',
+    list(SHOT_VOCABULARY.actions),
+    'The framings (what the camera shows):',
+    list(SHOT_VOCABULARY.framings),
+    'The camera moves (during a shot):',
+    list(SHOT_VOCABULARY.moves),
+    'The effects (optional, per shot):',
+    list(SHOT_VOCABULARY.effects),
+    'The phone screen: events in the chat on the singer\'s phone, at the bar and beat they happen (only while someone holds the phone):',
+    list(SHOT_VOCABULARY.phoneEvents),
+    'Answer with JSON only, no other text: {"shots": [{"from": {"bar": 0, "beat": 0}, "to": {"bar": 1, "beat": 0}, "set": "<set>", "cast": [{"who": "<person>", "mark": "<mark>", "action": "<action>"}], "camera": {"framing": "<framing>", "on": "<person>", "move": "<move>"}, "effects": ["<effect>"]}], "phone": [{"at": {"bar": 0, "beat": 0}, "kind": "<event>", "text": "<only for send and receive>"}]}.',
+  ].join('\n');
+}
+
+function sectionUser(facts: MusicVideoFacts, treatment: Treatment, s: MusicVideoSection): string {
+  const story = treatment.sections.map((t) => `- ${t.name} (${t.time}): ${t.setting} ${t.happens}`).join('\n');
+  const lines = s.lines.length ? s.lines.map((l) => `- bar ${l.bar}, beat ${l.beat}: "${l.text}"`).join('\n') : '- (no sung words)';
+  return [
+    `The video's story, section by section:\n${story}`,
+    `The name in the phone's chat: ${treatment.contact}.`,
+    `THE SECTION: ${s.name} — ${s.bars} bars (bar 0 to bar ${s.bars - 1}; the last shot ends at bar ${s.bars}, beat 0), ${s.seconds} seconds, at ${facts.bpm} beats per minute.`,
+    `Its sung lines, where each starts:\n${lines}`,
+    s.rapLines.length ? `Its rapped lines:\n${s.rapLines.map((l) => `- "${l}"`).join('\n')}` : '',
+    'Write the shot list of this section.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+/** Moves a bar and beat from the section's own count to the song's. */
+const shift = (at: unknown, by: number): unknown => (at && typeof at === 'object' && 'bar' in at ? { ...(at as object), bar: (at as { bar: number }).bar + by } : at);
+
+export async function writeShotList(model: ChatModel, facts: MusicVideoFacts, o: { filmSections: (name: string) => boolean; dancers: number }): Promise<{ treatment: Treatment; shotList: ShotList }> {
+  if (!(Number.isInteger(o.dancers) && o.dancers >= 0 && o.dancers <= 4)) throw new Error(`writeShotList: dancers must be 0 to 4, got ${o.dancers}`);
+  const filmed = facts.sections.filter((s) => o.filmSections(s.name));
+  if (filmed.length === 0) throw new Error('writeShotList: no section of the song is to be filmed');
+  const storyMessages: ChatMessage[] = [
+    { role: 'system', content: TREATMENT_SYSTEM },
+    { role: 'user', content: songText(facts) },
+  ];
+  const storyAnswer = await model.complete(storyMessages, { thinking: true });
+  const t = TreatmentSchema.safeParse(parseJson(storyAnswer, 'the treatment'));
+  if (!t.success) throw new MusicVideoWriterError(`music video writer: the treatment is not the JSON asked for (${t.error.issues[0]!.path.join('.')}: ${t.error.issues[0]!.message}): ${storyAnswer.slice(0, 300)}`);
+  const treatment = t.data;
+  const names = facts.sections.map((s) => s.name);
+  if (treatment.sections.length !== names.length || treatment.sections.some((s, i) => s.name !== names[i])) {
+    throw new MusicVideoWriterError(`music video writer: the treatment must have one entry per section, in order (${names.join(', ')}); it has ${treatment.sections.map((s) => s.name).join(', ')}: ${storyAnswer.slice(0, 300)}`);
+  }
+
+  const roles = ROLES.slice(0, 1 + o.dancers) as RoleId[];
+  const shots: unknown[] = [];
+  const events: unknown[] = [];
+  for (const s of filmed) {
+    const answer = await model.complete(
+      [
+        { role: 'system', content: shotSystem(o.dancers) },
+        { role: 'user', content: sectionUser(facts, treatment, s) },
+      ],
+      { thinking: false },
+    );
+    const a = SectionAnswerSchema.safeParse(parseJson(answer, `the shots of ${s.name}`));
+    if (!a.success) throw new MusicVideoWriterError(`music video writer: the shots of ${s.name} are not the JSON asked for (${a.error.issues[0]!.path.join('.')}: ${a.error.issues[0]!.message}): ${answer.slice(0, 300)}`);
+    const own = a.data.shots.map((x) => (x && typeof x === 'object' ? { ...(x as object), from: shift((x as { from?: unknown }).from, s.fromBar), to: shift((x as { to?: unknown }).to, s.fromBar) } : x));
+    const ownEvents = (a.data.phone ?? []).map((e) => (e && typeof e === 'object' ? { ...(e as object), at: shift((e as { at?: unknown }).at, s.fromBar) } : e));
+    const parsed = ShotListSchema.safeParse({ shots: own, phone: { contact: treatment.contact, events: ownEvents } });
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0]!;
+      throw new MusicVideoWriterError(`music video writer: the shots of ${s.name} break the shot list's form (${issue.path.join('.')}: ${issue.message}): ${answer.slice(0, 400)}`);
+    }
+    try {
+      checkShotList(parsed.data, { beatsPerBar: facts.beatsPerBar, span: { fromBar: s.fromBar, toBar: s.toBar }, boundRoles: roles });
+    } catch (err) {
+      throw new MusicVideoWriterError(`music video writer: the shots of ${s.name} break a rule (${(err as Error).message}; bars counted from the song's start): ${answer.slice(0, 400)}`);
+    }
+    shots.push(...parsed.data.shots);
+    events.push(...(parsed.data.phone?.events ?? []));
+  }
+  return { treatment, shotList: ShotListSchema.parse({ shots, phone: { contact: treatment.contact, events } }) };
+}

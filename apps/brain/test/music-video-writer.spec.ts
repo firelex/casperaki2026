@@ -1,0 +1,111 @@
+// The music video writer (docs/superpowers/plans/2026-11-29-music-video-shot-list.md, Task 7): DeepSeek writes the
+// story (a treatment for every section), then the shots of each chorus, from the closed lists of what the engine can
+// film; nothing is repaired. Against a scripted fake language model.
+
+import { orchestrate } from '@casperaki/arrangement';
+import { SHOT_VOCABULARY } from '@casperaki/video';
+import { describe, expect, it } from 'vitest';
+
+import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
+import { musicVideoFacts, type MusicVideoFacts } from '../src/musicVideo/facts.js';
+import { MusicVideoWriterError, writeShotList } from '../src/musicVideo/writer.js';
+
+const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'music-video-1' });
+const facts = musicVideoFacts(song, 'Casper Pop');
+const choruses = facts.sections.filter((s) => /^chorus/u.test(s.name));
+
+const treatment = (f: MusicVideoFacts) => ({
+  contact: 'Sam',
+  sections: f.sections.map((s) => ({ name: s.name, time: /^chorus/u.test(s.name) ? 'now' : 'memory', setting: 'a neon night space', happens: 'she dances and checks her phone' })),
+});
+/** A good answer for a section: one shot a bar, the singer on the phone for the first, then singing. */
+const goodShots = (bars: number) => ({
+  shots: Array.from({ length: bars }, (_, i) => ({
+    from: { bar: i, beat: 0 },
+    to: { bar: i + 1, beat: 0 },
+    set: 'neonChorus',
+    cast: [
+      { who: 'singer', mark: 'front', action: i === 0 ? 'phone' : 'sing' },
+      { who: 'dancer1', mark: 'left', action: 'dance' },
+      { who: 'dancer2', mark: 'right', action: 'dance' },
+    ],
+    camera: i === 0 ? { framing: 'closeHands', on: 'singer', move: 'pushIn' } : 'auto',
+    ...(i === bars - 1 ? { effects: ['strobe'] } : {}),
+  })),
+  phone: [{ at: { bar: 0, beat: 0 }, kind: 'send', text: 'u up?' }],
+});
+
+function fakeModel(over: { treatment?: unknown; shots?: (section: string) => unknown; raw?: string } = {}) {
+  const calls: ChatMessage[][] = [];
+  const chat: ChatModel = {
+    complete: async (messages) => {
+      calls.push([...messages]);
+      if (over.raw) return over.raw;
+      const system = messages[0]!.content;
+      if (system.includes('treatment')) return JSON.stringify(over.treatment ?? treatment(facts));
+      const name = /THE SECTION: ([A-Za-z0-9]+)/u.exec(messages[1]!.content)![1]!;
+      const bars = facts.sections.find((s) => s.name === name)!.bars;
+      return JSON.stringify(over.shots?.(name) ?? goodShots(bars));
+    },
+  };
+  return { chat, calls };
+}
+const write = (chat: ChatModel) => writeShotList(chat, facts, { filmSections: (n) => /^chorus/u.test(n), dancers: 2 });
+
+describe('the facts', () => {
+  it('lists every section with its bars and its sung lines at bar and beat (from the section start)', () => {
+    expect(facts.sections.length).toBe(song.songStructure.length);
+    expect(choruses.length).toBeGreaterThan(0);
+    const c = choruses[0]!;
+    expect(c.toBar - c.fromBar).toBe(c.bars);
+    for (const l of c.lines) {
+      expect(l.bar).toBeGreaterThanOrEqual(0);
+      expect(l.bar).toBeLessThan(c.bars);
+      expect(l.beat).toBeGreaterThanOrEqual(0);
+      expect(l.beat).toBeLessThan(4);
+    }
+  });
+});
+
+describe('the writer', () => {
+  it('asks for the treatment with every section and line, then the shots of each chorus with the closed lists', async () => {
+    const { chat, calls } = fakeModel();
+    const out = await write(chat);
+    expect(calls).toHaveLength(1 + choruses.length);
+    const story = calls[0]!.map((m) => m.content).join('\n');
+    for (const s of facts.sections) expect(story).toContain(s.name);
+    for (const l of choruses[0]!.lines) expect(story).toContain(l.text);
+    const shotPrompt = calls[1]!.map((m) => m.content).join('\n');
+    for (const group of [SHOT_VOCABULARY.sets, SHOT_VOCABULARY.actions, SHOT_VOCABULARY.framings]) for (const item of group) expect(shotPrompt).toContain(item.description);
+    expect(shotPrompt).toContain('dancer1');
+    expect(shotPrompt).toContain('dancer2');
+    expect(shotPrompt).not.toContain('dancer3');
+    expect(out.treatment.sections).toHaveLength(facts.sections.length);
+    // The shots tile each chorus, in song bars.
+    const first = out.shotList.shots[0]!;
+    expect(first.from).toEqual({ bar: choruses[0]!.fromBar, beat: 0 });
+    expect(out.shotList.shots).toHaveLength(choruses.reduce((n, c) => n + c.bars, 0));
+    expect(out.shotList.phone).toEqual({ contact: 'Sam', events: choruses.map((c) => ({ at: { bar: c.fromBar, beat: 0 }, kind: 'send', text: 'u up?' })) });
+  });
+  it('fails, quoting the answer, on a cut off the grid (Review Focus 2)', async () => {
+    const bad = goodShots(choruses[0]!.bars);
+    bad.shots[1]!.from = { bar: 1, beat: 1.37 };
+    bad.shots[0]!.to = { bar: 1, beat: 1.37 };
+    const { chat } = fakeModel({ shots: () => bad });
+    await expect(write(chat)).rejects.toThrow(MusicVideoWriterError);
+    await expect(write(fakeModel({ shots: () => bad }).chat)).rejects.toThrow(/1\.37/);
+  });
+  it('fails on a set the engine does not have, quoting it', async () => {
+    const bad = goodShots(choruses[0]!.bars);
+    (bad.shots[0] as { set: string }).set = 'club2';
+    await expect(write(fakeModel({ shots: () => bad }).chat)).rejects.toThrow(/club2/);
+  });
+  it('fails on an answer that is not JSON, quoting its start', async () => {
+    await expect(write(fakeModel({ raw: 'Sure! Here is the video: ...' }).chat)).rejects.toThrow(/not JSON.*Sure! Here is/);
+  });
+  it('fails when the treatment leaves out a section', async () => {
+    const t = treatment(facts);
+    t.sections.pop();
+    await expect(write(fakeModel({ treatment: t }).chat)).rejects.toThrow(/treatment.*section/);
+  });
+});
