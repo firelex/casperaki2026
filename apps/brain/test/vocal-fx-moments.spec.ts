@@ -612,12 +612,26 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
       expect(chooseMoments([rt, tel], t, BPM).chosen).toHaveLength(2);
     });
 
-    it('a delay throw, an echo and a reverb throw take turns over the line ends, one per line', () => {
-      // three line ends with gaps: each effect is suggested on each, the preferred one stronger, in turn
-      const t = song([{ name: 'verse1', bars: 12, notes: [n(1, 1, 'One'), n(2, 1, 'Two'), n(17, 1, 'Three'), n(18, 1, 'Four'), n(33, 1, 'Five'), n(34, 1, 'Six')] }]);
+    it('an echo that fits wins its line end, ahead of the delay and reverb throws, in a chorus too', () => {
+      for (const segment of ['verse1', 'chorus1']) {
+        const t = song([{ name: 'verse0', bars: 1 }, { name: segment, bars: 4, notes: [n(1, 0.5, 'Did'), n(1.5, 0.5, 'You'), n(2, 1, 'Know'), n(7.25, 1, 'Yes'), n(9, 1, 'Now')] }]);
+        const tl = linesOf(t);
+        const ends = melodyCandidates(t, tl).filter((c) => c.line === 0 && ['delayThrow', 'echo', 'reverbThrow', 'tapeStop'].includes(c.effect));
+        const echo = ends.find((c) => c.effect === 'echo')!;
+        for (const other of ends.filter((c) => c !== echo)) expect(echo.strength).toBeGreaterThan(other.strength);
+        const { chosen } = chooseMoments(ends, tl, BPM);
+        expect(chosen.map((c) => [c.effect, c.echoWords])).toEqual([['echo', 2]]);
+      }
+    });
+
+    it('where no echo fits, a delay throw, a reverb throw and a tape stop take turns over the line ends', () => {
+      // three lines, each sung to 2 beats before the next singing: too little for an echo's copy
+      const t = song([{ name: 'verse1', bars: 4, notes: [n(1, 1, 'One'), n(2, 1, 'Two'), n(6, 1, 'Three'), n(7, 1, 'Four'), n(11, 1, 'Five'), n(12, 1, 'Six')] }]);
       const tl = linesOf(t);
-      const { chosen } = chooseMoments(melodyCandidates(t, tl).filter((c) => ['delayThrow', 'echo', 'reverbThrow'].includes(c.effect)), tl, BPM);
-      expect(chosen.map((c) => [c.line, c.effect])).toEqual([[0, 'delayThrow'], [1, 'echo'], [2, 'reverbThrow']]);
+      const cands = melodyCandidates(t, tl).filter((c) => ['delayThrow', 'echo', 'reverbThrow', 'tapeStop'].includes(c.effect));
+      expect(cands.some((c) => c.effect === 'echo')).toBe(false);
+      const { chosen } = chooseMoments(cands, tl, BPM);
+      expect(chosen.map((c) => [c.line, c.effect])).toEqual([[0, 'delayThrow'], [1, 'reverbThrow'], [2, 'tapeStop']]);
     });
   });
 

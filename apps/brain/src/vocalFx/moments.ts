@@ -106,12 +106,12 @@ export const ENTRY_STRENGTH = 2.5;
 export const ENTRY_SECOND_STRENGTH = 2.25;
 /** A lead-in stutter on another section's first word. */
 const SECTION_STUTTER_STRENGTH = 1.25;
-/** A line end's effect: a delay throw, an echo, a reverb throw and a tape stop take turns over the line ends with a
- *  gap (LINE_END_EFFECTS, in song order); the one whose turn it is ranks by the gap, the others LINE_END_OTHER lower.
- *  An echo of a single word ranks ECHO_ONE_WORD lower (2 or 3 words are preferred). */
-export const LINE_END_EFFECTS: readonly VocalFxEffect[] = ['delayThrow', 'echo', 'reverbThrow', 'tapeStop'];
+/** A line end's effect. On a line end where an echo fits, the echo has the turn (the owner asked for echoes,
+ *  coordinator's ruling 2026-11-29). Elsewhere a delay throw, a reverb throw and a tape stop take turns over the line
+ *  ends with a gap (LINE_END_EFFECTS, in song order). The one whose turn it is ranks by the gap, the others
+ *  LINE_END_OTHER lower. */
+export const LINE_END_EFFECTS: readonly VocalFxEffect[] = ['delayThrow', 'reverbThrow', 'tapeStop'];
 const LINE_END_OTHER = 0.25;
-const ECHO_ONE_WORD = 0.25;
 const throwStrength = (gapBeats: number) => Math.min(gapBeats, 4) / 2;
 /** Hard tune ranks by the line's pitch changes. */
 const tuneStrength = (changes: number) => changes / 2;
@@ -472,14 +472,17 @@ export function melodyCandidates(song: Song, lines: readonly Line[]): Candidate[
     const lastWord = words.at(-1)!;
     const after = gapAfter(line, lines, line.notes.length - 1);
     if (after >= THROW_GAP_BEATS - EPS) {
-      const turn = LINE_END_EFFECTS[lineEnds % LINE_END_EFFECTS.length]!;
-      lineEnds++;
+      const probe: Candidate = { segment: line.segment, line: line.index, firstNote: lastWord.firstNote, lastNote: lastWord.lastNote, effect: 'echo', reason: '', source: 'melody', strength: 0, echoWords: MAX_ECHO_WORDS };
+      const fit = echoWordsThatFit(probe, lines, song.bpm);
+      let turn: VocalFxEffect = 'echo';
+      if (fit === 0) {
+        turn = LINE_END_EFFECTS[lineEnds % LINE_END_EFFECTS.length]!;
+        lineEnds++;
+      }
       const strength = (e: VocalFxEffect) => throwStrength(after) - (e === turn ? 0 : LINE_END_OTHER);
       const space = `The line ends with ${after} beats of space after it.`;
       add(line, lastWord, 'delayThrow', strength('delayThrow'), space);
-      const probe: Candidate = { segment: line.segment, line: line.index, firstNote: lastWord.firstNote, lastNote: lastWord.lastNote, effect: 'echo', reason: '', source: 'melody', strength: 0, echoWords: MAX_ECHO_WORDS };
-      const fit = echoWordsThatFit(probe, lines, song.bpm);
-      if (fit > 0) add(line, lastWord, 'echo', strength('echo') - (fit === 1 ? ECHO_ONE_WORD : 0), `${space} An echo answers its last ${fit === 1 ? 'word' : `${fit} words`}.`, { echoWords: MAX_ECHO_WORDS });
+      if (fit > 0) add(line, lastWord, 'echo', strength('echo'), `${space} An echo answers its last ${fit === 1 ? 'word' : `${fit} words`}.`, { echoWords: MAX_ECHO_WORDS });
       add(line, lastWord, 'reverbThrow', strength('reverbThrow'), space);
       if (tapeStopWordFits(sungLength(line, lastWord), song.bpm)) add(line, lastWord, 'tapeStop', strength('tapeStop'), space);
     }
