@@ -489,6 +489,8 @@ interface EngineBassNote {
   type: 'noteAbsolute';
   note: string;
   duration: number;
+  /** MIDI velocity the engine plays this note at (piano school: p/f); without it the engine plays by position in the bar. */
+  velocity?: number;
 }
 interface EngineBassBar {
   notes: Record<string, EngineBassNote[]>;
@@ -1879,6 +1881,8 @@ interface BrainNoteEvent {
   chord?: string;
   chordType?: string;
   duration?: number;
+  /** A single note's own MIDI velocity (piano school); the engine plays it at that instead of by position. */
+  velocity?: number;
   // docs/54t — fretNoise event fields. Brain passthrough-only; the
   // adapter copies these arrays unchanged into the engine event.
   sounds?: number[];
@@ -2094,10 +2098,16 @@ function tonalBarsFromBrainBars(
           typeof ev.note === 'number' &&
           Number.isFinite(ev.note)
         ) {
+          if (ev.velocity !== undefined && (!Number.isInteger(ev.velocity) || ev.velocity < 1 || ev.velocity > 127)) {
+            throw new Error(
+              `note ${midiToEngineNoteName(ev.note)} at beat ${beatKey} has velocity ${String(ev.velocity)}: a MIDI velocity is a whole number from 1 to 127`,
+            );
+          }
           out.push({
             type: 'noteAbsolute',
             note: midiToEngineNoteName(ev.note),
             duration,
+            ...(ev.velocity !== undefined ? { velocity: ev.velocity } : {}),
           });
         } else if (
           ev?.type === 'fretNoise' &&

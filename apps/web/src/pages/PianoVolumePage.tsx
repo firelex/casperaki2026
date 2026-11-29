@@ -1,0 +1,68 @@
+import { Link, useParams } from 'react-router-dom';
+import { Card } from '@teamsuzie/ui';
+
+import { AppHeader } from '../layout/AppHeader';
+import { findVolume } from '../schools/piano/playback';
+
+/** A volume of the piano school: its exercises as cards (number, title and what each teaches), each opening the
+ *  exercise. An address that names no volume shows an error naming it. */
+export function PianoVolumePage() {
+  const params = useParams<{ volume: string }>();
+  if (params.volume === undefined) throw new Error('PianoVolumePage: the route has no :volume');
+  const found = findVolume(params.volume);
+  return (
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
+      <AppHeader />
+      <main className="min-h-0 flex-1 overflow-y-auto bg-[#1b1c1f] px-4 py-8 sm:px-6">
+        <div className="mx-auto flex max-w-[1100px] flex-col gap-6">
+          <nav className="text-[14px] text-white/55" aria-label="Breadcrumb">
+            <Link to="/schools" className="inline-flex min-h-[44px] items-center hover:text-white">
+              Schools · Piano
+            </Link>
+          </nav>
+          {'error' in found ? (
+            <p className="text-[15px] text-err" role="alert">
+              {found.error}
+            </p>
+          ) : (
+            <>
+              <div className="-mt-4">
+                <h1 className="text-[22px] font-semibold">
+                  Volume {found.volume.number}: {found.volume.title}
+                </h1>
+                <p className="mt-1 text-[14px] text-white/55">{found.volume.topic}</p>
+              </div>
+              {found.volume.exercises.length === 0 ? (
+                <p className="rounded-[12px] border border-dashed border-line bg-panel p-6 text-[14px] text-white/60">
+                  Coming soon: the exercises of this volume are not written yet.
+                </p>
+              ) : (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+                  {found.volume.exercises.map((e) => (
+                    <Link
+                      key={e.number}
+                      to={`/schools/piano/${found.volume.number}/${e.number}`}
+                      className="block min-h-[44px] rounded-[12px] focus-visible:outline-2 focus-visible:outline-white"
+                      data-exercise-card
+                    >
+                      <Card className="flex h-full flex-col gap-1.5 rounded-[12px] border-line bg-panel p-4 text-white transition-colors hover:border-white/50">
+                        <span className="flex items-baseline gap-2">
+                          <span className="font-mono text-[20px] font-semibold text-accent">{e.number}</span>
+                          <span className="text-[16px] font-semibold">{e.title}</span>
+                        </span>
+                        <span className="text-[13px] leading-snug text-white/60">{e.teaches}</span>
+                        <span className="mt-auto pt-1 text-[12px] text-white/40">
+                          {e.meter}/4 · {e.bars} bars
+                        </span>
+                      </Card>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

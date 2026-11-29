@@ -1,0 +1,142 @@
+// The Schools pages (docs/superpowers/specs/2026-11-29-piano-school-design.md): Schools → Piano → the volumes (2-8
+// coming soon, not links), a volume's exercise cards, and an exercise with its score and practice controls. An address
+// that names no volume or exercise shows an error naming it (no silent redirect).
+
+import { createElement, type ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+
+// The header needs the signed-in session; the pages are tested without it.
+vi.mock('../src/layout/AppHeader', () => ({ AppHeader: () => null }));
+// The player's state hooks subscribe to the audio player, which a server render cannot: an idle player.
+vi.mock('../src/audio/useLivePlayer', () => ({
+  useLiveState: () => ({ status: 'idle', key: undefined, durationSec: 0, step: '', error: undefined, laneNames: [], muted: [], solo: [], looping: false, loopRange: undefined }),
+  useLivePosition: () => 0,
+}));
+
+const { SchoolsPage } = await import('../src/pages/SchoolsPage');
+const { PianoVolumePage } = await import('../src/pages/PianoVolumePage');
+const { ExerciseHeading, PianoExercisePage } = await import('../src/pages/PianoExercisePage');
+const { PracticeControls } = await import('../src/editor/sequencer/PracticeControls');
+const { PIANO_SCHOOL } = await import('../src/schools/piano/volumes');
+
+const at = (path: string): string =>
+  renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      { initialEntries: [path] },
+      createElement(
+        Routes,
+        null,
+        createElement(Route, { path: '/schools', element: createElement(SchoolsPage) }),
+        createElement(Route, { path: '/schools/piano/:volume', element: createElement(PianoVolumePage) }),
+        createElement(Route, { path: '/schools/piano/:volume/:exercise', element: createElement(PianoExercisePage) }),
+      ),
+    ),
+  );
+
+/** The text of the HTML (tags dropped, entities for quotes decoded). */
+const text = (html: string) => html.replace(/<[^>]+>/gu, ' ').replace(/&quot;/gu, '"').replace(/&#x27;/gu, "'").replace(/&amp;/gu, '&').replace(/\s+/gu, ' ');
+
+describe('the Schools page', () => {
+  it('shows the piano school, volume 1 as a link to its exercises', () => {
+    const html = at('/schools');
+    expect(text(html)).toContain('Piano');
+    expect(html).toContain('href="/schools/piano/1"');
+    expect(text(html)).toContain(PIANO_SCHOOL[0]!.title);
+  });
+
+  it('shows volumes 2-8 greyed out as coming soon with their topic, not as links', () => {
+    const html = at('/schools');
+    for (const v of PIANO_SCHOOL.slice(1)) {
+      expect(html).not.toContain(`href="/schools/piano/${v.number}"`);
+      expect(text(html)).toContain(v.title);
+      expect(text(html)).toContain(v.topic);
+    }
+    expect(text(html).match(/Coming soon/gu)).toHaveLength(7);
+  });
+});
+
+describe('a volume page', () => {
+  it('lists volume 1’s 20 exercises as cards: number, title and what each teaches, each a link', () => {
+    const html = at('/schools/piano/1');
+    const v1 = PIANO_SCHOOL[0]!;
+    expect(v1.exercises).toHaveLength(20);
+    for (const e of v1.exercises) {
+      expect(html).toContain(`href="/schools/piano/1/${e.number}"`);
+      expect(text(html)).toContain(e.title);
+      expect(text(html)).toContain(e.teaches);
+    }
+    expect(html.match(/data-exercise-card/gu)).toHaveLength(20);
+  });
+
+  it('names an unknown volume in an error', () => {
+    const html = at('/schools/piano/9');
+    expect(html).toContain('role="alert"');
+    expect(text(html)).toContain('The piano school has no volume "9".');
+  });
+});
+
+describe('an exercise page', () => {
+  it('shows exercise 1: its title, what it teaches, the score and the practice controls', () => {
+    const html = at('/schools/piano/1/1');
+    const e = PIANO_SCHOOL[0]!.exercises[0]!;
+    expect(text(html)).toContain(e.title);
+    expect(text(html)).toContain(e.teaches);
+    expect(html).toContain('aria-label="Score"');
+    expect(html).toContain('aria-label="Practice tempo"');
+    expect(text(html)).toContain('Click');
+    expect(text(html)).toContain('Repeat');
+    expect(text(html)).toContain('Play');
+    // the 3D / 2D choice, as in Learn
+    expect(text(html)).toContain('3D');
+    expect(text(html)).toContain('2D');
+    // the next exercise; the first has no previous one
+    expect(html).toContain('href="/schools/piano/1/2"');
+    expect(text(html)).toContain('Next exercise');
+  });
+
+  it('a later exercise links to the one before it and the one after it', () => {
+    const html = at('/schools/piano/1/2');
+    expect(html).toContain('href="/schools/piano/1/1"');
+    expect(html).toContain('aria-label="Previous exercise"');
+    expect(html).toContain('href="/schools/piano/1/3"');
+    // the last has no next one
+    expect(at('/schools/piano/1/20')).not.toContain('Next exercise');
+  });
+
+  it('credits a public-domain melody when the exercise uses one (none in volume 1 does yet)', () => {
+    const e = PIANO_SCHOOL[0]!.exercises[0]!;
+    const withSource = text(renderToStaticMarkup(createElement(ExerciseHeading, { exercise: { ...e, source: 'Traditional (France)' } })));
+    expect(withSource).toContain('Melody: Traditional (France)');
+    expect(text(renderToStaticMarkup(createElement(ExerciseHeading, { exercise: e })))).not.toContain('Melody:');
+  });
+
+  it('names an unknown exercise (or volume) in an error', () => {
+    expect(text(at('/schools/piano/1/21'))).toContain('Volume 1 of the piano school has no exercise "21".');
+    expect(text(at('/schools/piano/7/1'))).toContain('Volume 7 of the piano school has no exercise "1".');
+    expect(at('/schools/piano/1/21')).toContain('role="alert"');
+  });
+});
+
+describe('the practice controls (shared by Learn and the piano school)', () => {
+  const controls = (node: ReactNode) => renderToStaticMarkup(node as never);
+  it('a tempo slider from 40 % to 120 % of the written tempo, the click, and a way back to the written tempo', () => {
+    const html = controls(createElement(PracticeControls, { songBpm: 100, practiceBpm: 80, onPracticeBpm: () => {}, click: false, onClick: () => {}, tempoName: 'song', size: 'compact' }));
+    expect(html).toContain('min="40"');
+    expect(html).toContain('max="120"');
+    expect(html).toContain('value="80"');
+    expect(text(html)).toContain('80 BPM');
+    expect(text(html)).toContain('Click');
+    expect(html.replace(/&#x27;/gu, "'")).toContain("Back to the song's 100 BPM");
+    // no repeat switch unless asked for (Learn always loops)
+    expect(text(html)).not.toContain('Repeat');
+  });
+  it('touch size: controls at least 44 px tall, and the repeat switch when given', () => {
+    const html = controls(createElement(PracticeControls, { songBpm: 72, practiceBpm: undefined, onPracticeBpm: () => {}, click: true, onClick: () => {}, repeat: { on: true, onChange: () => {} }, tempoName: 'exercise', size: 'touch' }));
+    expect(text(html)).toContain('Repeat');
+    expect(html).toContain('min-h-[44px]');
+    expect(html).not.toContain('Back to the song');
+  });
+});

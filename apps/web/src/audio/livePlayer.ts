@@ -184,6 +184,17 @@ const utf8 = new TextEncoder();
 let sharedWasm: Promise<ArrayBuffer> | undefined;
 const sharedDecoded = new Map<string, Promise<AudioBuffer>>();
 
+/**
+ * Where a seamless swap puts the new version: the old position (seconds) × `timeScale` (old tempo / new tempo; 1 for an
+ * edit at the same tempo), within the new version, and the loop range scaled the same way (before the new version's
+ * length is checked against it, so speeding up keeps the loop).
+ */
+export function swapPlacement(o: { position: number; durationSec: number; loopRange: LoopRange | undefined; timeScale: number }): { swapAt: number; loopRange: LoopRange | undefined } {
+  const k = o.timeScale;
+  const loopRange = o.loopRange && k !== 1 ? { start: o.loopRange.start * k, end: o.loopRange.end * k } : o.loopRange;
+  return { swapAt: Math.min(o.position * k, o.durationSec), loopRange };
+}
+
 export class LivePlayer {
   /**
    * `matchedMastering`: master like the server's export once the song's profile is
@@ -385,12 +396,21 @@ export class LivePlayer {
     /** seamless: keep playing while the new version loads, then switch at the same position.
      *  reload: build `key` again even when it is the one loaded (its mix changed).
      *  keepMastering (with seamless): the new version keeps the matched mastering profile of the one playing
-     *  instead of analysing the whole song again (a sung vocal section joining the song). */
-    opts: { seamless?: boolean; reload?: boolean; keepMastering?: boolean } = {},
+     *  instead of analysing the whole song again (a sung vocal section joining the song).
+     *  timeScale (with seamless): the new version is the same music at another tempo, its seconds this many times the
+     *  old one's (old tempo / new tempo): the swap goes on at the same place in the music and the loop range is
+     *  scaled with it, on the swap itself (no seek with pre-roll mid-playback). 1 when absent (an edit). */
+    opts: { seamless?: boolean; reload?: boolean; keepMastering?: boolean; timeScale?: number } = {},
   ): Promise<void> {
+    if (opts.timeScale !== undefined && !(Number.isFinite(opts.timeScale) && opts.timeScale > 0)) {
+      throw new Error(`play: timeScale must be a positive number, got ${opts.timeScale}`);
+    }
+    if (opts.timeScale !== undefined && !opts.seamless) throw new Error('play: timeScale is only for a seamless swap');
     const ctx = this.context();
-    // Resume inside the gesture, before any await, so the browser allows audio.
-    const resumed = ctx.resume();
+    // A swap into a version playing already needs no resume: a pause while it loads must hold (the swap then
+    // completes paused). Otherwise resume inside the gesture, before any await, so the browser allows audio.
+    const swapping = Boolean(opts.seamless) && this.node !== undefined && this.state.status === 'playing';
+    const resumed = swapping ? undefined : ctx.resume();
     if (!opts.reload && this.state.key === key && this.node && ['paused', 'playing', 'ended'].includes(this.state.status)) {
       if (this.state.status === 'ended') this.seek(0);
       this.enterLoopIfOutside();
@@ -477,11 +497,17 @@ export class LivePlayer {
         node.disconnect();
         return;
       }
-      await resumed;
-      this.assertRunning(ctx);
-      // Where the new version starts: the current position when swapping in
-      // an edit, else the start (or the loop's start).
-      const swapAt = seamless ? Math.min(this.enginePosition(), durationSec) : undefined;
+      // Paused while the new version loaded: it goes in paused (the context stays suspended).
+      const pausedMeanwhile = seamless && this.state.status === 'paused';
+      if (!pausedMeanwhile) {
+        await resumed;
+        this.assertRunning(ctx);
+      }
+      // Where the new version starts: the current position when swapping in an edit (the same place in the music at a
+      // new tempo, the loop scaled with it), else the start (or the loop's start).
+      const placed = seamless ? swapPlacement({ position: this.enginePosition(), durationSec, loopRange: this.state.loopRange, timeScale: opts.timeScale ?? 1 }) : undefined;
+      const swapAt = placed?.swapAt;
+      if (placed && placed.loopRange !== this.state.loopRange) this.set({ loopRange: placed.loopRange });
       this.teardown();
       this.node = node;
       const keepsProfile = seamless && opts.keepMastering && this.currentProfile !== undefined;
@@ -528,7 +554,7 @@ export class LivePlayer {
           : `song ${sec(t.songMs)} · ${t.fetched} of ${t.total} sounds fetched ${sec(t.soundsMs)}`) +
         ` · engine ${sec(performance.now() - preparedAt)}`;
       console.info(`[live] ${key}: ${loadReport}`);
-      this.set({ status: 'playing', step: '', loadReport });
+      this.set({ status: pausedMeanwhile ? 'paused' : 'playing', step: '', loadReport });
     } catch (err) {
       if (token !== this.loadToken) return;
       this.teardown();

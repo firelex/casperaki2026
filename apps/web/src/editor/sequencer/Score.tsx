@@ -13,7 +13,7 @@ const ON = 'cs-note-on';
  * notes sounding there are highlighted (abcjs's own note timings, matched
  * to the pattern player's position).
  */
-export function Score({
+export function Score<N extends ScoreNote>({
   notes,
   beats,
   songKey,
@@ -28,12 +28,25 @@ export function Score({
   onPick,
   abc: abcText,
   oneLine = false,
+  meter,
+  staffOf,
+  grandStaff,
+  keepCase,
 }: {
+  /** Keep the words' capitals as stored (the piano school). */
+  keepCase?: boolean;
+  /** Beats a bar (3/4 or 4/4; 4 when absent). */
+  meter?: 3 | 4;
+  /** The staff each note goes on (the piano school: the hand decides, so the notes carry their hand); by pitch at
+   *  middle C when absent. */
+  staffOf?: (n: N) => 'treble' | 'bass';
+  /** Always both staves, whole-bar rests in empty bars, each staff's words under it (the piano school). */
+  grandStaff?: boolean;
   /** Every bar on one line, scrolling sideways to keep the note being played in view (the band view). */
   oneLine?: boolean;
   /** Notation written elsewhere (drum-kit notation): engraved as it is, instead of `notes`. */
   abc?: string;
-  notes: readonly ScoreNote[];
+  notes: readonly N[];
   beats: number;
   songKey: string;
   bpm: number;
@@ -70,8 +83,8 @@ export function Score({
   const abc = useMemo(
     () =>
       abcText ??
-      notesToAbc(notes, { beats, key: songKey, bpm, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}) }),
-    [abcText, notes, beats, songKey, bpm, oneLine, marks, barNumbers, title, subtitle, chords],
+      notesToAbc(notes, { beats, key: songKey, bpm, oneLine, ...(marks ? { marks } : {}), ...(barNumbers ? { barNumbers } : {}), ...(title ? { title } : {}), ...(subtitle ? { subtitle } : {}), ...(chords ? { chords } : {}), ...(meter ? { meter } : {}), ...(staffOf ? { staffOf } : {}), ...(grandStaff ? { grandStaff } : {}), ...(keepCase ? { keepCase } : {}) }),
+    [abcText, notes, beats, songKey, bpm, oneLine, marks, barNumbers, title, subtitle, chords, meter, staffOf, grandStaff, keepCase],
   );
   useEffect(() => {
     const el = ref.current;
@@ -79,7 +92,7 @@ export function Score({
     const [tune] = abcjs.renderAbc(el, abc, {
       // One line: drawn at its own width (about 170 px a bar) and scrolled; otherwise fitted to the width.
       ...(oneLine ? {} : { responsive: 'resize' as const }),
-      staffwidth: oneLine ? Math.max(600, (beats / 4) * 170) : Math.max(480, el.clientWidth - 48),
+      staffwidth: oneLine ? Math.max(600, (beats / (meter ?? 4)) * 170) : Math.max(480, el.clientWidth - 48),
       // Lines are broken in the ABC (four measures each), not by abcjs.
       // A short last line spans the width like the others.
       format: { stretchlast: 1 },
@@ -190,7 +203,9 @@ export function Score({
     line.setAttribute('y1', String(ev.top));
     line.setAttribute('y2', String(ev.top + ev.height));
     line.style.display = '';
+    // Only notes light up: a rest in another voice at the same moment (the resting hand's whole-bar rest) stays black.
     for (const group of ev.elements ?? []) for (const e of group) {
+      if (e.classList.contains('abcjs-rest')) continue;
       e.classList.add(ON);
       lit.current.push(e);
     }

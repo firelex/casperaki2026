@@ -74,6 +74,7 @@ import { dragTargetIndex, fadeFromDrag, nudgedStart, reordered, rowTops, trimmed
 import { DeleteTrackDialog } from './sequencer/DeleteTrackDialog';
 import { BandView } from './bandView/BandView';
 import { usePlayClock } from './sequencer/playClock';
+import { usePracticeTempo } from './sequencer/practiceTempo';
 import { learnKind } from './sequencer/fretboard';
 import { CleanUpDialog } from './sequencer/CleanUpDialog';
 import { playTakeWithSong, startTrackRecording } from './recordTrack';
@@ -90,6 +91,9 @@ type Dialog =
 const DEFAULT_MIXER_SHARE = 0.4;
 const MENU = 'z-50 min-w-[220px] rounded-[10px] border border-line bg-panel p-1 text-white shadow-2xl';
 const ITEM = 'cursor-pointer rounded-[6px] px-3 py-2 text-[14px] outline-none data-[highlighted]:bg-white/10 data-[disabled]:opacity-40';
+
+/** The detail window's player plays only the open pattern's renders: every key it holds is ours. */
+const ownsAnyKey = () => true;
 
 /**
  * Sequencer (Timeline tab): the whole song on one time axis, laid out like a
@@ -556,22 +560,11 @@ export function TimelineView() {
   );
 
   // An edit while the pattern plays (or Learn switched on or off): render the new version and switch to it at the
-  // same position, without stopping. A new practice tempo stretches the loop and the position with it (owner
-  // 2026-11-29: the drums lost "coordination" when the tempo changed: the loop kept the old tempo's length).
-  const playedBpm = useRef(practiceBpm ?? bpm);
-  useEffect(() => {
-    if (!playKey) return;
-    const nowBpm = practiceBpm ?? bpm;
-    const factor = playedBpm.current / nowBpm;
-    playedBpm.current = nowBpm;
-    const st = patternPlayer.getState();
-    if (factor !== 1 && st.loopRange) patternPlayer.setLoopRange({ start: st.loopRange.start * factor, end: st.loopRange.end * factor });
-    if (st.status !== 'playing' || st.key === playKey) return;
-    const pos = patternPlayer.renderPosition() * factor;
-    void patternPlayer.play(playKey, playFetch, { seamless: true }).then(() => {
-      if (factor !== 1) patternPlayer.seek(pos);
-    });
-  }, [playKey, playFetch, practiceBpm, bpm]);
+  // same position, without stopping. A new practice tempo is swapped in at the same place in the music, the loop
+  // stretched with it (owner 2026-11-29: the drums lost "coordination" when the tempo changed); until the swap is done
+  // the clock and the click go by the tempo of the audio still playing (practiceTempo.ts).
+  const previewAudioBpm = usePracticeTempo({ player: patternPlayer, playKey, playFetch, bpm: practiceBpm ?? bpm, owns: ownsAnyKey });
+  const previewAudioSecondsPerBar = (BEATS_PER_BAR * 60) / previewAudioBpm;
 
   /** Leaving the detail window: stop its player. The song's is untouched. */
   const endPreview = useCallback(() => {
@@ -1690,7 +1683,7 @@ export function TimelineView() {
               : void edits.run({ kind: 'setDrumSound', role: row.role, soundId: null }, `Putting the style's own ${row.label.toLowerCase()} back`)
           }
           songKey={viewSong.key}
-          bpm={practiceBpm ?? bpm}
+          bpm={previewAudioBpm}
           exportItems={
             preview
               ? exportItemsFor(patternPlayer, preview.key, fetchPreview, {
@@ -1713,7 +1706,7 @@ export function TimelineView() {
           learnKind={learnKind(defs.get(detailTrack.name)?.lowLevelType)}
           practiceBpm={practiceBpm}
           onPracticeBpm={setPracticeBpm}
-          previewBeat={previewLoaded ? (previewSeconds / previewSecondsPerBar) * BEATS_PER_BAR : undefined}
+          previewBeat={previewLoaded ? (previewSeconds / previewAudioSecondsPerBar) * BEATS_PER_BAR : undefined}
           onPlay={(fromBeat, toBeat, resume) =>
             playPreview((fromBeat / BEATS_PER_BAR) * previewSecondsPerBar, (toBeat / BEATS_PER_BAR) * previewSecondsPerBar, resume)
           }

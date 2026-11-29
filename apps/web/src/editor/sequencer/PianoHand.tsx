@@ -4,20 +4,29 @@ import { wideKeyboardRange } from './keyboard';
 import type { FingeredNote } from './pianoHandMotion';
 import { PianoHandScene } from './pianoHandScene';
 
-/** The hand model (public/hands, MIT: public/hands/LICENSE.md). */
-const HAND_URL = '/hands/right.glb';
+/** The hand models (public/hands, MIT: public/hands/LICENSE.md). */
+const RIGHT_URL = '/hands/right.glb';
+const LEFT_URL = '/hands/left.glb';
 
-/** The learn view's 3D keyboard with the right hand playing the part (pianoHandScene.ts). */
-/** Fills its container. */
+/** The learn view's 3D keyboard with the right hand playing the part (pianoHandScene.ts); the left hand joins when some
+ *  note is the left hand's (the piano school). Fills its container. */
 export function PianoHand({ notes, beat, bpm }: { notes: readonly FingeredNote[]; beat: number | undefined; bpm: number }) {
   const box = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<PianoHandScene | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [ready, setReady] = useState(false);
+  const twoHands = notes.some((n) => n.hand === 'left');
 
   useEffect(() => {
-    const s = new PianoHandScene(canvas.current!);
+    setReady(false);
+    setError(undefined);
+    // A canvas per scene: the old scene gives its GPU context back (forceContextLoss), which a reused canvas could not
+    // get again.
+    const canvas = document.createElement('canvas');
+    canvas.className = 'block h-full w-full';
+    canvas.setAttribute('aria-label', twoHands ? 'Two hands playing the part on a keyboard' : 'A right hand playing the part on a keyboard');
+    box.current!.prepend(canvas);
+    const s = new PianoHandScene(canvas);
     scene.current = s;
     const fit = () => {
       const r = box.current!.getBoundingClientRect();
@@ -27,20 +36,21 @@ export function PianoHand({ notes, beat, bpm }: { notes: readonly FingeredNote[]
     ro.observe(box.current!);
     fit();
     let alive = true;
-    s.load({ handUrl: HAND_URL })
+    s.load({ handUrls: twoHands ? { right: RIGHT_URL, left: LEFT_URL } : { right: RIGHT_URL } })
       .then(() => {
         if (!alive) return;
         setReady(true);
         s.start();
       })
-      .catch((err: unknown) => alive && setError(`The hand could not be loaded: ${err instanceof Error ? err.message : String(err)}`));
+      .catch((err: unknown) => alive && setError(`The ${twoHands ? 'hands' : 'hand'} could not be loaded: ${err instanceof Error ? err.message : String(err)}`));
     return () => {
       alive = false;
       ro.disconnect();
       s.dispose();
+      canvas.remove();
       scene.current = undefined;
     };
-  }, []);
+  }, [twoHands]);
 
   // The keyboard is built again only when the notes really change (the same notes handed in again leave it alone).
   const notesText = JSON.stringify(notes);
@@ -56,7 +66,6 @@ export function PianoHand({ notes, beat, bpm }: { notes: readonly FingeredNote[]
 
   return (
     <div ref={box} className="relative h-full w-full">
-      <canvas ref={canvas} className="block h-full w-full" aria-label="A right hand playing the part on a keyboard" />
       {error ? (
         <p className="absolute inset-0 flex items-center justify-center text-[13px] text-err" role="alert">
           {error}
