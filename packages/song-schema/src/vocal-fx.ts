@@ -21,6 +21,11 @@ export const VOCAL_FX_EFFECTS = [
   'wordStutter',
   'echo',
   'reverbThrow',
+  // docs/superpowers/plans/2026-11-30-vocal-fx-alternatives.md: the delay throw's echoes on the line's last word's last
+  // note only ("Delay (last syllable)"), and a wet-only big reverb rising over some words, the song's title above all
+  // ("Reverb bloom")
+  'syllableDelay',
+  'reverbBloom',
 ] as const;
 export type VocalFxEffect = (typeof VOCAL_FX_EFFECTS)[number];
 
@@ -37,6 +42,8 @@ export const VOCAL_FX_MODE: Record<VocalFxEffect, 'replace' | 'add'> = {
   wordStutter: 'replace',
   echo: 'add',
   reverbThrow: 'add',
+  syllableDelay: 'add',
+  reverbBloom: 'add',
 };
 
 /** The backing-vocal tracks Sing fills ("Backing vocals 1" and "Backing vocals 2"), as the brain's BACKING_TRACKS. */
@@ -56,6 +63,8 @@ export const VOCAL_FX_SILENCES_BACKINGS: Record<VocalFxEffect, boolean> = {
   wordStutter: false,
   echo: false,
   reverbThrow: false,
+  syllableDelay: false,
+  reverbBloom: false,
 };
 
 /** What the Vocal FX list says on an effect that silences the backings (VOCAL_FX_SILENCES_BACKINGS). */
@@ -103,6 +112,10 @@ export const VocalFxSchema = z
     /** The person approved the effect (owner 2026-11-29): it plays (is never muted) and every later run of Add vocal FX
      *  keeps it. Absent: a suggestion (pending), which the next run replaces. A rejected one is removed (rejectVocalFx). */
     approved: z.literal(true).optional(),
+    /** Alternatives at one position (docs/superpowers/plans/2026-11-30-vocal-fx-alternatives.md): the artifacts of a
+     *  section with the same group are other effects at the same place, of which at most one plays (setVocalFxOn and
+     *  approveVocalFx keep it so). Absent: a group of its own (every effect made before alternatives). */
+    group: z.string().min(1).optional(),
   })
   .strict()
   .refine((f) => f.endSec > f.startSec, 'endSec must be greater than startSec')

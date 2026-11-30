@@ -4,6 +4,7 @@ import {
   OLD_STUTTER_VOCAL_FX,
   VOCAL_FX_EFFECTS,
   VOCAL_FX_MODE,
+  VOCAL_FX_SILENCES_BACKINGS,
   isOldStutter,
   isVocalFxPlaying,
   sectionStartSec,
@@ -60,6 +61,8 @@ describe('vocal-fx artifact schema', () => {
       'wordStutter',
       'echo',
       'reverbThrow',
+      'syllableDelay',
+      'reverbBloom',
     ]);
     expect(VOCAL_FX_MODE).toEqual({
       hardTune: 'replace',
@@ -72,7 +75,30 @@ describe('vocal-fx artifact schema', () => {
       wordStutter: 'replace',
       echo: 'add',
       reverbThrow: 'add',
+      syllableDelay: 'add',
+      reverbBloom: 'add',
     });
+  });
+  it('the two alternatives effects (2026-11-30) are add effects that do not silence the backings', () => {
+    expect(VOCAL_FX_SILENCES_BACKINGS.syllableDelay).toBe(false);
+    expect(VOCAL_FX_SILENCES_BACKINGS.reverbBloom).toBe(false);
+    const v = (effect: string, mode: string) => ({ effect, mode, startSec: 1, endSec: 2, previewStartSec: 1, previewEndSec: 2, words: 'Away', reason: 'r' });
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('syllableDelay', 'add') })).vocalFx?.effect).toBe('syllableDelay');
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('reverbBloom', 'add') })).vocalFx?.effect).toBe('reverbBloom');
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: v('syllableDelay', 'replace') }))).toThrow(/mode must match/);
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: v('reverbBloom', 'replace') }))).toThrow(/mode must match/);
+  });
+  it('group: alternatives at one position share a group id; it is optional and never empty', () => {
+    const grouped = AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...fxArtifact().vocalFx, group: 'g1' } }));
+    expect(grouped.vocalFx?.group).toBe('g1');
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...fxArtifact().vocalFx, group: '' } }))).toThrow();
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: { ...fxArtifact().vocalFx, group: 3 } }))).toThrow();
+  });
+  it('an effect saved before groups (no group) parses unchanged (Review Focus 1)', () => {
+    const old = fxArtifact();
+    const parsed = AIArtifactSchema.parse(old);
+    expect(parsed).toEqual(old);
+    expect('group' in parsed.vocalFx!).toBe(false);
   });
   it('the new effects parse in their modes; a lead-in stutter (add) may start before the section', () => {
     const v = (effect: string, mode: string, startSec: number, extra: object = {}) => ({ effect, mode, startSec, endSec: startSec + 0.5, words: 'w', reason: 'r', ...extra });

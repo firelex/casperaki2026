@@ -5,7 +5,7 @@ All audio is samples x channels, float32. The app plays the patches as clips on 
 - a replace patch covers section time [start_s - XFADE_S, end_s + XFADE_S] and is linearly crossfaded with the take over
   each XFADE_S handle, so its handles are either the dry take or the effect over audio that lines up with the take
   (every filter here is zero-phase, so the crossfade never combs);
-- an add patch (lead-in stutter, delay throw, reverse swell, echo, reverb throw) plays on top of the whole take and
+- an add patch (lead-in stutter, delay throw, reverse swell, echo, reverb throw, syllable delay, reverb bloom) plays on top of the whole take and
   starts and ends at silence. Its preview (and the "without" heard against it) runs from the patch's start, or an
   echo's copied words, to the later of the patch's end and the word's sung end; before the section start (a swell or a
   lead-in stutter rising into a word on beat 0, owner 2026-11-29) it plays the previous section's take at its place in
@@ -33,6 +33,11 @@ The effects (settings below, tuned against the spec's table):
   1.2 s of tail: the reverb and two further repeats a dotted 1/8 apart, each 6 dB fainter, faded to silence;
 - reverb throw: the word (high-passed at 200 Hz) into a big bright reverb (about 5 s decay), wet only, its wash 3 dB
   under the word, at full level to the gap's end, then faded to silence 2 s later (under the next line);
+- syllable delay (add): the delay throw's echoes of the line's last word's last note alone (from its onset found, so
+  nothing of the syllable before), only the echoes that end by the gap's end (the next sung note);
+- reverb bloom (add): the words (high-passed at 200 Hz) into a big bright reverb (about 3 s decay), wet only, rising in
+  over the words to their loudness, then its tail faded to silence REVERB_THROW_OVERHANG_S after them, or by the next
+  sung note when sooner;
 - hard tune: WORLD (pyworld) resynthesis at 1 ms frames with every voiced frame's pitch locked to a written note (the
   note playing, else the nearest in time), so each note change is an instant step, no scoop, no vibrato (see
   hard_tune).
@@ -83,6 +88,13 @@ ECHO_REVERB = dict(room_size=0.5, damping=0.2, wet_level=0.35, dry_level=1.0, wi
 # Mirrored in the brain (moments.ts REVERB_THROW_OVERHANG_SEC).
 THROW_HIGH_PASS_HZ, THROW_DB, THROW_LEVEL_S, REVERB_THROW_OVERHANG_S = 200.0, -3.0, 0.5, 2.0
 THROW_REVERB = dict(room_size=0.945, damping=0.1, wet_level=1.0, dry_level=0.0, width=1.0)
+# The reverb bloom (owner 2026-11-30: "over the title words drive up reverb significantly"): THROW_HIGH_PASS_HZ on the
+# words, BLOOM_REVERB (about 3 s of decay, RT60), wet only, rising in linearly over the words to its top at their end,
+# where its level (over the words' last BLOOM_LEVEL_S) is BLOOM_DB from theirs, then faded (a half cosine) to silence REVERB_THROW_OVERHANG_S after them, or by the next sung note
+# when sooner; it needs at least BLOOM_MIN_TAIL_S for that fade. Mirrored in the brain (vocal-fx-moments.ts
+# REVERB_BLOOM_MIN_TAIL_SEC).
+BLOOM_DB, BLOOM_LEVEL_S, BLOOM_MIN_TAIL_S = 0.0, 0.25, 0.1
+BLOOM_REVERB = dict(room_size=0.85, damping=0.1, wet_level=1.0, dry_level=0.0, width=1.0)
 TAPE_STOP_BEATS, TAPE_FADE_FROM = 0.5, 0.65
 # soulx.py RELEASE_SEC: SoulX sings every phrase with this much rest after its score, and the phrase's last sound (a
 # final "s", its hiss, a fade) runs into it. A tape stop's span (silent after the stop) covers it, so no dry release is
@@ -347,15 +359,41 @@ def delay_throw(take: np.ndarray, sr: int, word_start_s: float, word_end_s: floa
     """The echoes of the word only (no direct sound): dotted 1/8, DELAY_REPEATS repeats, band-passed and decaying.
     The patch starts at word_start_s and plays on top of the take."""
     take = _check(take, sr, "take")
+    return _echoes(take, sr, word_start_s, word_end_s, int(round(DELAY_BEATS * _beat(bpm) * sr)), DELAY_REPEATS)
+
+
+def syllable_delay(take: np.ndarray, sr: int, note_start_s: float, note_end_s: float, gap_end_s: float,
+                   bpm: float) -> tuple[np.ndarray, float, float]:
+    """The delay throw's echoes (delay_throw: dotted 1/8 apart, band-passed and decaying, no direct sound) of one note,
+    the last of a line's last word: of the take from note_start_s (its onset as found: nothing of the syllable before)
+    to note_end_s (where the voice stops). Echo k ends k x DELAY_BEATS after note_end_s; only those that end by
+    gap_end_s (the next sung note, or the section's end) are in it, DELAY_REPEATS at most. Returns (patch, note_start_s,
+    end_s). Raises when not even the first echo ends by gap_end_s."""
+    take = _check(take, sr, "take")
+    _word(note_start_s, note_end_s)
     delay = int(round(DELAY_BEATS * _beat(bpm) * sr))
+    room = int(round(gap_end_s * sr)) - int(round(note_end_s * sr))
+    repeats = min(DELAY_REPEATS, room // delay)
+    if repeats < 1:
+        raise ValueError(f"vocal fx: syllable delay: the gap after the note at {note_start_s}-{note_end_s} s ends at "
+                         f"{gap_end_s} s, before its first echo ends ({DELAY_BEATS} beats after the note, at "
+                         f"{note_end_s + delay / sr:.3f} s)")
+    patch = _echoes(take, sr, note_start_s, note_end_s, delay, repeats)
+    return patch, note_start_s, note_start_s + len(patch) / sr
+
+
+def _echoes(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float, delay: int, repeats: int) -> np.ndarray:
+    """The delay throw's echoes of take[word_start_s:word_end_s]: `repeats` of them, `delay` samples apart, the first
+    DELAY_FIRST_DB under the word and each further one DELAY_FEEDBACK_DB fainter and band-passed again, ping-ponged on a
+    stereo take, faded out at the end."""
     word = _word_audio(take, sr, word_start_s, word_end_s)
-    out = np.zeros((delay * DELAY_REPEATS + len(word), take.shape[1]))
+    out = np.zeros((delay * repeats + len(word), take.shape[1]))
     band = _filt(word, sr, "bandpass", (DELAY_LOW_HZ, DELAY_HIGH_HZ), 2)
     if not np.isfinite(loud(band)):
         raise ValueError(f"vocal fx: delay throw: the word at {word_start_s}-{word_end_s} s is silent between "
                          f"{DELAY_LOW_HZ} and {DELAY_HIGH_HZ} Hz (nothing above -60 dBFS)")
     echo = match(band, word, DELAY_FIRST_DB, "delay throw")
-    for k in range(1, DELAY_REPEATS + 1):
+    for k in range(1, repeats + 1):
         if k > 1:
             echo = _filt(echo, sr, "bandpass", (DELAY_LOW_HZ, DELAY_HIGH_HZ), 2) * 10 ** (DELAY_FEEDBACK_DB / 20)
         e = echo
@@ -467,6 +505,38 @@ def reverb_throw(take: np.ndarray, sr: int, word_start_s: float, word_end_s: flo
     g = int(round(gap_end_s * sr)) - a  # the fade starts at the gap's end
     u = np.clip((np.arange(len(wet)) - g) / (len(wet) - 1 - g), 0, 1)
     return (wet * (0.5 * (1 + np.cos(np.pi * u)))[:, None]).astype(np.float32), word_start_s, end_s
+
+
+def reverb_bloom(take: np.ndarray, sr: int, words_start_s: float, words_end_s: float, gap_end_s: float,
+                 bpm: float) -> tuple[np.ndarray, float, float]:
+    """The words at [words_start_s, words_end_s] (high-passed at THROW_HIGH_PASS_HZ) into a big bright reverb
+    (BLOOM_REVERB, about 3 s decay), wet only: rising in linearly over the words to its top at their end, its level
+    over the words' last BLOOM_LEVEL_S (all of them when shorter) BLOOM_DB from the words', then faded (a half cosine) to silence at end_s, REVERB_THROW_OVERHANG_S after the words or gap_end_s (the
+    next sung note) when sooner. Returns (patch, words_start_s, end_s). Raises when the gap leaves its tail less than
+    BLOOM_MIN_TAIL_S."""
+    take = _check(take, sr, "take")
+    _beat(bpm)
+    if gap_end_s - words_end_s < BLOOM_MIN_TAIL_S:
+        raise ValueError(f"vocal fx: reverb bloom: the gap after the words at {words_start_s}-{words_end_s} s ends at "
+                         f"{gap_end_s} s, leaving its tail less than {BLOOM_MIN_TAIL_S} s to fade out")
+    end_s = min(words_end_s + REVERB_THROW_OVERHANG_S, gap_end_s)
+    words = _word_audio(take, sr, words_start_s, words_end_s)
+    a = int(round(words_start_s * sr))
+    padded = np.zeros((int(round(end_s * sr)) - a, take.shape[1]))
+    padded[:len(words)] = _filt(words, sr, "highpass", THROW_HIGH_PASS_HZ, 2)
+    wet = np.array(Pedalboard([Reverb(**BLOOM_REVERB)])(np.ascontiguousarray(padded.T, dtype=np.float32), sr).T,
+                   dtype=np.float64)
+    k = len(words)
+    shape = np.empty(len(wet))
+    shape[:k] = np.linspace(0, 1, k)  # rising in over the words
+    u = np.clip((np.arange(len(wet) - k) + 1) / (len(wet) - k), 0, 1)  # the tail's half cosine, 0 at its last sample
+    shape[k:] = 0.5 * (1 + np.cos(np.pi * u))
+    wet *= shape[:, None]
+    top = loud(wet[max(0, k - int(round(BLOOM_LEVEL_S * sr))):k])
+    if not np.isfinite(top):
+        raise ValueError(f"vocal fx: reverb bloom: the reverb of the words at {words_start_s}-{words_end_s} s is silent")
+    wet *= loud(words) / top * 10 ** (BLOOM_DB / 20)
+    return wet.astype(np.float32), words_start_s, end_s
 
 
 def _notes(notes, seconds: float) -> list[tuple[float, float, int]]:
@@ -642,13 +712,15 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> tuple[np.ndarray, list[tuple[int
 ONSET_SEARCH_S = 0.08  # a word's start is looked for this far either side of where the score puts it
 ONSET_LEAD_S = 0.03  # the span starts this long before the onset found (tightening puts the vowel on the beat)
 REPLACE_EFFECTS = ("telephone", "underwater", "hard_tune", "tape_stop", "word_stutter")
-ADD_EFFECTS = ("delay_throw", "reverse_swell", "stutter", "echo", "reverb_throw")
+ADD_EFFECTS = ("delay_throw", "reverse_swell", "stutter", "echo", "reverb_throw", "syllable_delay", "reverb_bloom")
 EFFECTS = REPLACE_EFFECTS + ADD_EFFECTS
 # The extra params some effects' moments carry (seconds from the section start, as word_start_s): the echo's copied
 # words start at words_start_s (its word_start_s..word_end_s is its last word); the gap after the line runs from
 # gap_start_s (the line's sung end) to gap_end_s (the next singing). An echo's copied words end by gap_end_s (its tail
-# rings on up to ECHO_TAIL_S past it); a reverb throw rings on REVERB_THROW_OVERHANG_S past it.
-GAP_PARAMS = {"echo": ("words_start_s", "gap_start_s", "gap_end_s"), "reverb_throw": ("gap_end_s",)}
+# rings on up to ECHO_TAIL_S past it); a reverb throw rings on REVERB_THROW_OVERHANG_S past it; a syllable delay's
+# echoes and a reverb bloom's tail end by it (gap_end_s: the next sung note after their last note).
+GAP_PARAMS = {"echo": ("words_start_s", "gap_start_s", "gap_end_s"), "reverb_throw": ("gap_end_s",),
+              "syllable_delay": ("gap_end_s",), "reverb_bloom": ("gap_end_s",)}
 NO_ONSET = "no clear start of the word in the audio"
 
 
@@ -723,6 +795,10 @@ def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float, far_notes: lis
     if effect == "reverse_swell":
         patch, at = reverse_swell(take, SR, onset_s, end_s, bpm)
         return patch, at, at + len(patch) / SR, at
+    if effect == "syllable_delay":
+        # from the note's onset found, without the lead before it: that would be the end of the syllable before
+        patch, at, to = syllable_delay(take, SR, onset_s, end_s, m["gap_end_s"], bpm)
+        return patch, at, to, at
     # These add effects read the word's audio from its refined start. A word on the section's first beat can have its
     # refined start (the onset less ONSET_LEAD_S) before the take's first sample, where no audio exists: the word's
     # audio then starts at the take's real start, 0.
@@ -736,6 +812,9 @@ def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float, far_notes: lis
             raise ValueError(f"the copied words end at {copy_end:.3f} s, after the gap ends (gap_end_s "
                              f"{m['gap_end_s']} s); only their {ECHO_TAIL_S} s tail may ring on past it")
         return patch, at, at + len(patch) / SR, start_s
+    if effect == "reverb_bloom":
+        patch, at, p1 = reverb_bloom(take, SR, start_s, end_s, m["gap_end_s"], bpm)
+        return patch, at, p1, start_s
     patch, at, p1 = reverb_throw(take, SR, start_s, end_s, m["gap_end_s"], bpm)  # it rings on past the gap's end
     return patch, at, p1, start_s
 

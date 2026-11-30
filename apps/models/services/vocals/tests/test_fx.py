@@ -1512,3 +1512,128 @@ def test_a_preview_mixes_in_the_previous_takes_tail_past_the_section_start(tmp_p
 def test_heard_needs_a_span_ending_after_the_section_start():
     with pytest.raises(ValueError, match="ends at or before the section start"):
         fx._heard(TAKE, None, -1.0, 0.0)
+
+
+# ---- the alternatives plan's two effects (docs/superpowers/plans/2026-11-30-vocal-fx-alternatives.md) -------------
+# A two-syllable word "A-way": its first syllable (a higher note) sung straight into its last one, then 2 s of silence.
+SYL1 = (2.5, 2.9)
+SYL2 = (2.9, 3.3)
+TWO_TAKE_S = SYL2[1] + 2.0
+
+
+def two_syllable_take(first=True):
+    """The two-syllable word; first=False leaves its first syllable out (silence there)."""
+    t = np.arange(int(TWO_TAKE_S * SR)) / SR
+    x = _note(t, *SYL2, f0=220.0)
+    if first:
+        x = x + _note(t, *SYL1, f0=440.0)
+    return np.stack([x, x], axis=1).astype(np.float32)
+
+
+TWO = two_syllable_take()
+
+
+def test_syllable_delay_echoes_only_the_last_note():
+    """The delay throw's echoes (dotted 1/8 apart, band-passed, fading) of the last note alone: the patch is exactly what
+    it is on a take without the word's first syllable (nothing from before the note's start is in it), and silent
+    before its first echo (no direct sound)."""
+    gap_end = SYL2[1] + 2.0
+    patch, start, end = fx.syllable_delay(TWO, SR, *SYL2, gap_end, BPM)
+    alone, _, _ = fx.syllable_delay(two_syllable_take(first=False), SR, *SYL2, gap_end, BPM)
+    assert np.array_equal(patch, alone)
+    d = fx.DELAY_BEATS * BEAT
+    peak = np.abs(patch).max()
+    assert peak > 0 and np.abs(patch[:n(d - 0.005)]).max() < 1e-3 * peak
+    assert start == SYL2[0] and end == pytest.approx(start + len(patch) / SR)
+    # the gap leaves room for every echo: DELAY_REPEATS of them, as the delay throw
+    assert len(patch) == n(SYL2[1]) - n(SYL2[0]) + fx.DELAY_REPEATS * int(round(d * SR))
+    levels = [rms(patch[n(k * d):n(k * d + 0.3)]) for k in range(1, fx.DELAY_REPEATS + 1)]
+    assert all(b < a for a, b in zip(levels, levels[1:])), levels
+    assert np.abs(patch[-1]).max() < 1e-3 and max_jump(patch) < 0.05
+
+
+def test_syllable_delay_ends_by_the_gap_end():
+    """Only the echoes that end by the gap's end (the next sung note) are in it: here 2 of the 4."""
+    d = fx.DELAY_BEATS * BEAT
+    gap_end = SYL2[1] + 2.4 * d
+    patch, start, end = fx.syllable_delay(TWO, SR, *SYL2, gap_end, BPM)
+    assert end <= gap_end
+    assert len(patch) == n(SYL2[1]) - n(SYL2[0]) + 2 * int(round(d * SR))
+    assert rms(patch[n(2 * d):n(2 * d + 0.3)]) > 0
+
+
+def test_syllable_delay_whose_gap_ends_before_its_first_echo_raises():
+    d = fx.DELAY_BEATS * BEAT
+    with pytest.raises(ValueError, match=r"syllable delay: .*gap.*first echo"):
+        fx.syllable_delay(TWO, SR, *SYL2, SYL2[1] + d - 0.01, BPM)
+
+
+def test_reverb_bloom_is_wet_matched_to_the_words_and_silent_by_its_end():
+    """A wet-only big bright reverb rising over the words, at its top (their last BLOOM_LEVEL_S) as loud as the words
+    (within 1 dB), then its tail (REVERB_THROW_OVERHANG_S at most) faded to silence by its end, with no click."""
+    ws, we = LONG
+    patch, start, end = fx.reverb_bloom(TAKE, SR, ws, we, SHORT[0], BPM)
+    assert start == ws and end == pytest.approx(min(we + fx.REVERB_THROW_OVERHANG_S, SHORT[0]))
+    assert len(patch) == n(end) - n(ws)
+    words = TAKE[n(ws):n(we)]
+    assert fx.BLOOM_DB == 0.0
+    assert abs(db(patch[n(we - ws - fx.BLOOM_LEVEL_S):n(we - ws)], words)) < 1.0
+    # it rises in over the words
+    assert rms(patch[:n(0.2)]) < 0.5 * rms(patch[n(we - ws - 0.2):n(we - ws)])
+    assert np.abs(patch[-1]).max() < 1e-6 and np.abs(patch[0]).max() < 1e-3
+    assert max_jump(patch[:n(0.01)]) < 0.05 and max_jump(patch[-n(0.01):]) < 0.05
+    # wet only: the words' direct sound is not in it
+    dry = words[:, 0].astype(np.float64)
+    assert abs(np.corrcoef(patch[:len(dry), 0], dry)[0, 1]) < 0.5
+    # a long gap: the tail is the overhang
+    _, _, far = fx.reverb_bloom(TAKE, SR, *SHORT, TAKE_S, BPM)
+    assert far == pytest.approx(SHORT[1] + fx.REVERB_THROW_OVERHANG_S)
+
+
+def test_reverb_bloom_decays_over_about_3_seconds():
+    from pedalboard import Pedalboard, Reverb
+
+    x = np.zeros((2, SR * 10), np.float32)
+    x[:, 100] = 1
+    y = Pedalboard([Reverb(**fx.BLOOM_REVERB)])(x, SR)[0].astype(np.float64)
+    e = np.convolve(y * y, np.ones(n(0.05)) / n(0.05), "same")
+    d = 10 * np.log10(e / e.max() + 1e-30)
+    pk = int(np.argmax(e))
+    rt60 = (np.argmax(d[pk:] < -35) - np.argmax(d[pk:] < -5)) / SR * 2
+    assert 2.5 < rt60 < 3.5, rt60
+
+
+def test_reverb_bloom_without_room_for_its_tail_raises():
+    with pytest.raises(ValueError, match=r"reverb bloom: .*tail"):
+        fx.reverb_bloom(TAKE, SR, *LONG, LONG[1] + fx.BLOOM_MIN_TAIL_S / 2, BPM)
+
+
+def test_run_syllable_delay(tmp_path):
+    """One run of the stage with a syllable delay: its patch starts at the last note's onset found (no lead before it,
+    so none of the syllable before), ends by the gap's end, and has its previews."""
+    m = _moment("s", "syllable_delay", *SYL2, [(SYL2[0], SYL2[1], 57)], words="Away")
+    m["gap_end_s"] = SYL2[1] + 2.0
+    fx.run(_params([m], take=TWO), tmp_path, FakeJob())
+    (p,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    onset = fx._refine(fx._onsets(TWO), SYL2[0]) + fx.ONSET_LEAD_S
+    assert p["start_s"] == pytest.approx(onset) and p["end_s"] <= m["gap_end_s"]
+    assert p["preview_start_s"] == p["start_s"] and p["preview_end_s"] == p["end_s"]
+    pv, _ = sf.read(tmp_path / p["preview_file"], always_2d=True)
+    assert abs(len(pv) - (p["preview_end_s"] - p["preview_start_s"]) * SR) <= 2
+
+
+def test_run_reverb_bloom(tmp_path):
+    m = _moment("b", "reverb_bloom", *LONG, words="Casper Pop")
+    m["gap_end_s"] = SHORT[0]
+    fx.run(_params([m]), tmp_path, FakeJob())
+    (p,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    assert abs(p["start_s"] - (LONG[0] - 0.03)) < 0.05 and p["end_s"] == pytest.approx(SHORT[0])
+    assert p["preview_start_s"] == p["start_s"] and p["preview_end_s"] == p["end_s"]
+    assert "without_file" in p
+
+
+@pytest.mark.parametrize("effect", ["syllable_delay", "reverb_bloom"])
+def test_run_new_alternatives_need_their_gap_end(tmp_path, effect):
+    m = _moment("m", effect, *SYL2)
+    with pytest.raises(ValueError, match="missing param 'gap_end_s'"):
+        fx.run(_params([m], take=TWO), tmp_path, FakeJob())

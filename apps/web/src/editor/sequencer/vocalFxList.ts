@@ -18,6 +18,8 @@ export const VOCAL_FX_LABELS: Readonly<Record<VocalFxEffect, string>> = {
   wordStutter: 'Stutter',
   echo: 'Echo',
   reverbThrow: 'Reverb throw',
+  syllableDelay: 'Delay (last syllable)',
+  reverbBloom: 'Reverb bloom',
 };
 
 export type VocalFxRowState = 'playing' | 'outOfDate' | 'takeMuted';

@@ -15,6 +15,11 @@
 // silent span, notes that do not match the take) depend on the audio and are not checked. The add-on's numbers
 // (owner 2026-11-29) are mirrored from fx.py below, each named after its fx.py constant: change both together.
 //
+// The alternatives plan's two effects (docs/superpowers/plans/2026-11-30-vocal-fx-alternatives.md): a syllable delay
+// (the delay throw's echoes of the line's last word's last note alone; its moment is that note: firstNote = lastNote)
+// and a reverb bloom (a wet-only big reverb rising over whole words, its tail faded to silence before the next sung
+// note).
+//
 // Every end and gap is measured from where the voice really stops (Line.sungEnds, sung.ts): SoulX sings a phrase's
 // last note up to a beat past its written end.
 
@@ -145,6 +150,9 @@ export const TAKE_TAIL_SEC = 2.0;
  *  so its patch ends DELAY_REPEATS x DELAY_BEATS after the word's end. */
 export const DELAY_BEATS = 0.75;
 export const DELAY_REPEATS = 4;
+/** Mirrors fx.py BLOOM_MIN_TAIL_S: a reverb bloom fades its tail out between its words' sung end and the next sung note
+ *  (or the gap's end), and needs at least this long for it (seconds). */
+export const REVERB_BLOOM_MIN_TAIL_SEC = 0.1;
 /** Two replace effects of a section must be this far apart in score time: two crossfades, plus the onset slack. */
 export const MIN_REPLACE_GAP_SEC = 2 * FX_XFADE_SEC + ONSET_SLACK_SEC;
 
@@ -272,6 +280,12 @@ export function momentWords(c: Candidate, lines: readonly Line[]): string {
   const line = lineOf(c, lines);
   if (LINE_EFFECTS.includes(c.effect)) return line.text;
   const words = lineWords(line);
+  // a syllable delay's words are the whole word its note belongs to
+  if (c.effect === 'syllableDelay') {
+    const w = words.find((x) => x.firstNote <= c.lastNote && c.lastNote <= x.lastNote);
+    if (!w) throw new Error(`Add vocal FX: note ${c.lastNote} of ${c.segment} line ${c.line} belongs to no word`);
+    return w.text;
+  }
   const from = c.effect === 'echo' ? echoFirstNote(c, words) : c.firstNote;
   return words
     .filter((w) => w.firstNote >= from && w.lastNote <= c.lastNote)
@@ -346,13 +360,22 @@ export function echoWordsThatFit(c: Candidate, lines: readonly Line[], bpm: numb
 }
 
 /** The gap params the vocals service needs (fx.py GAP_PARAMS), in beats from the section start: an echo's copied
- *  words' start, the gap's start (the line's sung end) and end; a reverb throw's gap end. Errors name another effect. */
+ *  words' start, the gap's start (the line's sung end) and end; a reverb throw's, a syllable delay's and a reverb
+ *  bloom's gap end (after their last note). Errors name another effect. */
 export function gapParams(c: Candidate, lines: readonly Line[]): { wordsStart?: number; gapStart?: number; gapEnd: number } {
   const line = lineOf(c, lines);
   const last = line.notes.length - 1;
   if (c.effect === 'reverbThrow') return { gapEnd: gapEnd(line, lines, last) };
+  if (c.effect === 'syllableDelay' || c.effect === 'reverbBloom') return { gapEnd: gapEnd(line, lines, c.lastNote) };
   if (c.effect === 'echo') return { wordsStart: line.notes[echoFirstNote(c, lineWords(line))]!.start, gapStart: sungEnd(line, last), gapEnd: gapEnd(line, lines, last) };
-  throw new Error(`gapParams: a ${c.effect} has no gap params (only an echo and a reverb throw do)`);
+  throw new Error(`gapParams: a ${c.effect} has no gap params (only an echo, a reverb throw, a syllable delay and a reverb bloom do)`);
+}
+
+/** How many of a syllable delay's DELAY_REPEATS echoes end by the gap's end (fx.py syllable_delay keeps only those):
+ *  echo k ends k x DELAY_BEATS after the note's sung end, wherever the service finds the note's start. */
+function syllableDelayEchoes(line: Line, lines: readonly Line[], c: Pick<Candidate, 'lastNote'>): number {
+  const room = gapEnd(line, lines, c.lastNote) - sungEnd(line, c.lastNote);
+  return Math.max(0, Math.min(DELAY_REPEATS, Math.floor(room / DELAY_BEATS + EPS)));
 }
 
 /** Why a word stutter's word is refused by fx.py word_stutter, or null: its first note must hold its slices (one per
@@ -433,6 +456,27 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
     return length * beatSec > ONSET_LATE_SEC + EPS ? out : hard(`a hard tune needs a line sung for more than ${ONSET_LATE_SEC.toFixed(2)} s, and this one lasts ${(length * beatSec).toFixed(3)} s`);
   }
   const words = lineWords(line);
+  if (c.effect === 'syllableDelay') {
+    // the delay throw's echoes on the line's last word's last note only (owner 2026-11-30)
+    if (c.firstNote !== last || c.lastNote !== last) return hard(`a syllable delay goes on the last note of a line (note ${last}), not notes ${c.firstNote}-${c.lastNote}`);
+    if (words.at(-1)!.firstNote === last) return hard('a syllable delay needs a last word of at least 2 notes (a one-syllable word gets the whole-word delay throw)');
+    // the service echoes the note from its start as found (no lead before it, so nothing of the syllable before), which
+    // may be ONSET_SEARCH_SEC late
+    const noteSec = sungLength(line, c) * beatSec;
+    if (noteSec < ONSET_SLACK_SEC - EPS) return hard(`a syllable delay needs a last note sung for at least ${ONSET_SLACK_SEC.toFixed(2)} s (where the service may find its start), and this one lasts ${noteSec.toFixed(3)} s`);
+    const after = gapAfter(line, lines, c.lastNote);
+    if (after < THROW_GAP_BEATS - EPS) soft(`a syllable delay needs a gap of at least 1 beat after the word, and this one has ${after} beats after the voice stops`);
+    // fx.py syllable_delay keeps the echoes that end by the gap's end, and refuses where not even the first does
+    if (after < DELAY_BEATS + (PATCH_ROUNDING_SEC * bpm) / 60 - EPS) return hard(`a syllable delay's first echo ends ${DELAY_BEATS} beats after the voice stops, and must end by the next sung note; this one has ${after} beats`);
+    return out;
+  }
+  if (c.effect === 'reverbBloom') {
+    // whole words, rising over them, its tail faded to silence before the next sung note
+    if (!words.some((w) => w.firstNote === c.firstNote) || !words.some((w) => w.lastNote === c.lastNote)) return hard(`a reverb bloom covers whole words, not notes ${c.firstNote}-${c.lastNote} of the line`);
+    const tailSec = gapAfter(line, lines, c.lastNote) * beatSec;
+    if (tailSec < REVERB_BLOOM_MIN_TAIL_SEC - EPS) return hard(`a reverb bloom fades its tail out before the next sung note and needs at least ${REVERB_BLOOM_MIN_TAIL_SEC} s for it after the words, and these have ${tailSec.toFixed(3)} s`);
+    return out;
+  }
   const wi = words.findIndex((w) => w.firstNote === c.firstNote && w.lastNote === c.lastNote);
   if (wi < 0) return hard(`${c.effect} covers one whole word, not notes ${c.firstNote}-${c.lastNote} of the line`);
   const isLineEnd = wi === words.length - 1;
@@ -543,7 +587,8 @@ const tapeStopRunOn = (bpm: number) => Math.max(TAPE_STOP_SOURCE_BEATS, (RELEASE
  *  before its word, the SWELL_BEATS (and the onset slack: the swell ends at the onset as found) before a reverse
  *  swell's word, the half beat (at least RELEASE_SEC) a tape stop runs past its word, a hard tune's span to hardTuneEnd
  *  (through the sung extension and the release), a delay throw's echoes after its
- *  word, an echo's copied words and the gap after its line, and a reverb throw's ring to the gap's end. `againstAdd`:
+ *  word, a syllable delay's echoes that end by the gap's end, a reverb bloom's words and its tail (to
+ *  REVERB_THROW_OVERHANG_SEC past them, or the next sung note when sooner), an echo's copied words and the gap after its line, and a reverb throw's ring to the gap's end. `againstAdd`:
  *  measured against another add effect, an echo and a reverb throw take what they really sound over, under the next
  *  line too: an echo to its copy's latest end plus ECHO_TAIL_SEC (not the gap's end: the silent rest of the gap is
  *  free), a reverb throw to REVERB_THROW_OVERHANG_SEC past the gap's end (two add effects would pile up there; a
@@ -558,6 +603,10 @@ export function extent(c: Candidate, lines: readonly Line[], bpm: number, agains
   if (c.effect === 'tapeStop') return [from, to + tapeStopRunOn(bpm)];
   if (c.effect === 'hardTune') return [from, line.sectionStart + hardTuneEnd(line, lines, bpm)];
   if (c.effect === 'delayThrow') return [from, to + DELAY_REPEATS * DELAY_BEATS];
+  // its echoes end by the gap's end (syllableDelayEchoes)
+  if (c.effect === 'syllableDelay') return [from, to + syllableDelayEchoes(line, lines, c) * DELAY_BEATS];
+  // its words, then its tail to REVERB_THROW_OVERHANG_SEC past their sung end, or to the next sung note when sooner
+  if (c.effect === 'reverbBloom') return [from, Math.min(to + beatsOf(REVERB_THROW_OVERHANG_SEC), line.sectionStart + gapEnd(line, lines, c.lastNote))];
   const gap = line.sectionStart + gapEnd(line, lines, c.lastNote);
   if (c.effect === 'echo') {
     const words = lineWords(line);
@@ -569,15 +618,18 @@ export function extent(c: Candidate, lines: readonly Line[], bpm: number, agains
 }
 
 /** Every moment of `effect` on section `segment` whose words (momentWords: the line for a line effect, the word, an
- *  echo's copied words) are `words`, in song order (line, then note): a word sung twice gives two. Each carries
- *  `reason`. */
+ *  echo's copied words, a syllable delay's last word, a reverb bloom's run of whole words) are `words`, in song order
+ *  (line, then note): a word sung twice gives two. Each carries `reason`. */
 export function momentsOnWords(segment: string, effect: VocalFxEffect, words: string, lines: readonly Line[], reason: string): Candidate[] {
   const shapes: Candidate[] = [];
   for (const line of lines.filter((l) => l.segment === segment)) {
     const ws = lineWords(line);
     const base = { segment: line.segment, line: line.index, effect, reason, source: 'melody' as const, strength: 0 };
     if (LINE_EFFECTS.includes(effect)) shapes.push({ ...base, firstNote: 0, lastNote: line.notes.length - 1 });
-    else if (effect === 'echo') {
+    else if (effect === 'syllableDelay') shapes.push({ ...base, firstNote: line.notes.length - 1, lastNote: line.notes.length - 1 });
+    else if (effect === 'reverbBloom') {
+      for (let i = 0; i < ws.length; i++) for (let j = i; j < ws.length; j++) shapes.push({ ...base, firstNote: ws[i]!.firstNote, lastNote: ws[j]!.lastNote });
+    } else if (effect === 'echo') {
       const last = ws.at(-1)!;
       for (let k = 1; k <= Math.min(MAX_ECHO_WORDS, ws.length); k++) shapes.push({ ...base, firstNote: last.firstNote, lastNote: last.lastNote, echoWords: k });
     } else for (const w of ws) shapes.push({ ...base, firstNote: w.firstNote, lastNote: w.lastNote });

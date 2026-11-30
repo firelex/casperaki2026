@@ -26,6 +26,8 @@ const EFFECT_HELP: Partial<Record<VocalFxEffect, string>> = {
   reverseSwell: 'a ghostly reversed echo rises up into the word, like a breath sucked in. On the first word of a line that starts on the first beat of a bar. Suits a big entrance: the first word of a chorus, words like "rise", "here", "now", "wake".',
   tapeStop: 'the speed and pitch of the voice wind down to a stop, like a record or tape losing power. On a word that ends a line, with a pause after it. Suits a word that hangs or drops away, like "yet", "gone", "down", "falling", "stop".',
   echo: 'the last word or last few words of the line are sung again in the pause after it, quieter and thinner, like a second voice answering from the side. On the last word of a line, with a pause after it. Suits a hook, or a question worth answering.',
+  syllableDelay: 'only the last syllable of the line\'s last word repeats a few times as a fading echo after it is sung ("a-way-way-way"). On the last word of a line when that word has two or more syllables, with a pause after it. Suits the same words as the whole-word echo, when the end of the word is the part worth hearing again.',
+  reverbBloom: 'the words swell into a big, bright hall while they are sung and ring on briefly after them, fading away before the next words. On one or more words anywhere in a line. Suits the title of the song, or words that should feel huge, like "forever", "heaven", "everything".',
   reverbThrow: 'the word rings on into a big, bright hall after it is sung, and the ring fades away slowly, even under the next line. On the last word of a line, with a pause after it. Suits a word that drifts or fades, like "away", "gone", "forever".',
 };
 

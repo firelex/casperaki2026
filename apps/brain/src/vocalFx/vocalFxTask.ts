@@ -76,6 +76,8 @@ const SERVICE_EFFECT: Record<VocalFxEffect, string> = {
   wordStutter: 'word_stutter',
   echo: 'echo',
   reverbThrow: 'reverb_throw',
+  syllableDelay: 'syllable_delay',
+  reverbBloom: 'reverb_bloom',
 };
 
 function serviceEffect(effect: VocalFxEffect): string {
@@ -173,7 +175,8 @@ const PlannedSchema = z
     notes: z.array(z.tuple([z.number().finite(), z.number().finite(), z.number().int()])),
     /** The word each note belongs to (one per note), to name a note in the step text. */
     noteWords: z.array(z.string()),
-    /** echo: where its copied words start; echo and reverb throw: the gap after the line (moments.ts gapParams). */
+    /** echo: where its copied words start; echo, reverb throw, syllable delay and reverb bloom: the gap after their
+     *  last note (moments.ts gapParams). */
     wordsStartSec: z.number().finite().optional(),
     gapStartSec: z.number().finite().optional(),
     gapEndSec: z.number().finite().optional(),
@@ -244,7 +247,7 @@ const takeSec = (beats: number, bpm: number) => (beats * 60) / bpm + TAKE_DELAY_
 const droppedText = (d: Dropped) => `${d.effect} on "${d.words}" in ${sectionLabel(d.segment)}: ${d.why}`;
 
 /** A chosen moment as planned for the service (`i`: its index, its id is m<i>): times in take time; an echo's copied
- *  words' start and its gap, a reverb throw's gap end (moments.ts gapParams). */
+ *  words' start and its gap, a reverb throw's, a syllable delay's and a reverb bloom's gap end (moments.ts gapParams). */
 export function planMoment(
   c: ReturnType<typeof chooseMoments>['chosen'][number],
   i: number,
@@ -264,7 +267,7 @@ export function planMoment(
     return w.text;
   });
   const first = notes[0]!;
-  const gap = c.effect === 'echo' || c.effect === 'reverbThrow' ? gapParams(c, lines) : undefined;
+  const gap = c.effect === 'echo' || c.effect === 'reverbThrow' || c.effect === 'syllableDelay' || c.effect === 'reverbBloom' ? gapParams(c, lines) : undefined;
   return PlannedSchema.parse({
     id: `m${i}`,
     segment: c.segment,

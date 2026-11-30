@@ -1,6 +1,8 @@
 // Add vocal FX (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, section 2): the finished task's patches become
 // `vocal-fx` artifacts on the Vocal track. Each is pending (a suggestion, ticked on and off by muting it), approved
 // (vocalFx.approved: plays, and every later run keeps it) or rejected (removed, and remembered): owner 2026-11-29.
+// Alternatives (docs/superpowers/plans/2026-11-30-vocal-fx-alternatives.md): the artifacts of a section with the same
+// vocalFx.group are other effects at one position, of which at most one plays; one without a group is a group of one.
 
 import { z } from 'zod';
 
@@ -93,6 +95,10 @@ function planSuggested(song: Song, r: VocalFxResult): { kept: string[]; left: nu
   }
   const fx = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND);
   const approvedSince = fx.filter((a) => a.vocalFx?.approved === true && !named.has(a.id));
+  // an approved alternative is the person's choice at its position: the other, unapproved, members of its group go,
+  // even ones the result names as kept
+  const approvedGroups = new Set(fx.filter((a) => a.vocalFx?.approved === true).map(groupKey).filter((k): k is string => k !== undefined));
+  const outvoted = (a: AIArtifact) => a.vocalFx?.approved !== true && approvedGroups.has(groupKey(a) ?? '');
   const left: number[] = [];
   const notes: string[] = [];
   r.patches.forEach((p, i) => {
@@ -107,7 +113,16 @@ function planSuggested(song: Song, r: VocalFxResult): { kept: string[]; left: nu
     left.push(i);
     notes.push(`the new ${p.fx.effect} on "${p.fx.words}" in ${p.segment} was left out: it overlaps ${inWay.map(namedFx).join(' and ')}, approved meanwhile`);
   });
-  return { kept: fx.filter((a) => named.has(a.id) || approvedSince.includes(a)).map((a) => a.id), left, notes };
+  return { kept: fx.filter((a) => (named.has(a.id) || approvedSince.includes(a)) && !outvoted(a)).map((a) => a.id), left, notes };
+}
+
+/** A vocal-fx artifact's group as "<section> <group>" (a group lives in one section), or undefined when it has none (a
+ *  group of its own). Errors name one not attached to a section. */
+function groupKey(a: AIArtifact): string | undefined {
+  const group = a.vocalFx?.group;
+  if (group === undefined) return undefined;
+  if (a.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${a.id}" is not attached to a section`);
+  return JSON.stringify([a.attachedTo.segment, group]);
 }
 
 /** "the hardTune on "la" in chorus1": a vocal-fx artifact, named in a task's message. */
@@ -181,12 +196,20 @@ function addVocalFx(song: Song, r: VocalFxResult): Song {
   return parseSong({ ...song, aiArtifacts: [...rest, ...artifacts] });
 }
 
-/** The song with exactly the vocal-fx artifacts in `onIds` ticked (unmuted) and every other one muted. Errors name an
- *  id that is not a vocal-fx artifact, and an approved one left out (an approved effect always plays). */
+/** The song with exactly the vocal-fx artifacts in `onIds` ticked (unmuted) and every other one muted: ticking one
+ *  alternative of a group switches the others off. Errors name an id that is not a vocal-fx artifact, an approved one
+ *  left out (an approved effect always plays), and two of one group (one of them plays, at most: a stale editor tab). */
 export function setVocalFxOn(song: Song, onIds: readonly string[]): Song {
-  const fxIds = new Set(song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND).map((a) => a.id));
+  const fxById = new Map(song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND).map((a) => [a.id, a]));
+  const groups = new Map<string, string>();
   for (const id of onIds) {
-    if (!fxIds.has(id)) throw new Error(`setVocalFxOn: "${id}" is not a vocal-fx artifact of the song`);
+    const a = fxById.get(id);
+    if (a === undefined) throw new Error(`setVocalFxOn: "${id}" is not a vocal-fx artifact of the song`);
+    const key = groupKey(a);
+    if (key === undefined) continue;
+    const other = groups.get(key);
+    if (other !== undefined && other !== id) throw new Error(`setVocalFxOn: "${other}" and "${id}" are alternatives at one position (group "${a.vocalFx!.group}"), and only one of them can play`);
+    groups.set(key, id);
   }
   const on = new Set(onIds);
   const off = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND && a.vocalFx?.approved === true && !on.has(a.id)).map((a) => a.id);
@@ -210,15 +233,19 @@ function vocalFxArtifact(song: Song, id: string, edit: string): AIArtifact {
 }
 
 /** The song with the vocal-fx artifact `id` approved (owner 2026-11-29): it plays (unmuted), and every later run of Add
- *  vocal FX keeps it while it plays. */
+ *  vocal FX keeps it while it plays. The other alternatives of its group are switched off (muted), and one approved
+ *  among them is a suggestion again: the approved one is the person's choice at that position. */
 export function approveVocalFx(song: Song, id: string): Song {
-  vocalFxArtifact(song, id, 'approveVocalFx');
+  const key = groupKey(vocalFxArtifact(song, id, 'approveVocalFx'));
   return parseSong({
     ...song,
     aiArtifacts: song.aiArtifacts.map((a) => {
-      if (a.id !== id) return a;
+      if (a.kind !== VOCAL_FX_KIND) return a;
       const { muted: _old, ...rest } = a;
-      return { ...rest, vocalFx: { ...a.vocalFx!, approved: true as const } };
+      if (a.id === id) return { ...rest, vocalFx: { ...a.vocalFx!, approved: true as const } };
+      if (key === undefined || groupKey(a) !== key) return a;
+      const { approved: _a, ...vocalFx } = a.vocalFx!;
+      return { ...rest, vocalFx, muted: true };
     }),
   });
 }
@@ -246,7 +273,8 @@ export { VOCAL_FX_REJECTED_PARAM, VocalFxRejectedSchema, VocalFxRejectionSchema,
 /** Whether two rejections name the same effect on the same words in the same section. */
 export const sameRejection = (a: VocalFxRejection, b: VocalFxRejection): boolean => a.segment === b.segment && a.effect === b.effect && a.words === b.words;
 
-/** The song without the vocal-fx artifact `id`, its section, effect and words recorded as rejected (once). */
+/** The song without the vocal-fx artifact `id`, its section, effect and words recorded as rejected (once). The other
+ *  alternatives of its group stay exactly as they are. */
 export function rejectVocalFx(song: Song, id: string): Song {
   const fx = song.aiArtifacts.find((a) => a.id === id);
   if (!fx || fx.kind !== VOCAL_FX_KIND) throw new Error(`rejectVocalFx: "${id}" is not a vocal-fx artifact of the song`);

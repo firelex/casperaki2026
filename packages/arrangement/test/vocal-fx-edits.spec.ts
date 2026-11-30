@@ -249,3 +249,70 @@ describe('rejectVocalFx', () => {
     expect(() => vocalFxRejectedOf({ [VOCAL_FX_REJECTED_PARAM]: [{ segment: s1, effect: 'flanger', words: 'x' }] })).toThrow(/vocalFxRejected/u);
   });
 });
+
+describe('alternatives groups (docs/superpowers/plans/2026-11-30-vocal-fx-alternatives.md)', () => {
+  // three alternatives at one position of section 1 (group g1), the first on; an effect of section 2 with the same
+  // group id (another section: another group); an effect of section 1 without a group (a group of one)
+  const alt = (effect: 'delayThrow' | 'reverbThrow' | 'syllableDelay', n: string, on: boolean, segment = s1, takeN = 'a', group: string | undefined = 'g1') => ({
+    segment, sha256: sha(n), durationSeconds: 1.5, takeSha256: sha(takeN), on,
+    fx: { effect, mode: 'add' as const, startSec: 3, endSec: 4, words: 'away', reason: 'line end', ...(group !== undefined ? { group } : {}) },
+  });
+  const loose = { ...patch(s1, 'a', 'f', true), fx: { ...patch(s1, 'a', 'f', true).fx, startSec: 0.5, endSec: 0.9 } };
+  const made = applyVocalFx(sung, {
+    patches: [alt('delayThrow', 'c', true), alt('reverbThrow', 'd', false), alt('syllableDelay', 'e', false), alt('delayThrow', '1', true, s2, 'b'), loose],
+    dropped: [],
+    kept: [],
+  });
+  const [dt, rt, sd, other, single] = vocalFxOf(made).map((a) => a.id) as [string, string, string, string, string];
+  const onOf = (song: typeof made) => vocalFxOf(song).map((a) => a.muted !== true);
+
+  it('the artifacts carry their group', () => {
+    expect(vocalFxOf(made).map((a) => a.vocalFx?.group)).toEqual(['g1', 'g1', 'g1', 'g1', undefined]);
+  });
+
+  it('setVocalFxOn switches which alternative plays', () => {
+    expect(onOf(setVocalFxOn(made, [rt, other, single]))).toEqual([false, true, false, true, true]);
+  });
+
+  it('setVocalFxOn with two of one group (a stale editor tab) throws naming both, and the song is unchanged (Review Focus 2)', () => {
+    const before = JSON.stringify(made);
+    expect(() => setVocalFxOn(made, [dt, rt])).toThrow(new RegExp(`setVocalFxOn: .*"${dt}".*"${rt}".*one of them`, 'u'));
+    expect(JSON.stringify(made)).toBe(before);
+    // the same group id in another section is another group; effects without a group never clash
+    expect(onOf(setVocalFxOn(made, [dt, other, single]))).toEqual([true, false, false, true, true]);
+  });
+
+  it('approving an alternative mutes the others of its group, an approved one among them un-approved (it is no longer the choice)', () => {
+    const a = approveVocalFx(made, rt);
+    expect(onOf(a)).toEqual([false, true, false, true, true]);
+    expect(vocalFxOf(a).map((x) => x.vocalFx?.approved)).toEqual([undefined, true, undefined, undefined, undefined]);
+    const b = approveVocalFx(a, sd);
+    expect(onOf(b)).toEqual([false, false, true, true, true]);
+    expect(vocalFxOf(b).map((x) => x.vocalFx?.approved)).toEqual([undefined, undefined, true, undefined, undefined]);
+    // the other section's group and the effect without a group are left alone
+    expect(vocalFxOf(b)[3]).toEqual(vocalFxOf(made)[3]);
+    expect(vocalFxOf(b)[4]).toEqual(vocalFxOf(made)[4]);
+  });
+
+  it('rejecting an alternative removes only it; the rest of its group stays as it was', () => {
+    const out = rejectVocalFx(made, dt);
+    expect(vocalFxOf(out).map((a) => a.id)).toEqual([rt, sd, other, single]);
+    expect(vocalFxOf(out).slice(0, 2)).toEqual(vocalFxOf(made).slice(1, 3));
+  });
+
+  it('a new run keeps an approved alternative and drops the unapproved others of its group, even ones it names as kept', () => {
+    const approved = approveVocalFx(made, rt);
+    const run: VocalFxResult = { patches: [patch(s2, 'b', '2', true)], dropped: [], kept: [rt, dt, sd] };
+    expect(vocalFxOf(applyVocalFx(approved, run)).map((a) => a.id)).toEqual([rt, `vocal-fx:${s2}:hardTune:22222222`]);
+    expect(suggestedVocalFx(approved, run).kept).toEqual([rt]);
+  });
+
+  it('a song saved before groups (no group anywhere) ticks, approves and keeps as before (Review Focus 1)', () => {
+    const old = applyVocalFx(sung, result(patch(s1, 'a', 'c', true), { ...patch(s1, 'a', 'd', false), fx: { ...patch(s1, 'a', 'd', false).fx, startSec: 3, endSec: 4 } }));
+    const [x, y] = vocalFxOf(old).map((a) => a.id) as [string, string];
+    expect(onOf(setVocalFxOn(old, [x, y]))).toEqual([true, true]);
+    expect(onOf(approveVocalFx(old, y))).toEqual([true, true]);
+    const kept = applyVocalFx(approveVocalFx(old, y), { ...result(), kept: [x, y] });
+    expect(vocalFxOf(kept).map((a) => a.id)).toEqual([x, y]);
+  });
+});
