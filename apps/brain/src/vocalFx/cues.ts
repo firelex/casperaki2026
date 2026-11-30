@@ -65,7 +65,7 @@ function brief(lines: readonly Line[], title: string): string {
     'For each moment give:',
     '- "section": the part of the song, written exactly as above (for example "Chorus 1");',
     '- "line": the line number in that part, as above;',
-    '- "word": one word of that line, copied exactly as it is written there (for an effect on a whole line, the word that suggested it; for an "echo", the last word of the line);',
+    '- "word": one word of that line, copied exactly as it is written there (for an effect on a whole line, the word that suggested it; for an "echo", the last word of the line; for a "syllableDelay", the last word of the line, which must have two or more syllables);',
     `- "effect": one of the effect names above (${SUGGESTED_EFFECTS.map((e) => `"${e}"`).join(', ')});`,
     '- "reason": one short sentence saying why this effect suits these words;',
     `- "echoWords": only for an "echo", and then always: the most of the line's last words the echo may repeat, a whole number from 1 to ${MAX_ECHO_WORDS} (1 for a short answer such as "yet", 2 or 3 for a hook or a question). The echo repeats as many of them as fit in the pause. Leave "echoWords" out for every other effect.`,
@@ -118,16 +118,24 @@ function parse(text: string, lines: readonly Line[], bpm: number): Candidate[] |
       continue;
     }
     const whole = LINE_EFFECTS.includes(effect);
-    const matches = lineWords(line).filter((w) => norm(w.text) !== '' && norm(w.text) === norm(cue.word));
-    if (matches.length === 0) {
+    const last = line.notes.length - 1;
+    const named = lineWords(line).filter((w) => norm(w.text) !== '' && norm(w.text) === norm(cue.word));
+    if (named.length === 0) {
       problems.push(`"${cue.word}" is not a word of ${label}, line ${cue.line} ("${line.text}"); copy one word of that line exactly.`);
+      continue;
+    }
+    // a syllable delay is on the line's last word, and its moment is that word's last note (the alternatives plan)
+    const syllable = effect === 'syllableDelay';
+    const matches = syllable ? named.filter((w) => w.lastNote === last) : named;
+    if (matches.length === 0) {
+      problems.push(`A "syllableDelay" goes on the last word of its line only: "${cue.word}" is not the last word of ${label}, line ${cue.line} ("${line.text}").`);
       continue;
     }
     const as = (w: (typeof matches)[number]): Candidate => ({
       segment: line.segment,
       line: line.index,
-      firstNote: whole ? 0 : w.firstNote,
-      lastNote: whole ? line.notes.length - 1 : w.lastNote,
+      firstNote: whole ? 0 : syllable ? w.lastNote : w.firstNote,
+      lastNote: whole ? last : w.lastNote,
       effect,
       reason: cue.reason.trim(),
       source: 'lyrics',

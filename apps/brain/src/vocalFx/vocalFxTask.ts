@@ -9,7 +9,7 @@
 // The language model's answer cannot be repeated, so the chosen moments are written to <files>/moments.json before the
 // service job is submitted; a task resumed after a restart reads them back instead of choosing again.
 
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -31,6 +31,7 @@ import {
   copyMoments,
   existingMoments,
   fixedMoment,
+  GAP_EFFECTS,
   gapParams,
   hardTuneEnd,
   isOlderVersionFx,
@@ -41,6 +42,7 @@ import {
   tickMoments,
   VocalFxPlaceSchema,
   type Candidate,
+  type ChosenMoment,
   type FixedMoment,
   type Line,
   type PlaceMoment,
@@ -186,8 +188,14 @@ const PlannedSchema = z
     replaces: z.string().min(1).optional(),
     /** A placed moment: the pending, unticked effects it displaces (checkPlaced; the result removes them). */
     displaces: z.array(z.string().min(1)).optional(),
+    /** A suggestion run's moment: the group id of its position in its section (its alternatives share it), and its
+     *  place in the group (0: the top-ranked effect; the first the service renders plays). A moments.json written
+     *  before alternatives has neither: each moment a group of its own. */
+    group: z.string().min(1).optional(),
+    member: z.number().int().nonnegative().optional(),
   })
-  .strict();
+  .strict()
+  .refine((m) => (m.group === undefined) === (m.member === undefined), 'a moment has both a group and its place in it, or neither');
 export type Planned = z.infer<typeof PlannedSchema>;
 
 /** A vocal-fx artifact the run keeps whose take plays (keptEffects' fixed): its id, effect and its line's position among the sung lines. */
@@ -246,15 +254,16 @@ const takeSec = (beats: number, bpm: number) => (beats * 60) / bpm + TAKE_DELAY_
 
 const droppedText = (d: Dropped) => `${d.effect} on "${d.words}" in ${sectionLabel(d.segment)}: ${d.why}`;
 
-/** A chosen moment as planned for the service (`i`: its index, its id is m<i>): times in take time; an echo's copied
+/** A chosen moment as planned for the service (`i`: its index, its id is m<i>; `group`: its position's group id and its
+ *  place in the group): times in take time; an echo's copied
  *  words' start and its gap, a reverb throw's, a syllable delay's and a reverb bloom's gap end (moments.ts gapParams). */
 export function planMoment(
-  c: ReturnType<typeof chooseMoments>['chosen'][number],
+  c: Candidate & { readonly on: boolean; readonly rank: number; readonly position: number },
   i: number,
   lines: readonly Line[],
   bpm: number,
   takeSha256: string,
-  extra: { readonly copyOf?: string; readonly replaces?: string; readonly displaces?: readonly string[] } = {},
+  extra: { readonly copyOf?: string; readonly replaces?: string; readonly displaces?: readonly string[]; readonly group?: { readonly id: string; readonly member: number } } = {},
 ): Planned {
   const line = lines.find((l) => l.segment === c.segment && l.index === c.line);
   if (!line) throw new Error(`Add vocal FX: a chosen moment names ${c.segment} line ${c.line}, which is not a sung line`);
@@ -267,7 +276,7 @@ export function planMoment(
     return w.text;
   });
   const first = notes[0]!;
-  const gap = c.effect === 'echo' || c.effect === 'reverbThrow' || c.effect === 'syllableDelay' || c.effect === 'reverbBloom' ? gapParams(c, lines) : undefined;
+  const gap = GAP_EFFECTS.has(c.effect) ? gapParams(c, lines) : undefined;
   return PlannedSchema.parse({
     id: `m${i}`,
     segment: c.segment,
@@ -289,6 +298,7 @@ export function planMoment(
     ...(extra.copyOf !== undefined ? { copyOf: extra.copyOf } : {}),
     ...(extra.replaces !== undefined ? { replaces: extra.replaces } : {}),
     ...(extra.displaces !== undefined && extra.displaces.length > 0 ? { displaces: [...extra.displaces] } : {}),
+    ...(extra.group !== undefined ? { group: extra.group.id, member: extra.group.member } : {}),
   });
 }
 
@@ -350,7 +360,7 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): P
   const rejected = vocalFxRejectedOf(generatorParams(song).params);
   if (!ctx.model) throw new Error('Add vocal FX needs a language model to read the lyrics with (ASSISTANT_LLM_URL)');
   const cues = await lyricCues(ctx.model, lines, ctx.title, song.bpm);
-  const { chosen, dropped, kept } = chooseMoments([...cues, ...melodyCandidates(song, lines)], lines, song.bpm, { fixed, rejected });
+  const { chosen, dropped, kept } = chooseMoments([...cues, ...melodyCandidates(song, lines, ctx.title)], lines, song.bpm, { fixed, rejected });
   // each chosen moment copied into the other sections of its type, for separate approval (owner 2026-11-29)
   const { copies, skipped } = copyMoments(song, lines, song.bpm, chosen, { fixed, rejected });
   const left: Dropped[] = [
@@ -363,16 +373,31 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): P
   if (chosen.length === 0) {
     throw new Error(`Add vocal FX found no moment for an effect${left.length ? `: ${left.map(droppedText).join('; ')}` : ' (no candidate at all)'}`);
   }
-  const own = chosen.map((c, i) => planMoment(c, i, lines, song.bpm, takes.get(c.segment)!.output.sha256));
-  const copied = copies.map((c, k) => {
+  // a group id per position, unique to this run (alternatives plan): never one an effect of the song already has
+  const run = `g:${randomBytes(6).toString('hex')}`;
+  const taken = vocalFxOf(song).find((a) => a.vocalFx?.group !== undefined && a.vocalFx.group.startsWith(`${run}:`));
+  if (taken !== undefined) throw new Error(`Add vocal FX: the new group ids ${run}:… are taken already (by "${taken.id}"): run Add vocal FX again`);
+  const sha = (c: Candidate) => takes.get(c.segment)!.output.sha256;
+  // the positions' top-ranked moments first (m0, m1, …, in chosen order), then their alternatives, then the copies
+  const own = chosen.map((c, i) => planMoment(c, i, lines, song.bpm, sha(c), { group: { id: `${run}:${i}`, member: 0 } }));
+  let next = chosen.length;
+  const alternatives = chosen.flatMap((c: ChosenMoment, i) =>
+    c.alternatives.map((a, j) => planMoment({ ...a, on: false, rank: c.rank, position: c.position }, next++, lines, song.bpm, sha(a), { group: { id: own[i]!.group!, member: j + 1 } })),
+  );
+  const copied = copies.flatMap((c) => {
     const origin = chosen[c.copyOf]!;
-    const reason = `Like the one in ${sectionLabel(origin.segment)}: ${origin.reason}`;
-    return planMoment({ ...c, reason }, chosen.length + k, lines, song.bpm, takes.get(c.segment)!.output.sha256, { copyOf: own[c.copyOf]!.id });
+    const group = `${run}:${c.copyOf}:${c.segment}`;
+    return [c, ...c.alternatives].map((m, j) =>
+      planMoment({ ...m, reason: `Like the one in ${sectionLabel(origin.segment)}: ${m.reason}`, on: j === 0 ? c.on : false, rank: c.rank, position: c.position }, next++, lines, song.bpm, sha(m), {
+        copyOf: own[c.copyOf]!.id,
+        group: { id: group, member: j },
+      }),
+    );
   });
-  const moments = [...own, ...copied];
+  const moments = [...own, ...alternatives, ...copied];
   const ticked = own.filter((m) => m.on).length;
   const text = [
-    `${own.length} moments, ${ticked} ticked${copied.length ? `; ${copied.length} copied into other sections of their type (${copied.filter((m) => m.on).length} ticked)` : ''}${kept.length ? `; ${kept.length} kept from before (approved and playing)` : ''}${silenced.length ? `; ${silenced.length} kept from before (approved, their take muted)` : ''}`,
+    `${own.length} moments, ${ticked} ticked${alternatives.length ? `, with ${alternatives.length} alternative effects` : ''}${copied.length ? `; ${copied.length} copied into other sections of their type (${copied.filter((m) => m.on).length} ticked)` : ''}${kept.length ? `; ${kept.length} kept from before (approved and playing)` : ''}${silenced.length ? `; ${silenced.length} kept from before (approved, their take muted)` : ''}`,
     ...(left.length ? [`left out: ${left.map(droppedText).join('; ')}`] : []),
   ].join('; ');
   return { moments, kept, silenced, dropped: left, text };
@@ -606,6 +631,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
           endSec: p.end_s,
           words: m.words,
           reason: m.reason,
+          ...(m.group !== undefined ? { group: m.group } : {}),
           ...(previewSha256 !== undefined ? { previewSha256 } : {}),
           ...(previewWithoutSha256 !== undefined ? { previewWithoutSha256 } : {}),
           ...(p.preview_start_s !== undefined ? { previewStartSec: p.preview_start_s } : {}),
@@ -616,19 +642,29 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     const missing = plan.moments.filter((m) => !seen.has(m.id)).map((m) => m.id);
     if (missing.length) throw new Error(`the vocal service's fx.json neither placed nor dropped the moments ${missing.join(', ')}`);
     if (patches.length === 0) throw new Error(`the vocal service placed no effect: ${lost.map(droppedText).join('; ')}`);
-    // A ticked moment the service left out makes room: the next placed ones that the tick rules allow are ticked (the
-    // kept effects counting as ticked). Copies count in no cap: each is ticked when its original is (as planned when
-    // the service left the original out). Placed moments all play (approved).
-    const own = placed.filter((m) => m.copyOf === undefined);
-    const ranked = [...own].sort((a, b) => a.rank - b.rank);
+    // A group's first placed member plays in its place (the top-ranked one, or the next when the service left it out:
+    // alternatives plan); the others of the group are off. A ticked position the service left out entirely makes
+    // room: the next placed ones that the tick rules allow are ticked (the kept effects counting as ticked). Copies
+    // count in no cap: each is ticked when its original is (as planned when the service left the original out).
+    // Placed moments all play (approved).
+    const groupOf = (m: Planned) => (m.group === undefined ? JSON.stringify(['', m.id]) : JSON.stringify([m.segment, m.group]));
+    const lead = new Map<string, Planned>();
+    for (const m of [...placed].sort((a, b) => (a.member ?? 0) - (b.member ?? 0))) if (!lead.has(groupOf(m))) lead.set(groupOf(m), m);
+    /** The groups planned ticked: their top-ranked moment was. */
+    const plannedOn = new Set(plan.moments.filter((m) => m.on).map(groupOf));
+    const ownLeads = [...lead.values()].filter((m) => m.copyOf === undefined);
+    const ranked = [...ownLeads].sort((a, b) => a.rank - b.rank);
     const ticked = plan.place
       ? new Set<{ readonly effect: VocalFxEffect; readonly position: number }>(placed)
-      : tickMoments<{ readonly effect: VocalFxEffect; readonly position: number }>([...plan.kept, ...ranked], (m) => m.position, new Set([...plan.kept, ...own.filter((m) => m.on)]));
-    const promoted = own.filter((m) => ticked.has(m) && !m.on);
+      : tickMoments<{ readonly effect: VocalFxEffect; readonly position: number }>([...plan.kept, ...ranked], (m) => m.position, new Set([...plan.kept, ...ownLeads.filter((m) => plannedOn.has(groupOf(m)))]));
+    const promoted = ownLeads.filter((m) => ticked.has(m) && !plannedOn.has(groupOf(m)));
     const onOf = (m: Planned): boolean => {
+      if (lead.get(groupOf(m)) !== m) return false;
       if (m.copyOf === undefined) return ticked.has(m);
-      const origin = own.find((o) => o.id === m.copyOf);
-      return origin !== undefined ? ticked.has(origin) : m.on;
+      const origin = byId.get(m.copyOf);
+      if (origin === undefined) throw new Error(`the moment ${m.id} copies "${m.copyOf}", which is not one of the task's moments`);
+      const originLead = lead.get(groupOf(origin));
+      return originLead !== undefined ? ticked.has(originLead) : plannedOn.has(groupOf(m));
     };
     patches.forEach((p, i) => {
       p.on = onOf(placed[i]!);

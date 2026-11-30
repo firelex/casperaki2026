@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { OLD_VOCAL_FX_PREVIEW, sectionStartSec, VOCAL_FX_KIND, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type Song } from '@casperaki/song-schema';
+import { OLD_VOCAL_FX_PREVIEW, type AIArtifact, sectionStartSec, VOCAL_FX_KIND, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -20,7 +20,7 @@ import { openSongsStore, type SongsStore, type TaskJobs, type TaskStep } from '.
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
-import { chooseMoments, copyMoments, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
+import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
 import { approveVocalFx, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
 import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
@@ -31,6 +31,8 @@ interface Harness { url: string; store: SongsStore; tasks: BackgroundTasks; stop
 interface TaskJson { id: string; kind: string; songId: string; state: string; message?: string; steps: TaskStep[] }
 
 let dir: string;
+/** The song title the task is given. */
+const TITLE = 'Night Call';
 let svc: FakeVocalsService;
 const brains: Harness[] = [];
 
@@ -99,7 +101,7 @@ type Section = { segment: string; audio: string; moments: Moment[]; previous?: {
  *  each, and a preview for an add effect) and drops the others for having no clear start; `error` fails the job. */
 function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 2), error?: string, extra: (m: Moment) => Record<string, unknown> = () => ({})) {
   const submitted: Record<string, unknown>[] = [];
-  const add = new Set(['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw']);
+  const add = new Set(['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw', 'syllable_delay', 'reverb_bloom']);
   const fxJson = () => {
     const sections = submitted[0]!['sections'] as Section[];
     const every = sections.flatMap((s) => s.moments.map((m) => ({ s, m })));
@@ -142,6 +144,20 @@ function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 
 /** Whether a patch is a copy of a chosen moment into another section of its type (copyMoments): its reason says so. */
 const isCopy = (p: { fx: { reason: string } }) => p.fx.reason.startsWith('Like the one in ');
 
+/** The ids the task gives each chosen position's moments (vocalFxTask chooseFor): the top-ranked ones m0, m1, … in
+ *  chosen order, then the alternatives of each in turn. */
+function groupIds(chosen: readonly { alternatives: readonly unknown[] }[]): string[][] {
+  let next = chosen.length;
+  return chosen.map((c, i) => [`m${i}`, ...c.alternatives.map(() => `m${next++}`)]);
+}
+
+/** The patch (not a copy) of a moment: its section, effect and words. */
+function patchOf<P extends { segment: string; fx: { effect: string; words: string; reason: string } }>(patches: readonly P[], c: Candidate, lines: Parameters<typeof momentWords>[1]): P {
+  const p = patches.find((x) => !isCopy(x) && x.segment === c.segment && x.fx.effect === c.effect && x.fx.words === momentWords(c, lines));
+  if (!p) throw new Error(`no patch of the ${c.effect} on ${c.segment} line ${c.line}`);
+  return p;
+}
+
 /** A language model that fails the test when it is asked anything. */
 const noModel: ChatModel = { complete: () => Promise.reject(new Error('the language model was asked again')) };
 
@@ -163,7 +179,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const ctx: VocalFxContext = {
       input: song,
       model: model(),
-      title: 'Night Call',
+      title: TITLE,
       client,
       takesDir: join(dir, 'takes'),
       filesDir: join(dir, 'files', 'fx-task'),
@@ -236,7 +252,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(sections.some((s) => s.previous != null)).toBe(true);
     // The times: beats from the section start in seconds, plus the take's delay; a note ends where the voice stops.
     const lines = linesOf(song);
-    const { chosen } = chooseMoments(melodyCandidates(song, lines), lines, song.bpm);
+    const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
     const first = chosen[0]!;
     const line = lines.find((l) => l.segment === first.segment && l.index === first.line)!;
     const m0 = sections.find((s) => s.segment === first.segment)!.moments[0]!;
@@ -290,8 +306,8 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
     const lines = linesOf(song);
-    const { chosen } = chooseMoments(melodyCandidates(song, lines), lines, song.bpm);
-    const ids = chosen.map((_, i) => `m${i}`);
+    const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
+    const ids = groupIds(chosen);
     // the ticked moment whose loss lets an unticked one in (the fixture must have one)
     const freedBy = (drop: number) =>
       tickMoments(
@@ -303,13 +319,14 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(firstOn).toBeGreaterThanOrEqual(0);
     const freed = freedBy(firstOn);
     const promoted = chosen.filter((c) => freed.has(c) && !c.on);
-    const { client } = fakeClient((all) => all.filter((id) => id !== ids[firstOn]));
+    // the service renders none of its position's effects (one of its alternatives would play in its place)
+    const { client } = fakeClient((all) => all.filter((id) => !ids[firstOn]!.includes(id)));
     const run = ctxOf(song, client);
     const result = await runVocalFx(run.ctx);
     const placed = chosen.filter((_, i) => i !== firstOn);
     // the copies into other sections of the same type (copyMoments) follow their originals' ticks, counting in no cap
     const own = result.patches.filter((p) => !isCopy(p));
-    expect(own.map((p) => p.on)).toEqual(placed.map((c) => freed.has(c)));
+    expect(placed.map((c) => patchOf(own, c, lines).on)).toEqual(placed.map((c) => freed.has(c)));
     expect(own.filter((p) => p.on).length).toBe(chosen.filter((c) => c.on).length - 1 + promoted.length);
     expect(run.steps()[0]!.text).toContain('ticked instead:');
   });
@@ -394,11 +411,11 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const once = vocalFxInto(song, first);
     const ids = vocalFxOf(once).map((a) => a.id);
     expect(ids.length).toBeGreaterThan(2);
-    // the person approves the first effect, leaves the third ticked (a suggestion), unticks every other one, and
-    // rejects the second
-    const keep = vocalFxOf(once)[0]!;
-    const reject = vocalFxOf(once)[1]!;
-    const ticked = vocalFxOf(once)[2]!;
+    // the person approves the first effect, leaves the first of a third group ticked (a suggestion), unticks every
+    // other one, and rejects the first of a second group (each group's first is its top-ranked effect)
+    const firsts = vocalFxOf(once).filter((a, i, all) => all.findIndex((b) => b.attachedTo.scope === 'segment' && a.attachedTo.scope === 'segment' && b.attachedTo.segment === a.attachedTo.segment && b.vocalFx!.group === a.vocalFx!.group) === i);
+    expect(firsts.length).toBeGreaterThan(2);
+    const [keep, reject, ticked] = firsts as [AIArtifact, AIArtifact, AIArtifact];
     const chosenSong = rejectVocalFx(approveVocalFx(setVocalFxOn(once, [keep.id, ticked.id]), keep.id), reject.id);
 
     const { client, submitted } = fakeClient((all) => all);
@@ -409,7 +426,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const sent = (submitted[0]!['sections'] as Section[]).flatMap((sec) => sec.moments.map((m) => ({ segment: sec.segment, ...m })));
     const lines = linesOf(chosenSong);
     const keptMoment = fixedMoment({ id: keep.id, segment: keep.attachedTo.scope === 'segment' ? keep.attachedTo.segment : '', ...keep.vocalFx! }, lines, chosenSong.bpm);
-    const { chosen } = chooseMoments(melodyCandidates(chosenSong, lines), lines, chosenSong.bpm, {
+    const { chosen } = chooseMoments(melodyCandidates(chosenSong, lines, TITLE), lines, chosenSong.bpm, {
       fixed: [keptMoment],
       rejected: [{ segment: reject.attachedTo.scope === 'segment' ? reject.attachedTo.segment : '', effect: reject.vocalFx!.effect, words: reject.vocalFx!.words }],
     });
@@ -421,7 +438,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(chosen.some((c) => c.segment === rejectSeg && c.effect === reject.vocalFx!.effect && momentWords(c, lines) === reject.vocalFx!.words)).toBe(false);
     // every moment placed: the ticks are chooseMoments' (the kept one counted), at most 6 with it
     const ownPatches = second.patches.filter((p) => !isCopy(p));
-    expect(ownPatches.map((p) => p.on)).toEqual(chosen.map((c) => c.on));
+    expect(chosen.map((c) => patchOf(ownPatches, c, lines).on)).toEqual(chosen.map((c) => c.on));
     expect(ownPatches.filter((p) => p.on).length + 1).toBeLessThanOrEqual(6);
     expect(run.steps()[0]!.text).toContain('1 kept');
     // applied: the kept (approved) artifact as it was, the others (the ticked suggestion too) replaced by the new
@@ -436,18 +453,23 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
     const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
-    // every effect approved: each line with one is taken, and every other candidate clashes or is over a cap
-    const all = vocalFxOf(once).reduce((s, a) => approveVocalFx(s, a.id), once);
+    // every position's top-ranked effect approved (its alternatives muted): each line with one is taken, and every
+    // other candidate clashes or is over a cap
+    const tops = vocalFxOf(once).filter((a, i, fx) => fx.findIndex((b) => b.attachedTo.scope === 'segment' && a.attachedTo.scope === 'segment' && b.attachedTo.segment === a.attachedTo.segment && b.vocalFx!.group === a.vocalFx!.group) === i);
+    const all = tops.reduce((s, a) => approveVocalFx(s, a.id), once);
+    const approved = vocalFxOf(all).filter((a) => a.vocalFx!.approved === true);
+    expect(approved.map((a) => a.id)).toEqual(tops.map((a) => a.id));
     const { client, submitted } = fakeClient((ids) => ids);
     const run = ctxOf(all, client);
     const again = await runVocalFx(run.ctx);
-    const n = vocalFxOf(all).length;
+    const n = approved.length;
     expect(again.patches).toEqual([]);
-    expect(again.kept).toEqual(vocalFxOf(all).map((a) => a.id));
+    expect(again.kept).toEqual(approved.map((a) => a.id));
     expect(submitted).toHaveLength(0);
     expect(run.steps().map((st) => [st.id, st.state])).toEqual([['moments', 'done'], ['store', 'done']]);
     expect(run.steps()[0]!.text).toContain(`Your ${n} kept effects fill the song; nothing new to add.`);
-    expect(vocalFxOf(vocalFxInto(all, again))).toEqual(vocalFxOf(all));
+    // the approved ones stay as they are; their groups' other members go
+    expect(vocalFxOf(vocalFxInto(all, again))).toEqual(approved);
   });
 
   it('a second run keeps an approved effect whose take is only muted (under a rap, say), and drops it when re-sung', async () => {
@@ -577,10 +599,15 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const before = vocalFxOf(off);
     const run = ctxOf(off, fakeClient((ids) => ids).client, { model: noModel, options: { place: [again] } });
     const placed = await runVocalFx(run.ctx);
-    expect(placed.patches.map((p) => [p.displaces, p.replaces])).toEqual([[[add.id], undefined]]);
+    // (the unticked alternatives at its position too: they are on the same words)
+    expect(placed.patches.map((p) => p.replaces)).toEqual([undefined]);
+    const displaced = placed.patches[0]!.displaces!;
+    expect(displaced).toContain(add.id);
+    const groupOfAdd = before.filter((b) => b.attachedTo.scope === 'segment' && add.attachedTo.scope === 'segment' && b.attachedTo.segment === add.attachedTo.segment && b.vocalFx!.group === add.vocalFx!.group).map((b) => b.id);
+    for (const id of groupOfAdd) expect(displaced).toContain(id);
     expect(run.steps()[0]!.text).toMatch(/they take the place of the unticked suggestions /u);
     const after = vocalFxInto(off, placed);
-    expect(vocalFxOf(after).filter((a) => before.some((b) => b.id === a.id))).toEqual(before.filter((b) => b.id !== add.id));
+    expect(vocalFxOf(after).filter((a) => before.some((b) => b.id === a.id))).toEqual(before.filter((b) => !displaced.includes(b.id)));
     expect(vocalFxOf(after).at(-1)!.vocalFx).toMatchObject({ effect: add.vocalFx!.effect, approved: true });
     // an older version (no previewEndSec) rendered again in its place: not in its own way, even ticked; replaced
     const { previewEndSec: _e, previewStartSec: _s, previewWithoutSha256: _w, ...olderFx } = add.vocalFx!;
@@ -594,16 +621,22 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
     const lines = linesOf(song);
-    const { chosen } = chooseMoments(melodyCandidates(song, lines), lines, song.bpm);
+    const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
     const { copies } = copyMoments(song, lines, song.bpm, chosen);
     expect(copies.length).toBeGreaterThan(0);
     const { client, submitted } = fakeClient((ids) => ids);
     const run = ctxOf(song, client);
     const result = await runVocalFx(run.ctx);
     const sent = (submitted[0]!['sections'] as Section[]).flatMap((x) => x.moments.map((m) => ({ segment: x.segment, ...m })));
-    expect(sent).toHaveLength(chosen.length + copies.length);
+    const all = <T extends { alternatives: readonly unknown[] }>(cs: readonly T[]) => cs.flatMap((c) => [c, ...c.alternatives]);
+    expect(sent).toHaveLength(all(chosen).length + all(copies).length);
+    // each copy: its lead ticked like its original, its alternatives off
     const copied = result.patches.filter(isCopy);
-    expect(copied.map((p) => [p.segment, p.fx.words, p.on]).sort()).toEqual(copies.map((c) => [c.segment, momentWords(c, lines), chosen[c.copyOf]!.on]).sort());
+    const expected = copies.flatMap((c) => [
+      [c.segment, c.effect, momentWords(c, lines), chosen[c.copyOf]!.on],
+      ...c.alternatives.map((a) => [a.segment, a.effect, momentWords(a, lines), false]),
+    ]);
+    expect(copied.map((p) => [p.segment, p.fx.effect, p.fx.words, p.on]).sort()).toEqual(expected.sort());
     // pending, each its own row; the ticks of the chosen ones still at most 6
     expect(copied.every((p) => p.fx.approved === undefined)).toBe(true);
     expect(result.patches.filter((p) => !isCopy(p) && p.on).length).toBeLessThanOrEqual(6);
@@ -776,6 +809,127 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(applied.body).toEqual({ error: 'song_changed', message: VOCAL_FX_CHANGED });
     expect(VOCAL_FX_CHANGED).toBe('The vocal was sung again while effects were added: run Add vocal FX again');
   });
+
+  describe('alternatives at one position (docs/superpowers/plans/2026-11-30-vocal-fx-alternatives.md)', () => {
+    /** The patches of a result by group (section and group id). */
+    const groupsOf = <T extends { segment: string; fx: { group?: string | undefined } }>(ps: readonly T[]) => {
+      const out = new Map<string, T[]>();
+      for (const p of ps) {
+        expect(p.fx.group).toMatch(/^g:/u);
+        const key = `${p.segment} ${p.fx.group!}`;
+        out.set(key, [...(out.get(key) ?? []), p]);
+      }
+      return out;
+    };
+    const membersOf = (cs: readonly { alternatives: readonly unknown[] }[]) => cs.reduce((k, c) => k + 1 + c.alternatives.length, 0);
+
+    it('sends every alternative to the service and stores it with its position\'s group, the top-ranked one alone ticked', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song } = await sungSong(h);
+      const lines = linesOf(song);
+      const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
+      expect(chosen.some((c) => c.alternatives.length > 0)).toBe(true);
+      const { copies } = copyMoments(song, lines, song.bpm, chosen);
+      const { client, submitted } = fakeClient((ids) => ids);
+      const result = await runVocalFx(ctxOf(song, client).ctx);
+      const sent = (submitted[0]!['sections'] as Section[]).flatMap((x) => x.moments);
+      expect(sent).toHaveLength(membersOf(chosen) + membersOf(copies));
+      // the tops first (m0, m1, ...), in chosen order
+      expect(sent.filter((m) => Number(m.id.slice(1)) < chosen.length).sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1))).map((m) => m.words)).toEqual(chosen.map((c) => momentWords(c, lines)));
+      const groups = groupsOf(result.patches);
+      for (const g of groups.values()) {
+        expect(g.length).toBeLessThanOrEqual(3);
+        expect(g.filter((p) => p.on).length).toBeLessThanOrEqual(1);
+        expect(new Set(g.map((p) => p.fx.effect)).size).toBe(g.length);
+      }
+      const own = result.patches.filter((p) => !isCopy(p));
+      const patchOf = (c: Candidate) => own.find((p) => p.segment === c.segment && p.fx.effect === c.effect && p.fx.words === momentWords(c, lines))!;
+      const seen = new Set<string>();
+      for (const c of chosen) {
+        const top = patchOf(c);
+        expect(top.on).toBe(c.on);
+        expect(seen.has(top.fx.group!)).toBe(false);
+        seen.add(top.fx.group!);
+        for (const a of c.alternatives) expect(patchOf(a)).toMatchObject({ on: false, fx: { group: top.fx.group } });
+      }
+      // a copy section's group has an id of its own
+      for (const p of result.patches.filter(isCopy)) expect(seen.has(p.fx.group!)).toBe(false);
+    });
+
+    it('when the service cannot render a group\'s top-ranked effect, the next one plays in its place, the reason named', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song } = await sungSong(h);
+      const lines = linesOf(song);
+      const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
+      const i = chosen.findIndex((c) => c.on && c.alternatives.length > 0);
+      expect(i).toBeGreaterThanOrEqual(0);
+      const run = ctxOf(song, fakeClient((ids) => ids.filter((id) => id !== `m${i}`)).client);
+      const result = await runVocalFx(run.ctx);
+      const c = chosen[i]!;
+      const next = c.alternatives[0]!;
+      const p = result.patches.find((x) => !isCopy(x) && x.segment === next.segment && x.fx.effect === next.effect && x.fx.words === momentWords(next, lines))!;
+      expect(p.on).toBe(true);
+      expect(result.patches.filter((x) => x.segment === p.segment && x.fx.group === p.fx.group && x.on)).toEqual([p]);
+      expect(result.dropped).toContainEqual({ segment: c.segment, words: momentWords(c, lines), effect: c.effect, why: 'no clear start of the word in the audio' });
+      expect(run.steps()[0]!.text).toContain('the vocal service left out');
+    });
+
+    it('copies the whole group into the sections of its type; approving the chosen effect in every copy switches each group to it (Review Focus 3)', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song } = await sungSong(h);
+      const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
+      const fx = vocalFxOf(once);
+      const seg = (a: (typeof fx)[number]) => (a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '');
+      const groupOf = (a: (typeof fx)[number]) => fx.filter((b) => seg(b) === seg(a) && b.vocalFx!.group === a.vocalFx!.group);
+      // an alternative (muted) whose effect on its words is in another section of its type too
+      const alt = fx.find((a) => a.muted === true && groupOf(a).length > 1 && fx.some((b) => seg(b) !== seg(a) && b.vocalFx!.effect === a.vocalFx!.effect && b.vocalFx!.words === a.vocalFx!.words) && !a.vocalFx!.reason.startsWith('Like the one in '));
+      expect(alt).toBeDefined();
+      const others = fx.filter((b) => seg(b) !== seg(alt!) && b.vocalFx!.effect === alt!.vocalFx!.effect && b.vocalFx!.words === alt!.vocalFx!.words && b.vocalFx!.reason.startsWith('Like the one in '));
+      expect(others.length).toBeGreaterThan(0);
+      // each copy group has the same effects as the origin's, or fewer (one that does not fit there is left out)
+      const effects = new Set(groupOf(alt!).map((a) => a.vocalFx!.effect));
+      for (const o of others) {
+        expect(o.vocalFx!.group).not.toBe(alt!.vocalFx!.group);
+        for (const m of groupOf(o)) expect(effects.has(m.vocalFx!.effect)).toBe(true);
+      }
+      const approved = [alt!, ...others].reduce((s, a) => approveVocalFx(s, a.id), once);
+      for (const a of [alt!, ...others]) {
+        const g = vocalFxOf(approved).filter((b) => seg(b) === seg(a) && b.vocalFx!.group === a.vocalFx!.group);
+        expect(g.filter((b) => b.muted !== true).map((b) => b.vocalFx!.effect)).toEqual([alt!.vocalFx!.effect]);
+      }
+    });
+
+    it('a second run keeps an approved alternative, drops the other members of its group and makes new group ids', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song } = await sungSong(h);
+      const first = await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx);
+      const once = vocalFxInto(song, first);
+      const fx = vocalFxOf(once);
+      const alt = fx.find((a) => a.muted === true && fx.some((b) => b.id !== a.id && b.vocalFx!.group === a.vocalFx!.group))!;
+      expect(alt).toBeDefined();
+      const siblings = fx.filter((b) => b.id !== alt.id && b.vocalFx!.group === alt.vocalFx!.group).map((b) => b.id);
+      const chosenSong = approveVocalFx(once, alt.id);
+      const second = await runVocalFx(ctxOf(chosenSong, fakeClient((ids) => ids).client).ctx);
+      expect(second.kept).toEqual([alt.id]);
+      const twice = vocalFxInto(chosenSong, second);
+      expect(vocalFxOf(twice).find((a) => a.id === alt.id)).toMatchObject({ vocalFx: { approved: true, group: alt.vocalFx!.group } });
+      expect(vocalFxOf(twice).filter((a) => siblings.includes(a.id))).toEqual([]);
+      const oldGroups = new Set(first.patches.map((p) => p.fx.group));
+      for (const p of second.patches) expect(oldGroups.has(p.fx.group)).toBe(false);
+    });
+
+    it('a run on placed moments makes no groups', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song } = await sungSong(h);
+      const lines = linesOf(song);
+      const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
+      const c = chosen[0]!;
+      const place = [{ segment: c.segment, line: c.line, firstNote: c.firstNote, lastNote: c.lastNote, effect: c.effect, reason: 'placed', ...(c.echoWords !== undefined ? { echoWords: c.echoWords } : {}) }];
+      const result = await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client, { options: { place }, model: undefined }).ctx);
+      expect(result.patches.length).toBeGreaterThan(0);
+      for (const p of result.patches) expect(p.fx.group).toBeUndefined();
+    });
+  });
 });
 
 describe('the service params of the add-on effects', () => {
@@ -810,6 +964,15 @@ describe('the service params of the add-on effects', () => {
     expect(rt!['gap_start_s']).toBeUndefined();
     expect(dt).toMatchObject({ effect: 'telephone' });
     expect(Object.keys(dt!).filter((k) => k.startsWith('gap') || k === 'words_start_s')).toEqual([]);
+  });
+
+  it('sends a syllable delay and a reverb bloom their gap end (GAP_EFFECTS)', () => {
+    for (const effect of ['syllableDelay', 'reverbBloom'] as const) {
+      const c = { segment: 'verse1', line: 0, firstNote: 2, lastNote: 2, effect, reason: 'x', source: 'lyrics' as const, strength: 0 };
+      const m = serviceMoment(planMoment({ ...c, on: true, rank: 0, position: 0, alternatives: [] }, 0, lines, 120, sha));
+      expect(m['gap_end_s']).toBeCloseTo(sec(9.5), 9);
+      expect(m['effect']).toBe(effect === 'syllableDelay' ? 'syllable_delay' : 'reverb_bloom');
+    }
   });
 
   it('a word stutter is sent its word\'s notes with sung ends (the first note\'s end is where fx.py measures its slices)', () => {

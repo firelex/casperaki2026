@@ -8,6 +8,13 @@ import { TAKE_DELAY_MS } from '../src/sing/singTask.js';
 import {
   checkPlaced,
   chooseMoments,
+  clashWith,
+  GAP_EFFECTS,
+  LINE_END_GROUP,
+  MAX_GROUP,
+  MAX_ON,
+  MAX_SUGGESTIONS,
+  TITLE_STRENGTH,
   copyMoments,
   isOlderVersionFx,
   melodyCheck,
@@ -33,6 +40,8 @@ import {
 const n = (start: number, duration: number, word: string, midi = 64): SungNote => ({ start, duration, midi, word, phonemes: ['ah'] });
 
 const BPM = 120;
+/** A title no test line sings (no reverb bloom on title words). */
+const NO_TITLE = 'Zebra Quartz';
 
 /** A song with just the parts the moment picker reads: tempo, sections and the sung melody. */
 function song(sections: { name: string; bars: number; notes?: SungNote[] }[], bpm = BPM): Song {
@@ -77,7 +86,7 @@ describe('linesOf', () => {
 });
 
 describe('melodyCandidates', () => {
-  const kinds = (s: Song) => melodyCandidates(s, linesOf(s)).map((c) => [c.effect, c.segment, c.line, c.firstNote, c.lastNote, c.strength]);
+  const kinds = (s: Song) => melodyCandidates(s, linesOf(s), NO_TITLE).map((c) => [c.effect, c.segment, c.line, c.firstNote, c.lastNote, c.strength]);
 
   it('hardTune covers a line with at least 2 pitch changes (strength = changes / 2), not one with 1 or a held note (WORLD rebuild, owner 2026-11-29)', () => {
     const s = song([
@@ -95,7 +104,7 @@ describe('melodyCandidates', () => {
       },
     ]);
     expect(kinds(s).filter((k) => k[0] === 'hardTune')).toEqual([['hardTune', 'verse1', 0, 0, 3, 1]]);
-    const c = melodyCandidates(s, linesOf(s)).find((x) => x.effect === 'hardTune')!;
+    const c = melodyCandidates(s, linesOf(s), NO_TITLE).find((x) => x.effect === 'hardTune')!;
     expect(c.reason).toBe('The melody changes note 2 times in this line.');
     // more changes rank higher
     const busier = song([{ name: 'verse1', bars: 4, notes: [n(1, 0.5, 'A', 60), n(1.5, 0.5, 'B', 62), n(2, 0.5, 'C', 60), n(2.5, 0.5, 'D', 62), n(3, 1, 'E', 64)] }]);
@@ -311,14 +320,14 @@ describe('chooseMoments', () => {
   it('keeps a reverse swell on a chorus word at beat 0 after an unsung section', () => {
     const s = song([{ name: 'verse1', bars: 2 }, { name: 'chorus1', bars: 2, notes: [n(0, 1, 'Here'), n(1, 1, 'We'), n(2, 1, 'Go'), n(3, 1, 'On'), n(4, 1, 'And'), n(5, 1, 'On'), n(6, 1.75, 'Now')] }]);
     const lines = linesOf(s);
-    const { chosen } = chooseMoments(melodyCandidates(s, lines), lines, BPM);
+    const { chosen } = chooseMoments(melodyCandidates(s, lines, NO_TITLE), lines, BPM);
     expect(chosen.filter((c) => c.effect === 'reverseSwell').map((c) => [c.segment, c.firstNote, c.on])).toEqual([['chorus1', 0, true]]);
   });
 
   it('keeps a reverse swell on a chorus word at beat 0 (the case it is for: its swell rises before the section)', () => {
     const s = song([{ name: 'verse1', bars: 2, notes: [n(0, 1, 'So')] }, { name: 'chorus1', bars: 2, notes: [n(0, 1, 'Here'), n(1, 1, 'We'), n(2, 1, 'Go'), n(3, 1, 'On'), n(4, 1, 'And'), n(5, 1, 'On'), n(6, 1.75, 'Now')] }]);
     const lines = linesOf(s);
-    const { chosen } = chooseMoments(melodyCandidates(s, lines), lines, BPM);
+    const { chosen } = chooseMoments(melodyCandidates(s, lines, NO_TITLE), lines, BPM);
     expect(chosen.filter((c) => c.effect === 'reverseSwell').map((c) => [c.segment, c.firstNote, c.on])).toEqual([['chorus1', 0, true]]);
   });
 
@@ -489,7 +498,7 @@ describe('chooseMoments', () => {
 describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md)', () => {
   // 120 bpm: a beat is 0.5 s; the onset slack 0.11 s is 0.22 beats, the late onset 0.05 s 0.1 beats
   const kinds = (s: Song, effect: string) =>
-    melodyCandidates(s, linesOf(s)).filter((c) => c.effect === effect).map((c) => [c.segment, c.line, c.firstNote, c.lastNote, c.echoWords ?? null]);
+    melodyCandidates(s, linesOf(s), NO_TITLE).filter((c) => c.effect === effect).map((c) => [c.segment, c.line, c.firstNote, c.lastNote, c.echoWords ?? null]);
 
   describe('lead-in stutter (Review Focus 1: its beat in the previous section)', () => {
     /** verse1 (8 beats) ends with "Far" at `at` (1 beat, sung on up to a beat but half a beat before the chorus);
@@ -532,7 +541,7 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
         { name: 'verse1', bars: 2, notes: [n(2, 1, 'So')] },
         { name: 'chorus1', bars: 2, notes: [n(0, 1, 'Here'), n(1, 1, 'We')] },
       ]);
-      const c = melodyCandidates(s, linesOf(s)).filter((x) => x.effect === 'stutter');
+      const c = melodyCandidates(s, linesOf(s), NO_TITLE).filter((x) => x.effect === 'stutter');
       expect(c.map((x) => x.segment)).toEqual(['verse1', 'chorus1']);
       expect(c[1]!.strength).toBeGreaterThan(c[0]!.strength);
     });
@@ -572,7 +581,7 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
       const notes = [n(1, 0.5, 'Did'), n(1.5, 0.5, 'You'), n(2, 1, 'No-'), n(3, 1, 'Tice')];
       const s = song([{ name: 'verse1', bars: 4, notes }, { name: 'chorus1', bars: 4, notes }]);
       expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 2, lastNote: 3, effect: 'wordStutter' }), linesOf(s), BPM)).toBeNull();
-      expect(melodyCandidates(s, linesOf(s)).filter((x) => x.effect === 'wordStutter')).toEqual([]);
+      expect(melodyCandidates(s, linesOf(s), NO_TITLE).filter((x) => x.effect === 'wordStutter')).toEqual([]);
     });
   });
 
@@ -592,7 +601,7 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
         { name: 'chorus2', bars: 2, notes: chorus },
       ]);
       const lines = linesOf(s);
-      const { chosen } = chooseMoments(melodyCandidates(s, lines), lines, BPM);
+      const { chosen } = chooseMoments(melodyCandidates(s, lines, NO_TITLE), lines, BPM);
       expect(chosen.filter((c) => c.segment.startsWith('chorus')).map((c) => [c.segment, c.effect])).toEqual([
         ['chorus1', 'reverseSwell'],
         ['chorus2', 'stutter'],
@@ -690,7 +699,7 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
       for (const segment of ['verse1', 'chorus1']) {
         const t = song([{ name: 'verse0', bars: 1 }, { name: segment, bars: 4, notes: [n(1, 0.5, 'Did'), n(1.5, 0.5, 'You'), n(2, 1, 'Know'), n(7.25, 1, 'Yes'), n(9, 1, 'Now')] }]);
         const tl = linesOf(t);
-        const ends = melodyCandidates(t, tl).filter((c) => c.line === 0 && ['delayThrow', 'echo', 'reverbThrow', 'tapeStop'].includes(c.effect));
+        const ends = melodyCandidates(t, tl, NO_TITLE).filter((c) => c.line === 0 && ['delayThrow', 'echo', 'reverbThrow', 'tapeStop'].includes(c.effect));
         const echo = ends.find((c) => c.effect === 'echo')!;
         for (const other of ends.filter((c) => c !== echo)) expect(echo.strength).toBeGreaterThan(other.strength);
         const { chosen } = chooseMoments(ends, tl, BPM);
@@ -702,7 +711,7 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
       // three lines, each sung to 2 beats before the next singing: too little for an echo's copy
       const t = song([{ name: 'verse1', bars: 4, notes: [n(1, 1, 'One'), n(2, 1, 'Two'), n(6, 1, 'Three'), n(7, 1, 'Four'), n(11, 1, 'Five'), n(12, 1, 'Six')] }]);
       const tl = linesOf(t);
-      const cands = melodyCandidates(t, tl).filter((c) => ['delayThrow', 'echo', 'reverbThrow', 'tapeStop'].includes(c.effect));
+      const cands = melodyCandidates(t, tl, NO_TITLE).filter((c) => ['delayThrow', 'echo', 'reverbThrow', 'tapeStop'].includes(c.effect));
       expect(cands.some((c) => c.effect === 'echo')).toBe(false);
       const { chosen } = chooseMoments(cands, tl, BPM);
       expect(chosen.map((c) => [c.line, c.effect])).toEqual([[0, 'delayThrow'], [1, 'reverbThrow'], [2, 'tapeStop']]);
@@ -744,7 +753,7 @@ describe('review fixes (2026-11-29)', () => {
       { name: 'chorus1', bars: 4, notes: [n(0, 1, 'Here'), n(1, 1, 'We'), n(2, 1, 'Go'), ...busy(6, 6)] },
     ]);
     const lines = linesOf(s);
-    const { chosen, dropped } = chooseMoments(melodyCandidates(s, lines), lines, BPM);
+    const { chosen, dropped } = chooseMoments(melodyCandidates(s, lines, NO_TITLE), lines, BPM);
     const entry = chosen.find((c) => c.segment === 'chorus1' && c.line === 0)!;
     expect(entry).toMatchObject({ effect: 'reverseSwell', on: true });
     // "Far" keeps an effect that does not ring under the swell, or none, each refusal named
@@ -979,7 +988,7 @@ describe('the same moment in the other sections of its type (owner 2026-11-29)',
   });
 
   it('copies each chosen moment into the other sections of its type, ticked like it, outside every cap; skips are named', () => {
-    const chosen = [{ ...cand({ segment: 'chorus1', line: 0, firstNote: 2, lastNote: 2, effect: 'delayThrow' }), on: true, rank: 0, position: 1 }];
+    const chosen = [{ ...cand({ segment: 'chorus1', line: 0, firstNote: 2, lastNote: 2, effect: 'delayThrow' }), on: true, rank: 0, position: 1, alternatives: [] }];
     const { copies, skipped } = copyMoments(s, lines, BPM, chosen, { rejected: [{ segment: 'chorus3', effect: 'delayThrow', words: 'Me' }] });
     expect(copies.map((c) => [c.segment, c.line, c.firstNote, c.on, c.copyOf])).toEqual([['chorus2', 0, 2, true, 0]]);
     expect(skipped.map((x) => [x.segment, x.why])).toEqual([
@@ -1067,5 +1076,153 @@ describe('the same moment in the other sections of its type (owner 2026-11-29)',
     expect(isOlderVersionFx({ mode: 'add', startSec: -0.5, previewEndSec: 3 })).toBe(true);
     expect(isOlderVersionFx({ mode: 'add', startSec: -0.5, previewEndSec: 3, previewStartSec: -0.5 })).toBe(false);
     expect(isOlderVersionFx({ mode: 'replace', startSec: 1 })).toBe(false);
+  });
+});
+
+describe('alternatives at one position (docs/superpowers/plans/2026-11-30-vocal-fx-alternatives.md)', () => {
+  // 120 bpm, verse1 of 6 bars: "Run A-way" (the last word two notes, "Way" sung to 4), then "Stay" at 13 (one note,
+  // sung to 15), each line end with 9 beats of gap
+  const s = song([{ name: 'verse1', bars: 6, notes: [n(1, 0.5, 'Run'), n(1.5, 0.5, 'A-'), n(2, 1, 'Way'), n(13, 1, 'Stay')] }]);
+  const lines = linesOf(s);
+  const ends = (effect: Candidate['effect'], line: number, strength: number, extra: Partial<Candidate> = {}) => {
+    const l = lines[line]!;
+    const last = l.notes.length - 1;
+    const first = effect === 'syllableDelay' ? last : line === 0 ? 1 : 0;
+    return cand({ segment: 'verse1', line, firstNote: first, lastNote: last, effect, strength, ...(effect === 'echo' ? { echoWords: 3 } : {}), ...extra });
+  };
+
+  it('offers a syllable delay on a line end only where the last word has at least 2 notes (on its last note)', () => {
+    const sd = melodyCandidates(s, lines, NO_TITLE).filter((c) => c.effect === 'syllableDelay');
+    expect(sd.map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[0, 2, 2]]);
+  });
+
+  it('returns positions with up to 3 alternatives in the line-end order, top-ranked first and the only one ticked', () => {
+    const { chosen, dropped } = chooseMoments(melodyCandidates(s, lines, NO_TITLE), lines, BPM);
+    expect(chosen.map((c) => [c.line, c.effect, c.on, c.alternatives.map((a) => a.effect)])).toEqual([
+      [0, 'echo', true, ['delayThrow', 'syllableDelay']],
+      [1, 'echo', false, ['delayThrow', 'reverbThrow']],
+    ]);
+    // every alternative passes the hard rules, and none clashes with another position's effects
+    const all = chosen.flatMap((c) => [c, ...c.alternatives]);
+    for (const c of chosen) {
+      for (const a of c.alternatives) {
+        expect(fitsMelody(a, lines, BPM)).toBeNull();
+        expect(a.segment === c.segment && a.line === c.line).toBe(true);
+        expect(clashWith(a, all.filter((x) => x.line !== c.line), lines, BPM)).toBeUndefined();
+      }
+    }
+    expect(chosen[0]!.alternatives[1]).toMatchObject({ firstNote: 2, lastNote: 2 });
+    // the line-end effects past 3 at a place are named
+    expect(dropped.filter((d) => d.why === 'at most 3 effects are offered at one place').map((d) => [d.c.line, d.c.effect])).toEqual([
+      [0, 'reverbThrow'],
+      [0, 'tapeStop'],
+      [1, 'tapeStop'],
+    ]);
+  });
+
+  it('orders a line end\'s alternatives delayThrow, syllableDelay, echo, reverbThrow, tapeStop after the top-ranked one', () => {
+    expect(LINE_END_GROUP).toEqual(['delayThrow', 'syllableDelay', 'echo', 'reverbThrow', 'tapeStop']);
+    const five = (top: Candidate['effect']) => LINE_END_GROUP.map((e) => ends(e, 0, e === top ? 5 : 1));
+    const alts = (cands: Candidate[], opts = {}) => chooseMoments(cands, lines, BPM, opts).chosen.map((c) => [c.effect, ...c.alternatives.map((a) => a.effect)]);
+    expect(alts(five('tapeStop'))).toEqual([['tapeStop', 'delayThrow', 'syllableDelay']]);
+    expect(alts(five('delayThrow'))).toEqual([['delayThrow', 'syllableDelay', 'echo']]);
+    // one the person rejected is not offered: the next in the order takes its place
+    expect(alts(five('tapeStop'), { rejected: [{ segment: 'verse1', effect: 'delayThrow', words: 'Away' }] })).toEqual([['tapeStop', 'syllableDelay', 'echo']]);
+    // a lyric cue fixes the place; the melody's line-end effects are its alternatives
+    expect(alts([...five('tapeStop'), ends('reverbThrow', 0, 0, { source: 'lyrics' })])).toEqual([['reverbThrow', 'delayThrow', 'syllableDelay']]);
+  });
+
+  it('never offers an alternative that clashes with another position, nor one effect twice at a place', () => {
+    // a reverb throw on line 0 rings to its gap's end (13) and 2 s past it under an add effect: it clashes with the
+    // delay throw on "Stay" at 13
+    const cands = [ends('tapeStop', 0, 5), ends('reverbThrow', 0, 4), ends('delayThrow', 1, 6), ends('tapeStop', 0, 3, { source: 'lyrics' })];
+    const { chosen, dropped } = chooseMoments(cands, lines, BPM);
+    expect(chosen.map((c) => [c.line, c.effect, c.alternatives.map((a) => a.effect)])).toEqual([
+      [0, 'tapeStop', []],
+      [1, 'delayThrow', []],
+    ]);
+    expect(dropped.find((d) => d.c.effect === 'reverbThrow')!.why).toMatch(/too close to the delayThrow on "Stay"/u);
+  });
+
+  it('caps count positions and the variety caps count the top-ranked effect only', () => {
+    // 18 lines of three rising notes; the tops take turns over telephone, underwater, hard tune and delay throw; a line
+    // effect's line also offers the two other line effects (ranked far below)
+    const line = (at: number) => [n(at, 0.5, 'One', 60), n(at + 0.5, 0.5, 'Two', 62), n(at + 1, 1, 'Three', 64)];
+    const m = song(Array.from({ length: 6 }, (_, i) => ({ name: `verse${i + 1}`, bars: 8, notes: [...line(1), ...line(9), ...line(17)] })));
+    const ml = linesOf(m);
+    const effects = ['telephone', 'underwater', 'hardTune', 'delayThrow'] as const;
+    const lineFx = ['telephone', 'underwater', 'hardTune'] as const;
+    const cands = ml.flatMap((l, i) => {
+      const effect = effects[i % 4]!;
+      const strength = 10 - Number(l.segment.slice(5)) - l.index / 10;
+      if (effect === 'delayThrow') return [cand({ segment: l.segment, line: l.index, firstNote: 2, lastNote: 2, effect, strength })];
+      return [effect, ...lineFx.filter((e) => e !== effect)].map((e, k) => cand({ segment: l.segment, line: l.index, firstNote: 0, lastNote: 2, effect: e, strength: k === 0 ? strength : -k }));
+    });
+    const { chosen } = chooseMoments(cands, ml, BPM);
+    expect(chosen).toHaveLength(MAX_SUGGESTIONS);
+    const members = chosen.flatMap((c) => [c, ...c.alternatives]);
+    expect(members.length).toBeGreaterThan(MAX_SUGGESTIONS);
+    for (const e of effects) expect(chosen.filter((c) => c.effect === e).length).toBeLessThanOrEqual(3);
+    // telephone plays at no more than 3 positions, but is offered at more
+    expect(members.filter((c) => c.effect === 'telephone').length).toBeGreaterThan(3);
+    expect(chosen.filter((c) => c.on)).toHaveLength(MAX_ON);
+    for (const c of chosen) expect(1 + c.alternatives.length).toBeLessThanOrEqual(MAX_GROUP);
+  });
+
+  describe('reverb bloom on the title words (Review Focus 4)', () => {
+    const blooms = (t: Song, title: string) =>
+      melodyCandidates(t, linesOf(t), title)
+        .filter((c) => c.effect === 'reverbBloom')
+        .map((c) => [c.segment, c.line, c.firstNote, c.lastNote]);
+
+    it('is suggested on a line\'s words that are the title, case and punctuation ignored', () => {
+      // "Oh Night, Call" (sung to 5), then "Night" (line 1) and "Call" (line 2): split over two lines, not suggested
+      const t = song([{ name: 'verse1', bars: 4, notes: [n(1, 1, 'Oh'), n(2, 1, 'Night,'), n(3, 1, 'Call'), n(8, 1, 'Night'), n(12, 1, 'Call')] }]);
+      expect(blooms(t, 'NIGHT call!')).toEqual([['verse1', 0, 1, 2]]);
+      const c = melodyCandidates(t, linesOf(t), 'Night Call').find((x) => x.effect === 'reverbBloom')!;
+      expect(c).toMatchObject({ source: 'melody', strength: TITLE_STRENGTH });
+      expect(c.reason).toMatch(/title/u);
+      // chosen as its line's effect, ticked
+      const tl = linesOf(t);
+      const { chosen } = chooseMoments(melodyCandidates(t, tl, 'Night Call'), tl, BPM);
+      expect(chosen.find((x) => x.line === 0)).toMatchObject({ effect: 'reverbBloom', firstNote: 1, lastNote: 2, on: true });
+    });
+
+    it('a one-word title matches only the whole word ("Pop", not "Popping")', () => {
+      const t = song([{ name: 'verse1', bars: 4, notes: [n(1, 1, 'Pop-'), n(2, 1, 'Ping'), n(8, 1, 'Pop')] }]);
+      expect(blooms(t, 'Pop')).toEqual([['verse1', 1, 0, 0]]);
+    });
+
+    it('a title of no letters or digits names the title in an error', () => {
+      const t = song([{ name: 'verse1', bars: 4, notes: [n(1, 1, 'Pop')] }]);
+      expect(() => melodyCandidates(t, linesOf(t), '!!')).toThrow(/title "!!" has no words/u);
+    });
+  });
+
+  describe('copies of a group into the other sections of its type (Review Focus 3)', () => {
+    const notice = [n(0, 1, 'No-'), n(1, 1, 'Tice'), n(2, 1, 'Me'), n(6, 1, 'No-'), n(7, 1, 'Tice')];
+    const t = song([
+      { name: 'verse1', bars: 2, notes: [n(0, 1, 'Hi')] },
+      { name: 'chorus1', bars: 4, notes: notice },
+      { name: 'chorus2', bars: 4, notes: notice },
+      { name: 'chorus3', bars: 4, notes: notice },
+    ]);
+    const tl = linesOf(t);
+    const me = (effect: Candidate['effect']) => cand({ segment: 'chorus1', line: 0, firstNote: 2, lastNote: 2, effect });
+    const origin = { ...me('delayThrow'), on: true, rank: 0, position: 1, alternatives: [me('reverbThrow'), me('tapeStop')] };
+
+    it('copies every member of the group, the first that fits leading (ticked like its original)', () => {
+      const { copies, skipped } = copyMoments(t, tl, BPM, [origin], { rejected: [{ segment: 'chorus3', effect: 'delayThrow', words: 'Me' }] });
+      expect(copies.map((c) => [c.segment, c.effect, c.on, c.copyOf, c.alternatives.map((a) => [a.segment, a.effect])])).toEqual([
+        ['chorus2', 'delayThrow', true, 0, [['chorus2', 'reverbThrow'], ['chorus2', 'tapeStop']]],
+        ['chorus3', 'reverbThrow', true, 0, [['chorus3', 'tapeStop']]],
+      ]);
+      expect(skipped.map((x) => [x.segment, x.c.effect, x.why])).toEqual([['chorus3', 'delayThrow', 'you rejected this before']]);
+    });
+  });
+
+  it('GAP_EFFECTS names the effects that carry gap params, and gapParams refuses another', () => {
+    expect([...GAP_EFFECTS].sort()).toEqual(['echo', 'reverbBloom', 'reverbThrow', 'syllableDelay']);
+    expect(() => gapParams(ends('delayThrow', 0, 1), lines)).toThrow(/no gap params/u);
   });
 });

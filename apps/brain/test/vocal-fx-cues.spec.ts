@@ -168,3 +168,33 @@ describe('lyricCues: the add-on effects', () => {
     }
   });
 });
+
+describe('lyricCues: the alternatives plan\'s effects (docs/superpowers/plans/2026-11-30-vocal-fx-alternatives.md)', () => {
+  it('names the syllable delay and the reverb bloom in plain English', async () => {
+    const { m, sent } = model([answer([])]);
+    await lyricCues(m, LINES, 'Night Call', 120);
+    const prompt = sent[0]!.map((x) => x.content).join('\n');
+    expect(prompt).toContain('"syllableDelay":');
+    expect(prompt).toContain('"reverbBloom":');
+    expect(prompt).toMatch(/only the last syllable of the line's last word repeats/u);
+    expect(prompt).toMatch(/for a "syllableDelay", the last word of the line/u);
+  });
+
+  it('puts a syllable delay on the last note of the line\'s last word', async () => {
+    const { m } = model([answer([{ section: 'Chorus 1', line: 1, word: 'Echo', effect: 'syllableDelay', reason: 'The end of the word echoes.' }])]);
+    expect(await lyricCues(m, LINES, 'Night Call', 120)).toEqual([
+      { segment: 'chorus1', line: 0, firstNote: 1, lastNote: 1, effect: 'syllableDelay', reason: 'The end of the word echoes.', source: 'lyrics', strength: 0 },
+    ]);
+  });
+
+  it('re-asks on a syllable delay on a word that is not the line\'s last', async () => {
+    const { m, sent } = model([answer([{ section: 'Verse 1', line: 2, word: 'Falling', effect: 'syllableDelay', reason: 'x' }]), answer([])]);
+    expect(await lyricCues(m, LINES, 'Night Call', 120)).toEqual([]);
+    expect(sent[1]!.at(-1)!.content).toMatch(/A "syllableDelay" goes on the last word of its line only: "Falling" is not the last word of Verse 1, line 2/u);
+  });
+
+  it('puts a reverb bloom on the word named', async () => {
+    const { m } = model([answer([{ section: 'Verse 1', line: 2, word: 'Falling', effect: 'reverbBloom', reason: 'Huge.' }])]);
+    expect(await lyricCues(m, LINES, 'Night Call', 120)).toMatchObject([{ segment: 'verse1', line: 1, firstNote: 0, lastNote: 1, effect: 'reverbBloom' }]);
+  });
+});

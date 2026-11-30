@@ -359,16 +359,20 @@ export function echoWordsThatFit(c: Candidate, lines: readonly Line[], bpm: numb
   return 0;
 }
 
+/** The effects that carry gap params for the vocals service (fx.py GAP_PARAMS; gapParams): an echo, a reverb throw, a
+ *  syllable delay and a reverb bloom. */
+export const GAP_EFFECTS: ReadonlySet<VocalFxEffect> = new Set<VocalFxEffect>(['echo', 'reverbThrow', 'syllableDelay', 'reverbBloom']);
+
 /** The gap params the vocals service needs (fx.py GAP_PARAMS), in beats from the section start: an echo's copied
  *  words' start, the gap's start (the line's sung end) and end; a reverb throw's, a syllable delay's and a reverb
- *  bloom's gap end (after their last note). Errors name another effect. */
+ *  bloom's gap end (after their last note). Errors name an effect not in GAP_EFFECTS. */
 export function gapParams(c: Candidate, lines: readonly Line[]): { wordsStart?: number; gapStart?: number; gapEnd: number } {
+  if (!GAP_EFFECTS.has(c.effect)) throw new Error(`gapParams: a ${c.effect} has no gap params (only ${[...GAP_EFFECTS].join(', ')} have)`);
   const line = lineOf(c, lines);
   const last = line.notes.length - 1;
-  if (c.effect === 'reverbThrow') return { gapEnd: gapEnd(line, lines, last) };
-  if (c.effect === 'syllableDelay' || c.effect === 'reverbBloom') return { gapEnd: gapEnd(line, lines, c.lastNote) };
   if (c.effect === 'echo') return { wordsStart: line.notes[echoFirstNote(c, lineWords(line))]!.start, gapStart: sungEnd(line, last), gapEnd: gapEnd(line, lines, last) };
-  throw new Error(`gapParams: a ${c.effect} has no gap params (only an echo, a reverb throw, a syllable delay and a reverb bloom do)`);
+  if (c.effect === 'reverbThrow') return { gapEnd: gapEnd(line, lines, last) };
+  return { gapEnd: gapEnd(line, lines, c.lastNote) };
 }
 
 /** How many of a syllable delay's DELAY_REPEATS echoes end by the gap's end (fx.py syllable_delay keeps only those):

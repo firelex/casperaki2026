@@ -98,7 +98,11 @@ function planSuggested(song: Song, r: VocalFxResult): { kept: string[]; left: nu
   // an approved alternative is the person's choice at its position: the other, unapproved, members of its group go,
   // even ones the result names as kept
   const approvedGroups = new Set(fx.filter((a) => a.vocalFx?.approved === true).map(groupKey).filter((k): k is string => k !== undefined));
-  const outvoted = (a: AIArtifact) => a.vocalFx?.approved !== true && approvedGroups.has(groupKey(a) ?? '');
+  const outvoted = (a: AIArtifact) => {
+    if (a.vocalFx?.approved === true) return false;
+    const key = groupKey(a);
+    return key !== undefined && approvedGroups.has(key);
+  };
   const left: number[] = [];
   const notes: string[] = [];
   r.patches.forEach((p, i) => {
