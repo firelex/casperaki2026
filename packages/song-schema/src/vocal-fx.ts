@@ -136,6 +136,21 @@ export function vocalFxOf(song: Song): AIArtifact[] {
   return song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND);
 }
 
+/** The vocal effect `id` and its alternatives (the effects of its section with the same `vocalFx.group`), in the song's
+ *  order; the effect alone when it has no group. A re-render leaves them all out of its way (the web's rerenderPlan and
+ *  the brain's place run), so it never removes its own alternatives. Errors name an id that is not a vocal effect. */
+export function vocalFxAlternativesOf(song: Song, id: string): AIArtifact[] {
+  const all = vocalFxOf(song);
+  const a = all.find((x) => x.id === id);
+  if (a === undefined) throw new Error(`"${id}" is not a vocal effect of the song`);
+  if (a.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${id}" has no vocalFx`);
+  if (a.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${id}" is not attached to a section`);
+  const group = a.vocalFx.group;
+  if (group === undefined) return [a];
+  const segment = a.attachedTo.segment;
+  return all.filter((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === segment && x.vocalFx?.group === group);
+}
+
 /** The sung take a patch was made from: the soulx-vocal take on its section and Vocal whose audio hash the patch recorded. */
 export function vocalFxTakeOf(song: Song, fx: AIArtifact): AIArtifact | undefined {
   const at = fx.attachedTo;

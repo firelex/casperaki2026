@@ -1,5 +1,5 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
-import { vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
+import { vocalFxAlternativesOf, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 import {
   checkPlaced,
   echoWordsThatFit,
@@ -52,20 +52,6 @@ export function playingTakes(song: Song, stale: ReadonlySet<string>): Map<string
     out.set(segment, a.id);
   }
   return out;
-}
-
-/** The effect `id` and its alternatives (the effects of its section with the same group), in the song's order; the
- *  effect alone when it has no group. */
-function alternativesOf(song: Song, id: string): AIArtifact[] {
-  const all = vocalFxOf(song);
-  const a = all.find((x) => x.id === id);
-  if (a === undefined) throw new Error(`the vocal effect "${id}" is not in the song`);
-  if (a.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${id}" has no vocalFx`);
-  if (a.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${id}" is not attached to a section`);
-  const group = a.vocalFx.group;
-  if (group === undefined) return [a];
-  const segment = a.attachedTo.segment;
-  return all.filter((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === segment && x.vocalFx?.group === group);
 }
 
 /** The lines the brain checks placed moments on (the playing sections'), and the song's effects in their way. `asIs`:
@@ -145,7 +131,7 @@ function planOf(ctx: PlaceContext, way: { lines: Line[]; existing: ExistingMomen
   // first member's words); when only some of its members go, each is named
   const displaced = [...new Set(accepted.flatMap((a) => a.displaces))];
   const positionOf = (id: string): string | undefined => {
-    const members = alternativesOf(ctx.song, id);
+    const members = vocalFxAlternativesOf(ctx.song, id);
     if (members.length < 2 || !members.every((m) => displaced.includes(m.id))) return undefined;
     const first = members[0]!;
     if (first.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${first.id}" is not attached to a section`);
@@ -259,7 +245,7 @@ export function rerenderPlan(ctx: PlaceContext, fx: AIArtifact): (PlacePlan & { 
   if (take === undefined || ctx.playing.get(fx.attachedTo.segment) !== take.id) return none('its take does not play (it was sung again, changed or muted)');
   if (momentsOnWords(fx.attachedTo.segment, fx.vocalFx.effect, fx.vocalFx.words, ctx.lines, '').length === 0) return none(`“${fx.vocalFx.words}” is no longer sung there`);
   const origin = momentOf(ctx, fx);
-  const plan = planOf(ctx, inTheWay(ctx, { exclude: alternativesOf(ctx.song, fx.id).map((a) => a.id) }), [{ c: origin, reason: fx.vocalFx.reason, replaces: fx.id }], []);
+  const plan = planOf(ctx, inTheWay(ctx, { exclude: vocalFxAlternativesOf(ctx.song, fx.id).map((a) => a.id) }), [{ c: origin, reason: fx.vocalFx.reason, replaces: fx.id }], []);
   return plan.place.length ? plan : { ...plan, refusal: plan.skipped[0]!.why };
 }
 

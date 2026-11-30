@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { applyVocalFx, generatorParams, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
-import { isOldStutter, isTakeFresh, sectionStartSec, vocalFxTakeOf, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { isOldStutter, isTakeFresh, sectionStartSec, vocalFxTakeOf, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxAlternativesOf, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatModel } from '../llm/chatModel.js';
@@ -415,7 +415,10 @@ function placeFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>, place: re
   const song = ctx.input;
   const lines: Line[] = linesOf(song).filter((l) => takes.has(l.segment));
   const replaced = new Set(place.flatMap((p) => (p.replaces !== undefined ? [p.replaces] : [])));
-  const existing = existingMoments(song, lines, playingIds(takes), replaced);
+  // an effect rendered again is not in its own way, nor are its alternatives (a re-render never removes them; the web's
+  // rerenderPlan agrees)
+  const outOfTheWay = new Set([...replaced].flatMap((id) => vocalFxAlternativesOf(song, id).map((a) => a.id)));
+  const existing = existingMoments(song, lines, playingIds(takes), outOfTheWay);
   const asked = place.map((p): Candidate & { replaces?: string } => ({
     segment: p.segment,
     line: p.line,

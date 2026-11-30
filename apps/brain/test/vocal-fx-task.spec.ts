@@ -615,6 +615,13 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const re = await runVocalFx(ctxOf(older, fakeClient((ids) => ids).client, { model: noModel, options: { place: [{ ...again, replaces: add.id }] } }).ctx);
     expect(re.patches.map((p) => p.replaces)).toEqual([add.id]);
     expect(vocalFxOf(vocalFxInto(older, re)).some((a) => a.id === add.id)).toBe(false);
+    // a re-render never removes its own alternatives (the web's rerenderPlan agrees): they are not in its way
+    const siblings = groupOfAdd.filter((id) => id !== add.id);
+    expect(siblings.length).toBeGreaterThan(0);
+    const reDisplaced = re.patches[0]!.displaces;
+    if (reDisplaced !== undefined) for (const id of siblings) expect(reDisplaced).not.toContain(id);
+    const kept = vocalFxOf(vocalFxInto(older, re)).map((a) => a.id);
+    for (const id of siblings) expect(kept).toContain(id);
   });
 
   it('a normal run copies each chosen moment into the other sections of its type, ticked like it, outside the caps', async () => {

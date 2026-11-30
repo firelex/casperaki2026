@@ -8,6 +8,7 @@ import {
   isOldStutter,
   isVocalFxPlaying,
   sectionStartSec,
+  vocalFxAlternativesOf,
   vocalFxOf,
   vocalFxTakeOf,
   vocalTakeFingerprint,
@@ -253,5 +254,26 @@ describe('sectionStartSec', () => {
   });
   it('throws naming an unknown section', () => {
     expect(() => sectionStartSec(makeSong(), 'bridge')).toThrow(/bridge/);
+  });
+});
+
+describe('vocalFxAlternativesOf', () => {
+  const art = (id: string, segment: string, group?: string): AIArtifact =>
+    ({
+      id,
+      kind: 'vocal-fx',
+      attachedTo: { scope: 'segment', segment, instrument: 'Vocal' },
+      vocalFx: { effect: 'delayThrow', mode: 'add', startSec: 1, endSec: 2, words: 'w', reason: 'r', ...(group !== undefined ? { group } : {}) },
+    }) as unknown as AIArtifact;
+  const song = { aiArtifacts: [art('a', 'chorus1', 'g'), art('b', 'verse', 'g'), art('c', 'chorus1'), art('d', 'chorus1', 'g')] } as unknown as Song;
+
+  it('is the effect and the others of its section with its group, in song order; an effect without a group alone', () => {
+    expect(vocalFxAlternativesOf(song, 'd').map((a) => a.id)).toEqual(['a', 'd']);
+    expect(vocalFxAlternativesOf(song, 'b').map((a) => a.id)).toEqual(['b']);
+    expect(vocalFxAlternativesOf(song, 'c').map((a) => a.id)).toEqual(['c']);
+  });
+
+  it('throws for an id that is not a vocal effect of the song', () => {
+    expect(() => vocalFxAlternativesOf(song, 'nope')).toThrow(/"nope"/u);
   });
 });
