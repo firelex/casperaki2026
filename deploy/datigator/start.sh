@@ -7,7 +7,7 @@
 #   casperaki-brain  brain: /api + the built web app, port 16500
 #   svc-hum          hum transcription model service (hum to song), port 16510
 #   svc-amt          melody completion model service (hum to song), port 16511
-#   svc-vocals       sing and transcribe model service (YuE2, SoulX-Singer, ChordNet), port 16514
+#   svc-vocals       sing and transcribe model service (SoulX-Singer, BS-RoFormer; models load per job), port 16514
 #   svc-artwork      song artwork image service (segmind/small-sd), port 16513
 #   svc-ace          add one instrument part to a song (ACE-Step 1.5 lego, ace-layer adapter), port 16515
 #   svc-speech       spoken lines in described voices and singers' speaking voices (Breeze TTS 2), port 16516
