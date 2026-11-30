@@ -15,12 +15,17 @@ import {
   editTicks,
   rejectOp,
   ROWS_CHANGED,
+  chooseOp,
+  groupTicked,
   sameRows,
   saveOp,
-  toggleTick,
+  selectedOf,
+  toggleGroupTick,
   unapproveOp,
   VOCAL_FX_STATES_HINT,
+  vocalFxGroups,
   vocalFxRows,
+  type VocalFxGroupData,
   type VocalFxRowData,
 } from './vocalFxList';
 import { approveEveryMessage, approvePlan, everyLabel, planMessage, playingTakes, rerenderPlan, type PlaceContext } from './vocalFxPlace';
@@ -128,6 +133,16 @@ export function VocalFxRow({
           Pending
         </Badge>
       )}
+      <RowPreviews row={row} onPlay={onPlay} onInSong={onInSong} />
+      <RowActions row={row} editing={editing} onReject={onReject} onApprove={onApprove} onUnapprove={onUnapprove} {...(approveEvery !== undefined ? { approveEvery } : {})} {...(rerender !== undefined ? { rerender } : {})} busy={busy} />
+    </li>
+  );
+}
+
+/** An effect's play buttons ("▶ with", "▶ without", and "▶ in song" when `onInSong` is given), or why it has none. */
+function RowPreviews({ row, onPlay, onInSong }: { row: VocalFxRowData; onPlay(which: 'with' | 'without'): void; onInSong?: (() => void) | undefined }) {
+  return (
+    <>
       {row.state === 'outOfDate' ? (
         <span className="shrink-0 text-[12px] text-white/45">{row.outOfDateNote !== undefined ? row.outOfDateNote : 'out of date: run Add vocal FX again'}</span>
       ) : (
@@ -145,13 +160,41 @@ export function VocalFxRow({
               </Button>
             </>
           )}
-          {row.state === 'playing' ? (
+          {onInSong !== undefined && row.state === 'playing' ? (
             <Button type="button" size="sm" variant="outline" className={SMALL} onClick={onInSong} disabled={!row.on} {...(row.on ? {} : { title: IN_SONG_OFF_HINT })}>
               ▶ in song
             </Button>
           ) : null}
         </span>
       )}
+    </>
+  );
+}
+
+const QUIET = 'h-7 shrink-0 rounded-full px-3 text-[12px] text-white/60 hover:bg-white/10 hover:text-white';
+
+/** An effect's Approve or Unapprove, Re-render and Reject (none in Edit). */
+function RowActions({
+  row,
+  editing,
+  onReject,
+  onApprove,
+  onUnapprove,
+  approveEvery,
+  rerender,
+  busy,
+}: {
+  row: VocalFxRowData;
+  editing: boolean;
+  onReject(): void;
+  onApprove(): void;
+  onUnapprove(): void;
+  approveEvery?: { readonly label: string; onSelect(): void };
+  rerender?: { readonly note: string; onSelect(): void } | { readonly why: string };
+  busy: boolean;
+}) {
+  return (
+    <>
       {editing ? null : row.approved ? (
         <Button
           type="button"
@@ -238,6 +281,160 @@ export function VocalFxRow({
           Reject
         </Button>
       )}
+    </>
+  );
+}
+
+/** What "▶ in song" says at a position with none of its alternatives chosen. */
+export const IN_SONG_NONE_HINT = 'none chosen — choose one of the alternatives to hear it in the song';
+
+/** One position (vocalFxGroups): a group of one is VocalFxRow; a group of alternatives shows the position (section,
+ *  words, time) once, then each alternative as a radio-style choice with its name and its own "▶ with" and
+ *  "▶ without", the playing one selected (none when all are off). Choosing another one (`onChoose`, outside Edit)
+ *  switches which plays; Approve, Unapprove and Reject act on the selected one and wait while none is. In Edit the
+ *  tick is the position's (toggleGroupTick). */
+export function VocalFxGroupRow({
+  group,
+  editing,
+  ticked,
+  onTick,
+  onPlay,
+  onChoose,
+  onInSong,
+  onReject,
+  onApprove,
+  onUnapprove,
+  approveEvery,
+  rerender,
+  busy = false,
+  highlighted = false,
+}: {
+  group: VocalFxGroupData;
+  editing: boolean;
+  ticked: boolean;
+  onTick(): void;
+  onPlay(row: VocalFxRowData, which: 'with' | 'without'): void;
+  onChoose(id: string): void;
+  onInSong(): void;
+  onReject(): void;
+  onApprove(): void;
+  onUnapprove(): void;
+  /** For the selected alternative, as VocalFxRow's. */
+  approveEvery?: { readonly label: string; onSelect(): void };
+  /** For the selected alternative, as VocalFxRow's. */
+  rerender?: { readonly note: string; onSelect(): void } | { readonly why: string };
+  busy?: boolean;
+  highlighted?: boolean;
+}) {
+  if (group.members.length === 1) {
+    const row = group.members[0]!;
+    return (
+      <VocalFxRow
+        row={row}
+        editing={editing}
+        ticked={ticked}
+        onTick={onTick}
+        onPlay={(which) => onPlay(row, which)}
+        onInSong={onInSong}
+        onReject={onReject}
+        onApprove={onApprove}
+        onUnapprove={onUnapprove}
+        {...(approveEvery !== undefined ? { approveEvery } : {})}
+        {...(rerender !== undefined ? { rerender } : {})}
+        busy={busy}
+        highlighted={highlighted}
+      />
+    );
+  }
+  const selected = selectedOf(group);
+  const approved = selected !== undefined && selected.approved;
+  // the members share their section's take, so they share whether it plays
+  const state = group.members[0]!.state;
+  const where = `“${group.words}” in ${group.section}`;
+  return (
+    <li
+      className={`flex flex-col gap-1.5 rounded-[8px] px-3 py-2 text-[13px] ${highlighted ? 'bg-white/[0.10] ring-1 ring-accent' : 'bg-white/[0.04]'}`}
+      aria-label={`${group.members.length} alternative effects on ${where}`}
+      {...(highlighted ? { 'aria-current': true } : {})}
+    >
+      <div className="flex items-center gap-3">
+        <span className="flex w-5 shrink-0 justify-center">
+          {editing ? (
+            approved ? (
+              <Checkbox checked disabled readOnly title={APPROVED_TICK_HINT} aria-label={`An effect on ${where} is used: ${APPROVED_TICK_HINT}`} />
+            ) : (
+              <Checkbox checked={ticked} onChange={onTick} disabled={state === 'outOfDate'} aria-label={`Use an effect on ${where}`} />
+            )
+          ) : ticked ? (
+            <span aria-label="used">✓</span>
+          ) : null}
+        </span>
+        <span className="w-[84px] shrink-0 text-white/70">{group.section}</span>
+        <span className="w-[140px] shrink-0 truncate text-white">“{group.words}”</span>
+        <span className="w-[100px] shrink-0 font-mono text-[12px] text-white/55">{group.time}</span>
+        <span className="min-w-0 flex-1 truncate text-white/55">{group.members.length} alternatives</span>
+        {selected === undefined ? (
+          <Badge variant="outline" className="shrink-0 border-white/25 text-white/45" title="None of the alternatives plays: choose one">
+            None chosen
+          </Badge>
+        ) : approved ? (
+          <Badge variant="success" className="shrink-0 border-emerald-400/40 bg-emerald-500/15 text-emerald-300" title="Approved: it always plays, and every new run of Add vocal FX keeps it">
+            ✓ Approved
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="shrink-0 border-white/25 text-white/60" title="Pending: a suggestion; a new run of Add vocal FX may replace it">
+            Pending
+          </Badge>
+        )}
+        {state === 'playing' ? (
+          <Button type="button" size="sm" variant="outline" className={SMALL} onClick={onInSong} disabled={selected === undefined} {...(selected === undefined ? { title: IN_SONG_NONE_HINT } : {})}>
+            ▶ in song
+          </Button>
+        ) : null}
+        {selected !== undefined ? (
+          <RowActions row={selected} editing={editing} onReject={onReject} onApprove={onApprove} onUnapprove={onUnapprove} {...(approveEvery !== undefined ? { approveEvery } : {})} {...(rerender !== undefined ? { rerender } : {})} busy={busy} />
+        ) : editing ? null : (
+          <>
+            <Button type="button" size="sm" variant="outline" className={SMALL} disabled title="Choose one of the alternatives first" aria-label={`Approve an effect on ${where}: choose one first`}>
+              Approve
+            </Button>
+            <Button type="button" size="sm" variant="ghost" className={QUIET} disabled title="Choose one of the alternatives first" aria-label={`Reject an effect on ${where}: choose one first`}>
+              Reject
+            </Button>
+          </>
+        )}
+      </div>
+      <div role="radiogroup" aria-label={`The alternatives on ${where}`} className="flex flex-col gap-1 pl-8">
+        {group.members.map((m) => {
+          const isSelected = m.id === group.selectedId;
+          return (
+            <div key={m.id} data-fx-id={m.id} className="flex items-center gap-3">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                role="radio"
+                aria-checked={isSelected}
+                className={`h-7 w-[184px] shrink-0 justify-start gap-2 rounded-full px-2 text-[12px] ${isSelected ? 'bg-white/10 font-medium text-white' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}
+                disabled={editing || busy || m.state === 'outOfDate'}
+                title={editing ? 'Save or cancel Edit first' : isSelected ? 'This one plays' : 'Play this one instead'}
+                onClick={() => {
+                  if (!isSelected) onChoose(m.id);
+                }}
+              >
+                <span aria-hidden className={`inline-flex size-3.5 shrink-0 items-center justify-center rounded-full border ${isSelected ? 'border-white' : 'border-white/40'}`}>
+                  {isSelected ? <span className="size-1.5 rounded-full bg-white" /> : null}
+                </span>
+                {m.effect}
+              </Button>
+              {m.words !== group.words ? <span className="w-[140px] shrink-0 truncate text-white/70">“{m.words}”</span> : null}
+              <span className="min-w-0 flex-1 truncate text-white/55">{m.reason}</span>
+              {m.backingsNote !== undefined ? <span className="shrink-0 text-[12px] text-white/45">{m.backingsNote}</span> : null}
+              <RowPreviews row={m} onPlay={(which) => onPlay(m, which)} />
+            </div>
+          );
+        })}
+      </div>
     </li>
   );
 }
@@ -289,6 +486,8 @@ export function VocalFxWindow({
   const saving = sending !== undefined;
   useEffect(() => stopPreview, []);
   const rows = stale.data ? vocalFxRows(song, stale.data) : undefined;
+  /** One row per position (its alternatives together). */
+  const groups = stale.data ? vocalFxGroups(song, stale.data) : undefined;
   const listRef = useRef<HTMLUListElement>(null);
   /** The effect clicked on the timeline was not in the list when it opened (decided once: rejecting that effect
    *  afterwards removes its row, which is not this). */
@@ -449,36 +648,55 @@ export function VocalFxWindow({
             <p className="text-[13px] text-white/55">No vocal FX yet. Use Add vocal FX on the Vocal track.</p>
           ) : (
             <ul ref={listRef} className="flex flex-col gap-1">
-              {rows.map((r) => (
-                <VocalFxRow
-                  key={r.id}
-                  row={r}
-                  editing={editing}
-                  ticked={ticks ? ticks.has(r.id) : r.on}
-                  onTick={() => setEdit((e) => (e ? { ...e, ticks: toggleTick(e.ticks, r.id) } : e))}
-                  onPlay={(which) => play(r, which)}
-                  onInSong={() => {
-                    stopPreview();
-                    playFrom(r.inSongSec);
-                  }}
-                  onReject={() => void rowEdit(r, rejectOp(r), 'Rejecting a vocal FX', 'Rejecting')}
-                  onApprove={() => void approve(r, false)}
-                  {...(() => {
-                    const every = everyLabel(song, r.segment);
-                    return every !== undefined ? { approveEvery: { label: every, onSelect: () => void approve(r, true) } } : {};
-                  })()}
-                  {...(() => {
-                    const plan = placeCtx ? rerenderPlan(placeCtx, artifactOf(r.id)) : undefined;
-                    if (plan === undefined) return {};
-                    if (plan.refusal !== undefined) return { rerender: { why: plan.refusal } };
-                    const note = planMessage(plan);
-                    return { rerender: { note, onSelect: () => void rerender(r, plan.place, note) } };
-                  })()}
-                  onUnapprove={() => void rowEdit(r, unapproveOp(r), 'Unapproving a vocal FX', 'Unapproving')}
-                  busy={saving}
-                  highlighted={r.id === focusId}
-                />
-              ))}
+              {groups!.map((g) => {
+                const sel = selectedOf(g);
+                return (
+                  <VocalFxGroupRow
+                    key={g.key}
+                    group={g}
+                    editing={editing}
+                    ticked={ticks ? groupTicked(ticks, g) : sel !== undefined}
+                    onTick={() => setEdit((e) => (e ? { ...e, ticks: toggleGroupTick(e.ticks, g) } : e))}
+                    onPlay={(r, which) => play(r, which)}
+                    onChoose={(id) => {
+                      const chosen = g.members.find((m) => m.id === id)!;
+                      void rowEdit(chosen, chooseOp(rows, g, id), 'Choosing a vocal FX', 'Choosing');
+                    }}
+                    onInSong={() => {
+                      if (sel === undefined) throw new Error(`none of the alternatives on “${g.words}” in ${g.section} is chosen`);
+                      stopPreview();
+                      playFrom(sel.inSongSec);
+                    }}
+                    onReject={() => {
+                      if (sel === undefined) throw new Error(`none of the alternatives on “${g.words}” in ${g.section} is chosen`);
+                      void rowEdit(sel, rejectOp(sel), 'Rejecting a vocal FX', 'Rejecting');
+                    }}
+                    onApprove={() => {
+                      if (sel === undefined) throw new Error(`none of the alternatives on “${g.words}” in ${g.section} is chosen`);
+                      void approve(sel, false);
+                    }}
+                    {...(() => {
+                      if (sel === undefined) return {};
+                      const every = everyLabel(song, sel.segment);
+                      return every !== undefined ? { approveEvery: { label: every, onSelect: () => void approve(sel, true) } } : {};
+                    })()}
+                    {...(() => {
+                      if (sel === undefined) return {};
+                      const plan = placeCtx ? rerenderPlan(placeCtx, artifactOf(sel.id)) : undefined;
+                      if (plan === undefined) return {};
+                      if (plan.refusal !== undefined) return { rerender: { why: plan.refusal } };
+                      const note = planMessage(plan);
+                      return { rerender: { note, onSelect: () => void rerender(sel, plan.place, note) } };
+                    })()}
+                    onUnapprove={() => {
+                      if (sel === undefined) throw new Error(`none of the alternatives on “${g.words}” in ${g.section} is chosen`);
+                      void rowEdit(sel, unapproveOp(sel), 'Unapproving a vocal FX', 'Unapproving');
+                    }}
+                    busy={saving}
+                    highlighted={focusId !== undefined && g.members.some((m) => m.id === focusId)}
+                  />
+                );
+              })}
             </ul>
           )}
         </div>

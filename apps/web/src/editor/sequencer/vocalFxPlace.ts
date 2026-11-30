@@ -97,8 +97,9 @@ export type Skipped = { readonly segment: string; readonly why: string };
 export type Warning = { readonly segment: string; readonly words: string; readonly why: string };
 
 /** What a set of placed moments will do, as the brain will find it: `place` (what to start the task with),
- *  `warnings`, `displaces` (the unticked suggestions removed: "Hard tune on “…” in Chorus 2") and `skipped`. */
-export type PlacePlan = { readonly place: PlaceMoment[]; readonly warnings: Warning[]; readonly displaces: string[]; readonly skipped: Skipped[] };
+ *  `warnings`, `displaces` (the unticked suggestions removed: "Hard tune on “…” in Chorus 2"), `replacesGroups` (the
+ *  positions of alternatives removed: "“…” in Chorus 2") and `skipped`. */
+export type PlacePlan = { readonly place: PlaceMoment[]; readonly warnings: Warning[]; readonly displaces: string[]; readonly replacesGroups: string[]; readonly skipped: Skipped[] };
 
 /** "Not in Chorus 2: “Notice” is sung there only once. Not in Hook: …" (empty when nothing was skipped). */
 export function skippedMessage(skipped: readonly Skipped[]): string {
@@ -106,10 +107,11 @@ export function skippedMessage(skipped: readonly Skipped[]): string {
 }
 
 /** A plan's warnings, displacements and skips, in one message (empty when it has none). */
-export function planMessage(plan: Pick<PlacePlan, 'warnings' | 'displaces' | 'skipped'>): string {
+export function planMessage(plan: Pick<PlacePlan, 'warnings' | 'displaces' | 'replacesGroups' | 'skipped'>): string {
   return [
     ...plan.warnings.map((w) => `Placed anyway in ${rapSectionLabel(w.segment)} (“${w.words}”): ${w.why}.`),
     ...(plan.displaces.length ? [`It takes the place of the unticked ${plan.displaces.join(', ')}.`] : []),
+    ...(plan.replacesGroups.length ? [`It replaces the suggestions at ${plan.replacesGroups.join(', ')}.`] : []),
     skippedMessage(plan.skipped),
   ]
     .filter(Boolean)
@@ -125,13 +127,30 @@ function planOf(ctx: PlaceContext, way: { lines: Line[]; existing: ExistingMomen
     const e = way.existing.find((x) => x.id === id)!;
     return `${VOCAL_FX_LABELS[e.effect].toLowerCase()} on “${words(e)}” in ${rapSectionLabel(e.segment)}`;
   };
+  // a displaced effect with alternatives (others of its section in its group) is named once, by its position
+  const displaced = [...new Set(accepted.flatMap((a) => a.displaces))];
+  const positionOf = (id: string): string | undefined => {
+    const a = vocalFxOf(ctx.song).find((x) => x.id === id);
+    if (a === undefined) throw new Error(`the displaced vocal effect "${id}" is not in the song`);
+    const group = a.vocalFx?.group;
+    if (group === undefined || a.attachedTo.scope !== 'segment') return undefined;
+    const segment = a.attachedTo.segment;
+    const members = vocalFxOf(ctx.song).filter((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === segment && x.vocalFx?.group === group);
+    if (members.length < 2) return undefined;
+    const e = way.existing.find((x) => x.id === id)!;
+    return `“${words(e)}” in ${rapSectionLabel(segment)}`;
+  };
   return {
     place: accepted.map((a) => {
       const m = moments.find((x) => x.c === a.c)!;
       return placeOf(a.c, m.reason, m.replaces);
     }),
     warnings: accepted.flatMap((a) => a.warnings.map((why) => ({ segment: a.c.segment, words: words(a.c), why }))),
-    displaces: [...new Set(accepted.flatMap((a) => a.displaces))].map(named),
+    displaces: displaced.filter((id) => positionOf(id) === undefined).map(named),
+    replacesGroups: [...new Set(displaced.flatMap((id) => {
+      const at = positionOf(id);
+      return at === undefined ? [] : [at];
+    }))],
     skipped: [...skipped, ...refused.map((r) => ({ segment: r.c.segment, why: r.why }))],
   };
 }
@@ -169,7 +188,7 @@ function momentOf(ctx: PlaceContext, fx: AIArtifact): Candidate {
 export function approvePlan(ctx: PlaceContext, fx: AIArtifact, everywhere: boolean): PlacePlan & { approveId: string; alsoApprove: string[]; approvedThere: string[] } {
   if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
   if (fx.vocalFx.approved === true) throw new Error(`the vocal effect "${fx.id}" is already approved`);
-  if (!everywhere) return { approveId: fx.id, alsoApprove: [], approvedThere: [], place: [], warnings: [], displaces: [], skipped: [] };
+  if (!everywhere) return { approveId: fx.id, alsoApprove: [], approvedThere: [], place: [], warnings: [], displaces: [], replacesGroups: [], skipped: [] };
   const origin = momentOf(ctx, fx);
   const words = momentWords(origin, ctx.lines);
   const { copies, skipped } = copiesOf(ctx, origin);
@@ -222,7 +241,7 @@ export function rerenderPlan(ctx: PlaceContext, fx: AIArtifact): (PlacePlan & { 
   if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
   if (fx.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${fx.id}" is not attached to a section`);
   if (!isOlderVersionFx(fx.vocalFx)) return undefined;
-  const none = (refusal: string) => ({ place: [], warnings: [], displaces: [], skipped: [], refusal });
+  const none = (refusal: string) => ({ place: [], warnings: [], displaces: [], replacesGroups: [], skipped: [], refusal });
   // its take must be the section's playing one (re-sung, stale or muted: nothing to render from), and its words still
   // sung there (fixedMoment finds the moment on them)
   const take = vocalFxTakeOf(ctx.song, fx);
@@ -287,11 +306,19 @@ export function addEffectMenu(ctx: PlaceContext, segment: string, starts: readon
       const { refusal } = melodyCheck(probe, lines, song.bpm);
       if (refusal !== null) return { effect, label: name, why: refusal };
       c = { ...probe, echoWords: echoWordsThatFit(probe, lines, song.bpm) };
+    } else if (effect === 'syllableDelay') {
+      // on the last syllable of the line's last word (the brain's rule), whichever notes were clicked
+      const last = words.at(-1)!;
+      c = { ...base, effect, firstNote: last.lastNote, lastNote: last.lastNote };
+    } else if (effect === 'reverbBloom') {
+      // over the whole words chosen
+      c = { ...base, effect, firstNote: touched[0]!.firstNote, lastNote: touched.at(-1)!.lastNote };
     } else {
       if (one === undefined) return { effect, label: name, why: 'it goes on one word: choose notes of one word' };
       c = { ...base, effect, firstNote: one.firstNote, lastNote: one.lastNote };
     }
-    const label = effect === 'echo' || LINE_EFFECTS.includes(effect) ? `${name} on “${momentWords(c, lines)}”` : name;
+    const named = effect === 'echo' || effect === 'syllableDelay' || LINE_EFFECTS.includes(effect) || (effect === 'reverbBloom' && one === undefined);
+    const label = named ? `${name} on “${momentWords(c, lines)}”` : name;
     const plan = planOf(ctx, way, [{ c, reason: REASON }], []);
     if (plan.place.length === 0) return { effect, label, why: plan.skipped[0]!.why };
     if (every === undefined) return { effect, label, plan };

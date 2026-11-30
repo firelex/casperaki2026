@@ -669,7 +669,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
         continue;
       }
       const top = plan.moments.find((x) => groupOf(x) === groupOf(m) && x.member === 0);
-      if (top === undefined) throw new Error(`the moment ${m.id} is in a group (${m.group ?? ''}) with no top-ranked moment`);
+      if (top === undefined) throw new Error(`the moment ${m.id} is in a group (${m.group}) with no top-ranked moment`);
       notTicked.push(`the ${m.effect} on "${m.words}" in ${sectionLabel(m.segment)} plays in place of the ${top.effect} the vocal service left out, but is not ticked: ${MAX_ON_PER_EFFECT} ${m.effect} effects are ticked already`);
     }
     const ticked = plan.place

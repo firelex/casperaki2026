@@ -1,4 +1,4 @@
-import type { Song } from '@casperaki/song-schema';
+import type { AIArtifact, Song } from '@casperaki/song-schema';
 import { WET_VOCAL_SENDS, wetLane, wetLaneOfSection } from '@casperaki/song-schema/vocal-lanes';
 import { withVocalTrackLanes, type MixOverrides } from '@casperaki/song-schema/schemas';
 import { sectionStartSec, vocalFxOf } from '@casperaki/song-schema/vocal-fx';
@@ -33,9 +33,30 @@ export interface VocalFxBlock {
   readonly title: string;
 }
 
-/** The song's vocal effects as timeline blocks, by start time. `stale`: staleTakes of the song. */
+/** The song's vocal effects as timeline blocks, by start time: of a position's alternatives (the effects of a section
+ *  sharing `vocalFx.group`) only the playing one, or the first when none plays. `stale`: staleTakes of the song. */
 export function vocalFxBlocks(song: Song, stale: ReadonlySet<string>): VocalFxBlock[] {
-  return vocalFxOf(song)
+  const all = vocalFxOf(song);
+  const groups = new Map<string, AIArtifact[]>();
+  for (const a of all) {
+    if (a.vocalFx?.group === undefined || a.attachedTo.scope !== 'segment') continue;
+    const key = `${a.attachedTo.segment}\u0000${a.vocalFx.group}`;
+    const members = groups.get(key);
+    if (members === undefined) groups.set(key, [a]);
+    else members.push(a);
+  }
+  const membersOf = (a: AIArtifact): AIArtifact[] => {
+    if (a.vocalFx?.group === undefined || a.attachedTo.scope !== 'segment') return [a];
+    return groups.get(`${a.attachedTo.segment}\u0000${a.vocalFx.group}`)!;
+  };
+  const shown = (a: AIArtifact): boolean => {
+    const members = membersOf(a);
+    const playing = members.filter((m) => m.muted !== true);
+    if (playing.length > 1) throw new Error(`the vocal effects ${playing.map((m) => `"${m.id}"`).join(' and ')} are alternatives at one position, and both play`);
+    return a === (playing.length === 1 ? playing[0] : members[0]);
+  };
+  return all
+    .filter(shown)
     .map((a) => {
       const v = a.vocalFx;
       if (v === undefined) throw new Error(`the vocal-fx artifact "${a.id}" has no vocalFx`);
@@ -56,7 +77,8 @@ export function vocalFxBlocks(song: Song, stale: ReadonlySet<string>): VocalFxBl
       const label = VOCAL_FX_LABELS[v.effect];
       const approved = vocalFxApproval(a) === 'approved';
       const plays = state === 'outOfDate' ? 'silent, out of date' : state === 'takeMuted' ? 'silent, its take is muted here' : on ? 'on' : 'off';
-      const how = approved ? `${plays}, approved` : plays;
+      const alternatives = membersOf(a).length;
+      const how = `${approved ? `${plays}, approved` : plays}${alternatives > 1 ? `, one of ${alternatives} alternatives` : ''}`;
       return {
         id: a.id,
         label,

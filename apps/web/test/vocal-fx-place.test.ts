@@ -100,6 +100,7 @@ describe('the Add vocal effect menu', () => {
         place: [byEffect.get('delayThrow')!.plan!.place[0], expect.objectContaining({ segment: 'chorus3', line: 0, firstNote: 2, lastNote: 2 })],
         warnings: [],
         displaces: [],
+        replacesGroups: [],
         skipped: [{ segment: 'chorus2', why: '“Me” is not sung there' }],
       },
     });
@@ -143,7 +144,7 @@ describe('Approve and Re-render', () => {
 
   it('approves an effect as it is, an older one too; in every Chorus it also places the same effect on the same words', () => {
     const s = withTakes(current);
-    expect(approvePlan(ctxOf(s), current, false)).toEqual({ approveId: current.id, alsoApprove: [], approvedThere: [], place: [], warnings: [], displaces: [], skipped: [] });
+    expect(approvePlan(ctxOf(s), current, false)).toEqual({ approveId: current.id, alsoApprove: [], approvedThere: [], place: [], warnings: [], displaces: [], replacesGroups: [], skipped: [] });
     expect(approvePlan(ctxOf(withTakes(older)), older, false).approveId).toBe(older.id);
     const all = approvePlan(ctxOf(s), current, true);
     expect(all.approveId).toBe(current.id);

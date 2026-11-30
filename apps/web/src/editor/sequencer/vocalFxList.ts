@@ -76,6 +76,11 @@ export interface VocalFxRowData {
   readonly outOfDateNote?: string;
   /** A telephone or underwater line: the section's backing vocals are silent under it (BACKINGS_SILENT_NOTE). */
   readonly backingsNote?: string;
+  /** Its alternatives' group (`vocalFx.group`): the effects of its section with the same group are other effects at
+   *  the same position, of which at most one plays. Absent: a position of its own. */
+  readonly group?: string;
+  /** Where its effect starts (seconds from the song start). */
+  readonly atSec: number;
 }
 
 /** One bar before an effect (seconds from the song start), never before the song starts. */
@@ -108,6 +113,8 @@ export function vocalFxRows(song: Song, stale: ReadonlySet<string>): VocalFxRowD
       ...(v.mode === 'add' && v.previewEndSec === undefined ? { previewNote: OLD_VOCAL_FX_PREVIEW } : {}),
       ...(isOldStutter(v) ? { outOfDateNote: OLD_STUTTER_VOCAL_FX } : {}),
       ...(VOCAL_FX_SILENCES_BACKINGS[v.effect] ? { backingsNote: BACKINGS_SILENT_NOTE } : {}),
+      ...(v.group !== undefined ? { group: v.group } : {}),
+      atSec: sectionStartSec(song, segment) + v.startSec,
     };
     return { row, index, startSec: v.startSec };
   });
@@ -132,6 +139,14 @@ export function toggleTick(ticks: ReadonlySet<string>, id: string): Set<string> 
 export function saveOp(rows: readonly VocalFxRowData[], ticks: ReadonlySet<string>): { kind: 'setVocalFxOn'; onIds: string[] } {
   for (const id of ticks) {
     if (!rows.some((r) => r.id === id)) throw new Error(`"${id}" is not one of the song's vocal FX`);
+  }
+  const tickedOf = new Map<string, string>();
+  for (const r of rows) {
+    if (!(r.approved || ticks.has(r.id))) continue;
+    const key = positionKey(r);
+    const other = tickedOf.get(key);
+    if (other !== undefined) throw new Error(`"${other}" and "${r.id}" are alternatives at one position, and only one of them can play`);
+    tickedOf.set(key, r.id);
   }
   return { kind: 'setVocalFxOn', onIds: rows.filter((r) => r.approved || ticks.has(r.id)).map((r) => r.id) };
 }
@@ -159,3 +174,102 @@ export function sameRows(editedIds: readonly string[], rows: readonly VocalFxRow
 }
 
 export const ROWS_CHANGED = 'The effects changed while you were editing; edit again.';
+
+/** The position an effect is at: its section and group, or the effect alone when it has no group. */
+function positionKey(r: VocalFxRowData): string {
+  return r.group === undefined ? `id\u0000${r.id}` : `group\u0000${r.segment}\u0000${r.group}`;
+}
+
+/** One position of the list (Task X3, coordinator's ruling 2026-11-30): its alternatives (the effects of one section
+ *  sharing a group; one effect when it has no group), of which at most one plays. */
+export interface VocalFxGroupData {
+  readonly key: string;
+  readonly segment: string;
+  /** The section for people ("Chorus 1"). */
+  readonly section: string;
+  /** The words of its first member. */
+  readonly words: string;
+  /** Where it starts in the song ("1:05"): its earliest member. */
+  readonly time: string;
+  /** In the song's order (the brain stores the top-ranked first). */
+  readonly members: readonly VocalFxRowData[];
+  /** The member that plays (is not muted); undefined when every member is off. */
+  readonly selectedId: string | undefined;
+}
+
+/** "1:05" (seconds from the song start; "−0:01" before it). */
+function clock(sec: number): string {
+  const whole = Math.floor(Math.abs(sec));
+  const text = `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+  return sec < 0 ? `−${text}` : text;
+}
+
+/** The song's positions in song order (as vocalFxRows: section, then the earliest member's time). Two members of one
+ *  group playing is an error naming both (setVocalFxOn and approveVocalFx never leave it so). */
+export function vocalFxGroups(song: Song, stale: ReadonlySet<string>): VocalFxGroupData[] {
+  const rows = vocalFxRows(song, stale);
+  const songOrder = new Map(vocalFxOf(song).map((a, i) => [a.id, i]));
+  const byKey = new Map<string, VocalFxRowData[]>();
+  for (const r of rows) {
+    const key = positionKey(r);
+    const members = byKey.get(key);
+    if (members === undefined) byKey.set(key, [r]);
+    else members.push(r);
+  }
+  return [...byKey.entries()].map(([key, members]) => {
+    const ordered = [...members].sort((a, b) => songOrder.get(a.id)! - songOrder.get(b.id)!);
+    const playing = ordered.filter((m) => m.on);
+    if (playing.length > 1) throw new Error(`the vocal effects ${playing.map((m) => `"${m.id}"`).join(' and ')} are alternatives at one position, and both play`);
+    const first = ordered[0]!;
+    return {
+      key,
+      segment: first.segment,
+      section: first.section,
+      words: first.words,
+      time: clock(Math.min(...ordered.map((m) => m.atSec))),
+      members: ordered,
+      selectedId: playing.length === 1 ? playing[0]!.id : undefined,
+    };
+  });
+}
+
+/** The position's playing member; undefined when every member is off. */
+export function selectedOf(group: VocalFxGroupData): VocalFxRowData | undefined {
+  if (group.selectedId === undefined) return undefined;
+  const id = group.selectedId;
+  const m = group.members.find((x) => x.id === id);
+  if (m === undefined) throw new Error(`the selected vocal effect "${id}" is not one of its position's alternatives`);
+  return m;
+}
+
+/** Choose another alternative (outside Edit; saved at once): it plays and the rest of its position are off, every
+ *  other row as it is. At a position with an approved member, the chosen one is approved instead (approveVocalFx
+ *  un-approves and mutes its sibling), so the position stays approved. */
+export function chooseOp(
+  rows: readonly VocalFxRowData[],
+  group: VocalFxGroupData,
+  id: string,
+): { kind: 'setVocalFxOn'; onIds: string[] } | { kind: 'approveVocalFx'; id: string } {
+  if (!group.members.some((m) => m.id === id)) throw new Error(`"${id}" is not one of the alternatives on “${group.words}” in ${group.section}`);
+  if (group.selectedId === id) throw new Error(`"${id}" is already the one playing on “${group.words}” in ${group.section}`);
+  if (group.members.some((m) => m.approved)) return { kind: 'approveVocalFx', id };
+  const members = new Set(group.members.map((m) => m.id));
+  return { kind: 'setVocalFxOn', onIds: rows.filter((r) => r.id === id || (r.on && !members.has(r.id))).map((r) => r.id) };
+}
+
+/** Whether a position is ticked in Edit (one of its members is). */
+export function groupTicked(ticks: ReadonlySet<string>, group: VocalFxGroupData): boolean {
+  return group.members.some((m) => ticks.has(m.id));
+}
+
+/** A position's tick in Edit: off takes every member off; on ticks the selected member, or the first when none is. */
+export function toggleGroupTick(ticks: ReadonlySet<string>, group: VocalFxGroupData): Set<string> {
+  const next = new Set(ticks);
+  if (groupTicked(ticks, group)) {
+    for (const m of group.members) next.delete(m.id);
+    return next;
+  }
+  const chosen = selectedOf(group);
+  next.add(chosen !== undefined ? chosen.id : group.members[0]!.id);
+  return next;
+}
