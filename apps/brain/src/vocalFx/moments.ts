@@ -63,9 +63,9 @@ export const MAX_ON = 6;
 export const MAX_GROUP = 3;
 /** The effects a line end offers, in this order after its top-ranked one (alternatives plan, "Line-end group"). */
 export const LINE_END_GROUP: readonly VocalFxEffect[] = ['delayThrow', 'syllableDelay', 'echo', 'reverbThrow', 'tapeStop'];
-/** The order of a position's alternatives after its top-ranked effect: the line-end group, then the reverb bloom; any
- *  other effect after those, in rank order. On title words the reverb bloom ranks first (TITLE_STRENGTH), so it leads. */
-const ALTERNATIVE_ORDER: readonly VocalFxEffect[] = [...LINE_END_GROUP, 'reverbBloom'];
+/** The order of a position's alternatives after its top-ranked effect: the reverb bloom (on title words, it is never
+ *  cut by the line-end effects, fix round 1), then the line-end group; any other effect after those, in rank order. */
+const ALTERNATIVE_ORDER: readonly VocalFxEffect[] = ['reverbBloom', ...LINE_END_GROUP];
 /** A reverb bloom on the song's title words (builder's call, to be tuned by ear): above every line end's effect (at
  *  most 2), below the chorus entry effects. */
 export const TITLE_STRENGTH = 2.1;
@@ -166,17 +166,19 @@ function rank(cands: readonly Candidate[]): Candidate[] {
 /** Why a candidate is dropped when the person rejected the same effect on the same words in that section. */
 export const REJECTED_BEFORE = 'you rejected this before';
 
-/** Where a candidate's position is: its section, line and the notes of its words (a syllable delay's whole word). Two
- *  candidates with the same spot are alternatives at one position. */
+/** Where a candidate's position is: its section, line and the notes of its words (a syllable delay's whole word; a
+ *  reverb bloom whose words end on the line's last word is at the line end, as the line-end effects are: fix round 1).
+ *  Two candidates with the same spot are alternatives at one position. */
 function spotOf(c: Candidate, lines: readonly Line[]): string {
   let first = c.firstNote;
-  if (c.effect === 'syllableDelay') {
-    const line = lines.find((l) => l.segment === c.segment && l.index === c.line);
-    if (!line) throw new Error(`Add vocal FX: a moment names ${c.segment} line ${c.line}, which is not a sung line of the song`);
-    const w = lineWords(line).find((x) => x.firstNote <= c.lastNote && c.lastNote <= x.lastNote);
-    if (!w) throw new Error(`Add vocal FX: note ${c.lastNote} of ${c.segment} line ${c.line} belongs to no word`);
-    first = w.firstNote;
-  }
+  const line = lines.find((l) => l.segment === c.segment && l.index === c.line);
+  if (!line) throw new Error(`Add vocal FX: a moment names ${c.segment} line ${c.line}, which is not a sung line of the song`);
+  const wordOf = (note: number) => {
+    const w = lineWords(line).find((x) => x.firstNote <= note && note <= x.lastNote);
+    if (!w) throw new Error(`Add vocal FX: note ${note} of ${c.segment} line ${c.line} belongs to no word`);
+    return w;
+  };
+  if (c.effect === 'syllableDelay' || (c.effect === 'reverbBloom' && c.lastNote === line.notes.length - 1)) first = wordOf(c.lastNote).firstNote;
   return JSON.stringify([c.segment, c.line, first, c.lastNote]);
 }
 
@@ -272,8 +274,10 @@ export function chooseMoments(
     const spot = spotOf(top, lines);
     const pool = ranked.filter((c) => !groups.has(c) && spotOf(c, lines) === spot).sort((a, b) => order(a) - order(b));
     for (const c of pool) {
+      // the same effect at the place again (a lyric cue and the melody both asking for it): it is there already, so
+      // it is not named as left out
       if (group.some((m) => m.effect === c.effect)) {
-        left.set(c, `the ${c.effect} is offered at this place already`);
+        left.delete(c);
         continue;
       }
       if (group.length >= MAX_GROUP) {

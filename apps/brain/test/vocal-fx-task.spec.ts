@@ -918,6 +918,40 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       for (const p of second.patches) expect(oldGroups.has(p.fx.group)).toBe(false);
     });
 
+    it('an alternative playing in place of a ticked top the service left out is not ticked when its effect has 2 ticked already (fix round 1)', async () => {
+      // two ticked delay throws, and a ticked reverb throw whose alternative is a delay throw; the service leaves the
+      // reverb throw out
+      const n = (start: number, duration: number, word: string) => ({ start, duration, midi: 64, word, phonemes: ['ah'] });
+      const song = {
+        bpm: 120,
+        songStructure: [{ name: 'verse1', bars: Array.from({ length: 4 }, () => ({})) }],
+        generator: { seed: 1, params: { genre: 'pop', key: 'C', bpm: 120, params: { sungMelody: { verse1: [n(1, 1, 'One'), n(5, 1, 'Two'), n(9, 1, 'Three')] } } } },
+      } as unknown as Song;
+      const sha = 'a'.repeat(64);
+      const planned = (id: string, effect: 'delayThrow' | 'reverbThrow', words: string, on: boolean, position: number, group: string, member: number) => ({
+        id, segment: 'verse1', effect, words, reason: 'r', on, rank: position, position, takeSha256: sha,
+        wordStartSec: position, wordEndSec: position + 0.5, notes: [[position, position + 0.5, 64]], noteWords: [words], group, member,
+      });
+      const moments = [
+        planned('m0', 'delayThrow', 'One', true, 0, 'g:t:0', 0),
+        planned('m1', 'delayThrow', 'Two', true, 2, 'g:t:1', 0),
+        planned('m2', 'reverbThrow', 'Three', true, 4, 'g:t:2', 0),
+        planned('m3', 'delayThrow', 'Three', false, 4, 'g:t:2', 1),
+      ];
+      const c = fakeClient((ids) => ids.filter((id) => id !== 'm2'));
+      c.submitted.push({ sections: [{ segment: 'verse1', audio: '', moments: moments.map((m) => serviceMoment(m as never)) }] });
+      const run = ctxOf(song, c.client, { jobs: { fx: 'job-1' }, model: noModel });
+      mkdirSync(run.ctx.filesDir, { recursive: true });
+      writeFileSync(join(run.ctx.filesDir, 'moments.json'), JSON.stringify({ moments, kept: [], dropped: [], text: '3 moments' }));
+      const result = await runVocalFx(run.ctx);
+      expect(result.patches.map((p) => [p.fx.words, p.fx.effect, p.fx.group, p.on])).toEqual([
+        ['One', 'delayThrow', 'g:t:0', true],
+        ['Two', 'delayThrow', 'g:t:1', true],
+        ['Three', 'delayThrow', 'g:t:2', false],
+      ]);
+      expect(run.steps()[0]!.text).toContain('the delayThrow on "Three" in Verse 1 plays in place of the reverbThrow the vocal service left out, but is not ticked: 2 delayThrow effects are ticked already');
+    });
+
     it('a run on placed moments makes no groups', async () => {
       const h = await boot(openSongsStore({ path: ':memory:' }));
       const { song } = await sungSong(h);

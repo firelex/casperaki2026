@@ -37,6 +37,7 @@ import {
   isOlderVersionFx,
   lineWords,
   linesOf,
+  MAX_ON_PER_EFFECT,
   melodyCandidates,
   momentWords,
   tickMoments,
@@ -654,9 +655,26 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     const plannedOn = new Set(plan.moments.filter((m) => m.on).map(groupOf));
     const ownLeads = [...lead.values()].filter((m) => m.copyOf === undefined);
     const ranked = [...ownLeads].sort((a, b) => a.rank - b.rank);
+    // A ticked group's lead stays ticked; one playing in place of a top-ranked effect the service left out (member > 0)
+    // is not ticked when its effect has MAX_ON_PER_EFFECT ticked already (owner's variety rule; coordinator's ruling,
+    // fix round 1): it is stored, muted, and named.
+    const stillOn: Planned[] = [];
+    const notTicked: string[] = [];
+    const tickedOf = (e: VocalFxEffect) => plan.kept.filter((k) => k.effect === e).length + stillOn.filter((m) => m.effect === e).length;
+    const plannedLeads = ranked.filter((m) => plannedOn.has(groupOf(m)));
+    for (const m of plannedLeads.filter((x) => (x.member ?? 0) === 0)) stillOn.push(m);
+    for (const m of plannedLeads.filter((x) => (x.member ?? 0) > 0)) {
+      if (tickedOf(m.effect) < MAX_ON_PER_EFFECT) {
+        stillOn.push(m);
+        continue;
+      }
+      const top = plan.moments.find((x) => groupOf(x) === groupOf(m) && x.member === 0);
+      if (top === undefined) throw new Error(`the moment ${m.id} is in a group (${m.group ?? ''}) with no top-ranked moment`);
+      notTicked.push(`the ${m.effect} on "${m.words}" in ${sectionLabel(m.segment)} plays in place of the ${top.effect} the vocal service left out, but is not ticked: ${MAX_ON_PER_EFFECT} ${m.effect} effects are ticked already`);
+    }
     const ticked = plan.place
       ? new Set<{ readonly effect: VocalFxEffect; readonly position: number }>(placed)
-      : tickMoments<{ readonly effect: VocalFxEffect; readonly position: number }>([...plan.kept, ...ranked], (m) => m.position, new Set([...plan.kept, ...ownLeads.filter((m) => plannedOn.has(groupOf(m)))]));
+      : tickMoments<{ readonly effect: VocalFxEffect; readonly position: number }>([...plan.kept, ...ranked], (m) => m.position, new Set([...plan.kept, ...stillOn]));
     const promoted = ownLeads.filter((m) => ticked.has(m) && !plannedOn.has(groupOf(m)));
     const onOf = (m: Planned): boolean => {
       if (lead.get(groupOf(m)) !== m) return false;
@@ -674,7 +692,8 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       // The moments step names every moment left out, the service's too, and what was ticked in their place.
       const step = brain.get('moments')!;
       const instead = promoted.length ? `; ticked instead: ${promoted.map((m) => `${m.effect} on "${m.words}" in ${sectionLabel(m.segment)}`).join('; ')}` : '';
-      brain.set('moments', { ...step, text: `${plan.text}; the vocal service left out: ${lost.map(droppedText).join('; ')}${instead}` });
+      const unticked = notTicked.length ? `; ${notTicked.join('; ')}` : '';
+      brain.set('moments', { ...step, text: `${plan.text}; the vocal service left out: ${lost.map(droppedText).join('; ')}${instead}${unticked}` });
     }
     const dropped = [...plan.dropped, ...lost];
     // only the placed moments the service rendered replace or displace anything

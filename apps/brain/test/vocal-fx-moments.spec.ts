@@ -13,6 +13,7 @@ import {
   LINE_END_GROUP,
   MAX_GROUP,
   MAX_ON,
+  MAX_ON_PER_EFFECT,
   MAX_SUGGESTIONS,
   TITLE_STRENGTH,
   copyMoments,
@@ -1142,6 +1143,42 @@ describe('alternatives at one position (docs/superpowers/plans/2026-11-30-vocal-
       [1, 'delayThrow', []],
     ]);
     expect(dropped.find((d) => d.c.effect === 'reverbThrow')!.why).toMatch(/too close to the delayThrow on "Stay"/u);
+    // the melody's tape stop, the same effect as the cue at that place, is not named as left out (fix round 1)
+    expect(dropped.filter((d) => d.c.effect === 'tapeStop')).toEqual([]);
+  });
+
+  it('a title bloom ending on the line\'s last word shares the line end\'s position: one group (fix round 1)', () => {
+    // "Oh Night Call" (sung to 5), then "Stay" at 13
+    const t = song([{ name: 'verse1', bars: 6, notes: [n(1, 1, 'Oh'), n(2, 1, 'Night'), n(3, 1, 'Call'), n(13, 1, 'Stay')] }]);
+    const tl = linesOf(t);
+    const { chosen } = chooseMoments(melodyCandidates(t, tl, 'Night Call'), tl, BPM);
+    const line0 = chosen.filter((c) => c.line === 0);
+    expect(line0).toHaveLength(1);
+    expect(line0[0]).toMatchObject({ effect: 'reverbBloom', firstNote: 1, lastNote: 2 });
+    expect(line0[0]!.alternatives.map((a) => a.effect)).toEqual(['delayThrow', 'echo']);
+  });
+
+  it('on title words the reverb bloom comes first among the alternatives, whatever the top (fix round 1)', () => {
+    // "Run Away" is the title: a lyric cue's tape stop leads the line end, the bloom follows ahead of the line-end order
+    const cue = ends('tapeStop', 0, 0, { source: 'lyrics' });
+    const { chosen } = chooseMoments([cue, ...melodyCandidates(s, lines, 'Run Away')], lines, BPM);
+    expect(chosen.find((c) => c.line === 0)!.alternatives.map((a) => [a.effect, a.firstNote, a.lastNote])).toEqual([
+      ['reverbBloom', 0, 2],
+      ['delayThrow', 1, 2],
+    ]);
+  });
+
+  it('ticks at most MAX_ON_PER_EFFECT positions whose top shares an effect, alternatives or not', () => {
+    // six sections, each "Go Now" (sung to 4) and "Wait" at 10: a delay throw leads every line end (strongest), a
+    // reverb throw and a tape stop are its alternatives
+    const t = song(Array.from({ length: 6 }, (_, i) => ({ name: `verse${i + 1}`, bars: 4, notes: [n(1, 1, 'Go'), n(2, 1, 'Now'), n(10, 1, 'Wait')] })));
+    const tl = linesOf(t);
+    const at = (segment: string, effect: Candidate['effect'], strength: number) => cand({ segment, line: 0, firstNote: 1, lastNote: 1, effect, strength });
+    const cands = tl.filter((l) => l.index === 0).flatMap((l) => [at(l.segment, 'delayThrow', 5), at(l.segment, 'reverbThrow', 1), at(l.segment, 'tapeStop', 1)]);
+    const { chosen } = chooseMoments(cands, tl, BPM);
+    expect(chosen.some((c) => c.alternatives.length > 0)).toBe(true);
+    for (const e of ['delayThrow', 'reverbThrow', 'tapeStop'] as const) expect(chosen.filter((c) => c.on && c.effect === e).length).toBeLessThanOrEqual(MAX_ON_PER_EFFECT);
+    expect(chosen.filter((c) => c.on && c.effect === 'delayThrow')).toHaveLength(MAX_ON_PER_EFFECT);
   });
 
   it('caps count positions and the variety caps count the top-ranked effect only', () => {
