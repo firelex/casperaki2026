@@ -17,6 +17,10 @@
 # (crontab: @reboot $HOME/apps/casperaki/deploy/datigator/start.sh >> $HOME/casperaki-data/boot.log 2>&1).
 # The Cloudflare tunnel and gateway that serve casperaki.com are started by ~/bin/start-services.sh (firelex/gateway).
 #
+# With session names as arguments (start.sh svc-hum svc-amt) it starts only those: this is how the gateway's
+# models page starts one model service. Then a name that is not a session of this script, or one that is
+# already running, is an error (exit 1).
+#
 # Configuration and secrets live outside the repos in ~/.config/casperaki (auth/.env, brain.env);
 # data in ~/casperaki-data. Postgres for auth is the docker container casperaki-pg (restarts itself).
 set -uo pipefail
@@ -26,8 +30,18 @@ DATA=$HOME/casperaki-data
 TS=$HOME/apps/open_teamsuzie
 CA=$HOME/apps/casperaki
 mkdir -p "$DATA"
+ONLY=" $* "  # the sessions asked for by name; "  " when none, which means all of them
+KNOWN=""
+FAILED=0
 start() { # start <session> <command>
-  if tmux has-session -t "=$1" 2>/dev/null; then echo "$1: already running"; else tmux new-session -d -s "$1" "$2" && echo "$1: started"; fi
+  KNOWN="$KNOWN $1 "
+  if [ $# -ne 2 ]; then echo "start: needs a session and a command" >&2; exit 2; fi
+  if [ "$ONLY" != "  " ] && [[ $ONLY != *" $1 "* ]]; then return 0; fi
+  if tmux has-session -t "=$1" 2>/dev/null; then
+    echo "$1: already running"
+    if [ "$ONLY" != "  " ]; then FAILED=1; fi
+  elif tmux new-session -d -s "$1" "$2"; then echo "$1: started"
+  else echo "$1: tmux could not start it" >&2; FAILED=1; fi
 }
 echo "=== $(date '+%F %T') casperaki start"
 # At boot Docker may still be starting: wait for it (5 minutes at most), then fail loudly.
@@ -51,3 +65,7 @@ start svc-ace "cd $SERVING && exec python3 harness.py --adapter ace-layer --port
 start svc-speech "cd $SERVING && exec python3 harness.py --adapter speech --port 16516 2>&1 | tee -a run/svc-speech.log"
 # Realistic avatars (avatar-builder adapter: Blender + MakeHuman in ~/apps/blender; brain.env AVATAR_BUILDER_URL, AVATAR_LIBRARY_FILE).
 start svc-avatars "cd $SERVING && BLENDER_BIN=$HOME/apps/blender/blender-4.5.17-linux-x64/blender exec python3 harness.py --adapter avatar-builder --port 16517 2>&1 | tee -a run/svc-avatars.log"
+for name in $ONLY; do
+  if [[ $KNOWN != *" $name "* ]]; then echo "$name: not a session this script starts" >&2; FAILED=1; fi
+done
+exit $FAILED
