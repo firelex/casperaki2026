@@ -204,10 +204,9 @@ function clock(sec: number): string {
   return sec < 0 ? `−${text}` : text;
 }
 
-/** The song's positions in song order (as vocalFxRows: section, then the earliest member's time). Two members of one
- *  group playing is an error naming both (setVocalFxOn and approveVocalFx never leave it so). */
-export function vocalFxGroups(song: Song, stale: ReadonlySet<string>): VocalFxGroupData[] {
-  const rows = vocalFxRows(song, stale);
+/** The song's positions in song order (as `rows`, vocalFxRows of the song: section, then the earliest member's time).
+ *  Two members of one group playing is an error naming both (setVocalFxOn and approveVocalFx never leave it so). */
+export function vocalFxGroups(song: Song, rows: readonly VocalFxRowData[]): VocalFxGroupData[] {
   const songOrder = new Map(vocalFxOf(song).map((a, i) => [a.id, i]));
   const byKey = new Map<string, VocalFxRowData[]>();
   for (const r of rows) {

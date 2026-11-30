@@ -5,7 +5,7 @@
 // over a group names the suggestions it replaces.
 
 import { describe, expect, it } from 'vitest';
-import { createElement } from 'react';
+import { createElement, isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import type { AIArtifact, Song } from '@casperaki/song-schema';
@@ -14,7 +14,7 @@ import { linesOf } from '@casperaki/song-schema/vocal-fx-moments';
 import { VocalFxGroupRow, VocalFxRow } from '../src/editor/sequencer/VocalFxWindow';
 import { chooseOp, groupTicked, saveOp, selectedOf, toggleGroupTick, vocalFxGroups, vocalFxRows, type VocalFxGroupData } from '../src/editor/sequencer/vocalFxList';
 import { vocalFxBlocks } from '../src/editor/sequencer/vocalFxTimeline';
-import { addEffectMenu, approvePlan, planMessage, playingTakes, type PlaceContext } from '../src/editor/sequencer/vocalFxPlace';
+import { addEffectMenu, approvePlan, planMessage, playingTakes, rerenderPlan, type PlaceContext } from '../src/editor/sequencer/vocalFxPlace';
 import { takeKey } from '../src/editor/singing';
 
 const sha = (c: string) => c.repeat(64);
@@ -79,7 +79,7 @@ function song(o: { groupMuted?: boolean; approveBloom?: boolean } = {}): Song {
 
 const NO_STALE: ReadonlySet<string> = new Set();
 const noop = () => {};
-const groupOf = (s: Song, id: string): VocalFxGroupData => vocalFxGroups(s, NO_STALE).find((g) => g.members.some((m) => m.id === id))!;
+const groupOf = (s: Song, id: string): VocalFxGroupData => vocalFxGroups(s, vocalFxRows(s, NO_STALE)).find((g) => g.members.some((m) => m.id === id))!;
 const renderGroup = (group: VocalFxGroupData, o: { editing?: boolean; ticked?: boolean } = {}) =>
   renderToStaticMarkup(
     createElement(VocalFxGroupRow, {
@@ -98,7 +98,7 @@ const renderGroup = (group: VocalFxGroupData, o: { editing?: boolean; ticked?: b
 
 describe('one row per position', () => {
   it('groups the effects of a section that share a group, in song order; an effect without a group is a row of its own', () => {
-    const groups = vocalFxGroups(song(), NO_STALE);
+    const groups = vocalFxGroups(song(), vocalFxRows(song(), NO_STALE));
     expect(groups.map((g) => [g.section, g.words, g.members.map((m) => m.id), g.selectedId])).toEqual([
       ['Verse 1', 'on the line', ['fx-phone'], 'fx-phone'],
       ['Chorus 1', 'believe', ['fx-tune'], 'fx-tune'],
@@ -118,13 +118,14 @@ describe('one row per position', () => {
   it('two playing members of one group is an error naming both', () => {
     const s = song();
     const broken = { ...s, aiArtifacts: s.aiArtifacts.map((a) => (a.id === 'fx-syl' ? { ...a, muted: undefined } : a)) } as Song;
-    expect(() => vocalFxGroups(broken, NO_STALE)).toThrow(/fx-throw.*fx-syl|fx-syl.*fx-throw/u);
+    expect(() => vocalFxGroups(broken, vocalFxRows(broken, NO_STALE))).toThrow(/fx-throw.*fx-syl|fx-syl.*fx-throw/u);
   });
 
   it('the same group name in two sections is two positions', () => {
     const s = song();
     const other = fx('fx-verse-g1', 'verse1', sha('a'), { effect: 'echo', mode: 'add', startSec: 9, words: 'far', group: 'g:1' });
-    const groups = vocalFxGroups({ ...s, aiArtifacts: [...s.aiArtifacts, other] } as Song, NO_STALE);
+    const withOther = { ...s, aiArtifacts: [...s.aiArtifacts, other] } as Song;
+    const groups = vocalFxGroups(withOther, vocalFxRows(withOther, NO_STALE));
     expect(groups.map((g) => g.members.map((m) => m.id))).toEqual([['fx-phone'], ['fx-verse-g1'], ['fx-tune'], ['fx-throw', 'fx-syl', 'fx-bloom']]);
   });
 });
@@ -179,7 +180,36 @@ describe('a group row', () => {
   });
 });
 
+/** The elements of a rendered tree (function components are not run: their props are what the row wired). */
+function elementsOf(node: ReactNode): { type: unknown; props: Record<string, unknown> }[] {
+  if (Array.isArray(node)) return node.flatMap(elementsOf);
+  if (!isValidElement(node)) return [];
+  const props = node.props as Record<string, unknown>;
+  return [{ type: node.type, props }, ...elementsOf(props.children as ReactNode)];
+}
+
 describe('choosing another alternative', () => {
+  it("a click on an alternative's radio calls onChoose with that member; on the selected one it does not", () => {
+    const chosen: string[] = [];
+    const tree = VocalFxGroupRow({
+      group: groupOf(song(), 'fx-throw'),
+      editing: false,
+      ticked: true,
+      onTick: noop,
+      onPlay: noop,
+      onChoose: (id) => chosen.push(id),
+      onInSong: noop,
+      onReject: noop,
+      onApprove: noop,
+      onUnapprove: noop,
+    });
+    const radios = elementsOf(tree).filter((e) => e.props.role === 'radio');
+    expect(radios.length).toBe(3);
+    for (const r of radios) (r.props.onClick as () => void)();
+    expect(chosen).toEqual(['fx-syl', 'fx-bloom']);
+  });
+
+
   it('sends one setVocalFxOn: the chosen one on, the rest of its group off, every other row unchanged', () => {
     const s = song();
     const rows = vocalFxRows(s, NO_STALE);
@@ -265,6 +295,28 @@ describe('placing by hand with groups', () => {
     expect(plan.displaces).toEqual([]);
     expect(plan.replacesGroups).toEqual(['“Notice Me” in Chorus 3']);
     expect(planMessage(plan)).toBe('It replaces the suggestions at “Notice Me” in Chorus 3.');
+  });
+
+  it('names each removed member when a placement removes only some of a group', () => {
+    const delay = fx('vocal-fx:chorus1:delayThrow:1', 'chorus1', TAKE_SHA, { effect: 'delayThrow', mode: 'add', startSec: 1.2, words: 'Me' });
+    const member = (id: string, effect: string) => fx(id, 'chorus3', TAKE_SHA, { effect, mode: 'replace', startSec: 0.2, words: 'Notice Me', group: 'g:9', muted: true });
+    // a third member on "Oh", the next line: out of the copy's way, so it stays
+    const oh = fx('vocal-fx:chorus3:tapeStop:1', 'chorus3', TAKE_SHA, { effect: 'tapeStop', mode: 'replace', startSec: 4, words: 'Oh', group: 'g:9', muted: true });
+    const s = placeSong(chorus, [delay, member('vocal-fx:chorus3:telephone:1', 'telephone'), member('vocal-fx:chorus3:underwater:1', 'underwater'), oh]);
+    const plan = approvePlan(ctxOf(s), delay, true);
+    expect(plan.replacesGroups).toEqual([]);
+    expect(plan.displaces).toEqual(['telephone on “Notice Me” in Chorus 3', 'underwater on “Notice Me” in Chorus 3']);
+  });
+
+  it("Re-render never removes the effect's own alternatives", () => {
+    // an older delay throw (its preview the old kind) with an unticked telephone as its alternative, on its line
+    const older = { ...fx('vocal-fx:chorus1:delayThrow:2', 'chorus1', TAKE_SHA, { effect: 'delayThrow', mode: 'add', startSec: 1.2, words: 'Me', group: 'g:4' }) } as AIArtifact;
+    delete (older.vocalFx as { previewEndSec?: number }).previewEndSec;
+    const sibling = fx('vocal-fx:chorus1:telephone:2', 'chorus1', TAKE_SHA, { effect: 'telephone', mode: 'replace', startSec: 0.2, words: 'Notice Me', group: 'g:4', muted: true });
+    const plan = rerenderPlan(ctxOf(placeSong(chorus, [older, sibling])), older)!;
+    expect(plan.refusal).toBeUndefined();
+    expect(plan.place).toEqual([expect.objectContaining({ segment: 'chorus1', effect: 'delayThrow', replaces: older.id })]);
+    expect([plan.displaces, plan.replacesGroups]).toEqual([[], []]);
   });
 
   it('offers a syllable delay on the last note of the line\'s last word, and a reverb bloom on the words chosen', () => {

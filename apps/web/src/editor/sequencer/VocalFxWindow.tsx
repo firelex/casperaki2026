@@ -487,7 +487,7 @@ export function VocalFxWindow({
   useEffect(() => stopPreview, []);
   const rows = stale.data ? vocalFxRows(song, stale.data) : undefined;
   /** One row per position (its alternatives together). */
-  const groups = stale.data ? vocalFxGroups(song, stale.data) : undefined;
+  const groups = rows ? vocalFxGroups(song, rows) : undefined;
   const listRef = useRef<HTMLUListElement>(null);
   /** The effect clicked on the timeline was not in the list when it opened (decided once: rejecting that effect
    *  afterwards removes its row, which is not this). */

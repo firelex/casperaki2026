@@ -54,12 +54,26 @@ export function playingTakes(song: Song, stale: ReadonlySet<string>): Map<string
   return out;
 }
 
+/** The effect `id` and its alternatives (the effects of its section with the same group), in the song's order; the
+ *  effect alone when it has no group. */
+function alternativesOf(song: Song, id: string): AIArtifact[] {
+  const all = vocalFxOf(song);
+  const a = all.find((x) => x.id === id);
+  if (a === undefined) throw new Error(`the vocal effect "${id}" is not in the song`);
+  if (a.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${id}" has no vocalFx`);
+  if (a.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${id}" is not attached to a section`);
+  const group = a.vocalFx.group;
+  if (group === undefined) return [a];
+  const segment = a.attachedTo.segment;
+  return all.filter((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === segment && x.vocalFx?.group === group);
+}
+
 /** The lines the brain checks placed moments on (the playing sections'), and the song's effects in their way. `asIs`:
  *  an effect being approved as it is now (it is no longer an unticked suggestion a placement may displace); `exclude`:
- *  one being rendered again. */
-function inTheWay(ctx: PlaceContext, o: { asIs?: string; exclude?: string } = {}): { lines: Line[]; existing: ExistingMoment[] } {
+ *  the ones left out (one being rendered again, with its alternatives: a re-render never removes them). */
+function inTheWay(ctx: PlaceContext, o: { asIs?: string; exclude?: readonly string[] } = {}): { lines: Line[]; existing: ExistingMoment[] } {
   const lines = ctx.lines.filter((l) => ctx.playing.has(l.segment));
-  const existing = existingMoments(ctx.song, lines, ctx.playing, new Set(o.exclude !== undefined ? [o.exclude] : [])).map((e) => (e.id === o.asIs ? { ...e, displaceable: false } : e));
+  const existing = existingMoments(ctx.song, lines, ctx.playing, new Set(o.exclude !== undefined ? o.exclude : [])).map((e) => (e.id === o.asIs ? { ...e, displaceable: false } : e));
   return { lines, existing };
 }
 
@@ -127,18 +141,15 @@ function planOf(ctx: PlaceContext, way: { lines: Line[]; existing: ExistingMomen
     const e = way.existing.find((x) => x.id === id)!;
     return `${VOCAL_FX_LABELS[e.effect].toLowerCase()} on “${words(e)}” in ${rapSectionLabel(e.segment)}`;
   };
-  // a displaced effect with alternatives (others of its section in its group) is named once, by its position
+  // a group of alternatives (effects of a section sharing a group) removed whole is named once, by its position (its
+  // first member's words); when only some of its members go, each is named
   const displaced = [...new Set(accepted.flatMap((a) => a.displaces))];
   const positionOf = (id: string): string | undefined => {
-    const a = vocalFxOf(ctx.song).find((x) => x.id === id);
-    if (a === undefined) throw new Error(`the displaced vocal effect "${id}" is not in the song`);
-    const group = a.vocalFx?.group;
-    if (group === undefined || a.attachedTo.scope !== 'segment') return undefined;
-    const segment = a.attachedTo.segment;
-    const members = vocalFxOf(ctx.song).filter((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === segment && x.vocalFx?.group === group);
-    if (members.length < 2) return undefined;
-    const e = way.existing.find((x) => x.id === id)!;
-    return `“${words(e)}” in ${rapSectionLabel(segment)}`;
+    const members = alternativesOf(ctx.song, id);
+    if (members.length < 2 || !members.every((m) => displaced.includes(m.id))) return undefined;
+    const first = members[0]!;
+    if (first.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${first.id}" is not attached to a section`);
+    return `“${first.vocalFx!.words}” in ${rapSectionLabel(first.attachedTo.segment)}`;
   };
   return {
     place: accepted.map((a) => {
@@ -248,7 +259,7 @@ export function rerenderPlan(ctx: PlaceContext, fx: AIArtifact): (PlacePlan & { 
   if (take === undefined || ctx.playing.get(fx.attachedTo.segment) !== take.id) return none('its take does not play (it was sung again, changed or muted)');
   if (momentsOnWords(fx.attachedTo.segment, fx.vocalFx.effect, fx.vocalFx.words, ctx.lines, '').length === 0) return none(`“${fx.vocalFx.words}” is no longer sung there`);
   const origin = momentOf(ctx, fx);
-  const plan = planOf(ctx, inTheWay(ctx, { exclude: fx.id }), [{ c: origin, reason: fx.vocalFx.reason, replaces: fx.id }], []);
+  const plan = planOf(ctx, inTheWay(ctx, { exclude: alternativesOf(ctx.song, fx.id).map((a) => a.id) }), [{ c: origin, reason: fx.vocalFx.reason, replaces: fx.id }], []);
   return plan.place.length ? plan : { ...plan, refusal: plan.skipped[0]!.why };
 }
 
