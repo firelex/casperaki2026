@@ -66,7 +66,7 @@ import { AddTrackDialog, ChangeSoundDialog, DrumSoundDialog } from './sequencer/
 import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialogs';
 import { TransitionsWindow } from './sequencer/TransitionsWindow';
 import { VocalFxWindow } from './sequencer/VocalFxWindow';
-import { addEffectMenu, playingTakes } from './sequencer/vocalFxPlace';
+import { addEffectMenu, playingTakes, rapTakePlays } from './sequencer/vocalFxPlace';
 import { leadAndRapLinesOf, type Line, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import { SEND_STRIP_H, VocalFxBlocks, VocalSendStrip } from './sequencer/VocalFxLane';
 import { vocalFxBlocks, vocalSendSections } from './sequencer/vocalFxTimeline';
@@ -984,13 +984,13 @@ export function TimelineView() {
    *  effects in the song are found on the rap ones), or why there are none (a sung note without a word: linesOf says
    *  which). */
   const sungLines = useMemo((): { lines: Line[] } | { error: string } | undefined => {
-    if (!viewSong) return undefined;
+    if (!viewSong || !stale.data) return undefined;
     try {
-      return { lines: leadAndRapLinesOf(viewSong) };
+      return { lines: leadAndRapLinesOf(viewSong, rapTakePlays(stale.data)) };
     } catch (err) {
       return { error: err instanceof Error ? err.message : String(err) };
     }
-  }, [viewSong]);
+  }, [viewSong, stale.data]);
   const justApplied = useJustApplied();
   useEffect(() => {
     if (activeSong && takeJustApplied('vocalFx', activeSong.id)) openVocalFx(undefined);

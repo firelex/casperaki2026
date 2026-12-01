@@ -59,10 +59,16 @@ const norm = (w: string) => w.toLowerCase().replace(/[‘’`]/gu, "'").replace(
 function brief(lines: readonly Line[], title: string): string {
   const sung = lines.map((l) => `- ${partOf(l)}, line ${l.index + 1}: ${l.text}`);
   const rapped = lines.some((l) => l.rap !== undefined);
+  const notOnRap = SUGGESTED_EFFECTS.filter((e) => !RAP_EFFECTS.includes(e));
   return [
-    `Here are the sung lines of a pop song called "${title}", in order. Each line is named by its part of the song (verse, chorus and so on) and its line number in that part.`,
+    `Here are the ${rapped ? 'sung and rapped' : 'sung'} lines of a pop song called "${title}", in order. Each line is named by its part of the song (verse, chorus and so on) and its line number in that part.`,
     ...sung,
-    ...(rapped ? [`The lines marked (rap) are rapped, not sung, and can take only these effects: ${RAP_EFFECTS.map((e) => `"${e}"`).join(', ')}.`] : []),
+    ...(rapped
+      ? [
+          `The lines marked (rap) are rapped, not sung, and can take only these effects: ${RAP_EFFECTS.map((e) => `"${e}"`).join(', ')}.`,
+          `These effects do not apply to the rap lines: ${notOnRap.map((e) => `"${e}"`).join(', ')}.`,
+        ]
+      : []),
     '',
     'A music producer wants to add a few vocal effects to the lead singer\'s voice, on the moments where the sound of the effect matches what the words mean ("word painting"). These are the effects, each with the name to use in your answer:',
     ...SUGGESTED_EFFECTS.map((e) => `- "${e}": ${helpOf(e)}`),

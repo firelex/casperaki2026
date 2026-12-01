@@ -107,7 +107,12 @@ export function melodyCandidates(song: Song, lines: readonly Line[], title: stri
     out.push({ segment: line.segment, line: line.index, firstNote: w.firstNote, lastNote: w.lastNote, effect, reason, source: 'melody', strength, ...extra, ...(line.rap !== undefined ? { rap: true as const } : {}) });
   };
   const order = song.songStructure.map((s) => s.name);
-  let lineEnds = 0;
+  // the turns of the line-end effects, the lead's and the rap's apart (a rap line end never moves the lead's turn)
+  const turns = { lead: 0, rap: 0 };
+  const nextTurn = (line: Line): VocalFxEffect => {
+    const track = line.rap !== undefined ? 'rap' : 'lead';
+    return LINE_END_EFFECTS[turns[track]++ % LINE_END_EFFECTS.length]!;
+  };
   let choruses = 0;
   for (const line of lines) {
     const words = lineWords(line);
@@ -121,18 +126,14 @@ export function melodyCandidates(song: Song, lines: readonly Line[], title: stri
     const rapThrowsOnly = line.rap !== undefined && after >= RAP_THROW_GAP_BEATS - EPS && after < THROW_GAP_BEATS - EPS;
     if (rapThrowsOnly) {
       const space = `The rap line ends with ${after} beats of space after it; the throw rings on under the next line.`;
-      const turn = LINE_END_EFFECTS[lineEnds % LINE_END_EFFECTS.length]!;
-      lineEnds++;
+      const turn = nextTurn(line);
       for (const e of ['delayThrow', 'reverbThrow'] as const) add(line, lastWord, e, throwStrength(after) - (e === turn ? 0 : LINE_END_OTHER), space);
     }
     if (after >= THROW_GAP_BEATS - EPS) {
       const probe: Candidate = { segment: line.segment, line: line.index, firstNote: lastWord.firstNote, lastNote: lastWord.lastNote, effect: 'echo', reason: '', source: 'melody', strength: 0, echoWords: MAX_ECHO_WORDS, ...(line.rap !== undefined ? { rap: true as const } : {}) };
       const fit = echoWordsThatFit(probe, lines, song.bpm);
       let turn: VocalFxEffect = 'echo';
-      if (fit === 0) {
-        turn = LINE_END_EFFECTS[lineEnds % LINE_END_EFFECTS.length]!;
-        lineEnds++;
-      }
+      if (fit === 0) turn = nextTurn(line);
       const strength = (e: VocalFxEffect) => throwStrength(after) - (e === turn ? 0 : LINE_END_OTHER);
       const space = `The line ends with ${after} beats of space after it.`;
       add(line, lastWord, 'delayThrow', strength('delayThrow'), space);

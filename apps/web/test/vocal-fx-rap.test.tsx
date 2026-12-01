@@ -11,7 +11,7 @@ import { leadAndRapLinesOf, playingKey } from '@casperaki/song-schema/vocal-fx-m
 import { VocalFxRow } from '../src/editor/sequencer/VocalFxWindow';
 import { vocalFxRows } from '../src/editor/sequencer/vocalFxList';
 import { vocalFxBlocks } from '../src/editor/sequencer/vocalFxTimeline';
-import { approvePlan, playingTakes, type PlaceContext } from '../src/editor/sequencer/vocalFxPlace';
+import { approvePlan, playingTakes, rapTakePlays, rerenderPlan, type PlaceContext } from '../src/editor/sequencer/vocalFxPlace';
 import { hasFxTake, NO_FX_TAKE, takeKey, vocalFxMenu } from '../src/editor/singing';
 
 const BPM = 120;
@@ -121,7 +121,7 @@ describe('the takes and lines the checks of a placement use', () => {
   });
 
   it('Approve in every Verse on a rap effect finds it on its rap line and skips a verse not rapped', () => {
-    const ctx: PlaceContext = { song: S, lines: leadAndRapLinesOf(S), playing: playingTakes(S, NO_STALE) };
+    const ctx: PlaceContext = { song: S, lines: leadAndRapLinesOf(S, rapTakePlays(NO_STALE)), playing: playingTakes(S, NO_STALE) };
     const plan = approvePlan(ctx, RAP_FX, true);
     expect(plan.approveId).toBe('fx-rap');
     expect(plan.place).toEqual([]);
@@ -134,12 +134,26 @@ describe('the takes and lines the checks of a placement use', () => {
       (s.generator!.params as { params: Record<string, unknown> }).params.vocalFxRejected = [r];
       return s;
     };
-    const planOn = (s: Song) => approvePlan({ song: s, lines: leadAndRapLinesOf(s), playing: playingTakes(s, NO_STALE) }, RAP_FX, true);
+    const planOn = (s: Song) => approvePlan({ song: s, lines: leadAndRapLinesOf(s, rapTakePlays(NO_STALE)), playing: playingTakes(s, NO_STALE) }, RAP_FX, true);
     const rapRejected = planOn(withRejected({ segment: 'verse2', effect: 'delayThrow', words: 'first', track: 'Rap' }));
     expect(rapRejected.skipped).toEqual([{ segment: 'verse2', why: 'you rejected this effect on “first” there' }]);
     const leadRejected = planOn(withRejected({ segment: 'verse2', effect: 'delayThrow', words: 'first' }));
     expect(leadRejected.skipped).toEqual([]);
     expect(leadRejected.place.map((p) => [p.segment, p.rap])).toEqual([['verse2', true]]);
+  });
+});
+
+describe('fix round 1 (Task R2)', () => {
+  it('Re-render of an older rap effect whose words are gone says they are no longer rapped there', () => {
+    const old = { ...RAP_FX, id: 'fx-old', vocalFx: { effect: 'delayThrow', mode: 'add', startSec: 0.97, endSec: 3.97, words: 'gone', reason: 'r' } } as unknown as AIArtifact;
+    const s = song([rap('verse1'), old]);
+    const plan = rerenderPlan({ song: s, lines: leadAndRapLinesOf(s, rapTakePlays(NO_STALE)), playing: playingTakes(s, NO_STALE) }, old);
+    expect(plan?.refusal).toBe('“gone” is no longer rapped there');
+  });
+
+  it('a stale or muted rap take gives no rap lines', () => {
+    expect(leadAndRapLinesOf(S, rapTakePlays(new Set([takeKey('Rap', 'verse1')]))).filter((l) => l.rap !== undefined)).toEqual([]);
+    expect(leadAndRapLinesOf(song([rap('verse1', { muted: true })]), rapTakePlays(NO_STALE)).filter((l) => l.rap !== undefined)).toEqual([]);
   });
 });
 

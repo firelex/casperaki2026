@@ -34,6 +34,7 @@ import { sectionTypeOfSegment } from './section-types.js';
 import { sungEnds } from './sung-ends.js';
 import { sungMelodyOfSong, type SungNote } from './sung-melody.js';
 import type { Song } from './schemas/song.js';
+import type { AIArtifact } from './schemas/ai-artifact.js';
 import { z } from 'zod';
 
 import { FX_XFADE_SEC, isOldStutter, isRapFx, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from './vocal-fx.js';
@@ -319,13 +320,15 @@ export function linesOf(song: Song): Line[] {
 }
 
 /** The rap lines of the song (rap FX plan, Task R2): from each section's rap take (an ace-step-conditioned clip on a
- *  rap track) that has its words lined up (rapWords), muted or not (which takes play is the caller's to check), one
+ *  rap track) that plays (`plays`: unmuted and fresh; the caller tells, since a take's freshness is hashed in node by
+ *  isTakeFresh and in the browser by staleTakes) and has its words lined up (rapWords), one
  *  line per lyric line (`index`: its `line`), each word one note without pitch: its start and its aligned length in
  *  beats from the section start (the take starts on the section start: lineTakeDelaySec). A word's sung end is its
  *  aligned end plus RAP_WORD_END_PAD_SEC, but never after the next word of the take starts. A take without words yet
  *  has no lines. Errors name a section with two rap takes carrying words, and a take without its length. */
-export function rapLinesOf(song: Song): Line[] {
-  const takes = song.aiArtifacts.filter((a) => a.kind === ACE_LAYER_KIND && a.attachedTo.scope === 'segment' && aceInstrumentOfTrack(a.attachedTo.instrument ?? '') === 'rap' && a.rapWords !== undefined);
+export function rapLinesOf(song: Song, plays: (take: AIArtifact) => boolean): Line[] {
+  // only the playing takes: a muted or stale take (one superseded) never blocks the one that plays
+  const takes = song.aiArtifacts.filter((a) => a.kind === ACE_LAYER_KIND && a.attachedTo.scope === 'segment' && aceInstrumentOfTrack(a.attachedTo.instrument ?? '') === 'rap' && a.rapWords !== undefined && plays(a));
   const beatsOf = (sec: number) => (sec * song.bpm) / 60;
   const out: Line[] = [];
   let sectionStart = 0;
@@ -335,7 +338,7 @@ export function rapLinesOf(song: Song): Line[] {
     sectionStart += sectionBeats;
     const here = takes.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === section.name);
     if (here.length === 0) continue;
-    if (here.length > 1) throw new Error(`Add vocal FX: ${section.name} has more than one rap take with its words lined up (${here.map((a) => a.id).join(', ')})`);
+    if (here.length > 1) throw new Error(`Add vocal FX: ${section.name} has more than one playing rap take with its words lined up (${here.map((a) => a.id).join(', ')})`);
     const take = here[0]!;
     const takeSec = take.output.durationSeconds;
     if (takeSec === undefined) throw new Error(`Add vocal FX: the rap take "${take.id}" has no durationSeconds`);
@@ -355,11 +358,11 @@ export function rapLinesOf(song: Song): Line[] {
   return out;
 }
 
-/** The sung lines (linesOf) and the rap lines (rapLinesOf) of the song, in song order (by their first note; a sung
- *  line before a rap line starting with it). */
-export function leadAndRapLinesOf(song: Song): Line[] {
+/** The sung lines (linesOf) and the rap lines of the playing rap takes (rapLinesOf, `plays`) of the song, in song
+ *  order (by their first note; a sung line before a rap line starting with it). */
+export function leadAndRapLinesOf(song: Song, plays: (take: AIArtifact) => boolean): Line[] {
   const at = (l: Line) => l.sectionStart + l.notes[0]!.start;
-  return [...linesOf(song), ...rapLinesOf(song)].sort((a, b) => at(a) - at(b));
+  return [...linesOf(song), ...rapLinesOf(song, plays)].sort((a, b) => at(a) - at(b));
 }
 
 function lineOf(c: Pick<Candidate, 'segment' | 'line' | 'rap'>, lines: readonly Line[]): Line {

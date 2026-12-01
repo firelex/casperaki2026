@@ -25,7 +25,7 @@ import { CancelledError, encodePatch, ServiceJobError, followJob, isPlainFileNam
 import { decodeToWav } from '../sing/transcribeTask.js';
 import { JobLostError, type VocalsClient } from '../sing/vocalsClient.js';
 import type { TaskJobs, TaskStep } from '../store.js';
-import { alignRapTakes, playingRapTakes, RapStepSchema, type RapStep } from './rapAlign.js';
+import { alignRapTakes, isRapTakePlaying, playingRapTakes, RapStepSchema, type RapStep } from './rapAlign.js';
 import { lyricCues } from './cues.js';
 import {
   checkPlaced,
@@ -110,7 +110,7 @@ export type VocalFxOptions = z.infer<typeof VocalFxOptionsSchema>;
  *  past the line's, or a `replaces` id that is not a vocal-fx artifact of the song. Whether it fits is the task's
  *  check (checkPlaced). */
 export function placeInputProblem(song: Song, place: readonly VocalFxPlace[]): string | null {
-  const lines = leadAndRapLinesOf(song);
+  const lines = leadAndRapLinesOf(song, (a) => isRapTakePlaying(song, a));
   for (const p of place) {
     const line = lines.find((l) => sameLine(l, p));
     if (!line) return `${sectionLabel(p.segment)} has no ${p.rap ? 'rap line (with its words lined up)' : 'sung line'} ${p.line + 1}`;
@@ -193,7 +193,7 @@ function takeOf(takes: Takes, segment: string, rap: boolean): AIArtifact {
 /** The lines a run may use: the sung lines of the sections whose lead take plays, and the rap lines of the playing rap
  *  takes (lined up: their words on the take). */
 function playingLines(song: Song, takes: Takes): Line[] {
-  return leadAndRapLinesOf(song).filter((l) => (l.rap !== undefined ? takes.rap.get(l.segment)?.id === l.rap.takeId : takes.lead.has(l.segment)));
+  return leadAndRapLinesOf(song, (a) => isRapTakePlaying(song, a)).filter((l) => (l.rap !== undefined ? takes.rap.get(l.segment)?.id === l.rap.takeId : takes.lead.has(l.segment)));
 }
 
 /** The section of the fx stage a moment goes in: its section for a sung take, "<section> (rap)" for the rap's take (a
@@ -508,7 +508,7 @@ function placeFor(ctx: VocalFxContext, song: Song, takes: Takes, place: readonly
     ...(p.replaces !== undefined ? { replaces: p.replaces } : {}),
     ...(p.rap === true ? { rap: true as const } : {}),
   }));
-  const allLines = leadAndRapLinesOf(song);
+  const allLines = leadAndRapLinesOf(song, (a) => isRapTakePlaying(song, a));
   const wordsOf = (c: Candidate) => momentWords(c, allLines);
   const { accepted, refused } = checkPlaced(asked, lines, song.bpm, existing);
   const left: Dropped[] = refused.map(({ c, why }) => ({ segment: c.segment, words: wordsOf(c), effect: c.effect, why }));

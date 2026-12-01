@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { isRapClip, rapLyricsOf, RapAlignmentSchema, type RapAlignment } from '@casperaki/arrangement';
-import type { AIArtifact, Song } from '@casperaki/song-schema';
+import { isTakeFresh, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import { CancelledError, followJob } from '../sing/singTask.js';
@@ -23,9 +23,13 @@ import { decodeToWav } from '../sing/transcribeTask.js';
 import { JobLostError, type VocalsClient } from '../sing/vocalsClient.js';
 import type { TaskJobs } from '../store.js';
 
-/** The rap takes that play (on a rap track, not muted), in the song's order of artifacts. */
+/** Whether a rap take plays: on a rap track, not muted, and fresh (rapped over the section as it is now: isTakeFresh),
+ *  as the engine adapter and the web tell it. The one test for alignment, choosing and whether a run has a take. */
+export const isRapTakePlaying = (song: Song, a: AIArtifact): boolean => isRapClip(a) && a.muted !== true && isTakeFresh(song, a);
+
+/** The rap takes that play (isRapTakePlaying), in the song's order of artifacts. */
 export function playingRapTakes(song: Song): AIArtifact[] {
-  return song.aiArtifacts.filter((a) => isRapClip(a) && a.muted !== true);
+  return song.aiArtifacts.filter((a) => isRapTakePlaying(song, a));
 }
 
 /** Why a rap take is not lined up when its section has no rap lyrics in the song (and the take kept none). */

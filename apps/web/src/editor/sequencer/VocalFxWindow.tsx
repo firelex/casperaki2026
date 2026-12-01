@@ -28,7 +28,7 @@ import {
   type VocalFxGroupData,
   type VocalFxRowData,
 } from './vocalFxList';
-import { approveEveryMessage, approvePlan, everyLabel, planMessage, playingTakes, rerenderPlan, type PlaceContext } from './vocalFxPlace';
+import { approveEveryMessage, approvePlan, everyLabel, planMessage, playingTakes, rapTakePlays, rerenderPlan, type PlaceContext } from './vocalFxPlace';
 
 // Add vocal FX's list (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, "What the person sees"): where each effect
 // is, heard with and without it or in the song; Edit chooses which are used (no new render).
@@ -544,7 +544,7 @@ export function VocalFxWindow({
   const place = ((): { ctx: PlaceContext } | { error: string } | undefined => {
     if (!stale.data) return undefined;
     try {
-      return { ctx: { song, lines: leadAndRapLinesOf(song), playing: playingTakes(song, stale.data) } };
+      return { ctx: { song, lines: leadAndRapLinesOf(song, rapTakePlays(stale.data)), playing: playingTakes(song, stale.data) } };
     } catch (err) {
       return { error: err instanceof Error ? err.message : String(err) };
     }

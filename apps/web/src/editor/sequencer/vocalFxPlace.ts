@@ -63,6 +63,13 @@ export function playingTakes(song: Song, stale: ReadonlySet<string>): Map<string
   return out;
 }
 
+/** Whether a rap take plays (for leadAndRapLinesOf): not muted, and not stale (`stale`: staleTakes). The brain's
+ *  isRapTakePlaying tells the same from the take's fingerprint. */
+export const rapTakePlays =
+  (stale: ReadonlySet<string>) =>
+  (a: AIArtifact): boolean =>
+    a.muted !== true && a.attachedTo.scope === 'segment' && a.attachedTo.instrument !== undefined && !stale.has(takeKey(a.attachedTo.instrument, a.attachedTo.segment));
+
 /** The lines the brain checks placed moments on (the playing sections'), and the song's effects in their way. `asIs`:
  *  an effect being approved as it is now (it is no longer an unticked suggestion a placement may displace); `exclude`:
  *  the ones left out (one being rendered again, with its alternatives: a re-render never removes them). */
@@ -252,7 +259,7 @@ export function rerenderPlan(ctx: PlaceContext, fx: AIArtifact): (PlacePlan & { 
   // sung there (fixedMoment finds the moment on them)
   const take = vocalFxTakeOf(ctx.song, fx);
   if (take === undefined || ctx.playing.get(playingKey(fx.attachedTo.segment, isRapFx(fx))) !== take.id) return none('its take does not play (it was sung again, changed or muted)');
-  if (momentsOnWords(fx.attachedTo.segment, isRapFx(fx), fx.vocalFx.effect, fx.vocalFx.words, ctx.lines, '').length === 0) return none(`“${fx.vocalFx.words}” is no longer sung there`);
+  if (momentsOnWords(fx.attachedTo.segment, isRapFx(fx), fx.vocalFx.effect, fx.vocalFx.words, ctx.lines, '').length === 0) return none(`“${fx.vocalFx.words}” is no longer ${isRapFx(fx) ? 'rapped' : 'sung'} there`);
   const origin = momentOf(ctx, fx);
   const plan = planOf(ctx, inTheWay(ctx, { exclude: vocalFxAlternativesOf(ctx.song, fx.id).map((a) => a.id) }), [{ c: origin, reason: fx.vocalFx.reason, replaces: fx.id }], []);
   return plan.place.length ? plan : { ...plan, refusal: plan.skipped[0]!.why };

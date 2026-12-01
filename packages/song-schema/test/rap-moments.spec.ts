@@ -76,11 +76,13 @@ function song(artifacts: AIArtifact[], verseNotes?: SungNote[]): Song {
   } as unknown as Song;
 }
 
+/** The tests' playing rap takes: the unmuted ones (freshness is the callers' check). */
+const PLAYS = (a: AIArtifact) => a.muted !== true;
 const beats = (sec: number) => (sec * BPM) / 60;
 const cand = (over: Partial<Candidate> & Pick<Candidate, 'segment' | 'line' | 'firstNote' | 'lastNote' | 'effect'>): Candidate => ({ reason: 'test', source: 'melody', strength: 1, ...over });
 
 describe('rapLinesOf: the rap lines from its aligned words', () => {
-  const lines = rapLinesOf(song([rapTake()]));
+  const lines = rapLinesOf(song([rapTake()]), PLAYS);
 
   it('has one line per lyric line, each word a note in beats from the section start, marked rap with its take length', () => {
     expect(lines.map((l) => [l.segment, l.index, l.text, l.rap])).toEqual([
@@ -106,18 +108,27 @@ describe('rapLinesOf: the rap lines from its aligned words', () => {
 
   it('a take with no words yet (not lined up) has no lines; a muted one still has its lines (playing is checked later)', () => {
     const { rapWords: _w, ...bare } = rapTake() as AIArtifact & { rapWords?: unknown };
-    expect(rapLinesOf(song([bare as AIArtifact]))).toEqual([]);
-    expect(rapLinesOf(song([rapTake({ muted: true })]))).toHaveLength(2);
+    expect(rapLinesOf(song([bare as AIArtifact]), PLAYS)).toEqual([]);
+    expect(rapLinesOf(song([rapTake({ muted: true })]), PLAYS)).toEqual([]);
   });
 
   it('errors name a section with two rap takes carrying words, and a take without its length', () => {
-    expect(() => rapLinesOf(song([rapTake(), rapTake({ id: 'other', attachedTo: { scope: 'segment', segment: 'verse1', instrument: 'ACE Rap' } })]))).toThrow(/verse1.*more than one rap take/u);
-    expect(() => rapLinesOf(song([rapTake({ output: { uri: `vocal-take:${RAP_SHA}.ogg`, sha256: RAP_SHA } })]))).toThrow(/durationSeconds/u);
+    expect(() => rapLinesOf(song([rapTake(), rapTake({ id: 'other', attachedTo: { scope: 'segment', segment: 'verse1', instrument: 'ACE Rap' } })]), PLAYS)).toThrow(/verse1.*more than one playing rap take/u);
+    expect(() => rapLinesOf(song([rapTake({ output: { uri: `vocal-take:${RAP_SHA}.ogg`, sha256: RAP_SHA } })]), PLAYS)).toThrow(/durationSeconds/u);
+  });
+
+  it('a muted (superseded) rap take with words never blocks the playing one: the lines are the playing take\'s', () => {
+    const old = rapTake({ id: 'old', muted: true, attachedTo: { scope: 'segment', segment: 'verse1', instrument: 'ACE Rap' }, rapWords: [{ text: 'Gone', startSec: 0.5, endSec: 0.9, line: 0 }] });
+    const ls = rapLinesOf(song([old, rapTake()]), PLAYS);
+    expect(ls.map((l) => [l.text, l.rap!.takeId])).toEqual([
+      ['Saw you first', rapTake().id],
+      ['Got weak', rapTake().id],
+    ]);
   });
 
   it('rap takes have no delay; sung takes start TAKE_DELAY_MS late', () => {
     expect(lineTakeDelaySec(lines[0]!)).toBe(0);
-    const lead = leadAndRapLinesOf(song([rapTake()])).find((l) => l.rap === undefined)!;
+    const lead = leadAndRapLinesOf(song([rapTake()]), PLAYS).find((l) => l.rap === undefined)!;
     expect(lineTakeDelaySec(lead)).toBe(TAKE_DELAY_MS / 1000);
   });
 });
@@ -125,7 +136,7 @@ describe('rapLinesOf: the rap lines from its aligned words', () => {
 describe('leadAndRapLinesOf', () => {
   it('holds the sung and the rap lines in song order; a rap line and a sung line of one index in a section stay apart', () => {
     const s = song([rapTake()], [n(6, 1, 'La')]);
-    const all = leadAndRapLinesOf(s);
+    const all = leadAndRapLinesOf(s, PLAYS);
     expect(all.map((l) => [l.segment, l.index, l.rap !== undefined, l.text])).toEqual([
       ['verse1', 0, true, 'Saw you first'],
       ['verse1', 1, true, 'Got weak'],
@@ -138,7 +149,7 @@ describe('leadAndRapLinesOf', () => {
   });
 
   it('a gap on a rap line is measured to the next rap word, never to a sung note of the section', () => {
-    const all = leadAndRapLinesOf(song([rapTake()], [n(3, 0.5, 'La')]));
+    const all = leadAndRapLinesOf(song([rapTake()], [n(3, 0.5, 'La')]), PLAYS);
     const rap0 = all.find((l) => l.rap !== undefined && l.index === 0)!;
     // first ends (padded) at 1.35 s; the next rap word at 2.02 s: 0.67 s = 1.34 beats (the sung "La" at beat 3 = 1.5 s is not counted)
     expect(gapAfter(rap0, all, 2)).toBeCloseTo(beats(2.02 - 1.35), 9);
@@ -146,7 +157,7 @@ describe('leadAndRapLinesOf', () => {
 });
 
 describe('the rules of a moment on a rap line', () => {
-  const all = leadAndRapLinesOf(song([rapTake()]));
+  const all = leadAndRapLinesOf(song([rapTake()]), PLAYS);
   const rap = (effect: Candidate['effect'], line: number, firstNote: number, lastNote = firstNote) => cand({ segment: 'verse1', line, firstNote, lastNote, effect, rap: true });
 
   it('offers exactly the effects that need no pitch and no syllable notes', () => {
@@ -169,12 +180,12 @@ describe('the rules of a moment on a rap line', () => {
   it('a telephone on a whole rap line fits; its span must end inside the rap take (its length, not a sung take\'s tail)', () => {
     expect(melodyRules(rap('telephone', 1, 0, 1), all, BPM)).toEqual([]);
     // a take that ends at 2.40 s: the span (to 2.45 s) plus its crossfade runs past it
-    const short = leadAndRapLinesOf(song([rapTake({ output: { uri: `vocal-take:${RAP_SHA}.ogg`, sha256: RAP_SHA, durationSeconds: 2.4 } })]));
+    const short = leadAndRapLinesOf(song([rapTake({ output: { uri: `vocal-take:${RAP_SHA}.ogg`, sha256: RAP_SHA, durationSeconds: 2.4 } })]), PLAYS);
     expect(melodyRules(rap('telephone', 1, 0, 1), short, BPM)).toEqual([{ hard: true, why: expect.stringMatching(/past the end of the (rap|sung) take/u) }]);
   });
 
   it('a lead moment and a rap moment of one section are one clash rule apart: overlapping in time still clash, but two replace spans of different tracks need no replace gap', () => {
-    const both = leadAndRapLinesOf(song([rapTake()], [n(5, 1, 'La')]));
+    const both = leadAndRapLinesOf(song([rapTake()], [n(5, 1, 'La')]), PLAYS);
     const leadTel = cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'telephone' });
     const rapTel = cand({ segment: 'verse1', line: 1, firstNote: 0, lastNote: 1, effect: 'telephone', rap: true });
     // rap line 1 ends at 2.45 s (beat 4.9); the sung La starts at beat 5: 0.05 s apart, apart in time but closer than
@@ -218,7 +229,7 @@ describe('rap patches', () => {
 
   it('is the moment it was made on, on the rap line (no take delay), and stands in the way of a placed rap moment while its take plays', () => {
     const s = song([rapTake(), AIArtifactSchema.parse(fx({ vocalFx: { effect: 'delayThrow', mode: 'add', startSec: 1.0 - 0.03, endSec: 4, words: 'first', reason: 'r', previewEndSec: 4, previewStartSec: 0.97 } }))]);
-    const all = leadAndRapLinesOf(s);
+    const all = leadAndRapLinesOf(s, PLAYS);
     const m = fixedMoment({ id: 'x', segment: 'verse1', rap: true, effect: 'delayThrow', words: 'first', startSec: 0.97 }, all, BPM);
     expect([m.segment, m.line, m.firstNote, m.rap]).toEqual(['verse1', 0, 2, true]);
     const playing = new Map([[playingKey('verse1', true), rapTake().id]]);
@@ -246,20 +257,20 @@ describe('rulings round (Task R2)', () => {
     const { RAP_THROW_GAP_BEATS } = await import('../src/vocal-fx-moments.js');
     expect(RAP_THROW_GAP_BEATS).toBe(0.5);
     // line 0 "first" ends (padded) 1.35 s; the next rap word at 1.70 s: 0.35 s = 0.7 beats of gap
-    const near = leadAndRapLinesOf(song([rapTake({ rapWords: [...words.slice(0, 3), { text: 'Got', startSec: 1.7, endSec: 1.8, line: 1 }, { text: 'weak', startSec: 2.2, endSec: 2.3, line: 1 }] })]));
+    const near = leadAndRapLinesOf(song([rapTake({ rapWords: [...words.slice(0, 3), { text: 'Got', startSec: 1.7, endSec: 1.8, line: 1 }, { text: 'weak', startSec: 2.2, endSec: 2.3, line: 1 }] })]), PLAYS);
     const at = (effect: Candidate['effect']) => cand({ segment: 'verse1', line: 0, firstNote: 2, lastNote: 2, effect, rap: true, ...(effect === 'echo' ? { echoWords: 1 } : {}) });
     expect(melodyRules(at('delayThrow'), near, BPM)).toEqual([]);
     expect(melodyRules(at('reverbThrow'), near, BPM)).toEqual([]);
     expect(melodyRules(at('tapeStop'), near, BPM)[0]).toEqual({ hard: false, why: expect.stringMatching(/at least 1 beat/u) });
     // 0.3 beats of gap: under half a beat, a warning naming it
-    const tight = leadAndRapLinesOf(song([rapTake({ rapWords: [...words.slice(0, 3), { text: 'Got', startSec: 1.5, endSec: 1.6, line: 1 }, { text: 'weak', startSec: 2.2, endSec: 2.3, line: 1 }] })]));
+    const tight = leadAndRapLinesOf(song([rapTake({ rapWords: [...words.slice(0, 3), { text: 'Got', startSec: 1.5, endSec: 1.6, line: 1 }, { text: 'weak', startSec: 2.2, endSec: 2.3, line: 1 }] })]), PLAYS);
     expect(melodyRules(at('delayThrow'), tight, BPM)).toEqual([{ hard: false, why: expect.stringMatching(/at least half a beat/u) }]);
   });
 
   it('approve in every section of a type: a rap effect is said to have no rap there, not "not sung"', async () => {
     const { sameTypeMatches } = await import('../src/vocal-fx-moments.js');
     const s = { ...song([rapTake()]), songStructure: [...song([]).songStructure, { name: 'verse2', bars: [{ chords: ['C'] }] }] } as Song;
-    const all = leadAndRapLinesOf(s);
+    const all = leadAndRapLinesOf(s, PLAYS);
     const m = sameTypeMatches(s, all, cand({ segment: 'verse1', line: 0, firstNote: 2, lastNote: 2, effect: 'delayThrow', rap: true }), []);
     expect(m).toEqual([{ segment: 'verse2', why: 'it has no rap on “first”' }]);
   });

@@ -22,7 +22,7 @@ import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
 import { applyAceLayer, applyRapLyrics, approveVocalFx, generatorParams, isRapClip, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
-import { FRESH_CHOICE, freshChoice, keptEffects, NO_TAKES, playingLeadTakes, planMoment, RAP_CHANGED, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { FRESH_CHOICE, freshChoice, hasFxTakes, keptEffects, NO_TAKES, playingLeadTakes, planMoment, RAP_CHANGED, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { RAP_LINES_NOT_KEPT, RAP_LYRICS_EDITED } from '../src/vocalFx/rapAlign.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
@@ -1228,6 +1228,26 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
         // and nothing new overlaps it on its rap line
         const sent2 = (again.fxSubmitted[0]!['sections'] as Section[]).find((x) => x.segment === rapSection(segment));
         expect((sent2?.moments ?? []).every((m) => m.words !== 'got weak')).toBe(true);
+      });
+
+      it('a stale rap take (sung over a section that changed since) does not play: it is not lined up, gets no moments, and alone is NO_TAKES', async () => {
+        const h = await boot(openSongsStore({ path: ':memory:' }));
+        const { id, song: sung } = await sungSong(h, 'rap-stale');
+        const { song, segment } = rapped(sung);
+        const stale = { ...song, aiArtifacts: song.aiArtifacts.map((a) => (isRapClip(a) ? { ...a, conditioning: { hashes: ['f'.repeat(64)] } } : a)) } as Song;
+        expect(hasFxTakes(stale)).toBe(true); // the other sections' lead takes play
+        const { client, aligned, fxSubmitted } = withAlign(undefined, (ids) => ids);
+        const run = ctxOf(stale, client);
+        await runVocalFx(run.ctx);
+        expect(aligned).toHaveLength(0);
+        expect(run.steps().map((x) => x.id)).not.toContain('align');
+        expect((fxSubmitted[0]!['sections'] as Section[]).map((x) => x.segment)).not.toContain(rapSection(segment));
+        // the stale rap as the only take: nothing to work on
+        const only = [...playingLeadTakes(stale).keys()].reduce((x, seg) => setTakesMuted(x, 'Vocal', seg, true), stale);
+        expect(hasFxTakes(only)).toBe(false);
+        await expect(runVocalFx(ctxOf(only, withAlign().client).ctx)).rejects.toThrow(NO_TAKES);
+        const refused = await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song: only });
+        expect([refused.status, refused.body.error]).toEqual([400, 'no_takes']);
       });
 
       it('a rap-only song (every lead take muted, a rap playing) runs on the rap alone; with neither, it fails with NO_TAKES', async () => {

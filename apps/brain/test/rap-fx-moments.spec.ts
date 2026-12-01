@@ -76,6 +76,9 @@ describe('lyricCues on rap lines', () => {
     expect(prompt).toContain('- Verse 1 (rap), line 1: Saw you first');
     expect(prompt).toContain('- Chorus 1, line 1: Oh Yeah Now');
     expect(prompt).toContain(`The lines marked (rap) are rapped, not sung, and can take only these effects: ${RAP_EFFECTS.map((e) => `"${e}"`).join(', ')}.`);
+    // fix round 1: the intro names both kinds of line, and the effects that do not apply to rap are named plainly
+    expect(prompt).toContain('Here are the sung and rapped lines of a pop song called "Night Call", in order.');
+    expect(prompt).toContain('These effects do not apply to the rap lines: "hardTune", "syllableDelay", "reverbBloom".');
   });
 
   it('sends a cue with an effect a rap line cannot take back to the model, saying why', async () => {
@@ -115,5 +118,26 @@ describe('rulings round (Task R2)', () => {
     const kept = chooseMoments(leadCands, [LEAD], BPM, { rejected: [{ segment: 'chorus1', effect: 'delayThrow', words: 'Now', track: 'Rap' }] });
     expect(kept.chosen).toHaveLength(1);
     expect(chooseMoments(leadCands, [LEAD], BPM, { rejected: [{ segment: 'chorus1', effect: 'delayThrow', words: 'Now' }] }).chosen).toHaveLength(0);
+  });
+});
+
+describe('fix round 1 (Task R2)', () => {
+  it('rap line ends do not move the lead\'s turn of line-end effects: the lead\'s candidates are the same with or without rap lines', () => {
+    // chorus1: three lead lines; the first two end with exactly a beat of gap after a one-beat word (no echo fits:
+    // the line-end effects take turns)
+    const leadLines: Line[] = [
+      { segment: 'chorus1', index: 0, notes: [{ start: 0, duration: 1, midi: 60, word: 'Oh' }], sungEnds: [1], text: 'Oh', sectionBeats: 8, sectionStart: 16 },
+      { segment: 'chorus1', index: 1, notes: [{ start: 2, duration: 1, midi: 62, word: 'Yeah' }], sungEnds: [3], text: 'Yeah', sectionBeats: 8, sectionStart: 16 },
+      { segment: 'chorus1', index: 2, notes: [{ start: 4, duration: 1, midi: 64, word: 'Now' }], sungEnds: [5], text: 'Now', sectionBeats: 8, sectionStart: 16 },
+    ];
+    // verse1 rap: a line end with 0.7 beats of gap (the throws only), before the chorus
+    const rap: Line[] = [
+      { ...RAP[0]! },
+      { segment: 'verse1', index: 1, notes: [w('Got', 1.7, 1.8), w('weak', 1.9, 2.3)], sungEnds: [beats(1.9), beats(2.45)], text: 'Got weak', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5 } },
+    ];
+    const alone = melodyCandidates(song, leadLines, 'Zebra Quartz');
+    const withRap = melodyCandidates(song, [...rap, ...leadLines], 'Zebra Quartz').filter((c) => c.rap === undefined);
+    expect(withRap).toEqual(alone);
+    expect(chooseMoments(withRap, [...rap, ...leadLines], BPM).chosen.map((c) => [c.line, c.effect])).toEqual(chooseMoments(alone, leadLines, BPM).chosen.map((c) => [c.line, c.effect]));
   });
 });
