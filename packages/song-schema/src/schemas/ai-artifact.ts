@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { LufsSchema, Sha256Schema } from './common.js';
 import { USER_AUDIO_GROUPS, USER_AUDIO_KIND } from '../user-audio.js';
 import { VocalFxSchema, VOCAL_FX_KIND } from '../vocal-fx.js';
+import { ACE_LAYER_KIND, aceInstrumentOfTrack } from '../ace-layer.js';
 
 export const AIArtifactKindSchema = z.enum([
   'ace-step-conditioned',
@@ -51,6 +52,29 @@ export const AIArtifactOutputSchema = z.object({
 });
 export type AIArtifactOutput = z.infer<typeof AIArtifactOutputSchema>;
 
+/** A rap take's word as aligned to its audio (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R1): seconds from the
+ *  section start (where the take starts), `line` the rap line it is on (0-based, the section's rap lyrics). */
+export const RapWordSchema = z
+  .object({
+    text: z.string().min(1),
+    startSec: z.number().finite().min(0),
+    endSec: z.number().finite(),
+    line: z.number().int().min(0),
+  })
+  .strict()
+  .refine((w) => w.endSec > w.startSec, 'a rap word ends after it starts');
+export type RapWord = z.infer<typeof RapWordSchema>;
+
+/** Rap words in lyric order: starts and lines never go back. */
+const RapWordsSchema = z
+  .array(RapWordSchema)
+  .min(1)
+  .refine((ws) => ws.every((w, i) => i === 0 || (w.startSec >= ws[i - 1]!.startSec && w.line >= ws[i - 1]!.line)), 'rap words are in lyric order: their starts and lines never go back');
+
+/** A take on a rap track ("Rap", or "ACE Rap" on songs rapped before 2026-11-28). */
+const isRapTake = (a: { kind: string; attachedTo: { scope: string; instrument?: string } }) =>
+  a.kind === ACE_LAYER_KIND && a.attachedTo.scope === 'segment' && aceInstrumentOfTrack(a.attachedTo.instrument ?? '') === 'rap';
+
 export const AIArtifactSchema = z
   .object({
     id: z.string().min(1),
@@ -80,11 +104,15 @@ export const AIArtifactSchema = z
     transcription: z
       .array(z.object({ onsetSec: z.number().min(0), offsetSec: z.number().min(0), midi: z.number().int().min(0).max(127) }).strict())
       .optional(),
+    /** A rap take's words lined up with its audio (Add vocal FX). They belong to this artifact's output: a take the
+     *  Rap task makes again is a new artifact, without them. */
+    rapWords: RapWordsSchema.optional(),
   })
   .strict()
   .refine((a) => (a.kind === USER_AUDIO_KIND) === (a.attachedTo.scope === 'track'), 'uploaded tracks (user-audio), and only they, are attached to a track')
   .refine((a) => (a.kind === VOCAL_FX_KIND) === (a.vocalFx !== undefined), 'vocal-fx artifacts, and only they, carry vocalFx')
   .refine((a) => a.kind !== VOCAL_FX_KIND || (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal'), 'a vocal-fx artifact is attached to a section and the Vocal track')
   .refine((a) => a.transcription === undefined || a.kind === USER_AUDIO_KIND, 'only uploaded tracks carry a transcription')
+  .refine((a) => a.rapWords === undefined || isRapTake(a), 'only a rap take (an ace-step-conditioned clip on the Rap track) carries rap words')
   .refine((a) => a.vocalFx?.approved !== true || a.muted !== true, 'an approved vocal effect is never muted');
 export type AIArtifact = z.infer<typeof AIArtifactSchema>;

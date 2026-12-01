@@ -132,6 +132,9 @@ export interface TaskJobs {
   readonly castingVoices?: string;
   /** Add vocal FX: the vocals service's fx stage job (the moments it renders are kept in the task's moments.json). */
   readonly fx?: string;
+  /** Add vocal FX: the vocals service's rap_align stage job, lining up the rap's words (its outcome is kept in the
+   *  task's moments.json with the moments). */
+  readonly rapAlign?: string;
 }
 
 export interface TaskRow {

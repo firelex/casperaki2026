@@ -5,7 +5,8 @@
 // (<takes dir>/<sha256>.ogg). The result becomes the song's vocal-fx artifacts (applyVocalFx) while the takes the
 // patches were made from are still the song's.
 //
-// Steps: moments (chosen, and what was left out and why), the service's own steps, store (the patches stored).
+// Steps: align (a song with a playing rap take: the rap's words lined up with its audio, rapAlign.ts), moments (chosen,
+// and what was left out and why), the service's own steps, store (the patches stored).
 // The language model's answer cannot be repeated, so the chosen moments are written to <files>/moments.json before the
 // service job is submitted; a task resumed after a restart reads them back instead of choosing again.
 
@@ -15,7 +16,7 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
-import { applyVocalFx, generatorParams, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
+import { applyVocalFx, generatorParams, isRapClip, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
 import { isOldStutter, isTakeFresh, sectionStartSec, vocalFxTakeOf, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxAlternativesOf, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
@@ -24,6 +25,7 @@ import { CancelledError, encodePatch, ServiceJobError, followJob, isPlainFileNam
 import { decodeToWav } from '../sing/transcribeTask.js';
 import { JobLostError, type VocalsClient } from '../sing/vocalsClient.js';
 import type { TaskJobs, TaskStep } from '../store.js';
+import { alignRapTakes, playingRapTakes, RapStepSchema, type RapStep } from './rapAlign.js';
 import { lyricCues } from './cues.js';
 import {
   checkPlaced,
@@ -51,6 +53,8 @@ import {
 
 /** The message an Add vocal FX result fails with when a take it was made from was sung again. */
 export const VOCAL_FX_CHANGED = 'The vocal was sung again while effects were added: run Add vocal FX again';
+/** The message an Add vocal FX result fails with when a rap take whose words it lined up was made again. */
+export const RAP_CHANGED = 'The rap was made again while effects were added: run Add vocal FX again';
 /** Why a section has no take to add effects to. */
 export const NO_TAKES = 'Sing the lead vocal first: Add vocal FX needs a sung take';
 
@@ -216,6 +220,9 @@ const MomentsFileSchema = z
     text: z.string().min(1),
     /** A run on placed moments: its patches arrive approved and are added (VocalFxResult.added). */
     place: z.literal(true).optional(),
+    /** The rap takes lined up before the moments (rapAlign.ts), when the song had a playing rap take. A file written
+     *  before rap alignment has none. */
+    rap: RapStepSchema.optional(),
   })
   .strict()
   .refine((f) => f.moments.length > 0 || f.kept.length > 0 || (f.silenced ?? []).length > 0, 'a run with no new moment must have kept effects')
@@ -248,7 +255,7 @@ const FxJsonSchema = z
   })
   .strict();
 
-const LABELS = { moments: 'Choosing the moments', store: 'Storing the effects' } as const;
+const LABELS = { align: "Lining up the rap's words", moments: 'Choosing the moments', store: 'Storing the effects' } as const;
 type StepId = keyof typeof LABELS;
 
 /** Score beats from the section start as seconds in the take. */
@@ -459,6 +466,9 @@ function placeFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>, place: re
   return { moments, kept: [], dropped: left, text, place: true };
 }
 
+/** The rap words a run lined up, as its result carries them (none: no field). */
+const rapWordsOf = (plan: MomentsFile) => (plan.rap !== undefined && plan.rap.aligned.length > 0 ? { rapWords: plan.rap.aligned } : {});
+
 /** The ids of every effect a run keeps: those whose take plays, then those whose take is muted. */
 const keptIds = (plan: MomentsFile): string[] => [...plan.kept.map((k) => k.id), ...(plan.silenced ?? [])];
 
@@ -478,7 +488,9 @@ async function storePatch(ctx: VocalFxContext, src: string, name: string): Promi
 export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
   const brain = new Map<StepId, TaskStep>((Object.keys(LABELS) as StepId[]).map((id) => [id, { id, label: LABELS[id], state: 'waiting' }]));
   let service: TaskStep[] = [];
-  const publish = () => ctx.setSteps([brain.get('moments')!, ...service, brain.get('store')!]);
+  /** The alignment step shows on a song with a playing rap take (a resumed run: when its moments.json has it). */
+  let showAlign = false;
+  const publish = () => ctx.setSteps([...(showAlign ? [brain.get('align')!] : []), brain.get('moments')!, ...service, brain.get('store')!]);
   const run = async <T>(id: StepId, fn: () => Promise<{ value: T; text: string }>): Promise<T> => {
     if (ctx.signal.aborted) throw new CancelledError();
     const startedAt = ctx.now();
@@ -499,15 +511,27 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
 
   let job = ctx.jobs?.fx;
   let plan: MomentsFile;
+  /** The rap_align job of this run, recorded beside the fx stage's. */
+  let alignJob: string | undefined;
   if (job === undefined) {
     // A fresh start: no step file of an earlier attempt may be taken for this one's (followJob keeps files it has).
     rmSync(ctx.filesDir, { recursive: true, force: true });
     mkdirSync(ctx.filesDir, { recursive: true });
     const takes = playingLeadTakes(ctx.input);
     if (takes.size === 0) throw new Error(NO_TAKES);
+    // the rap's words are lined up first (rap FX plan, Task R1): the moments are chosen with them
+    let rap: RapStep | undefined;
+    if (playingRapTakes(ctx.input).length > 0) {
+      showAlign = true;
+      rap = await run('align', async () => {
+        const { step, job: sent } = await alignRapTakes(ctx);
+        alignJob = sent;
+        return { value: step, text: step.text };
+      });
+    }
     const place = ctx.options?.place;
     const chosen = await run('moments', async () => {
-      const value = place !== undefined ? placeFor(ctx, takes, place) : await chooseFor(ctx, takes);
+      const value: MomentsFile = { ...(place !== undefined ? placeFor(ctx, takes, place) : await chooseFor(ctx, takes)), ...(rap !== undefined ? { rap } : {}) };
       writeAtomic(momentsPath, Buffer.from(JSON.stringify(value, null, 2)));
       return { value, text: value.text };
     });
@@ -515,7 +539,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     if (plan.moments.length === 0) {
       // nothing new to render: the result only keeps the kept effects
       const kept = keptIds(plan);
-      return run('store', async () => ({ value: VocalFxResultSchema.parse({ patches: [], dropped: plan.dropped, kept }), text: 'nothing new to store' }));
+      return run('store', async () => ({ value: VocalFxResultSchema.parse({ patches: [], dropped: plan.dropped, kept, ...rapWordsOf(plan) }), text: 'nothing new to store' }));
     }
     const segments = [...new Set(plan.moments.map((m) => m.segment))];
     /** A section's lead take decoded for the service (stereo 44.1 kHz WAV, base64). */
@@ -552,10 +576,14 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     }
     if (ctx.signal.aborted) throw new CancelledError();
     job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, sections });
-    ctx.setJobs({ fx: job });
+    ctx.setJobs({ ...(alignJob !== undefined ? { rapAlign: alignJob } : {}), fx: job });
   } else {
     if (!existsSync(momentsPath)) throw new Error(`the task's chosen moments (${momentsPath}) are missing, so the running effects cannot be stored: run Add vocal FX again`);
     plan = MomentsFileSchema.parse(JSON.parse(readFileSync(momentsPath, 'utf8')));
+    if (plan.rap !== undefined) {
+      showAlign = true;
+      brain.set('align', { id: 'align', label: LABELS.align, state: 'done', text: plan.rap.text });
+    }
     brain.set('moments', { id: 'moments', label: LABELS.moments, state: 'done', text: plan.text });
     publish();
   }
@@ -708,7 +736,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
         if (m.displaces !== undefined) p.displaces = [...m.displaces];
       });
     }
-    const value = VocalFxResultSchema.parse(plan.place ? { patches, dropped, added: true } : { patches, dropped, kept: keptIds(plan) });
+    const value = VocalFxResultSchema.parse({ ...(plan.place ? { patches, dropped, added: true } : { patches, dropped, kept: keptIds(plan) }), ...rapWordsOf(plan) });
     return { value, text: [`${patches.length} effects stored`, ...farTexts].join('; ') };
   });
 }
@@ -722,6 +750,10 @@ export function vocalFxInto(song: Song, result: VocalFxResult): Song {
       (a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === p.segment && a.attachedTo.instrument === 'Vocal' && a.output.sha256 === p.takeSha256,
     );
     if (!take) throw new SongChangedError(`the lead take of ${p.segment} was re-sung (no take ${p.takeSha256} any more)`, VOCAL_FX_CHANGED);
+  }
+  for (const al of r.rapWords ?? []) {
+    const take = song.aiArtifacts.some((a) => isRapClip(a) && a.attachedTo.scope === 'segment' && a.attachedTo.segment === al.segment && a.output.sha256 === al.takeSha256);
+    if (!take) throw new SongChangedError(`the rap of ${al.segment} was made again (no rap take ${al.takeSha256} any more)`, RAP_CHANGED);
   }
   return applyVocalFx(song, r);
 }

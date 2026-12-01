@@ -1,10 +1,12 @@
 // Add vocal FX (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, section 2): patches applied to a song, ticked on
 // and off by hand, and left alone when a take is muted.
-import { VOCAL_FX_KIND, vocalFxOf, type AIArtifact } from '@casperaki/song-schema';
+import { RAP_TRACK, VOCAL_FX_KIND, vocalFxOf, vocalTakeFingerprint, type AIArtifact } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import {
   addedVocalFx,
+  applyAceLayer,
+  type AceLayerResult,
   applySungVocals,
   applyVocalFx,
   approveVocalFx,
@@ -314,5 +316,41 @@ describe('alternatives groups (docs/superpowers/plans/2026-11-30-vocal-fx-altern
     expect(onOf(approveVocalFx(old, y))).toEqual([true, true]);
     const kept = applyVocalFx(approveVocalFx(old, y), { ...result(), kept: [x, y] });
     expect(vocalFxOf(kept).map((a) => a.id)).toEqual([x, y]);
+  });
+});
+
+describe("a result's rap words (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R1)", () => {
+  const rapResult = (n: string): AceLayerResult => ({
+    track: RAP_TRACK,
+    instrument: 'rap',
+    caption: 'rap',
+    seed: 3,
+    takes: [{ segment: s1, sha256: sha(n), durationSeconds: 8, fingerprint: vocalTakeFingerprint(base, s1, RAP_TRACK) as never }],
+    rapLyrics: { [s1]: ['saw you first', 'got weak'] },
+  });
+  const rapped = applyAceLayer(sung, rapResult('e'));
+  const words = [
+    { text: 'saw', startSec: 0.2, endSec: 0.3, line: 0 },
+    { text: 'weak', startSec: 2.1, endSec: 2.4, line: 1 },
+  ];
+  const rapTake = (song: typeof sung) => song.aiArtifacts.find((a) => a.kind === 'ace-step-conditioned' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === s1)!;
+
+  it('stores them on the rap take they were aligned to (its audio hash), beside the patches', () => {
+    const out = applyVocalFx(rapped, { ...result(patch(s2, 'b', 'd', true)), rapWords: [{ segment: s1, takeSha256: sha('e'), words }] });
+    expect(rapTake(out).rapWords).toEqual(words);
+    expect(vocalFxOf(out)).toHaveLength(1);
+    // a result that adds stores them too
+    const added = applyVocalFx(rapped, { patches: [], dropped: [], added: true, rapWords: [{ segment: s1, takeSha256: sha('e'), words }] });
+    expect(rapTake(added).rapWords).toEqual(words);
+  });
+
+  it('refuses words for a rap take the song no longer has (the rap was made again)', () => {
+    const remade = applyAceLayer(rapped, rapResult('f'));
+    expect(() => applyVocalFx(remade, { ...result(), rapWords: [{ segment: s1, takeSha256: sha('e'), words }] })).toThrow(new RegExp(`no rap take of ${s1} with the audio ${sha('e')}`, 'u'));
+  });
+
+  it('a rap made again is a new artifact, without the old words', () => {
+    const aligned = applyVocalFx(rapped, { ...result(), rapWords: [{ segment: s1, takeSha256: sha('e'), words }] });
+    expect(rapTake(applyAceLayer(aligned, rapResult('f'))).rapWords).toBeUndefined();
   });
 });

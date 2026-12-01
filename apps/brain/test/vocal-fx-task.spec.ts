@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { OLD_VOCAL_FX_PREVIEW, type AIArtifact, sectionStartSec, VOCAL_FX_KIND, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type Song } from '@casperaki/song-schema';
+import { OLD_VOCAL_FX_PREVIEW, type AIArtifact, RAP_TRACK, sectionStartSec, VOCAL_FX_KIND, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -21,8 +21,8 @@ import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
-import { approveVocalFx, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
-import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { applyAceLayer, approveVocalFx, generatorParams, isRapClip, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
+import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, RAP_CHANGED, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
@@ -971,6 +971,187 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       const result = await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client, { options: { place }, model: undefined }).ctx);
       expect(result.patches.length).toBeGreaterThan(0);
       for (const p of result.patches) expect(p.fx.group).toBeUndefined();
+    });
+  });
+
+  describe("lining up the rap's words (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R1)", () => {
+    const LINES = ['Saw you first, my heart', 'got weak'];
+    /** The sung song with a rap in its first sung section (its lead muted under it); the rap's audio is that
+     *  section's lead take (a file the takes folder has). */
+    const rapped = (song: Song, again?: { segment: string; sha: string }): { song: Song; segment: string; sha: string } => {
+      const lead = [...playingLeadTakes(song).values()][0]!;
+      const segment = again?.segment ?? (lead.attachedTo.scope === 'segment' ? lead.attachedTo.segment : '');
+      const audio = again?.sha ?? lead.output.sha256;
+      const out = applyAceLayer(song, {
+        track: RAP_TRACK,
+        instrument: 'rap',
+        caption: 'rap',
+        seed: 1,
+        takes: [{ segment, sha256: audio, durationSeconds: 8, fingerprint: vocalTakeFingerprint(song, segment, RAP_TRACK) as never }],
+        rapLyrics: { [segment]: LINES },
+      });
+      return { song: out, segment, sha: audio };
+    };
+    const rapTakeOf = (song: Song, segment: string) => song.aiArtifacts.find((a) => isRapClip(a) && a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment)!;
+    const WORDS = [
+      { text: 'Saw', line: 0, start_s: 0.2, end_s: 0.3, score: 0.9 },
+      { text: 'you', line: 0, start_s: 0.36, end_s: 0.44, score: 0.9 },
+      { text: 'first', line: 0, start_s: 0.52, end_s: 0.7, score: 0.9 },
+      { text: 'my', line: 0, start_s: 0.78, end_s: 0.86, score: 0.9 },
+      { text: 'heart', line: 0, start_s: 1, end_s: 1.18, score: 0.9 },
+      { text: 'got', line: 1, start_s: 2.02, end_s: 2.1, score: 0.9 },
+      { text: 'weak', line: 1, start_s: 2.2, end_s: 2.5, score: 0.9 },
+    ];
+    type AlignSection = { segment: string; audio: string; lines: string[] };
+    /** The fake vocals service with a rap_align stage too: `answer` makes rap_align.json from the sections sent. */
+    const withAlign = (answer: (sections: AlignSection[]) => unknown = (ss) => ({ sections: ss.map((s) => ({ segment: s.segment, words: WORDS })), refused: [] })) => {
+      const fx = fakeClient();
+      const aligned: Record<string, unknown>[] = [];
+      const client = {
+        submit: async (p: Record<string, unknown>) => {
+          if (p['stage'] !== 'rap_align') return (fx.client as unknown as { submit: (p: Record<string, unknown>) => Promise<string> }).submit(p);
+          aligned.push(p);
+          return 'job-align';
+        },
+        result: async (job: string): Promise<ServiceResult> =>
+          job === 'job-align'
+            ? ({ state: 'done', error: null, steps: [{ id: 'verse', label: 'lining up', state: 'done', started: 1_700_000_000, finished: 1_700_000_001, text: 'lined up', numbers: {}, files: [] }] } as ServiceResult)
+            : (fx.client as unknown as { result: (j: string) => Promise<ServiceResult> }).result(job),
+        file: async (job: string, name?: string) =>
+          job === 'job-align' && name === undefined
+            ? Buffer.from(JSON.stringify(answer(aligned.at(-1)!['sections'] as AlignSection[])))
+            : (fx.client as unknown as { file: (j: string, n?: string) => Promise<Buffer> }).file(job, name),
+        cancel: async () => true,
+      };
+      return { client: client as unknown as VocalsClient, aligned, fxSubmitted: fx.submitted };
+    };
+
+    it('lines up a playing rap take with no words once, before the moments, and the result stores them on it', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song: sung } = await sungSong(h, 'rap-align');
+      const { song, segment, sha } = rapped(sung);
+      const { client, aligned, fxSubmitted } = withAlign();
+      const run = ctxOf(song, client);
+      const result = await runVocalFx(run.ctx);
+      // one rap_align job: the section, its take decoded to mono 44.1 kHz WAV, the section's rap lines
+      expect(aligned).toHaveLength(1);
+      expect(Object.keys(aligned[0]!).sort()).toEqual(['sections', 'stage']);
+      const [sent] = aligned[0]!['sections'] as AlignSection[];
+      expect(sent!.segment).toBe(segment);
+      expect(sent!.lines).toEqual(LINES);
+      const wav = Buffer.from(sent!.audio, 'base64');
+      expect([wav.toString('ascii', 0, 4), wav.readUInt16LE(22), wav.readUInt32LE(24)]).toEqual(['RIFF', 1, 44100]);
+      // its job is recorded with the fx stage's, so a restart resumes either
+      expect(run.jobs()).toEqual({ rapAlign: 'job-align', fx: 'job-1' });
+      expect(fxSubmitted).toHaveLength(1);
+      // the step comes first, as one step
+      expect(run.steps().map((s) => [s.id, s.label, s.state])).toEqual([
+        ['align', "Lining up the rap's words", 'done'],
+        ['moments', 'Choosing the moments', 'done'],
+        ['fx:render', 'Render the effects', 'done'],
+        ['store', 'Storing the effects', 'done'],
+      ]);
+      expect(run.steps()[0]!.text).toContain(`${sectionLabel(segment)}: ${WORDS.length} words`);
+      const words = WORDS.map(({ text, line, start_s, end_s }) => ({ text, line, startSec: start_s, endSec: end_s }));
+      expect(result.rapWords).toEqual([{ segment, takeSha256: sha, words }]);
+      const stored = vocalFxInto(song, result);
+      expect(rapTakeOf(stored, segment).rapWords).toEqual(words);
+
+      // aligned already: no job, the step says so
+      const again = withAlign();
+      const second = ctxOf(stored, again.client);
+      const r2 = await runVocalFx(second.ctx);
+      expect(again.aligned).toHaveLength(0);
+      expect(r2.rapWords).toBeUndefined();
+      expect(second.steps()[0]).toMatchObject({ id: 'align', state: 'done', text: 'every rap take is lined up already' });
+      expect(rapTakeOf(vocalFxInto(stored, r2), segment).rapWords).toEqual(words);
+
+      // the rap made again (new audio): a new take, without words, lined up again
+      // (its new audio: another section's lead take, a file the takes folder has)
+      const remade = rapped(stored, { segment, sha: [...playingLeadTakes(stored).values()][0]!.output.sha256 });
+      expect(remade.sha).not.toBe(sha);
+      expect(rapTakeOf(remade.song, segment).rapWords).toBeUndefined();
+      const third = withAlign();
+      const r3 = await runVocalFx(ctxOf(remade.song, third.client).ctx);
+      expect(third.aligned).toHaveLength(1);
+      expect(r3.rapWords).toEqual([{ segment, takeSha256: remade.sha, words }]);
+      // and a result aligned to the old take cannot go into the song with the new one
+      expect(() => vocalFxInto(remade.song, result)).toThrow(RAP_CHANGED);
+    });
+
+    it('a song with no rap has no such step and sends no rap_align job; a muted rap is not lined up', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song: sung } = await sungSong(h, 'rap-align-none');
+      const none = withAlign();
+      const plain = ctxOf(sung, none.client);
+      await runVocalFx(plain.ctx);
+      expect(none.aligned).toHaveLength(0);
+      expect(plain.steps().map((s) => s.id)).not.toContain('align');
+      const { song, segment } = rapped(sung);
+      const muted = withAlign();
+      const run = ctxOf(setTakesMuted(song, RAP_TRACK, segment, true), muted.client);
+      await runVocalFx(run.ctx);
+      expect(muted.aligned).toHaveLength(0);
+      expect(run.steps().map((s) => s.id)).not.toContain('align');
+    });
+
+    it('a refused alignment is named with its section, stores no words, and the run goes on', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song: sung } = await sungSong(h, 'rap-align-refused');
+      const { song, segment } = rapped(sung);
+      const why = 'line 2 ("got weak") was not heard in the take (its words scored 0.040 on average, under 0.2)';
+      const { client, fxSubmitted } = withAlign((ss) => ({ sections: [], refused: ss.map((s) => ({ segment: s.segment, why })) }));
+      const run = ctxOf(song, client);
+      const result = await runVocalFx(run.ctx);
+      expect(result.rapWords).toBeUndefined();
+      expect(result.patches.length).toBeGreaterThan(0);
+      expect(fxSubmitted).toHaveLength(1);
+      expect(run.steps()[0]).toMatchObject({ id: 'align', state: 'done' });
+      expect(run.steps()[0]!.text).toBe(`0 of 1 rap takes lined up; refused: ${sectionLabel(segment)}: ${why}`);
+      expect(rapTakeOf(vocalFxInto(song, result), segment).rapWords).toBeUndefined();
+    });
+
+    it('a rap take whose section has no rap lyrics is refused, named, and not sent', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song: sung } = await sungSong(h, 'rap-align-nolyrics');
+      const { song, segment } = rapped(sung);
+      const params = generatorParams(song) as { params: Record<string, unknown> };
+      const bare = { ...song, generator: { ...song.generator!, params: { ...(song.generator!.params as Record<string, unknown>), params: { ...params.params, rapLyrics: {} } } } } as Song;
+      const { client, aligned } = withAlign();
+      const run = ctxOf(bare, client);
+      await runVocalFx(run.ctx);
+      expect(aligned).toHaveLength(0);
+      expect(run.steps()[0]!.text).toBe(`0 of 1 rap takes lined up; refused: ${sectionLabel(segment)}: the song has no rap lyrics for this section`);
+    });
+
+    it('a service answer that leaves a section out, or names one not sent, fails naming it', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song: sung } = await sungSong(h, 'rap-align-bad');
+      const { song, segment } = rapped(sung);
+      await expect(runVocalFx(ctxOf(song, withAlign(() => ({ sections: [], refused: [] })).client).ctx)).rejects.toThrow(`neither lined up nor refused ${segment}`);
+      await expect(runVocalFx(ctxOf(song, withAlign(() => ({ sections: [{ segment: 'nowhere', words: WORDS }], refused: [] })).client).ctx)).rejects.toThrow('"nowhere"');
+    });
+
+    it('resumes after a restart: the alignment job is followed, not sent again; after the fx job started it is read back', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song: sung } = await sungSong(h, 'rap-align-resume');
+      const { song, segment, sha } = rapped(sung);
+      const first = withAlign();
+      const done = await runVocalFx(ctxOf(song, first.client).ctx);
+      // restarted while the alignment ran: its job is followed again, and the run goes on to the fx stage
+      const mid = withAlign();
+      const midRun = ctxOf(song, { ...(mid.client as unknown as Record<string, unknown>), submit: (p: Record<string, unknown>) => (p['stage'] === 'rap_align' ? Promise.reject(new Error('aligned again')) : (mid.client as unknown as { submit: (p: Record<string, unknown>) => Promise<string> }).submit(p)) } as unknown as VocalsClient, { jobs: { rapAlign: 'job-align' } });
+      // (the fake answers the job from the last sections sent: the first run's)
+      mid.aligned.push(first.aligned[0]!);
+      const resumed = await runVocalFx(midRun.ctx);
+      expect(resumed.rapWords).toEqual([{ segment, takeSha256: sha, words: done.rapWords![0]!.words }]);
+      expect(midRun.jobs()).toEqual({ rapAlign: 'job-align', fx: 'job-1' });
+      // restarted while the fx job ran: the words are read back with the moments
+      const lateRun = ctxOf(song, { ...(mid.client as unknown as Record<string, unknown>), submit: () => Promise.reject(new Error('submitted again')) } as unknown as VocalsClient, { jobs: { rapAlign: 'job-align', fx: 'job-1' }, model: noModel });
+      const back = await runVocalFx(lateRun.ctx);
+      expect(back.rapWords).toEqual(done.rapWords);
+      expect(back.patches.map((p) => p.fx.words)).toEqual(resumed.patches.map((p) => p.fx.words));
+      expect(lateRun.steps()[0]).toMatchObject({ id: 'align', state: 'done' });
     });
   });
 });

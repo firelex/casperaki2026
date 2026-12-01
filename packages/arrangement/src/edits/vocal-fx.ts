@@ -6,10 +6,11 @@
 
 import { z } from 'zod';
 
-import { parseSong, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_KIND, VocalFxSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { parseSong, RapWordSchema, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_KIND, VocalFxSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { vocalFxRejectedOf, VOCAL_FX_REJECTED_PARAM, type VocalFxRejection } from '@casperaki/song-schema/vocal-fx-rejected';
 
+import { isRapClip } from './rap.js';
 import { generatorParams } from './track-edits.js';
 
 export const VOCAL_FX_MODEL_ID = 'casperaki-vocal-fx';
@@ -34,6 +35,17 @@ export const VocalFxPatchSchema = z
   .strict();
 export type VocalFxPatch = z.infer<typeof VocalFxPatchSchema>;
 
+/** A rap take's words as Add vocal FX aligned them (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R1): the take
+ *  by its section and audio hash, and its words (seconds from the section start). */
+export const RapAlignmentSchema = z
+  .object({
+    segment: z.string().min(1),
+    takeSha256: Sha256Schema,
+    words: z.array(RapWordSchema).min(1),
+  })
+  .strict();
+export type RapAlignment = z.infer<typeof RapAlignmentSchema>;
+
 export const VocalFxResultSchema = z
   .object({
     patches: z.array(VocalFxPatchSchema),
@@ -47,8 +59,11 @@ export const VocalFxResultSchema = z
     /** A run on moments the person placed (owner 2026-11-29: the piano roll's Add vocal effect, Approve in every
      *  Chorus): its patches are ADDED beside every effect the song has, which all stay as they are. */
     added: z.literal(true).optional(),
+    /** The rap takes the run aligned (their words go on the takes: withRapWords). */
+    rapWords: z.array(RapAlignmentSchema).min(1).optional(),
   })
   .strict()
+  .refine((r) => new Set((r.rapWords ?? []).map((a) => a.segment)).size === (r.rapWords ?? []).length, 'a rap take is aligned once per result')
   .refine((r) => r.added === undefined || r.kept === undefined, 'a result that adds its patches (added) keeps every effect, so it has no kept list')
   .refine((r) => r.added === true || r.patches.every((p) => p.displaces === undefined && p.replaces === undefined), 'only the patches of a result that adds (added) replace or displace effects');
 export type VocalFxResult = z.infer<typeof VocalFxResultSchema>;
@@ -66,7 +81,7 @@ export function applyVocalFx(song: Song, result: VocalFxResult): Song {
   for (const p of r.patches) {
     if (!song.songStructure.some((s) => s.name === p.segment)) throw new Error(`applyVocalFx: the song has no section "${p.segment}"`);
   }
-  if (r.added) return addVocalFx(song, r);
+  if (r.added) return withRapWords(addVocalFx(song, r), r.rapWords ?? []);
   const plan = planSuggested(song, r);
   const keep = new Set(plan.kept);
   const artifacts = artifactsOf({ ...r, patches: r.patches.filter((_, i) => !plan.left.includes(i)) });
@@ -74,7 +89,20 @@ export function applyVocalFx(song: Song, result: VocalFxResult): Song {
   for (const a of artifacts) {
     if (kept.some((k) => k.id === a.id)) throw new Error(`applyVocalFx: a new patch has the id "${a.id}", which a kept effect already has`);
   }
-  return parseSong({ ...song, aiArtifacts: [...song.aiArtifacts.filter((a) => a.kind !== VOCAL_FX_KIND), ...kept, ...artifacts] });
+  return withRapWords(parseSong({ ...song, aiArtifacts: [...song.aiArtifacts.filter((a) => a.kind !== VOCAL_FX_KIND), ...kept, ...artifacts] }), r.rapWords ?? []);
+}
+
+/** The song with each aligned rap take's words on it (`rapWords`). The words belong to the take's audio: errors name
+ *  an alignment whose take (its section and audio hash) the song no longer has (the rap was made again). */
+export function withRapWords(song: Song, alignments: readonly RapAlignment[]): Song {
+  if (alignments.length === 0) return song;
+  const ids = new Map<string, RapAlignment>();
+  for (const al of alignments) {
+    const take = song.aiArtifacts.find((a) => isRapClip(a) && a.attachedTo.scope === 'segment' && a.attachedTo.segment === al.segment && a.output.sha256 === al.takeSha256);
+    if (take === undefined) throw new Error(`applyVocalFx: the song has no rap take of ${al.segment} with the audio ${al.takeSha256} (the rap was made again)`);
+    ids.set(take.id, al);
+  }
+  return parseSong({ ...song, aiArtifacts: song.aiArtifacts.map((a) => (ids.has(a.id) ? { ...a, rapWords: ids.get(a.id)!.words } : a)) });
 }
 
 /** How a suggestion run's result (not `added`) goes into the song as it is now: the effects it keeps (the ones it names
