@@ -65,6 +65,9 @@ describe('vocal-fx artifact schema', () => {
       'syllableDelay',
       'reverbBloom',
       'pingPongStutter',
+      'rhymeStack',
+      'lowDouble',
+      'beatRepeat',
     ]);
     expect(VOCAL_FX_MODE).toEqual({
       hardTune: 'replace',
@@ -80,7 +83,13 @@ describe('vocal-fx artifact schema', () => {
       syllableDelay: 'add',
       reverbBloom: 'add',
       pingPongStutter: 'add',
+      rhymeStack: 'add',
+      lowDouble: 'add',
+      beatRepeat: 'replace',
     });
+  });
+  it('the rap effects (rap FX plan, Task R3) silence no backings', () => {
+    expect([VOCAL_FX_SILENCES_BACKINGS.rhymeStack, VOCAL_FX_SILENCES_BACKINGS.lowDouble, VOCAL_FX_SILENCES_BACKINGS.beatRepeat]).toEqual([false, false, false]);
   });
   it('the ping-pong stutter (Task P) is an add effect that does not silence the backings', () => {
     expect(VOCAL_FX_SILENCES_BACKINGS.pingPongStutter).toBe(false);

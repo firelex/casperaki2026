@@ -3,6 +3,8 @@
 A replace patch covers [start_s - XFADE_S, end_s + XFADE_S] and is crossfaded with the take over each XFADE_S handle;
 an add patch plays on top of the take. The tests run on a synthetic sung take at 120 bpm (a beat is 0.5 s).
 """
+import warnings
+
 import numpy as np
 import pytest
 from pathlib import Path
@@ -1712,3 +1714,201 @@ def test_run_ping_pong_stutter(tmp_path, channels):
     np.testing.assert_allclose(wo[:, 0], wo[:, 1])
     step = n(BEAT / 4)
     assert np.abs(pv[:step, 1] - wo[:step, 1]).max() < 1e-6 and np.abs(pv[:step, 0] - wo[:step, 0]).max() > 0.1
+
+
+# --- Rap effects (rap FX plan, Task R3): rhyme stack, low double, beat repeat ---------------------------------------
+
+def _rap_word(f0=220.0, start=0.5, end=1.5, seconds=3.0, channels=2, pulses=False):
+    """A take with one steady word (6 harmonics, no vibrato) at f0 over [start, end]; with `pulses`, the word is gated
+    on and off every 50 ms (2 ms ramps), so its envelope has sharp attacks to measure a delay by."""
+    t = np.arange(int(seconds * SR)) / SR
+    phase = 2 * np.pi * f0 * t
+    x = sum(np.sin(k * phase) / k for k in range(1, 7)) * 0.2
+    env = np.clip((t - start) / 0.02, 0, 1) * np.clip((end - t) / 0.04, 0, 1)
+    if pulses:
+        env *= np.clip(np.minimum((t % 0.1) / 0.002, (0.05 - t % 0.1) / 0.002), 0, 1)
+    x = x * env
+    return np.stack([x] * channels, axis=1).astype(np.float32)
+
+
+def _pitch(x, lo, hi):
+    """The frequency (Hz) of the strongest FFT peak of x (mono) between samples lo and hi, finely zero-padded."""
+    seg = np.asarray(x[lo:hi], dtype=np.float64)
+    big = 1 << 21
+    spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), big))
+    return spec.argmax() * SR / big
+
+
+def _cents(f, ref):
+    return 1200 * np.log2(f / ref)
+
+
+def _lag_s(y, x):
+    """How late y's envelope is against x's (seconds), by cross-correlating their smoothed rectified envelopes."""
+    k = np.ones(n(0.001)) / n(0.001)
+    ex, ey = np.convolve(np.abs(x), k, "same"), np.convolve(np.abs(y), k, "same")
+    m = min(len(ex), len(ey))
+    c = np.correlate(ey[:m] - ey[:m].mean(), ex[:m] - ex[:m].mean(), "full")
+    return (c.argmax() - (m - 1)) / SR
+
+
+def test_rhyme_stack_two_copies_hard_left_and_right_late_and_detuned():
+    """The plan's rhyme stack: the word doubled twice, hard left 12 ms late and +8 cents, hard right 20 ms late and
+    -8 cents, each 6 dB under the word; the patch starts at the word and runs 20 ms past it."""
+    take = _rap_word()
+    ws, we = 0.5, 1.5
+    patch, start, end = fx.rhyme_stack(take, SR, ws, we)
+    assert patch.dtype == np.float32 and patch.shape[1] == 2
+    assert start == ws and end == pytest.approx(we + 0.020, abs=1 / SR)
+    assert len(patch) == n(we - ws) + n(0.020)
+    left, right = patch[:, 0].astype(np.float64), patch[:, 1].astype(np.float64)
+    assert np.abs(left[:n(0.012)]).max() == 0 and np.abs(right[:n(0.020)]).max() == 0  # nothing before each copy
+    word = take[n(ws):n(we), 0].astype(np.float64)
+    # pitch, on the steady middle of each copy
+    lo, hi = n(0.3), n(0.8)
+    assert _cents(_pitch(left, lo, hi), 220.0) == pytest.approx(8.0, abs=1.0)
+    assert _cents(_pitch(right, lo, hi), 220.0) == pytest.approx(-8.0, abs=1.0)
+    # level: each copy 6 dB under the word
+    assert db(left[n(0.012):][:, None], word[:, None]) == pytest.approx(-6.0, abs=0.5)
+    assert db(right[n(0.020):][:, None], word[:, None]) == pytest.approx(-6.0, abs=0.5)
+    # each copy is the word's WORLD resynthesis (detuned) placed exactly its delay late
+    mono = take[n(ws):n(we)].astype(np.float64).mean(axis=1)
+    for ch, delay, cents in ((0, 0.012, 8.0), (1, 0.020, -8.0)):
+        own = fx._world_shifted(mono, SR, 2 ** (cents / 1200), "test")
+        got = patch[n(delay):n(delay) + len(own), ch].astype(np.float64)
+        inner = slice(n(0.05), len(own) - n(0.05))  # clear of the fades
+        g = float(np.dot(got[inner], own[inner]) / np.dot(own[inner], own[inner]))
+        assert np.abs(got[inner] - g * own[inner]).max() < 1e-4
+    # heard on a gated word's attacks: the right copy 8 ms after the left, both about their delay after the word
+    # (WORLD's analysis softens each attack by about a millisecond)
+    gated = _rap_word(pulses=True)
+    g, _, _ = fx.rhyme_stack(gated, SR, ws, we)
+    dry = np.concatenate([gated[n(ws):n(we), 0], np.zeros(n(0.020))])
+    assert _lag_s(g[:, 1], g[:, 0]) == pytest.approx(0.008, abs=0.001)
+    assert _lag_s(g[:, 0], dry) == pytest.approx(0.012, abs=0.0015)
+    assert _lag_s(g[:, 1], dry) == pytest.approx(0.020, abs=0.0015)
+
+
+def test_rhyme_stack_of_a_mono_take_is_stereo_and_starts_and_ends_silent():
+    patch, _, _ = fx.rhyme_stack(_rap_word(channels=1), SR, 0.5, 1.5)
+    assert patch.shape[1] == 2
+    assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-3
+    assert max_jump(patch) < 0.05
+
+
+@pytest.mark.parametrize("call", [
+    lambda: fx.rhyme_stack(_rap_word(), SR, 1.5, 0.5),  # ends before it starts
+    lambda: fx.rhyme_stack(_rap_word(), SR, 2.0, 2.5),  # silent
+    lambda: fx.rhyme_stack(_rap_word(), SR, 2.9, 3.5),  # past the take
+    lambda: fx.rhyme_stack(_rap_word(), 48000, 0.5, 1.5),
+])
+def test_rhyme_stack_invalid_input_raises(call):
+    with pytest.raises(ValueError):
+        call()
+
+
+def test_low_double_is_an_octave_down_in_the_centre_9_db_under_the_word():
+    """The plan's low double: the word an octave down by WORLD (its pitch halved, its spectral envelope kept), in the
+    centre (every channel the same), 9 dB under the word, exactly as long as the word."""
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message="pkg_resources is deprecated as an API", category=UserWarning)
+        import pyworld as pw
+    take = _rap_word()
+    ws, we = 0.5, 1.5
+    patch, start, end = fx.low_double(take, SR, ws, we)
+    assert patch.dtype == np.float32 and patch.shape == (n(we - ws), 2)
+    assert (start, end) == (ws, we)
+    np.testing.assert_array_equal(patch[:, 0], patch[:, 1])
+    mono = np.ascontiguousarray(patch[:, 0], dtype=np.float64)
+    f0, _ = pw.harvest(mono, SR, f0_floor=40.0, f0_ceil=800.0, frame_period=5.0)
+    voiced = f0[f0 > 0]
+    assert len(voiced) > 0.6 * len(f0)
+    assert _cents(float(np.median(voiced)), 110.0) == pytest.approx(0.0, abs=30.0)
+    assert db(patch[:, :1], take[n(ws):n(we), :1]) == pytest.approx(-9.0, abs=1.0)
+    assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-3
+
+
+def test_low_double_keeps_a_mono_take_mono():
+    patch, _, _ = fx.low_double(_rap_word(channels=1), SR, 0.5, 1.5)
+    assert patch.shape[1] == 1
+
+
+def test_low_double_of_an_unpitched_word_raises():
+    noise = np.random.default_rng(1).normal(0, 0.1, (n(3.0), 2)).astype(np.float32)
+    with pytest.raises(ValueError, match="low double: .*no pitched voice"):
+        fx.low_double(noise, SR, 0.5, 1.5)
+
+
+def _roll_take():
+    """A take whose every 1/16 note (at 120 bpm, 0.125 s) holds another pitch, so a repeat of the span's head is told
+    apart from the take's own audio."""
+    t = np.arange(n(6.0)) / SR
+    f = 200.0 + 40.0 * np.floor(t / (BEAT / 4))
+    x = 0.2 * np.sin(2 * np.pi * np.cumsum(f) / SR)
+    return np.stack([x, x], axis=1).astype(np.float32)
+
+
+def test_beat_repeat_rolls_the_spans_first_eighth_on_sixteenths_to_the_section_end():
+    """The plan's beat repeat over the last half bar of a section (2 beats): the span's first 1/8 note repeated on
+    every 1/16 note (each cut where the next starts), the last two repeats 3 dB and 6 dB down, ending at the section
+    end. A replace patch: the take itself at the handle before; silence at the handle after (as a tape stop's), so the
+    take comes back in under the engine's crossfade after the last repeat's fade, with no click."""
+    take = _roll_take()
+    end_s = 4.0
+    start_s = end_s - 2 * BEAT
+    patch, p0, p1 = fx.beat_repeat(take, SR, start_s, end_s, BPM)
+    assert (p0, p1) == (start_s, end_s)
+    assert patch.dtype == np.float32 and len(patch) == n(end_s + X) - n(start_s - X)
+    a = n(start_s - X)
+    np.testing.assert_array_equal(patch[:n(X)], take[a:a + n(X)])  # the handle before: the take
+    assert np.abs(patch[-n(X):]).max() == 0  # the handle after: silence
+    step = n(BEAT / 4)
+    head = take[n(start_s):n(start_s) + step, 0].astype(np.float64)
+    gains = []
+    for k in range(8):
+        at = n(start_s + k * BEAT / 4) - a
+        got = patch[at:at + step, 0].astype(np.float64)
+        inner = slice(n(0.004), step - n(0.006))  # clear of the fades
+        ref = head[inner]
+        g = float(np.dot(got[inner], ref) / np.dot(ref, ref))
+        assert np.abs(got[inner] - g * ref).max() < 1e-3, f"repeat {k} is not the span's head"
+        gains.append(g)
+    assert gains[:6] == pytest.approx([1.0] * 6, abs=1e-3)
+    assert 20 * np.log10(gains[6]) == pytest.approx(-3.0, abs=0.05)
+    assert 20 * np.log10(gains[7]) == pytest.approx(-6.0, abs=0.05)
+    np.testing.assert_array_equal(patch[n(X):n(X) + n(0.004), 0], take[n(start_s):n(start_s) + n(0.004), 0])  # starts as the take
+    assert np.abs(patch[n(end_s) - a - 1]).max() < 1e-3  # the last repeat is faded out by the section end
+    assert max_jump(patch[n(X):-n(X)]) < 0.05
+
+
+@pytest.mark.parametrize("call", [
+    lambda: fx.beat_repeat(_roll_take(), SR, 3.5, 4.0, BPM),  # not half a bar
+    lambda: fx.beat_repeat(_roll_take(), SR, 5.0, 6.0, BPM),  # its handle runs past the take
+    lambda: fx.beat_repeat(_roll_take(), SR, 0.0, 1.0, BPM),  # its handle starts before the take
+    lambda: fx.beat_repeat(np.zeros((n(6.0), 2), np.float32), SR, 3.0, 4.0, BPM),  # silent
+])
+def test_beat_repeat_invalid_input_raises(call):
+    with pytest.raises(ValueError):
+        call()
+
+
+def test_run_beat_repeat_is_on_the_grid_not_on_an_onset(tmp_path):
+    """The stage places a beat repeat exactly over the span it is sent (the half bar ending at the section end), with
+    no onset search; a replace effect, so it has no previews."""
+    take = _roll_take()
+    fx.run(_params([_moment("b", "beat_repeat", 3.0, 4.0, words="keep it")], take=take), tmp_path, FakeJob())
+    (p,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    assert (p["start_s"], p["end_s"]) == (3.0, 4.0) and "preview_file" not in p
+    y, _ = sf.read(tmp_path / p["file"], always_2d=True)
+    assert len(y) == n(4.0 + X) - n(3.0 - X)
+
+
+@pytest.mark.parametrize("effect", ["rhyme_stack", "low_double"])
+def test_run_rap_add_effects(tmp_path, effect):
+    """One run of the stage: an add patch from the word's onset found, with previews to its end."""
+    take = _rap_word()
+    fx.run(_params([_moment("r", effect, 0.5, 1.5, words="flow")], take=take), tmp_path, FakeJob())
+    (p,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    assert p["preview_file"] and p["without_file"]
+    assert abs(p["start_s"] - (0.5 - fx.ONSET_LEAD_S)) < 0.05 and p["preview_start_s"] == p["start_s"]
+    assert p["preview_end_s"] >= 1.5

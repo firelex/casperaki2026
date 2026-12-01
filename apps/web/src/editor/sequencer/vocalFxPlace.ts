@@ -20,6 +20,7 @@ import {
   sameTypeMatches,
   sameTypeSections,
   sectionTypeOfSegment,
+  RAP_ONLY_EFFECTS,
   SUGGESTED_EFFECTS,
   type Candidate,
   type ExistingMoment,
@@ -284,7 +285,8 @@ const REASON = 'Added by hand.';
 /**
  * The Add vocal effect menu for notes of section `segment`'s lead (`starts`: the notes' starts in beats from the section
  * start, as the piano roll shows them; one note, a word or a selection). The notes must lie on one sung line. Every
- * suggested effect (SUGGESTED_EFFECTS: no word stutter; hard tune again since its WORLD rebuild) is listed: a line
+ * suggested effect (SUGGESTED_EFFECTS: no word stutter; hard tune again since its WORLD rebuild) but the rap's own
+ * (RAP_ONLY_EFFECTS) is listed: a line
  * effect on the whole line, an echo on the line's last word copying the most of its last words that fit, a word effect
  * on the word the notes are in; each enabled when the brain would place it (its warnings and displacements shown), greyed with why otherwise.
  */
@@ -310,7 +312,8 @@ export function addEffectMenu(ctx: PlaceContext, segment: string, starts: readon
   const base = { segment, line: line.index, reason: REASON, source: 'lyrics' as const, strength: 0 };
   const every = everyLabel(song, segment);
   const way = inTheWay(ctx);
-  const items = SUGGESTED_EFFECTS.map((effect): AddEffectItem => {
+  // the rap's own effects (rap FX plan, Task R3) never go on the lead's notes
+  const items = SUGGESTED_EFFECTS.filter((e) => !RAP_ONLY_EFFECTS.includes(e)).map((effect): AddEffectItem => {
     const name = VOCAL_FX_LABELS[effect];
     let c: Candidate;
     if (LINE_EFFECTS.includes(effect)) c = { ...base, effect, firstNote: 0, lastNote: line.notes.length - 1 };

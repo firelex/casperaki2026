@@ -30,6 +30,12 @@ export const VOCAL_FX_EFFECTS = [
   // the plan's Task P (owner 2026-11-29, demo G2): the lead-in stutter's beat before the word, its slices a 1/16 note
   // long and bounced hard left and right ("Ping-pong stutter")
   'pingPongStutter',
+  // the rap FX plan's Task R3 (docs/superpowers/plans/2026-12-01-rap-fx.md), rap only: the line's last word doubled
+  // twice hard left and right, late and detuned ("Rhyme stack"); a word an octave down in the centre ("Low double"); the
+  // last half bar of a rap section rolled on 1/16 notes into the section end ("Beat repeat")
+  'rhymeStack',
+  'lowDouble',
+  'beatRepeat',
 ] as const;
 export type VocalFxEffect = (typeof VOCAL_FX_EFFECTS)[number];
 
@@ -49,6 +55,9 @@ export const VOCAL_FX_MODE: Record<VocalFxEffect, 'replace' | 'add'> = {
   syllableDelay: 'add',
   reverbBloom: 'add',
   pingPongStutter: 'add',
+  rhymeStack: 'add',
+  lowDouble: 'add',
+  beatRepeat: 'replace',
 };
 
 /** The backing-vocal tracks Sing fills ("Backing vocals 1" and "Backing vocals 2"), as the brain's BACKING_TRACKS. */
@@ -71,6 +80,9 @@ export const VOCAL_FX_SILENCES_BACKINGS: Record<VocalFxEffect, boolean> = {
   syllableDelay: false,
   reverbBloom: false,
   pingPongStutter: false,
+  rhymeStack: false,
+  lowDouble: false,
+  beatRepeat: false,
 };
 
 /** What the Vocal FX list says on an effect that silences the backings (VOCAL_FX_SILENCES_BACKINGS). */

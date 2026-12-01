@@ -28,6 +28,10 @@
 // (a section may have a sung line and a rap line of one index: sameLine tells them apart). Gaps and the silence before
 // a word are measured on the moment's own track; the rap takes only the effects that need no pitch and no syllable
 // notes (RAP_EFFECTS).
+//
+// The rap's own effects (Task R3; RAP_ONLY_EFFECTS, refused on a sung line): a rhyme stack on a rap line's last word, a
+// low double on any rapped word, and a beat repeat over the last half bar of a rap section (BEAT_REPEAT_BEATS, on the
+// grid: from the first word starting in it to its line's end, its span the half bar exactly).
 
 import { ACE_LAYER_KIND, aceInstrumentOfTrack } from './ace-layer.js';
 import { sectionTypeOfSegment } from './section-types.js';
@@ -50,7 +54,20 @@ export const lineTakeDelaySec = (line: Pick<Line, 'rap'>): number => (line.rap !
 /** The effects a rap line takes (owner's ruling, rap FX plan Task R2): those that need neither the sung melody's
  *  pitch (hard tune) nor its syllables' notes (the syllable delay, the in-word stutter), and not the title's reverb
  *  bloom. */
-export const RAP_EFFECTS: readonly VocalFxEffect[] = ['delayThrow', 'echo', 'reverbThrow', 'tapeStop', 'telephone', 'underwater', 'reverseSwell', 'stutter', 'pingPongStutter'];
+export const RAP_EFFECTS: readonly VocalFxEffect[] = ['delayThrow', 'echo', 'reverbThrow', 'tapeStop', 'telephone', 'underwater', 'reverseSwell', 'stutter', 'pingPongStutter', 'rhymeStack', 'lowDouble', 'beatRepeat'];
+
+/** The rap's own effects (rap FX plan, Task R3; coordinator's ruling: rap only for now): refused on a sung line as a
+ *  hard rule. */
+export const RAP_ONLY_EFFECTS: readonly VocalFxEffect[] = ['rhymeStack', 'lowDouble', 'beatRepeat'];
+
+/** Mirrors fx.py RHYME_STACK_COPIES: the later of the rhyme stack's two copies starts this long after the word (seconds),
+ *  so its patch runs this long past the word. */
+export const RHYME_STACK_LATEST_SEC = 0.02;
+/** A low double needs a word sung for at least this long after where the service may find its start (ONSET_LATE_SEC):
+ *  enough for WORLD (fx.py low_double) to find its pitch. Seconds. */
+export const LOW_DOUBLE_MIN_SEC = 0.05;
+/** Mirrors fx.py BEAT_REPEAT_BEATS: a beat repeat fills the last half bar of its section (beats). */
+export const BEAT_REPEAT_BEATS = 2;
 
 /** wav2vec2's alignment ends a word at its last letter's frames, and CTC output is "peaky": the ends come early (a word
  *  scored 0.016 ends at 14.04 s with the next word at 14.06 s; R1's word table). Where a rap word's voice stops, for
@@ -538,8 +555,14 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
   const soft = (why: string) => out.push({ why, hard: false });
   // a rap line takes only the effects that need no pitch and no syllable notes (owner's ruling, Task R2)
   if (line.rap !== undefined && !RAP_EFFECTS.includes(c.effect)) return hard(`a ${c.effect} needs the sung melody's notes and is not used on rap (rap takes ${RAP_EFFECTS.join(', ')})`);
+  // ...and the rap's own effects go only on rap (Task R3)
+  if (line.rap === undefined && RAP_ONLY_EFFECTS.includes(c.effect)) return hard(`a ${c.effect} is a rap effect and goes only on rap lines`);
   const first = line.notes[c.firstNote]!;
   const beatSec = 60 / bpm;
+  if (c.effect === 'beatRepeat') {
+    const why = beatRepeatRefusal(c, line, lines, beatSec);
+    return why === null ? out : hard(why);
+  }
   // the service may start a replace span ONSET_SLACK_SEC early, and its crossfade handle before that must lie in the take
   if (VOCAL_FX_MODE[c.effect] === 'replace' && first.start * beatSec < ONSET_SLACK_SEC + FX_XFADE_SEC - EPS) {
     return hard(`a ${c.effect} needs ${(ONSET_SLACK_SEC + FX_XFADE_SEC).toFixed(2)} s before its first word inside the section, and the word at beat ${first.start} has ${(first.start * beatSec).toFixed(3)} s`);
@@ -674,6 +697,15 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
       if (!tapeStopWordFits(length, bpm)) return hard(`a tape stop needs a word of at least half a beat plus ${ONSET_LATE_SEC.toFixed(2)} s, and this one is sung for ${length} beats`);
       return out;
     }
+    case 'rhymeStack':
+      // the line's last word: its rhyme (no gap needed, its copies play on top of the take)
+      if (!isLineEnd) return hard('a rhyme stack goes on the last word of a line (its rhyme)');
+      return out;
+    case 'lowDouble': {
+      const length = sungLength(line, c) * beatSec;
+      if (length < ONSET_LATE_SEC + LOW_DOUBLE_MIN_SEC - EPS) return hard(`a low double needs a word sung for at least ${(ONSET_LATE_SEC + LOW_DOUBLE_MIN_SEC).toFixed(2)} s, and this one lasts ${length.toFixed(3)} s`);
+      return out;
+    }
     case 'reverseSwell':
       if (wi !== 0) return hard('a reverse swell rises into the first word of a line');
       if (Math.abs(first.start / 4 - Math.round(first.start / 4)) > EPS) return hard(`a reverse swell rises into a word on a bar's first beat, and this one starts at beat ${first.start}`);
@@ -683,6 +715,43 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
     default:
       throw new Error(`fitsMelody: no rule for the effect "${c.effect}"`);
   }
+}
+
+/** Where a beat repeat goes on a section's track (rap FX plan, Task R3): the line of the first word starting in the
+ *  section's last half bar (BEAT_REPEAT_BEATS), from that word to the end of its line; undefined when no word of the
+ *  section on that track starts there. The words come from `lines` of the section on the track (`rap`). */
+export function beatRepeatWords(segment: string, rap: boolean, lines: readonly Line[]): { line: number; firstNote: number; lastNote: number; word: string } | undefined {
+  const here = lines.filter((l) => l.segment === segment && (l.rap !== undefined) === rap);
+  if (here.length === 0) return undefined;
+  const sectionBeats = here[0]!.sectionBeats;
+  const spanStart = sectionBeats - BEAT_REPEAT_BEATS;
+  const at = here
+    .flatMap((l) => l.notes.map((x, i) => ({ l, i, start: x.start })))
+    .filter((x) => x.start >= spanStart - EPS && x.start < sectionBeats - EPS)
+    .sort((a, b) => a.start - b.start)[0];
+  if (at === undefined) return undefined;
+  const word = lineWords(at.l).find((w) => w.firstNote === at.i);
+  if (word === undefined) throw new Error(`Add vocal FX: note ${at.i} of ${segment} line ${at.l.index} starts no word`);
+  return { line: at.l.index, firstNote: at.i, lastNote: at.l.notes.length - 1, word: word.text };
+}
+
+/** Why a beat repeat is refused, or null (rap FX plan, Task R3; Review Focus 5). Its span is the last half bar of the
+ *  section (BEAT_REPEAT_BEATS), on the grid: the section must be at least that long with the replace patch's crossfade
+ *  handle before it inside the take, at least one word of the section's rap must start inside it, the moment covers the
+ *  words from the first one starting in it to the end of that word's line (beatRepeatWords), and the span's end (the
+ *  section's end) with its handle must lie inside the rap take (which raps on past the section end). */
+function beatRepeatRefusal(c: Candidate, line: Line, lines: readonly Line[], beatSec: number): string | null {
+  const spanStart = line.sectionBeats - BEAT_REPEAT_BEATS;
+  if (spanStart < -EPS) return `a beat repeat fills the last half bar of its section (${BEAT_REPEAT_BEATS} beats), and this section is only ${line.sectionBeats} beats long`;
+  if (spanStart * beatSec < FX_XFADE_SEC - EPS) return `a beat repeat needs ${FX_XFADE_SEC} s of the take before the section's last half bar for its crossfade, and the section is only ${line.sectionBeats} beats long`;
+  const at = beatRepeatWords(line.segment, line.rap !== undefined, lines);
+  if (at === undefined) return "a beat repeat needs at least one word starting in the section's last half bar, and none does";
+  if (c.line !== at.line || c.firstNote !== at.firstNote) return `a beat repeat covers the words from the first one starting in the section's last half bar ("${at.word}", line ${at.line + 1}) to the end of its line`;
+  if (c.lastNote !== at.lastNote) return 'a beat repeat covers the words from the first one in the half bar to the end of its line';
+  const takeEnd = line.rap !== undefined ? line.rap.takeSec : line.sectionBeats * beatSec + TAKE_TAIL_SEC;
+  const room = takeEnd - (line.sectionBeats * beatSec + FX_XFADE_SEC);
+  if (room < -EPS) return `a beat repeat ends at the section end, and with its crossfade would run ${(-room).toFixed(3)} s past the end of the rap take (${takeEnd} s)`;
+  return null;
 }
 
 /** Null when the candidate's effect fits the melody (every rule, of taste too: a run's suggestion), otherwise the first
@@ -702,7 +771,8 @@ export function melodyCheck(c: Candidate, lines: readonly Line[], bpm: number): 
 /** Beats a tape stop's patch runs past its word's sung end. */
 const tapeStopRunOn = (bpm: number) => Math.max(TAPE_STOP_SOURCE_BEATS, (RELEASE_SEC * bpm) / 60);
 
-/** The beats of the song a moment takes: its notes as sung, plus the beat (and the onset slack) a lead-in stutter fills
+/** The beats of the song a moment takes: its notes as sung (a beat repeat: its section's last half bar; a rhyme stack:
+ *  plus RHYME_STACK_LATEST_SEC), plus the beat (and the onset slack) a lead-in stutter fills
  *  before its word, the SWELL_BEATS (and the onset slack: the swell ends at the onset as found) before a reverse
  *  swell's word, the half beat (at least RELEASE_SEC) a tape stop runs past its word, a hard tune's span to hardTuneEnd
  *  (through the sung extension and the release), a delay throw's echoes after its
@@ -720,6 +790,10 @@ export function extent(c: Candidate, lines: readonly Line[], bpm: number, agains
   if (c.effect === 'stutter' || c.effect === 'pingPongStutter') return [from - STUTTER_GAP_BEATS - beatsOf(ONSET_SLACK_SEC), to];
   if (c.effect === 'reverseSwell') return [from - SWELL_BEATS - beatsOf(ONSET_SLACK_SEC), to];
   if (c.effect === 'tapeStop') return [from, to + tapeStopRunOn(bpm)];
+  // the rap's effects (Task R3): a rhyme stack's later copy runs on past the word; a beat repeat is its section's last
+  // half bar
+  if (c.effect === 'rhymeStack') return [from, to + beatsOf(RHYME_STACK_LATEST_SEC)];
+  if (c.effect === 'beatRepeat') return [line.sectionStart + line.sectionBeats - BEAT_REPEAT_BEATS, line.sectionStart + line.sectionBeats];
   if (c.effect === 'hardTune') return [from, line.sectionStart + hardTuneEnd(line, lines, bpm)];
   if (c.effect === 'delayThrow') return [from, to + DELAY_REPEATS * DELAY_BEATS];
   // its echoes end by the gap's end (syllableDelayEchoes)
@@ -738,7 +812,7 @@ export function extent(c: Candidate, lines: readonly Line[], bpm: number, agains
 
 /** Every moment of `effect` on section `segment` (its rap lines when `rap`, else its sung lines) whose words
  *  (momentWords: the line for a line effect, the word, an echo's copied words, a syllable delay's last word, a reverb
- *  bloom's run of whole words) are `words`, in song order (line, then note): a word sung twice gives two. Each carries
+ *  bloom's run of whole words, a beat repeat's words to its line's end) are `words`, in song order (line, then note): a word sung twice gives two. Each carries
  *  `reason`. */
 export function momentsOnWords(segment: string, rap: boolean, effect: VocalFxEffect, words: string, lines: readonly Line[], reason: string): Candidate[] {
   const shapes: Candidate[] = [];
@@ -752,6 +826,9 @@ export function momentsOnWords(segment: string, rap: boolean, effect: VocalFxEff
     } else if (effect === 'echo') {
       const last = ws.at(-1)!;
       for (let k = 1; k <= Math.min(MAX_ECHO_WORDS, ws.length); k++) shapes.push({ ...base, firstNote: last.firstNote, lastNote: last.lastNote, echoWords: k });
+    } else if (effect === 'beatRepeat') {
+      // from a word to its line's end (beatRepeatRefusal)
+      for (const w of ws) shapes.push({ ...base, firstNote: w.firstNote, lastNote: line.notes.length - 1 });
     } else for (const w of ws) shapes.push({ ...base, firstNote: w.firstNote, lastNote: w.lastNote });
   }
   return shapes.filter((c) => momentWords(c, lines) === words);
@@ -785,6 +862,8 @@ export function fixedMoment(
     if (c.effect === 'echo') return sungEnd(line, line.notes.length - 1);
     if (c.effect === 'stutter' || c.effect === 'pingPongStutter') return start - STUTTER_GAP_BEATS;
     if (c.effect === 'reverseSwell') return start - SWELL_BEATS;
+    // on the grid: its section's last half bar
+    if (c.effect === 'beatRepeat') return line.sectionBeats - BEAT_REPEAT_BEATS;
     return start;
   };
   const best = matching.reduce((a, b) => (Math.abs(anchor(b) - at) < Math.abs(anchor(a) - at) ? b : a));

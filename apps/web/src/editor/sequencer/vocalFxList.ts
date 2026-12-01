@@ -21,6 +21,9 @@ export const VOCAL_FX_LABELS: Readonly<Record<VocalFxEffect, string>> = {
   syllableDelay: 'Delay (last syllable)',
   reverbBloom: 'Reverb bloom',
   pingPongStutter: 'Ping-pong stutter',
+  rhymeStack: 'Rhyme stack',
+  lowDouble: 'Low double',
+  beatRepeat: 'Beat repeat',
 };
 
 export type VocalFxRowState = 'playing' | 'outOfDate' | 'takeMuted';

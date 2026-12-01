@@ -109,6 +109,13 @@ describe('the Add vocal effect menu', () => {
     expect(byEffect.get('stutter')!.plan!.warnings.map((w) => w.why)).toEqual([expect.stringMatching(/^a lead-in stutter needs a beat plus/u)]);
   });
 
+  it('does not offer the rap\'s own effects on the lead\'s notes (rap FX plan, Task R3: rap only)', () => {
+    const menu = addEffectMenu(ctxOf(s), 'chorus1', [2.5]);
+    if ('none' in menu) throw new Error(menu.none);
+    const effects = menu.items.map((it) => it.effect);
+    for (const e of ['rhymeStack', 'lowDouble', 'beatRepeat']) expect(effects).not.toContain(e);
+  });
+
   it('offers the ping-pong stutter by right-click on a word, with the lead-in stutter\'s rules (Task P)', () => {
     const menu = addEffectMenu(ctxOf(s), 'chorus1', [0.5]);
     if ('none' in menu) throw new Error(menu.none);

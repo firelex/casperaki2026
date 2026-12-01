@@ -220,6 +220,8 @@ describe('the Vocal FX list', () => {
       'Reverb throw',
     ]);
     expect(VOCAL_FX_LABELS.pingPongStutter).toBe('Ping-pong stutter');
+    // the rap's own effects (rap FX plan, Task R3)
+    expect([VOCAL_FX_LABELS.rhymeStack, VOCAL_FX_LABELS.lowDouble, VOCAL_FX_LABELS.beatRepeat]).toEqual(['Rhyme stack', 'Low double', 'Beat repeat']);
     // band stop was dropped (owner 2026-11-29)
     expect(Object.keys(VOCAL_FX_LABELS)).not.toContain('bandStop');
   });

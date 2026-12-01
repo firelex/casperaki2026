@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 import { lyricCues } from '../src/vocalFx/cues.js';
-import { chooseMoments, melodyCandidates, RAP_EFFECTS, type Line } from '../src/vocalFx/moments.js';
+import { BEAT_REPEAT_STRENGTH, chooseMoments, LOW_DOUBLE_STRENGTH, melodyCandidates, RAP_EFFECTS, RAP_ONLY_EFFECTS, RHYME_STACK_FIRST_LINE_STRENGTH, RHYME_STACK_STRENGTH, type Line } from '../src/vocalFx/moments.js';
+import { planMoment, serviceMoment } from '../src/vocalFx/vocalFxTask.js';
 import type { Song } from '@casperaki/song-schema';
 
 const BPM = 120; // a beat is 0.5 s
@@ -42,8 +43,9 @@ describe('melodyCandidates on rap lines', () => {
   });
 
   it('offers the line-end effects on a rap line end with a gap after it, and none where the next line follows at once', () => {
-    expect(rapCands.filter((c) => c.line === 0 && c.firstNote === 2).map((c) => c.effect).sort()).toEqual(['delayThrow', 'echo', 'reverbThrow', 'tapeStop'].sort());
-    expect(rapCands.filter((c) => c.line === 1 && c.firstNote === 1)).toEqual([]);
+    // and the rhyme stack (Task R3) on every rap line's last word, gap or not
+    expect(rapCands.filter((c) => c.line === 0 && c.firstNote === 2).map((c) => c.effect).sort()).toEqual(['delayThrow', 'echo', 'reverbThrow', 'tapeStop', 'rhymeStack'].sort());
+    expect(rapCands.filter((c) => c.line === 1 && c.firstNote === 1).map((c) => c.effect)).toEqual(['rhymeStack']);
   });
 
   it('chooseMoments takes rap moments with lead ones, one per rap line, and names the track in nothing else', () => {
@@ -102,7 +104,8 @@ describe('rulings round (Task R2)', () => {
     const cands = melodyCandidates(song, near, 'Zebra Quartz').filter((c) => c.line === 0 && c.firstNote === 2);
     expect(cands.map((c) => c.effect)).toEqual(expect.arrayContaining(['delayThrow', 'reverbThrow']));
     const { chosen } = chooseMoments(cands, near, BPM);
-    expect(chosen.map((c) => [c.effect, c.rap])).toEqual([['delayThrow', true]]);
+    // since Task R3 the rhyme stack leads there, the two throws its alternatives
+    expect(chosen.map((c) => [c.effect, c.rap, c.alternatives.map((a) => a.effect)])).toEqual([['rhymeStack', true, ['delayThrow', 'reverbThrow']]]);
   });
 
   it('a rejection matches its own track only: the lead\'s (no track) leaves the rap\'s moment, the rap\'s drops it', () => {
@@ -139,5 +142,130 @@ describe('fix round 1 (Task R2)', () => {
     const withRap = melodyCandidates(song, [...rap, ...leadLines], 'Zebra Quartz').filter((c) => c.rap === undefined);
     expect(withRap).toEqual(alone);
     expect(chooseMoments(withRap, [...rap, ...leadLines], BPM).chosen.map((c) => [c.line, c.effect])).toEqual(chooseMoments(alone, leadLines, BPM).chosen.map((c) => [c.line, c.effect]));
+  });
+});
+
+describe('the rap effects (Task R3): rhyme stack, low double, beat repeat', () => {
+  // verse1 (16 beats, 8 s) as above, with a fourth line "Keep it real" whose "it" (7.1 s, beat 14.2) and "real" start in
+  // the last half bar (beats 14-16); then chorus1
+  const KEEP: Line = { segment: 'verse1', index: 3, notes: [w('Keep', 6.0, 6.2), w('it', 7.1, 7.2), w('real', 7.5, 7.8)], sungEnds: [beats(6.35), beats(7.35), beats(7.95)], text: 'Keep it real', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5 } };
+  const VERSE = [...RAP, KEEP];
+  // the chorus's lead starting on its second bar: no entry effect of the chorus reaches back into the verse's last
+  // half bar
+  const LATE: Line = { ...LEAD, notes: LEAD.notes.map((x) => ({ ...x, start: x.start + 4 })), sungEnds: LEAD.sungEnds.map((e) => e + 4) };
+  const ALL = [...VERSE, LATE];
+  const cands = melodyCandidates(song, ALL, 'Zebra Quartz');
+  const of = (effect: string) => cands.filter((c) => c.effect === effect).map((c) => [c.line, c.firstNote, c.lastNote, c.strength]);
+
+  it('a rhyme stack on every rap line\'s last word, ranked higher on a couplet\'s second line; none on the lead', () => {
+    expect(RHYME_STACK_STRENGTH).toBeGreaterThan(RHYME_STACK_FIRST_LINE_STRENGTH);
+    expect(of('rhymeStack')).toEqual([
+      [0, 2, 2, RHYME_STACK_FIRST_LINE_STRENGTH],
+      [1, 1, 1, RHYME_STACK_STRENGTH],
+      [2, 1, 1, RHYME_STACK_FIRST_LINE_STRENGTH],
+      [3, 2, 2, RHYME_STACK_STRENGTH],
+    ]);
+    expect(cands.filter((c) => c.rap === undefined && RAP_ONLY_EFFECTS.includes(c.effect))).toEqual([]);
+  });
+
+  it('a low double on the last word of the section\'s last rap line', () => {
+    expect(of('lowDouble')).toEqual([[3, 2, 2, LOW_DOUBLE_STRENGTH]]);
+  });
+
+  it('a beat repeat on a verse\'s rap followed by a chorus: from the first word starting in its last half bar to its line\'s end', () => {
+    expect(of('beatRepeat')).toEqual([[3, 1, 2, BEAT_REPEAT_STRENGTH]]);
+    // not before another verse, not on a chorus's rap, not where no word starts in the last half bar
+    const twoVerses = { ...song, songStructure: [{ name: 'verse1', bars: [{}, {}, {}, {}] }, { name: 'verse2', bars: [{}, {}] }] } as unknown as Song;
+    expect(melodyCandidates(twoVerses, VERSE, 'Zebra Quartz').some((c) => c.effect === 'beatRepeat')).toBe(false);
+    const chorusRap = VERSE.map((l) => ({ ...l, segment: 'chorus1' }));
+    const chorusFirst = { ...song, songStructure: [{ name: 'chorus1', bars: [{}, {}, {}, {}] }, { name: 'chorus2', bars: [{}, {}] }] } as unknown as Song;
+    expect(melodyCandidates(chorusFirst, chorusRap, 'Zebra Quartz').some((c) => c.effect === 'beatRepeat')).toBe(false);
+    expect(melodyCandidates(song, [...RAP, LEAD], 'Zebra Quartz').some((c) => c.effect === 'beatRepeat')).toBe(false);
+  });
+
+  it('chooses the beat repeat at the verse\'s last line end, the low double and the rhyme stack its alternatives', () => {
+    const { chosen } = chooseMoments(cands, ALL, BPM);
+    const last = chosen.find((c) => c.rap === true && c.line === 3)!;
+    expect([last.effect, ...last.alternatives.map((a) => a.effect)]).toEqual(['beatRepeat', 'lowDouble', 'rhymeStack']);
+  });
+
+  it('yields to a chorus entry effect on the chorus\'s first beat (overlap in time clashes across tracks, Task R2): the entry leads into the chorus', () => {
+    const onBeat: Line = { ...LATE, notes: LATE.notes.map((x) => ({ ...x, start: x.start - 4 })), sungEnds: LATE.sungEnds.map((e) => e - 4) };
+    const lines = [...VERSE, onBeat];
+    const { chosen, dropped } = chooseMoments(melodyCandidates(song, lines, 'Zebra Quartz'), lines, BPM);
+    expect(chosen.some((c) => c.effect === 'beatRepeat')).toBe(false);
+    expect(dropped.find((d) => d.c.effect === 'beatRepeat')?.why).toMatch(/leads into the chorus/u);
+  });
+
+  it('plans them for the service: rhyme_stack and low_double on their word, beat_repeat on the half bar to the section end', () => {
+    const sha = 'c'.repeat(64);
+    const plan = (c: (typeof cands)[number]) => serviceMoment(planMoment({ ...c, on: true, rank: 0, position: 0 }, 0, ALL, BPM, sha, { rapTrack: 'Rap' }));
+    const stack = plan(cands.find((c) => c.effect === 'rhymeStack' && c.line === 3)!);
+    expect(stack).toMatchObject({ effect: 'rhyme_stack', word_start_s: 7.5, notes: [] });
+    expect(stack['word_end_s']).toBeCloseTo(7.95, 9);
+    const low = plan(cands.find((c) => c.effect === 'lowDouble')!);
+    expect(low).toMatchObject({ effect: 'low_double', word_start_s: 7.5, notes: [] });
+    const roll = plan(cands.find((c) => c.effect === 'beatRepeat')!);
+    expect(roll).toMatchObject({ effect: 'beat_repeat', words: 'it real', word_start_s: 7, word_end_s: 8, notes: [] });
+    for (const m of [stack, low, roll]) expect(Object.keys(m).filter((k) => k.startsWith('gap') || k === 'words_start_s')).toEqual([]);
+  });
+});
+
+describe('lyricCues and the rap effects (Task R3)', () => {
+  const answers = (cues: unknown[][]) => {
+    const sent: ChatMessage[][] = [];
+    const m: ChatModel = {
+      complete: async (messages) => {
+        sent.push([...messages]);
+        const a = cues.shift();
+        if (a === undefined) throw new Error('no more answers');
+        return JSON.stringify({ cues: a });
+      },
+    };
+    return { m, sent };
+  };
+
+  it('describes them in plain English, says they go on rap lines only, and names the punch words for the low double', async () => {
+    const { m, sent } = answers([[]]);
+    await lyricCues(m, LINES, 'Night Call', BPM);
+    const prompt = sent[0]!.map((x) => x.content).join('\n');
+    for (const e of RAP_ONLY_EFFECTS) expect(prompt).toContain(`- "${e}":`);
+    expect(prompt).toContain('These effects go only on the rap lines: "rhymeStack", "lowDouble", "beatRepeat".');
+    expect(prompt).toMatch(/"lowDouble": [^\n]*a punchline or hook word/u);
+  });
+
+  it('leaves them out of a song with no rap lines', async () => {
+    const { m, sent } = answers([[]]);
+    await lyricCues(m, [LEAD], 'Night Call', BPM);
+    const prompt = sent[0]!.map((x) => x.content).join('\n');
+    for (const e of RAP_ONLY_EFFECTS) expect(prompt).not.toContain(`"${e}"`);
+  });
+
+  it('parses a low double on any rapped word; sends back a rap effect on a sung line and a rhyme stack off the line\'s end', async () => {
+    const { m, sent } = answers([
+      [
+        { section: 'Chorus 1', line: 1, word: 'Now', effect: 'lowDouble', reason: 'r' },
+        { section: 'Verse 1 (rap)', line: 2, word: 'Got', effect: 'rhymeStack', reason: 'r' },
+      ],
+      [
+        { section: 'Verse 1 (rap)', line: 2, word: 'Got', effect: 'lowDouble', reason: 'The punchline.' },
+        { section: 'Verse 1 (rap)', line: 2, word: 'weak', effect: 'rhymeStack', reason: 'The rhyme.' },
+      ],
+    ]);
+    const cues = await lyricCues(m, LINES, 'Night Call', BPM);
+    expect(cues.map((c) => [c.effect, c.line, c.firstNote, c.lastNote, c.rap])).toEqual([
+      ['lowDouble', 1, 0, 0, true],
+      ['rhymeStack', 1, 1, 1, true],
+    ]);
+    const back = sent[1]!.at(-1)!.content;
+    expect(back).toContain('"lowDouble" goes only on a rapped line, and Chorus 1, line 1 is sung');
+    expect(back).toContain('A "rhymeStack" goes on the last word of its line only: "Got" is not the last word of Verse 1 (rap), line 2');
+  });
+
+  it('a beat repeat named on a section\'s rap is the section\'s last half bar (from its first word there to the line\'s end)', async () => {
+    const KEEP: Line = { segment: 'verse1', index: 3, notes: [w('Keep', 6.0, 6.2), w('it', 7.1, 7.2), w('real', 7.5, 7.8)], sungEnds: [beats(6.35), beats(7.35), beats(7.95)], text: 'Keep it real', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5 } };
+    const { m } = answers([[{ section: 'Verse 1 (rap)', line: 4, word: 'real', effect: 'beatRepeat', reason: 'Roll into the chorus.' }]]);
+    const cues = await lyricCues(m, [...RAP, KEEP, LEAD], 'Night Call', BPM);
+    expect(cues.map((c) => [c.effect, c.line, c.firstNote, c.lastNote, c.rap])).toEqual([['beatRepeat', 3, 1, 2, true]]);
   });
 });

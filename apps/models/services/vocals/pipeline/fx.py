@@ -5,7 +5,8 @@ All audio is samples x channels, float32. The app plays the patches as clips on 
 - a replace patch covers section time [start_s - XFADE_S, end_s + XFADE_S] and is linearly crossfaded with the take over
   each XFADE_S handle, so its handles are either the dry take or the effect over audio that lines up with the take
   (every filter here is zero-phase, so the crossfade never combs);
-- an add patch (lead-in stutter, ping-pong stutter, delay throw, reverse swell, echo, reverb throw, syllable delay, reverb bloom) plays on top of the whole take and
+- an add patch (lead-in stutter, ping-pong stutter, delay throw, reverse swell, echo, reverb throw, syllable delay, reverb
+  bloom, rhyme stack, low double) plays on top of the whole take and
   starts and ends at silence. Its preview (and the "without" heard against it) runs from the patch's start, or an
   echo's copied words, to the later of the patch's end and the word's sung end; before the section start (a swell or a
   lead-in stutter rising into a word on beat 0, owner 2026-11-29) it plays the previous section's take at its place in
@@ -44,6 +45,17 @@ The effects (settings below, tuned against the spec's table):
 - hard tune: WORLD (pyworld) resynthesis at 1 ms frames with every voiced frame's pitch locked to a written note (the
   note playing, else the nearest in time), so each note change is an instant step, no scoop, no vibrato (see
   hard_tune).
+
+The rap's own effects (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R3), on a rap take (ACE-Step's audio, its words
+lined up by rap_align):
+- rhyme stack (add): the line's last word doubled twice, hard left 12 ms late and +8 cents, hard right 20 ms late and
+  -8 cents, each 6 dB under the word; the detune is WORLD's (pyworld) resynthesis with the pitch track scaled (no
+  resampling, the length kept sample for sample; Signalsmith Stretch, tried first, shifts -8 cents by only -2.8);
+- low double (add): the word an octave down by WORLD (its pitch track halved, its spectral envelope and aperiodicity
+  kept, so the formants stay), in the centre, 9 dB under the word;
+- beat repeat (replace): over the last half bar of a rap section, the span's first 1/8 note repeated on every 1/16 note
+  (each repeat cut where the next starts), the last two repeats 3 dB and 6 dB down, ending at the section end; placed
+  on the grid it is sent, with no onset search.
 """
 from __future__ import annotations
 
@@ -124,6 +136,22 @@ HARD_TUNE_MAX_OFF = 6.0  # semitones: a note sung further than this from its wri
 HARD_TUNE_MAX_GAIN_DB = 6.0  # the level match never lifts WORLD's resynthesis by more than this (it raises instead)
 HARD_TUNE_EDGE_S = 0.005  # the tuned audio fades in and out of the dry span over this, just inside the handles
 SWELL_REVERB = dict(room_size=0.9, damping=0.4, wet_level=1.0, dry_level=0.0, width=1.0)
+# The rhyme stack (rap FX plan, Task R3): its two copies of the word as (channel: 0 left, 1 right; delay in seconds; detune
+# in cents), each RHYME_STACK_DB under the word.
+RHYME_STACK_COPIES = ((0, 0.012, 8.0), (1, 0.020, -8.0))
+RHYME_STACK_DB = -6.0
+# The low double (Task R3): the word an octave down (WORLD, its pitch halved), LOW_DOUBLE_DB under the word.
+LOW_DOUBLE_DB = -9.0
+# Both rap pitch effects' WORLD analysis (_world_shifted): 1 ms frames (the rhyme stack's copies keep the rap's attacks
+# sharp), harvest searching WORLD_F0_FLOOR to WORLD_F0_CEIL Hz.
+WORLD_FRAME_MS, WORLD_F0_FLOOR, WORLD_F0_CEIL = 1.0, 70.0, 1000.0
+# The beat repeat (Task R3): over the last BEAT_REPEAT_BEATS (half a bar), the span's first BEAT_REPEAT_SLICE_BEATS (a
+# 1/8 note) repeated every BEAT_REPEAT_STEP_BEATS (a 1/16 note), each faded in over BEAT_REPEAT_FADE_IN_S (not the first:
+# it is the take itself) and out over BEAT_REPEAT_FADE_OUT_S; each of the last BEAT_REPEAT_FADED repeats is
+# BEAT_REPEAT_FADE_DB under the one before. Mirrored in the brain (vocal-fx-moments.ts BEAT_REPEAT_BEATS).
+BEAT_REPEAT_BEATS, BEAT_REPEAT_SLICE_BEATS, BEAT_REPEAT_STEP_BEATS = 2.0, 0.5, 0.25
+BEAT_REPEAT_FADED, BEAT_REPEAT_FADE_DB = 2, -3.0
+BEAT_REPEAT_FADE_IN_S, BEAT_REPEAT_FADE_OUT_S = 0.002, 0.005
 
 
 def _check(x: np.ndarray, sr: int, name: str = "audio") -> np.ndarray:
@@ -345,6 +373,100 @@ def ping_pong_stutter(take: np.ndarray, sr: int, onset_s: float, bpm: float) -> 
     if np.any(patch[on - p0:]):
         raise ValueError(f"vocal fx: ping-pong stutter: the slices run past the word's onset ({onset_s} s)")
     return patch[:on - p0].astype(np.float32), start_s, end_s
+
+
+def _world_shifted(mono: np.ndarray, sr: int, factor: float, what: str) -> np.ndarray:
+    """mono (float64) resynthesised by WORLD (pyworld) with its pitch track times `factor` and its spectral envelope and
+    aperiodicity as they are (the formants kept; unvoiced frames, the consonants, stay WORLD's noise): harvest's pitch
+    at WORLD_FRAME_MS frames (searching WORLD_F0_FLOOR to WORLD_F0_CEIL Hz), CheapTrick, D4C. Exactly as long as mono
+    and sample-aligned with it (WORLD's synthesis has no latency). Raises, naming `what`, when WORLD finds no voiced
+    frame (nothing to shift)."""
+    with warnings.catch_warnings():  # pyworld 0.3.5 imports the deprecated pkg_resources for its version string
+        warnings.filterwarnings("ignore", message="pkg_resources is deprecated as an API", category=UserWarning)
+        import pyworld as pw
+
+    mono = np.ascontiguousarray(mono, dtype=np.float64)
+    fp = WORLD_FRAME_MS
+    f0, t = pw.harvest(mono, sr, f0_floor=WORLD_F0_FLOOR, f0_ceil=WORLD_F0_CEIL, frame_period=fp)
+    if not (f0 > 0).any():
+        raise ValueError(f"vocal fx: {what} has no pitched voice (WORLD finds no voiced frame in it)")
+    sp = pw.cheaptrick(mono, f0, t, sr)
+    ap = pw.d4c(mono, f0, t, sr)
+    y = pw.synthesize(np.ascontiguousarray(f0 * factor), sp, ap, sr, frame_period=fp)
+    if len(y) < len(mono):
+        y = np.concatenate([y, np.zeros(len(mono) - len(y))])
+    return y[:len(mono)]
+
+def rhyme_stack(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float) -> tuple[np.ndarray, float, float]:
+    """The rhyme stack, an add patch (rap FX plan, Task R3): the word (word_start_s to word_end_s, faded in over
+    WORD_FADE_IN_S and out over WORD_FADE_OUT_S) summed to mono and doubled twice (RHYME_STACK_COPIES): hard left
+    12 ms late and +8 cents, hard right 20 ms late and -8 cents (WORLD, _world_shifted: no resampling, the length kept
+    sample for sample), each RHYME_STACK_DB under the word's
+    loudness. Stereo whatever the take's channels. Returns (patch, word_start_s, end_s): the patch starts at the word and
+    runs on to the later copy's end."""
+    take = _check(take, sr, "take")
+    w = _word_audio(take, sr, word_start_s, word_end_s)
+    a, b = _bounds(len(take), sr, word_start_s, word_end_s, 0.0)
+    mono = np.asarray(take[a:b], dtype=np.float64).mean(axis=1)
+    last = max(int(round(d * sr)) for _, d, _ in RHYME_STACK_COPIES)
+    patch = np.zeros((b - a + last, 2))
+    for channel, delay_s, cents in RHYME_STACK_COPIES:
+        shifted = _world_shifted(mono, sr, 2 ** (cents / 1200), f"rhyme stack: the word at {word_start_s}-{word_end_s} s")
+        copy = _fade(shifted[:, None], sr, WORD_FADE_IN_S, WORD_FADE_OUT_S)
+        copy = match(copy, w, RHYME_STACK_DB, name="vocal fx: rhyme stack")
+        d = int(round(delay_s * sr))
+        patch[d:d + b - a, channel] = copy[:, 0]
+    return patch.astype(np.float32), word_start_s, word_start_s + len(patch) / sr
+
+
+def low_double(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float) -> tuple[np.ndarray, float, float]:
+    """The low double, an add patch (rap FX plan, Task R3): the word (word_start_s to word_end_s) an octave down, by
+    WORLD (_world_shifted): the word summed to mono, resynthesised with its pitch halved and its spectral envelope and
+    aperiodicity as they are (the formants kept; unvoiced frames, the consonants, stay WORLD's noise). It is LOW_DOUBLE_DB under the
+    word's loudness, faded in over WORD_FADE_IN_S and out over WORD_FADE_OUT_S, in the centre: every channel of the
+    take gets the same audio. Exactly as long as the word. Returns (patch, word_start_s, word_end_s). Raises when the
+    word is silent, or WORLD finds no voiced frame in it (nothing to put an octave down)."""
+    take = _check(take, sr, "take")
+    w = _word_audio(take, sr, word_start_s, word_end_s)
+    a, b = _bounds(len(take), sr, word_start_s, word_end_s, 0.0)
+    mono = np.asarray(take[a:b], dtype=np.float64).mean(axis=1)
+    y = _world_shifted(mono, sr, 0.5, f"low double: the word at {word_start_s}-{word_end_s} s")
+    y = _fade(y[:, None], sr, WORD_FADE_IN_S, WORD_FADE_OUT_S)
+    y = match(y, w, LOW_DOUBLE_DB, name="vocal fx: low double")
+    return np.repeat(y, take.shape[1], axis=1).astype(np.float32), word_start_s, word_end_s
+
+
+def beat_repeat(take: np.ndarray, sr: int, start_s: float, end_s: float, bpm: float) -> tuple[np.ndarray, float, float]:
+    """The beat repeat, a replace patch (rap FX plan, Task R3) over the last half bar of a section, start_s to end_s
+    (the section's end; end_s - start_s must be BEAT_REPEAT_BEATS beats): the span's first 1/8 note
+    (BEAT_REPEAT_SLICE_BEATS) repeated from start_s on every 1/16 note (BEAT_REPEAT_STEP_BEATS), each repeat cut where
+    the next starts (faded out over BEAT_REPEAT_FADE_OUT_S; faded in over BEAT_REPEAT_FADE_IN_S but the first, which is
+    the take itself), the last one ending at end_s; the last BEAT_REPEAT_FADED repeats each BEAT_REPEAT_FADE_DB under
+    the one before. The patch covers [start_s - XFADE_S, end_s + XFADE_S]: the take at the handle before, silence at the
+    handle after (the take comes back in under the engine's crossfade, after the last repeat's fade). Returns (patch,
+    start_s, end_s). Raises when the span is not half a bar, runs outside the take with its handles, or its first 1/8
+    note is silent."""
+    take = _check(take, sr, "take")
+    beat = _beat(bpm)
+    if abs((end_s - start_s) - BEAT_REPEAT_BEATS * beat) > 0.5 / sr:
+        raise ValueError(f"vocal fx: beat repeat: the span {start_s}-{end_s} s must be the last half bar "
+                         f"({BEAT_REPEAT_BEATS * beat:.4f} s at {bpm:g} bpm), not {end_s - start_s:.4f} s")
+    a, b = _bounds(len(take), sr, start_s, end_s, XFADE_S)
+    s0, e0 = int(round(start_s * sr)), int(round(end_s * sr))
+    head = np.asarray(take[s0:s0 + int(round(BEAT_REPEAT_SLICE_BEATS * beat * sr))], dtype=np.float64)
+    if not np.isfinite(loud(head)):
+        raise ValueError(f"vocal fx: beat repeat: the first 1/8 note of the span at {start_s} s is silent (nothing "
+                         f"above -60 dBFS)")
+    patch = np.zeros((b - a, take.shape[1]))
+    patch[:s0 - a] = take[a:s0]
+    steps = int(round(BEAT_REPEAT_BEATS / BEAT_REPEAT_STEP_BEATS))
+    for k in range(steps):
+        k0 = int(round((start_s + k * BEAT_REPEAT_STEP_BEATS * beat) * sr))
+        k1 = e0 if k == steps - 1 else int(round((start_s + (k + 1) * BEAT_REPEAT_STEP_BEATS * beat) * sr))
+        piece = _fade(head[:k1 - k0], sr, 0.0 if k == 0 else BEAT_REPEAT_FADE_IN_S, BEAT_REPEAT_FADE_OUT_S)
+        faded = max(0, k - (steps - 1 - BEAT_REPEAT_FADED))
+        patch[k0 - a:k1 - a] = piece * 10 ** (BEAT_REPEAT_FADE_DB * faded / 20)
+    return patch.astype(np.float32), start_s, end_s
 
 
 def tape_stop(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float,
@@ -741,9 +863,11 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> tuple[np.ndarray, list[tuple[int
 # ---- the stage ----------------------------------------------------------------------------------------------------
 ONSET_SEARCH_S = 0.08  # a word's start is looked for this far either side of where the score puts it
 ONSET_LEAD_S = 0.03  # the span starts this long before the onset found (tightening puts the vowel on the beat)
-REPLACE_EFFECTS = ("telephone", "underwater", "hard_tune", "tape_stop", "word_stutter")
+REPLACE_EFFECTS = ("telephone", "underwater", "hard_tune", "tape_stop", "word_stutter", "beat_repeat")
 ADD_EFFECTS = ("delay_throw", "reverse_swell", "stutter", "echo", "reverb_throw", "syllable_delay", "reverb_bloom",
-               "ping_pong_stutter")
+               "ping_pong_stutter", "rhyme_stack", "low_double")
+# Effects placed exactly where they are sent, with no onset search: the beat repeat's span is the grid's last half bar.
+ON_THE_GRID = ("beat_repeat",)
 EFFECTS = REPLACE_EFFECTS + ADD_EFFECTS
 # The extra params some effects' moments carry (seconds from the section start, as word_start_s): the echo's copied
 # words start at words_start_s (its word_start_s..word_end_s is its last word); the gap after the line runs from
@@ -820,6 +944,8 @@ def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float, far_notes: lis
         return (*tape_stop(take, SR, start_s, end_s, bpm), None)
     if effect == "word_stutter":
         return (*word_stutter(take, SR, start_s, end_s, m["notes"][0][1], bpm, onset_s), None)
+    if effect == "beat_repeat":
+        return (*beat_repeat(take, SR, start_s, end_s, bpm), None)
     if effect == "stutter":
         patch, at, to = stutter(take, SR, onset_s, bpm)
         return patch, at, to, at
@@ -848,6 +974,12 @@ def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float, far_notes: lis
         return patch, at, at + len(patch) / SR, start_s
     if effect == "reverb_bloom":
         patch, at, p1 = reverb_bloom(take, SR, start_s, end_s, m["gap_end_s"], bpm)
+        return patch, at, p1, start_s
+    if effect == "rhyme_stack":
+        patch, at, p1 = rhyme_stack(take, SR, start_s, end_s)
+        return patch, at, p1, start_s
+    if effect == "low_double":
+        patch, at, p1 = low_double(take, SR, start_s, end_s)
         return patch, at, p1, start_s
     patch, at, p1 = reverb_throw(take, SR, start_s, end_s, m["gap_end_s"], bpm)  # it rings on past the gap's end
     return patch, at, p1, start_s
@@ -1006,7 +1138,8 @@ def run(params: dict, out_dir, job):
         files, placed, lost = [], 0, []
         for m in moments:
             job.check_cancelled()
-            start = _refine(onsets, _onset_of(m))
+            # a beat repeat is on the grid: its span is the half bar sent, not a word's start
+            start = float(m["word_start_s"]) if m["effect"] in ON_THE_GRID else _refine(onsets, _onset_of(m))
             if start is None:
                 dropped.append({"id": m["id"], "why": NO_ONSET})
                 lost.append(f"{m['id']} ({m['effect']}, '{m['words']}')")

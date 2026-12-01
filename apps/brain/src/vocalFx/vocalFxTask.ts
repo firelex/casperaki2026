@@ -28,6 +28,7 @@ import type { TaskJobs, TaskStep } from '../store.js';
 import { alignRapTakes, isRapTakePlaying, playingRapTakes, RapStepSchema, type RapStep } from './rapAlign.js';
 import { lyricCues } from './cues.js';
 import {
+  BEAT_REPEAT_BEATS,
   checkPlaced,
   chooseMoments,
   copyMoments,
@@ -89,6 +90,9 @@ const SERVICE_EFFECT: Record<VocalFxEffect, string> = {
   syllableDelay: 'syllable_delay',
   reverbBloom: 'reverb_bloom',
   pingPongStutter: 'ping_pong_stutter',
+  rhymeStack: 'rhyme_stack',
+  lowDouble: 'low_double',
+  beatRepeat: 'beat_repeat',
 };
 
 function serviceEffect(effect: VocalFxEffect): string {
@@ -106,13 +110,22 @@ export const VocalFxOptionsSchema = z
   .refine((o) => new Set(o.place.flatMap((p) => (p.replaces ? [p.replaces] : []))).size === o.place.filter((p) => p.replaces).length, 'an effect may be rendered again only once per run');
 export type VocalFxOptions = z.infer<typeof VocalFxOptionsSchema>;
 
-/** Errors (for a 400) naming a placed moment the song cannot have: a section with no sung line of that index, notes
- *  past the line's, or a `replaces` id that is not a vocal-fx artifact of the song. Whether it fits is the task's
+/** Errors (for a 400) naming a placed moment the song cannot have: a section with no sung line of that index (a rap
+ *  moment whose rap take is muted or out of date says so), notes past the line's, or a `replaces` id that is not a
+ *  vocal-fx artifact of the song. Whether it fits is the task's
  *  check (checkPlaced). */
 export function placeInputProblem(song: Song, place: readonly VocalFxPlace[]): string | null {
   const lines = leadAndRapLinesOf(song, (a) => isRapTakePlaying(song, a));
   for (const p of place) {
     const line = lines.find((l) => sameLine(l, p));
+    if (!line && p.rap === true) {
+      // a rap take there that does not play: say why, not that the section has no rap line (R2 review)
+      const here = song.aiArtifacts.filter((a) => isRapClip(a) && a.attachedTo.scope === 'segment' && a.attachedTo.segment === p.segment);
+      if (here.length > 0 && !here.some((a) => isRapTakePlaying(song, a))) {
+        if (here.every((a) => a.muted === true)) return `The rap take of ${sectionLabel(p.segment)} is muted: unmute it to add the effect.`;
+        return `The rap take of ${sectionLabel(p.segment)} no longer plays: the section changed after it was rapped. Make the rap again (Rap), then add the effect.`;
+      }
+    }
     if (!line) return `${sectionLabel(p.segment)} has no ${p.rap ? 'rap line (with its words lined up)' : 'sung line'} ${p.line + 1}`;
     if (p.firstNote > p.lastNote || p.lastNote >= line.notes.length) return `${sectionLabel(p.segment)} line ${p.line + 1} has notes 0-${line.notes.length - 1}, not ${p.firstNote}-${p.lastNote}`;
     if (p.replaces !== undefined) {
@@ -344,9 +357,10 @@ export function planMoment(
     rank: c.rank,
     position: c.position,
     takeSha256,
-    wordStartSec: takeSec(first.start, bpm),
+    // a beat repeat (Task R3) is on the grid: the section's last half bar, to the section's end (fx.py beat_repeat)
+    wordStartSec: takeSec(c.effect === 'beatRepeat' ? line.sectionBeats - BEAT_REPEAT_BEATS : first.start, bpm),
     // a hard tune's span runs on through the sung extension and the release (hardTuneEnd); its notes stay as sung
-    wordEndSec: takeSec(c.effect === 'hardTune' ? hardTuneEnd(line, lines, bpm) : ends.at(-1)!, bpm),
+    wordEndSec: takeSec(c.effect === 'hardTune' ? hardTuneEnd(line, lines, bpm) : c.effect === 'beatRepeat' ? line.sectionBeats : ends.at(-1)!, bpm),
     // a rapped word has no pitch: a rap moment sends no notes (only a hard tune and the in-word stutter read them, and
     // neither goes on rap: RAP_EFFECTS)
     notes:

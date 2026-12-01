@@ -1700,13 +1700,14 @@ export function TimelineView() {
               : undefined
           }
           vocalFx={
-            detailTrack.name === LEAD_VOCAL_NAME && viewSong && sungLines
+            detailTrack.name === LEAD_VOCAL_NAME && viewSong && (sungLines || !stale.data)
               ? {
+                  // while the stale-take check loads, the menu's row says so (disabled), as before rap lines needed it
                   menu: (starts) =>
-                    'error' in sungLines
-                      ? { none: sungLines.error }
-                      : stale.data === undefined
-                        ? { none: 'Checking the sung takes…' }
+                    stale.data === undefined || sungLines === undefined
+                      ? { none: 'Checking the sung takes…' }
+                      : 'error' in sungLines
+                        ? { none: sungLines.error }
                         : addEffectMenu({ song: viewSong, lines: sungLines.lines, playing: playingTakes(viewSong, stale.data) }, model.sections[detail.section]!.name, starts),
                   onPlace: startPlace,
                 }

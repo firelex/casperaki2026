@@ -22,7 +22,7 @@ import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
 import { applyAceLayer, applyRapLyrics, approveVocalFx, generatorParams, isRapClip, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
-import { FRESH_CHOICE, freshChoice, hasFxTakes, keptEffects, NO_TAKES, playingLeadTakes, planMoment, RAP_CHANGED, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { FRESH_CHOICE, freshChoice, hasFxTakes, keptEffects, NO_TAKES, placeInputProblem, playingLeadTakes, planMoment, RAP_CHANGED, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { RAP_LINES_NOT_KEPT, RAP_LYRICS_EDITED } from '../src/vocalFx/rapAlign.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
@@ -102,7 +102,7 @@ type Section = { segment: string; audio: string; moments: Moment[]; previous?: {
  *  each, and a preview for an add effect) and drops the others for having no clear start; `error` fails the job. */
 function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 2), error?: string, extra: (m: Moment) => Record<string, unknown> = () => ({})) {
   const submitted: Record<string, unknown>[] = [];
-  const add = new Set(['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw', 'syllable_delay', 'reverb_bloom', 'ping_pong_stutter']);
+  const add = new Set(['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw', 'syllable_delay', 'reverb_bloom', 'ping_pong_stutter', 'rhyme_stack', 'low_double']);
   const fxJson = () => {
     const sections = submitted[0]!['sections'] as Section[];
     const every = sections.flatMap((s) => s.moments.map((m) => ({ s, m })));
@@ -1228,6 +1228,20 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
         // and nothing new overlaps it on its rap line
         const sent2 = (again.fxSubmitted[0]!['sections'] as Section[]).find((x) => x.segment === rapSection(segment));
         expect((sent2?.moments ?? []).every((m) => m.words !== 'got weak')).toBe(true);
+      });
+
+      it('a placed rap moment on a stale or muted rap take says the take no longer plays, not that the section has no rap line (Task R3)', async () => {
+        const h = await boot(openSongsStore({ path: ':memory:' }));
+        const { song: sung } = await sungSong(h, 'rap-stale-place');
+        const { song, segment } = rapped(sung);
+        const words = WORDS.map((x) => ({ text: x.text, line: x.line, startSec: x.start_s, endSec: x.end_s }));
+        const withWords = { ...song, aiArtifacts: song.aiArtifacts.map((a) => (isRapClip(a) ? { ...a, rapWords: words } : a)) } as Song;
+        const place = [{ segment, line: 1, firstNote: 1, lastNote: 1, effect: 'lowDouble' as const, reason: 'r', rap: true as const }];
+        expect(placeInputProblem(withWords, place)).toBeNull();
+        const stale = { ...withWords, aiArtifacts: withWords.aiArtifacts.map((a) => (isRapClip(a) ? { ...a, conditioning: { hashes: ['f'.repeat(64)] } } : a)) } as Song;
+        expect(placeInputProblem(stale, place)).toBe(`The rap take of ${sectionLabel(segment)} no longer plays: the section changed after it was rapped. Make the rap again (Rap), then add the effect.`);
+        const muted = setTakesMuted(withWords, RAP_TRACK, segment, true);
+        expect(placeInputProblem(muted, place)).toBe(`The rap take of ${sectionLabel(segment)} is muted: unmute it to add the effect.`);
       });
 
       it('a stale rap take (sung over a section that changed since) does not play: it is not lined up, gets no moments, and alone is NO_TAKES', async () => {

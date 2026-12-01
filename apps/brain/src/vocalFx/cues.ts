@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
-import { fitsMelody, LINE_EFFECTS, lineWords, MAX_ECHO_WORDS, MAX_ON, RAP_EFFECTS, SUGGESTED_EFFECTS, type Candidate, type Line } from './moments.js';
+import { beatRepeatWords, fitsMelody, LINE_EFFECTS, lineWords, MAX_ECHO_WORDS, MAX_ON, RAP_EFFECTS, RAP_ONLY_EFFECTS, SUGGESTED_EFFECTS, type Candidate, type Line } from './moments.js';
 
 export const MAX_ROUNDS = 3;
 /** The most cues the model may give. */
@@ -30,6 +30,9 @@ const EFFECT_HELP: Partial<Record<VocalFxEffect, string>> = {
   syllableDelay: 'only the last syllable of the line\'s last word repeats a few times as a fading echo after it is sung ("a-way-way-way"). On the last word of a line when that word has two or more syllables, with a pause after it. Suits the same words as the whole-word echo, when the end of the word is the part worth hearing again.',
   reverbBloom: 'the words swell into a big, bright hall while they are sung and ring on briefly after them, fading away before the next words. On one or more words anywhere in a line. Suits the title of the song, or words that should feel huge, like "forever", "heaven", "everything".',
   reverbThrow: 'the word rings on into a big, bright hall after it is sung, and the ring fades away slowly, even under the next line. On the last word of a line, with a pause after it. Suits a word that drifts or fades, like "away", "gone", "forever".',
+  rhymeStack: 'a rhyme stack: the last word of a rapped line is doubled by two extra voices, one in the left speaker and one in the right, each a split second late and very slightly out of tune with the other, so the rhyme lands wider and thicker. On the last word of a rapped line only, best the rhyme that closes a pair of rhyming lines.',
+  lowDouble: 'a low double: a copy of the word an octave lower is added under the voice, in the middle, like a deep second voice on that one word, so it hits harder. On one word of a rapped line: a punchline or hook word, the word the line is built to land on.',
+  beatRepeat: 'a beat repeat: the last half bar of a verse\'s rap is chopped into a fast stutter, its first moment repeated on every sixteenth note like a drum roll and fading at the very end, so the rap rolls into the chorus. Only at the end of a verse\'s rap that comes just before a chorus; name the last word of that verse\'s last rapped line.',
 };
 
 function helpOf(e: VocalFxEffect): string {
@@ -56,9 +59,15 @@ const partOf = (l: Pick<Line, 'segment' | 'rap'>) => `${sectionLabel(l.segment)}
 
 const norm = (w: string) => w.toLowerCase().replace(/[‘’`]/gu, "'").replace(/[^a-z0-9']/gu, '');
 
+/** The effects the model is offered: every suggested effect, but the rap's own (RAP_ONLY_EFFECTS) only when the song
+ *  has rap lines. */
+const offeredEffects = (lines: readonly Line[]): readonly VocalFxEffect[] =>
+  lines.some((l) => l.rap !== undefined) ? SUGGESTED_EFFECTS : SUGGESTED_EFFECTS.filter((e) => !RAP_ONLY_EFFECTS.includes(e));
+
 function brief(lines: readonly Line[], title: string): string {
   const sung = lines.map((l) => `- ${partOf(l)}, line ${l.index + 1}: ${l.text}`);
   const rapped = lines.some((l) => l.rap !== undefined);
+  const offered = offeredEffects(lines);
   const notOnRap = SUGGESTED_EFFECTS.filter((e) => !RAP_EFFECTS.includes(e));
   return [
     `Here are the ${rapped ? 'sung and rapped' : 'sung'} lines of a pop song called "${title}", in order. Each line is named by its part of the song (verse, chorus and so on) and its line number in that part.`,
@@ -67,18 +76,19 @@ function brief(lines: readonly Line[], title: string): string {
       ? [
           `The lines marked (rap) are rapped, not sung, and can take only these effects: ${RAP_EFFECTS.map((e) => `"${e}"`).join(', ')}.`,
           `These effects do not apply to the rap lines: ${notOnRap.map((e) => `"${e}"`).join(', ')}.`,
+          `These effects go only on the rap lines: ${RAP_ONLY_EFFECTS.map((e) => `"${e}"`).join(', ')}.`,
         ]
       : []),
     '',
     'A music producer wants to add a few vocal effects to the lead singer\'s voice, on the moments where the sound of the effect matches what the words mean ("word painting"). These are the effects, each with the name to use in your answer:',
-    ...SUGGESTED_EFFECTS.map((e) => `- "${e}": ${helpOf(e)}`),
+    ...offered.map((e) => `- "${e}": ${helpOf(e)}`),
     '',
     `Choose at most ${MAX_CUES} moments in the whole song, the best ones first. Most lines should get no effect at all: an effect only belongs where the words really call for it, and fewer good moments are better than many. If no line calls for an effect, give an empty list.`,
     'For each moment give:',
     `- "section": the part of the song, written exactly as above (for example "Chorus 1"${rapped ? ', or "Verse 2 (rap)" for a rapped line' : ''});`,
     '- "line": the line number in that part, as above;',
-    '- "word": one word of that line, copied exactly as it is written there (for an effect on a whole line, the word that suggested it; for an "echo", the last word of the line; for a "syllableDelay", the last word of the line, which must have two or more syllables);',
-    `- "effect": one of the effect names above (${SUGGESTED_EFFECTS.map((e) => `"${e}"`).join(', ')});`,
+    `- "word": one word of that line, copied exactly as it is written there (for an effect on a whole line, the word that suggested it; for an "echo", the last word of the line; for a "syllableDelay", the last word of the line, which must have two or more syllables${rapped ? '; for a "rhymeStack", the last word of the rapped line; for a "beatRepeat", the last word of the verse\'s last rapped line' : ''});`,
+    `- "effect": one of the effect names above (${offered.map((e) => `"${e}"`).join(', ')});`,
     '- "reason": one short sentence saying why this effect suits these words;',
     `- "echoWords": only for an "echo", and then always: the most of the line's last words the echo may repeat, a whole number from 1 to ${MAX_ECHO_WORDS} (1 for a short answer such as "yet", 2 or 3 for a hook or a question). The echo repeats as many of them as fit in the pause. Leave "echoWords" out for every other effect.`,
     `Answer with JSON only, in this form: ${JSON.stringify({
@@ -115,13 +125,18 @@ function parse(text: string, lines: readonly Line[], bpm: number): Candidate[] |
       problems.push(`${label} has no line ${cue.line}; it has lines 1 to ${sectionLines.length}.`);
       continue;
     }
-    if (!(SUGGESTED_EFFECTS as readonly string[]).includes(cue.effect)) {
-      problems.push(`"${cue.effect}" is not one of the effects; use one of ${SUGGESTED_EFFECTS.map((e) => `"${e}"`).join(', ')}.`);
+    const offered = offeredEffects(lines);
+    if (!(offered as readonly string[]).includes(cue.effect)) {
+      problems.push(`"${cue.effect}" is not one of the effects; use one of ${offered.map((e) => `"${e}"`).join(', ')}.`);
       continue;
     }
     const effect = cue.effect as VocalFxEffect;
     if (line.rap !== undefined && !RAP_EFFECTS.includes(effect)) {
       problems.push(`"${effect}" cannot go on a rapped line (${label}, line ${cue.line}); a rapped line takes only ${RAP_EFFECTS.map((e) => `"${e}"`).join(', ')}.`);
+      continue;
+    }
+    if (line.rap === undefined && RAP_ONLY_EFFECTS.includes(effect)) {
+      problems.push(`"${effect}" goes only on a rapped line, and ${label}, line ${cue.line} is sung.`);
       continue;
     }
     const n = cue.echoWords;
@@ -140,11 +155,23 @@ function parse(text: string, lines: readonly Line[], bpm: number): Candidate[] |
       problems.push(`"${cue.word}" is not a word of ${label}, line ${cue.line} ("${line.text}"); copy one word of that line exactly.`);
       continue;
     }
-    // a syllable delay is on the line's last word, and its moment is that word's last note (the alternatives plan)
+    // a beat repeat (Task R3) is its section's last half bar, wherever the model names it in the section's rap
+    if (effect === 'beatRepeat') {
+      const roll = beatRepeatWords(line.segment, true, lines);
+      if (roll === undefined) {
+        problems.push(`A "beatRepeat" needs a word rapped in the last half bar of ${label}, and none is; choose another effect there.`);
+        continue;
+      }
+      out.push({ segment: line.segment, line: roll.line, firstNote: roll.firstNote, lastNote: roll.lastNote, effect, reason: cue.reason.trim(), source: 'lyrics', strength: 0, rap: true });
+      continue;
+    }
+    // a syllable delay is on the line's last word, and its moment is that word's last note (the alternatives plan); a
+    // rhyme stack is on the line's last word (Task R3)
     const syllable = effect === 'syllableDelay';
-    const matches = syllable ? named.filter((w) => w.lastNote === last) : named;
+    const lastOnly = syllable || effect === 'rhymeStack';
+    const matches = lastOnly ? named.filter((w) => w.lastNote === last) : named;
     if (matches.length === 0) {
-      problems.push(`A "syllableDelay" goes on the last word of its line only: "${cue.word}" is not the last word of ${label}, line ${cue.line} ("${line.text}").`);
+      problems.push(`A "${effect}" goes on the last word of its line only: "${cue.word}" is not the last word of ${label}, line ${cue.line} ("${line.text}").`);
       continue;
     }
     const as = (w: (typeof matches)[number]): Candidate => ({

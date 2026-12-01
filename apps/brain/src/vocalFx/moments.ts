@@ -9,6 +9,7 @@
 import { rejectionMatches, segmentType, type VocalFxRejection } from '@casperaki/arrangement';
 import type { VocalFxEffect } from '@casperaki/song-schema';
 import {
+  beatRepeatWords,
   clashRefusal,
   clashWith,
   exactEchoRefusal,
@@ -71,13 +72,26 @@ export const LINE_END_GROUP: readonly VocalFxEffect[] = ['delayThrow', 'syllable
 /** The effects an entry word offers (a line's first word, after a free beat), in this order after its top-ranked one:
  *  the ping-pong stutter (Task P) last, so it groups with the reverse swell and the lead-in stutter. */
 export const ENTRY_GROUP: readonly VocalFxEffect[] = ['reverseSwell', 'stutter', 'pingPongStutter'];
+/** The rap's own effects at a rap line's end (Task R3), first among its alternatives: the low double (on a section's
+ *  last line), then the rhyme stack, then the line-end group's throws when those fit. A beat repeat, at the line end of
+ *  a verse's last rap line (spotOf), comes after them. */
+export const RAP_LINE_END_GROUP: readonly VocalFxEffect[] = ['lowDouble', 'rhymeStack'];
 /** The order of a position's alternatives after its top-ranked effect: the reverb bloom (on title words, it is never
- *  cut by the line-end effects, fix round 1), then the line-end group, then the entry group; any other effect after
- *  those, in rank order. */
-const ALTERNATIVE_ORDER: readonly VocalFxEffect[] = ['reverbBloom', ...LINE_END_GROUP, ...ENTRY_GROUP];
+ *  cut by the line-end effects, fix round 1), then the rap's line-end effects, the line-end group, the beat repeat,
+ *  then the entry group; any other effect after those, in rank order. */
+const ALTERNATIVE_ORDER: readonly VocalFxEffect[] = ['reverbBloom', ...RAP_LINE_END_GROUP, ...LINE_END_GROUP, 'beatRepeat', ...ENTRY_GROUP];
 /** A reverb bloom on the song's title words (builder's call, to be tuned by ear): above every line end's effect (at
  *  most 2), below the chorus entry effects. */
 export const TITLE_STRENGTH = 2.1;
+/** The rap's own effects (rap FX plan, Task R3; builder's call, to be tuned by ear). A rhyme stack on every rap line's
+ *  last word: RHYME_STACK_STRENGTH on a couplet's second line (an odd line index: the rhyme lands there),
+ *  RHYME_STACK_FIRST_LINE_STRENGTH on its first; both above a rap throw with under a beat of gap (at most 0.5), below a
+ *  line end with real space. A low double on the last word of a section's last rap line, just above the rhyme stack
+ *  there. A beat repeat over the last half bar of a verse's rap before a chorus, above both (the roll into the chorus). */
+export const RHYME_STACK_STRENGTH = 1.0;
+export const RHYME_STACK_FIRST_LINE_STRENGTH = 0.6;
+export const LOW_DOUBLE_STRENGTH = 1.1;
+export const BEAT_REPEAT_STRENGTH = 1.5;
 
 /** A word as compared with the title: lower case, letters and digits only (punctuation ignored). */
 const titleWord = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -151,6 +165,22 @@ export function melodyCandidates(song: Song, lines: readonly Line[], title: stri
       if (named.every((t, k) => texts[i + k] === t)) add(line, { text: '', firstNote: words[i]!.firstNote, lastNote: words[i + named.length - 1]!.lastNote }, 'reverbBloom', TITLE_STRENGTH, 'These words are the song\'s title.');
     }
 
+    // the rap's own effects (Task R3): a rhyme stack on every rap line's last word (the lines are rhyming couplets),
+    // stronger on a couplet's second line; on a section's last rap line a low double, and a beat repeat over its last
+    // half bar when the section is a verse followed by a chorus
+    if (line.rap !== undefined) {
+      add(line, lastWord, 'rhymeStack', line.index % 2 === 1 ? RHYME_STACK_STRENGTH : RHYME_STACK_FIRST_LINE_STRENGTH, line.index % 2 === 1 ? 'The rhyme that closes a couplet.' : 'The rhyme at the end of a rap line.');
+      const lastRapLine = !lines.some((l) => l.rap !== undefined && l.segment === line.segment && l.index > line.index);
+      if (lastRapLine) {
+        add(line, lastWord, 'lowDouble', LOW_DOUBLE_STRENGTH, 'The last word of the rap in this section.');
+        const next = order[order.indexOf(line.segment) + 1];
+        const roll = beatRepeatWords(line.segment, true, lines);
+        if (segmentType(line.segment) === 'verse' && next !== undefined && segmentType(next) === 'chorus' && roll !== undefined && roll.line === line.index) {
+          add(line, { text: '', firstNote: roll.firstNote, lastNote: roll.lastNote }, 'beatRepeat', BEAT_REPEAT_STRENGTH, 'The rap rolls into the chorus.');
+        }
+      }
+    }
+
     const sectionIndex = order.indexOf(line.segment);
     const chorus = segmentType(line.segment) === 'chorus';
     if (line.index === 0 && chorus && sectionIndex > 0) {
@@ -194,7 +224,8 @@ function rank(cands: readonly Candidate[]): Candidate[] {
 export const REJECTED_BEFORE = 'you rejected this before';
 
 /** Where a candidate's position is: its section, line and the notes of its words (a syllable delay's whole word; a
- *  reverb bloom whose words end on the line's last word is at the line end, as the line-end effects are: fix round 1).
+ *  reverb bloom whose words end on the line's last word, and a beat repeat, are at the line end, as the line-end
+ *  effects are: fix round 1, Task R3).
  *  Two candidates with the same spot are alternatives at one position. */
 function spotOf(c: Candidate, lines: readonly Line[]): string {
   let first = c.firstNote;
@@ -205,7 +236,8 @@ function spotOf(c: Candidate, lines: readonly Line[]): string {
     if (!w) throw new Error(`Add vocal FX: note ${note} of ${c.segment} line ${c.line} belongs to no word`);
     return w;
   };
-  if (c.effect === 'syllableDelay' || (c.effect === 'reverbBloom' && c.lastNote === line.notes.length - 1)) first = wordOf(c.lastNote).firstNote;
+  // a beat repeat (Task R3) runs to its line's end: it is at the line end, with the rap's line-end effects
+  if (c.effect === 'syllableDelay' || c.effect === 'beatRepeat' || (c.effect === 'reverbBloom' && c.lastNote === line.notes.length - 1)) first = wordOf(c.lastNote).firstNote;
   return JSON.stringify([c.segment, c.rap === true, c.line, first, c.lastNote]);
 }
 
