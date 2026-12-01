@@ -168,6 +168,14 @@ describe('pingPongStutter: the lead-in stutter\'s slices bounced hard left and r
     expect(melodyRules(here('pingPongStutter'), ls, 300).filter((r) => r.hard)).toEqual([]);
   });
 
+  it('warns on a word sung shorter than its own slice, a 1/16 note plus the late onset (not the lead-in stutter\'s 0.06 s)', () => {
+    // "Now" 0.3 beats (0.15 s) between "Go" and "Here": long enough for a 0.06 s slice, not for a 0.125 s one
+    const ls = linesOf(song([{ name: 'verse1', bars: 2, notes: [n(1, 1, 'Go'), n(2, 0.3, 'Now'), n(2.3, 1, 'Here')] }]));
+    const now = (effect: Candidate['effect']) => melodyRules(cand({ segment: 'verse1', line: 0, firstNote: 1, lastNote: 1, effect }), ls, BPM).map((r) => r.why);
+    expect(now('stutter').filter((w) => /sung for at least/u.test(w))).toEqual([]);
+    expect(now('pingPongStutter').filter((w) => /sung for at least/u.test(w))).toEqual(['a ping-pong stutter needs a word sung for at least 0.175 s, its slice of a 1/16 note']);
+  });
+
   it('is found again on its word, a beat before it (a kept one)', () => {
     const ls = linesOf(across(4.5));
     expect(momentsOnWords('chorus1', 'pingPongStutter', 'Here', ls, 'r').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[0, 0, 0]]);

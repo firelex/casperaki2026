@@ -492,14 +492,20 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
     case 'stutter':
     case 'pingPongStutter': {
       // the ping-pong stutter (Task P) keeps the lead-in stutter's rules, its beat before the word included; its slices
-      // are a 1/16 note long (fx.py ping_pong_stutter), so it has no tempo limit
+      // are a 1/16 note long (fx.py ping_pong_stutter), so it has no tempo limit and its word-length rule uses them
       const name = c.effect === 'stutter' ? 'a lead-in stutter' : 'a ping-pong stutter';
       const syllables = c.lastNote - c.firstNote + 1;
       if (c.effect === 'stutter' && bpm > STUTTER_MAX_BPM + EPS) return hard(`a lead-in stutter needs a 1/16 note at least as long as its ${STUTTER_SLICE_SEC} s slice: at most ${STUTTER_MAX_BPM} bpm, and the song is at ${bpm}`);
       if (syllables > 2) soft(`${name} needs a word of 1 or 2 syllables, and this one has ${syllables}`);
       if (Math.abs(first.start * 2 - Math.round(first.start * 2)) > EPS) soft(`${name} needs a word starting on a beat or half beat, and this one starts at beat ${first.start}`);
-      // its slices are cut from the word's start, which may be found ONSET_LATE_SEC late
-      if (sungLength(line, c) * beatSec < STUTTER_SLICE_SEC + ONSET_LATE_SEC - EPS) soft(`${name} needs a word sung for at least ${(STUTTER_SLICE_SEC + ONSET_LATE_SEC).toFixed(2)} s, its slice`);
+      // its slices are cut from the word's start, which may be found ONSET_LATE_SEC late: the lead-in stutter's are
+      // STUTTER_SLICE_SEC long, the ping-pong stutter's a 1/16 note (fx.py ping_pong_stutter)
+      if (c.effect === 'stutter') {
+        if (sungLength(line, c) * beatSec < STUTTER_SLICE_SEC + ONSET_LATE_SEC - EPS) soft(`${name} needs a word sung for at least ${(STUTTER_SLICE_SEC + ONSET_LATE_SEC).toFixed(2)} s, its slice`);
+      } else {
+        const slice = SIXTEENTH_BEATS * beatSec + ONSET_LATE_SEC;
+        if (sungLength(line, c) * beatSec < slice - EPS) soft(`${name} needs a word sung for at least ${slice.toFixed(3)} s, its slice of a 1/16 note`);
+      }
       // an add patch over the beat before the word, which may lie in the previous section (song time): that beat must
       // be silent in the takes, the sung extension included, even when the service starts it ONSET_SLACK_SEC early
       const word = line.sectionStart + first.start;
