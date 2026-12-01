@@ -52,7 +52,8 @@ describe('melodyCandidates on rap lines', () => {
 
   it('chooseMoments takes rap moments with lead ones, one per rap line, and names the track in nothing else', () => {
     const { chosen } = chooseMoments(cands, LINES, BPM);
-    const rapChosen = chosen.filter((c) => c.rap === true);
+    // one vocal effect per rap line; a dropout (Task R4: on the band) may sit beside one
+    const rapChosen = chosen.filter((c) => c.rap === true && c.effect !== 'dropout');
     expect(rapChosen.length).toBeGreaterThan(0);
     expect(new Set(rapChosen.map((c) => c.line)).size).toBe(rapChosen.length);
   });

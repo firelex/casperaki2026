@@ -66,16 +66,19 @@ describe('dropout candidates', () => {
 });
 
 describe('choosing the dropout', () => {
-  it('at most one per song: the first is chosen with the line end\'s other effects as its alternatives, the other left out', () => {
+  it('at most one per song, at a position of its own: the line end\'s effect on the same word is chosen beside it', () => {
     const { chosen, dropped } = chooseMoments(melodyCandidates(song, LINES, 'Zebra Quartz'), LINES, BPM);
     const all = chosen.flatMap((c) => [c, ...c.alternatives]);
     expect(dropouts(all)).toHaveLength(1);
     const top = chosen.find((c) => c.effect === 'dropout')!;
     // ticked, though the chorus's entry effect on the next line is ticked too (a dropout is on the band: the
     // adjacent-lines rule leaves it out)
-    expect(top).toMatchObject({ segment: 'verse1', line: 1, on: true });
+    expect(top).toMatchObject({ segment: 'verse1', line: 1, firstNote: 1, lastNote: 1, on: true, alternatives: [] });
     expect(chosen.find((c) => c.segment === 'chorus1' && c.line === 0)!.on).toBe(true);
-    expect(top.alternatives.map((a) => a.effect)).toEqual(expect.arrayContaining(['delayThrow']));
+    // the band and the voice never clash: "home" keeps a line-end effect of its own, with its own alternatives
+    const voice = chosen.find((c) => c.segment === 'verse1' && c.line === 1 && c.effect !== 'dropout')!;
+    expect(['delayThrow', 'echo', 'reverbThrow', 'tapeStop', 'syllableDelay']).toContain(voice.effect);
+    expect(voice.alternatives.map((a) => a.effect)).not.toContain('dropout');
     expect(dropped.filter((d) => d.c.effect === 'dropout').map((d) => [d.c.segment, d.why])).toEqual([['verse2', ONE_DROPOUT]]);
   });
 

@@ -85,7 +85,7 @@ export const RAP_LINE_END_GROUP: readonly VocalFxEffect[] = ['lowDouble', 'rhyme
 /** The order of a position's alternatives after its top-ranked effect: the reverb bloom (on title words, it is never
  *  cut by the line-end effects, fix round 1), then the rap's line-end effects, the line-end group, the beat repeat,
  *  then the entry group; any other effect after those, in rank order. */
-const ALTERNATIVE_ORDER: readonly VocalFxEffect[] = ['reverbBloom', 'dropout', ...RAP_LINE_END_GROUP, ...LINE_END_GROUP, 'beatRepeat', ...ENTRY_GROUP];
+const ALTERNATIVE_ORDER: readonly VocalFxEffect[] = ['reverbBloom', ...RAP_LINE_END_GROUP, ...LINE_END_GROUP, 'beatRepeat', ...ENTRY_GROUP];
 /** A reverb bloom on the song's title words (builder's call, to be tuned by ear): above every line end's effect (at
  *  most 2), below the chorus entry effects. */
 export const TITLE_STRENGTH = 2.1;
@@ -100,9 +100,9 @@ export const RHYME_STACK_FIRST_LINE_STRENGTH = 0.6;
 export const LOW_DOUBLE_STRENGTH = 1.1;
 export const BEAT_REPEAT_STRENGTH = 1.5;
 /** A dropout (Task R4) under the last word before a chorus: the well-placed moment. It ranks in a tier of its own,
- *  after the chorus entry effects and the language model's cues, before every other melody moment (rank); this
- *  strength orders it among a line's other effects (above every line end's effect and the title's reverb bloom).
- *  Builder's call, to be tuned by ear. */
+ *  after the chorus entry effects and the language model's cues, before every other melody moment (rank), at a
+ *  position of its own beside the word's vocal effects (spotOf); this strength orders the song's dropouts. Builder's
+ *  call, to be tuned by ear. */
 export const DROPOUT_STRENGTH = 2.2;
 /** Why a dropout is suggested (its row's reason). */
 export const DROPOUT_REASON = 'The last word before the chorus: the band drops out under it, so the chorus hits harder.';
@@ -256,6 +256,8 @@ export const REJECTED_BEFORE = 'you rejected this before';
  *  effects are: fix round 1, Task R3).
  *  Two candidates with the same spot are alternatives at one position. */
 function spotOf(c: Candidate, lines: readonly Line[]): string {
+  // a dropout is on the band, not the voice: a position of its own, never an alternative of the word's vocal effects
+  if (c.effect === 'dropout') return JSON.stringify([c.segment, c.rap === true, c.line, c.firstNote, c.lastNote, 'band']);
   let first = c.firstNote;
   const line = lines.find((l) => sameLine(l, c));
   if (!line) throw new Error(`Add vocal FX: a moment names ${c.segment} ${c.rap ? 'rap ' : ''}line ${c.line}, which is not a line of the song`);
@@ -334,7 +336,8 @@ export function chooseMoments(
       left.set(c, `at most ${MAX_SUGGESTIONS} effects are suggested per song`);
       continue;
     }
-    const same = kept.find((k) => k.segment === c.segment && k.line === c.line && (k.rap === true) === (c.rap === true));
+    // one effect per line on the voice; a dropout (on the band) is beside them, not one of them
+    const same = kept.find((k) => k.segment === c.segment && k.line === c.line && (k.rap === true) === (c.rap === true) && (k.effect === 'dropout') === (c.effect === 'dropout'));
     if (same) {
       left.set(c, isFixed.has(same) ? 'an effect you kept is on this line' : 'another effect on this line ranks higher');
       continue;

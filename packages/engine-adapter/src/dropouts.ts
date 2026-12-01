@@ -27,8 +27,16 @@ export { DROPOUT_FADE_SEC };
 /** The engine's silence (dB): Tracktion's fader position 0 (MixTables.h dbToFaderPos). */
 export const SILENT_DB = -100;
 
-/** The instrument types the engine cannot automate (see above). */
-const NOT_REACHED: ReadonlySet<string> = new Set(['transitionSample', 'transitionNoise']);
+/** The instrument type the engine cannot automate: the transition samples' shared track (see above). The noise risers
+ *  are no instrument at all (the engine builds them from a section's transitions), so they never reach this list. */
+const NOT_REACHED: ReadonlySet<string> = new Set(['transitionSample']);
+
+/** The engine's block (apps/web/wasm/engine/src/audio/Render.h: blockSize 128 frames at sampleRate 44100, the WASM
+ *  player's too): a lane's automation gain is evaluated once per block, at the block's start, and held through it.
+ *  Change these with the engine. */
+export const ENGINE_BLOCK_FRAMES = 128;
+export const ENGINE_SAMPLE_RATE = 44100;
+export const ENGINE_BLOCK_SEC = ENGINE_BLOCK_FRAMES / ENGINE_SAMPLE_RATE;
 
 /** A volume point in song time (seconds from the song's start, dB). */
 export interface VolPoint {
@@ -67,7 +75,7 @@ export function dropoutSpans(song: Song): { id: string; startSec: number; endSec
       const at = sectionStartSec(song, f.attachedTo.segment);
       const startSec = at + f.vocalFx!.startSec;
       const endSec = at + f.vocalFx!.endSec;
-      if (endSec - startSec < DROPOUT_FADE_SEC) throw new Error(`engine-adapter: the dropout "${f.id}" lasts ${(endSec - startSec).toFixed(3)} s, less than its ${DROPOUT_FADE_SEC} s fade back in`);
+      if (endSec - startSec < DROPOUT_FADE_SEC + ENGINE_BLOCK_SEC) throw new Error(`engine-adapter: the dropout "${f.id}" lasts ${(endSec - startSec).toFixed(3)} s, less than its ${DROPOUT_FADE_SEC} s fade back in and the engine block before the next section`);
       return { id: f.id, startSec, endSec };
     })
     .sort((a, b) => a.startSec - b.startSec);
@@ -77,14 +85,15 @@ export function dropoutSpans(song: Song): { id: string; startSec: number; endSec
   return spans;
 }
 
-/** The dropouts as one volume curve: 0 dB, down to silence over the fade before each start, silent until the fade
- *  before its end, back to 0 dB at its end. */
+/** The dropouts as one volume curve: 0 dB, down to silence over the fade before each start, silent until the fade,
+ *  back to 0 dB one engine block (ENGINE_BLOCK_SEC) before its end, so the block holding the next section's downbeat,
+ *  whose gain is evaluated at its start, plays at full level. */
 function dropoutCurve(spans: readonly { startSec: number; endSec: number }[]): VolPoint[] {
   return spans.flatMap((s) => [
     { t: s.startSec - DROPOUT_FADE_SEC, db: 0 },
     { t: s.startSec, db: SILENT_DB },
-    { t: s.endSec - DROPOUT_FADE_SEC, db: SILENT_DB },
-    { t: s.endSec, db: 0 },
+    { t: s.endSec - ENGINE_BLOCK_SEC - DROPOUT_FADE_SEC, db: SILENT_DB },
+    { t: s.endSec - ENGINE_BLOCK_SEC, db: 0 },
   ]);
 }
 

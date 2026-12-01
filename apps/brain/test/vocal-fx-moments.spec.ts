@@ -577,10 +577,11 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
         ['chorus2', 'stutter', 'reverseSwell', 'pingPongStutter'],
       ]);
       // a section's first word ("So", also the line's last: a tape stop leads there): the lead-in stutter, then the
-      // ping-pong one; before the first chorus "So" is also the last word before it, where the song's one dropout leads
-      // (Task R4), the group's third place going to the lead-in stutter
+      // ping-pong one; before the first chorus "So" is also the last word before it, where the song's one dropout
+      // (Task R4) sits beside them at a position of its own (the band, not the voice)
       expect(chosen.filter((c) => c.segment.startsWith('verse')).map((c) => [c.effect, ...c.alternatives.map((a) => a.effect)])).toEqual([
-        ['dropout', 'tapeStop', 'stutter'],
+        ['dropout'],
+        ['tapeStop', 'stutter', 'pingPongStutter'],
         ['tapeStop', 'stutter', 'pingPongStutter'],
       ]);
     });

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { isVocalLane, SongSchema, sectionStartSec, vocalTakeFingerprint, type Sha256, type Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
-import { DROPOUT_FADE_SEC, evalVolumeDb, SILENT_DB } from '../src/dropouts.js';
+import { DROPOUT_FADE_SEC, ENGINE_BLOCK_FRAMES, ENGINE_BLOCK_SEC, ENGINE_SAMPLE_RATE, evalVolumeDb, SILENT_DB } from '../src/dropouts.js';
 import { toEngineFixture } from '../src/index.js';
 
 const GOLDEN = resolve(dirname(fileURLToPath(import.meta.url)), '../../arrangement/test/fixtures/golden/orchestrate/brightPop/brightPop-vertical-slice.song.json');
@@ -43,15 +43,20 @@ const curveOf = (song: Song, f: Fixture, name: string) =>
     const block = (f.songJson.arrangement as Record<string, { signalProcessors: Record<string, { volume?: { pointInSeconds: number; value: number; pointIn32ndNotes: number }[] }> }>)[seg.name]!.signalProcessors[name];
     return (block?.volume ?? []).map((p) => ({ t: sectionStartSec(song, seg.name) + p.pointInSeconds, db: p.value, n32: p.pointIn32ndNotes }));
   });
-const NOT_REACHED = new Set(['transitionSample', 'transitionNoise']);
+const NOT_REACHED = new Set(['transitionSample']);
 
 describe('a playing dropout', () => {
   const song = withArtifacts(SONG, [take(PRE), take(PRE, 'Backing vocals 1'), dropout()]);
   const f = lower(song);
   const band = instruments(f).filter((j) => !NOT_REACHED.has(j.type) && !isVocalLane(song, j.name));
 
-  it('lowers every instrument that is not a vocal lane: silent over the span, 10 ms fades, full again at the next section', () => {
+  it('lowers every instrument that is not a vocal lane: silent over the span, 10 ms fades, full again one engine block before the next section', () => {
     expect(DROPOUT_FADE_SEC).toBe(0.01);
+    // the engine holds a lane's gain per 128-frame block, evaluated at the block's start (Render.h blockSize,
+    // sampleRate): full one block before the downbeat, the downbeat's block plays at full level
+    expect([ENGINE_BLOCK_FRAMES, ENGINE_SAMPLE_RATE]).toEqual([128, 44100]);
+    expect(ENGINE_BLOCK_SEC).toBeCloseTo(128 / 44100, 12);
+    const B = ENGINE_BLOCK_SEC;
     expect(band.length).toBeGreaterThan(3);
     expect(band.map((j) => j.name)).toContain('Drums');
     const s = S + WORD;
@@ -59,9 +64,10 @@ describe('a playing dropout', () => {
       const c = curveOf(song, f, j.name);
       expect(c.map((p) => p.db), j.name).toEqual([0, SILENT_DB, SILENT_DB, 0]);
       const ts = c.map((p) => p.t);
-      [s - 0.01, s, E - 0.01, E].forEach((t, i) => expect(ts[i]).toBeCloseTo(t, 9));
-      // pointIn32ndNotes matches pointInSeconds at the song's tempo
-      for (const p of c) expect(p.n32).toBeCloseTo(((p.t - (p.t >= E - 1e-9 ? E : S)) * song.bpm * 8) / 60, 6);
+      [s - 0.01, s, E - B - 0.01, E - B].forEach((t, i) => expect(ts[i]).toBeCloseTo(t, 9));
+      // pointIn32ndNotes matches pointInSeconds at the song's tempo (all four in the section before the chorus)
+      for (const p of c) expect(p.n32).toBeCloseTo(((p.t - S) * song.bpm * 8) / 60, 6);
+      expect(evalVolumeDb(c, E - B)).toBe(0);
       expect(evalVolumeDb(c, s + 0.5)).toBe(SILENT_DB);
       expect(evalVolumeDb(c, s - 0.5)).toBe(0);
       expect(evalVolumeDb(c, E + 0.5)).toBe(0);
@@ -94,7 +100,7 @@ describe('a playing dropout', () => {
   });
 });
 
-describe('a dropout combined with the fades a lane already has (Review Focus 3)', () => {
+describe('a dropout combined with the fades a lane already has: it only lowers', () => {
   const withSp = (sp: Record<string, Record<string, { type: string }>>): Song => {
     const s = base();
     const arrangement = structuredClone(s.arrangement) as Record<string, { signalProcessors: Record<string, unknown> }>;
@@ -122,7 +128,7 @@ describe('a dropout combined with the fades a lane already has (Review Focus 3)'
       const now = evalVolumeDb(c, t);
       expect(now).toBeLessThanOrEqual(was + 1e-9);
       if (t < s - 0.01 - 1e-9 || t > E + 1e-9) expect(now).toBeCloseTo(was, 6);
-      if (t > s + 1e-9 && t < E - 0.01 - 1e-9) expect(now).toBe(SILENT_DB);
+      if (t > s + 1e-9 && t < E - ENGINE_BLOCK_SEC - 0.01 - 1e-9) expect(now).toBe(SILENT_DB);
     }
   });
 
@@ -132,10 +138,12 @@ describe('a dropout combined with the fades a lane already has (Review Focus 3)'
     const block = (f.songJson.arrangement as Record<string, { signalProcessors: Record<string, { type: string; lowPassFilter?: unknown[]; volume?: unknown[] }> }>)[PRE]!.signalProcessors.Drums!;
     expect(block.type).toBe('lowPassFilter1000SweepUp');
     expect(block.lowPassFilter).toHaveLength(2);
-    expect(block.volume).toHaveLength(3);
+    expect(block.volume).toHaveLength(4);
   });
 
-  it('the dropout writes no mix override: a Pro-mode mute, solo or trim is applied by the engine after it', () => {
+  // The engine side (Mixer.h: lane automation first, then the group's mute, solo and trim ramp) is proved by
+  // scripts/vocal-fx-dropout-check.mjs: drums muted in Pro mode stay at -120 dBFS with a dropout over them.
+  it('writes no Pro-mode lane override (mute, solo and trim stay the engine\'s own gain, applied after the automation)', () => {
     const f = lower(withArtifacts(SONG, [take(PRE), dropout()]));
     expect(JSON.stringify(f.songJson)).not.toMatch(/laneOverrides/u);
   });

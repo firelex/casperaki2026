@@ -207,11 +207,17 @@ for (const k of ['before', 'after']) {
   if (Math.abs(d) > 1) failures.push(`the whole band ${k} the span moved ${d.toFixed(2)} dB (limit 1)`);
 }
 if (rmsDb(bandOn, ...W.span) > rmsDb(bandOff, ...W.span) - 6) failures.push('the whole band is not lower in the span');
+// the chorus downbeat: the fade back up ends one engine block before it (dropouts.ts ENGINE_BLOCK_SEC), so its first
+// 10 ms play at full level
+const downbeat = (w) => peakDb(w, e, e + 0.01);
+console.log(`the chorus downbeat (its first 10 ms), peak: without ${f(downbeat(bandOff))} dBFS, with ${f(downbeat(bandOn))} dBFS (difference ${(downbeat(bandOn) - downbeat(bandOff)).toFixed(2)} dB)`);
+if (Math.abs(downbeat(bandOn) - downbeat(bandOff)) > 0.5) failures.push(`the chorus downbeat's peak moved ${(downbeat(bandOn) - downbeat(bandOff)).toFixed(2)} dB (limit 0.5)`);
 for (const group of ['kicks', 'drums', 'percussion', 'bass', 'keys', 'synths', 'leadSynths', 'fx']) {
   const off = render(offDir, `solo-${group}`, lead, group);
   const on = render(onDir, `solo-${group}`, lead, group);
   if (rmsDb(off, 0, e + 2) < -90) continue; // the group does not play in the excerpt
   console.log(row(group, off, on));
+  console.log(`${''.padEnd(12)}   downbeat peak (first 10 ms of ${NEXT}): ${f(peakDb(off, e, e + 0.01))} / ${f(peakDb(on, e, e + 0.01))} dBFS`);
   if (EXACT.has(group) && diffDb(off, on, 0, s - 0.011) > -90) failures.push(`${group}: the render before the span changed`);
   for (const k of ['before', 'after']) {
     const d = rmsDb(on, ...W[k]) - rmsDb(off, ...W[k]);

@@ -1277,7 +1277,10 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
         expect(tel.notes).toEqual([]);
         // the patches: on the rap take (its hash) and the Rap track
         const rapPatches = result.patches.filter((p) => p.instrument !== undefined);
-        expect(rapPatches.length).toBe(rapSec.moments.length);
+        // every rendered one was sent; the rap's dropout before the chorus (Task R4: beside the telephone, on the band)
+        // was not, and is stored on the Rap track too
+        expect(rapPatches.filter((p) => p.fx.mode !== 'band').length).toBe(rapSec.moments.length);
+        expect(rapPatches.filter((p) => p.fx.mode === 'band').map((p) => p.fx.effect)).toEqual(['dropout']);
         for (const p of rapPatches) expect([p.segment, p.instrument, p.takeSha256]).toEqual([segment, RAP_TRACK, sha]);
         expect(result.patches.filter((p) => p.instrument === undefined).every((p) => p.segment !== segment)).toBe(true);
         const stored = vocalFxInto(song, result);
