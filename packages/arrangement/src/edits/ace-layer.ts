@@ -48,7 +48,7 @@ export const AceLayerResultSchema = z
 export type AceLayerResult = z.infer<typeof AceLayerResultSchema>;
 
 /** The lines a rap result's take of `segment` was rapped from. Errors name a section the result has no words for. */
-function rapLinesOf(layer: AceLayerResult, segment: string): string[] {
+function rapTakeLines(layer: AceLayerResult, segment: string): string[] {
   const lines = layer.rapLyrics?.[segment];
   if (lines === undefined) throw new Error(`applyAceLayer: the rap result has no words for ${segment}`);
   return lines;
@@ -87,7 +87,7 @@ export function applyAceLayer(song: Song, result: AceLayerResult): Song {
     output: { uri: `vocal-take:${t.sha256}.ogg`, sha256: t.sha256, durationSeconds: t.durationSeconds },
     attachedTo: { scope: 'segment', segment: t.segment, instrument: layer.track },
     // the lines it was rapped from: what its audio says (rap FX plan, Task R1 fix round 1)
-    ...(rap ? { rapLines: rapLinesOf(layer, t.segment) } : {}),
+    ...(rap ? { rapLines: rapTakeLines(layer, t.segment) } : {}),
   }));
   const out = parseSong({ ...song, aiArtifacts: [...song.aiArtifacts.filter((a) => !onTrack(a)), ...artifacts] });
   return rap ? muteUnderRap(applyRapLyrics(out, layer.rapLyrics!), [...sections]) : out;

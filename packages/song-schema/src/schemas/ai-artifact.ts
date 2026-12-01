@@ -109,12 +109,16 @@ export const AIArtifactSchema = z
     rapWords: RapWordsSchema.optional(),
     /** A rap take's lines as it was rapped (one per rap line): the words its audio says, even after the song's rap
      *  lyrics are edited. Takes rapped before 2026-12-01 have none. */
-    rapLines: z.array(z.string().min(1)).min(1).optional(),
+    rapLines: z.array(z.string().regex(/\S/u, 'a rap line has words (not only spaces)')).min(1).optional(),
   })
   .strict()
   .refine((a) => (a.kind === USER_AUDIO_KIND) === (a.attachedTo.scope === 'track'), 'uploaded tracks (user-audio), and only they, are attached to a track')
   .refine((a) => (a.kind === VOCAL_FX_KIND) === (a.vocalFx !== undefined), 'vocal-fx artifacts, and only they, carry vocalFx')
-  .refine((a) => a.kind !== VOCAL_FX_KIND || (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal'), 'a vocal-fx artifact is attached to a section and the Vocal track')
+  // the lead's effects on Vocal; the rap's on its rap track (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2)
+  .refine(
+    (a) => a.kind !== VOCAL_FX_KIND || (a.attachedTo.scope === 'segment' && (a.attachedTo.instrument === 'Vocal' || aceInstrumentOfTrack(a.attachedTo.instrument ?? '') === 'rap')),
+    'a vocal-fx artifact is attached to a section and the Vocal track or a rap track',
+  )
   .refine((a) => a.transcription === undefined || a.kind === USER_AUDIO_KIND, 'only uploaded tracks carry a transcription')
   .refine((a) => a.rapWords === undefined || isRapTake(a), 'only a rap take (an ace-step-conditioned clip on the Rap track) carries rap words')
   .refine((a) => a.rapLines === undefined || isRapTake(a), 'only a rap take (an ace-step-conditioned clip on the Rap track) keeps the lines it was rapped from')

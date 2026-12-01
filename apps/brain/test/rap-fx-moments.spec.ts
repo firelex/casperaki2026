@@ -1,0 +1,90 @@
+// Add vocal FX on rap (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2): the melody's moments on rap lines, the
+// choice among lead and rap moments, and the language model's cues on rap lines.
+import { describe, expect, it } from 'vitest';
+
+import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
+import { lyricCues } from '../src/vocalFx/cues.js';
+import { chooseMoments, melodyCandidates, RAP_EFFECTS, type Line } from '../src/vocalFx/moments.js';
+import type { Song } from '@casperaki/song-schema';
+
+const BPM = 120; // a beat is 0.5 s
+const song = { bpm: BPM, songStructure: [{ name: 'verse1', bars: [{}, {}, {}, {}] }, { name: 'chorus1', bars: [{}, {}] }] } as unknown as Song;
+
+/** A rap word: start and aligned end in seconds; its sung end is given in seconds too. */
+const w = (text: string, start: number, end: number) => ({ word: text, start: (start * BPM) / 60, duration: ((end - start) * BPM) / 60 });
+const beats = (sec: number) => (sec * BPM) / 60;
+
+// verse1 rap: line 0 "Saw you first" ending at 1.35 s (sung end), the next rap word at 4 s (5.3 beats of gap);
+// line 1 "Got weak" ending 4.75 s, then line 2 "So deep" right after it (no gap).
+const RAP: Line[] = [
+  { segment: 'verse1', index: 0, notes: [w('Saw', 0.2, 0.3), w('you', 0.36, 0.44), w('first', 1.0, 1.2)], sungEnds: [beats(0.36), beats(0.59), beats(1.35)], text: 'Saw you first', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5 } },
+  { segment: 'verse1', index: 1, notes: [w('Got', 4.0, 4.1), w('weak', 4.2, 4.6)], sungEnds: [beats(4.2), beats(4.75)], text: 'Got weak', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5 } },
+  { segment: 'verse1', index: 2, notes: [w('So', 4.8, 4.9), w('deep', 4.95, 5.2)], sungEnds: [beats(4.95), beats(5.35)], text: 'So deep', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5 } },
+];
+// a sung lead line in chorus1
+const LEAD: Line = { segment: 'chorus1', index: 0, notes: [{ start: 0, duration: 1, midi: 60, word: 'Oh' }, { start: 2, duration: 1, midi: 64, word: 'Yeah' }, { start: 4, duration: 1, midi: 67, word: 'Now' }], sungEnds: [1, 3, 5], text: 'Oh Yeah Now', sectionBeats: 8, sectionStart: 16 };
+const LINES = [...RAP, LEAD];
+
+describe('melodyCandidates on rap lines', () => {
+  const cands = melodyCandidates(song, LINES, 'Zebra Quartz');
+  const rapCands = cands.filter((c) => c.segment === 'verse1');
+
+  it('every moment on a rap line is marked rap; the lead line\'s are not', () => {
+    expect(rapCands.length).toBeGreaterThan(0);
+    expect(rapCands.every((c) => c.rap === true)).toBe(true);
+    expect(cands.filter((c) => c.segment === 'chorus1').every((c) => c.rap === undefined)).toBe(true);
+  });
+
+  it('offers no hard tune, syllable delay or reverb bloom on rap, only effects of RAP_EFFECTS', () => {
+    expect(rapCands.every((c) => RAP_EFFECTS.includes(c.effect))).toBe(true);
+    // the lead line with 2 pitch changes does get a hard tune
+    expect(cands.some((c) => c.segment === 'chorus1' && c.effect === 'hardTune')).toBe(true);
+  });
+
+  it('offers the line-end effects on a rap line end with a gap after it, and none where the next line follows at once', () => {
+    expect(rapCands.filter((c) => c.line === 0 && c.firstNote === 2).map((c) => c.effect).sort()).toEqual(['delayThrow', 'echo', 'reverbThrow', 'tapeStop'].sort());
+    expect(rapCands.filter((c) => c.line === 1 && c.firstNote === 1)).toEqual([]);
+  });
+
+  it('chooseMoments takes rap moments with lead ones, one per rap line, and names the track in nothing else', () => {
+    const { chosen } = chooseMoments(cands, LINES, BPM);
+    const rapChosen = chosen.filter((c) => c.rap === true);
+    expect(rapChosen.length).toBeGreaterThan(0);
+    expect(new Set(rapChosen.map((c) => c.line)).size).toBe(rapChosen.length);
+  });
+});
+
+describe('lyricCues on rap lines', () => {
+  const answers = (cues: unknown[][]) => {
+    const sent: ChatMessage[][] = [];
+    const m: ChatModel = {
+      complete: async (messages) => {
+        sent.push([...messages]);
+        const a = cues.shift();
+        if (a === undefined) throw new Error('no more answers');
+        return JSON.stringify({ cues: a });
+      },
+    };
+    return { m, sent };
+  };
+
+  it('shows the rap lines marked (rap), says which effects they take, and parses a cue on one as a rap moment', async () => {
+    const { m, sent } = answers([[{ section: 'Verse 1 (rap)', line: 2, word: 'weak', effect: 'telephone', reason: 'A weak, thin voice.' }]]);
+    const cues = await lyricCues(m, LINES, 'Night Call', BPM);
+    expect(cues).toEqual([{ segment: 'verse1', line: 1, firstNote: 0, lastNote: 1, effect: 'telephone', reason: 'A weak, thin voice.', source: 'lyrics', strength: 0, rap: true }]);
+    const prompt = sent[0]!.map((x) => x.content).join('\n');
+    expect(prompt).toContain('- Verse 1 (rap), line 1: Saw you first');
+    expect(prompt).toContain('- Chorus 1, line 1: Oh Yeah Now');
+    expect(prompt).toContain(`The lines marked (rap) are rapped, not sung, and can take only these effects: ${RAP_EFFECTS.map((e) => `"${e}"`).join(', ')}.`);
+  });
+
+  it('sends a cue with an effect a rap line cannot take back to the model, saying why', async () => {
+    const { m, sent } = answers([
+      [{ section: 'Verse 1 (rap)', line: 1, word: 'first', effect: 'hardTune', reason: 'r' }],
+      [{ section: 'Verse 1 (rap)', line: 1, word: 'first', effect: 'delayThrow', reason: 'r' }],
+    ]);
+    const cues = await lyricCues(m, LINES, 'Night Call', BPM);
+    expect(cues.map((c) => [c.effect, c.rap])).toEqual([['delayThrow', true]]);
+    expect(sent[1]!.at(-1)!.content).toContain('"hardTune" cannot go on a rapped line (Verse 1 (rap), line 1)');
+  });
+});

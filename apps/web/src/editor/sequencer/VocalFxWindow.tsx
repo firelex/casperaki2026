@@ -4,7 +4,7 @@ import { Badge, Button, Checkbox, Dialog, DialogContent, DialogDescription, Dial
 
 import type { Song } from '@casperaki/song-schema';
 import { vocalFxOf } from '@casperaki/song-schema/vocal-fx';
-import { linesOf, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
+import { leadAndRapLinesOf, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 
 import type { TrackEdit } from '../../api/tracks';
 import { vocalFxPreviewUrl } from '../../api/vocalFx';
@@ -544,7 +544,7 @@ export function VocalFxWindow({
   const place = ((): { ctx: PlaceContext } | { error: string } | undefined => {
     if (!stale.data) return undefined;
     try {
-      return { ctx: { song, lines: linesOf(song), playing: playingTakes(song, stale.data) } };
+      return { ctx: { song, lines: leadAndRapLinesOf(song), playing: playingTakes(song, stale.data) } };
     } catch (err) {
       return { error: err instanceof Error ? err.message : String(err) };
     }

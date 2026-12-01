@@ -72,6 +72,15 @@ describe('writeRapWords', () => {
     expect(sent[1]!.at(-1)!.content).toMatch(/Verse 2: Lines 1 and 2 must rhyme/u);
   });
 
+  it('asks for numbers and times as words, never digits or money signs (the word aligner refuses those: rap FX plan, Task R2)', async () => {
+    const { m, sent } = model([JSON.stringify({ sections: [{ name: 'Verse 2', lines: INLINE }] })]);
+    await writeRapWords(m, req);
+    const brief = sent[0]![1]!.content;
+    expect(brief).toContain(
+      '- Write every number and time as words ("two in the morning", "twenty four seven", "a hundred dollars"), never as digits ("2", "24/7", "2am", "90s") and never with a money sign ("$", "£", "€").',
+    );
+  });
+
   it('fails loud after the last round', async () => {
     const { m } = model(Array.from({ length: MAX_ROUNDS }, () => 'not json'));
     await expect(writeRapWords(m, req)).rejects.toThrow(/still wrong after/u);

@@ -61,7 +61,7 @@ import { musicVideoFacts } from '../musicVideo/facts.js';
 import { musicVideoInput, shotsInSpan } from '../musicVideo/input.js';
 import { checkShotList, ROLES, type AvatarRenderRequest, type RoleId, type ShotList } from '@casperaki/video';
 import { writeShotList } from '../musicVideo/writer.js';
-import { NO_TAKES, placeInputProblem, playingLeadTakes, runVocalFx, VOCAL_FX_CHANGED, vocalFxInto, VocalFxOptionsSchema, type VocalFxOptions } from '../vocalFx/vocalFxTask.js';
+import { hasFxTakes, NO_TAKES, placeInputProblem, runVocalFx, VOCAL_FX_CHANGED, vocalFxInto, VocalFxOptionsSchema, type VocalFxOptions } from '../vocalFx/vocalFxTask.js';
 
 export interface MusicVideoDeps {
   readonly chat: ChatModel;
@@ -956,7 +956,7 @@ export class BackgroundTasks {
       // a run on placed moments asks no language model
       if (!o.vocalFx && !this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'Add vocal FX cannot read the lyrics: the brain has no language model (ASSISTANT_LLM_URL).');
       if (store.activeTask(ownerId, songId, kind)) throw new TaskError(409, 'already_running', 'Vocal effects are already being added to this song.');
-      if (playingLeadTakes(song).size === 0) throw new TaskError(400, 'no_takes', NO_TAKES);
+      if (!hasFxTakes(song)) throw new TaskError(400, 'no_takes', NO_TAKES);
       if (o.vocalFx) {
         const problem = placeInputProblem(song, o.vocalFx.place);
         if (problem !== null) throw new TaskError(400, 'invalid_place', problem);

@@ -60,7 +60,10 @@ function brief(r: RapWordsRequest): string {
     `- Inline rhymes, many of them: besides the rhymes at the ends of the lines, put at least ${r.density.inlineRhymes} rhymes inside each pair of lines: words in the middle of the lines that rhyme with each other or with the end words, as in "No sleep, in deep, the city lights / On repeat, the beat, we own the nights". Rhymes of two or more syllables are best (for example "pocket" and "rocket", or "on the floor" and "wanting more"). Keep the lines short and saying something: the syllable count above still holds.`,
     '- Wordplay, concrete images and punchlines, said with confidence in the first person. No filler sounds such as "oh", "yeah" or "la", and no long held vowels.',
     '- Plain, modern, conversational words with attitude: contractions and everyday slang where they fit. Clean: no swearing, no slurs, nothing hateful.',
-    '- Use only common English words that are in a dictionary: no made-up words, no numbers written as digits, no sound effects like "skrrt".',
+    '- Use only common English words that are in a dictionary: no made-up words, no sound effects like "skrrt".',
+    // the rap's words are lined up with its audio by spelling them out letter by letter (rap FX plan, Task R2): a digit
+    // or a money sign is refused there
+    '- Write every number and time as words ("two in the morning", "twenty four seven", "a hundred dollars"), never as digits ("2", "24/7", "2am", "90s") and never with a money sign ("$", "£", "€").',
     '- Each part has its own lines: no line is used twice.',
     'Write completely new lines; do not reuse any lines of existing songs.',
     `Answer with JSON only, in this form: ${JSON.stringify({ sections: r.sections.map((s) => ({ name: s.label, lines: Array.from({ length: s.lines }, () => '...') })) })}`,

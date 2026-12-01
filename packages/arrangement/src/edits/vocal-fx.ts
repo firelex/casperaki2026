@@ -1,5 +1,5 @@
 // Add vocal FX (docs/superpowers/specs/2026-11-29-vocal-fx-design.md, section 2): the finished task's patches become
-// `vocal-fx` artifacts on the Vocal track. Each is pending (a suggestion, ticked on and off by muting it), approved
+// `vocal-fx` artifacts on the Vocal track (on the Rap track for the rap's: docs/superpowers/plans/2026-12-01-rap-fx.md). Each is pending (a suggestion, ticked on and off by muting it), approved
 // (vocalFx.approved: plays, and every later run keeps it) or rejected (removed, and remembered): owner 2026-11-29.
 // Alternatives (docs/superpowers/plans/2026-11-30-vocal-fx-alternatives.md): the artifacts of a section with the same
 // vocalFx.group are other effects at one position, of which at most one plays; one without a group is a group of one.
@@ -21,8 +21,11 @@ export const VocalFxPatchSchema = z
     /** The patch audio (stored as vocal-take:<sha256>.ogg). */
     sha256: Sha256Schema,
     durationSeconds: z.number().positive(),
-    /** The audio hash of the sung take the patch was made from. */
+    /** The audio hash of the take the patch was made from (the sung take, or the rap take). */
     takeSha256: Sha256Schema,
+    /** The track of that take when it is not the lead's Vocal: the rap track (rap FX plan, Task R2). Absent: the
+     *  lead's Vocal (every result made before rap effects). */
+    instrument: z.string().min(1).optional(),
     /** Ticked (plays) or not. */
     on: z.boolean(),
     fx: VocalFxSchema,
@@ -169,7 +172,7 @@ function artifactsOf(r: VocalFxResult): AIArtifact[] {
     modelVersion: '1',
     conditioning: { hashes: [p.takeSha256] },
     output: { uri: `vocal-take:${p.sha256}.ogg`, sha256: p.sha256, durationSeconds: p.durationSeconds },
-    attachedTo: { scope: 'segment', segment: p.segment, instrument: 'Vocal' },
+    attachedTo: { scope: 'segment', segment: p.segment, instrument: p.instrument === undefined ? 'Vocal' : p.instrument },
     vocalFx: p.fx,
     ...(p.on ? {} : { muted: true }),
   }));

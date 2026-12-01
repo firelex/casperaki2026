@@ -93,8 +93,8 @@ describe('syllableDelay: the delay throw on the line\'s last word\'s last note',
     expect(extent(sd('verse1', 0, 1), lines, BPM)).toEqual([1, 3 + 4 * DELAY_BEATS]);
   });
   it('is found again on its words (a kept one), on the last note', () => {
-    expect(momentsOnWords('verse1', 'syllableDelay', 'Away', lines, 'r').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[0, 1, 1]]);
-    expect(fixedMoment({ id: 'x', segment: 'verse1', effect: 'syllableDelay', words: 'Away', startSec: 0.5 - 0.03 + 0.006 }, lines, BPM)).toMatchObject({ line: 0, firstNote: 1, lastNote: 1 });
+    expect(momentsOnWords('verse1', false, 'syllableDelay', 'Away', lines, 'r').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[0, 1, 1]]);
+    expect(fixedMoment({ id: 'x', segment: 'verse1', rap: false, effect: 'syllableDelay', words: 'Away', startSec: 0.5 - 0.03 + 0.006 }, lines, BPM)).toMatchObject({ line: 0, firstNote: 1, lastNote: 1 });
   });
 });
 
@@ -120,8 +120,8 @@ describe('reverbBloom: a big wet reverb over some words', () => {
   });
   it('its words are the words it covers, and are found again on them', () => {
     expect(momentWords(bloom(1, 0, 1), lines)).toBe('Casper Pop');
-    expect(momentsOnWords('verse1', 'reverbBloom', 'Casper Pop', lines, 'r').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[1, 0, 1]]);
-    expect(momentsOnWords('verse1', 'reverbBloom', 'Pop Now', lines, 'r').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[1, 1, 2]]);
+    expect(momentsOnWords('verse1', false, 'reverbBloom', 'Casper Pop', lines, 'r').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[1, 0, 1]]);
+    expect(momentsOnWords('verse1', false, 'reverbBloom', 'Pop Now', lines, 'r').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[1, 1, 2]]);
   });
 });
 
@@ -178,8 +178,8 @@ describe('pingPongStutter: the lead-in stutter\'s slices bounced hard left and r
 
   it('is found again on its word, a beat before it (a kept one)', () => {
     const ls = linesOf(across(4.5));
-    expect(momentsOnWords('chorus1', 'pingPongStutter', 'Here', ls, 'r').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[0, 0, 0]]);
+    expect(momentsOnWords('chorus1', false, 'pingPongStutter', 'Here', ls, 'r').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[0, 0, 0]]);
     // its patch starts a beat before "Here" (chorus1's beat 0): -0.5 s, less the onset lead, plus the take's delay
-    expect(fixedMoment({ id: 'x', segment: 'chorus1', effect: 'pingPongStutter', words: 'Here', startSec: -0.5 - 0.03 + 0.006 }, ls, BPM)).toMatchObject({ line: 0, firstNote: 0, lastNote: 0 });
+    expect(fixedMoment({ id: 'x', segment: 'chorus1', rap: false, effect: 'pingPongStutter', words: 'Here', startSec: -0.5 - 0.03 + 0.006 }, ls, BPM)).toMatchObject({ line: 0, firstNote: 0, lastNote: 0 });
   });
 });

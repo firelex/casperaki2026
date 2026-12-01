@@ -35,7 +35,7 @@ import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
 import { TASK_LABELS, tasksApi, tasksQueryKey, type BackgroundTask } from '../api/tasks';
 import { takeJustApplied, useJustApplied, useTasks } from '../state/tasks';
-import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, staleTakes, startOnSaved, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
+import { bytesToBase64, hasFxTake, lyricsFirstType, lyricsWritten, rapLyricsIn, staleTakes, startOnSaved, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
 import { hasNotes } from './audioOnlyTracks';
 import { useSaver } from '../state/autosave';
 import { TranscribeDialog } from './sequencer/TranscribeDialog';
@@ -67,7 +67,7 @@ import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialog
 import { TransitionsWindow } from './sequencer/TransitionsWindow';
 import { VocalFxWindow } from './sequencer/VocalFxWindow';
 import { addEffectMenu, playingTakes } from './sequencer/vocalFxPlace';
-import { linesOf, type Line, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
+import { leadAndRapLinesOf, type Line, type PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import { SEND_STRIP_H, VocalFxBlocks, VocalSendStrip } from './sequencer/VocalFxLane';
 import { vocalFxBlocks, vocalSendSections } from './sequencer/vocalFxTimeline';
 import { tracksApi, uploadTrackAudio, type DrumKitRow } from '../api/tracks';
@@ -133,12 +133,10 @@ export function TimelineView() {
   useEffect(() => {
     if (activeSong) openProMix(activeSong.id, activeSong.project.mixOverrides);
   }, [activeSong]);
-  // Pro mode shows the vocal effects on the Vocal track and its sends in a strip under it (vocalFxTimeline.ts).
+  // Pro mode shows the vocal effects on the track they are on (the lead's on Vocal, the rap's on Rap) and the Vocal
+  // track's sends in a strip under it (vocalFxTimeline.ts).
   const leadInModel = model?.tracks.some((t) => t.name === LEAD_VOCAL_NAME) ?? false;
-  const fxBlocks = useMemo(
-    () => (pro.pro && leadInModel && viewSong && stale.data ? vocalFxBlocks(viewSong, stale.data) : undefined),
-    [pro.pro, leadInModel, viewSong, stale.data],
-  );
+  const fxBlocks = useMemo(() => (pro.pro && viewSong && stale.data ? vocalFxBlocks(viewSong, stale.data) : undefined), [pro.pro, viewSong, stale.data]);
   const sendSections = useMemo(
     () => (pro.pro && leadInModel && viewSong && stale.data ? vocalSendSections(viewSong, stale.data, pro.mix) : undefined),
     [pro.pro, leadInModel, viewSong, stale.data, pro.mix],
@@ -963,7 +961,7 @@ export function TimelineView() {
   };
   const vocalFxTask = tasks?.find((t) => t.kind === 'vocalFx' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
   const vocalFxItems = vocalFxMenu({
-    freshLeadTake: viewSong !== undefined && stale.data !== undefined && hasFreshLeadTake(viewSong, stale.data),
+    fxTake: viewSong !== undefined && stale.data !== undefined && hasFxTake(viewSong, stale.data),
     hasVocalFx: viewSong?.aiArtifacts.some((a) => a.kind === 'vocal-fx') ?? false,
     task: vocalFxTask,
   });
@@ -982,12 +980,13 @@ export function TimelineView() {
     await onSaved((songId, song) => tasksApi.startVocalFx(songId, song, place));
     await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
   };
-  /** The song's sung lines for the piano roll's Add vocal effect menu, or why there are none (a sung note without a
-   *  word: linesOf says which). */
+  /** The song's sung and rap lines for the piano roll's Add vocal effect menu (it places on the sung ones; the rap's
+   *  effects in the song are found on the rap ones), or why there are none (a sung note without a word: linesOf says
+   *  which). */
   const sungLines = useMemo((): { lines: Line[] } | { error: string } | undefined => {
     if (!viewSong) return undefined;
     try {
-      return { lines: linesOf(viewSong) };
+      return { lines: leadAndRapLinesOf(viewSong) };
     } catch (err) {
       return { error: err instanceof Error ? err.message : String(err) };
     }
@@ -1370,8 +1369,8 @@ export function TimelineView() {
                     rowH={rowH}
                     automation={automationByTrack.get(t.name)}
                   />
-                  {t.name === LEAD_VOCAL_NAME && fxBlocks && fxBlocks.length > 0 ? (
-                    <VocalFxBlocks blocks={fxBlocks} px={px} secondsPerBar={secondsPerBar} rowH={rowH} laneW={width} color={t.color} onOpen={openVocalFx} />
+                  {fxBlocks && fxBlocks.some((b) => b.track === t.name) ? (
+                    <VocalFxBlocks blocks={fxBlocks.filter((b) => b.track === t.name)} px={px} secondsPerBar={secondsPerBar} rowH={rowH} laneW={width} color={t.color} onOpen={openVocalFx} />
                   ) : null}
                   {t.clips
                     .filter((c) => c.stale || c.muted)

@@ -6,7 +6,7 @@ import { sectionStartSec, vocalFxOf } from '@casperaki/song-schema/vocal-fx';
 import { LEAD_VOCAL_NAME } from '../../types/song';
 import { takeKey } from '../singing';
 import { rapSectionLabel } from './RapDialog';
-import { VOCAL_FX_LABELS, vocalFxApproval, vocalFxRowState } from './vocalFxList';
+import { VOCAL_FX_LABELS, vocalFxApproval, vocalFxRowState, vocalFxTrackOf } from './vocalFxList';
 
 // Pro mode shows the vocal effects and the vocal sends on the timeline (Task V of
 // docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md): a labelled block per effect over the time it sounds, and
@@ -19,6 +19,8 @@ export type VocalFxBlockLook = 'solid' | 'outline' | 'silent';
 
 export interface VocalFxBlock {
   readonly id: string;
+  /** The track whose lane it is drawn on: "Vocal" (the lead), or the rap's ("Rap"). */
+  readonly track: string;
   /** The effect in the Vocal FX list's words ("Hard tune"). */
   readonly label: string;
   /** Seconds from the song start: where the patch starts sounding (a reverse swell may start before its section). */
@@ -81,12 +83,13 @@ export function vocalFxBlocks(song: Song, stale: ReadonlySet<string>): VocalFxBl
       const how = `${approved ? `${plays}, approved` : plays}${alternatives > 1 ? `, one of ${alternatives} alternatives` : ''}`;
       return {
         id: a.id,
+        track: vocalFxTrackOf(a),
         label,
         startSec: s0 + v.startSec,
         endSec,
         look,
         approved,
-        title: `${label} on “${v.words}” (${rapSectionLabel(segment)}): ${how}. Click to see it in Vocal FX.`,
+        title: `${label} on “${v.words}” (${rapSectionLabel(segment)}${vocalFxTrackOf(a) !== 'Vocal' ? `, ${vocalFxTrackOf(a)}` : ''}): ${how}. Click to see it in Vocal FX.`,
       };
     })
     .sort((a, b) => a.startSec - b.startSec);

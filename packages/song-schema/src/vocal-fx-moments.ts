@@ -22,24 +22,49 @@
 //
 // Every end and gap is measured from where the voice really stops (Line.sungEnds, sung.ts): SoulX sings a phrase's
 // last note up to a beat past its written end.
+//
+// Rap (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2): a rap take's words, lined up with its audio (rapWords),
+// are lines too (rapLinesOf), each word one "note" with no pitch, marked `rap`. A moment on a rap line is marked `rap`
+// (a section may have a sung line and a rap line of one index: sameLine tells them apart). Gaps and the silence before
+// a word are measured on the moment's own track; the rap takes only the effects that need no pitch and no syllable
+// notes (RAP_EFFECTS).
 
+import { ACE_LAYER_KIND, aceInstrumentOfTrack } from './ace-layer.js';
 import { sectionTypeOfSegment } from './section-types.js';
 import { sungEnds } from './sung-ends.js';
 import { sungMelodyOfSong, type SungNote } from './sung-melody.js';
 import type { Song } from './schemas/song.js';
 import { z } from 'zod';
 
-import { FX_XFADE_SEC, isOldStutter, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from './vocal-fx.js';
+import { FX_XFADE_SEC, isOldStutter, isRapFx, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from './vocal-fx.js';
 
 /** The delay Sing gives every take (ms): a take's audio starts this long after its section (the brain's singTask.ts
  *  re-exports it). A vocal-fx patch's seconds are take seconds: the score's plus this. */
 export const TAKE_DELAY_MS = 6;
 
+/** Where a take's audio starts after its section, in seconds: a sung take TAKE_DELAY_MS late, a rap take (ACE-Step's
+ *  own audio, its words lined up on it) on the section start. */
+export const lineTakeDelaySec = (line: Pick<Line, 'rap'>): number => (line.rap !== undefined ? 0 : TAKE_DELAY_MS / 1000);
+
+/** The effects a rap line takes (owner's ruling, rap FX plan Task R2): those that need neither the sung melody's
+ *  pitch (hard tune) nor its syllables' notes (the syllable delay, the in-word stutter), and not the title's reverb
+ *  bloom. */
+export const RAP_EFFECTS: readonly VocalFxEffect[] = ['delayThrow', 'echo', 'reverbThrow', 'tapeStop', 'telephone', 'underwater', 'reverseSwell', 'stutter', 'pingPongStutter'];
+
+/** wav2vec2's alignment ends a word at its last letter's frames, and CTC output is "peaky": the ends come early (a word
+ *  scored 0.016 ends at 14.04 s with the next word at 14.06 s; R1's word table). Where a rap word's voice stops, for
+ *  the gap rules, is its aligned end plus this much (seconds), but never after the next word's start. */
+export const RAP_WORD_END_PAD_SEC = 0.15;
+
+/** A note of a line: a sung note (with its pitch, `midi`), or a rapped word (no pitch). */
+export type LineNote = { start: number; duration: number; midi?: number | undefined; word?: string | undefined };
+
 /** A sung line: a run of notes of one section, split where the gap after a note is at least 1 beat (the rule of
  *  `endOfPhrase` in sung-melody.ts). `index` counts the section's lines from 0; `sectionBeats` is the section's length, `sectionStart` the beats of the
  *  song before it (every bar is 4 beats). `sungEnds[i]` is the beat where the voice stops singing `notes[i]` (sung.ts:
- *  at or after its written end). */
-export type Line = { segment: string; index: number; notes: SungNote[]; sungEnds: number[]; text: string; sectionBeats: number; sectionStart: number };
+ *  at or after its written end). A rap line (rapLinesOf) has `rap`: its take's artifact id and length in seconds; its
+ *  `index` is its lyric line, and each of its notes is one word, without pitch. */
+export type Line = { segment: string; index: number; notes: LineNote[]; sungEnds: number[]; text: string; sectionBeats: number; sectionStart: number; rap?: { takeId: string; takeSec: number } };
 
 export type Candidate = {
   segment: string;
@@ -57,7 +82,19 @@ export type Candidate = {
   /** echo only: how many of the line's last words it copies (1 to MAX_ECHO_WORDS). On a candidate it is the most it
    *  may copy; chooseMoments sets it to the most that fit the gap (echoWordsThatFit). */
   echoWords?: number;
+  /** On a rap line (Line.rap); absent on a sung line. */
+  rap?: true;
 };
+
+/** Whether `l` is the line a moment names: its section, its index, and its track (rap or sung). */
+export const sameLine = (l: Pick<Line, 'segment' | 'index' | 'rap'>, c: Pick<Candidate, 'segment' | 'line' | 'rap'>): boolean =>
+  l.segment === c.segment && l.index === c.line && (l.rap !== undefined) === (c.rap === true);
+
+/** Whether a line is on the track of a moment (rap or sung). */
+export const onTrackOf = (l: Pick<Line, 'rap'>, c: Pick<Candidate, 'rap'>): boolean => (l.rap !== undefined) === (c.rap === true);
+
+/** Whether two lines are on one track (both rap, or both sung). */
+const sameTrack = (a: Pick<Line, 'rap'>, b: Pick<Line, 'rap'>): boolean => (a.rap !== undefined) === (b.rap !== undefined);
 
 /** A moment already in the song that a new run keeps (approved and playing: owner 2026-11-29), as a candidate on its
  *  line (fixedMoment), with its artifact's id. chooseMoments counts it as chosen. */
@@ -156,10 +193,17 @@ export const REVERB_BLOOM_MIN_TAIL_SEC = 0.1;
 /** Two replace effects of a section must be this far apart in score time: two crossfades, plus the onset slack. */
 export const MIN_REPLACE_GAP_SEC = 2 * FX_XFADE_SEC + ONSET_SLACK_SEC;
 
-const end = (n: SungNote) => n.start + n.duration;
-/** The pitch changes of notes first..last of a line: each note on another pitch than the one before it. */
-export const pitchChanges = (line: Pick<Line, 'notes'>, first: number, last: number): number =>
-  line.notes.slice(first + 1, last + 1).filter((n, i) => n.midi !== line.notes[first + i]!.midi).length;
+const end = (n: LineNote) => n.start + n.duration;
+/** The pitch changes of notes first..last of a line: each note on another pitch than the one before it. Errors name a
+ *  note without pitch (a rapped word). */
+export const pitchChanges = (line: Pick<Line, 'notes'>, first: number, last: number): number => {
+  const midi = (i: number) => {
+    const m = line.notes[i]!.midi;
+    if (m === undefined) throw new Error(`pitchChanges: the note at beat ${line.notes[i]!.start} has no pitch (a rapped word)`);
+    return m;
+  };
+  return line.notes.slice(first + 1, last + 1).filter((_, i) => midi(first + 1 + i) !== midi(first + i)).length;
+};
 /**
  * Where a hard tune's span ends (beats from the section start; owner 2026-11-29: the phrase ends are locked too, so the
  * span runs past the line's last note through SoulX's sung extension and its release): the last note's sung end plus
@@ -176,7 +220,7 @@ export function hardTuneEnd(line: Line, lines: readonly Line[], bpm: number): nu
   const last = line.notes.length - 1;
   const sung = sungEnd(line, last);
   const lastStart = line.sectionStart + line.notes[last]!.start;
-  const nextNote = songNotes(lines).filter((x) => x.start > lastStart + EPS).reduce<number | undefined>((m, x) => (m === undefined || x.start < m ? x.start : m), undefined);
+  const nextNote = songNotes(lines, line).filter((x) => x.start > lastStart + EPS).reduce<number | undefined>((m, x) => (m === undefined || x.start < m ? x.start : m), undefined);
   const caps = [
     sung + beatsOf(RELEASE_SEC),
     line.sectionBeats + beatsOf(TAKE_TAIL_SEC - FX_XFADE_SEC),
@@ -269,9 +313,53 @@ export function linesOf(song: Song): Line[] {
   return out;
 }
 
-function lineOf(c: Pick<Candidate, 'segment' | 'line'>, lines: readonly Line[]): Line {
-  const line = lines.find((l) => l.segment === c.segment && l.index === c.line);
-  if (!line) throw new Error(`Add vocal FX: a moment names ${c.segment} line ${c.line}, which is not a sung line of the song`);
+/** The rap lines of the song (rap FX plan, Task R2): from each section's rap take (an ace-step-conditioned clip on a
+ *  rap track) that has its words lined up (rapWords), muted or not (which takes play is the caller's to check), one
+ *  line per lyric line (`index`: its `line`), each word one note without pitch: its start and its aligned length in
+ *  beats from the section start (the take starts on the section start: lineTakeDelaySec). A word's sung end is its
+ *  aligned end plus RAP_WORD_END_PAD_SEC, but never after the next word of the take starts. A take without words yet
+ *  has no lines. Errors name a section with two rap takes carrying words, and a take without its length. */
+export function rapLinesOf(song: Song): Line[] {
+  const takes = song.aiArtifacts.filter((a) => a.kind === ACE_LAYER_KIND && a.attachedTo.scope === 'segment' && aceInstrumentOfTrack(a.attachedTo.instrument ?? '') === 'rap' && a.rapWords !== undefined);
+  const beatsOf = (sec: number) => (sec * song.bpm) / 60;
+  const out: Line[] = [];
+  let sectionStart = 0;
+  for (const section of song.songStructure) {
+    const start = sectionStart;
+    const sectionBeats = section.bars.length * BEATS_PER_BAR;
+    sectionStart += sectionBeats;
+    const here = takes.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === section.name);
+    if (here.length === 0) continue;
+    if (here.length > 1) throw new Error(`Add vocal FX: ${section.name} has more than one rap take with its words lined up (${here.map((a) => a.id).join(', ')})`);
+    const take = here[0]!;
+    const takeSec = take.output.durationSeconds;
+    if (takeSec === undefined) throw new Error(`Add vocal FX: the rap take "${take.id}" has no durationSeconds`);
+    const words = take.rapWords!;
+    const byLine = new Map<number, { notes: LineNote[]; sungEnds: number[] }>();
+    words.forEach((w, i) => {
+      const next = words[i + 1];
+      const stops = Math.min(w.endSec + RAP_WORD_END_PAD_SEC, next !== undefined ? Math.max(next.startSec, w.endSec) : Number.POSITIVE_INFINITY);
+      const line = byLine.get(w.line) ?? byLine.set(w.line, { notes: [], sungEnds: [] }).get(w.line)!;
+      line.notes.push({ start: beatsOf(w.startSec), duration: beatsOf(w.endSec - w.startSec), word: w.text });
+      line.sungEnds.push(beatsOf(stops));
+    });
+    for (const [index, l] of byLine) {
+      out.push({ segment: section.name, index, notes: l.notes, sungEnds: l.sungEnds, text: l.notes.map((x) => x.word!).join(' '), sectionBeats, sectionStart: start, rap: { takeId: take.id, takeSec } });
+    }
+  }
+  return out;
+}
+
+/** The sung lines (linesOf) and the rap lines (rapLinesOf) of the song, in song order (by their first note; a sung
+ *  line before a rap line starting with it). */
+export function leadAndRapLinesOf(song: Song): Line[] {
+  const at = (l: Line) => l.sectionStart + l.notes[0]!.start;
+  return [...linesOf(song), ...rapLinesOf(song)].sort((a, b) => at(a) - at(b));
+}
+
+function lineOf(c: Pick<Candidate, 'segment' | 'line' | 'rap'>, lines: readonly Line[]): Line {
+  const line = lines.find((l) => sameLine(l, c));
+  if (!line) throw new Error(`Add vocal FX: a moment names ${c.segment} ${c.rap ? 'rap ' : ''}line ${c.line}, which is not a ${c.rap ? 'rap' : 'sung'} line of the song`);
   return line;
 }
 
@@ -310,14 +398,15 @@ function echoBound(c: Candidate): number {
   return n;
 }
 
-/** The notes of a section over all its lines: start and sung end. */
-const sectionNotes = (segment: string, lines: readonly Line[]) =>
-  lines.filter((l) => l.segment === segment).flatMap((l) => l.notes.map((n, i) => ({ start: n.start, sungEnd: sungEnd(l, i) })));
+/** The notes of a line's section over all its lines on its track (the rap's words, or the sung notes): start and sung
+ *  end. */
+const sectionNotes = (line: Line, lines: readonly Line[]) =>
+  lines.filter((l) => l.segment === line.segment && sameTrack(l, line)).flatMap((l) => l.notes.map((n, i) => ({ start: n.start, sungEnd: sungEnd(l, i) })));
 
 /** Where the silence after the line's note i ends: the next note of the section, or the section end (an effect in
  *  the gap never runs into the next section). */
 function gapEnd(line: Line, lines: readonly Line[], i: number): number {
-  const notes = sectionNotes(line.segment, lines);
+  const notes = sectionNotes(line, lines);
   const next = notes.find((n) => n.start > line.notes[i]!.start + EPS);
   if (next) return next.start;
   // the section's last phrase may be sung on past the section end (sung.ts sungUntil: up to CODA_BEATS): its gap
@@ -329,8 +418,10 @@ function gapEnd(line: Line, lines: readonly Line[], i: number): number {
  *  end. */
 export const gapAfter = (line: Line, lines: readonly Line[], i: number): number => gapEnd(line, lines, i) - sungEnd(line, i);
 
-/** The notes of every line in song time (beats from the song start): start and sung end. */
-const songNotes = (lines: readonly Line[]) => lines.flatMap((l) => l.notes.map((n, i) => ({ segment: l.segment, start: l.sectionStart + n.start, sungEnd: l.sectionStart + sungEnd(l, i) })));
+/** The notes of every line on the track of `of` (rap or sung) in song time (beats from the song start): start and sung
+ *  end. */
+const songNotes = (lines: readonly Line[], of: Line) =>
+  lines.filter((l) => sameTrack(l, of)).flatMap((l) => l.notes.map((n, i) => ({ segment: l.segment, start: l.sectionStart + n.start, sungEnd: l.sectionStart + sungEnd(l, i) })));
 
 /** A word's sung length in beats: from its first note's start to where the voice stops its last note. */
 export const sungLength = (line: Line, c: Pick<Candidate, 'firstNote' | 'lastNote'>) => sungEnd(line, c.lastNote) - line.notes[c.firstNote]!.start;
@@ -437,6 +528,8 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
     return out;
   };
   const soft = (why: string) => out.push({ why, hard: false });
+  // a rap line takes only the effects that need no pitch and no syllable notes (owner's ruling, Task R2)
+  if (line.rap !== undefined && !RAP_EFFECTS.includes(c.effect)) return hard(`a ${c.effect} needs the sung melody's notes and is not used on rap (rap takes ${RAP_EFFECTS.join(', ')})`);
   const first = line.notes[c.firstNote]!;
   const beatSec = 60 / bpm;
   // the service may start a replace span ONSET_SLACK_SEC early, and its crossfade handle before that must lie in the take
@@ -447,8 +540,10 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
   // section's last word, at a slow tempo)
   if (VOCAL_FX_MODE[c.effect] === 'replace') {
     const spanEnd = c.effect === 'hardTune' ? hardTuneEnd(line, lines, bpm) : sungEnd(line, c.lastNote) + (c.effect === 'tapeStop' ? tapeStopRunOn(bpm) : 0);
-    const room = line.sectionBeats * beatSec + TAKE_TAIL_SEC - (spanEnd * beatSec + FX_XFADE_SEC);
-    if (room < -EPS) return hard(`a ${c.effect} would run ${(-room).toFixed(3)} s past the end of the sung take (its section plus ${TAKE_TAIL_SEC} s)`);
+    // a sung take lasts its section plus TAKE_TAIL_SEC; a rap take as long as its audio
+    const takeEnd = line.rap !== undefined ? line.rap.takeSec : line.sectionBeats * beatSec + TAKE_TAIL_SEC;
+    const room = takeEnd - (spanEnd * beatSec + FX_XFADE_SEC);
+    if (room < -EPS) return hard(`a ${c.effect} would run ${(-room).toFixed(3)} s past the end of the ${line.rap !== undefined ? `rap take (${line.rap.takeSec} s)` : `sung take (its section plus ${TAKE_TAIL_SEC} s)`}`);
   }
   if (LINE_EFFECTS.includes(c.effect)) {
     if (c.firstNote !== 0 || c.lastNote !== last) return hard(`${c.effect} covers a whole line, not notes ${c.firstNote}-${c.lastNote} of it`);
@@ -510,7 +605,7 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
       // be silent in the takes, the sung extension included, even when the service starts it ONSET_SLACK_SEC early
       const word = line.sectionStart + first.start;
       const need = STUTTER_GAP_BEATS + (ONSET_SLACK_SEC * bpm) / 60;
-      const prev = songNotes(lines)
+      const prev = songNotes(lines, line)
         .filter((x) => x.start < word - EPS)
         .reduce<{ segment: string; sungEnd: number } | undefined>((m, x) => (m === undefined || x.sungEnd > m.sungEnd ? x : m), undefined);
       if (prev !== undefined && word - prev.sungEnd < need - EPS) {
@@ -631,14 +726,15 @@ export function extent(c: Candidate, lines: readonly Line[], bpm: number, agains
   return [from, to];
 }
 
-/** Every moment of `effect` on section `segment` whose words (momentWords: the line for a line effect, the word, an
- *  echo's copied words, a syllable delay's last word, a reverb bloom's run of whole words) are `words`, in song order
- *  (line, then note): a word sung twice gives two. Each carries `reason`. */
-export function momentsOnWords(segment: string, effect: VocalFxEffect, words: string, lines: readonly Line[], reason: string): Candidate[] {
+/** Every moment of `effect` on section `segment` (its rap lines when `rap`, else its sung lines) whose words
+ *  (momentWords: the line for a line effect, the word, an echo's copied words, a syllable delay's last word, a reverb
+ *  bloom's run of whole words) are `words`, in song order (line, then note): a word sung twice gives two. Each carries
+ *  `reason`. */
+export function momentsOnWords(segment: string, rap: boolean, effect: VocalFxEffect, words: string, lines: readonly Line[], reason: string): Candidate[] {
   const shapes: Candidate[] = [];
-  for (const line of lines.filter((l) => l.segment === segment)) {
+  for (const line of lines.filter((l) => l.segment === segment && (l.rap !== undefined) === rap)) {
     const ws = lineWords(line);
-    const base = { segment: line.segment, line: line.index, effect, reason, source: 'melody' as const, strength: 0 };
+    const base = { segment: line.segment, line: line.index, effect, reason, source: 'melody' as const, strength: 0, ...(rap ? { rap: true as const } : {}) };
     if (LINE_EFFECTS.includes(effect)) shapes.push({ ...base, firstNote: 0, lastNote: line.notes.length - 1 });
     else if (effect === 'syllableDelay') shapes.push({ ...base, firstNote: line.notes.length - 1, lastNote: line.notes.length - 1 });
     else if (effect === 'reverbBloom') {
@@ -658,17 +754,21 @@ export function momentsOnWords(segment: string, effect: VocalFxEffect, words: st
  *  beat before a lead-in stutter's word, SWELL_BEATS before a reverse swell's, in the gap after an echo's line. Errors
  *  name an artifact whose words no line of its section has. */
 export function fixedMoment(
-  fx: { readonly id: string; readonly segment: string; readonly effect: VocalFxEffect; readonly words: string; readonly startSec: number },
+  fx: { readonly id: string; readonly segment: string; readonly rap: boolean; readonly effect: VocalFxEffect; readonly words: string; readonly startSec: number },
   lines: readonly Line[],
   bpm: number,
 ): FixedMoment {
-  const matching = momentsOnWords(fx.segment, fx.effect, fx.words, lines, 'kept');
+  const matching = momentsOnWords(fx.segment, fx.rap, fx.effect, fx.words, lines, 'kept');
   if (matching.length === 0) {
-    throw new Error(`Add vocal FX: the ${fx.effect} on "${fx.words}" in ${fx.segment} (${fx.id}) matches no sung line of the section any more (the words were changed since): reject it, or sing the section again`);
+    throw new Error(
+      fx.rap
+        ? `Add vocal FX: the ${fx.effect} on "${fx.words}" in ${fx.segment} (${fx.id}) matches no rap line of the section (its rap take's words are not lined up): reject it, or make the rap again`
+        : `Add vocal FX: the ${fx.effect} on "${fx.words}" in ${fx.segment} (${fx.id}) matches no sung line of the section any more (the words were changed since): reject it, or sing the section again`,
+    );
   }
-  // fx.startSec is take time (the score plus the take's delay) and starts ONSET_LEAD_SEC before the onset found: back
-  // to score time at the onset, in beats from the section start
-  const at = ((fx.startSec - TAKE_DELAY_MS / 1000 + ONSET_LEAD_SEC) * bpm) / 60;
+  // fx.startSec is take time (the score plus the take's delay: none on a rap take) and starts ONSET_LEAD_SEC before the
+  // onset found: back to score time at the onset, in beats from the section start
+  const at = ((fx.startSec - (fx.rap ? 0 : TAKE_DELAY_MS / 1000) + ONSET_LEAD_SEC) * bpm) / 60;
   const anchor = (c: Candidate) => {
     const line = lineOf(c, lines);
     const start = line.notes[c.firstNote]!.start;
@@ -690,7 +790,8 @@ export function clashWith<T extends Candidate>(c: Candidate, others: readonly T[
     const [a0, a1] = extent(c, lines, bpm, VOCAL_FX_MODE[k.effect] === 'add');
     const [b0, b1] = extent(k, lines, bpm, VOCAL_FX_MODE[c.effect] === 'add');
     const gapBeats = Math.max(b0 - a1, a0 - b1);
-    if (k.segment === c.segment && VOCAL_FX_MODE[c.effect] === 'replace' && VOCAL_FX_MODE[k.effect] === 'replace') return gapBeats * beatSec < MIN_REPLACE_GAP_SEC - EPS;
+    // two replace effects split one take only on one track of one section
+    if (k.segment === c.segment && (k.rap === true) === (c.rap === true) && VOCAL_FX_MODE[c.effect] === 'replace' && VOCAL_FX_MODE[k.effect] === 'replace') return gapBeats * beatSec < MIN_REPLACE_GAP_SEC - EPS;
     return gapBeats < -EPS;
   });
 }
@@ -708,7 +809,7 @@ export function sameTypeSections(song: Pick<Song, 'songStructure'>, segment: str
 }
 
 /** An effect that is already on some words of a section (an artifact of the song, any state). */
-export type EffectOnWords = { readonly segment: string; readonly effect: VocalFxEffect; readonly words: string };
+export type EffectOnWords = { readonly segment: string; readonly rap: boolean; readonly effect: VocalFxEffect; readonly words: string };
 
 /** The same moment as `origin` in another section of its type: `candidate` there, or `why` none is. */
 export type SameTypeMatch = { readonly segment: string; readonly candidate: Candidate } | { readonly segment: string; readonly why: string };
@@ -727,14 +828,15 @@ export function sameTypeMatches(song: Pick<Song, 'songStructure'>, lines: readon
   const others = sameTypeSections(song, origin.segment);
   if (others === undefined) throw new Error(`sameTypeMatches: the type of the section "${origin.segment}" cannot be told`);
   const words = momentWords(origin, lines);
-  const own = momentsOnWords(origin.segment, origin.effect, words, lines, origin.reason);
+  const rap = origin.rap === true;
+  const own = momentsOnWords(origin.segment, rap, origin.effect, words, lines, origin.reason);
   // an echo of more words than its line has copies the whole line: the same moment as one of exactly that many
   const echoCount = (c: Candidate) => (c.echoWords === undefined ? undefined : Math.min(c.echoWords, lineWords(lineOf(c, lines)).length));
   const k = own.findIndex((c) => c.line === origin.line && c.firstNote === origin.firstNote && c.lastNote === origin.lastNote && echoCount(c) === echoCount(origin));
   if (k < 0) throw new Error(`sameTypeMatches: the ${origin.effect} on ${origin.segment} line ${origin.line} is not a moment on its own words "${words}"`);
   return others.map((segment): SameTypeMatch => {
-    if (existing.some((e) => e.segment === segment && e.effect === origin.effect && e.words === words)) return { segment, why: `it already has this effect on “${words}”` };
-    const there = momentsOnWords(segment, origin.effect, words, lines, origin.reason);
+    if (existing.some((e) => e.segment === segment && e.rap === rap && e.effect === origin.effect && e.words === words)) return { segment, why: `it already has this effect on “${words}”` };
+    const there = momentsOnWords(segment, rap, origin.effect, words, lines, origin.reason);
     if (there.length === 0) return { segment, why: `“${words}” is not sung there` };
     if (there.length <= k) return { segment, why: `“${words}” is sung there only ${there.length === 1 ? 'once' : `${there.length} times`}` };
     return { segment, candidate: there[k]! };
@@ -756,7 +858,7 @@ export function effectsOnWords(song: Song): EffectOnWords[] {
   return vocalFxOf(song).map((a) => {
     if (a.attachedTo.scope !== 'segment') throw new Error(`effectsOnWords: the vocal-fx artifact "${a.id}" is not attached to a section`);
     if (a.vocalFx === undefined) throw new Error(`effectsOnWords: the vocal-fx artifact "${a.id}" has no vocalFx`);
-    return { segment: a.attachedTo.segment, effect: a.vocalFx.effect, words: a.vocalFx.words };
+    return { segment: a.attachedTo.segment, rap: isRapFx(a), effect: a.vocalFx.effect, words: a.vocalFx.words };
   });
 }
 
@@ -777,6 +879,8 @@ export const VocalFxPlaceSchema = z
     echoWords: z.number().int().min(1).max(MAX_ECHO_WORDS).optional(),
     reason: z.string().trim().min(1).max(300),
     replaces: z.string().min(1).optional(),
+    /** On the section's rap line `line` (rap FX plan, Task R2), not its sung one. */
+    rap: z.literal(true).optional(),
   })
   .strict()
   .refine((p) => (p.effect === 'echo') === (p.echoWords !== undefined), 'an echo needs echoWords, and only an echo has them');
@@ -793,6 +897,7 @@ export function placeOf(c: Candidate, reason: string, replaces?: string): PlaceM
     ...(c.echoWords !== undefined ? { echoWords: c.echoWords } : {}),
     reason,
     ...(replaces !== undefined ? { replaces } : {}),
+    ...(c.rap === true ? { rap: true as const } : {}),
   };
 }
 
@@ -818,9 +923,15 @@ export function clashRefusal(c: Candidate, others: readonly Candidate[], lines: 
  *  removes it (owner 2026-11-29); a ticked or approved one stands in the way. */
 export type ExistingMoment = FixedMoment & { readonly displaceable: boolean };
 
-/** The sections whose lead take plays, each with that take's artifact id: what the brain's playingLeadTakes and the web
- *  (from its stale takes) both tell. */
+/** The takes that play, each with its artifact id: the lead's by its section, the rap's by playingKey(section, true).
+ *  What the brain's playingLeadTakes and playingRapTakes and the web (from its stale takes) all tell. */
 export type PlayingTakes = ReadonlyMap<string, string>;
+
+/** The key of a section's playing take in PlayingTakes: the section for the lead, "rap" and the section for the rap. */
+export const playingKey = (segment: string, rap: boolean): string => (rap ? `rap\u0000${segment}` : segment);
+
+/** Whether the take of a line (its section, on its track) plays. */
+export const linePlays = (playing: PlayingTakes, line: Pick<Line, 'segment' | 'rap'>): boolean => playing.has(playingKey(line.segment, line.rap !== undefined));
 
 /** Every vocal-fx artifact of the song whose take is its section's playing lead take (`playing`), in any state, as the
  *  moment it was made on: what a placed moment may not overlap (or displaces, ExistingMoment). An effect whose take
@@ -832,8 +943,9 @@ export function existingMoments(song: Song, lines: readonly Line[], playing: Pla
     if (exclude.has(a.id) || a.vocalFx === undefined || isOldStutter(a.vocalFx)) continue;
     if (a.attachedTo.scope !== 'segment') throw new Error(`Add vocal FX: the vocal-fx artifact "${a.id}" is not attached to a section`);
     const take = vocalFxTakeOf(song, a);
-    if (take === undefined || playing.get(a.attachedTo.segment) !== take.id) continue;
-    const m = fixedMoment({ id: a.id, segment: a.attachedTo.segment, ...a.vocalFx }, lines, song.bpm);
+    const rap = isRapFx(a);
+    if (take === undefined || playing.get(playingKey(a.attachedTo.segment, rap)) !== take.id) continue;
+    const m = fixedMoment({ id: a.id, segment: a.attachedTo.segment, rap, ...a.vocalFx }, lines, song.bpm);
     out.push({ ...m, displaceable: a.vocalFx.approved !== true && a.muted === true });
   }
   return out;
@@ -863,8 +975,8 @@ export function checkPlaced<T extends Candidate>(
   let standing: ExistingMoment[] = [...existing];
   const inSong = new Set<Candidate>(existing);
   for (const c of placed) {
-    if (!lines.some((l) => l.segment === c.segment)) {
-      refused.push({ c, why: 'its lead take does not play (sing the section, or unmute its take)' });
+    if (!lines.some((l) => l.segment === c.segment && onTrackOf(l, c))) {
+      refused.push({ c, why: c.rap ? 'its rap take does not play, or its words are not lined up (make the rap, or unmute it, and run Add vocal FX)' : 'its lead take does not play (sing the section, or unmute its take)' });
       continue;
     }
     const { refusal, warnings } = melodyCheck(c, lines, bpm);

@@ -1,5 +1,5 @@
 import type { Song } from '@casperaki/song-schema';
-import { ACE_LAYER_KIND } from '@casperaki/song-schema/ace-layer';
+import { ACE_LAYER_KIND, aceInstrumentOfTrack } from '@casperaki/song-schema/ace-layer';
 import { SUNG_TAKE_KINDS, vocalTakeCanonical } from '@casperaki/song-schema/vocal-take-input';
 
 import type { BackgroundTask } from '../api/tasks';
@@ -180,35 +180,34 @@ export function rapLyricsIn(song: Pick<Song, 'generator'>): Record<string, strin
   return raw as Record<string, string[]>;
 }
 
-/** Add vocal FX needs this (the brain answers no_takes otherwise). */
-export const NO_FRESH_LEAD_TAKE = 'Sing the lead vocal first';
+/** Add vocal FX needs a take (the brain answers no_takes otherwise). */
+export const NO_FX_TAKE = 'Sing the lead vocal or make the rap first';
 
-/** Whether the lead vocal has a take that plays: a SoulX take on Vocal, not muted, sung over the section as it is
- *  now (`stale`: staleTakes of the song). The same test as playingLeadTakes in the brain. */
-export function hasFreshLeadTake(song: Pick<Song, 'aiArtifacts'>, stale: ReadonlySet<string>): boolean {
-  return song.aiArtifacts.some(
-    (a) =>
-      a.kind === 'soulx-vocal' &&
-      a.attachedTo.scope === 'segment' &&
-      a.attachedTo.instrument === 'Vocal' &&
-      a.muted !== true &&
-      !stale.has(takeKey('Vocal', a.attachedTo.segment)),
-  );
+/** Whether Add vocal FX has a take to work on: a lead take that plays (a SoulX take on Vocal, not muted, sung over the
+ *  section as it is now: `stale`, staleTakes of the song), or a rap take that plays (on a rap track, not muted, not
+ *  stale: docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2). The brain's hasFxTakes tells the same. */
+export function hasFxTake(song: Pick<Song, 'aiArtifacts'>, stale: ReadonlySet<string>): boolean {
+  return song.aiArtifacts.some((a) => {
+    if (a.attachedTo.scope !== 'segment' || a.attachedTo.instrument === undefined || a.muted === true) return false;
+    const lead = a.kind === 'soulx-vocal' && a.attachedTo.instrument === 'Vocal';
+    const rapped = a.kind === ACE_LAYER_KIND && aceInstrumentOfTrack(a.attachedTo.instrument) === 'rap';
+    return (lead || rapped) && !stale.has(takeKey(a.attachedTo.instrument, a.attachedTo.segment));
+  });
 }
 
 /** Add vocal FX and Vocal FX… on the lead vocal's menu (docs/superpowers/specs/2026-11-29-vocal-fx-design.md). The
  *  list also opens without a fresh take when the song has effects, so out-of-date ones can be seen. */
-export function vocalFxMenu(i: { readonly freshLeadTake: boolean; readonly hasVocalFx: boolean; readonly task: BackgroundTask | undefined }): {
+export function vocalFxMenu(i: { readonly fxTake: boolean; readonly hasVocalFx: boolean; readonly task: BackgroundTask | undefined }): {
   readonly add: MenuState;
   readonly list: MenuState;
 } {
-  const add: MenuState = !i.freshLeadTake
-    ? { disabled: true, hint: NO_FRESH_LEAD_TAKE }
+  const add: MenuState = !i.fxTake
+    ? { disabled: true, hint: NO_FX_TAKE }
     : i.task?.state === 'running'
       ? { disabled: true, hint: 'already adding' }
       : i.task?.state === 'ready'
         ? { disabled: true, hint: 'ready · goes in when you stop' }
         : { disabled: false, hint: 'in the background' };
-  const list: MenuState = i.freshLeadTake || i.hasVocalFx ? { disabled: false, hint: '' } : { disabled: true, hint: NO_FRESH_LEAD_TAKE };
+  const list: MenuState = i.fxTake || i.hasVocalFx ? { disabled: false, hint: '' } : { disabled: true, hint: NO_FX_TAKE };
   return { add, list };
 }

@@ -109,8 +109,10 @@ export function buildVocalClipsInsts(
       const dir = o.vocalTakesDir.replace(/\/$/u, '');
       const whole = { segment: seg.name, key: `take-${m[1]}.ogg`, sourcePath: `${dir}/${m[1]}.ogg`, durationSec: a.output.durationSeconds };
       // Vocal FX patches (docs/superpowers/specs/2026-11-29-vocal-fx-design.md) play only over the lead's SoulX take, on
-      // the lane that take plays on (a lifted chorus's patches on the lifted lane).
-      const patches = lane.track === 'Vocal' && lane.kind === 'soulx-vocal' ? playingPatches(song, seg.name, a) : [];
+      // the lane that take plays on (a lifted chorus's patches on the lifted lane), and over a rap take on its rap lane
+      // (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2), the same way.
+      const fxLane = (lane.track === 'Vocal' && lane.kind === 'soulx-vocal') || (lane.kind === ACE_LAYER_KIND && aceInstrumentOfTrack(lane.track) === 'rap');
+      const patches = fxLane ? playingPatches(song, seg.name, a) : [];
       // A backing's SoulX take is silent under the lead's playing telephone and underwater patches of its section
       // (VOCAL_FX_SILENCES_BACKINGS), on whichever lane it plays (lifted or not).
       const silent = lane.kind === 'soulx-vocal' && (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track) ? backingSilences(song, seg.name, takes) : [];
@@ -136,11 +138,13 @@ interface PatchClip {
   readonly durationSeconds: number;
 }
 
-/** The patches of a section that play now over its take `take`: ticked, made from this very take, which is unmuted and
- *  fresh (isVocalFxPlaying). Sorted by start. */
+/** The patches of a section that play now over its take `take`: on the take's track, ticked, made from this very take,
+ *  which is unmuted and fresh (isVocalFxPlaying). Sorted by start. */
 function playingPatches(song: Song, segment: string, take: AIArtifact): PatchClip[] {
+  const track = take.attachedTo.scope === 'segment' ? take.attachedTo.instrument : undefined;
+  if (track === undefined) throw new Error(`engine-adapter: the take "${take.id}" is not on a section's track`);
   return vocalFxOf(song)
-    .filter((f) => f.attachedTo.scope === 'segment' && f.attachedTo.segment === segment && isVocalFxPlaying(song, f) && f.conditioning?.hashes?.[0] === take.output.sha256)
+    .filter((f) => f.attachedTo.scope === 'segment' && f.attachedTo.segment === segment && f.attachedTo.instrument === track && isVocalFxPlaying(song, f) && f.conditioning?.hashes?.[0] === take.output.sha256)
     .map((f) => {
       if (f.vocalFx === undefined) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has no vocalFx`);
       const m = TAKE_URI.exec(f.output.uri);

@@ -248,6 +248,57 @@ describe('vocal fx patches', () => {
   });
 });
 
+describe('vocal fx patches on the rap (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2)', () => {
+  const X = 0.01;
+  const sha = (c: string) => c.repeat(64) as Sha256;
+  const seg = SONG.songStructure[1]!.name;
+  const S = (name: string) => sectionStartSec(SONG, name);
+  const rap = (extra: object = {}) => ({ ...take(seg, 'Rap', 'ace-step-conditioned'), ...extra });
+  const rapSha = fpOf(seg, 'Rap');
+  const fx = (effect: 'telephone' | 'delayThrow', startSec: number, endSec: number, patchSha = sha('a'), takeSha = rapSha) => ({
+    segment: seg, instrument: 'Rap', sha256: patchSha, durationSeconds: endSec - startSec, takeSha256: takeSha as Sha256, on: true,
+    fx: { effect, mode: effect === 'delayThrow' ? ('add' as const) : ('replace' as const), startSec, endSec, words: 'w', reason: 'r', ...(effect === 'delayThrow' ? { previewEndSec: endSec + 0.5 } : {}) },
+  });
+  const withFx = (patches: ReturnType<typeof fx>[], takes: object[] = [rap()]) => applyVocalFx({ ...base(), aiArtifacts: takes } as Song, { patches, dropped: [] });
+  const rapLane = (song: Song) => clipsInsts(lower(song, '/t')).find((j) => j.name === 'Rap')!.clips as Record<string, any>[];
+  const whole = { segment: seg, key: `take-${rapSha}.ogg`, sourcePath: `/t/${rapSha}.ogg`, durationSec: 9.6 };
+  const close = (got: Record<string, any>, want: Record<string, any>) => {
+    expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort());
+    for (const k of Object.keys(want)) typeof want[k] === 'number' ? expect(got[k]).toBeCloseTo(want[k], 9) : expect(got[k]).toEqual(want[k]);
+  };
+
+  it('a replace patch splits the rap clip, with crossfades, exactly as on the lead', () => {
+    const c = rapLane(withFx([fx('telephone', 2, 3)]));
+    expect(c).toHaveLength(3);
+    close(c[0]!, { startSec: S(seg), durationSec: 2, fadeOutSec: X, key: whole.key, sourcePath: whole.sourcePath });
+    close(c[1]!, { startSec: S(seg) + 2 - X, durationSec: 1 + 2 * X, fadeInSec: X, fadeOutSec: X, key: `take-${sha('a')}.ogg`, sourcePath: `/t/${sha('a')}.ogg` });
+    close(c[2]!, { startSec: S(seg) + 3, offsetSec: 3, durationSec: 9.6 - 3, fadeInSec: X, key: whole.key, sourcePath: whole.sourcePath });
+  });
+
+  it('an add patch plays on top of the whole rap clip', () => {
+    const c = rapLane(withFx([fx('delayThrow', 4, 5)]));
+    expect(c[0]).toEqual(whole);
+    close(c[1]!, { startSec: S(seg) + 4, durationSec: 1, key: `take-${sha('a')}.ogg`, sourcePath: `/t/${sha('a')}.ogg` });
+    expect(c).toHaveLength(2);
+  });
+
+  it('the rap made again (another audio): its old patches do not play and do not throw (Review Focus 1)', () => {
+    expect(rapLane(withFx([fx('telephone', 2, 3, sha('a'), sha('9'))]))).toEqual([whole]);
+  });
+
+  it('a rap patch never plays on the lead, and a lead take in the section stays whole; the backings are not silenced by a rap telephone', () => {
+    const song = withFx([fx('telephone', 2, 3)], [rap(), take(seg, 'Vocal', 'soulx-vocal'), take(seg, 'Backing vocals 1', 'soulx-vocal')]);
+    const insts = clipsInsts(lower(song, '/t'));
+    expect(insts.find((j) => j.name === 'Vocal wet')!.clips).toEqual([{ segment: seg, key: `take-${fpOf(seg)}.ogg`, sourcePath: `/t/${fpOf(seg)}.ogg`, durationSec: 9.6 }]);
+    expect(insts.find((j) => j.name === 'Backing vocals 1 wet')!.clips).toHaveLength(1);
+    expect(insts.find((j) => j.name === 'Rap')!.clips).toHaveLength(3);
+  });
+
+  it('a muted rap take: nothing plays on the lane', () => {
+    expect(clipsInsts(lower(withFx([fx('telephone', 2, 3)], [rap({ muted: true })]), '/t')).find((j) => j.name === 'Rap')).toBeUndefined();
+  });
+});
+
 describe('the wetter chorus is off: every sung take plays on the plain wet lane', () => {
   const soulx = (segment: string, track = 'Vocal') => take(segment, track, 'soulx-vocal');
   const lanes = (song: Song) => clipsInsts(lower(song, '/t'));

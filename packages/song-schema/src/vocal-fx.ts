@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Sha256Schema } from './schemas/common.js';
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
+import { ACE_LAYER_KIND, aceInstrumentOfTrack } from './ace-layer.js';
 
 // "Add vocal FX": word-painting effects on the lead vocal, stored as short audio patches that play over a sung take
 // (docs/superpowers/specs/2026-11-29-vocal-fx-design.md).
@@ -156,18 +157,29 @@ export function vocalFxAlternativesOf(song: Song, id: string): AIArtifact[] {
   return all.filter((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === segment && x.vocalFx?.group === group);
 }
 
-/** The sung take a patch was made from: the soulx-vocal take on its section and Vocal whose audio hash the patch recorded. */
+/** Whether a vocal-fx patch is on the rap (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2): attached to a rap
+ *  track ("Rap", or "ACE Rap" on songs rapped before 2026-11-28) rather than the lead's Vocal. */
+export function isRapFx(fx: AIArtifact): boolean {
+  const at = fx.attachedTo;
+  if (at.scope !== 'segment') throw new Error(`isRapFx: artifact "${fx.id}" is not attached to a segment`);
+  return at.instrument !== undefined && aceInstrumentOfTrack(at.instrument) === 'rap';
+}
+
+/** The take a patch was made from, by the audio hash the patch recorded: the soulx-vocal take on its section and Vocal,
+ *  or for a rap patch (isRapFx) the rap take (ace-step-conditioned) on its section and rap track. */
 export function vocalFxTakeOf(song: Song, fx: AIArtifact): AIArtifact | undefined {
   const at = fx.attachedTo;
   if (at.scope !== 'segment') throw new Error(`vocalFxTakeOf: artifact "${fx.id}" is not attached to a segment`);
   const sha = fx.conditioning?.hashes?.[0];
   if (sha === undefined) throw new Error(`vocalFxTakeOf: artifact "${fx.id}" has no conditioning.hashes[0] (its take's audio hash)`);
+  const kind = isRapFx(fx) ? ACE_LAYER_KIND : 'soulx-vocal';
+  const track = isRapFx(fx) ? at.instrument : 'Vocal';
   return song.aiArtifacts.find(
     (a) =>
-      a.kind === 'soulx-vocal' &&
+      a.kind === kind &&
       a.attachedTo.scope === 'segment' &&
       a.attachedTo.segment === at.segment &&
-      a.attachedTo.instrument === 'Vocal' &&
+      a.attachedTo.instrument === track &&
       a.output.sha256 === sha,
   );
 }

@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
-import { fitsMelody, LINE_EFFECTS, lineWords, MAX_ECHO_WORDS, MAX_ON, SUGGESTED_EFFECTS, type Candidate, type Line } from './moments.js';
+import { fitsMelody, LINE_EFFECTS, lineWords, MAX_ECHO_WORDS, MAX_ON, RAP_EFFECTS, SUGGESTED_EFFECTS, type Candidate, type Line } from './moments.js';
 
 export const MAX_ROUNDS = 3;
 /** The most cues the model may give. */
@@ -51,20 +51,25 @@ const AnswerSchema = z.object({
   ),
 });
 
+/** A line's part of the song as the model reads it: "Verse 2", or "Verse 2 (rap)" for a rap line. */
+const partOf = (l: Pick<Line, 'segment' | 'rap'>) => `${sectionLabel(l.segment)}${l.rap !== undefined ? ' (rap)' : ''}`;
+
 const norm = (w: string) => w.toLowerCase().replace(/[‘’`]/gu, "'").replace(/[^a-z0-9']/gu, '');
 
 function brief(lines: readonly Line[], title: string): string {
-  const sung = lines.map((l) => `- ${sectionLabel(l.segment)}, line ${l.index + 1}: ${l.text}`);
+  const sung = lines.map((l) => `- ${partOf(l)}, line ${l.index + 1}: ${l.text}`);
+  const rapped = lines.some((l) => l.rap !== undefined);
   return [
     `Here are the sung lines of a pop song called "${title}", in order. Each line is named by its part of the song (verse, chorus and so on) and its line number in that part.`,
     ...sung,
+    ...(rapped ? [`The lines marked (rap) are rapped, not sung, and can take only these effects: ${RAP_EFFECTS.map((e) => `"${e}"`).join(', ')}.`] : []),
     '',
     'A music producer wants to add a few vocal effects to the lead singer\'s voice, on the moments where the sound of the effect matches what the words mean ("word painting"). These are the effects, each with the name to use in your answer:',
     ...SUGGESTED_EFFECTS.map((e) => `- "${e}": ${helpOf(e)}`),
     '',
     `Choose at most ${MAX_CUES} moments in the whole song, the best ones first. Most lines should get no effect at all: an effect only belongs where the words really call for it, and fewer good moments are better than many. If no line calls for an effect, give an empty list.`,
     'For each moment give:',
-    '- "section": the part of the song, written exactly as above (for example "Chorus 1");',
+    `- "section": the part of the song, written exactly as above (for example "Chorus 1"${rapped ? ', or "Verse 2 (rap)" for a rapped line' : ''});`,
     '- "line": the line number in that part, as above;',
     '- "word": one word of that line, copied exactly as it is written there (for an effect on a whole line, the word that suggested it; for an "echo", the last word of the line; for a "syllableDelay", the last word of the line, which must have two or more syllables);',
     `- "effect": one of the effect names above (${SUGGESTED_EFFECTS.map((e) => `"${e}"`).join(', ')});`,
@@ -93,12 +98,12 @@ function parse(text: string, lines: readonly Line[], bpm: number): Candidate[] |
   const problems: string[] = [];
   const out: Candidate[] = [];
   for (const cue of a.data.cues) {
-    const sectionLines = lines.filter((l) => sectionLabel(l.segment).toLowerCase() === cue.section.trim().toLowerCase());
+    const sectionLines = lines.filter((l) => partOf(l).toLowerCase() === cue.section.trim().toLowerCase());
     if (sectionLines.length === 0) {
       problems.push(`There is no section "${cue.section}"; use the parts exactly as they are named in the list of lines.`);
       continue;
     }
-    const label = sectionLabel(sectionLines[0]!.segment);
+    const label = partOf(sectionLines[0]!);
     const line = sectionLines.find((l) => l.index === cue.line - 1);
     if (!line) {
       problems.push(`${label} has no line ${cue.line}; it has lines 1 to ${sectionLines.length}.`);
@@ -109,6 +114,10 @@ function parse(text: string, lines: readonly Line[], bpm: number): Candidate[] |
       continue;
     }
     const effect = cue.effect as VocalFxEffect;
+    if (line.rap !== undefined && !RAP_EFFECTS.includes(effect)) {
+      problems.push(`"${effect}" cannot go on a rapped line (${label}, line ${cue.line}); a rapped line takes only ${RAP_EFFECTS.map((e) => `"${e}"`).join(', ')}.`);
+      continue;
+    }
     const n = cue.echoWords;
     if (effect === 'echo' && !(typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= MAX_ECHO_WORDS)) {
       problems.push(`The echo on ${label}, line ${cue.line} needs "echoWords", a whole number from 1 to ${MAX_ECHO_WORDS}${n === undefined ? '' : `, not ${JSON.stringify(n)}`}.`);
@@ -142,6 +151,7 @@ function parse(text: string, lines: readonly Line[], bpm: number): Candidate[] |
       source: 'lyrics',
       strength: 0,
       ...(effect === 'echo' ? { echoWords: n as number } : {}),
+      ...(line.rap !== undefined ? { rap: true as const } : {}),
     });
     // A word sung more than once in the line: the first place where the effect fits the melody, else the first
     // (chooseMoments then drops it, naming why).

@@ -343,22 +343,22 @@ describe('the Vocal FX list', () => {
 
 describe("the Vocal track's menu: Add vocal FX and Vocal FX…", () => {
   it('needs a fresh lead take', () => {
-    const m = vocalFxMenu({ freshLeadTake: false, hasVocalFx: false, task: undefined });
-    expect(m.add).toEqual({ disabled: true, hint: 'Sing the lead vocal first' });
-    expect(m.list).toEqual({ disabled: true, hint: 'Sing the lead vocal first' });
+    const m = vocalFxMenu({ fxTake: false, hasVocalFx: false, task: undefined });
+    expect(m.add).toEqual({ disabled: true, hint: 'Sing the lead vocal or make the rap first' });
+    expect(m.list).toEqual({ disabled: true, hint: 'Sing the lead vocal or make the rap first' });
   });
   it('starts in the background, and shows the list', () => {
-    const m = vocalFxMenu({ freshLeadTake: true, hasVocalFx: false, task: undefined });
+    const m = vocalFxMenu({ fxTake: true, hasVocalFx: false, task: undefined });
     expect(m.add).toEqual({ disabled: false, hint: 'in the background' });
     expect(m.list.disabled).toBe(false);
   });
   it('keeps the list open to see out-of-date effects when no take is fresh', () => {
-    expect(vocalFxMenu({ freshLeadTake: false, hasVocalFx: true, task: undefined }).list.disabled).toBe(false);
+    expect(vocalFxMenu({ fxTake: false, hasVocalFx: true, task: undefined }).list.disabled).toBe(false);
   });
   it('runs one at a time', () => {
     const running = { id: 't', kind: 'vocalFx', songId: 's', title: 'x', state: 'running', startedAt: '' } as const;
-    expect(vocalFxMenu({ freshLeadTake: true, hasVocalFx: false, task: running }).add).toEqual({ disabled: true, hint: 'already adding' });
-    expect(vocalFxMenu({ freshLeadTake: true, hasVocalFx: false, task: { ...running, state: 'ready' } }).add).toEqual({ disabled: true, hint: 'ready · goes in when you stop' });
+    expect(vocalFxMenu({ fxTake: true, hasVocalFx: false, task: running }).add).toEqual({ disabled: true, hint: 'already adding' });
+    expect(vocalFxMenu({ fxTake: true, hasVocalFx: false, task: { ...running, state: 'ready' } }).add).toEqual({ disabled: true, hint: 'ready · goes in when you stop' });
   });
 });
 

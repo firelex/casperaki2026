@@ -354,3 +354,35 @@ describe("a result's rap words (docs/superpowers/plans/2026-12-01-rap-fx.md, Tas
     expect(rapTake(applyAceLayer(aligned, rapResult('f'))).rapWords).toBeUndefined();
   });
 });
+
+describe('rap patches (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2)', () => {
+  const rapResult = (n: string): AceLayerResult => ({
+    track: RAP_TRACK,
+    instrument: 'rap',
+    caption: 'rap',
+    seed: 3,
+    takes: [{ segment: s1, sha256: sha(n), durationSeconds: 8, fingerprint: vocalTakeFingerprint(base, s1, RAP_TRACK) as never }],
+    rapLyrics: { [s1]: ['saw you first', 'got weak'] },
+  });
+  const rapped = applyAceLayer(sung, rapResult('e'));
+  const rapPatch = (on: boolean) => ({ ...patch(s1, 'e', 'd', on), instrument: RAP_TRACK, fx: { effect: 'telephone' as const, mode: 'replace' as const, startSec: 1, endSec: 2, words: 'saw you first', reason: 'r' } });
+
+  it('a patch made on the rap take is attached to its section and the Rap track, its take hash the rap take\'s', () => {
+    const out = applyVocalFx(rapped, result(rapPatch(true), patch(s2, 'b', 'c', true)));
+    const fx = vocalFxOf(out);
+    expect(fx.map((a) => [a.attachedTo, a.conditioning?.hashes?.[0]])).toEqual([
+      [{ scope: 'segment', segment: s1, instrument: RAP_TRACK }, sha('e')],
+      [{ scope: 'segment', segment: s2, instrument: 'Vocal' }, sha('b')],
+    ]);
+  });
+
+  it('refuses a patch on a track that is neither the lead nor a rap track', () => {
+    expect(() => applyVocalFx(rapped, result({ ...rapPatch(true), instrument: 'AI Guitar' }))).toThrow(/Vocal track or a rap track/u);
+  });
+
+  it('the rap made again leaves the old rap patch in the song (its take hash no longer found: out of date)', () => {
+    const out = applyVocalFx(rapped, result(rapPatch(true)));
+    const remade = applyAceLayer(out, rapResult('f'));
+    expect(vocalFxOf(remade)).toHaveLength(1);
+  });
+});

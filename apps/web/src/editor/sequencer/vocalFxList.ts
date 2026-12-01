@@ -1,5 +1,5 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
-import { BACKINGS_SILENT_NOTE, isOldStutter, OLD_STUTTER_VOCAL_FX, OLD_VOCAL_FX_PREVIEW, sectionStartSec, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
+import { BACKINGS_SILENT_NOTE, isOldStutter, isRapFx, OLD_STUTTER_VOCAL_FX, OLD_VOCAL_FX_PREVIEW, sectionStartSec, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 
 import { takeKey } from '../singing';
 import { rapSectionLabel } from './RapDialog';
@@ -32,8 +32,15 @@ export function vocalFxRowState(song: Song, fx: AIArtifact, stale: ReadonlySet<s
   if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
   if (isOldStutter(fx.vocalFx)) return 'outOfDate';
   const take = vocalFxTakeOf(song, fx);
-  if (take === undefined || stale.has(takeKey('Vocal', fx.attachedTo.segment))) return 'outOfDate';
+  // its take's track: the lead's Vocal, or the rap's
+  if (take === undefined || stale.has(takeKey(vocalFxTrackOf(fx), fx.attachedTo.segment))) return 'outOfDate';
   return take.muted === true ? 'takeMuted' : 'playing';
+}
+
+/** The track an effect is on: "Vocal" (the lead), or the rap's track ("Rap"; docs/superpowers/plans/2026-12-01-rap-fx.md). */
+export function vocalFxTrackOf(fx: AIArtifact): string {
+  if (fx.attachedTo.scope !== 'segment' || fx.attachedTo.instrument === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" is not attached to a section's track`);
+  return fx.attachedTo.instrument;
 }
 
 /** Pending: a suggestion (a re-run of Add vocal FX may replace it); approved: the person keeps it, it always plays and
@@ -54,7 +61,9 @@ export const APPROVED_TICK_HINT = 'approved — unapprove to switch it off';
 export interface VocalFxRowData {
   readonly id: string;
   readonly segment: string;
-  /** The section for people ("Chorus 1"). */
+  /** The track it is on: "Vocal" (the lead) or the rap's ("Rap"). */
+  readonly track: string;
+  /** The section for people ("Chorus 1"), with the track for a rap effect ("Verse 2 · Rap"). */
   readonly section: string;
   readonly words: string;
   /** The effect in words ("Hard tune"). */
@@ -103,7 +112,8 @@ export function vocalFxRows(song: Song, stale: ReadonlySet<string>): VocalFxRowD
     const row: VocalFxRowData = {
       id: a.id,
       segment,
-      section: rapSectionLabel(segment),
+      track: vocalFxTrackOf(a),
+      section: isRapFx(a) ? `${rapSectionLabel(segment)} · ${vocalFxTrackOf(a)}` : rapSectionLabel(segment),
       words: v.words,
       effect: VOCAL_FX_LABELS[v.effect],
       reason: v.reason,

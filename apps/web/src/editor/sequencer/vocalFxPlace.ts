@@ -1,5 +1,6 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
-import { vocalFxAlternativesOf, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
+import { ACE_LAYER_KIND, aceInstrumentOfTrack } from '@casperaki/song-schema/ace-layer';
+import { isRapFx, vocalFxAlternativesOf, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 import {
   checkPlaced,
   echoWordsThatFit,
@@ -8,12 +9,14 @@ import {
   fixedMoment,
   isOlderVersionFx,
   LINE_EFFECTS,
+  linePlays,
   lineWords,
   MAX_ECHO_WORDS,
   melodyCheck,
   momentsOnWords,
   momentWords,
   placeOf,
+  playingKey,
   sameTypeMatches,
   sameTypeSections,
   sectionTypeOfSegment,
@@ -37,19 +40,25 @@ import { VOCAL_FX_LABELS } from './vocalFxList';
 // starts, the rules of taste a placement breaks are shown as warnings, and the unticked suggestions it displaces are
 // named.
 
-/** What the checks need of the song: its sung lines, and the sections whose lead take plays (with that take). */
+/** What the checks need of the song: its sung and rap lines (leadAndRapLinesOf), and the takes that play. */
 export type PlaceContext = { readonly song: Song; readonly lines: readonly Line[]; readonly playing: PlayingTakes };
 
-/** The sections whose lead take plays: a soulx-vocal take on Vocal, not muted, not stale (`stale`: staleTakes). The
- *  brain's playingLeadTakes tells the same from the take's fingerprint. Errors name a section with two such takes. */
+/** The takes that play (`stale`: staleTakes), not muted, not stale: each section's lead take (a soulx-vocal take on
+ *  Vocal) by its section, and its rap take (on a rap track: docs/superpowers/plans/2026-12-01-rap-fx.md) by
+ *  playingKey(section, true). The brain's playingLeadTakes and playingRapTakes tell the same from the take's
+ *  fingerprint. Errors name a section with two such takes of one track. */
 export function playingTakes(song: Song, stale: ReadonlySet<string>): Map<string, string> {
   const out = new Map<string, string>();
   for (const a of song.aiArtifacts) {
-    if (a.kind !== 'soulx-vocal' || a.attachedTo.scope !== 'segment' || a.attachedTo.instrument !== 'Vocal') continue;
-    if (a.muted === true || stale.has(takeKey('Vocal', a.attachedTo.segment))) continue;
+    if (a.attachedTo.scope !== 'segment' || a.attachedTo.instrument === undefined) continue;
+    const lead = a.kind === 'soulx-vocal' && a.attachedTo.instrument === 'Vocal';
+    const rap = a.kind === ACE_LAYER_KIND && aceInstrumentOfTrack(a.attachedTo.instrument) === 'rap';
+    if (!lead && !rap) continue;
+    if (a.muted === true || stale.has(takeKey(a.attachedTo.instrument, a.attachedTo.segment))) continue;
     const segment = a.attachedTo.segment;
-    if (out.has(segment)) throw new Error(`${segment} has more than one playing lead take (${out.get(segment)!}, ${a.id})`);
-    out.set(segment, a.id);
+    const key = playingKey(segment, rap);
+    if (out.has(key)) throw new Error(`${segment} has more than one playing ${rap ? 'rap' : 'lead'} take (${out.get(key)!}, ${a.id})`);
+    out.set(key, a.id);
   }
   return out;
 }
@@ -58,7 +67,7 @@ export function playingTakes(song: Song, stale: ReadonlySet<string>): Map<string
  *  an effect being approved as it is now (it is no longer an unticked suggestion a placement may displace); `exclude`:
  *  the ones left out (one being rendered again, with its alternatives: a re-render never removes them). */
 function inTheWay(ctx: PlaceContext, o: { asIs?: string; exclude?: readonly string[] } = {}): { lines: Line[]; existing: ExistingMoment[] } {
-  const lines = ctx.lines.filter((l) => ctx.playing.has(l.segment));
+  const lines = ctx.lines.filter((l) => linePlays(ctx.playing, l) && (l.rap === undefined || ctx.playing.get(playingKey(l.segment, true)) === l.rap.takeId));
   const existing = existingMoments(ctx.song, lines, ctx.playing, new Set(o.exclude !== undefined ? o.exclude : [])).map((e) => (e.id === o.asIs ? { ...e, displaceable: false } : e));
   return { lines, existing };
 }
@@ -171,7 +180,7 @@ function copiesOf(ctx: PlaceContext, origin: Candidate): { copies: Candidate[]; 
 function momentOf(ctx: PlaceContext, fx: AIArtifact): Candidate {
   if (fx.attachedTo.scope !== 'segment') throw new Error(`the vocal-fx artifact "${fx.id}" is not attached to a section`);
   if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
-  return fixedMoment({ id: fx.id, segment: fx.attachedTo.segment, ...fx.vocalFx }, ctx.lines, ctx.song.bpm);
+  return fixedMoment({ id: fx.id, segment: fx.attachedTo.segment, rap: isRapFx(fx), ...fx.vocalFx }, ctx.lines, ctx.song.bpm);
 }
 
 /**
@@ -192,7 +201,7 @@ export function approvePlan(ctx: PlaceContext, fx: AIArtifact, everywhere: boole
   // the sections that have the effect on those words already (sameTypeMatches skips them): approve a pending one there
   const others = new Set(sameTypeSections(ctx.song, origin.segment) ?? []);
   const there = vocalFxOf(ctx.song).filter(
-    (a) => a.id !== fx.id && a.attachedTo.scope === 'segment' && others.has(a.attachedTo.segment) && a.vocalFx?.effect === origin.effect && a.vocalFx.words === words,
+    (a) => a.id !== fx.id && a.attachedTo.scope === 'segment' && others.has(a.attachedTo.segment) && isRapFx(a) === isRapFx(fx) && a.vocalFx?.effect === origin.effect && a.vocalFx.words === words,
   );
   const alsoApprove: string[] = [];
   const approvedThere: string[] = [];
@@ -204,7 +213,7 @@ export function approvePlan(ctx: PlaceContext, fx: AIArtifact, everywhere: boole
       continue;
     }
     const take = vocalFxTakeOf(ctx.song, a);
-    if (take === undefined || ctx.playing.get(segment) !== take.id) {
+    if (take === undefined || ctx.playing.get(playingKey(segment, isRapFx(a))) !== take.id) {
       if (!instead.has(segment)) instead.set(segment, 'its effect there is silent: its take does not play (sing the section, or unmute its take)');
       continue;
     }
@@ -242,8 +251,8 @@ export function rerenderPlan(ctx: PlaceContext, fx: AIArtifact): (PlacePlan & { 
   // its take must be the section's playing one (re-sung, stale or muted: nothing to render from), and its words still
   // sung there (fixedMoment finds the moment on them)
   const take = vocalFxTakeOf(ctx.song, fx);
-  if (take === undefined || ctx.playing.get(fx.attachedTo.segment) !== take.id) return none('its take does not play (it was sung again, changed or muted)');
-  if (momentsOnWords(fx.attachedTo.segment, fx.vocalFx.effect, fx.vocalFx.words, ctx.lines, '').length === 0) return none(`“${fx.vocalFx.words}” is no longer sung there`);
+  if (take === undefined || ctx.playing.get(playingKey(fx.attachedTo.segment, isRapFx(fx))) !== take.id) return none('its take does not play (it was sung again, changed or muted)');
+  if (momentsOnWords(fx.attachedTo.segment, isRapFx(fx), fx.vocalFx.effect, fx.vocalFx.words, ctx.lines, '').length === 0) return none(`“${fx.vocalFx.words}” is no longer sung there`);
   const origin = momentOf(ctx, fx);
   const plan = planOf(ctx, inTheWay(ctx, { exclude: vocalFxAlternativesOf(ctx.song, fx.id).map((a) => a.id) }), [{ c: origin, reason: fx.vocalFx.reason, replaces: fx.id }], []);
   return plan.place.length ? plan : { ...plan, refusal: plan.skipped[0]!.why };
@@ -275,7 +284,8 @@ const REASON = 'Added by hand.';
 export function addEffectMenu(ctx: PlaceContext, segment: string, starts: readonly number[]): AddEffectMenu {
   if (starts.length === 0) throw new Error('addEffectMenu: no notes');
   const { song, lines } = ctx;
-  const sectionLines = lines.filter((l) => l.segment === segment);
+  // the piano roll's notes are the sung melody's: the sung lines only (the rap has no notes there)
+  const sectionLines = lines.filter((l) => l.segment === segment && l.rap === undefined);
   if (sectionLines.length === 0) return { none: `${rapSectionLabel(segment)} has no sung words: write the lyrics and sing it first.` };
   const at = starts.map((b) => {
     for (const l of sectionLines) {

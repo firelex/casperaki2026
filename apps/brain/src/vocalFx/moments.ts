@@ -20,11 +20,13 @@ import {
   MIN_PITCH_CHANGES,
   momentWords,
   pitchChanges,
+  sameLine,
   sameTypeMatches,
   sameTypeSections,
   sungLength,
   tapeStopWordFits,
   THROW_GAP_BEATS,
+  RAP_EFFECTS,
   type Candidate,
   type FixedMoment,
   type Line,
@@ -98,19 +100,23 @@ function titleWords(title: string): string[] {
 export function melodyCandidates(song: Song, lines: readonly Line[], title: string): Candidate[] {
   const out: Candidate[] = [];
   const named = titleWords(title);
-  const add = (line: Line, w: Word, effect: VocalFxEffect, strength: number, reason: string, extra: Partial<Candidate> = {}) =>
-    out.push({ segment: line.segment, line: line.index, firstNote: w.firstNote, lastNote: w.lastNote, effect, reason, source: 'melody', strength, ...extra });
+  // a rap line (rap FX plan, Task R2) is offered only the effects that need no pitch and no syllable notes
+  const add = (line: Line, w: Word, effect: VocalFxEffect, strength: number, reason: string, extra: Partial<Candidate> = {}) => {
+    if (line.rap !== undefined && !RAP_EFFECTS.includes(effect)) return;
+    out.push({ segment: line.segment, line: line.index, firstNote: w.firstNote, lastNote: w.lastNote, effect, reason, source: 'melody', strength, ...extra, ...(line.rap !== undefined ? { rap: true as const } : {}) });
+  };
   const order = song.songStructure.map((s) => s.name);
   let lineEnds = 0;
   let choruses = 0;
   for (const line of lines) {
     const words = lineWords(line);
     const lastWord = words.at(-1)!;
-    const changes = pitchChanges(line, 0, line.notes.length - 1);
+    // a rapped word has no pitch: no hard tune
+    const changes = line.rap !== undefined ? 0 : pitchChanges(line, 0, line.notes.length - 1);
     if (changes >= MIN_PITCH_CHANGES) add(line, { text: line.text, firstNote: 0, lastNote: line.notes.length - 1 }, 'hardTune', tuneStrength(changes), `The melody changes note ${changes} times in this line.`);
     const after = gapAfter(line, lines, line.notes.length - 1);
     if (after >= THROW_GAP_BEATS - EPS) {
-      const probe: Candidate = { segment: line.segment, line: line.index, firstNote: lastWord.firstNote, lastNote: lastWord.lastNote, effect: 'echo', reason: '', source: 'melody', strength: 0, echoWords: MAX_ECHO_WORDS };
+      const probe: Candidate = { segment: line.segment, line: line.index, firstNote: lastWord.firstNote, lastNote: lastWord.lastNote, effect: 'echo', reason: '', source: 'melody', strength: 0, echoWords: MAX_ECHO_WORDS, ...(line.rap !== undefined ? { rap: true as const } : {}) };
       const fit = echoWordsThatFit(probe, lines, song.bpm);
       let turn: VocalFxEffect = 'echo';
       if (fit === 0) {
@@ -181,15 +187,15 @@ export const REJECTED_BEFORE = 'you rejected this before';
  *  Two candidates with the same spot are alternatives at one position. */
 function spotOf(c: Candidate, lines: readonly Line[]): string {
   let first = c.firstNote;
-  const line = lines.find((l) => l.segment === c.segment && l.index === c.line);
-  if (!line) throw new Error(`Add vocal FX: a moment names ${c.segment} line ${c.line}, which is not a sung line of the song`);
+  const line = lines.find((l) => sameLine(l, c));
+  if (!line) throw new Error(`Add vocal FX: a moment names ${c.segment} ${c.rap ? 'rap ' : ''}line ${c.line}, which is not a line of the song`);
   const wordOf = (note: number) => {
     const w = lineWords(line).find((x) => x.firstNote <= note && note <= x.lastNote);
     if (!w) throw new Error(`Add vocal FX: note ${note} of ${c.segment} line ${c.line} belongs to no word`);
     return w;
   };
   if (c.effect === 'syllableDelay' || (c.effect === 'reverbBloom' && c.lastNote === line.notes.length - 1)) first = wordOf(c.lastNote).firstNote;
-  return JSON.stringify([c.segment, c.line, first, c.lastNote]);
+  return JSON.stringify([c.segment, c.rap === true, c.line, first, c.lastNote]);
 }
 
 /** A chosen position: its top-ranked moment (ticked or not), its `rank` and line `position`, and its `alternatives`
@@ -253,7 +259,7 @@ export function chooseMoments(
       left.set(c, `at most ${MAX_SUGGESTIONS} effects are suggested per song`);
       continue;
     }
-    const same = kept.find((k) => k.segment === c.segment && k.line === c.line);
+    const same = kept.find((k) => k.segment === c.segment && k.line === c.line && (k.rap === true) === (c.rap === true));
     if (same) {
       left.set(c, isFixed.has(same) ? 'an effect you kept is on this line' : 'another effect on this line ranks higher');
       continue;
@@ -309,7 +315,7 @@ export function chooseMoments(
     const why = left.get(c);
     if (why !== undefined) dropped.push({ c, why });
   }
-  const position = (c: Candidate) => lines.findIndex((l) => l.segment === c.segment && l.index === c.line);
+  const position = (c: Candidate) => lines.findIndex((l) => sameLine(l, c));
   const on = tickMoments(kept, position, new Set(fixed));
   const chosen = kept
     .map((c, rank) => ({ c, rank }))
@@ -368,7 +374,7 @@ export function copyMoments(
   const isKept = new Set<Candidate>(fixed);
   const copies: MomentCopy[] = [];
   const skipped: { c: Candidate; segment: string; why: string }[] = [];
-  const position = (c: Candidate) => lines.findIndex((l) => l.segment === c.segment && l.index === c.line);
+  const position = (c: Candidate) => lines.findIndex((l) => sameLine(l, c));
   const chosenAll: Candidate[] = chosen.flatMap((c) => [c, ...c.alternatives]);
   const copiedAll = (): Candidate[] => copies.flatMap((c) => [c, ...c.alternatives]);
   chosen.forEach((origin, i) => {
@@ -379,8 +385,8 @@ export function copyMoments(
     for (const member of [origin, ...origin.alternatives]) {
       for (const m of sameTypeMatches(song, lines, member, [])) {
         const skip = (why: string) => skipped.push({ c: member, segment: m.segment, why });
-        if (!lines.some((l) => l.segment === m.segment)) {
-          skip('nothing is sung there on a playing lead take');
+        if (!lines.some((l) => l.segment === m.segment && (l.rap !== undefined) === (member.rap === true))) {
+          skip(member.rap ? 'nothing is rapped there on a playing rap take with its words lined up' : 'nothing is sung there on a playing lead take');
           continue;
         }
         if ('why' in m) {

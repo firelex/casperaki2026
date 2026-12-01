@@ -964,17 +964,17 @@ describe('rejected and kept effects (owner 2026-11-29)', () => {
     expect(ls.map((l) => l.text)).toEqual(['Go Now', 'Go Now']);
     // the service's start of the second line's "Go": its score time, plus the take's 6 ms delay, less the 0.03 s lead
     const startSec = sec(4) + TAKE_DELAY_MS / 1000 - 0.03;
-    expect(fixedMoment({ id: 'x', segment: 'chorus1', effect: 'wordStutter', words: 'Go', startSec, endSec: startSec + 0.5 }, ls, BPM)).toMatchObject({ line: 1, firstNote: 0 });
-    expect(fixedMoment({ id: 'y', segment: 'chorus1', effect: 'telephone', words: 'Go Now', startSec, endSec: startSec + 1 }, ls, BPM)).toMatchObject({ line: 1 });
+    expect(fixedMoment({ id: 'x', segment: 'chorus1', rap: false, effect: 'wordStutter', words: 'Go', startSec, endSec: startSec + 0.5 }, ls, BPM)).toMatchObject({ line: 1, firstNote: 0 });
+    expect(fixedMoment({ id: 'y', segment: 'chorus1', rap: false, effect: 'telephone', words: 'Go Now', startSec, endSec: startSec + 1 }, ls, BPM)).toMatchObject({ line: 1 });
     // where the frame decides: 1.245 s read as score time is beat 2.49, nearer the first line's 1; back in score time at
     // the onset (+0.024 s) it is beat 2.538, nearer the second line's 4
-    expect(fixedMoment({ id: 'z', segment: 'chorus1', effect: 'telephone', words: 'Go Now', startSec: 1.245, endSec: sec(4) }, ls, BPM)).toMatchObject({ line: 1 });
+    expect(fixedMoment({ id: 'z', segment: 'chorus1', rap: false, effect: 'telephone', words: 'Go Now', startSec: 1.245, endSec: sec(4) }, ls, BPM)).toMatchObject({ line: 1 });
   });
 
   it('finds a kept artifact\'s moment by its section, effect, words and time', () => {
     const lines = many(1); // three lines "One Two Three" at beats 1, 9, 17
     const at = (effect: Parameters<typeof fixedMoment>[0]['effect'], words: string, startSec: number, endSec: number) =>
-      fixedMoment({ id: 'x', segment: 'verse1', effect, words, startSec, endSec }, lines, BPM);
+      fixedMoment({ id: 'x', segment: 'verse1', rap: false, effect, words, startSec, endSec }, lines, BPM);
     expect(at('telephone', 'One Two Three', sec(9) - 0.03, sec(11))).toMatchObject({ segment: 'verse1', line: 1, firstNote: 0, lastNote: 2, effect: 'telephone', id: 'x' });
     expect(at('delayThrow', 'Three', sec(18) - 0.03, sec(23))).toMatchObject({ line: 2, firstNote: 2, lastNote: 2 });
     // an echo's patch lies in the gap after its line; its words name how many it copies
@@ -1009,7 +1009,7 @@ describe('the same moment in the other sections of its type (owner 2026-11-29)',
   it('puts the effect on the same words, on the same occurrence, and says why a section is skipped', () => {
     // the second "Notice" of chorus1 (line 1)
     const second = cand({ segment: 'chorus1', line: 1, firstNote: 0, lastNote: 1, effect: 'delayThrow' });
-    const m = sameTypeMatches(s, lines, second, [{ segment: 'chorus3', effect: 'reverbThrow', words: 'Notice' }]);
+    const m = sameTypeMatches(s, lines, second, [{ segment: 'chorus3', rap: false, effect: 'reverbThrow', words: 'Notice' }]);
     expect(m).toEqual([
       { segment: 'chorus2', why: '“Notice” is sung there only once' },
       { segment: 'Hook', why: '“Notice” is not sung there' },
@@ -1017,7 +1017,7 @@ describe('the same moment in the other sections of its type (owner 2026-11-29)',
     ]);
     // the first "Notice" goes on chorus2's one; an effect already there on those words skips the section
     const first = cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 1, effect: 'delayThrow' });
-    const again = sameTypeMatches(s, lines, first, [{ segment: 'chorus3', effect: 'delayThrow', words: 'Notice' }]);
+    const again = sameTypeMatches(s, lines, first, [{ segment: 'chorus3', rap: false, effect: 'delayThrow', words: 'Notice' }]);
     expect(again[0]).toEqual({ segment: 'chorus2', candidate: expect.objectContaining({ line: 0, firstNote: 0, lastNote: 1 }) });
     expect(again[2]).toEqual({ segment: 'chorus3', why: 'it already has this effect on “Notice”' });
     // a line effect matches the line's text, an echo its copied words

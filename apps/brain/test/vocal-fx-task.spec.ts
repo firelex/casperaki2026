@@ -22,7 +22,7 @@ import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
 import { applyAceLayer, applyRapLyrics, approveVocalFx, generatorParams, isRapClip, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
-import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, RAP_CHANGED, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { FRESH_CHOICE, freshChoice, keptEffects, NO_TAKES, playingLeadTakes, planMoment, RAP_CHANGED, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { RAP_LINES_NOT_KEPT, RAP_LYRICS_EDITED } from '../src/vocalFx/rapAlign.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
@@ -428,7 +428,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     // no new effect on the kept one's line, and the rejected effect is not suggested again on its words there
     const sent = (submitted[0]!['sections'] as Section[]).flatMap((sec) => sec.moments.map((m) => ({ segment: sec.segment, ...m })));
     const lines = linesOf(chosenSong);
-    const keptMoment = fixedMoment({ id: keep.id, segment: keep.attachedTo.scope === 'segment' ? keep.attachedTo.segment : '', ...keep.vocalFx! }, lines, chosenSong.bpm);
+    const keptMoment = fixedMoment({ id: keep.id, segment: keep.attachedTo.scope === 'segment' ? keep.attachedTo.segment : '', rap: false, ...keep.vocalFx! }, lines, chosenSong.bpm);
     const { chosen } = chooseMoments(melodyCandidates(chosenSong, lines, TITLE), lines, chosenSong.bpm, {
       fixed: [keptMoment],
       rejected: [{ segment: reject.attachedTo.scope === 'segment' ? reject.attachedTo.segment : '', effect: reject.vocalFx!.effect, words: reject.vocalFx!.words }],
@@ -543,7 +543,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const { id, song } = await songWithLyrics(h, 'vocal-fx-unsung');
     const r = await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song });
     expect(r.status).toBe(400);
-    expect(r.body).toEqual({ error: 'no_takes', message: 'Sing the lead vocal first: Add vocal FX needs a sung take' });
+    expect(r.body).toEqual({ error: 'no_takes', message: 'Sing the lead vocal or make the rap first: Add vocal FX needs a sung or rapped take' });
   });
 
   /** The first word of the song's sung lines (playing takes) where `effect` fits, as a placed moment. */
@@ -590,7 +590,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const add = vocalFxOf(made).find((a) => a.vocalFx!.mode === 'add')!;
     const lines = linesOf(made);
     const placeOn = (a: typeof add, reason: string) => {
-      const at = fixedMoment({ id: a.id, segment: a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '', ...a.vocalFx! }, lines, made.bpm);
+      const at = fixedMoment({ id: a.id, segment: a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '', rap: false, ...a.vocalFx! }, lines, made.bpm);
       return { segment: at.segment, line: at.line, firstNote: at.firstNote, lastNote: at.lastNote, effect: at.effect, reason, ...(at.echoWords !== undefined ? { echoWords: at.echoWords } : {}) } as const;
     };
     const again = placeOn(add, 'Again.');
@@ -1005,8 +1005,8 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     ];
     type AlignSection = { segment: string; audio: string; lines: string[] };
     /** The fake vocals service with a rap_align stage too: `answer` makes rap_align.json from the sections sent. */
-    const withAlign = (answer: (sections: AlignSection[]) => unknown = (ss) => ({ sections: ss.map((s) => ({ segment: s.segment, words: WORDS })), refused: [] })) => {
-      const fx = fakeClient();
+    const withAlign = (answer: (sections: AlignSection[]) => unknown = (ss) => ({ sections: ss.map((s) => ({ segment: s.segment, words: WORDS })), refused: [] }), places?: (ids: string[]) => string[]) => {
+      const fx = fakeClient(places);
       const aligned: Record<string, unknown>[] = [];
       const client = {
         submit: async (p: Record<string, unknown>) => {
@@ -1183,6 +1183,75 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       const { song, segment } = rapped(sung);
       await expect(runVocalFx(ctxOf(song, withAlign(() => ({ sections: [], refused: [] })).client).ctx)).rejects.toThrow(`neither lined up nor refused ${segment}`);
       await expect(runVocalFx(ctxOf(song, withAlign(() => ({ sections: [{ segment: 'nowhere', words: WORDS }], refused: [] })).client).ctx)).rejects.toThrow('"nowhere"');
+    });
+
+    describe('rap moments (Task R2)', () => {
+      /** The rap's section as the fx stage is sent it (its own section, beside a sung take of the section). */
+      const rapSection = (segment: string) => `${segment} (rap)`;
+
+      it('chooses moments on the rap lines and renders them from the rap take, as a section of their own; the muted lead there gets none (Review Focus 4)', async () => {
+        const h = await boot(openSongsStore({ path: ':memory:' }));
+        const { song: sung } = await sungSong(h, 'rap-moments');
+        const { song, segment, sha } = rapped(sung);
+        fxCues = [{ section: `${sectionLabel(segment)} (rap)`, line: 2, word: 'weak', effect: 'telephone', reason: 'A weak, thin voice.' }];
+        const { client, fxSubmitted } = withAlign(undefined, (ids) => ids);
+        const result = await runVocalFx(ctxOf(song, client).ctx);
+        const sections = fxSubmitted[0]!['sections'] as Section[];
+        // the lead take of the rapped section is muted under the rap: no lead moment there
+        expect(sections.map((x) => x.segment)).not.toContain(segment);
+        const rapSec = sections.find((x) => x.segment === rapSection(segment))!;
+        expect(rapSec).toBeDefined();
+        // the rap's own take, decoded like a sung one
+        expect(Buffer.from(rapSec.audio, 'base64').toString('ascii', 0, 4)).toBe('RIFF');
+        // the telephone on the second rap line: from its first word's aligned start, no take delay; no notes (no pitch)
+        const tel = rapSec.moments.find((m) => m.effect === 'telephone')!;
+        expect(tel.words).toBe('got weak');
+        expect(tel.word_start_s).toBeCloseTo(2.02, 9);
+        expect(tel.notes).toEqual([]);
+        // the patches: on the rap take (its hash) and the Rap track
+        const rapPatches = result.patches.filter((p) => p.instrument !== undefined);
+        expect(rapPatches.length).toBe(rapSec.moments.length);
+        for (const p of rapPatches) expect([p.segment, p.instrument, p.takeSha256]).toEqual([segment, RAP_TRACK, sha]);
+        expect(result.patches.filter((p) => p.instrument === undefined).every((p) => p.segment !== segment)).toBe(true);
+        const stored = vocalFxInto(song, result);
+        const rapFx = vocalFxOf(stored).filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.instrument === RAP_TRACK);
+        expect(rapFx.length).toBe(rapPatches.length);
+        expect(vocalFxTakeOf(stored, rapFx[0]!)?.id).toBe(rapTakeOf(stored, segment).id);
+
+        // an approved rap effect is kept by the next run (its words found again on its rap line, which plays)
+        const keep = rapFx.find((a) => a.vocalFx!.effect === 'telephone')!;
+        const approved = approveVocalFx(stored, keep.id);
+        fxCues = [];
+        const again = withAlign(undefined, (ids) => ids);
+        const r2 = await runVocalFx(ctxOf(approved, again.client).ctx);
+        expect(r2.kept).toContain(keep.id);
+        // and nothing new overlaps it on its rap line
+        const sent2 = (again.fxSubmitted[0]!['sections'] as Section[]).find((x) => x.segment === rapSection(segment));
+        expect((sent2?.moments ?? []).every((m) => m.words !== 'got weak')).toBe(true);
+      });
+
+      it('a rap-only song (every lead take muted, a rap playing) runs on the rap alone; with neither, it fails with NO_TAKES', async () => {
+        const h = await boot(openSongsStore({ path: ':memory:' }));
+        const { id, song: sung } = await sungSong(h, 'rap-only');
+        const { song, segment } = rapped(sung);
+        const leadSections = [...playingLeadTakes(song).keys()];
+        const rapOnly = leadSections.reduce((x, seg) => setTakesMuted(x, 'Vocal', seg, true), song);
+        expect(playingLeadTakes(rapOnly).size).toBe(0);
+        const { client, fxSubmitted } = withAlign(undefined, (ids) => ids);
+        const result = await runVocalFx(ctxOf(rapOnly, client).ctx);
+        expect((fxSubmitted[0]!['sections'] as Section[]).map((x) => x.segment)).toEqual([rapSection(segment)]);
+        expect(result.patches.every((p) => p.instrument === RAP_TRACK)).toBe(true);
+        // the task starts on such a song
+        const started = await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song: rapOnly });
+        expect(started.status).toBe(201);
+        await h.tasks.idle();
+        // no sung take and no rap: refused
+        expect(NO_TAKES).toBe('Sing the lead vocal or make the rap first: Add vocal FX needs a sung or rapped take');
+        const silent = setTakesMuted(rapOnly, RAP_TRACK, segment, true);
+        await expect(runVocalFx(ctxOf(silent, withAlign().client).ctx)).rejects.toThrow(NO_TAKES);
+        const refused = await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song: silent });
+        expect([refused.status, refused.body.error]).toEqual([400, 'no_takes']);
+      });
     });
 
     it('resumes after a restart: the alignment job is followed, not sent again; after the fx job started it is read back', async () => {
