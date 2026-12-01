@@ -53,9 +53,9 @@ lined up by rap_align):
   resampling, the length kept sample for sample; Signalsmith Stretch, tried first, shifts -8 cents by only -2.8);
 - low double (add): the word an octave down by WORLD (its pitch track halved, its spectral envelope and aperiodicity
   kept, so the formants stay), in the centre, 9 dB under the word;
-- beat repeat (replace): over the last half bar of a rap section, the span's first 1/8 note repeated on every 1/16 note
-  (each repeat cut where the next starts), the last two repeats 3 dB and 6 dB down, ending at the section end; placed
-  on the grid it is sent, with no onset search.
+- beat repeat (replace): from the last half bar of a rap section, the span's first 1/8 note repeated on every 1/16 note
+  (each repeat cut where the next starts), the last two repeats 3 dB and 6 dB down, ending at the section end or at
+  the end of the last word starting in the half bar when later; placed on the grid it is sent, with no onset search.
 """
 from __future__ import annotations
 
@@ -437,19 +437,20 @@ def low_double(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float
 
 
 def beat_repeat(take: np.ndarray, sr: int, start_s: float, end_s: float, bpm: float) -> tuple[np.ndarray, float, float]:
-    """The beat repeat, a replace patch (rap FX plan, Task R3) over the last half bar of a section, start_s to end_s
-    (the section's end; end_s - start_s must be BEAT_REPEAT_BEATS beats): the span's first 1/8 note
-    (BEAT_REPEAT_SLICE_BEATS) repeated from start_s on every 1/16 note (BEAT_REPEAT_STEP_BEATS), each repeat cut where
-    the next starts (faded out over BEAT_REPEAT_FADE_OUT_S; faded in over BEAT_REPEAT_FADE_IN_S but the first, which is
-    the take itself), the last one ending at end_s; the last BEAT_REPEAT_FADED repeats each BEAT_REPEAT_FADE_DB under
-    the one before. The patch covers [start_s - XFADE_S, end_s + XFADE_S]: the take at the handle before, silence at the
-    handle after (the take comes back in under the engine's crossfade, after the last repeat's fade). Returns (patch,
-    start_s, end_s). Raises when the span is not half a bar, runs outside the take with its handles, or its first 1/8
-    note is silent."""
+    """The beat repeat, a replace patch (rap FX plan, Task R3) from the start of a section's last half bar, start_s, to
+    end_s: the section's end, or later (rulings round: the end of the last word starting in the half bar, so no word
+    comes back in after the roll); end_s - start_s is at least BEAT_REPEAT_BEATS beats. The span's first 1/8 note
+    (BEAT_REPEAT_SLICE_BEATS) is repeated from start_s on every 1/16 note (BEAT_REPEAT_STEP_BEATS) to end_s, each repeat
+    cut where the next starts (faded out over BEAT_REPEAT_FADE_OUT_S; faded in over BEAT_REPEAT_FADE_IN_S but the
+    first, which is the take itself), the last one cut at end_s; the last BEAT_REPEAT_FADED repeats of the roll each
+    BEAT_REPEAT_FADE_DB under the one before. The patch covers [start_s - XFADE_S, end_s + XFADE_S]: the take at the
+    handle before, silence at the handle after (the take comes back in under the engine's crossfade, after the last
+    repeat's fade). Returns (patch, start_s, end_s). Raises when the span is shorter than half a bar, runs outside the
+    take with its handles, or its first 1/8 note is silent."""
     take = _check(take, sr, "take")
     beat = _beat(bpm)
-    if abs((end_s - start_s) - BEAT_REPEAT_BEATS * beat) > 0.5 / sr:
-        raise ValueError(f"vocal fx: beat repeat: the span {start_s}-{end_s} s must be the last half bar "
+    if (end_s - start_s) < BEAT_REPEAT_BEATS * beat - 0.5 / sr:
+        raise ValueError(f"vocal fx: beat repeat: the span {start_s}-{end_s} s must be at least the last half bar "
                          f"({BEAT_REPEAT_BEATS * beat:.4f} s at {bpm:g} bpm), not {end_s - start_s:.4f} s")
     a, b = _bounds(len(take), sr, start_s, end_s, XFADE_S)
     s0, e0 = int(round(start_s * sr)), int(round(end_s * sr))
@@ -459,15 +460,15 @@ def beat_repeat(take: np.ndarray, sr: int, start_s: float, end_s: float, bpm: fl
                          f"above -60 dBFS)")
     patch = np.zeros((b - a, take.shape[1]))
     patch[:s0 - a] = take[a:s0]
-    steps = int(round(BEAT_REPEAT_BEATS / BEAT_REPEAT_STEP_BEATS))
+    step_s = BEAT_REPEAT_STEP_BEATS * beat
+    steps = int(np.ceil((end_s - start_s) / step_s - 1e-9))
     for k in range(steps):
-        k0 = int(round((start_s + k * BEAT_REPEAT_STEP_BEATS * beat) * sr))
-        k1 = e0 if k == steps - 1 else int(round((start_s + (k + 1) * BEAT_REPEAT_STEP_BEATS * beat) * sr))
+        k0 = int(round((start_s + k * step_s) * sr))
+        k1 = e0 if k == steps - 1 else int(round((start_s + (k + 1) * step_s) * sr))
         piece = _fade(head[:k1 - k0], sr, 0.0 if k == 0 else BEAT_REPEAT_FADE_IN_S, BEAT_REPEAT_FADE_OUT_S)
         faded = max(0, k - (steps - 1 - BEAT_REPEAT_FADED))
         patch[k0 - a:k1 - a] = piece * 10 ** (BEAT_REPEAT_FADE_DB * faded / 20)
     return patch.astype(np.float32), start_s, end_s
-
 
 def tape_stop(take: np.ndarray, sr: int, word_start_s: float, word_end_s: float,
               bpm: float) -> tuple[np.ndarray, float, float]:

@@ -1882,7 +1882,7 @@ def test_beat_repeat_rolls_the_spans_first_eighth_on_sixteenths_to_the_section_e
 
 
 @pytest.mark.parametrize("call", [
-    lambda: fx.beat_repeat(_roll_take(), SR, 3.5, 4.0, BPM),  # not half a bar
+    lambda: fx.beat_repeat(_roll_take(), SR, 3.5, 4.0, BPM),  # shorter than half a bar
     lambda: fx.beat_repeat(_roll_take(), SR, 5.0, 6.0, BPM),  # its handle runs past the take
     lambda: fx.beat_repeat(_roll_take(), SR, 0.0, 1.0, BPM),  # its handle starts before the take
     lambda: fx.beat_repeat(np.zeros((n(6.0), 2), np.float32), SR, 3.0, 4.0, BPM),  # silent
@@ -1912,3 +1912,30 @@ def test_run_rap_add_effects(tmp_path, effect):
     assert p["preview_file"] and p["without_file"]
     assert abs(p["start_s"] - (0.5 - fx.ONSET_LEAD_S)) < 0.05 and p["preview_start_s"] == p["start_s"]
     assert p["preview_end_s"] >= 1.5
+
+
+def test_beat_repeat_rolls_on_past_the_section_end_to_the_span_end():
+    """Rulings round: the span may run past the half bar (to the padded end of the last word starting in it); the
+    roll goes on over it on 1/16 notes, the last two repeats of the whole roll 3 and 6 dB down, the last one cut at
+    the span's end."""
+    take = _roll_take()
+    start_s, end_s = 3.0, 4.3  # half a bar (1 s) and 0.3 s more: 11 repeats, the last 0.05 s long
+    patch, p0, p1 = fx.beat_repeat(take, SR, start_s, end_s, BPM)
+    assert (p0, p1) == (start_s, end_s) and len(patch) == n(end_s + X) - n(start_s - X)
+    a = n(start_s - X)
+    step = n(BEAT / 4)
+    head = take[n(start_s):n(start_s) + step, 0].astype(np.float64)
+    gains = []
+    for k in range(11):
+        at = n(start_s + k * BEAT / 4) - a
+        size = min(step, n(end_s) - a - at)
+        inner = slice(n(0.004), size - n(0.006))
+        got, ref = patch[at:at + size, 0].astype(np.float64)[inner], head[inner]
+        g = float(np.dot(got, ref) / np.dot(ref, ref))
+        assert np.abs(got - g * ref).max() < 1e-3
+        gains.append(g)
+    assert gains[:9] == pytest.approx([1.0] * 9, abs=1e-3)
+    assert 20 * np.log10(gains[9]) == pytest.approx(-3.0, abs=0.05) and 20 * np.log10(gains[10]) == pytest.approx(-6.0, abs=0.05)
+    assert np.abs(patch[-n(X):]).max() == 0
+    with pytest.raises(ValueError, match="at least the last half bar"):
+        fx.beat_repeat(take, SR, 3.5, 4.0, BPM)

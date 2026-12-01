@@ -189,12 +189,26 @@ describe('the rap effects (Task R3): rhyme stack, low double, beat repeat', () =
     expect([last.effect, ...last.alternatives.map((a) => a.effect)]).toEqual(['beatRepeat', 'lowDouble', 'rhymeStack']);
   });
 
-  it('yields to a chorus entry effect on the chorus\'s first beat (overlap in time clashes across tracks, Task R2): the entry leads into the chorus', () => {
+  it('stands beside a chorus entry effect on the chorus\'s first beat (rulings round: a lead-in before its own section does not clash with a rap effect)', () => {
     const onBeat: Line = { ...LATE, notes: LATE.notes.map((x) => ({ ...x, start: x.start - 4 })), sungEnds: LATE.sungEnds.map((e) => e - 4) };
     const lines = [...VERSE, onBeat];
-    const { chosen, dropped } = chooseMoments(melodyCandidates(song, lines, 'Zebra Quartz'), lines, BPM);
-    expect(chosen.some((c) => c.effect === 'beatRepeat')).toBe(false);
-    expect(dropped.find((d) => d.c.effect === 'beatRepeat')?.why).toMatch(/leads into the chorus/u);
+    const { chosen } = chooseMoments(melodyCandidates(song, lines, 'Zebra Quartz'), lines, BPM);
+    expect(chosen.some((c) => c.effect === 'beatRepeat')).toBe(true);
+    expect(chosen.some((c) => c.segment === 'chorus1' && c.line === 0 && c.firstNote === 0 && ['reverseSwell', 'stutter', 'pingPongStutter'].includes(c.effect))).toBe(true);
+  });
+
+  it('is suggested before a pre-chorus too (rulings round)', () => {
+    const toPre = { ...song, songStructure: [{ name: 'verse1', bars: [{}, {}, {}, {}] }, { name: 'preChorus1', bars: [{}, {}] }] } as unknown as Song;
+    expect(melodyCandidates(toPre, VERSE, 'Zebra Quartz').filter((c) => c.effect === 'beatRepeat').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[3, 1, 2]]);
+  });
+
+  it('plans a beat repeat to the padded end of its last word when that runs past the section end (rulings round)', () => {
+    const late: Line = { ...KEEP, notes: [KEEP.notes[0]!, KEEP.notes[1]!, w('real', 7.5, 8.3)], sungEnds: [KEEP.sungEnds[0]!, KEEP.sungEnds[1]!, beats(8.45)] };
+    const ls = [...RAP, late];
+    const c = melodyCandidates(song, ls, 'Zebra Quartz').find((x) => x.effect === 'beatRepeat')!;
+    const m = serviceMoment(planMoment({ ...c, on: true, rank: 0, position: 0 }, 0, ls, BPM, 'c'.repeat(64), { rapTrack: 'Rap' }));
+    expect(m['word_start_s']).toBe(7);
+    expect(m['word_end_s']).toBeCloseTo(8.45, 9);
   });
 
   it('plans them for the service: rhyme_stack and low_double on their word, beat_repeat on the half bar to the section end', () => {

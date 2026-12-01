@@ -28,7 +28,7 @@ import type { TaskJobs, TaskStep } from '../store.js';
 import { alignRapTakes, isRapTakePlaying, playingRapTakes, RapStepSchema, type RapStep } from './rapAlign.js';
 import { lyricCues } from './cues.js';
 import {
-  BEAT_REPEAT_BEATS,
+  beatRepeatSpan,
   checkPlaced,
   chooseMoments,
   copyMoments,
@@ -357,10 +357,11 @@ export function planMoment(
     rank: c.rank,
     position: c.position,
     takeSha256,
-    // a beat repeat (Task R3) is on the grid: the section's last half bar, to the section's end (fx.py beat_repeat)
-    wordStartSec: takeSec(c.effect === 'beatRepeat' ? line.sectionBeats - BEAT_REPEAT_BEATS : first.start, bpm),
+    // a beat repeat (Task R3) is on the grid: from the section's last half bar to the later of the section's end and
+    // its last word's end (beatRepeatSpan; fx.py beat_repeat)
+    wordStartSec: takeSec(c.effect === 'beatRepeat' ? beatRepeatSpan(c, lines, bpm)[0] : first.start, bpm),
     // a hard tune's span runs on through the sung extension and the release (hardTuneEnd); its notes stay as sung
-    wordEndSec: takeSec(c.effect === 'hardTune' ? hardTuneEnd(line, lines, bpm) : c.effect === 'beatRepeat' ? line.sectionBeats : ends.at(-1)!, bpm),
+    wordEndSec: takeSec(c.effect === 'hardTune' ? hardTuneEnd(line, lines, bpm) : c.effect === 'beatRepeat' ? beatRepeatSpan(c, lines, bpm)[1] : ends.at(-1)!, bpm),
     // a rapped word has no pitch: a rap moment sends no notes (only a hard tune and the in-word stutter read them, and
     // neither goes on rap: RAP_EFFECTS)
     notes:

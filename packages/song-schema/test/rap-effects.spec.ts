@@ -6,6 +6,7 @@ import { RAP_TRACK, type AIArtifact, type RapWord, type Song } from '../src/inde
 import type { SungNote } from '../src/sung-melody.js';
 import {
   BEAT_REPEAT_BEATS,
+  beatRepeatSpan,
   checkPlaced,
   clashWith,
   extent,
@@ -167,5 +168,47 @@ describe('beatRepeat (Review Focus 5)', () => {
     const { accepted, refused } = checkPlaced([rap('beatRepeat', 1, 2, 3)], lines, BPM, []);
     expect(refused).toEqual([]);
     expect(accepted.map((a) => a.c.effect)).toEqual(['beatRepeat']);
+  });
+});
+
+describe('rulings round (Task R3)', () => {
+  // "night" rapped on past the section end: 3.50-4.20 s, its padded end 4.35 s (beat 8.7)
+  const longNight = (takeSec = 5.5) => leadAndRapLinesOf(song([rapTake({ rapWords: [...WORDS.slice(0, 6), { text: 'night', startSec: 3.5, endSec: 4.2, line: 1 }], output: { uri: `vocal-take:${RAP_SHA}.ogg`, sha256: RAP_SHA, durationSeconds: takeSec } })]), PLAYS);
+
+  it('the span ends at the later of the section end and the padded end of the last word starting in the half bar', () => {
+    expect(beatRepeatSpan(rap('beatRepeat', 1, 2, 3), lines, BPM)).toEqual([6, 8]); // "night" ends 3.95 s: the section end
+    const [a, b] = beatRepeatSpan(rap('beatRepeat', 1, 2, 3), longNight(), BPM);
+    expect(a).toBe(6);
+    expect(b).toBeCloseTo(beats(4.35), 9);
+    expect(extent(rap('beatRepeat', 1, 2, 3), longNight(), BPM)[1]).toBeCloseTo(beats(4.35), 9);
+    expect(melodyRules(rap('beatRepeat', 1, 2, 3), longNight(), BPM)).toEqual([]);
+  });
+
+  it('...capped by the take (less its crossfade); the section end itself must still fit the take', () => {
+    const [, b] = beatRepeatSpan(rap('beatRepeat', 1, 2, 3), longNight(4.3), BPM);
+    expect(b).toBeCloseTo(beats(4.3 - 0.01), 9);
+    expect(melodyRules(rap('beatRepeat', 1, 2, 3), longNight(4.3), BPM)).toEqual([]);
+    expect(melodyRules(rap('beatRepeat', 1, 2, 3), longNight(4.005), BPM)).toEqual([{ hard: true, why: expect.stringMatching(/past the end of the rap take/u) }]);
+  });
+
+  it('a rap effect may overlap a lead effect where the lead effect\'s overlapping part lies before its own section (a lead-in into the next section)', () => {
+    const roll = rap('beatRepeat', 1, 2, 3);
+    for (const effect of ['stutter', 'pingPongStutter', 'reverseSwell'] as const) {
+      const leadIn = cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 0, effect });
+      expect(clashWith(roll, [leadIn], lines, BPM)).toBeUndefined();
+      expect(clashWith(leadIn, [roll], lines, BPM)).toBeUndefined();
+    }
+  });
+
+  it('...but not where the overlap reaches into the lead effect\'s section, nor on one track', () => {
+    // the roll runs on to beat 8.7, into chorus1, over "Oh"
+    const long = longNight();
+    const roll = rap('beatRepeat', 1, 2, 3);
+    const stutter = cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 0, effect: 'stutter' });
+    expect(clashWith(roll, [stutter], long, BPM)).toBe(stutter);
+    expect(clashWith(stutter, [roll], long, BPM)).toBe(roll);
+    // one track: a rap stutter into "night"'s line would clash as before (the exception is across tracks only)
+    const stack = rap('rhymeStack', 1, 3);
+    expect(clashWith(roll, [stack], lines, BPM)).toBe(stack);
   });
 });

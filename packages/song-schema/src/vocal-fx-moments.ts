@@ -735,6 +735,23 @@ export function beatRepeatWords(segment: string, rap: boolean, lines: readonly L
   return { line: at.l.index, firstNote: at.i, lastNote: at.l.notes.length - 1, word: word.text };
 }
 
+/** A beat repeat's span in beats from the section start (rulings round, Task R3): from the section's last half bar to
+ *  the later of the section end and where the voice stops the last word of its track starting in the half bar (its
+ *  padded end, Line.sungEnds), so no word comes back in after the roll; capped by the take, less the crossfade handle
+ *  (a rap take's length; a sung take's section plus TAKE_TAIL_SEC). Errors name a moment off its line (lineOf). */
+export function beatRepeatSpan(c: Pick<Candidate, 'segment' | 'line' | 'rap'>, lines: readonly Line[], bpm: number): [number, number] {
+  const line = lineOf(c, lines);
+  const beatsOf = (sec: number) => (sec * bpm) / 60;
+  const spanStart = line.sectionBeats - BEAT_REPEAT_BEATS;
+  const lastEnd = lines
+    .filter((l) => l.segment === line.segment && sameTrack(l, line))
+    .flatMap((l) => l.notes.map((x, i) => ({ start: x.start, end: sungEnd(l, i) })))
+    .filter((x) => x.start >= spanStart - EPS && x.start < line.sectionBeats - EPS)
+    .reduce((m, x) => Math.max(m, x.end), line.sectionBeats);
+  const takeSec = line.rap !== undefined ? line.rap.takeSec : line.sectionBeats * (60 / bpm) + TAKE_TAIL_SEC;
+  return [spanStart, Math.max(line.sectionBeats, Math.min(lastEnd, beatsOf(takeSec - FX_XFADE_SEC)))];
+}
+
 /** Why a beat repeat is refused, or null (rap FX plan, Task R3; Review Focus 5). Its span is the last half bar of the
  *  section (BEAT_REPEAT_BEATS), on the grid: the section must be at least that long with the replace patch's crossfade
  *  handle before it inside the take, at least one word of the section's rap must start inside it, the moment covers the
@@ -790,10 +807,13 @@ export function extent(c: Candidate, lines: readonly Line[], bpm: number, agains
   if (c.effect === 'stutter' || c.effect === 'pingPongStutter') return [from - STUTTER_GAP_BEATS - beatsOf(ONSET_SLACK_SEC), to];
   if (c.effect === 'reverseSwell') return [from - SWELL_BEATS - beatsOf(ONSET_SLACK_SEC), to];
   if (c.effect === 'tapeStop') return [from, to + tapeStopRunOn(bpm)];
-  // the rap's effects (Task R3): a rhyme stack's later copy runs on past the word; a beat repeat is its section's last
-  // half bar
+  // the rap's effects (Task R3): a rhyme stack's later copy runs on past the word; a beat repeat is its span
+  // (beatRepeatSpan: the section's last half bar, on to its last word's end)
   if (c.effect === 'rhymeStack') return [from, to + beatsOf(RHYME_STACK_LATEST_SEC)];
-  if (c.effect === 'beatRepeat') return [line.sectionStart + line.sectionBeats - BEAT_REPEAT_BEATS, line.sectionStart + line.sectionBeats];
+  if (c.effect === 'beatRepeat') {
+    const [a, b] = beatRepeatSpan(c, lines, bpm);
+    return [line.sectionStart + a, line.sectionStart + b];
+  }
   if (c.effect === 'hardTune') return [from, line.sectionStart + hardTuneEnd(line, lines, bpm)];
   if (c.effect === 'delayThrow') return [from, to + DELAY_REPEATS * DELAY_BEATS];
   // its echoes end by the gap's end (syllableDelayEchoes)
@@ -871,7 +891,8 @@ export function fixedMoment(
 }
 
 /** The first of `others` that `c` overlaps in song time (extent; across section boundaries), or undefined. Two replace
- *  effects of one section must also keep MIN_REPLACE_GAP_SEC apart (they split the same take). The rule every new
+ *  effects of one section must also keep MIN_REPLACE_GAP_SEC apart (they split the same take). A rap effect and a lead
+ *  effect do not clash where their overlap ends by the lead effect's section start (a lead-in into its section). The rule every new
  *  moment meets: one the rules choose, one a person places, a copy into another section. */
 export function clashWith<T extends Candidate>(c: Candidate, others: readonly T[], lines: readonly Line[], bpm: number): T | undefined {
   const beatSec = 60 / bpm;
@@ -881,7 +902,15 @@ export function clashWith<T extends Candidate>(c: Candidate, others: readonly T[
     const gapBeats = Math.max(b0 - a1, a0 - b1);
     // two replace effects split one take only on one track of one section
     if (k.segment === c.segment && (k.rap === true) === (c.rap === true) && VOCAL_FX_MODE[c.effect] === 'replace' && VOCAL_FX_MODE[k.effect] === 'replace') return gapBeats * beatSec < MIN_REPLACE_GAP_SEC - EPS;
-    return gapBeats < -EPS;
+    if (gapBeats >= -EPS) return false;
+    // a rap effect and a lead effect (rulings round, Task R3) may overlap where the lead effect's overlapping part lies
+    // before its own section's start: a lead-in into the next section (a reverse swell, a lead-in or ping-pong
+    // stutter) over the end of a rap section
+    if ((k.rap === true) !== (c.rap === true)) {
+      const lead = c.rap === true ? k : c;
+      if (Math.min(a1, b1) <= lineOf(lead, lines).sectionStart + EPS) return false;
+    }
+    return true;
   });
 }
 

@@ -87,7 +87,8 @@ export const TITLE_STRENGTH = 2.1;
  *  last word: RHYME_STACK_STRENGTH on a couplet's second line (an odd line index: the rhyme lands there),
  *  RHYME_STACK_FIRST_LINE_STRENGTH on its first; both above a rap throw with under a beat of gap (at most 0.5), below a
  *  line end with real space. A low double on the last word of a section's last rap line, just above the rhyme stack
- *  there. A beat repeat over the last half bar of a verse's rap before a chorus, above both (the roll into the chorus). */
+ *  there. A beat repeat over the last half bar of a verse's rap before a chorus or a pre-chorus, above both (the roll into
+ *  it). */
 export const RHYME_STACK_STRENGTH = 1.0;
 export const RHYME_STACK_FIRST_LINE_STRENGTH = 0.6;
 export const LOW_DOUBLE_STRENGTH = 1.1;
@@ -167,7 +168,7 @@ export function melodyCandidates(song: Song, lines: readonly Line[], title: stri
 
     // the rap's own effects (Task R3): a rhyme stack on every rap line's last word (the lines are rhyming couplets),
     // stronger on a couplet's second line; on a section's last rap line a low double, and a beat repeat over its last
-    // half bar when the section is a verse followed by a chorus
+    // half bar when the section is a verse followed by a chorus or a pre-chorus
     if (line.rap !== undefined) {
       add(line, lastWord, 'rhymeStack', line.index % 2 === 1 ? RHYME_STACK_STRENGTH : RHYME_STACK_FIRST_LINE_STRENGTH, line.index % 2 === 1 ? 'The rhyme that closes a couplet.' : 'The rhyme at the end of a rap line.');
       const lastRapLine = !lines.some((l) => l.rap !== undefined && l.segment === line.segment && l.index > line.index);
@@ -175,8 +176,10 @@ export function melodyCandidates(song: Song, lines: readonly Line[], title: stri
         add(line, lastWord, 'lowDouble', LOW_DOUBLE_STRENGTH, 'The last word of the rap in this section.');
         const next = order[order.indexOf(line.segment) + 1];
         const roll = beatRepeatWords(line.segment, true, lines);
-        if (segmentType(line.segment) === 'verse' && next !== undefined && segmentType(next) === 'chorus' && roll !== undefined && roll.line === line.index) {
-          add(line, { text: '', firstNote: roll.firstNote, lastNote: roll.lastNote }, 'beatRepeat', BEAT_REPEAT_STRENGTH, 'The rap rolls into the chorus.');
+        const into = next === undefined ? undefined : segmentType(next);
+        // into a chorus or a pre-chorus (rulings round)
+        if (segmentType(line.segment) === 'verse' && (into === 'chorus' || into === 'preChorus') && roll !== undefined && roll.line === line.index) {
+          add(line, { text: '', firstNote: roll.firstNote, lastNote: roll.lastNote }, 'beatRepeat', BEAT_REPEAT_STRENGTH, into === 'chorus' ? 'The rap rolls into the chorus.' : 'The rap rolls into the pre-chorus.');
         }
       }
     }
