@@ -68,6 +68,7 @@ describe('vocal-fx artifact schema', () => {
       'rhymeStack',
       'lowDouble',
       'beatRepeat',
+      'dropout',
     ]);
     expect(VOCAL_FX_MODE).toEqual({
       hardTune: 'replace',
@@ -86,6 +87,7 @@ describe('vocal-fx artifact schema', () => {
       rhymeStack: 'add',
       lowDouble: 'add',
       beatRepeat: 'replace',
+      dropout: 'band',
     });
   });
   it('the rap effects (rap FX plan, Task R3) silence no backings', () => {

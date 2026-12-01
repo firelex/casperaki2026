@@ -398,3 +398,40 @@ describe('rap patches (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2)', (
     expect(vocalFxOf(remade)).toHaveLength(1);
   });
 });
+
+describe('a dropout (rap FX plan, Task R4): a band patch, no audio of its own', () => {
+  const dropout = (segment: string, takeN: string, on: boolean, startSec = 2.506) => ({
+    segment, takeSha256: sha(takeN), on,
+    fx: { effect: 'dropout' as const, mode: 'band' as const, startSec, endSec: 4, words: 'home', reason: 'the last word before the chorus' },
+  });
+
+  it('becomes a vocal-fx artifact with no output, named by its take and start, conditioned on its take', () => {
+    const out = applyVocalFx(sung, { patches: [dropout(s1, 'a', true)], dropped: [], kept: [] });
+    const [a] = vocalFxOf(out);
+    expect(a).toMatchObject({ id: `vocal-fx:${s1}:dropout:aaaaaaaa-2506`, conditioning: { hashes: [sha('a')] }, vocalFx: { effect: 'dropout', mode: 'band' } });
+    expect(a!.output).toBeUndefined();
+  });
+
+  it('a band patch carries no audio, and every other patch does', () => {
+    expect(() => applyVocalFx(sung, { patches: [{ ...dropout(s1, 'a', true), sha256: sha('c'), durationSeconds: 1 }], dropped: [], kept: [] })).toThrow(/band/u);
+    const { sha256: _s, durationSeconds: _d, ...silent } = patch(s1, 'a', 'c', true);
+    expect(() => applyVocalFx(sung, { patches: [silent as never], dropped: [], kept: [] })).toThrow(/audio/u);
+  });
+
+  it('a dropout approved meanwhile leaves out no new vocal patch it overlaps in time (it is on the band), only another dropout on its words', () => {
+    const once = applyVocalFx(sung, { patches: [dropout(s1, 'a', true, 1.0)], dropped: [], kept: [] });
+    const approved = approveVocalFx(once, vocalFxOf(once)[0]!.id);
+    const plan = suggestedVocalFx(approved, { patches: [patch(s1, 'a', 'c', true), dropout(s1, 'a', true, 1.0)], dropped: [], kept: [] });
+    expect(plan.left).toEqual([1]);
+  });
+
+  it('ticks, approves and rejects as any effect', () => {
+    const once = applyVocalFx(sung, { patches: [{ ...dropout(s1, 'a', true), fx: { ...dropout(s1, 'a', true).fx, group: 'g:1' } }, { ...patch(s1, 'a', 'c', false), fx: { ...patch(s1, 'a', 'c', false).fx, group: 'g:1' } }], dropped: [], kept: [] });
+    const [d, h] = vocalFxOf(once) as [AIArtifact, AIArtifact];
+    const switched = setVocalFxOn(once, [h.id]);
+    expect(vocalFxOf(switched).map((a) => a.muted === true)).toEqual([true, false]);
+    const approved = approveVocalFx(once, d.id);
+    expect(vocalFxOf(approved)[0]!.vocalFx?.approved).toBe(true);
+    expect(vocalFxOf(rejectVocalFx(approved, d.id)).map((a) => a.id)).toEqual([h.id]);
+  });
+});

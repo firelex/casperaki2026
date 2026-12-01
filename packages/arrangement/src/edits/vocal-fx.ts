@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { isRapFx, parseSong, RapWordSchema, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_KIND, VocalFxSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { artifactOutput, isRapFx, parseSong, RapWordSchema, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_KIND, VocalFxSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { vocalFxRejectedOf, VOCAL_FX_REJECTED_PARAM, type VocalFxRejection } from '@casperaki/song-schema/vocal-fx-rejected';
 
@@ -18,9 +18,10 @@ export const VOCAL_FX_MODEL_ID = 'casperaki-vocal-fx';
 export const VocalFxPatchSchema = z
   .object({
     segment: z.string().min(1),
-    /** The patch audio (stored as vocal-take:<sha256>.ogg). */
-    sha256: Sha256Schema,
-    durationSeconds: z.number().positive(),
+    /** The patch audio (stored as vocal-take:<sha256>.ogg) and its length. A band effect (a dropout: rap FX plan, Task
+     *  R4) has no audio, so neither. */
+    sha256: Sha256Schema.optional(),
+    durationSeconds: z.number().positive().optional(),
     /** The audio hash of the take the patch was made from (the sung take, or the rap take). */
     takeSha256: Sha256Schema,
     /** The track of that take when it is not the lead's Vocal: the rap track (rap FX plan, Task R2). Absent: the
@@ -35,7 +36,8 @@ export const VocalFxPatchSchema = z
     /** A placed moment's patch only: the id of the older effect it renders again (approving it), which it replaces. */
     replaces: z.string().min(1).optional(),
   })
-  .strict();
+  .strict()
+  .refine((p) => (p.fx.mode === 'band') === (p.sha256 === undefined) && (p.sha256 === undefined) === (p.durationSeconds === undefined), 'a patch has its audio (sha256 and durationSeconds) but a band effect (a dropout), which has none');
 export type VocalFxPatch = z.infer<typeof VocalFxPatchSchema>;
 
 /** A rap take's words as Add vocal FX aligned them (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R1): the take
@@ -101,7 +103,7 @@ export function withRapWords(song: Song, alignments: readonly RapAlignment[]): S
   if (alignments.length === 0) return song;
   const ids = new Map<string, RapAlignment>();
   for (const al of alignments) {
-    const take = song.aiArtifacts.find((a) => isRapClip(a) && a.attachedTo.scope === 'segment' && a.attachedTo.segment === al.segment && a.output.sha256 === al.takeSha256);
+    const take = song.aiArtifacts.find((a) => isRapClip(a) && a.attachedTo.scope === 'segment' && a.attachedTo.segment === al.segment && artifactOutput(a).sha256 === al.takeSha256);
     if (take === undefined) throw new Error(`applyVocalFx: the song has no rap take of ${al.segment} with the audio ${al.takeSha256} (the rap was made again)`);
     ids.set(take.id, al);
   }
@@ -142,7 +144,10 @@ function planSuggested(song: Song, r: VocalFxResult): { kept: string[]; left: nu
       const take = a.conditioning?.hashes?.[0];
       if (take === undefined) throw new Error(`applyVocalFx: the vocal-fx artifact "${a.id}" has no conditioning.hashes[0] (its take's audio hash)`);
       if (a.attachedTo.scope !== 'segment' || a.attachedTo.segment !== p.segment || take !== p.takeSha256) return false;
-      return (v.effect === p.fx.effect && v.words === p.fx.words) || (v.startSec < p.fx.endSec && p.fx.startSec < v.endSec);
+      if (v.effect === p.fx.effect && v.words === p.fx.words) return true;
+      // a band effect (a dropout) is on the band, not the voice: in the way of another band effect only
+      if ((v.mode === 'band') !== (p.fx.mode === 'band')) return false;
+      return v.startSec < p.fx.endSec && p.fx.startSec < v.endSec;
     });
     if (inWay.length === 0) return;
     left.push(i);
@@ -163,15 +168,16 @@ function groupKey(a: AIArtifact): string | undefined {
 /** "the hardTune on "la" in chorus1": a vocal-fx artifact, named in a task's message. */
 const namedFx = (a: AIArtifact) => `the ${a.vocalFx!.effect} on "${a.vocalFx!.words}" in ${a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '?'}`;
 
-/** A result's patches as vocal-fx artifacts (muted where not ticked). */
+/** A result's patches as vocal-fx artifacts (muted where not ticked). A band effect (a dropout) has no audio: it is
+ *  named by its take and its start (ms), and has no output. */
 function artifactsOf(r: VocalFxResult): AIArtifact[] {
   return r.patches.map((p) => ({
-    id: `${VOCAL_FX_KIND}:${p.segment}:${p.fx.effect}:${p.sha256.slice(0, 8)}`,
+    id: `${VOCAL_FX_KIND}:${p.segment}:${p.fx.effect}:${p.sha256 === undefined ? `${p.takeSha256.slice(0, 8)}-${Math.round(p.fx.startSec * 1000)}` : p.sha256.slice(0, 8)}`,
     kind: VOCAL_FX_KIND,
     modelId: VOCAL_FX_MODEL_ID,
     modelVersion: '1',
     conditioning: { hashes: [p.takeSha256] },
-    output: { uri: `vocal-take:${p.sha256}.ogg`, sha256: p.sha256, durationSeconds: p.durationSeconds },
+    ...(p.sha256 === undefined ? {} : { output: { uri: `vocal-take:${p.sha256}.ogg`, sha256: p.sha256, durationSeconds: p.durationSeconds } }),
     attachedTo: { scope: 'segment', segment: p.segment, instrument: p.instrument === undefined ? 'Vocal' : p.instrument },
     vocalFx: p.fx,
     ...(p.on ? {} : { muted: true }),

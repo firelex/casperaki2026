@@ -161,7 +161,7 @@ describe('the rules of a moment on a rap line', () => {
   const rap = (effect: Candidate['effect'], line: number, firstNote: number, lastNote = firstNote) => cand({ segment: 'verse1', line, firstNote, lastNote, effect, rap: true });
 
   it('offers exactly the effects that need no pitch and no syllable notes', () => {
-    expect([...RAP_EFFECTS].sort()).toEqual(['delayThrow', 'echo', 'pingPongStutter', 'reverbThrow', 'reverseSwell', 'stutter', 'tapeStop', 'telephone', 'underwater', 'rhymeStack', 'lowDouble', 'beatRepeat'].sort());
+    expect([...RAP_EFFECTS].sort()).toEqual(['delayThrow', 'echo', 'pingPongStutter', 'reverbThrow', 'reverseSwell', 'stutter', 'tapeStop', 'telephone', 'underwater', 'rhymeStack', 'lowDouble', 'beatRepeat', 'dropout'].sort());
   });
 
   it('refuses hard tune, syllable delay, word stutter and reverb bloom on rap', () => {

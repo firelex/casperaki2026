@@ -7,7 +7,11 @@
 // No lane name has brackets: the engine's lane grouping (Mixer.h baseName) cuts a name at "(", which would fold the
 // lifted lane into the wet lane and give it the wet lane's sends.
 
+import { aceInstrumentOfTrack, type AceInstrument } from './ace-layer.js';
 import { vocalSendLiftDb, type VocalSendLift } from './genres.js';
+// user-audio.ts imports this file too: its constants are read only when isVocalLane runs
+import { USER_AUDIO_KIND, type UserAudioGroup } from './user-audio.js';
+import { BACKING_VOCAL_TRACKS } from './vocal-fx.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import { isSongSectionType, sectionTypeOfSegment, type SongSectionType } from './section-types.js';
 
@@ -71,4 +75,22 @@ export function lanesOfTrackArtifact(song: SongForVocalLanes, a: Pick<AIArtifact
   if (at.scope === 'song' || !at.instrument) return [];
   const section = a.kind === 'soulx-vocal' && at.scope === 'segment' ? [wetLaneOfSection(song, at.instrument, at.segment).lane] : [];
   return [...new Set([at.instrument, wetLane(at.instrument), ...section])];
+}
+
+/** The lead's track. */
+const LEAD_TRACK = 'Vocal';
+/** The AI layers that are voices (ACE_MIX_TYPES vocalsLaSinger): the rap, AI backing vocals and ad-libs. */
+const VOCAL_ACE_INSTRUMENTS: readonly AceInstrument[] = ['rap', 'backing_vocals', 'adlibs'];
+/** The uploaded tracks' group that is a voice (user-audio.ts USER_AUDIO_GROUPS). */
+const VOCAL_USER_GROUP: UserAudioGroup = 'vocals';
+
+/** Whether an engine lane is a vocal one, by its track (trackOfLane): the lead's Vocal, the backing vocals, the rap and
+ *  the AI vocal layers (backing vocals, ad-libs), and an uploaded track in the vocals group (the song's artifacts tell
+ *  which). Every other lane is the band. A dropout (Task R4) lowers every lane that is not. */
+export function isVocalLane(song: { readonly aiArtifacts: readonly Pick<AIArtifact, 'kind' | 'attachedTo'>[] }, lane: string): boolean {
+  const track = trackOfLane(lane);
+  if (track === LEAD_TRACK || (BACKING_VOCAL_TRACKS as readonly string[]).includes(track)) return true;
+  const ace = aceInstrumentOfTrack(track);
+  if (ace !== undefined) return VOCAL_ACE_INSTRUMENTS.includes(ace);
+  return song.aiArtifacts.some((a) => a.kind === USER_AUDIO_KIND && a.attachedTo.scope === 'track' && a.attachedTo.instrument === track && a.attachedTo.group === VOCAL_USER_GROUP);
 }

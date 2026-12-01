@@ -7,6 +7,7 @@
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import type { Song } from './schemas/song.js';
 import { trackOfLane } from './vocal-lanes.js';
+import { artifactOutput } from './artifact-output.js';
 
 /** The AI artifact kind of an uploaded or recorded track. */
 export const USER_AUDIO_KIND = 'user-audio';
@@ -70,7 +71,7 @@ export interface UserAudioWindow {
 
 /** An uploaded track's window (throws without the file's duration). */
 export function userAudioWindow(a: AIArtifact & { attachedTo: UserAudioAttachment }): UserAudioWindow {
-  const duration = a.output.durationSeconds;
+  const duration = artifactOutput(a).durationSeconds;
   if (duration === undefined) throw new Error(`the uploaded track "${a.attachedTo.instrument}" has no duration`);
   const at = a.attachedTo;
   const offsetSec = at.offsetSec ?? 0;

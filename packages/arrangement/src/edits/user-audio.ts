@@ -4,6 +4,7 @@
 // song.trackOrder.
 
 import {
+  artifactOutput,
   LufsSchema,
   parseSong,
   RAP_TRACK,
@@ -126,7 +127,7 @@ export function setUserAudioTake(song: Song, track: string, take: { readonly sha
  *  from `startSec` in the song. Fades that no longer fit are shortened to fit, in proportion. */
 export function trimUserAudio(song: Song, track: string, w: { readonly startSec: number; readonly offsetSec: number; readonly lengthSec: number }): Song {
   const a = uploadOf(song, track);
-  const duration = a.output.durationSeconds;
+  const duration = artifactOutput(a).durationSeconds;
   if (duration === undefined) throw new Error(`trimUserAudio: "${track}" has no duration`);
   if (!(w.offsetSec >= 0)) throw new Error(`trimUserAudio: the offset into "${track}" must be 0 s or more (got ${w.offsetSec})`);
   if (!(w.lengthSec > 0)) throw new Error(`trimUserAudio: the length of "${track}" must be more than 0 s (got ${w.lengthSec})`);

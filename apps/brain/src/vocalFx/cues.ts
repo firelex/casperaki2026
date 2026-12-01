@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
-import { beatRepeatWords, fitsMelody, LINE_EFFECTS, lineWords, MAX_ECHO_WORDS, MAX_ON, RAP_EFFECTS, RAP_ONLY_EFFECTS, SUGGESTED_EFFECTS, type Candidate, type Line } from './moments.js';
+import { beatRepeatWords, fitsMelody, LINE_EFFECTS, lineWords, MAX_DROPOUTS, MAX_ECHO_WORDS, MAX_ON, RAP_EFFECTS, RAP_ONLY_EFFECTS, SUGGESTED_EFFECTS, type Candidate, type Line } from './moments.js';
 
 export const MAX_ROUNDS = 3;
 /** The most cues the model may give. */
@@ -33,6 +33,7 @@ const EFFECT_HELP: Partial<Record<VocalFxEffect, string>> = {
   rhymeStack: 'a rhyme stack: the last word of a rapped line is doubled by two extra voices, one in the left speaker and one in the right, each a split second late and very slightly out of tune with the other, so the rhyme lands wider and thicker. On the last word of a rapped line only, best the rhyme that closes a pair of rhyming lines.',
   lowDouble: 'a low double: a copy of the word an octave lower is added under the voice, in the middle, like a deep second voice on that one word, so it hits harder. On one word of a rapped line: a punchline or hook word, the word the line is built to land on.',
   beatRepeat: 'a beat repeat: the last half bar of a verse\'s rap is chopped into a fast stutter, its first moment repeated on every sixteenth note like a drum roll and fading at the very end, so the rap rolls into the pre-chorus or chorus. Only at the end of a verse\'s rap that comes just before a pre-chorus or chorus; name the last word of that verse\'s last rapped line.',
+  dropout: 'a dropout: the whole band drops out under the last word before the chorus, so the chorus hits harder. The instruments go silent from that word until the chorus starts, and the voices carry on alone. On the last word of the last line just before a chorus (sung or rapped), when the word ends a little before the chorus. At most one in the whole song.',
 };
 
 function helpOf(e: VocalFxEffect): string {
@@ -87,7 +88,7 @@ function brief(lines: readonly Line[], title: string): string {
     'For each moment give:',
     `- "section": the part of the song, written exactly as above (for example "Chorus 1"${rapped ? ', or "Verse 2 (rap)" for a rapped line' : ''});`,
     '- "line": the line number in that part, as above;',
-    `- "word": one word of that line, copied exactly as it is written there (for an effect on a whole line, the word that suggested it; for an "echo", the last word of the line; for a "syllableDelay", the last word of the line, which must have two or more syllables${rapped ? '; for a "rhymeStack", the last word of the rapped line; for a "beatRepeat", the last word of the verse\'s last rapped line' : ''});`,
+    `- "word": one word of that line, copied exactly as it is written there (for an effect on a whole line, the word that suggested it; for an "echo", the last word of the line; for a "syllableDelay", the last word of the line, which must have two or more syllables; for a "dropout", the last word of the last line before a chorus${rapped ? '; for a "rhymeStack", the last word of the rapped line; for a "beatRepeat", the last word of the verse\'s last rapped line' : ''});`,
     `- "effect": one of the effect names above (${offered.map((e) => `"${e}"`).join(', ')});`,
     '- "reason": one short sentence saying why this effect suits these words;',
     `- "echoWords": only for an "echo", and then always: the most of the line's last words the echo may repeat, a whole number from 1 to ${MAX_ECHO_WORDS} (1 for a short answer such as "yet", 2 or 3 for a hook or a question). The echo repeats as many of them as fit in the pause. Leave "echoWords" out for every other effect.`,
@@ -111,6 +112,8 @@ function parse(text: string, lines: readonly Line[], bpm: number): Candidate[] |
   const a = AnswerSchema.safeParse(raw);
   if (!a.success) return 'Your last answer did not have a list "cues" of moments, each with a "section", a whole-number "line", a "word", an "effect" and a "reason" (one short sentence).';
   if (a.data.cues.length > MAX_CUES) return `Your last answer had ${a.data.cues.length} cues, but at most ${MAX_CUES} are wanted: keep only the best ones.`;
+  const dropouts = a.data.cues.filter((c) => c.effect === 'dropout').length;
+  if (dropouts > MAX_DROPOUTS) return `Your last answer had ${dropouts} "dropout" cues, but a song gets at most ${MAX_DROPOUTS}: keep only the best one.`;
   const problems: string[] = [];
   const out: Candidate[] = [];
   for (const cue of a.data.cues) {

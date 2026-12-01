@@ -21,7 +21,7 @@ import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
-import { applyAceLayer, applyRapLyrics, approveVocalFx, generatorParams, isRapClip, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
+import { applyAceLayer, applyRapLyrics, approveVocalFx, generatorParams, isRapClip, rejectVocalFx, setTakesMuted, setVocalFxOn, VOCAL_FX_REJECTED_PARAM, vocalFxRejectedOf } from '@casperaki/arrangement';
 import { FRESH_CHOICE, freshChoice, hasFxTakes, keptEffects, NO_TAKES, placeInputProblem, playingLeadTakes, planMoment, RAP_CHANGED, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { RAP_LINES_NOT_KEPT, RAP_LYRICS_EDITED } from '../src/vocalFx/rapAlign.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
@@ -159,6 +159,18 @@ function patchOf<P extends { segment: string; fx: { effect: string; words: strin
   return p;
 }
 
+/** The song with its suggested dropout (Task R4) rejected, so the run chooses as it did before dropouts: for the tests
+ *  of every moment sent to the service, of alternatives and of copies, which a dropout (never sent, never copied, one
+ *  slot of the ten) would change. */
+function withoutDropout(song: Song): Song {
+  const lines = linesOf(song);
+  const drops = melodyCandidates(song, lines, TITLE).filter((c) => c.effect === 'dropout');
+  const block = song.generator!.params as Record<string, unknown>;
+  const inner = generatorParams(song).params ?? {};
+  const rejected = drops.map((c) => ({ segment: c.segment, effect: 'dropout', words: momentWords(c, lines) }));
+  return { ...song, generator: { ...song.generator!, params: { ...block, params: { ...inner, [VOCAL_FX_REJECTED_PARAM]: rejected } } } } as Song;
+}
+
 /** A language model that fails the test when it is asked anything. */
 const noModel: ChatModel = { complete: () => Promise.reject(new Error('the language model was asked again')) };
 
@@ -270,10 +282,16 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       expect(l.sungEnds[c.lastNote]!).toBeGreaterThanOrEqual(l.notes[c.lastNote]!.start + l.notes[c.lastNote]!.duration);
     }
 
-    // The result: two patches, stored as takes, with the service's times; the rest dropped and named.
-    expect(result.patches).toHaveLength(2);
+    // The result: two patches, stored as takes, with the service's times; the rest dropped and named. The chosen
+    // dropout (Task R4) is not sent: its patch is its span, with no audio, first.
+    const chosenDropouts = chosen.filter((c) => c.effect === 'dropout');
+    expect(chosenDropouts).toHaveLength(1);
+    const bandPatches = result.patches.filter((x) => x.fx.mode === 'band');
+    expect(bandPatches.map((x) => [x.segment, x.fx.effect, x.sha256, x.on])).toEqual(chosenDropouts.map((c) => [c.segment, 'dropout', undefined, c.on]));
+    const rendered = result.patches.filter((x) => x.fx.mode !== 'band');
+    expect(rendered).toHaveLength(2);
     const fx = fxJson();
-    for (const [i, patch] of result.patches.entries()) {
+    for (const [i, patch] of rendered.entries()) {
       expect(existsSync(join(dir, 'takes', `${patch.sha256}.ogg`))).toBe(true);
       expect(patch.fx.startSec).toBe(fx.patches[i]!.start_s);
       expect(patch.fx.endSec).toBe(fx.patches[i]!.end_s);
@@ -290,7 +308,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     // the ticked moments the service dropped make room: placed moments the tick rules allow are ticked instead
     const placed = chosen.slice(0, 2);
     const ticked = tickMoments([...placed].sort((a, b) => a.rank - b.rank), (c) => c.position, new Set(placed.filter((c) => c.on)));
-    expect(result.patches.map((x) => x.on)).toEqual(placed.map((c) => ticked.has(c)));
+    expect(rendered.map((x) => x.on)).toEqual(placed.map((c) => ticked.has(c)));
     const lost = result.dropped.filter((d) => d.why === 'no clear start of the word in the audio');
     expect(lost).toHaveLength(fx.dropped.length);
 
@@ -517,7 +535,9 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     // The same moments and patches (an Ogg encode differs in its stream serial number, so the files' hashes differ).
     const shaless = (r: typeof first) => ({ ...r, patches: r.patches.map(({ sha256: _s, fx: { previewSha256: _p, previewWithoutSha256: _w, ...fx }, ...p }) => ({ ...p, fx })) });
     expect(shaless(again)).toEqual(shaless(first));
-    for (const p of again.patches) expect(existsSync(join(dir, 'takes', `${p.sha256}.ogg`))).toBe(true);
+    for (const p of again.patches.filter((x) => x.fx.mode !== 'band')) expect(existsSync(join(dir, 'takes', `${p.sha256}.ogg`))).toBe(true);
+    // the dropout's patch (no audio) is made again from the moments read back
+    expect(again.patches.filter((x) => x.fx.mode === 'band')).toHaveLength(1);
   });
 
   it('an add patch the service sent without its preview\'s "without" audio fails naming it', async () => {
@@ -629,10 +649,11 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
 
   it('a normal run copies each chosen moment into the other sections of its type, ticked like it, outside the caps', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
-    const { song } = await sungSong(h);
+    // its dropout rejected: the choice of alternatives and copies as before dropouts (withoutDropout)
+    const song = withoutDropout((await sungSong(h)).song);
     const lines = linesOf(song);
-    const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
-    const { copies } = copyMoments(song, lines, song.bpm, chosen);
+    const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm, { rejected: vocalFxRejectedOf(generatorParams(song).params) });
+    const { copies } = copyMoments(song, lines, song.bpm, chosen, { rejected: vocalFxRejectedOf(generatorParams(song).params) });
     expect(copies.length).toBeGreaterThan(0);
     const { client, submitted } = fakeClient((ids) => ids);
     const run = ctxOf(song, client);
@@ -679,6 +700,50 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(applied.status).toBe(200);
     const saved = (await send('GET', `${h.url}/api/songs/${applied.body.songId as string}`)).body.song as Song;
     expect(vocalFxOf(saved).every((a) => a.vocalFx!.approved === true)).toBe(true);
+  });
+
+  it('a dropout (Task R4) placed alone sends the service nothing: its patch is its span, with no audio, approved', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h, 'vocal-fx-place');
+    const lines = linesOf(song);
+    // the last word of a sung section followed by another section
+    const order = song.songStructure.map((x) => x.name);
+    const line = [...lines].reverse().find((l) => order.indexOf(l.segment) < order.length - 1 && !lines.some((m) => m.segment === l.segment && m.index > l.index))!;
+    const w = lineWords(line).at(-1)!;
+    const place = { segment: line.segment, line: line.index, firstNote: w.firstNote, lastNote: w.lastNote, effect: 'dropout' as const, reason: 'Added by hand.' };
+    const { client, submitted } = fakeClient((ids) => ids);
+    const result = await runVocalFx(ctxOf(song, client, { model: noModel, options: { place: [place] } }).ctx);
+    expect(submitted).toHaveLength(0);
+    expect(result.patches).toHaveLength(1);
+    const p = result.patches[0]!;
+    expect(p.sha256).toBeUndefined();
+    expect(p.durationSeconds).toBeUndefined();
+    const beat = 60 / song.bpm;
+    expect(p.fx).toMatchObject({ effect: 'dropout', mode: 'band', approved: true, words: w.text });
+    expect(p.fx.startSec).toBeCloseTo(line.notes[w.firstNote]!.start * beat + TAKE_DELAY_MS / 1000, 9);
+    expect(p.fx.endSec).toBeCloseTo(line.sectionBeats * beat, 9);
+    const into = vocalFxInto(song, result);
+    const a = vocalFxOf(into)[0]!;
+    expect(a.output).toBeUndefined();
+    expect(vocalFxTakeOf(into, a)).toBeDefined();
+    // it has no preview, either way
+    expect(() => withoutSpan(a.vocalFx!, a.id)).toThrow(/no audio of its own/u);
+  });
+
+  it('a normal run never sends a chosen dropout to the service, and stores it beside the rendered patches', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const lines = linesOf(song);
+    const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
+    const dropout = chosen.flatMap((c) => [c, ...c.alternatives]).filter((c) => c.effect === 'dropout');
+    expect(dropout).toHaveLength(1);
+    const { client, submitted } = fakeClient((ids) => ids);
+    const result = await runVocalFx(ctxOf(song, client).ctx);
+    expect((submitted[0]!['sections'] as Section[]).flatMap((x) => x.moments).map((m) => m.effect)).not.toContain('dropout');
+    const band = result.patches.filter((p) => p.fx.effect === 'dropout');
+    expect(band).toHaveLength(1);
+    expect(band[0]).toMatchObject({ segment: dropout[0]!.segment, fx: { mode: 'band' } });
+    expect(band[0]!.sha256).toBeUndefined();
   });
 
   it('applies the patches as vocal-fx artifacts and plays them with and without the effect', async () => {
@@ -835,11 +900,12 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
 
     it('sends every alternative to the service and stores it with its position\'s group, the top-ranked one alone ticked', async () => {
       const h = await boot(openSongsStore({ path: ':memory:' }));
-      const { song } = await sungSong(h);
+      // its dropout rejected: the choice of alternatives and copies as before dropouts (withoutDropout)
+    const song = withoutDropout((await sungSong(h)).song);
       const lines = linesOf(song);
-      const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
+      const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm, { rejected: vocalFxRejectedOf(generatorParams(song).params) });
       expect(chosen.some((c) => c.alternatives.length > 0)).toBe(true);
-      const { copies } = copyMoments(song, lines, song.bpm, chosen);
+      const { copies } = copyMoments(song, lines, song.bpm, chosen, { rejected: vocalFxRejectedOf(generatorParams(song).params) });
       const { client, submitted } = fakeClient((ids) => ids);
       const result = await runVocalFx(ctxOf(song, client).ctx);
       const sent = (submitted[0]!['sections'] as Section[]).flatMap((x) => x.moments);
@@ -886,7 +952,8 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
 
     it('copies the whole group into the sections of its type; approving the chosen effect in every copy switches each group to it (Review Focus 3)', async () => {
       const h = await boot(openSongsStore({ path: ':memory:' }));
-      const { song } = await sungSong(h);
+      // its dropout rejected: the choice of alternatives and copies as before dropouts (withoutDropout)
+    const song = withoutDropout((await sungSong(h)).song);
       const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
       const fx = vocalFxOf(once);
       const seg = (a: (typeof fx)[number]) => (a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '');

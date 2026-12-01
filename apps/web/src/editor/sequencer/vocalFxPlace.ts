@@ -203,6 +203,7 @@ export function approvePlan(ctx: PlaceContext, fx: AIArtifact, everywhere: boole
   if (fx.vocalFx === undefined) throw new Error(`the vocal-fx artifact "${fx.id}" has no vocalFx`);
   if (fx.vocalFx.approved === true) throw new Error(`the vocal effect "${fx.id}" is already approved`);
   if (!everywhere) return { approveId: fx.id, alsoApprove: [], approvedThere: [], place: [], warnings: [], displaces: [], replacesGroups: [], skipped: [] };
+  if (fx.vocalFx.mode === 'band') throw new Error(`the vocal effect "${fx.id}" is a dropout, one per song: approve it alone, not in every section of its type`);
   const origin = momentOf(ctx, fx);
   const words = momentWords(origin, ctx.lines);
   const { copies, skipped } = copiesOf(ctx, origin);
@@ -338,7 +339,8 @@ export function addEffectMenu(ctx: PlaceContext, segment: string, starts: readon
     const label = named ? `${name} on “${momentWords(c, lines)}”` : name;
     const plan = planOf(ctx, way, [{ c, reason: REASON }], []);
     if (plan.place.length === 0) return { effect, label, why: plan.skipped[0]!.why };
-    if (every === undefined) return { effect, label, plan };
+    // one dropout per song (rap FX plan, Task R4): never placed in every section of its type
+    if (every === undefined || effect === 'dropout') return { effect, label, plan };
     const { copies, skipped } = copiesOf(ctx, c);
     const all = planOf(ctx, way, [{ c, reason: REASON }, ...copies.map((x) => ({ c: x, reason: REASON }))], skipped);
     return { effect, label, plan, everywhere: { label: `${label} here and in ${every}`, plan: all } };

@@ -9,6 +9,8 @@ import { planMoment, serviceMoment } from '../src/vocalFx/vocalFxTask.js';
 import type { Song } from '@casperaki/song-schema';
 
 const BPM = 120; // a beat is 0.5 s
+/** What follows verse1 (Line.nextSection: a dropout runs to it, Task R4). */
+const V1_NEXT = { segment: 'chorus1', type: 'chorus' as const };
 const song = { bpm: BPM, songStructure: [{ name: 'verse1', bars: [{}, {}, {}, {}] }, { name: 'chorus1', bars: [{}, {}] }] } as unknown as Song;
 
 /** A rap word: start and aligned end in seconds; its sung end is given in seconds too. */
@@ -18,12 +20,12 @@ const beats = (sec: number) => (sec * BPM) / 60;
 // verse1 rap: line 0 "Saw you first" ending at 1.35 s (sung end), the next rap word at 4 s (5.3 beats of gap);
 // line 1 "Got weak" ending 4.75 s, then line 2 "So deep" right after it (no gap).
 const RAP: Line[] = [
-  { segment: 'verse1', index: 0, notes: [w('Saw', 0.2, 0.3), w('you', 0.36, 0.44), w('first', 1.0, 1.2)], sungEnds: [beats(0.36), beats(0.59), beats(1.35)], text: 'Saw you first', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } },
-  { segment: 'verse1', index: 1, notes: [w('Got', 4.0, 4.1), w('weak', 4.2, 4.6)], sungEnds: [beats(4.2), beats(4.75)], text: 'Got weak', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } },
-  { segment: 'verse1', index: 2, notes: [w('So', 4.8, 4.9), w('deep', 4.95, 5.2)], sungEnds: [beats(4.95), beats(5.35)], text: 'So deep', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } },
+  { segment: 'verse1', index: 0, notes: [w('Saw', 0.2, 0.3), w('you', 0.36, 0.44), w('first', 1.0, 1.2)], sungEnds: [beats(0.36), beats(0.59), beats(1.35)], text: 'Saw you first', sectionBeats: 16, sectionStart: 0, nextSection: V1_NEXT, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } },
+  { segment: 'verse1', index: 1, notes: [w('Got', 4.0, 4.1), w('weak', 4.2, 4.6)], sungEnds: [beats(4.2), beats(4.75)], text: 'Got weak', sectionBeats: 16, sectionStart: 0, nextSection: V1_NEXT, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } },
+  { segment: 'verse1', index: 2, notes: [w('So', 4.8, 4.9), w('deep', 4.95, 5.2)], sungEnds: [beats(4.95), beats(5.35)], text: 'So deep', sectionBeats: 16, sectionStart: 0, nextSection: V1_NEXT, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } },
 ];
 // a sung lead line in chorus1
-const LEAD: Line = { segment: 'chorus1', index: 0, notes: [{ start: 0, duration: 1, midi: 60, word: 'Oh' }, { start: 2, duration: 1, midi: 64, word: 'Yeah' }, { start: 4, duration: 1, midi: 67, word: 'Now' }], sungEnds: [1, 3, 5], text: 'Oh Yeah Now', sectionBeats: 8, sectionStart: 16 };
+const LEAD: Line = { segment: 'chorus1', index: 0, notes: [{ start: 0, duration: 1, midi: 60, word: 'Oh' }, { start: 2, duration: 1, midi: 64, word: 'Yeah' }, { start: 4, duration: 1, midi: 67, word: 'Now' }], sungEnds: [1, 3, 5], text: 'Oh Yeah Now', sectionBeats: 8, sectionStart: 16, nextSection: null };
 const LINES = [...RAP, LEAD];
 
 describe('melodyCandidates on rap lines', () => {
@@ -99,7 +101,7 @@ describe('rulings round (Task R2)', () => {
     // "Saw you first" ends 1.35 s; the next rap line at 1.70 s: 0.7 beats
     const near: Line[] = [
       { ...RAP[0]! },
-      { segment: 'verse1', index: 1, notes: [w('Got', 1.7, 1.8), w('weak', 1.9, 2.3)], sungEnds: [beats(1.9), beats(2.45)], text: 'Got weak', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } },
+      { segment: 'verse1', index: 1, notes: [w('Got', 1.7, 1.8), w('weak', 1.9, 2.3)], sungEnds: [beats(1.9), beats(2.45)], text: 'Got weak', sectionBeats: 16, sectionStart: 0, nextSection: V1_NEXT, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } },
     ];
     const cands = melodyCandidates(song, near, 'Zebra Quartz').filter((c) => c.line === 0 && c.firstNote === 2);
     expect(cands.map((c) => c.effect)).toEqual(expect.arrayContaining(['delayThrow', 'reverbThrow']));
@@ -129,14 +131,14 @@ describe('fix round 1 (Task R2)', () => {
     // chorus1: three lead lines; the first two end with exactly a beat of gap after a one-beat word (no echo fits:
     // the line-end effects take turns)
     const leadLines: Line[] = [
-      { segment: 'chorus1', index: 0, notes: [{ start: 0, duration: 1, midi: 60, word: 'Oh' }], sungEnds: [1], text: 'Oh', sectionBeats: 8, sectionStart: 16 },
-      { segment: 'chorus1', index: 1, notes: [{ start: 2, duration: 1, midi: 62, word: 'Yeah' }], sungEnds: [3], text: 'Yeah', sectionBeats: 8, sectionStart: 16 },
-      { segment: 'chorus1', index: 2, notes: [{ start: 4, duration: 1, midi: 64, word: 'Now' }], sungEnds: [5], text: 'Now', sectionBeats: 8, sectionStart: 16 },
+      { segment: 'chorus1', index: 0, notes: [{ start: 0, duration: 1, midi: 60, word: 'Oh' }], sungEnds: [1], text: 'Oh', sectionBeats: 8, sectionStart: 16, nextSection: null },
+      { segment: 'chorus1', index: 1, notes: [{ start: 2, duration: 1, midi: 62, word: 'Yeah' }], sungEnds: [3], text: 'Yeah', sectionBeats: 8, sectionStart: 16, nextSection: null },
+      { segment: 'chorus1', index: 2, notes: [{ start: 4, duration: 1, midi: 64, word: 'Now' }], sungEnds: [5], text: 'Now', sectionBeats: 8, sectionStart: 16, nextSection: null },
     ];
     // verse1 rap: a line end with 0.7 beats of gap (the throws only), before the chorus
     const rap: Line[] = [
       { ...RAP[0]! },
-      { segment: 'verse1', index: 1, notes: [w('Got', 1.7, 1.8), w('weak', 1.9, 2.3)], sungEnds: [beats(1.9), beats(2.45)], text: 'Got weak', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } },
+      { segment: 'verse1', index: 1, notes: [w('Got', 1.7, 1.8), w('weak', 1.9, 2.3)], sungEnds: [beats(1.9), beats(2.45)], text: 'Got weak', sectionBeats: 16, sectionStart: 0, nextSection: V1_NEXT, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } },
     ];
     const alone = melodyCandidates(song, leadLines, 'Zebra Quartz');
     const withRap = melodyCandidates(song, [...rap, ...leadLines], 'Zebra Quartz').filter((c) => c.rap === undefined);
@@ -148,7 +150,7 @@ describe('fix round 1 (Task R2)', () => {
 describe('the rap effects (Task R3): rhyme stack, low double, beat repeat', () => {
   // verse1 (16 beats, 8 s) as above, with a fourth line "Keep it real" whose "it" (7.1 s, beat 14.2) and "real" start in
   // the last half bar (beats 14-16); then chorus1
-  const KEEP: Line = { segment: 'verse1', index: 3, notes: [w('Keep', 6.0, 6.2), w('it', 7.1, 7.2), w('real', 7.5, 7.8)], sungEnds: [beats(6.35), beats(7.35), beats(7.95)], text: 'Keep it real', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } };
+  const KEEP: Line = { segment: 'verse1', index: 3, notes: [w('Keep', 6.0, 6.2), w('it', 7.1, 7.2), w('real', 7.5, 7.8)], sungEnds: [beats(6.35), beats(7.35), beats(7.95)], text: 'Keep it real', sectionBeats: 16, sectionStart: 0, nextSection: V1_NEXT, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } };
   const VERSE = [...RAP, KEEP];
   // the chorus's lead starting on its second bar: no entry effect of the chorus reaches back into the verse's last
   // half bar
@@ -281,7 +283,7 @@ describe('lyricCues and the rap effects (Task R3)', () => {
   });
 
   it('a beat repeat named on a section\'s rap is the section\'s last half bar (from its first word there to the line\'s end)', async () => {
-    const KEEP: Line = { segment: 'verse1', index: 3, notes: [w('Keep', 6.0, 6.2), w('it', 7.1, 7.2), w('real', 7.5, 7.8)], sungEnds: [beats(6.35), beats(7.35), beats(7.95)], text: 'Keep it real', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } };
+    const KEEP: Line = { segment: 'verse1', index: 3, notes: [w('Keep', 6.0, 6.2), w('it', 7.1, 7.2), w('real', 7.5, 7.8)], sungEnds: [beats(6.35), beats(7.35), beats(7.95)], text: 'Keep it real', sectionBeats: 16, sectionStart: 0, nextSection: V1_NEXT, rap: { takeId: 'rap-take', takeSec: 9.5, rollsIntoChorus: true } };
     const { m } = answers([[{ section: 'Verse 1 (rap)', line: 4, word: 'real', effect: 'beatRepeat', reason: 'Roll into the chorus.' }]]);
     const cues = await lyricCues(m, [...RAP, KEEP, LEAD], 'Night Call', BPM);
     expect(cues.map((c) => [c.effect, c.line, c.firstNote, c.lastNote, c.rap])).toEqual([['beatRepeat', 3, 1, 2, true]]);

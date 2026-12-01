@@ -31,6 +31,10 @@
       "types": "./dist/genres.d.ts",
       "import": "./dist/genres.js"
     },
+    "./artifact-output": {
+      "types": "./dist/artifact-output.d.ts",
+      "import": "./dist/artifact-output.js"
+    },
     "./vocal-fx": {
       "types": "./dist/vocal-fx.d.ts",
       "import": "./dist/vocal-fx.js"

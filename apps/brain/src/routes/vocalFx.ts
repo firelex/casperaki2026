@@ -19,7 +19,10 @@ import { join } from 'node:path';
 
 import { Router, type Request } from 'express';
 
-import { FX_XFADE_SEC, OLD_VOCAL_FX_PREVIEW, VOCAL_FX_KIND, vocalFxTakeOf, type VocalFx } from '@casperaki/song-schema';
+import { artifactOutput, BAND_FX_LISTEN, FX_XFADE_SEC, OLD_VOCAL_FX_PREVIEW, VOCAL_FX_KIND, vocalFxTakeOf, type VocalFx } from '@casperaki/song-schema';
+
+/** Why a band effect (a dropout: rap FX plan, Task R4) has no preview: it has no audio of its own. */
+export const BAND_FX_NO_PREVIEW = `A dropout has no audio of its own to preview. ${BAND_FX_LISTEN}.`;
 
 import type { SongsStore } from '../store.js';
 
@@ -60,6 +63,7 @@ function mp3Of(ffmpegBin: string, src: string, cut?: { from: number; seconds: nu
  *  those previews were made. A span starting before the section is not in the take: an error. */
 export function withoutSpan(v: VocalFx, fxId: string): [number, number] {
   let span: [number, number];
+  if (v.mode === 'band') throw new PreviewError(409, 'band_vocal_fx', BAND_FX_NO_PREVIEW);
   if (v.mode === 'replace') span = [v.startSec - FX_XFADE_SEC, v.endSec + FX_XFADE_SEC];
   else {
     if (v.previewEndSec === undefined) throw new PreviewError(409, 'old_vocal_fx', OLD_VOCAL_FX_PREVIEW);
@@ -90,6 +94,8 @@ export function createVocalFxRouter(deps: VocalFxRouterDeps): Router {
         if (!existsSync(path)) throw new PreviewError(404, 'no_audio', `${what} (${sha}.ogg) is missing from the takes.`);
         return path;
       };
+      // a dropout has no audio: nothing to preview, either way
+      if (v.mode === 'band') throw new PreviewError(409, 'band_vocal_fx', BAND_FX_NO_PREVIEW);
       if (v.mode === 'add' && v.previewEndSec === undefined) throw new PreviewError(409, 'old_vocal_fx', OLD_VOCAL_FX_PREVIEW);
       let mp3: Buffer;
       if (which === 'with') {
@@ -97,7 +103,7 @@ export function createVocalFxRouter(deps: VocalFxRouterDeps): Router {
           if (v.previewSha256 === undefined) throw new PreviewError(404, 'no_audio', `The vocal effect "${fxId}" has no preview.`);
           mp3 = await mp3Of(deps.ffmpegBin, takeFile(v.previewSha256, `The preview of the vocal effect "${fxId}"`));
         } else {
-          mp3 = await mp3Of(deps.ffmpegBin, takeFile(fx.output.sha256, `The audio of the vocal effect "${fxId}"`));
+          mp3 = await mp3Of(deps.ffmpegBin, takeFile(artifactOutput(fx).sha256, `The audio of the vocal effect "${fxId}"`));
         }
       } else if (v.previewWithoutSha256 !== undefined) {
         mp3 = await mp3Of(deps.ffmpegBin, takeFile(v.previewWithoutSha256, `The audio without the vocal effect "${fxId}"`));
@@ -105,7 +111,7 @@ export function createVocalFxRouter(deps: VocalFxRouterDeps): Router {
         const take = vocalFxTakeOf(song, fx);
         if (!take) throw new PreviewError(404, 'no_take', `The take the vocal effect "${fxId}" was made from is no longer in the song.`);
         const [from, to] = withoutSpan(v, fxId);
-        mp3 = await mp3Of(deps.ffmpegBin, takeFile(take.output.sha256, `The take the vocal effect "${fxId}" was made from`), { from, seconds: to - from });
+        mp3 = await mp3Of(deps.ffmpegBin, takeFile(artifactOutput(take).sha256, `The take the vocal effect "${fxId}" was made from`), { from, seconds: to - from });
       }
       return res.type('audio/mpeg').send(mp3);
     } catch (err) {

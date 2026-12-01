@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { isRapClip, rapLyricsOf, RapAlignmentSchema, type RapAlignment } from '@casperaki/arrangement';
-import { isTakeFresh, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { artifactOutput, isTakeFresh, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import { CancelledError, followJob } from '../sing/singTask.js';
@@ -119,8 +119,8 @@ export async function alignRapTakes(ctx: RapAlignContext): Promise<{ step: RapSt
       const sections = [];
       for (const [i, s] of send.entries()) {
         if (ctx.signal.aborted) throw new CancelledError();
-        const src = join(ctx.takesDir, `${s.take.output.sha256}.ogg`);
-        if (!existsSync(src)) throw new Error(`the rap take of ${s.segment} (${s.take.output.sha256}.ogg) is missing from the takes`);
+        const src = join(ctx.takesDir, `${artifactOutput(s.take).sha256}.ogg`);
+        if (!existsSync(src)) throw new Error(`the rap take of ${s.segment} (${artifactOutput(s.take).sha256}.ogg) is missing from the takes`);
         const wav = join(ctx.filesDir, `rap-${i}.wav`);
         await decodeToWav(ctx.ffmpegBin, src, wav, 1);
         sections.push({ segment: s.segment, audio: readFileSync(wav).toString('base64'), lines: s.lines });
@@ -155,7 +155,7 @@ export async function alignRapTakes(ctx: RapAlignContext): Promise<{ step: RapSt
       aligned.push(
         RapAlignmentSchema.parse({
           segment: sec.segment,
-          takeSha256: s.take.output.sha256,
+          takeSha256: artifactOutput(s.take).sha256,
           words: sec.words.map((w) => ({ text: w.text, startSec: w.start_s, endSec: w.end_s, line: w.line })),
         }),
       );

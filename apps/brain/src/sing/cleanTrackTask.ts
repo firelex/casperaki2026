@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { setUserAudioTake } from '@casperaki/arrangement';
-import { Sha256Schema, userAudioTracks, type Song } from '@casperaki/song-schema';
+import { artifactOutput, Sha256Schema, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { ACE_LAYER_LUFS } from '../ace/aceLayerTask.js';
 import { storeLevelledTake } from '../audio/levelledTake.js';
@@ -88,8 +88,8 @@ export async function runCleanTrack(ctx: CleanTrackContext): Promise<CleanTrackR
   let job = ctx.jobs?.clean;
   if (job === undefined) {
     const wav = await run('recording', async () => {
-      const src = join(ctx.takesDir, `${upload.output.sha256}.ogg`);
-      if (!existsSync(src)) throw new Error(`the audio of "${track}" (${upload.output.sha256}.ogg) is missing from the takes`);
+      const src = join(ctx.takesDir, `${artifactOutput(upload).sha256}.ogg`);
+      if (!existsSync(src)) throw new Error(`the audio of "${track}" (${artifactOutput(upload).sha256}.ogg) is missing from the takes`);
       const dest = join(ctx.filesDir, 'track.wav');
       await decodeToWav(ctx.ffmpegBin, src, dest, 1);
       const data = readFileSync(dest);

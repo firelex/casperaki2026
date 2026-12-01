@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 import { rapLyricsOf, rapSections } from '@casperaki/arrangement';
 import { CastingVideoInputSchema, JUDGE_IDS, type CastingVideoInput } from '@casperaki/video';
-import { ACE_LAYER_KIND, aceInstrumentOfTrack, isTakeFresh, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, aceInstrumentOfTrack, artifactOutput, isTakeFresh, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
 
 import { wavLevels } from '../routes/renders.js';
 import { engineAvatarId, lyricLinesWithWords, songTiming } from '../video/videoInput.js';
@@ -116,8 +116,8 @@ export function takeLevels(song: Song, isVoice: (a: Take) => boolean, o: { takes
       const start = segment === undefined ? undefined : starts.get(segment);
       if (start === undefined) throw new Error(`casting video: a take is on the section "${segment}", which the song does not have`);
       if (start >= o.toSeconds) continue;
-      const m = TAKE_URI.exec(a.output.uri);
-      if (!m) throw new Error(`casting video: the take ${a.id} has an unknown uri "${a.output.uri}" (want vocal-take:<sha256>.ogg)`);
+      const m = TAKE_URI.exec(artifactOutput(a).uri);
+      if (!m) throw new Error(`casting video: the take ${a.id} has an unknown uri "${artifactOutput(a).uri}" (want vocal-take:<sha256>.ogg)`);
       const file = join(o.takesDir, `${m[1]}.ogg`);
       if (!existsSync(file)) throw new Error(`casting video: the take ${a.id} is missing from the takes folder (${file})`);
       const wav = join(dir, `${m[1]}.wav`);

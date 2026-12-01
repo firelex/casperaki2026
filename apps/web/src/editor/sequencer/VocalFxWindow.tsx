@@ -124,6 +124,7 @@ export function VocalFxRow({
       <span className="w-[100px] shrink-0 font-medium text-white">{row.effect}</span>
       <span className="min-w-0 flex-1 truncate text-white/55">{row.reason}</span>
       {row.backingsNote !== undefined ? <span className="shrink-0 text-[12px] text-white/45">{row.backingsNote}</span> : null}
+      {row.bandNote !== undefined ? <span className="shrink-0 text-[12px] text-white/45">{row.bandNote}</span> : null}
       {row.approved ? (
         <Badge variant="success" className="shrink-0 border-emerald-400/40 bg-emerald-500/15 text-emerald-300" title="Approved: it always plays, and every new run of Add vocal FX keeps it">
           ✓ Approved
@@ -430,6 +431,7 @@ export function VocalFxGroupRow({
               {m.words !== group.words ? <span className="w-[140px] shrink-0 truncate text-white/70">“{m.words}”</span> : null}
               <span className="min-w-0 flex-1 truncate text-white/55">{m.reason}</span>
               {m.backingsNote !== undefined ? <span className="shrink-0 text-[12px] text-white/45">{m.backingsNote}</span> : null}
+              {m.bandNote !== undefined ? <span className="shrink-0 text-[12px] text-white/45">{m.bandNote}</span> : null}
               <RowPreviews row={m} onPlay={(which) => onPlay(m, which)} />
             </div>
           );
@@ -678,7 +680,8 @@ export function VocalFxWindow({
                     {...(() => {
                       if (sel === undefined) return {};
                       const every = everyLabel(song, sel.segment);
-                      return every !== undefined ? { approveEvery: { label: every, onSelect: () => void approve(sel, true) } } : {};
+                      // a dropout (one per song) is approved alone
+                      return every !== undefined && sel.bandNote === undefined ? { approveEvery: { label: every, onSelect: () => void approve(sel, true) } } : {};
                     })()}
                     {...(() => {
                       if (sel === undefined) return {};

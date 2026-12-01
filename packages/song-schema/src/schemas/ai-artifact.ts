@@ -92,7 +92,9 @@ export const AIArtifactSchema = z
       })
       .partial()
       .optional(),
-    output: AIArtifactOutputSchema,
+    /** The artifact's audio. Every artifact has one but a band vocal effect (a dropout: vocal-fx.ts), which has no
+     *  audio of its own. Read it with artifactOutput, which names an artifact without one. */
+    output: AIArtifactOutputSchema.optional(),
     attachedTo: AIArtifactAttachmentSchema,
     createdAt: z.string().optional(),
     /** Muted by the user or under a rap (docs/superpowers/specs/2026-11-28-rap-like-singing-design.md): shown, but left
@@ -114,6 +116,7 @@ export const AIArtifactSchema = z
   .strict()
   .refine((a) => (a.kind === USER_AUDIO_KIND) === (a.attachedTo.scope === 'track'), 'uploaded tracks (user-audio), and only they, are attached to a track')
   .refine((a) => (a.kind === VOCAL_FX_KIND) === (a.vocalFx !== undefined), 'vocal-fx artifacts, and only they, carry vocalFx')
+  .refine((a) => (a.vocalFx?.mode === 'band') === (a.output === undefined), 'every artifact has its audio (output) but a band vocal effect (a dropout), which has none')
   // the lead's effects on Vocal; the rap's on its rap track (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2)
   .refine(
     (a) => a.kind !== VOCAL_FX_KIND || (a.attachedTo.scope === 'segment' && (a.attachedTo.instrument === 'Vocal' || aceInstrumentOfTrack(a.attachedTo.instrument ?? '') === 'rap')),
@@ -124,3 +127,4 @@ export const AIArtifactSchema = z
   .refine((a) => a.rapLines === undefined || isRapTake(a), 'only a rap take (an ace-step-conditioned clip on the Rap track) keeps the lines it was rapped from')
   .refine((a) => a.vocalFx?.approved !== true || a.muted !== true, 'an approved vocal effect is never muted');
 export type AIArtifact = z.infer<typeof AIArtifactSchema>;
+

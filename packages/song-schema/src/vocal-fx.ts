@@ -3,6 +3,7 @@ import { Sha256Schema } from './schemas/common.js';
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import { ACE_LAYER_KIND, aceInstrumentOfTrack } from './ace-layer.js';
+import { artifactOutput } from './artifact-output.js';
 
 // "Add vocal FX": word-painting effects on the lead vocal, stored as short audio patches that play over a sung take
 // (docs/superpowers/specs/2026-11-29-vocal-fx-design.md).
@@ -36,12 +37,18 @@ export const VOCAL_FX_EFFECTS = [
   'rhymeStack',
   'lowDouble',
   'beatRepeat',
+  // the rap FX plan's Task R4: the whole band drops out from the last word before a chorus to the chorus ("Dropout"),
+  // over a sung lead's word or a rapped one; no audio of its own (mode band)
+  'dropout',
 ] as const;
 export type VocalFxEffect = (typeof VOCAL_FX_EFFECTS)[number];
 
-/** replace: the patch plays instead of the take under it; add: it plays on top of the take. The lead-in stutter was a
- *  replace effect until the add-on design: see isOldStutter. */
-export const VOCAL_FX_MODE: Record<VocalFxEffect, 'replace' | 'add'> = {
+/** replace: the patch plays instead of the take under it; add: it plays on top of the take; band (Task R4): no audio of
+ *  its own, the engine adapter lowers every lane but the vocal ones (isVocalLane) over its span. The lead-in stutter was
+ *  a replace effect until the add-on design: see isOldStutter. */
+export const VOCAL_FX_MODES = ['replace', 'add', 'band'] as const;
+export type VocalFxMode = (typeof VOCAL_FX_MODES)[number];
+export const VOCAL_FX_MODE: Record<VocalFxEffect, VocalFxMode> = {
   hardTune: 'replace',
   delayThrow: 'add',
   stutter: 'add',
@@ -58,6 +65,7 @@ export const VOCAL_FX_MODE: Record<VocalFxEffect, 'replace' | 'add'> = {
   rhymeStack: 'add',
   lowDouble: 'add',
   beatRepeat: 'replace',
+  dropout: 'band',
 };
 
 /** The backing-vocal tracks Sing fills ("Backing vocals 1" and "Backing vocals 2"), as the brain's BACKING_TRACKS. */
@@ -83,6 +91,7 @@ export const VOCAL_FX_SILENCES_BACKINGS: Record<VocalFxEffect, boolean> = {
   rhymeStack: false,
   lowDouble: false,
   beatRepeat: false,
+  dropout: false,
 };
 
 /** What the Vocal FX list says on an effect that silences the backings (VOCAL_FX_SILENCES_BACKINGS). */
@@ -90,7 +99,7 @@ export const BACKINGS_SILENT_NOTE = 'Backing vocals are silent under it';
 
 /** A lead-in stutter made when it replaced the take (before the add-on design made it an add effect): it still parses,
  *  so songs that hold one load, but it never plays (isVocalFxPlaying) and its row says why (OLD_STUTTER_VOCAL_FX). */
-export function isOldStutter(v: { readonly effect: VocalFxEffect; readonly mode: 'replace' | 'add' }): boolean {
+export function isOldStutter(v: { readonly effect: VocalFxEffect; readonly mode: VocalFxMode }): boolean {
   return v.effect === 'stutter' && v.mode === 'replace';
 }
 
@@ -103,7 +112,7 @@ export const FX_XFADE_SEC = 0.01;
 export const VocalFxSchema = z
   .object({
     effect: z.enum(VOCAL_FX_EFFECTS),
-    mode: z.enum(['replace', 'add']),
+    mode: z.enum(VOCAL_FX_MODES),
     /** Seconds from the section start where the patch clip plays, without handles (negative: a reverse swell rising into a word on beat 0). */
     startSec: z.number().finite(),
     endSec: z.number().finite(),
@@ -144,11 +153,19 @@ export const VocalFxSchema = z
   .refine((f) => f.previewStartSec === undefined || f.previewEndSec !== undefined, 'previewStartSec needs previewEndSec')
   .refine((f) => f.previewStartSec === undefined || f.previewEndSec === undefined || f.previewStartSec < f.previewEndSec, 'previewStartSec must be before previewEndSec')
   .refine((f) => f.mode === 'add' || f.previewWithoutSha256 === undefined, 'previewWithoutSha256 is only for an add effect')
-  .refine((f) => f.previewStartSec === undefined || f.previewStartSec >= 0 || f.previewWithoutSha256 !== undefined, 'a preview starting before the section (negative previewStartSec) needs previewWithoutSha256');
+  .refine((f) => f.previewStartSec === undefined || f.previewStartSec >= 0 || f.previewWithoutSha256 !== undefined, 'a preview starting before the section (negative previewStartSec) needs previewWithoutSha256')
+  // a band effect (a dropout) has no audio, so nothing to preview: its row says "Hear it in the song"
+  .refine((f) => f.mode !== 'band' || f.previewSha256 === undefined, 'a band effect (a dropout) has no preview (previewSha256)');
 export type VocalFx = z.infer<typeof VocalFxSchema>;
 
 /** Why an add effect made before previews ran to the word's end (no previewEndSec) has no previews. */
 export const OLD_VOCAL_FX_PREVIEW = "This effect was made before previews ran to the word's end: run Add vocal FX again to hear it here.";
+
+/** What a band effect's row says instead of its previews (it has no audio of its own: Task R4). */
+export const BAND_FX_LISTEN = 'Hear it in the song';
+/** What a band effect's row says it does (coordinator's ruling, Task R4: the engine cannot lower the shared transition
+ *  track or the noise risers, and they lead into the chorus anyway). */
+export const BAND_FX_NOTE = 'The band drops out; risers and transition sounds keep playing.';
 
 export function vocalFxOf(song: Song): AIArtifact[] {
   return song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND);
@@ -192,7 +209,7 @@ export function vocalFxTakeOf(song: Song, fx: AIArtifact): AIArtifact | undefine
       a.attachedTo.scope === 'segment' &&
       a.attachedTo.segment === at.segment &&
       a.attachedTo.instrument === track &&
-      a.output.sha256 === sha,
+      artifactOutput(a).sha256 === sha,
   );
 }
 

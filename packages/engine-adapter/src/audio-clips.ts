@@ -6,7 +6,7 @@
 // passed in as `vocalTakesDir`). The brain puts on the song exactly the stored takes that match its sections now
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
-import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, ACE_MIX_TYPES, artifactOutput, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -102,12 +102,14 @@ export function buildVocalClipsInsts(
       if (lane.segments && !lane.segments.has(seg.name)) continue;
       const a = takes.find((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === seg.name && trackOf(x) === lane.track && x.kind === lane.kind);
       if (!a) continue;
-      const m = TAKE_URI.exec(a.output.uri);
-      if (!m) throw new Error(`engine-adapter: the ${lane.track} take of ${seg.name} has an unknown uri "${a.output.uri}" (want vocal-take:<sha256>.ogg)`);
-      if (a.output.durationSeconds === undefined) throw new Error(`engine-adapter: the ${lane.track} take of ${seg.name} has no durationSeconds`);
+      const out = artifactOutput(a);
+      const m = TAKE_URI.exec(out.uri);
+      if (!m) throw new Error(`engine-adapter: the ${lane.track} take of ${seg.name} has an unknown uri "${out.uri}" (want vocal-take:<sha256>.ogg)`);
+      if (out.durationSeconds === undefined) throw new Error(`engine-adapter: the ${lane.track} take of ${seg.name} has no durationSeconds`);
+      const takeDur = out.durationSeconds;
       if (!o.vocalTakesDir) throw new Error('engine-adapter: the song has vocal takes but no takes directory was given (set CASPERAKI_VOCAL_TAKES_DIR)');
       const dir = o.vocalTakesDir.replace(/\/$/u, '');
-      const whole = { segment: seg.name, key: `take-${m[1]}.ogg`, sourcePath: `${dir}/${m[1]}.ogg`, durationSec: a.output.durationSeconds };
+      const whole = { segment: seg.name, key: `take-${m[1]}.ogg`, sourcePath: `${dir}/${m[1]}.ogg`, durationSec: takeDur };
       // Vocal FX patches (docs/superpowers/specs/2026-11-29-vocal-fx-design.md) play only over the lead's SoulX take, on
       // the lane that take plays on (a lifted chorus's patches on the lifted lane), and over a rap take on its rap lane
       // (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2), the same way.
@@ -116,7 +118,7 @@ export function buildVocalClipsInsts(
       // A backing's SoulX take is silent under the lead's playing telephone and underwater patches of its section
       // (VOCAL_FX_SILENCES_BACKINGS), on whichever lane it plays (lifted or not).
       const silent = lane.kind === 'soulx-vocal' && (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track) ? backingSilences(song, seg.name, takes) : [];
-      if (patches.length > 0) clips.push(...vocalFxClips(song, seg.name, m[1]!, a.output.durationSeconds, patches, dir));
+      if (patches.length > 0) clips.push(...vocalFxClips(song, seg.name, m[1]!, takeDur, patches, dir));
       else if (silent.length > 0) clips.push(...silencedClips(song, seg.name, whole, silent));
       else clips.push(whole);
     }
@@ -139,18 +141,23 @@ interface PatchClip {
 }
 
 /** The patches of a section that play now over its take `take`: on the take's track, ticked, made from this very take,
- *  which is unmuted and fresh (isVocalFxPlaying). Sorted by start. */
+ *  which is unmuted and fresh (isVocalFxPlaying). Sorted by start. A band effect (a dropout) has no patch: it is the
+ *  band's volume automation (dropouts.ts). */
 function playingPatches(song: Song, segment: string, take: AIArtifact): PatchClip[] {
   const track = take.attachedTo.scope === 'segment' ? take.attachedTo.instrument : undefined;
   if (track === undefined) throw new Error(`engine-adapter: the take "${take.id}" is not on a section's track`);
+  const takeSha = artifactOutput(take).sha256;
   return vocalFxOf(song)
-    .filter((f) => f.attachedTo.scope === 'segment' && f.attachedTo.segment === segment && f.attachedTo.instrument === track && isVocalFxPlaying(song, f) && f.conditioning?.hashes?.[0] === take.output.sha256)
-    .map((f) => {
+    .filter((f) => f.attachedTo.scope === 'segment' && f.attachedTo.segment === segment && f.attachedTo.instrument === track && isVocalFxPlaying(song, f) && f.conditioning?.hashes?.[0] === takeSha)
+    .flatMap((f) => {
       if (f.vocalFx === undefined) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has no vocalFx`);
-      const m = TAKE_URI.exec(f.output.uri);
-      if (!m) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has an unknown uri "${f.output.uri}" (want vocal-take:<sha256>.ogg)`);
-      if (f.output.durationSeconds === undefined) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has no durationSeconds`);
-      return { id: f.id, effect: f.vocalFx.effect, mode: f.vocalFx.mode, startSec: f.vocalFx.startSec, endSec: f.vocalFx.endSec, sha: m[1]!, durationSeconds: f.output.durationSeconds };
+      const mode = f.vocalFx.mode;
+      if (mode === 'band') return [];
+      const out = artifactOutput(f);
+      const m = TAKE_URI.exec(out.uri);
+      if (!m) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has an unknown uri "${out.uri}" (want vocal-take:<sha256>.ogg)`);
+      if (out.durationSeconds === undefined) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has no durationSeconds`);
+      return [{ id: f.id, effect: f.vocalFx.effect, mode, startSec: f.vocalFx.startSec, endSec: f.vocalFx.endSec, sha: m[1]!, durationSeconds: out.durationSeconds }];
     })
     .sort((a, b) => a.startSec - b.startSec);
 }
@@ -239,9 +246,10 @@ export function buildUserAudioInsts(
   const tracks = userAudioTracks(song).filter((a) => a.muted !== true && isUserAudioFresh(song, a));
   return tracks.map((a, i) => {
     const at = a.attachedTo;
-    const m = TAKE_URI.exec(a.output.uri);
-    if (!m) throw new Error(`engine-adapter: the uploaded track "${at.instrument}" has an unknown uri "${a.output.uri}" (want vocal-take:<sha256>.ogg)`);
-    if (a.output.durationSeconds === undefined) throw new Error(`engine-adapter: the uploaded track "${at.instrument}" has no durationSeconds`);
+    const out = artifactOutput(a);
+    const m = TAKE_URI.exec(out.uri);
+    if (!m) throw new Error(`engine-adapter: the uploaded track "${at.instrument}" has an unknown uri "${out.uri}" (want vocal-take:<sha256>.ogg)`);
+    if (out.durationSeconds === undefined) throw new Error(`engine-adapter: the uploaded track "${at.instrument}" has no durationSeconds`);
     if (!o.vocalTakesDir) throw new Error('engine-adapter: the song has uploaded tracks but no takes directory was given (set CASPERAKI_VOCAL_TAKES_DIR)');
     const w = userAudioWindow(a);
     return {

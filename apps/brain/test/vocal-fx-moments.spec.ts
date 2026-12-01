@@ -577,9 +577,10 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
         ['chorus2', 'stutter', 'reverseSwell', 'pingPongStutter'],
       ]);
       // a section's first word ("So", also the line's last: a tape stop leads there): the lead-in stutter, then the
-      // ping-pong one
+      // ping-pong one; before the first chorus "So" is also the last word before it, where the song's one dropout leads
+      // (Task R4), the group's third place going to the lead-in stutter
       expect(chosen.filter((c) => c.segment.startsWith('verse')).map((c) => [c.effect, ...c.alternatives.map((a) => a.effect)])).toEqual([
-        ['tapeStop', 'stutter', 'pingPongStutter'],
+        ['dropout', 'tapeStop', 'stutter'],
         ['tapeStop', 'stutter', 'pingPongStutter'],
       ]);
     });
@@ -797,7 +798,8 @@ describe('review fixes (2026-11-29)', () => {
     // "Far" keeps an effect that does not ring under the swell, or none, each refusal named
     const farEnd = dropped.filter((d) => d.c.segment === 'verse1' && d.c.line === 1 && /leads into the chorus/u.test(d.why)).map((d) => d.c.effect);
     expect(farEnd.length).toBeGreaterThan(0);
-    for (const c of chosen.filter((x) => x.segment === 'verse1' && x.line === 1)) expect(['tapeStop']).toContain(c.effect);
+    // (the dropout, Task R4, is on the band: it never rings under the swell)
+    for (const c of chosen.filter((x) => x.segment === 'verse1' && x.line === 1)) expect(['dropout', 'tapeStop']).toContain(c.effect);
   });
 
   it('widens a reverse swell\'s extent by the onset slack (it ends at the onset as found)', () => {

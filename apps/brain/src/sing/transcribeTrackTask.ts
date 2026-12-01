@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { setUserAudioNotes } from '@casperaki/arrangement';
-import { userAudioTracks, type Song } from '@casperaki/song-schema';
+import { artifactOutput, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import type { TaskStep } from '../store.js';
 import { CancelledError, SongChangedError } from './singTask.js';
@@ -74,12 +74,12 @@ export async function runTranscribeTrack(ctx: TranscribeTrackContext): Promise<T
   };
 
   const wav = await run('recording', async () => {
-    const src = join(ctx.takesDir, `${upload.output.sha256}.ogg`);
-    if (!existsSync(src)) throw new Error(`the recording of "${track}" (${upload.output.sha256}.ogg) is missing from the takes`);
+    const src = join(ctx.takesDir, `${artifactOutput(upload).sha256}.ogg`);
+    if (!existsSync(src)) throw new Error(`the recording of "${track}" (${artifactOutput(upload).sha256}.ogg) is missing from the takes`);
     mkdirSync(ctx.filesDir, { recursive: true });
     const dest = join(ctx.filesDir, 'recording.wav');
     await decodeToWav(ctx.ffmpegBin, src, dest, 1);
-    return { value: dest, text: `${upload.output.durationSeconds?.toFixed(1) ?? '?'} s` };
+    return { value: dest, text: `${artifactOutput(upload).durationSeconds?.toFixed(1) ?? '?'} s` };
   });
 
   const notes = await run('hum', async () => {

@@ -24,6 +24,7 @@ import {
   sameLine,
   sameTypeMatches,
   sameTypeSections,
+  sectionTypeOfSegment,
   sungLength,
   tapeStopWordFits,
   THROW_GAP_BEATS,
@@ -43,6 +44,11 @@ const EPS = 1e-6;
 /** At most this many suggestions of one effect, and this many of them ticked (variety: owner 2026-11-29). */
 export const MAX_PER_EFFECT = 3;
 export const MAX_ON_PER_EFFECT = 2;
+/** At most this many dropouts in a song (rap FX plan, Task R4: the one well-placed moment), suggested, kept, as an
+ *  alternative or copied. */
+export const MAX_DROPOUTS = 1;
+/** Why a dropout past MAX_DROPOUTS is left out. */
+export const ONE_DROPOUT = `at most ${MAX_DROPOUTS} dropout per song`;
 
 /** Ranking weights of the melody moments (builder's call, to be tuned by ear). A chorus's first word gets a reverse
  *  swell or a lead-in stutter, the two taking turns over the choruses; either outranks a line end's effect. */
@@ -79,7 +85,7 @@ export const RAP_LINE_END_GROUP: readonly VocalFxEffect[] = ['lowDouble', 'rhyme
 /** The order of a position's alternatives after its top-ranked effect: the reverb bloom (on title words, it is never
  *  cut by the line-end effects, fix round 1), then the rap's line-end effects, the line-end group, the beat repeat,
  *  then the entry group; any other effect after those, in rank order. */
-const ALTERNATIVE_ORDER: readonly VocalFxEffect[] = ['reverbBloom', ...RAP_LINE_END_GROUP, ...LINE_END_GROUP, 'beatRepeat', ...ENTRY_GROUP];
+const ALTERNATIVE_ORDER: readonly VocalFxEffect[] = ['reverbBloom', 'dropout', ...RAP_LINE_END_GROUP, ...LINE_END_GROUP, 'beatRepeat', ...ENTRY_GROUP];
 /** A reverb bloom on the song's title words (builder's call, to be tuned by ear): above every line end's effect (at
  *  most 2), below the chorus entry effects. */
 export const TITLE_STRENGTH = 2.1;
@@ -93,6 +99,11 @@ export const RHYME_STACK_STRENGTH = 1.0;
 export const RHYME_STACK_FIRST_LINE_STRENGTH = 0.6;
 export const LOW_DOUBLE_STRENGTH = 1.1;
 export const BEAT_REPEAT_STRENGTH = 1.5;
+/** A dropout (Task R4) under the last word before a chorus: the well-placed moment, above every line end's effect and
+ *  the title's reverb bloom, below the chorus entry effects (a tier of their own). Builder's call, to be tuned by ear. */
+export const DROPOUT_STRENGTH = 2.2;
+/** Why a dropout is suggested (its row's reason). */
+export const DROPOUT_REASON = 'The last word before the chorus: the band drops out under it, so the chorus hits harder.';
 
 /** A word as compared with the title: lower case, letters and digits only (punctuation ignored). */
 const titleWord = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -195,6 +206,17 @@ export function melodyCandidates(song: Song, lines: readonly Line[], title: stri
       add(line, words[0]!, 'stutter', SECTION_STUTTER_STRENGTH, 'The first word of a section.');
       add(line, words[0]!, 'pingPongStutter', SECTION_STUTTER_STRENGTH - PING_PONG_BELOW, 'The first word of a section.');
     }
+  }
+  // a dropout (Task R4) under the last word before each chorus: of the section's lines (sung and rapped), the one whose
+  // last word the voice stops latest; whether it ends half a beat before the chorus is its rule (fitsMelody)
+  for (const [i, section] of song.songStructure.entries()) {
+    const next = song.songStructure[i + 1];
+    if (next === undefined || sectionTypeOfSegment(song, next.name) !== 'chorus') continue;
+    const here = lines.filter((l) => l.segment === section.name);
+    if (here.length === 0) continue;
+    const endOf = (l: Line) => l.sungEnds[l.notes.length - 1]!;
+    const last = here.reduce((m, l) => (endOf(l) > endOf(m) + EPS || (Math.abs(endOf(l) - endOf(m)) <= EPS && l.notes.at(-1)!.start > m.notes.at(-1)!.start) ? l : m));
+    add(last, lineWords(last).at(-1)!, 'dropout', DROPOUT_STRENGTH, DROPOUT_REASON);
   }
   return out;
 }
@@ -312,6 +334,10 @@ export function chooseMoments(
       left.set(c, isFixed.has(same) ? 'an effect you kept is on this line' : 'another effect on this line ranks higher');
       continue;
     }
+    if (c.effect === 'dropout' && kept.filter((k) => k.effect === 'dropout').length >= MAX_DROPOUTS) {
+      left.set(c, ONE_DROPOUT);
+      continue;
+    }
     if (kept.filter((k) => k.effect === c.effect).length >= MAX_PER_EFFECT) {
       left.set(c, `at most ${MAX_PER_EFFECT} ${c.effect} effects are suggested per song`);
       continue;
@@ -348,6 +374,11 @@ export function chooseMoments(
         left.set(c, `at most ${MAX_GROUP} effects are offered at one place`);
         continue;
       }
+      // one dropout in the song, whichever position it is offered at
+      if (c.effect === 'dropout' && [...fixed, ...[...groups.values()].flat()].filter((m) => m.effect === 'dropout').length >= MAX_DROPOUTS) {
+        left.set(c, ONE_DROPOUT);
+        continue;
+      }
       // any member of another position may be the one that plays: no alternative may overlap any of them
       const others = [...fixed, ...[...groups.values()].filter((g) => g !== group).flat()];
       const clash = clashWith(c, others, lines, bpm);
@@ -375,7 +406,8 @@ export function chooseMoments(
 
 /**
  * The moments ticked by default: `already` (ticked before), then the others in rank order (`ranked`, best first) up to
- * MAX_ON, skipping one whose line is next to a ticked one's and one whose effect already has MAX_ON_PER_EFFECT ticked.
+ * MAX_ON, skipping one whose line is next to a ticked one's (a dropout, on the band, is exempt both ways) and one whose
+ * effect already has MAX_ON_PER_EFFECT ticked.
  * `positionOf` is a moment's line's index among the song's sung lines in song order, so a section's last line and the
  * next section's first line are next to each other too.
  */
@@ -386,7 +418,10 @@ export function tickMoments<T extends { readonly effect: VocalFxEffect }>(ranked
     if (on.has(m)) continue;
     const at = positionOf(m);
     if (!(at >= 0)) throw new Error(`tickMoments: a moment has no line position (${at})`);
-    if ([...on].some((t) => Math.abs(positionOf(t) - at) === 1)) continue;
+    // a dropout is on the band, not the voice: it sits next to a ticked vocal effect (the chorus entry after it, above
+    // all), not counting in this rule either way
+    const band = (x: T) => x.effect === 'dropout';
+    if (!band(m) && [...on].some((t) => !band(t) && Math.abs(positionOf(t) - at) === 1)) continue;
     if ([...on].filter((t) => t.effect === m.effect).length >= MAX_ON_PER_EFFECT) continue;
     on.add(m);
   }
@@ -442,6 +477,11 @@ export function copyMoments(
           continue;
         }
         const c = m.candidate;
+        // the song's one dropout is the chosen one: never copied
+        if (c.effect === 'dropout') {
+          skip(ONE_DROPOUT);
+          continue;
+        }
         const why = fitsMelody(c, lines, bpm) ?? exactEchoRefusal(c, lines, bpm);
         if (why !== null) {
           skip(why);

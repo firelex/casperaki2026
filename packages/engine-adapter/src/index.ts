@@ -124,6 +124,7 @@ import {
   buildSynthsInst,
 } from './synths.js';
 import { buildUserAudioInsts, buildVocalClipsInsts } from './audio-clips.js';
+import { applyDropouts } from './dropouts.js';
 
 export interface BrainProvenance {
   hash: string;
@@ -1591,6 +1592,21 @@ export function toEngineFixture(
   // ---- Uploaded tracks (audioClips lanes at an absolute start) ------------
   for (const lane of buildUserAudioInsts(song, { vocalTakesDir: options.vocalTakesDir, firstId: VOCAL_CLIPS_INST_ID + vocalClipLanes.length, firstFilenameIndex: nextInstIndex() })) {
     instruments.push(lane);
+  }
+
+  // ---- Dropouts (rap FX plan, Task R4): the band silent under a word ------
+  // After every instrument is emitted: each one that is not a vocal lane gets the dropouts' volume automation.
+  const dropped = applyDropouts(song, newArrangement, instruments);
+  if (dropped.spans.length > 0) {
+    diagnostics.push({
+      severity: 'info',
+      path: 'arrangement.signalProcessors',
+      message:
+        `Dropout: ${dropped.spans.length} span(s) (${dropped.spans.map((s) => `${s.id} ${s.startSec.toFixed(3)}-${s.endSec.toFixed(3)} s`).join('; ')}) ` +
+        `lower ${dropped.lanes.length} instrument(s) [${dropped.lanes.join(', ')}] by volume automation. ` +
+        `The transition instruments are not reached and keep playing (one shared transition track and noise risers): [${dropped.notReached.join(', ')}].`,
+      action: 'normalized',
+    });
   }
 
   // ---- Diagnostics -------------------------------------------------------

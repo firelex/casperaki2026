@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { applyVocalFx, generatorParams, isRapClip, vocalFxRejectedOf, VocalFxResultSchema, withRapWords, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
-import { isOldStutter, isRapFx, isTakeFresh, sectionStartSec, vocalFxTakeOf, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxAlternativesOf, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { artifactOutput, isOldStutter, isRapFx, isTakeFresh, sectionStartSec, vocalFxTakeOf, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxAlternativesOf, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatModel } from '../llm/chatModel.js';
@@ -29,6 +29,7 @@ import { alignRapTakes, isRapTakePlaying, playingRapTakes, RapStepSchema, type R
 import { lyricCues } from './cues.js';
 import {
   beatRepeatSpan,
+  dropoutSpanSec,
   checkPlaced,
   chooseMoments,
   copyMoments,
@@ -75,8 +76,15 @@ export function freshChoice(message: string): string {
  *  ..."), or no moment placed at all. Its other failures (bad params, an unreadable take) would fail again. */
 const AUDIO_FAILURE = /^fx: (m\d+ \(|no moment could be placed)/u;
 
+/** The effects the fx stage renders: all but the band effects (a dropout has no audio: it is never sent). */
+type ServiceEffect = Exclude<VocalFxEffect, 'dropout'>;
+
+/** Whether a moment's effect is rendered by the vocals service: a band effect (a dropout) is not (it has no audio; the
+ *  engine adapter lowers the band). */
+const rendered = (effect: VocalFxEffect): effect is ServiceEffect => VOCAL_FX_MODE[effect] !== 'band';
+
 /** The fx stage's names of the effects (fx.py EFFECTS). */
-const SERVICE_EFFECT: Record<VocalFxEffect, string> = {
+const SERVICE_EFFECT: Record<ServiceEffect, string> = {
   hardTune: 'hard_tune',
   delayThrow: 'delay_throw',
   stutter: 'stutter',
@@ -96,6 +104,7 @@ const SERVICE_EFFECT: Record<VocalFxEffect, string> = {
 };
 
 function serviceEffect(effect: VocalFxEffect): string {
+  if (!rendered(effect)) throw new Error(`Add vocal FX: a ${effect} has no audio and is never sent to the vocals service`);
   return SERVICE_EFFECT[effect];
 }
 
@@ -359,9 +368,10 @@ export function planMoment(
     takeSha256,
     // a beat repeat (Task R3) is on the grid: from the section's last half bar to the later of the section's end and
     // its last word's end (beatRepeatSpan; fx.py beat_repeat)
-    wordStartSec: takeSec(c.effect === 'beatRepeat' ? beatRepeatSpan(c, lines, bpm)[0] : first.start, bpm),
+    // a dropout (Task R4, never sent) is its span: its word's sung onset to the next section's start (dropoutSpanSec)
+    wordStartSec: c.effect === 'dropout' ? dropoutSpanSec(c, lines, bpm)[0] : takeSec(c.effect === 'beatRepeat' ? beatRepeatSpan(c, lines, bpm)[0] : first.start, bpm),
     // a hard tune's span runs on through the sung extension and the release (hardTuneEnd); its notes stay as sung
-    wordEndSec: takeSec(c.effect === 'hardTune' ? hardTuneEnd(line, lines, bpm) : c.effect === 'beatRepeat' ? beatRepeatSpan(c, lines, bpm)[1] : ends.at(-1)!, bpm),
+    wordEndSec: c.effect === 'dropout' ? dropoutSpanSec(c, lines, bpm)[1] : takeSec(c.effect === 'hardTune' ? hardTuneEnd(line, lines, bpm) : c.effect === 'beatRepeat' ? beatRepeatSpan(c, lines, bpm)[1] : ends.at(-1)!, bpm),
     // a rapped word has no pitch: a rap moment sends no notes (only a hard tune and the in-word stutter read them, and
     // neither goes on rap: RAP_EFFECTS)
     notes:
@@ -469,7 +479,7 @@ async function chooseFor(ctx: VocalFxContext, song: Song, takes: Takes): Promise
   const run = `g:${randomBytes(6).toString('hex')}`;
   const taken = vocalFxOf(song).find((a) => a.vocalFx?.group !== undefined && a.vocalFx.group.startsWith(`${run}:`));
   if (taken !== undefined) throw new Error(`Add vocal FX: the new group ids ${run}:… are taken already (by "${taken.id}"): run Add vocal FX again`);
-  const sha = (c: Candidate) => takeOf(takes, c.segment, c.rap === true).output.sha256;
+  const sha = (c: Candidate) => artifactOutput(takeOf(takes, c.segment, c.rap === true)).sha256;
   // the positions' top-ranked moments first (m0, m1, …, in chosen order), then their alternatives, then the copies
   const own = chosen.map((c, i) => planMoment(c, i, lines, song.bpm, sha(c), { group: { id: `${run}:${i}`, member: 0 }, ...rapTrackOf(takes, c) }));
   let next = chosen.length;
@@ -530,7 +540,7 @@ function placeFor(ctx: VocalFxContext, song: Song, takes: Takes, place: readonly
   if (accepted.length === 0) throw new Error(`Add vocal FX could not place ${asked.length === 1 ? 'the effect' : 'any of the effects'}: ${left.map(droppedText).join('; ')}`);
   const position = (c: Candidate) => lines.findIndex((l) => sameLine(l, c));
   const moments = accepted.map(({ c, displaces }, i) =>
-    planMoment({ ...c, on: true, rank: i, position: position(c) }, i, lines, song.bpm, takeOf(takes, c.segment, c.rap === true).output.sha256, {
+    planMoment({ ...c, on: true, rank: i, position: position(c) }, i, lines, song.bpm, artifactOutput(takeOf(takes, c.segment, c.rap === true)).sha256, {
       ...(c.replaces !== undefined ? { replaces: c.replaces } : {}),
       displaces,
       ...rapTrackOf(takes, c),
@@ -628,11 +638,13 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       const kept = keptIds(plan);
       return run('store', async () => ({ value: VocalFxResultSchema.parse({ patches: [], dropped: plan.dropped, kept, ...rapWordsOf(plan) }), text: 'nothing new to store' }));
     }
-    // one section of the fx stage per take: a section's sung take, and its rap take
-    const groups = [...new Map(plan.moments.map((m) => [serviceSection(m), { segment: m.segment, rap: m.rapTrack !== undefined }])).entries()];
+    // one section of the fx stage per take: a section's sung take, and its rap take; a band effect (a dropout) has no
+    // audio and is not sent (the store step makes its patch)
+    const sent = plan.moments.filter((m) => rendered(m.effect));
+    const groups = [...new Map(sent.map((m) => [serviceSection(m), { segment: m.segment, rap: m.rapTrack !== undefined }])).entries()];
     /** A section's lead (or rap) take decoded for the service (stereo 44.1 kHz WAV, base64). */
     const decoded = async (segment: string, rapTake: boolean, name: string): Promise<string> => {
-      const sha = takeOf(takes, segment, rapTake).output.sha256;
+      const sha = artifactOutput(takeOf(takes, segment, rapTake)).sha256;
       const src = join(ctx.takesDir, `${sha}.ogg`);
       if (!existsSync(src)) throw new Error(`the ${rapTake ? 'rap' : 'lead'} take of ${segment} (${sha}.ogg) is missing from the takes`);
       const wav = join(ctx.filesDir, `${name}.wav`);
@@ -642,7 +654,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     const sections = [];
     for (const [i, [key, { segment, rap: onRap }]] of groups.entries()) {
       if (ctx.signal.aborted) throw new CancelledError();
-      const moments = plan.moments.filter((m) => serviceSection(m) === key);
+      const moments = sent.filter((m) => serviceSection(m) === key);
       // A preview starting before the section plays the previous section's take of the same track there (owner
       // 2026-11-29: the swell's preview started too late), or silence where none plays (null).
       let previous: { audio: string; start_s: number } | null | undefined;
@@ -663,8 +675,11 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       });
     }
     if (ctx.signal.aborted) throw new CancelledError();
-    job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, sections });
-    ctx.setJobs({ ...(alignJob !== undefined ? { rapAlign: alignJob } : {}), fx: job });
+    // only band effects: nothing for the service to render
+    if (sections.length > 0) {
+      job = await ctx.client.submit({ stage: 'fx', bpm: ctx.input.bpm, sections });
+      ctx.setJobs({ ...(alignJob !== undefined ? { rapAlign: alignJob } : {}), fx: job });
+    }
   } else {
     if (!existsSync(momentsPath)) throw new Error(`the task's chosen moments (${momentsPath}) are missing, so the running effects cannot be stored: run Add vocal FX again`);
     plan = MomentsFileSchema.parse(JSON.parse(readFileSync(momentsPath, 'utf8')));
@@ -677,7 +692,9 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
   }
 
   let fxJson: Buffer;
-  try {
+  // a run of band effects only (dropouts) submitted no job: the service rendered nothing
+  if (job === undefined) fxJson = Buffer.from(JSON.stringify({ patches: [], dropped: [] }));
+  else try {
     fxJson = await followJob({ client: ctx.client, filesDir: ctx.filesDir, pollMs: ctx.pollMs, signal: ctx.signal }, 'fx', job, (steps) => {
       service = steps;
       publish();
@@ -714,6 +731,18 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     /** The step text's notes on the hard-tuned notes the singer sang far from the melody (locked to the melody's note all
      *  the same: an audible jump). */
     const farTexts: string[] = [];
+    // a band effect (a dropout) was not sent: its patch is its span, with no audio (rap FX plan, Task R4)
+    for (const m of plan.moments.filter((x) => !rendered(x.effect))) {
+      momentOf(m.id);
+      placed.push(m);
+      patches.push({
+        segment: m.segment,
+        takeSha256: m.takeSha256,
+        ...(m.rapTrack !== undefined ? { instrument: m.rapTrack } : {}),
+        on: m.on,
+        fx: { effect: m.effect, mode: VOCAL_FX_MODE[m.effect], startSec: m.wordStartSec, endSec: m.wordEndSec, words: m.words, reason: m.reason, ...(m.group !== undefined ? { group: m.group } : {}) },
+      });
+    }
     for (const p of fx.patches) {
       if (ctx.signal.aborted) throw new CancelledError();
       const m = momentOf(p.id);
@@ -837,17 +866,17 @@ export function vocalFxInto(song: Song, result: VocalFxResult): Song {
   for (const p of r.patches) {
     if (p.instrument !== undefined) {
       // a rap patch: its rap take, made again meanwhile, is gone
-      const rap = song.aiArtifacts.some((a) => isRapClip(a) && a.attachedTo.scope === 'segment' && a.attachedTo.segment === p.segment && a.attachedTo.instrument === p.instrument && a.output.sha256 === p.takeSha256);
+      const rap = song.aiArtifacts.some((a) => isRapClip(a) && a.attachedTo.scope === 'segment' && a.attachedTo.segment === p.segment && a.attachedTo.instrument === p.instrument && artifactOutput(a).sha256 === p.takeSha256);
       if (!rap) throw new SongChangedError(`the rap of ${p.segment} was made again (no rap take ${p.takeSha256} any more)`, RAP_CHANGED);
       continue;
     }
     const take = song.aiArtifacts.some(
-      (a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === p.segment && a.attachedTo.instrument === 'Vocal' && a.output.sha256 === p.takeSha256,
+      (a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === p.segment && a.attachedTo.instrument === 'Vocal' && artifactOutput(a).sha256 === p.takeSha256,
     );
     if (!take) throw new SongChangedError(`the lead take of ${p.segment} was re-sung (no take ${p.takeSha256} any more)`, VOCAL_FX_CHANGED);
   }
   for (const al of r.rapWords ?? []) {
-    const take = song.aiArtifacts.some((a) => isRapClip(a) && a.attachedTo.scope === 'segment' && a.attachedTo.segment === al.segment && a.output.sha256 === al.takeSha256);
+    const take = song.aiArtifacts.some((a) => isRapClip(a) && a.attachedTo.scope === 'segment' && a.attachedTo.segment === al.segment && artifactOutput(a).sha256 === al.takeSha256);
     if (!take) throw new SongChangedError(`the rap of ${al.segment} was made again (no rap take ${al.takeSha256} any more)`, RAP_CHANGED);
   }
   return applyVocalFx(song, r);

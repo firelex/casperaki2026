@@ -1,5 +1,5 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
-import { BACKINGS_SILENT_NOTE, isOldStutter, isRapFx, OLD_STUTTER_VOCAL_FX, OLD_VOCAL_FX_PREVIEW, sectionStartSec, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
+import { BACKINGS_SILENT_NOTE, BAND_FX_LISTEN, BAND_FX_NOTE, isOldStutter, isRapFx, OLD_STUTTER_VOCAL_FX, OLD_VOCAL_FX_PREVIEW, sectionStartSec, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 
 import { takeKey } from '../singing';
 import { rapSectionLabel } from './RapDialog';
@@ -24,6 +24,7 @@ export const VOCAL_FX_LABELS: Readonly<Record<VocalFxEffect, string>> = {
   rhymeStack: 'Rhyme stack',
   lowDouble: 'Low double',
   beatRepeat: 'Beat repeat',
+  dropout: 'Dropout',
 };
 
 export type VocalFxRowState = 'playing' | 'outOfDate' | 'takeMuted';
@@ -83,8 +84,12 @@ export interface VocalFxRowData {
   /** Where "in song" starts playing (seconds from the song start). */
   readonly inSongSec: number;
   /** Shown instead of the "with" and "without" buttons when the effect has no previews: an add effect made before
-   *  previews ran to the word's end (OLD_VOCAL_FX_PREVIEW). */
+   *  previews ran to the word's end (OLD_VOCAL_FX_PREVIEW), or a band effect, which has no audio of its own
+   *  (BAND_FX_LISTEN: a dropout is heard in the song). */
   readonly previewNote?: string;
+  /** A band effect (a dropout: rap FX plan, Task R4): what it does to the band (BAND_FX_NOTE). One per song, so it is
+   *  never approved in every section of its type. */
+  readonly bandNote?: string;
   /** Shown for an out-of-date row in place of the usual "out of date" words: why this one is (OLD_STUTTER_VOCAL_FX). */
   readonly outOfDateNote?: string;
   /** A telephone or underwater line: the section's backing vocals are silent under it (BACKINGS_SILENT_NOTE). */
@@ -125,6 +130,7 @@ export function vocalFxRows(song: Song, stale: ReadonlySet<string>): VocalFxRowD
       state: vocalFxRowState(song, a, stale),
       inSongSec: inSongSec(song, segment, v.startSec),
       ...(v.mode === 'add' && v.previewEndSec === undefined ? { previewNote: OLD_VOCAL_FX_PREVIEW } : {}),
+      ...(v.mode === 'band' ? { previewNote: BAND_FX_LISTEN, bandNote: BAND_FX_NOTE } : {}),
       ...(isOldStutter(v) ? { outOfDateNote: OLD_STUTTER_VOCAL_FX } : {}),
       ...(VOCAL_FX_SILENCES_BACKINGS[v.effect] ? { backingsNote: BACKINGS_SILENT_NOTE } : {}),
       ...(v.group !== undefined ? { group: v.group } : {}),

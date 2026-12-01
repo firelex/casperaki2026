@@ -6,6 +6,7 @@
  */
 
 import type { AIArtifact, Song } from '@casperaki/song-schema';
+import { artifactOutput } from '@casperaki/song-schema/artifact-output';
 import { VOCAL_FX_KIND } from '@casperaki/song-schema/vocal-fx';
 import { RAP_TRACK } from '@casperaki/song-schema/ace-layer';
 import { isUserAudioFresh, userAudioTracks, userAudioWindow, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
@@ -327,7 +328,7 @@ export function buildSequencerModel(song: Song, stale: ReadonlySet<string> = new
   const userInfo = new Map<string, NonNullable<SeqTrack['userAudio']>>();
   for (const a of userAudioTracks(song)) {
     const at = a.attachedTo;
-    const durationSec = a.output.durationSeconds;
+    const durationSec = artifactOutput(a).durationSeconds;
     if (durationSec === undefined) throw new Error(`The uploaded track "${at.instrument}" has no duration`);
     const w = userAudioWindow(a);
     const startBar = at.startSec / secPerBeat / BEATS_PER_BAR;

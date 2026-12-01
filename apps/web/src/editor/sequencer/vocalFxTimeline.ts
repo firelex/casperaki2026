@@ -1,6 +1,7 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
 import { WET_VOCAL_SENDS, wetLane, wetLaneOfSection } from '@casperaki/song-schema/vocal-lanes';
 import { withVocalTrackLanes, type MixOverrides } from '@casperaki/song-schema/schemas';
+import { artifactOutput } from '@casperaki/song-schema/artifact-output';
 import { sectionStartSec, vocalFxOf } from '@casperaki/song-schema/vocal-fx';
 
 import { LEAD_VOCAL_NAME } from '../../types/song';
@@ -66,10 +67,11 @@ export function vocalFxBlocks(song: Song, stale: ReadonlySet<string>): VocalFxBl
       const segment = a.attachedTo.segment;
       const s0 = sectionStartSec(song, segment);
       let endSec: number;
-      if (v.mode === 'replace') endSec = s0 + v.endSec;
+      // a replace patch plays its span; a band effect (a dropout) lowers the band over its span (it has no audio)
+      if (v.mode === 'replace' || v.mode === 'band') endSec = s0 + v.endSec;
       else {
         // The engine plays an add patch from its start for its whole length (engine-adapter audio-clips.ts).
-        const len = a.output.durationSeconds;
+        const len = artifactOutput(a).durationSeconds;
         if (len === undefined) throw new Error(`the vocal-fx artifact "${a.id}" (an add effect) has no durationSeconds`);
         endSec = s0 + v.startSec + len;
       }

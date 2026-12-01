@@ -32,16 +32,21 @@
 // The rap's own effects (Task R3; RAP_ONLY_EFFECTS, refused on a sung line): a rhyme stack on a rap line's last word, a
 // low double on any rapped word, and a beat repeat over the last half bar of a rap section (BEAT_REPEAT_BEATS, on the
 // grid: from the first word starting in it to its line's end, its span the half bar exactly).
+//
+// The dropout (Task R4, mode band): no audio of its own; the engine adapter lowers every lane but the vocal ones from the
+// word's sung onset to the next section's start (dropoutSpanSec). On a sung or a rapped word; it overlaps no vocal
+// effect (it is on the band), only another dropout.
 
 import { ACE_LAYER_KIND, aceInstrumentOfTrack } from './ace-layer.js';
-import { sectionTypeOfSegment } from './section-types.js';
+import { artifactOutput } from './artifact-output.js';
+import { sectionTypeOfSegment, type SongSectionType } from './section-types.js';
 import { sungEnds } from './sung-ends.js';
 import { sungMelodyOfSong, type SungNote } from './sung-melody.js';
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import { z } from 'zod';
 
-import { FX_XFADE_SEC, isOldStutter, isRapFx, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from './vocal-fx.js';
+import { FX_XFADE_SEC, isOldStutter, isRapFx, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxOf, vocalFxTakeOf, type VocalFxEffect, type VocalFxMode } from './vocal-fx.js';
 
 /** The delay Sing gives every take (ms): a take's audio starts this long after its section (the brain's singTask.ts
  *  re-exports it). A vocal-fx patch's seconds are take seconds: the score's plus this. */
@@ -54,7 +59,7 @@ export const lineTakeDelaySec = (line: Pick<Line, 'rap'>): number => (line.rap !
 /** The effects a rap line takes (owner's ruling, rap FX plan Task R2): those that need neither the sung melody's
  *  pitch (hard tune) nor its syllables' notes (the syllable delay, the in-word stutter), and not the title's reverb
  *  bloom. */
-export const RAP_EFFECTS: readonly VocalFxEffect[] = ['delayThrow', 'echo', 'reverbThrow', 'tapeStop', 'telephone', 'underwater', 'reverseSwell', 'stutter', 'pingPongStutter', 'rhymeStack', 'lowDouble', 'beatRepeat'];
+export const RAP_EFFECTS: readonly VocalFxEffect[] = ['delayThrow', 'echo', 'reverbThrow', 'tapeStop', 'telephone', 'underwater', 'reverseSwell', 'stutter', 'pingPongStutter', 'rhymeStack', 'lowDouble', 'beatRepeat', 'dropout'];
 
 /** The rap's own effects (rap FX plan, Task R3; coordinator's ruling: rap only for now): refused on a sung line as a
  *  hard rule. */
@@ -74,6 +79,12 @@ export const BEAT_REPEAT_BEATS = 2;
  *  scored 0.016 ends at 14.04 s with the next word at 14.06 s; R1's word table). Where a rap word's voice stops, for
  *  the gap rules, is its aligned end plus this much (seconds), but never after the next word's start. */
 export const RAP_WORD_END_PAD_SEC = 0.15;
+/** A dropout's word ends at least this many beats before the next section (the plan's rule, Task R4): the band's
+ *  silence is heard after it. */
+export const DROPOUT_GAP_BEATS = 0.5;
+/** The fade of a dropout at each side (seconds): the band ramps down over the last DROPOUT_FADE_SEC before the word, and
+ *  back up over the last DROPOUT_FADE_SEC before the next section, full again on its downbeat. */
+export const DROPOUT_FADE_SEC = 0.01;
 
 /** A note of a line: a sung note (with its pitch, `midi`), or a rapped word (no pitch). */
 export type LineNote = { start: number; duration: number; midi?: number | undefined; word?: string | undefined };
@@ -95,6 +106,10 @@ export type Line = {
   /** A rap line: its take's id and length, and whether its section is a verse followed by a pre-chorus or a chorus
    *  (where a beat repeat belongs: its rule of taste). */
   rap?: { takeId: string; takeSec: number; rollsIntoChorus: boolean };
+  /** The section after the line's (its name and type, undefined when it cannot be told), null for the song's last:
+   *  where a dropout runs to (Task R4). linesOf and rapLinesOf always set it; a line made without it cannot take a
+   *  dropout (melodyRules says so). */
+  nextSection?: { segment: string; type: SongSectionType | undefined } | null;
 };
 
 export type Candidate = {
@@ -301,6 +316,12 @@ export function lineWords(line: Pick<Line, 'notes'>): Word[] {
   return out;
 }
 
+/** The section after the song's section `i` (Line.nextSection), null after the last. */
+function nextSectionOf(song: Song, i: number): { segment: string; type: SongSectionType | undefined } | null {
+  const next = song.songStructure[i + 1];
+  return next === undefined ? null : { segment: next.name, type: sectionTypeOfSegment(song, next.name) };
+}
+
 /** The sung lines of the song, in song order (sections without a sung melody have none). Errors name a note without
  *  a word: effects are chosen on sung words. */
 export function linesOf(song: Song): Line[] {
@@ -326,6 +347,7 @@ export function linesOf(song: Song): Line[] {
     const sectionBeats = section.bars.length * BEATS_PER_BAR;
     sectionStart += sectionBeats;
     if (!melody[section.name]) return;
+    const nextSection = nextSectionOf(song, si);
     const sorted = sortedOf(section.name);
     for (const n of sorted) {
       if (n.word === undefined) throw new Error(`Add vocal FX: ${section.name}: the sung note at beat ${n.start} has no word (write the lyrics and sing the section first)`);
@@ -335,7 +357,7 @@ export function linesOf(song: Song): Line[] {
     let runEnds: number[] = [];
     const flush = () => {
       const index = out.filter((l) => l.segment === section.name).length;
-      out.push({ segment: section.name, index, notes: run, sungEnds: runEnds, text: lineWords({ notes: run }).map((w) => w.text).join(' '), sectionBeats, sectionStart: start });
+      out.push({ segment: section.name, index, notes: run, sungEnds: runEnds, text: lineWords({ notes: run }).map((w) => w.text).join(' '), sectionBeats, sectionStart: start, nextSection });
       run = [];
       runEnds = [];
     };
@@ -370,7 +392,7 @@ export function rapLinesOf(song: Song, plays: (take: AIArtifact) => boolean): Li
     if (here.length === 0) continue;
     if (here.length > 1) throw new Error(`Add vocal FX: ${section.name} has more than one playing rap take with its words lined up (${here.map((a) => a.id).join(', ')})`);
     const take = here[0]!;
-    const takeSec = take.output.durationSeconds;
+    const takeSec = artifactOutput(take).durationSeconds;
     if (takeSec === undefined) throw new Error(`Add vocal FX: the rap take "${take.id}" has no durationSeconds`);
     const words = take.rapWords!;
     const byLine = new Map<number, { notes: LineNote[]; sungEnds: number[] }>();
@@ -381,11 +403,11 @@ export function rapLinesOf(song: Song, plays: (take: AIArtifact) => boolean): Li
       line.notes.push({ start: beatsOf(w.startSec), duration: beatsOf(w.endSec - w.startSec), word: w.text });
       line.sungEnds.push(beatsOf(stops));
     });
-    const next = song.songStructure[si + 1];
-    const nextType = next === undefined ? undefined : sectionTypeOfSegment(song, next.name);
+    const nextSection = nextSectionOf(song, si);
+    const nextType = nextSection?.type;
     const rollsIntoChorus = sectionTypeOfSegment(song, section.name) === 'verse' && (nextType === 'preChorus' || nextType === 'chorus');
     for (const [index, l] of byLine) {
-      out.push({ segment: section.name, index, notes: l.notes, sungEnds: l.sungEnds, text: l.notes.map((x) => x.word!).join(' '), sectionBeats, sectionStart: start, rap: { takeId: take.id, takeSec, rollsIntoChorus } });
+      out.push({ segment: section.name, index, notes: l.notes, sungEnds: l.sungEnds, text: l.notes.map((x) => x.word!).join(' '), sectionBeats, sectionStart: start, rap: { takeId: take.id, takeSec, rollsIntoChorus }, nextSection });
     }
   }
   return out;
@@ -575,6 +597,7 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
   if (line.rap === undefined && RAP_ONLY_EFFECTS.includes(c.effect)) return hard(`a ${c.effect} is a rap effect and goes only on rap lines`);
   const first = line.notes[c.firstNote]!;
   const beatSec = 60 / bpm;
+  if (c.effect === 'dropout') return dropoutRules(c, line, lines, out);
   if (c.effect === 'beatRepeat') {
     // a rule of taste (fix round 1): it rolls a verse's rap into a pre-chorus or a chorus
     if (line.rap !== undefined && !line.rap.rollsIntoChorus) soft("a beat repeat belongs at the end of a verse's rap just before a pre-chorus or chorus");
@@ -736,6 +759,44 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
   }
 }
 
+/** A dropout's rules (Task R4), onto `out`: on one whole word inside its section (hard), never in the song's last
+ *  section (it runs to the next section's start: hard); and, as rules of taste, the next section a chorus, the word the
+ *  last one before it (the line ending latest in the section, sung or rapped), ending at least DROPOUT_GAP_BEATS before
+ *  it. Errors name a line made without its next section (Line.nextSection). */
+function dropoutRules(c: Candidate, line: Line, lines: readonly Line[], out: MelodyRule[]): MelodyRule[] {
+  const hard = (why: string): MelodyRule[] => {
+    out.push({ why, hard: true });
+    return out;
+  };
+  const soft = (why: string) => out.push({ why, hard: false });
+  if (line.nextSection === undefined) throw new Error(`Add vocal FX: ${line.segment} line ${line.index} does not say which section follows it, which a dropout needs (make the lines with linesOf or rapLinesOf)`);
+  const words = lineWords(line);
+  if (!words.some((w) => w.firstNote === c.firstNote && w.lastNote === c.lastNote)) return hard(`a dropout starts on one whole word, not notes ${c.firstNote}-${c.lastNote} of the line`);
+  if (line.nextSection === null) return hard(`a dropout runs from its word to the next section's start, and ${line.segment} is the song's last section`);
+  const start = line.notes[c.firstNote]!.start;
+  if (start >= line.sectionBeats - EPS) return hard(`a dropout runs from its word to the next section's start, and this word starts after its section ends (at beat ${start} of ${line.sectionBeats})`);
+  if (line.nextSection.type !== 'chorus') soft(`a dropout belongs just before a chorus, and ${line.nextSection.segment} is not one`);
+  // the last word before the next section: of the lines of the section on both tracks, the one whose last word stops latest
+  const last = lines
+    .filter((l) => l.segment === line.segment)
+    .map((l) => ({ l, i: l.notes.length - 1, end: sungEnd(l, l.notes.length - 1) }))
+    .reduce((m, x) => (x.end > m.end + EPS || (Math.abs(x.end - m.end) <= EPS && x.l.notes[x.i]!.start > m.l.notes[m.i]!.start) ? x : m));
+  const lastWord = lineWords(last.l).at(-1)!;
+  if (!(last.l === line && lastWord.firstNote === c.firstNote)) soft(`a dropout goes under the last word before the next section ("${lastWord.text}")`);
+  const gap = line.sectionBeats - sungEnd(line, c.lastNote);
+  if (gap < DROPOUT_GAP_BEATS - EPS) soft(`a dropout's word should end at least half a beat before ${line.nextSection.segment}, and this one ends ${Math.max(0, Number(gap.toFixed(3)))} beats before it`);
+  return out;
+}
+
+/** A dropout's span (Task R4) in seconds from its section's start: from its word's sung onset (the score time plus the
+ *  take's delay: lineTakeDelaySec; a rapped word's aligned start) to the next section's start. The engine adapter fades
+ *  the band down over the DROPOUT_FADE_SEC before the start and back up over the DROPOUT_FADE_SEC before the end. */
+export function dropoutSpanSec(c: Pick<Candidate, 'segment' | 'line' | 'rap' | 'firstNote'>, lines: readonly Line[], bpm: number): [number, number] {
+  const line = lineOf(c, lines);
+  const beatSec = 60 / bpm;
+  return [line.notes[c.firstNote]!.start * beatSec + lineTakeDelaySec(line), line.sectionBeats * beatSec];
+}
+
 /** Where a beat repeat goes on a section's track (rap FX plan, Task R3): the line of the first word starting in the
  *  section's last half bar (BEAT_REPEAT_BEATS), from that word to the last word of that line starting in the half bar
  *  (the words its span rolls; a next line starting in the half bar too is rolled but not named); undefined when no word of the
@@ -833,6 +894,8 @@ export function extent(c: Candidate, lines: readonly Line[], bpm: number, agains
   // the rap's effects (Task R3): a rhyme stack's later copy runs on past the word; a beat repeat is its span
   // (beatRepeatSpan: the section's last half bar, on to its last word's end)
   if (c.effect === 'rhymeStack') return [from, to + beatsOf(RHYME_STACK_LATEST_SEC)];
+  // a dropout (Task R4): from its word to the next section's start
+  if (c.effect === 'dropout') return [from, line.sectionStart + line.sectionBeats];
   if (c.effect === 'beatRepeat') {
     const [a, b] = beatRepeatSpan(c, lines, bpm);
     return [line.sectionStart + a, line.sectionStart + b];
@@ -898,7 +961,8 @@ export function fixedMoment(
   }
   // fx.startSec is take time (the score plus the take's delay: none on a rap take) and starts ONSET_LEAD_SEC before the
   // onset found: back to score time at the onset, in beats from the section start
-  const at = ((fx.startSec - (fx.rap ? 0 : TAKE_DELAY_MS / 1000) + ONSET_LEAD_SEC) * bpm) / 60;
+  // (a dropout's startSec is its word's sung onset: no onset lead)
+  const at = ((fx.startSec - (fx.rap ? 0 : TAKE_DELAY_MS / 1000) + (fx.effect === 'dropout' ? 0 : ONSET_LEAD_SEC)) * bpm) / 60;
   const anchor = (c: Candidate) => {
     const line = lineOf(c, lines);
     const start = line.notes[c.firstNote]!.start;
@@ -920,6 +984,8 @@ export function fixedMoment(
 export function clashWith<T extends Candidate>(c: Candidate, others: readonly T[], lines: readonly Line[], bpm: number): T | undefined {
   const beatSec = 60 / bpm;
   return others.find((k) => {
+    // a dropout is on the band, not the voice: it is in the way of another dropout only
+    if ((VOCAL_FX_MODE[c.effect] === 'band') !== (VOCAL_FX_MODE[k.effect] === 'band')) return false;
     const [a0, a1] = extent(c, lines, bpm, VOCAL_FX_MODE[k.effect] === 'add');
     const [b0, b1] = extent(k, lines, bpm, VOCAL_FX_MODE[c.effect] === 'add');
     const gapBeats = Math.max(b0 - a1, a0 - b1);
@@ -988,7 +1054,7 @@ export function sameTypeMatches(song: Pick<Song, 'songStructure'>, lines: readon
  *  previewEndSec (its previews stopped before the word's end: OLD_VOCAL_FX_PREVIEW), or one whose patch starts before
  *  its section but whose preview was cut at the section start (previewStartSec 0 or absent). Approving one renders it
  *  again (owner 2026-11-29). */
-export function isOlderVersionFx(v: { readonly mode: 'replace' | 'add'; readonly startSec: number; readonly previewEndSec?: number | undefined; readonly previewStartSec?: number | undefined }): boolean {
+export function isOlderVersionFx(v: { readonly mode: VocalFxMode; readonly startSec: number; readonly previewEndSec?: number | undefined; readonly previewStartSec?: number | undefined }): boolean {
   if (v.mode !== 'add') return false;
   if (v.previewEndSec === undefined) return true;
   return v.startSec < 0 && (v.previewStartSec === undefined || v.previewStartSec >= 0);
