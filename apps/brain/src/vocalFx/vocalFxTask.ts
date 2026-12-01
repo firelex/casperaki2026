@@ -81,6 +81,7 @@ const SERVICE_EFFECT: Record<VocalFxEffect, string> = {
   reverbThrow: 'reverb_throw',
   syllableDelay: 'syllable_delay',
   reverbBloom: 'reverb_bloom',
+  pingPongStutter: 'ping_pong_stutter',
 };
 
 function serviceEffect(effect: VocalFxEffect): string {
@@ -340,9 +341,9 @@ export function keptEffects(song: Song, lines: readonly Line[]): { fixed: FixedM
 /** The moments step's text when the kept effects leave no place for a new one. */
 const fillText = (n: number) => `Your ${n} kept effects fill the song; nothing new to add.`;
 
-/** The effects whose patch may start before its section (a reverse swell rising into a word on beat 0, a lead-in
- *  stutter's beat): their previews then play the previous section's take before 0 (fx.py _heard). */
-const STARTS_BEFORE_SECTION: ReadonlySet<VocalFxEffect> = new Set<VocalFxEffect>(['reverseSwell', 'stutter']);
+/** The effects whose patch may start before its section (a reverse swell rising into a word on beat 0, a lead-in or
+ *  ping-pong stutter's beat): their previews then play the previous section's take before 0 (fx.py _heard). */
+const STARTS_BEFORE_SECTION: ReadonlySet<VocalFxEffect> = new Set<VocalFxEffect>(['reverseSwell', 'stutter', 'pingPongStutter']);
 
 /** The section before `segment` in the song's order, or undefined for the first. Errors name a section the song lacks. */
 function sectionBefore(song: Song, segment: string): string | undefined {

@@ -5,7 +5,7 @@ All audio is samples x channels, float32. The app plays the patches as clips on 
 - a replace patch covers section time [start_s - XFADE_S, end_s + XFADE_S] and is linearly crossfaded with the take over
   each XFADE_S handle, so its handles are either the dry take or the effect over audio that lines up with the take
   (every filter here is zero-phase, so the crossfade never combs);
-- an add patch (lead-in stutter, delay throw, reverse swell, echo, reverb throw, syllable delay, reverb bloom) plays on top of the whole take and
+- an add patch (lead-in stutter, ping-pong stutter, delay throw, reverse swell, echo, reverb throw, syllable delay, reverb bloom) plays on top of the whole take and
   starts and ends at silence. Its preview (and the "without" heard against it) runs from the patch's start, or an
   echo's copied words, to the later of the patch's end and the word's sung end; before the section start (a swell or a
   lead-in stutter rising into a word on beat 0, owner 2026-11-29) it plays the previous section's take at its place in
@@ -21,6 +21,9 @@ The effects (settings below, tuned against the spec's table):
   call) into the rest of its time, so it ends where it ended;
 - lead-in stutter (add): the word's first 0.06 s from its onset retriggered on each 1/16 note of the beat before the
   onset (short fades), slices only: the word itself plays from the take, on time;
+- ping-pong stutter (add; owner 2026-11-29, the listening spike's demo G2): the word's first 1/16 note from its onset,
+  summed to mono, on each 1/16 note of the beat before the onset, hard left, right, left, right (2 ms fade in, 5 ms
+  out); the patch is stereo on a mono take too, and the word itself plays from the take, on time;
 - tape stop: the last half beat of the word read at a rate falling linearly from 1 to 0 (pitch and speed together), so
   it lasts a beat, faded out over the last 35 % of the fall;
 - delay throw: the echoes only, dotted 1/8, 4 repeats 6 dB apart (the first 4 dB under the word), each repeat band-passed
@@ -70,6 +73,10 @@ STFT_N = 2048
 # "d-d-d-dark", not "da-da-da"), faded out over STUTTER_FADE_OUT_S, one slice per 1/16 note (STUTTER_SLICES_PER_BEAT).
 # Mirrored in the brain (moments.ts STUTTER_SLICE_SEC, SIXTEENTH_BEATS).
 STUTTER_SLICES_PER_BEAT, STUTTER_SLICE_S, STUTTER_FADE_IN_S, STUTTER_FADE_OUT_S = 4, 0.06, 0.002, 0.003
+# The ping-pong stutter (owner 2026-11-29, demo G2 of the listening spike's pingpong2.py): each slice is a whole 1/16
+# note of the word from its onset, summed to mono, faded in over PING_PONG_FADE_IN_S and out over PING_PONG_FADE_OUT_S,
+# one per 1/16 note of the beat before the onset (STUTTER_SLICES_PER_BEAT), in the left channel, then the right, in turn.
+PING_PONG_FADE_IN_S, PING_PONG_FADE_OUT_S = 0.002, 0.005
 WORD_STUTTER_REPEATS, WORD_STUTTER_SHORT_REPEATS = 3, 2
 WORD_STUTTER_SHORT_BEATS = 0.75  # a first note under this many beats gets WORD_STUTTER_SHORT_REPEATS slices
 # The word after the slices is played at most this many times faster (at 4x its timing drifted 3-14 ms; 2x keeps the
@@ -314,6 +321,29 @@ def stutter(take: np.ndarray, sr: int, onset_s: float, bpm: float) -> tuple[np.n
         patch[at:at + len(piece)] += piece
     if np.any(patch[on - p0:]):
         raise ValueError(f"vocal fx: stutter: the slices run past the word's onset ({onset_s} s)")
+    return patch[:on - p0].astype(np.float32), start_s, end_s
+
+
+def ping_pong_stutter(take: np.ndarray, sr: int, onset_s: float, bpm: float) -> tuple[np.ndarray, float, float]:
+    """The ping-pong stutter, an add patch (demo G2): the word's first 1/16 note from its onset (onset_s), summed to
+    mono and faded in over PING_PONG_FADE_IN_S and out over PING_PONG_FADE_OUT_S, on each 1/16 note of the beat before
+    the onset (STUTTER_SLICES_PER_BEAT slices), the first hard left, the next hard right, in turn; slices only (the word
+    itself plays from the take, on time) at the word's own level. The patch is stereo whatever the take's channels.
+    Returns (patch, start_s, end_s): start_s is a beat before the onset and may be negative (the beat lies in the
+    previous section), end_s the onset."""
+    take = _check(take, sr, "take")
+    beat = _beat(bpm)
+    step_s = beat / STUTTER_SLICES_PER_BEAT
+    start_s, end_s = onset_s - beat, onset_s
+    a, b = _bounds(len(take), sr, onset_s, onset_s + step_s, 0.0)
+    piece = _fade(take[a:b].mean(axis=1, keepdims=True), sr, PING_PONG_FADE_IN_S, PING_PONG_FADE_OUT_S)[:, 0]
+    on, p0 = int(round(onset_s * sr)), int(round(start_s * sr))
+    patch = np.zeros((on - p0 + len(piece), 2))
+    for k in range(STUTTER_SLICES_PER_BEAT):
+        at = int(round((start_s + k * step_s) * sr)) - p0
+        patch[at:at + len(piece), k % 2] += piece  # 0 left, 1 right
+    if np.any(patch[on - p0:]):
+        raise ValueError(f"vocal fx: ping-pong stutter: the slices run past the word's onset ({onset_s} s)")
     return patch[:on - p0].astype(np.float32), start_s, end_s
 
 
@@ -712,7 +742,8 @@ def hard_tune(x: np.ndarray, sr: int, notes) -> tuple[np.ndarray, list[tuple[int
 ONSET_SEARCH_S = 0.08  # a word's start is looked for this far either side of where the score puts it
 ONSET_LEAD_S = 0.03  # the span starts this long before the onset found (tightening puts the vowel on the beat)
 REPLACE_EFFECTS = ("telephone", "underwater", "hard_tune", "tape_stop", "word_stutter")
-ADD_EFFECTS = ("delay_throw", "reverse_swell", "stutter", "echo", "reverb_throw", "syllable_delay", "reverb_bloom")
+ADD_EFFECTS = ("delay_throw", "reverse_swell", "stutter", "echo", "reverb_throw", "syllable_delay", "reverb_bloom",
+               "ping_pong_stutter")
 EFFECTS = REPLACE_EFFECTS + ADD_EFFECTS
 # The extra params some effects' moments carry (seconds from the section start, as word_start_s): the echo's copied
 # words start at words_start_s (its word_start_s..word_end_s is its last word); the gap after the line runs from
@@ -791,6 +822,9 @@ def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float, far_notes: lis
         return (*word_stutter(take, SR, start_s, end_s, m["notes"][0][1], bpm, onset_s), None)
     if effect == "stutter":
         patch, at, to = stutter(take, SR, onset_s, bpm)
+        return patch, at, to, at
+    if effect == "ping_pong_stutter":
+        patch, at, to = ping_pong_stutter(take, SR, onset_s, bpm)
         return patch, at, to, at
     if effect == "reverse_swell":
         patch, at = reverse_swell(take, SR, onset_s, end_s, bpm)
@@ -889,6 +923,12 @@ def _preview(take: np.ndarray, patch: np.ndarray, start_s: float, from_s: float,
     if b < p + len(patch):
         raise ValueError(f"vocal fx: the preview ends ({end_s} s) before the patch does ({(p + len(patch)) / SR} s)")
     dry = _heard(take, previous, from_s, end_s)
+    if dry.shape[1] == 1 and patch.shape[1] == 2:
+        # a stereo patch (a ping-pong stutter) over a mono take: the take is heard in both speakers, as the engine plays it
+        dry = np.repeat(dry, 2, axis=1)
+    if dry.shape[1] != patch.shape[1]:
+        raise ValueError(f"vocal fx: the patch has {patch.shape[1]} channels and the take {dry.shape[1]}; they cannot be "
+                         f"mixed for the preview")
     wet = dry.copy()
     wet[p - a:p - a + len(patch)] += patch
     return wet.astype(np.float32), dry.astype(np.float32)

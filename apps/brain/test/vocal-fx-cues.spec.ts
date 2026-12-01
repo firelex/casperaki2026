@@ -198,3 +198,18 @@ describe('lyricCues: the alternatives plan\'s effects (docs/superpowers/plans/20
     expect(await lyricCues(m, LINES, 'Night Call', 120)).toMatchObject([{ segment: 'verse1', line: 1, firstNote: 0, lastNote: 1, effect: 'reverbBloom' }]);
   });
 });
+
+describe('lyricCues: the ping-pong stutter (Task P)', () => {
+  it('describes it to the model in plain English', async () => {
+    const { m, sent } = model([answer([])]);
+    await lyricCues(m, LINES, 'Night Call', 120);
+    const prompt = sent[0]!.map((x) => x.content).join('\n');
+    expect(prompt).toContain('"pingPongStutter":');
+    expect(prompt).toMatch(/the start of a word bounced quickly between the left and right speakers, for a word worth punching/u);
+  });
+
+  it('puts a ping-pong stutter on the word named', async () => {
+    const { m } = model([answer([{ section: 'Verse 1', line: 2, word: 'Falling', effect: 'pingPongStutter', reason: 'Punch it.' }])]);
+    expect(await lyricCues(m, LINES, 'Night Call', 120)).toMatchObject([{ segment: 'verse1', line: 1, firstNote: 0, lastNote: 1, effect: 'pingPongStutter' }]);
+  });
+});

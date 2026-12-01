@@ -124,3 +124,54 @@ describe('reverbBloom: a big wet reverb over some words', () => {
     expect(momentsOnWords('verse1', 'reverbBloom', 'Pop Now', lines, 'r').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[1, 1, 2]]);
   });
 });
+
+describe('pingPongStutter: the lead-in stutter\'s slices bounced hard left and right (Task P)', () => {
+  /** verse1 (8 beats) "So" at 0, then "Far" at `at` (1 beat, sung on a beat past its written end); chorus1 "Here We
+   *  Go" from its beat 0, "Beautiful" (three syllables) at 4.25, off the half-beat grid, and "Now" at 7.5. */
+  const across = (at: number, bpm = BPM) => {
+    const t = song([
+      { name: 'verse1', bars: 2, notes: [n(0, 1, 'So'), n(at, 1, 'Far')] },
+      { name: 'chorus1', bars: 3, notes: [n(0, 1, 'Here'), n(1, 1, 'We'), n(2, 1, 'Go'), n(4.25, 0.25, 'Beau-'), n(4.5, 0.25, 'Ti-'), n(4.75, 0.25, 'Ful'), n(7.5, 0.1, 'Now')] },
+    ]);
+    return { ...t, bpm } as Song;
+  };
+  /** Every one-word and two-word span of every line, as a candidate of `effect`. */
+  const spans = (ls: ReturnType<typeof linesOf>, effect: Candidate['effect']) =>
+    ls.flatMap((l) => l.notes.flatMap((_, i) => [i, i + 1].filter((j) => j < l.notes.length).map((j) => cand({ segment: l.segment, line: l.index, firstNote: i, lastNote: j, effect }))));
+  const asLeadIn = (rules: { why: string; hard: boolean }[]) => rules.map((r) => ({ ...r, why: r.why.replaceAll('a ping-pong stutter', 'a lead-in stutter').replace('pingPongStutter', 'stutter') }));
+
+  it('passes and fails exactly the lead-in stutter\'s rules, its beat in the section before included', () => {
+    for (const at of [4.5, 5, 6]) {
+      const ls = linesOf(across(at));
+      const ping = spans(ls, 'pingPongStutter');
+      const lead = spans(ls, 'stutter');
+      expect(ping.map((c) => asLeadIn(melodyRules(c, ls, BPM)))).toEqual(lead.map((c) => melodyRules(c, ls, BPM)));
+      for (const [i, c] of ping.entries()) expect(extent(c, ls, BPM)).toEqual(extent(lead[i]!, ls, BPM));
+    }
+    // fires on the chorus's first word when the verse's sung end leaves a beat plus the onset slack (Far 4.5, sung to 6.5)
+    const fits = linesOf(across(4.5));
+    const here = cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 0, effect: 'pingPongStutter' });
+    expect(melodyCheck(here, fits, BPM)).toEqual({ refusal: null, warnings: [] });
+    // not when the sung extension reaches into that beat (Far 5, sung to 7): a rule of taste, naming the section before
+    expect(melodyRules(here, linesOf(across(5)), BPM)).toEqual([{ hard: false, why: expect.stringMatching(/^a ping-pong stutter needs a beat plus 0.11 s without singing before the word.*\(in the section before\)$/u) }]);
+    // the song's first word leaves no beat before the song starts: hard
+    const so = cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'pingPongStutter' });
+    expect(melodyRules(so, fits, BPM).at(-1)).toEqual({ hard: true, why: expect.stringMatching(/^a ping-pong stutter fills the beat before the word.*before the song starts$/u) });
+    // its extent: the beat and the onset slack before its word, across the section start
+    expect(extent(here, fits, BPM)).toEqual([8 - 1 - (ONSET_SLACK_SEC * BPM) / 60, 9]);
+  });
+
+  it('has no tempo limit of its own: its slices are a 1/16 note long, whatever the tempo (the lead-in stutter\'s 0.06 s slice has one)', () => {
+    const ls = linesOf(across(4.5, 300));
+    const here = (effect: Candidate['effect']) => cand({ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 0, effect });
+    expect(melodyRules(here('stutter'), ls, 300).at(-1)!.hard).toBe(true);
+    expect(melodyRules(here('pingPongStutter'), ls, 300).filter((r) => r.hard)).toEqual([]);
+  });
+
+  it('is found again on its word, a beat before it (a kept one)', () => {
+    const ls = linesOf(across(4.5));
+    expect(momentsOnWords('chorus1', 'pingPongStutter', 'Here', ls, 'r').map((c) => [c.line, c.firstNote, c.lastNote])).toEqual([[0, 0, 0]]);
+    // its patch starts a beat before "Here" (chorus1's beat 0): -0.5 s, less the onset lead, plus the take's delay
+    expect(fixedMoment({ id: 'x', segment: 'chorus1', effect: 'pingPongStutter', words: 'Here', startSec: -0.5 - 0.03 + 0.006 }, ls, BPM)).toMatchObject({ line: 0, firstNote: 0, lastNote: 0 });
+  });
+});

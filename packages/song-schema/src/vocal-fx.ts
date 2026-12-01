@@ -26,6 +26,9 @@ export const VOCAL_FX_EFFECTS = [
   // ("Reverb bloom")
   'syllableDelay',
   'reverbBloom',
+  // the plan's Task P (owner 2026-11-29, demo G2): the lead-in stutter's beat before the word, its slices a 1/16 note
+  // long and bounced hard left and right ("Ping-pong stutter")
+  'pingPongStutter',
 ] as const;
 export type VocalFxEffect = (typeof VOCAL_FX_EFFECTS)[number];
 
@@ -44,6 +47,7 @@ export const VOCAL_FX_MODE: Record<VocalFxEffect, 'replace' | 'add'> = {
   reverbThrow: 'add',
   syllableDelay: 'add',
   reverbBloom: 'add',
+  pingPongStutter: 'add',
 };
 
 /** The backing-vocal tracks Sing fills ("Backing vocals 1" and "Backing vocals 2"), as the brain's BACKING_TRACKS. */
@@ -65,6 +69,7 @@ export const VOCAL_FX_SILENCES_BACKINGS: Record<VocalFxEffect, boolean> = {
   reverbThrow: false,
   syllableDelay: false,
   reverbBloom: false,
+  pingPongStutter: false,
 };
 
 /** What the Vocal FX list says on an effect that silences the backings (VOCAL_FX_SILENCES_BACKINGS). */

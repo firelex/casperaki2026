@@ -20,6 +20,7 @@ export const VOCAL_FX_LABELS: Readonly<Record<VocalFxEffect, string>> = {
   reverbThrow: 'Reverb throw',
   syllableDelay: 'Delay (last syllable)',
   reverbBloom: 'Reverb bloom',
+  pingPongStutter: 'Ping-pong stutter',
 };
 
 export type VocalFxRowState = 'playing' | 'outOfDate' | 'takeMuted';

@@ -460,6 +460,7 @@ def _patches():
         "underwater": (under, (0.6, 1.4)),
         "word_stutter": (wst, (w0, w1)),
         "stutter": (st, None),
+        "ping_pong_stutter": (fx.ping_pong_stutter(TAKE, SR, ws, BPM)[0], None),
         "tape_stop": (tp, (t0, t1)),
         "delay_throw": (fx.delay_throw(TAKE, SR, ws, we, BPM), None),
         "reverse_swell": (fx.reverse_swell(TAKE, SR, ws, we, BPM)[0], None),
@@ -469,7 +470,7 @@ def _patches():
     }
 
 
-EFFECTS = ["telephone", "underwater", "word_stutter", "stutter", "tape_stop", "delay_throw", "reverse_swell", "echo",
+EFFECTS = ["telephone", "underwater", "word_stutter", "stutter", "ping_pong_stutter", "tape_stop", "delay_throw", "reverse_swell", "echo",
            "reverb_throw", "hard_tune"]
 
 
@@ -478,7 +479,7 @@ def patches():
     return _patches()
 
 
-@pytest.mark.parametrize("effect", ["word_stutter", "stutter", "tape_stop", "delay_throw", "reverse_swell", "echo",
+@pytest.mark.parametrize("effect", ["word_stutter", "stutter", "ping_pong_stutter", "tape_stop", "delay_throw", "reverse_swell", "echo",
                                     "reverb_throw"])
 def test_no_clicks(effect, patches):
     """Patches whose edges are silence or the dry take: the largest sample-to-sample jump in the first and last 10 ms
@@ -1637,3 +1638,77 @@ def test_run_new_alternatives_need_their_gap_end(tmp_path, effect):
     m = _moment("m", effect, *SYL2)
     with pytest.raises(ValueError, match="missing param 'gap_end_s'"):
         fx.run(_params([m], take=TWO), tmp_path, FakeJob())
+
+
+# --- ping-pong stutter (the plan's Task P; owner 2026-11-29, demo G2) ---
+def test_ping_pong_stutter_bounces_sixteenth_slices_hard_left_and_right():
+    """The G2 demo's sound, an add patch: the word's first 1/16 note from its onset (summed to mono), faded in over
+    PING_PONG_FADE_IN_S and out over PING_PONG_FADE_OUT_S, on each 1/16 note of the beat before the onset, hard left,
+    right, left, right (each slice's energy in one channel only). It ends at the word's onset (the word plays from the
+    take, on time) and each slice is as loud as the word's start (within 1 dB)."""
+    ws = SHORT[0]  # the synthetic word's onset
+    patch, start, end = fx.ping_pong_stutter(TAKE, SR, ws, BPM)
+    assert (fx.PING_PONG_FADE_IN_S, fx.PING_PONG_FADE_OUT_S) == (0.002, 0.005)
+    assert patch.dtype == np.float32 and patch.shape[1] == 2
+    assert start == pytest.approx(ws - BEAT) and end == pytest.approx(ws)
+    assert len(patch) == n(end) - n(start)
+    step, t0 = BEAT / 4, n(start)
+    word = TAKE[n(ws):n(ws) + n(step)].mean(axis=1)
+    for k in range(4):
+        a, b = n(start + k * step) - t0, n(start + (k + 1) * step) - t0
+        sl = patch[a:b]
+        side, other = k % 2, 1 - k % 2  # 0 left, 1 right
+        assert np.abs(sl[:, other]).max() == 0.0, f"slice {k} leaks into the other channel"
+        # the slice is a whole 1/16 note: sound through it, up to its fade-out
+        assert rms(sl[n(step) - n(0.02):n(step) - n(0.006), side]) > 0.1 * rms(sl[:, side])
+        # the word's first 1/16 note from its onset
+        i, length = n(0.003), n(step) - n(0.01)
+        assert np.corrcoef(sl[i:i + length, side], word[i:i + length])[0, 1] > 0.999
+        assert abs(20 * np.log10(loud(sl[:, side:side + 1]) / loud(word[:, None]))) < 1.0
+    assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-3
+    assert max_jump(patch) < 0.05
+
+
+def test_ping_pong_stutter_of_a_mono_take_is_stereo():
+    patch, _, _ = fx.ping_pong_stutter(TAKE[:, :1], SR, SHORT[0], BPM)
+    assert patch.shape[1] == 2
+    step = n(BEAT / 4)
+    assert np.abs(patch[:step, 1]).max() == 0.0 and np.abs(patch[:step, 0]).max() > 0.1
+    assert np.abs(patch[step:2 * step, 0]).max() == 0.0 and np.abs(patch[step:2 * step, 1]).max() > 0.1
+
+
+def test_ping_pong_stutter_may_start_before_the_section():
+    patch, start, end = fx.ping_pong_stutter(TAKE, SR, 0.3, BPM)
+    assert start == pytest.approx(0.3 - BEAT) and start < 0 and end == pytest.approx(0.3)
+    assert len(patch) == n(end) - n(start)
+
+
+@pytest.mark.parametrize("call", [
+    lambda: fx.ping_pong_stutter(TAKE, SR, TAKE_S - 0.05, BPM),  # its slice runs past the take
+    lambda: fx.ping_pong_stutter(TAKE, SR, -0.1, BPM),  # the word starts before the take
+    lambda: fx.ping_pong_stutter(TAKE, SR, SHORT[0], 0),
+    lambda: fx.ping_pong_stutter(TAKE, 48000, SHORT[0], BPM),
+])
+def test_ping_pong_stutter_invalid_input_raises(call):
+    with pytest.raises(ValueError):
+        call()
+
+
+@pytest.mark.parametrize("channels", [2, 1])
+def test_run_ping_pong_stutter(tmp_path, channels):
+    """One run of the stage: the patch is stereo (on a mono take too), from a beat before the onset found to it, with
+    previews from its start to the word's sung end (the "without" of a mono take heard in both speakers, as it plays)."""
+    take = TAKE[:, :channels]
+    fx.run(_params([_moment("p", "ping_pong_stutter", *SHORT, words="yet")], take=take), tmp_path, FakeJob())
+    (p,) = json.loads((tmp_path / "fx.json").read_text())["patches"]
+    onset = fx._refine(fx._onsets(take), SHORT[0]) + fx.ONSET_LEAD_S
+    assert p["end_s"] == pytest.approx(onset) and p["start_s"] == pytest.approx(onset - BEAT)
+    assert p["preview_start_s"] == p["start_s"] and p["preview_end_s"] == SHORT[1]
+    y, _ = sf.read(tmp_path / p["file"], always_2d=True)
+    assert y.shape[1] == 2 and abs(len(y) - (p["end_s"] - p["start_s"]) * SR) <= 1
+    pv, _ = sf.read(tmp_path / p["preview_file"], always_2d=True)
+    wo, _ = sf.read(tmp_path / p["without_file"], always_2d=True)
+    assert pv.shape[1] == wo.shape[1] == 2 and len(pv) == len(wo)
+    np.testing.assert_allclose(wo[:, 0], wo[:, 1])
+    step = n(BEAT / 4)
+    assert np.abs(pv[:step, 1] - wo[:step, 1]).max() < 1e-6 and np.abs(pv[:step, 0] - wo[:step, 0]).max() > 0.1

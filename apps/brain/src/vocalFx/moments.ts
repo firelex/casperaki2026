@@ -46,6 +46,8 @@ export const ENTRY_STRENGTH = 2.5;
 export const ENTRY_SECOND_STRENGTH = 2.25;
 /** A lead-in stutter on another section's first word. */
 const SECTION_STUTTER_STRENGTH = 1.25;
+/** A ping-pong stutter (Task P) is offered wherever a lead-in stutter is, ranked just this much below it. */
+export const PING_PONG_BELOW = 0.01;
 /** A line end's effect. On a line end where an echo fits, the echo has the turn (the owner asked for echoes,
  *  coordinator's ruling 2026-11-29). Elsewhere a delay throw, a reverb throw and a tape stop take turns over the line
  *  ends with a gap (LINE_END_EFFECTS, in song order). The one whose turn it is ranks by the gap, the others
@@ -63,9 +65,13 @@ export const MAX_ON = 6;
 export const MAX_GROUP = 3;
 /** The effects a line end offers, in this order after its top-ranked one (alternatives plan, "Line-end group"). */
 export const LINE_END_GROUP: readonly VocalFxEffect[] = ['delayThrow', 'syllableDelay', 'echo', 'reverbThrow', 'tapeStop'];
+/** The effects an entry word offers (a line's first word, after a free beat), in this order after its top-ranked one:
+ *  the ping-pong stutter (Task P) last, so it groups with the reverse swell and the lead-in stutter. */
+export const ENTRY_GROUP: readonly VocalFxEffect[] = ['reverseSwell', 'stutter', 'pingPongStutter'];
 /** The order of a position's alternatives after its top-ranked effect: the reverb bloom (on title words, it is never
- *  cut by the line-end effects, fix round 1), then the line-end group; any other effect after those, in rank order. */
-const ALTERNATIVE_ORDER: readonly VocalFxEffect[] = ['reverbBloom', ...LINE_END_GROUP];
+ *  cut by the line-end effects, fix round 1), then the line-end group, then the entry group; any other effect after
+ *  those, in rank order. */
+const ALTERNATIVE_ORDER: readonly VocalFxEffect[] = ['reverbBloom', ...LINE_END_GROUP, ...ENTRY_GROUP];
 /** A reverb bloom on the song's title words (builder's call, to be tuned by ear): above every line end's effect (at
  *  most 2), below the chorus entry effects. */
 export const TITLE_STRENGTH = 2.1;
@@ -84,7 +90,8 @@ function titleWords(title: string): string[] {
  *  2026-11-29, RETIRED_EFFECTS): lines whose pitch changes at least MIN_PITCH_CHANGES times (hard tune, ranked by the
  *  changes; back since its WORLD rebuild); line ends before a gap (a delay throw, an echo of as many words as fit, a reverb throw, a tape stop, taking
  *  turns); a chorus's first word after another section (a reverse swell or a lead-in stutter, taking turns over the
- *  choruses), another section's first word (lead-in stutter); a syllable delay at a line end whose last word has two
+ *  choruses), another section's first word (lead-in stutter); a ping-pong stutter wherever a lead-in stutter is, just
+ *  below it (Task P); a syllable delay at a line end whose last word has two
  *  notes or more, and a reverb bloom on the song's `title` words (alternatives plan).
  *  Not checked here against what the service needs, except to choose among a line's words: chooseMoments runs
  *  fitsMelody on every candidate. */
@@ -133,18 +140,21 @@ export function melodyCandidates(song: Song, lines: readonly Line[], title: stri
       const swellFirst = choruses % 2 === 0;
       choruses++;
       add(line, words[0]!, 'reverseSwell', swellFirst ? ENTRY_STRENGTH : ENTRY_SECOND_STRENGTH, 'The first word of a chorus.');
-      add(line, words[0]!, 'stutter', swellFirst ? ENTRY_SECOND_STRENGTH : ENTRY_STRENGTH, 'The first word of a chorus.');
+      const stutter = swellFirst ? ENTRY_SECOND_STRENGTH : ENTRY_STRENGTH;
+      add(line, words[0]!, 'stutter', stutter, 'The first word of a chorus.');
+      add(line, words[0]!, 'pingPongStutter', stutter - PING_PONG_BELOW, 'The first word of a chorus.');
     } else if (line.index === 0) {
       add(line, words[0]!, 'stutter', SECTION_STUTTER_STRENGTH, 'The first word of a section.');
+      add(line, words[0]!, 'pingPongStutter', SECTION_STUTTER_STRENGTH - PING_PONG_BELOW, 'The first word of a section.');
     }
   }
   return out;
 }
 
-/** An entry effect: a reverse swell or a lead-in stutter into a chorus's first word. It ranks in a tier of its own,
+/** An entry effect: a reverse swell, a lead-in or a ping-pong stutter into a chorus's first word. It ranks in a tier of its own,
  *  ahead of every other moment, so a line end of the section before yields to it (review ruling 2026-11-29). */
 export const isEntry = (c: Pick<Candidate, 'segment' | 'line' | 'firstNote' | 'effect'>): boolean =>
-  (c.effect === 'reverseSwell' || c.effect === 'stutter') && c.line === 0 && c.firstNote === 0 && segmentType(c.segment) === 'chorus';
+  (c.effect === 'reverseSwell' || c.effect === 'stutter' || c.effect === 'pingPongStutter') && c.line === 0 && c.firstNote === 0 && segmentType(c.segment) === 'chorus';
 
 /** Entry effects first (isEntry: the model's, then the melody's by strength), then lyric cues (in the model's order),
  *  then melody moments by strength; within each tier, spread across the sections (round robin, sections in order of

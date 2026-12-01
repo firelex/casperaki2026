@@ -489,13 +489,17 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
     return after >= THROW_GAP_BEATS - EPS ? null : `needs a gap of at least 1 beat after the word, and this one has ${after} beats after the voice stops`;
   };
   switch (c.effect) {
-    case 'stutter': {
+    case 'stutter':
+    case 'pingPongStutter': {
+      // the ping-pong stutter (Task P) keeps the lead-in stutter's rules, its beat before the word included; its slices
+      // are a 1/16 note long (fx.py ping_pong_stutter), so it has no tempo limit
+      const name = c.effect === 'stutter' ? 'a lead-in stutter' : 'a ping-pong stutter';
       const syllables = c.lastNote - c.firstNote + 1;
-      if (bpm > STUTTER_MAX_BPM + EPS) return hard(`a lead-in stutter needs a 1/16 note at least as long as its ${STUTTER_SLICE_SEC} s slice: at most ${STUTTER_MAX_BPM} bpm, and the song is at ${bpm}`);
-      if (syllables > 2) soft(`a lead-in stutter needs a word of 1 or 2 syllables, and this one has ${syllables}`);
-      if (Math.abs(first.start * 2 - Math.round(first.start * 2)) > EPS) soft(`a lead-in stutter needs a word starting on a beat or half beat, and this one starts at beat ${first.start}`);
+      if (c.effect === 'stutter' && bpm > STUTTER_MAX_BPM + EPS) return hard(`a lead-in stutter needs a 1/16 note at least as long as its ${STUTTER_SLICE_SEC} s slice: at most ${STUTTER_MAX_BPM} bpm, and the song is at ${bpm}`);
+      if (syllables > 2) soft(`${name} needs a word of 1 or 2 syllables, and this one has ${syllables}`);
+      if (Math.abs(first.start * 2 - Math.round(first.start * 2)) > EPS) soft(`${name} needs a word starting on a beat or half beat, and this one starts at beat ${first.start}`);
       // its slices are cut from the word's start, which may be found ONSET_LATE_SEC late
-      if (sungLength(line, c) * beatSec < STUTTER_SLICE_SEC + ONSET_LATE_SEC - EPS) soft(`a lead-in stutter needs a word sung for at least ${(STUTTER_SLICE_SEC + ONSET_LATE_SEC).toFixed(2)} s, its slice`);
+      if (sungLength(line, c) * beatSec < STUTTER_SLICE_SEC + ONSET_LATE_SEC - EPS) soft(`${name} needs a word sung for at least ${(STUTTER_SLICE_SEC + ONSET_LATE_SEC).toFixed(2)} s, its slice`);
       // an add patch over the beat before the word, which may lie in the previous section (song time): that beat must
       // be silent in the takes, the sung extension included, even when the service starts it ONSET_SLACK_SEC early
       const word = line.sectionStart + first.start;
@@ -504,9 +508,9 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
         .filter((x) => x.start < word - EPS)
         .reduce<{ segment: string; sungEnd: number } | undefined>((m, x) => (m === undefined || x.sungEnd > m.sungEnd ? x : m), undefined);
       if (prev !== undefined && word - prev.sungEnd < need - EPS) {
-        soft(`a lead-in stutter needs a beat plus ${ONSET_SLACK_SEC.toFixed(2)} s without singing before the word, and this one has ${word - prev.sungEnd} beats after the voice stops${prev.segment !== line.segment ? ' (in the section before)' : ''}`);
+        soft(`${name} needs a beat plus ${ONSET_SLACK_SEC.toFixed(2)} s without singing before the word, and this one has ${word - prev.sungEnd} beats after the voice stops${prev.segment !== line.segment ? ' (in the section before)' : ''}`);
       }
-      if (word - need < -EPS) return hard(`a lead-in stutter fills the beat before the word, and the word at beat ${first.start} of the song's first section leaves no beat before the song starts`);
+      if (word - need < -EPS) return hard(`${name} fills the beat before the word, and the word at beat ${first.start} of the song's first section leaves no beat before the song starts`);
       return out;
     }
     case 'wordStutter': {
@@ -602,7 +606,7 @@ export function extent(c: Candidate, lines: readonly Line[], bpm: number, agains
   const from = line.sectionStart + line.notes[c.firstNote]!.start;
   const to = line.sectionStart + sungEnd(line, c.lastNote);
   const beatsOf = (sec: number) => (sec * bpm) / 60;
-  if (c.effect === 'stutter') return [from - STUTTER_GAP_BEATS - beatsOf(ONSET_SLACK_SEC), to];
+  if (c.effect === 'stutter' || c.effect === 'pingPongStutter') return [from - STUTTER_GAP_BEATS - beatsOf(ONSET_SLACK_SEC), to];
   if (c.effect === 'reverseSwell') return [from - SWELL_BEATS - beatsOf(ONSET_SLACK_SEC), to];
   if (c.effect === 'tapeStop') return [from, to + tapeStopRunOn(bpm)];
   if (c.effect === 'hardTune') return [from, line.sectionStart + hardTuneEnd(line, lines, bpm)];
@@ -663,7 +667,7 @@ export function fixedMoment(
     const line = lineOf(c, lines);
     const start = line.notes[c.firstNote]!.start;
     if (c.effect === 'echo') return sungEnd(line, line.notes.length - 1);
-    if (c.effect === 'stutter') return start - STUTTER_GAP_BEATS;
+    if (c.effect === 'stutter' || c.effect === 'pingPongStutter') return start - STUTTER_GAP_BEATS;
     if (c.effect === 'reverseSwell') return start - SWELL_BEATS;
     return start;
   };

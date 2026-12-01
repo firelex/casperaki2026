@@ -219,6 +219,7 @@ describe('the Vocal FX list', () => {
       'Echo',
       'Reverb throw',
     ]);
+    expect(VOCAL_FX_LABELS.pingPongStutter).toBe('Ping-pong stutter');
     // band stop was dropped (owner 2026-11-29)
     expect(Object.keys(VOCAL_FX_LABELS)).not.toContain('bandStop');
   });

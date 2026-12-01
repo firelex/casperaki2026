@@ -101,7 +101,7 @@ type Section = { segment: string; audio: string; moments: Moment[]; previous?: {
  *  each, and a preview for an add effect) and drops the others for having no clear start; `error` fails the job. */
 function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 2), error?: string, extra: (m: Moment) => Record<string, unknown> = () => ({})) {
   const submitted: Record<string, unknown>[] = [];
-  const add = new Set(['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw', 'syllable_delay', 'reverb_bloom']);
+  const add = new Set(['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw', 'syllable_delay', 'reverb_bloom', 'ping_pong_stutter']);
   const fxJson = () => {
     const sections = submitted[0]!['sections'] as Section[];
     const every = sections.flatMap((s) => s.moments.map((m) => ({ s, m })));
@@ -209,7 +209,9 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
   it('renders the chosen moments, stores two patches as takes and names the dropped ones', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
-    const { client, submitted, fxJson } = fakeClient();
+    // the service places the first two positions' top-ranked moments (m0, m1: chosen.slice(0, 2) below), not an
+    // alternative sent between them
+    const { client, submitted, fxJson } = fakeClient((ids) => ids.filter((id) => id === 'm0' || id === 'm1'));
     const run = ctxOf(song, client);
     const result = await runVocalFx(run.ctx);
 
@@ -235,7 +237,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const takes = playingLeadTakes(song);
     const order = song.songStructure.map((x) => x.name);
     for (const s of sections) {
-      const early = s.moments.some((m) => m.effect === 'reverse_swell' || m.effect === 'stutter');
+      const early = s.moments.some((m) => m.effect === 'reverse_swell' || m.effect === 'stutter' || m.effect === 'ping_pong_stutter');
       if (!early) {
         expect(s.previous).toBeUndefined();
         continue;
@@ -1014,6 +1016,13 @@ describe('the service params of the add-on effects', () => {
       expect(m['gap_end_s']).toBeCloseTo(sec(9.5), 9);
       expect(m['effect']).toBe(effect === 'syllableDelay' ? 'syllable_delay' : 'reverb_bloom');
     }
+  });
+
+  it('sends a ping-pong stutter as ping_pong_stutter, with no gap params', () => {
+    const c = { segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'pingPongStutter' as const, reason: 'x', source: 'lyrics' as const, strength: 0 };
+    const m = serviceMoment(planMoment({ ...c, on: true, rank: 0, position: 0, alternatives: [] }, 0, lines, 120, sha));
+    expect(m['effect']).toBe('ping_pong_stutter');
+    expect(Object.keys(m).filter((k) => k.startsWith('gap') || k === 'words_start_s')).toEqual([]);
   });
 
   it('a word stutter is sent its word\'s notes with sung ends (the first note\'s end is where fx.py measures its slices)', () => {

@@ -64,6 +64,7 @@ describe('vocal-fx artifact schema', () => {
       'reverbThrow',
       'syllableDelay',
       'reverbBloom',
+      'pingPongStutter',
     ]);
     expect(VOCAL_FX_MODE).toEqual({
       hardTune: 'replace',
@@ -78,7 +79,14 @@ describe('vocal-fx artifact schema', () => {
       reverbThrow: 'add',
       syllableDelay: 'add',
       reverbBloom: 'add',
+      pingPongStutter: 'add',
     });
+  });
+  it('the ping-pong stutter (Task P) is an add effect that does not silence the backings', () => {
+    expect(VOCAL_FX_SILENCES_BACKINGS.pingPongStutter).toBe(false);
+    const v = (mode: string) => ({ effect: 'pingPongStutter', mode, startSec: -0.4, endSec: 0.1, previewStartSec: -0.4, previewEndSec: 0.6, previewWithoutSha256: 'd'.repeat(64), words: 'Here', reason: 'r' });
+    expect(AIArtifactSchema.parse(fxArtifact({ vocalFx: v('add') })).vocalFx?.effect).toBe('pingPongStutter');
+    expect(() => AIArtifactSchema.parse(fxArtifact({ vocalFx: v('replace') }))).toThrow(/mode must match/);
   });
   it('the two alternatives effects (2026-11-30) are add effects that do not silence the backings', () => {
     expect(VOCAL_FX_SILENCES_BACKINGS.syllableDelay).toBe(false);

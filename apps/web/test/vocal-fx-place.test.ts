@@ -109,6 +109,21 @@ describe('the Add vocal effect menu', () => {
     expect(byEffect.get('stutter')!.plan!.warnings.map((w) => w.why)).toEqual([expect.stringMatching(/^a lead-in stutter needs a beat plus/u)]);
   });
 
+  it('offers the ping-pong stutter by right-click on a word, with the lead-in stutter\'s rules (Task P)', () => {
+    const menu = addEffectMenu(ctxOf(s), 'chorus1', [0.5]);
+    if ('none' in menu) throw new Error(menu.none);
+    const byEffect = new Map(menu.items.map((it) => [it.effect, it]));
+    // "Notice", the chorus's first word, with verse1's "Hi" sung long before it
+    expect(byEffect.get('pingPongStutter')).toMatchObject({
+      label: 'Ping-pong stutter',
+      plan: { place: [{ segment: 'chorus1', line: 0, firstNote: 0, lastNote: 1, effect: 'pingPongStutter', reason: 'Added by hand.' }], warnings: [] },
+    });
+    // on "Me", sung right after "Notice": the lead-in stutter's rule of taste, as a warning in its own name
+    const me = addEffectMenu(ctxOf(s), 'chorus1', [2.5]);
+    if ('none' in me) throw new Error(me.none);
+    expect(me.items.find((it) => it.effect === 'pingPongStutter')!.plan!.warnings.map((w) => w.why)).toEqual([expect.stringMatching(/^a ping-pong stutter needs a beat plus/u)]);
+  });
+
   it('greys word effects on notes of several words; refuses notes of two lines or not of the melody', () => {
     const two = addEffectMenu(ctxOf(s), 'chorus1', [0.5, 2.5]);
     if ('none' in two) throw new Error(two.none);

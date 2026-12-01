@@ -548,6 +548,43 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
     });
   });
 
+  describe('ping-pong stutter (Task P: the lead-in stutter\'s slices bounced hard left and right)', () => {
+    const s = song([
+      { name: 'verse1', bars: 2, notes: [n(2, 1, 'So')] },
+      { name: 'chorus1', bars: 2, notes: [n(0, 1, 'Here'), n(1, 1, 'We')] },
+      { name: 'verse2', bars: 2, notes: [n(2, 1, 'So')] },
+      { name: 'chorus2', bars: 2, notes: [n(0, 1, 'Here'), n(1, 1, 'We')] },
+    ]);
+    const lines = linesOf(s);
+
+    it('is suggested on every first word the lead-in stutter is, ranked just below it', () => {
+      const all = melodyCandidates(s, lines, NO_TITLE);
+      const at = (effect: string) => all.filter((c) => c.effect === effect).map((c) => [c.segment, c.line, c.firstNote, c.lastNote]);
+      expect(at('pingPongStutter')).toEqual(at('stutter'));
+      for (const p of all.filter((c) => c.effect === 'pingPongStutter')) {
+        const lead = all.find((c) => c.effect === 'stutter' && c.segment === p.segment)!;
+        expect(p.strength).toBeLessThan(lead.strength);
+        // below the lead-in stutter, above everything else that ranked under it
+        for (const o of all.filter((c) => c !== p && c !== lead && c.effect !== 'reverseSwell')) expect(o.strength < lead.strength && o.strength > p.strength).toBe(false);
+      }
+    });
+
+    it('on a chorus\'s first word it is an alternative with the reverse swell and the lead-in stutter, after them', () => {
+      const { chosen } = chooseMoments(melodyCandidates(s, lines, NO_TITLE), lines, BPM);
+      const entries = chosen.filter((c) => c.segment.startsWith('chorus')).map((c) => [c.segment, c.effect, ...c.alternatives.map((a) => a.effect)]);
+      expect(entries).toEqual([
+        ['chorus1', 'reverseSwell', 'stutter', 'pingPongStutter'],
+        ['chorus2', 'stutter', 'reverseSwell', 'pingPongStutter'],
+      ]);
+      // a section's first word ("So", also the line's last: a tape stop leads there): the lead-in stutter, then the
+      // ping-pong one
+      expect(chosen.filter((c) => c.segment.startsWith('verse')).map((c) => [c.effect, ...c.alternatives.map((a) => a.effect)])).toEqual([
+        ['tapeStop', 'stutter', 'pingPongStutter'],
+        ['tapeStop', 'stutter', 'pingPongStutter'],
+      ]);
+    });
+  });
+
   describe('word stutter (Review Focus 3)', () => {
     const at = (notes: SungNote[]) => linesOf(song([{ name: 'chorus1', bars: 4, notes }]));
     const ws = (firstNote: number, lastNote: number) => cand({ segment: 'chorus1', line: 0, firstNote, lastNote, effect: 'wordStutter' });
