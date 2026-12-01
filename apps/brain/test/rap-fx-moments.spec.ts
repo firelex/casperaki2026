@@ -88,3 +88,32 @@ describe('lyricCues on rap lines', () => {
     expect(sent[1]!.at(-1)!.content).toContain('"hardTune" cannot go on a rapped line (Verse 1 (rap), line 1)');
   });
 });
+
+describe('rulings round (Task R2)', () => {
+  it('a rap line end with half a beat of gap (but under a beat) is offered the delay and reverb throws, and they are chosen', () => {
+    // "Saw you first" ends 1.35 s; the next rap line at 1.70 s: 0.7 beats
+    const near: Line[] = [
+      { ...RAP[0]! },
+      { segment: 'verse1', index: 1, notes: [w('Got', 1.7, 1.8), w('weak', 1.9, 2.3)], sungEnds: [beats(1.9), beats(2.45)], text: 'Got weak', sectionBeats: 16, sectionStart: 0, rap: { takeId: 'rap-take', takeSec: 9.5 } },
+    ];
+    const cands = melodyCandidates(song, near, 'Zebra Quartz').filter((c) => c.line === 0 && c.firstNote === 2);
+    expect(cands.map((c) => c.effect)).toEqual(expect.arrayContaining(['delayThrow', 'reverbThrow']));
+    const { chosen } = chooseMoments(cands, near, BPM);
+    expect(chosen.map((c) => [c.effect, c.rap])).toEqual([['delayThrow', true]]);
+  });
+
+  it('a rejection matches its own track only: the lead\'s (no track) leaves the rap\'s moment, the rap\'s drops it', () => {
+    const cands = melodyCandidates(song, LINES, 'Zebra Quartz').filter((c) => c.segment === 'verse1' && c.line === 0 && c.effect === 'delayThrow');
+    expect(cands).toHaveLength(1);
+    const leadRejected = chooseMoments(cands, LINES, BPM, { rejected: [{ segment: 'verse1', effect: 'delayThrow', words: 'first' }] });
+    expect(leadRejected.chosen.map((c) => c.effect)).toEqual(['delayThrow']);
+    const rapRejected = chooseMoments(cands, LINES, BPM, { rejected: [{ segment: 'verse1', effect: 'delayThrow', words: 'first', track: 'Rap' }] });
+    expect(rapRejected.chosen).toEqual([]);
+    expect(rapRejected.dropped.map((d) => d.why)).toEqual(['you rejected this before']);
+    // and a rap record leaves a lead moment on the same words
+    const leadCands = melodyCandidates(song, [LEAD], 'Zebra Quartz').filter((c) => c.effect === 'delayThrow');
+    const kept = chooseMoments(leadCands, [LEAD], BPM, { rejected: [{ segment: 'chorus1', effect: 'delayThrow', words: 'Now', track: 'Rap' }] });
+    expect(kept.chosen).toHaveLength(1);
+    expect(chooseMoments(leadCands, [LEAD], BPM, { rejected: [{ segment: 'chorus1', effect: 'delayThrow', words: 'Now' }] }).chosen).toHaveLength(0);
+  });
+});

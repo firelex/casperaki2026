@@ -240,3 +240,41 @@ describe('rapLines (R1 polish)', () => {
     expect(() => AIArtifactSchema.parse({ ...rapTake({ rapWords: undefined }), rapLines: ['  '] })).toThrow();
   });
 });
+
+describe('rulings round (Task R2)', () => {
+  it('a delay throw and a reverb throw on a rap line need RAP_THROW_GAP_BEATS (half a beat) of gap as their taste rule; an echo and a sung line keep a beat', async () => {
+    const { RAP_THROW_GAP_BEATS } = await import('../src/vocal-fx-moments.js');
+    expect(RAP_THROW_GAP_BEATS).toBe(0.5);
+    // line 0 "first" ends (padded) 1.35 s; the next rap word at 1.70 s: 0.35 s = 0.7 beats of gap
+    const near = leadAndRapLinesOf(song([rapTake({ rapWords: [...words.slice(0, 3), { text: 'Got', startSec: 1.7, endSec: 1.8, line: 1 }, { text: 'weak', startSec: 2.2, endSec: 2.3, line: 1 }] })]));
+    const at = (effect: Candidate['effect']) => cand({ segment: 'verse1', line: 0, firstNote: 2, lastNote: 2, effect, rap: true, ...(effect === 'echo' ? { echoWords: 1 } : {}) });
+    expect(melodyRules(at('delayThrow'), near, BPM)).toEqual([]);
+    expect(melodyRules(at('reverbThrow'), near, BPM)).toEqual([]);
+    expect(melodyRules(at('tapeStop'), near, BPM)[0]).toEqual({ hard: false, why: expect.stringMatching(/at least 1 beat/u) });
+    // 0.3 beats of gap: under half a beat, a warning naming it
+    const tight = leadAndRapLinesOf(song([rapTake({ rapWords: [...words.slice(0, 3), { text: 'Got', startSec: 1.5, endSec: 1.6, line: 1 }, { text: 'weak', startSec: 2.2, endSec: 2.3, line: 1 }] })]));
+    expect(melodyRules(at('delayThrow'), tight, BPM)).toEqual([{ hard: false, why: expect.stringMatching(/at least half a beat/u) }]);
+  });
+
+  it('approve in every section of a type: a rap effect is said to have no rap there, not "not sung"', async () => {
+    const { sameTypeMatches } = await import('../src/vocal-fx-moments.js');
+    const s = { ...song([rapTake()]), songStructure: [...song([]).songStructure, { name: 'verse2', bars: [{ chords: ['C'] }] }] } as Song;
+    const all = leadAndRapLinesOf(s);
+    const m = sameTypeMatches(s, all, cand({ segment: 'verse1', line: 0, firstNote: 2, lastNote: 2, effect: 'delayThrow', rap: true }), []);
+    expect(m).toEqual([{ segment: 'verse2', why: 'it has no rap on “first”' }]);
+  });
+});
+
+describe('rejections by track', () => {
+  it('a record without a track is the lead\'s; a rap record names its track; matching uses the track', async () => {
+    const { rejectionMatches, VocalFxRejectionSchema } = await import('../src/vocal-fx-rejected.js');
+    const old = VocalFxRejectionSchema.parse({ segment: 'verse1', effect: 'delayThrow', words: 'first' });
+    const rapR = VocalFxRejectionSchema.parse({ segment: 'verse1', effect: 'delayThrow', words: 'first', track: 'Rap' });
+    const m = { segment: 'verse1', effect: 'delayThrow' as const, words: 'first' };
+    expect(rejectionMatches(old, { ...m, rap: false })).toBe(true);
+    expect(rejectionMatches(old, { ...m, rap: true })).toBe(false);
+    expect(rejectionMatches(rapR, { ...m, rap: true })).toBe(true);
+    expect(rejectionMatches(rapR, { ...m, rap: false })).toBe(false);
+    expect(rejectionMatches({ ...rapR, track: 'ACE Rap' }, { ...m, rap: true })).toBe(true);
+  });
+});

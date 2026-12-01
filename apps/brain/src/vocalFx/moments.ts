@@ -6,7 +6,7 @@
 // against the melody are in @casperaki/song-schema/vocal-fx-moments (the web app's Add vocal effect menu uses them
 // too), re-exported here.
 
-import { segmentType, type VocalFxRejection } from '@casperaki/arrangement';
+import { rejectionMatches, segmentType, type VocalFxRejection } from '@casperaki/arrangement';
 import type { VocalFxEffect } from '@casperaki/song-schema';
 import {
   clashRefusal,
@@ -27,6 +27,7 @@ import {
   tapeStopWordFits,
   THROW_GAP_BEATS,
   RAP_EFFECTS,
+  RAP_THROW_GAP_BEATS,
   type Candidate,
   type FixedMoment,
   type Line,
@@ -115,6 +116,15 @@ export function melodyCandidates(song: Song, lines: readonly Line[], title: stri
     const changes = line.rap !== undefined ? 0 : pitchChanges(line, 0, line.notes.length - 1);
     if (changes >= MIN_PITCH_CHANGES) add(line, { text: line.text, firstNote: 0, lastNote: line.notes.length - 1 }, 'hardTune', tuneStrength(changes), `The melody changes note ${changes} times in this line.`);
     const after = gapAfter(line, lines, line.notes.length - 1);
+    // a rap line end with at least RAP_THROW_GAP_BEATS of gap but less than a beat takes only the delay and reverb
+    // throws (coordinator's ruling: their tails ring on under the next rap line); the other line-end effects need a beat
+    const rapThrowsOnly = line.rap !== undefined && after >= RAP_THROW_GAP_BEATS - EPS && after < THROW_GAP_BEATS - EPS;
+    if (rapThrowsOnly) {
+      const space = `The rap line ends with ${after} beats of space after it; the throw rings on under the next line.`;
+      const turn = LINE_END_EFFECTS[lineEnds % LINE_END_EFFECTS.length]!;
+      lineEnds++;
+      for (const e of ['delayThrow', 'reverbThrow'] as const) add(line, lastWord, e, throwStrength(after) - (e === turn ? 0 : LINE_END_OTHER), space);
+    }
     if (after >= THROW_GAP_BEATS - EPS) {
       const probe: Candidate = { segment: line.segment, line: line.index, firstNote: lastWord.firstNote, lastNote: lastWord.lastNote, effect: 'echo', reason: '', source: 'melody', strength: 0, echoWords: MAX_ECHO_WORDS, ...(line.rap !== undefined ? { rap: true as const } : {}) };
       const fit = echoWordsThatFit(probe, lines, song.bpm);
@@ -241,7 +251,7 @@ export function chooseMoments(
     // an echo copies the most of its words that fit (its echoWords is the most it may copy)
     const fitted = c.effect === 'echo' ? { ...c, echoWords: echoWordsThatFit(c, lines, bpm) } : c;
     const words = momentWords(fitted, lines);
-    if (rejected.some((r) => r.segment === c.segment && r.effect === c.effect && r.words === words)) dropped.push({ c: fitted, why: REJECTED_BEFORE });
+    if (rejected.some((r) => rejectionMatches(r, { segment: c.segment, effect: c.effect, words, rap: c.rap === true }))) dropped.push({ c: fitted, why: REJECTED_BEFORE });
     else fitting.push(fitted);
   }
   const ranked = rank(fitting);
@@ -400,7 +410,7 @@ export function copyMoments(
           continue;
         }
         const words = momentWords(c, lines);
-        if (rejected.some((r) => r.segment === c.segment && r.effect === c.effect && r.words === words)) {
+        if (rejected.some((r) => rejectionMatches(r, { segment: c.segment, effect: c.effect, words, rap: c.rap === true }))) {
           skip(REJECTED_BEFORE);
           continue;
         }

@@ -27,7 +27,7 @@ import {
   type PlaceMoment,
   type PlayingTakes,
 } from '@casperaki/song-schema/vocal-fx-moments';
-import { vocalFxRejectedOfSong } from '@casperaki/song-schema/vocal-fx-rejected';
+import { rejectionMatches, vocalFxRejectedOfSong } from '@casperaki/song-schema/vocal-fx-rejected';
 
 import { takeKey } from '../singing';
 import { rapSectionLabel } from './RapDialog';
@@ -170,7 +170,7 @@ function copiesOf(ctx: PlaceContext, origin: Candidate): { copies: Candidate[]; 
   const skipped: Skipped[] = [];
   for (const m of sameTypeMatches(ctx.song, ctx.lines, origin, effectsOnWords(ctx.song))) {
     if ('why' in m) skipped.push(m);
-    else if (rejected.some((r) => r.segment === m.segment && r.effect === origin.effect && r.words === words)) skipped.push({ segment: m.segment, why: `you rejected this effect on “${words}” there` });
+    else if (rejected.some((r) => rejectionMatches(r, { segment: m.segment, effect: origin.effect, words, rap: origin.rap === true }))) skipped.push({ segment: m.segment, why: `you rejected this effect on “${words}” there` });
     else copies.push(m.candidate);
   }
   return { copies, skipped };

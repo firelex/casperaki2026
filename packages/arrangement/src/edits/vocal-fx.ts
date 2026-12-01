@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { parseSong, RapWordSchema, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_KIND, VocalFxSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { isRapFx, parseSong, RapWordSchema, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_KIND, VocalFxSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { vocalFxRejectedOf, VOCAL_FX_REJECTED_PARAM, type VocalFxRejection } from '@casperaki/song-schema/vocal-fx-rejected';
 
@@ -303,10 +303,11 @@ export function unapproveVocalFx(song: Song, id: string): Song {
 // The rejected effects' record (owner 2026-11-29: Add vocal FX never suggests the same effect on the same words in the
 // same section again) lives in @casperaki/song-schema/vocal-fx-rejected (the web's Approve in every Chorus reads it
 // too); re-exported here.
-export { VOCAL_FX_REJECTED_PARAM, VocalFxRejectedSchema, VocalFxRejectionSchema, vocalFxRejectedOf, type VocalFxRejection } from '@casperaki/song-schema/vocal-fx-rejected';
+export { rejectionMatches, VOCAL_FX_REJECTED_PARAM, VocalFxRejectedSchema, VocalFxRejectionSchema, vocalFxRejectedOf, type VocalFxRejection } from '@casperaki/song-schema/vocal-fx-rejected';
 
 /** Whether two rejections name the same effect on the same words in the same section. */
-export const sameRejection = (a: VocalFxRejection, b: VocalFxRejection): boolean => a.segment === b.segment && a.effect === b.effect && a.words === b.words;
+/** Two records of one rejection: the same section, effect, words and track (no track: the lead's Vocal). */
+export const sameRejection = (a: VocalFxRejection, b: VocalFxRejection): boolean => a.segment === b.segment && a.effect === b.effect && a.words === b.words && (a.track ?? 'Vocal') === (b.track ?? 'Vocal');
 
 /** The song without the vocal-fx artifact `id`, its section, effect and words recorded as rejected (once). The other
  *  alternatives of its group stay exactly as they are. */
@@ -315,7 +316,8 @@ export function rejectVocalFx(song: Song, id: string): Song {
   if (!fx || fx.kind !== VOCAL_FX_KIND) throw new Error(`rejectVocalFx: "${id}" is not a vocal-fx artifact of the song`);
   if (fx.attachedTo.scope !== 'segment') throw new Error(`rejectVocalFx: the vocal-fx artifact "${id}" is not attached to a section`);
   if (fx.vocalFx === undefined) throw new Error(`rejectVocalFx: the vocal-fx artifact "${id}" has no vocalFx`);
-  const rejection: VocalFxRejection = { segment: fx.attachedTo.segment, effect: fx.vocalFx.effect, words: fx.vocalFx.words };
+  // a rap effect's record names its track; a lead effect's has none (the lead's Vocal, as every record before rap)
+  const rejection: VocalFxRejection = { segment: fx.attachedTo.segment, effect: fx.vocalFx.effect, words: fx.vocalFx.words, ...(isRapFx(fx) ? { track: fx.attachedTo.instrument! } : {}) };
   // rejections live in the generator params; without a generator block there is no such place (generatorParams' own
   // error talks about regenerating tracks, which is not what the person did)
   if (song.generator?.params === undefined) throw new Error('rejectVocalFx: this song has no generated parts to remember a rejection in');

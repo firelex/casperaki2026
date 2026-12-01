@@ -380,6 +380,18 @@ describe('rap patches (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2)', (
     expect(() => applyVocalFx(rapped, result({ ...rapPatch(true), instrument: 'AI Guitar' }))).toThrow(/Vocal track or a rap track/u);
   });
 
+  it('rejecting a rap effect records its track; rejecting the same effect on the same words of the lead is a record of its own', () => {
+    const lead = { ...patch(s1, 'a', 'c', true), fx: { ...rapPatch(true).fx } };
+    const both = applyVocalFx(rapped, result(rapPatch(true), lead));
+    const [rapId, leadId] = vocalFxOf(both).map((a) => a.id) as [string, string];
+    const out = rejectVocalFx(both, rapId);
+    expect(vocalFxRejectedOf(generatorParams(out).params)).toEqual([{ segment: s1, effect: 'telephone', words: 'saw you first', track: RAP_TRACK }]);
+    expect(vocalFxRejectedOf(generatorParams(rejectVocalFx(out, leadId)).params)).toEqual([
+      { segment: s1, effect: 'telephone', words: 'saw you first', track: RAP_TRACK },
+      { segment: s1, effect: 'telephone', words: 'saw you first' },
+    ]);
+  });
+
   it('the rap made again leaves the old rap patch in the song (its take hash no longer found: out of date)', () => {
     const out = applyVocalFx(rapped, result(rapPatch(true)));
     const remade = applyAceLayer(out, rapResult('f'));

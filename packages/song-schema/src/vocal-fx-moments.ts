@@ -124,6 +124,11 @@ export const SUGGESTED_EFFECTS: readonly VocalFxEffect[] = VOCAL_FX_EFFECTS.filt
 /** delayThrow, echo, reverbThrow and tapeStop: the gap after the line's last word; stutter: the gap before its word.
  *  In beats. */
 export const THROW_GAP_BEATS = 1;
+/** delayThrow and reverbThrow on a rap line (coordinator's ruling, rap FX plan Task R2): rap lines run into each other,
+ *  so a throw there needs only this much gap after the word's (padded) end as its taste rule; its wet tail rings on
+ *  under the next rap line, as is normal in rap mixing. The echo (it needs real space) and the tape stop keep
+ *  THROW_GAP_BEATS. In beats. */
+export const RAP_THROW_GAP_BEATS = 0.5;
 export const STUTTER_GAP_BEATS = 1;
 /** tapeStop: the least length of the word (the service slows its last half beat, which then lasts a whole beat: half
  *  a beat past the word's end). */
@@ -581,7 +586,9 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
   const isLineEnd = wi === words.length - 1;
   const lineEndGap = () => {
     const after = gapAfter(line, lines, c.lastNote);
-    return after >= THROW_GAP_BEATS - EPS ? null : `needs a gap of at least 1 beat after the word, and this one has ${after} beats after the voice stops`;
+    const rapThrow = line.rap !== undefined && (c.effect === 'delayThrow' || c.effect === 'reverbThrow');
+    const need = rapThrow ? RAP_THROW_GAP_BEATS : THROW_GAP_BEATS;
+    return after >= need - EPS ? null : `needs a gap of at least ${rapThrow ? 'half a beat' : '1 beat'} after the word, and this one has ${after} beats after the voice stops`;
   };
   switch (c.effect) {
     case 'stutter':
@@ -837,8 +844,8 @@ export function sameTypeMatches(song: Pick<Song, 'songStructure'>, lines: readon
   return others.map((segment): SameTypeMatch => {
     if (existing.some((e) => e.segment === segment && e.rap === rap && e.effect === origin.effect && e.words === words)) return { segment, why: `it already has this effect on “${words}”` };
     const there = momentsOnWords(segment, rap, origin.effect, words, lines, origin.reason);
-    if (there.length === 0) return { segment, why: `“${words}” is not sung there` };
-    if (there.length <= k) return { segment, why: `“${words}” is sung there only ${there.length === 1 ? 'once' : `${there.length} times`}` };
+    if (there.length === 0) return { segment, why: rap ? `it has no rap on “${words}”` : `“${words}” is not sung there` };
+    if (there.length <= k) return { segment, why: `“${words}” is ${rap ? 'rapped' : 'sung'} there only ${there.length === 1 ? 'once' : `${there.length} times`}` };
     return { segment, candidate: there[k]! };
   });
 }

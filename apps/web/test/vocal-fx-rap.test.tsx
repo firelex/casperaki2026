@@ -125,7 +125,21 @@ describe('the takes and lines the checks of a placement use', () => {
     const plan = approvePlan(ctx, RAP_FX, true);
     expect(plan.approveId).toBe('fx-rap');
     expect(plan.place).toEqual([]);
-    expect(plan.skipped).toEqual([{ segment: 'verse2', why: '“first” is not sung there' }]);
+    expect(plan.skipped).toEqual([{ segment: 'verse2', why: 'it has no rap on “first”' }]);
+  });
+
+  it('Approve in every Verse skips a rapped verse where the rap effect was rejected, not where the lead\'s was', () => {
+    const withRejected = (r: Record<string, unknown>) => {
+      const s = song([lead('verse1', { muted: true }), rap('verse1'), { ...rap('verse2'), id: 'rap-verse2' } as AIArtifact, RAP_FX]);
+      (s.generator!.params as { params: Record<string, unknown> }).params.vocalFxRejected = [r];
+      return s;
+    };
+    const planOn = (s: Song) => approvePlan({ song: s, lines: leadAndRapLinesOf(s), playing: playingTakes(s, NO_STALE) }, RAP_FX, true);
+    const rapRejected = planOn(withRejected({ segment: 'verse2', effect: 'delayThrow', words: 'first', track: 'Rap' }));
+    expect(rapRejected.skipped).toEqual([{ segment: 'verse2', why: 'you rejected this effect on “first” there' }]);
+    const leadRejected = planOn(withRejected({ segment: 'verse2', effect: 'delayThrow', words: 'first' }));
+    expect(leadRejected.skipped).toEqual([]);
+    expect(leadRejected.place.map((p) => [p.segment, p.rap])).toEqual([['verse2', true]]);
   });
 });
 
