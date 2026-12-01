@@ -32,7 +32,7 @@ const EFFECT_HELP: Partial<Record<VocalFxEffect, string>> = {
   reverbThrow: 'the word rings on into a big, bright hall after it is sung, and the ring fades away slowly, even under the next line. On the last word of a line, with a pause after it. Suits a word that drifts or fades, like "away", "gone", "forever".',
   rhymeStack: 'a rhyme stack: the last word of a rapped line is doubled by two extra voices, one in the left speaker and one in the right, each a split second late and very slightly out of tune with the other, so the rhyme lands wider and thicker. On the last word of a rapped line only, best the rhyme that closes a pair of rhyming lines.',
   lowDouble: 'a low double: a copy of the word an octave lower is added under the voice, in the middle, like a deep second voice on that one word, so it hits harder. On one word of a rapped line: a punchline or hook word, the word the line is built to land on.',
-  beatRepeat: 'a beat repeat: the last half bar of a verse\'s rap is chopped into a fast stutter, its first moment repeated on every sixteenth note like a drum roll and fading at the very end, so the rap rolls into the chorus. Only at the end of a verse\'s rap that comes just before a pre-chorus or chorus; name the last word of that verse\'s last rapped line.',
+  beatRepeat: 'a beat repeat: the last half bar of a verse\'s rap is chopped into a fast stutter, its first moment repeated on every sixteenth note like a drum roll and fading at the very end, so the rap rolls into the pre-chorus or chorus. Only at the end of a verse\'s rap that comes just before a pre-chorus or chorus; name the last word of that verse\'s last rapped line.',
 };
 
 function helpOf(e: VocalFxEffect): string {
