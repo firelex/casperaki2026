@@ -12,12 +12,14 @@ import {
   extent,
   fixedMoment,
   leadAndRapLinesOf,
+  melodyCheck,
   melodyRules,
   momentsOnWords,
   momentWords,
   RAP_EFFECTS,
   RAP_ONLY_EFFECTS,
   RHYME_STACK_LATEST_SEC,
+  WORLD_MIN_WORD_SEC,
   SUGGESTED_EFFECTS,
   VocalFxPlaceSchema,
   type Candidate,
@@ -141,7 +143,7 @@ describe('beatRepeat (Review Focus 5)', () => {
 
   it('is refused when it does not start at the first word in the half bar, or does not run to its line\'s end', () => {
     expect(melodyRules(rap('beatRepeat', 1, 3, 3), lines, BPM)).toEqual([{ hard: true, why: expect.stringMatching(/first one starting in the section's last half bar \("at"/u) }]);
-    expect(melodyRules(rap('beatRepeat', 1, 2, 2), lines, BPM)).toEqual([{ hard: true, why: expect.stringMatching(/to the end of its line/u) }]);
+    expect(melodyRules(rap('beatRepeat', 1, 2, 2), lines, BPM)).toEqual([{ hard: true, why: expect.stringMatching(/to the last one starting in it \("night"\)/u) }]);
   });
 
   it('is refused when no word starts in the last half bar', () => {
@@ -150,7 +152,7 @@ describe('beatRepeat (Review Focus 5)', () => {
   });
 
   it('is refused in a section shorter than half a bar', () => {
-    const tiny: Line = { segment: 'verse1', index: 0, notes: [{ start: 0.2, duration: 0.3, word: 'Yo' }], sungEnds: [0.6], text: 'Yo', sectionBeats: 1, sectionStart: 0, rap: { takeId: 't', takeSec: 3 } };
+    const tiny: Line = { segment: 'verse1', index: 0, notes: [{ start: 0.2, duration: 0.3, word: 'Yo' }], sungEnds: [0.6], text: 'Yo', sectionBeats: 1, sectionStart: 0, rap: { takeId: 't', takeSec: 3, rollsIntoChorus: true } };
     expect(melodyRules(rap('beatRepeat', 0, 0, 0), [tiny], BPM)).toEqual([{ hard: true, why: expect.stringMatching(/last half bar.*only 1 beats long/u) }]);
   });
 
@@ -210,5 +212,36 @@ describe('rulings round (Task R3)', () => {
     // one track: a rap stutter into "night"'s line would clash as before (the exception is across tracks only)
     const stack = rap('rhymeStack', 1, 3);
     expect(clashWith(roll, [stack], lines, BPM)).toBe(stack);
+  });
+});
+
+describe('fix round 1 (Task R3)', () => {
+  it('the rhyme stack and the low double share one hard rule on the word\'s length (both are WORLD resyntheses)', () => {
+    expect(WORLD_MIN_WORD_SEC).toBe(0.05);
+    // "now" is the line's last word, sung 0.28-0.32 s with the next line right after it: 0.04 s
+    const short = leadAndRapLinesOf(song([rapTake({ rapWords: [{ text: 'Go', startSec: 0.2, endSec: 0.25, line: 0 }, { text: 'now', startSec: 0.28, endSec: 0.3, line: 0 }, { text: 'yes', startSec: 0.32, endSec: 0.6, line: 1 }] })]), PLAYS);
+    for (const effect of ['rhymeStack', 'lowDouble'] as const) {
+      expect(melodyRules(rap(effect, 0, 1), short, BPM)).toEqual([{ hard: true, why: expect.stringMatching(/needs a word sung for at least 0\.10 s, and this one lasts 0\.040 s/u) }]);
+    }
+  });
+
+  it('a beat repeat names only the words starting inside its span, even when its line goes on after the section end', () => {
+    // "yo" (4.10 s) is on line 1 too, after verse1's end (4 s)
+    const on = leadAndRapLinesOf(song([rapTake({ rapWords: [...WORDS, { text: 'yo', startSec: 4.1, endSec: 4.3, line: 1 }] })]), PLAYS);
+    const c = rap('beatRepeat', 1, 2, 3);
+    expect(melodyRules(c, on, BPM)).toEqual([]);
+    expect(momentWords(c, on)).toBe('at night');
+    expect(melodyRules(rap('beatRepeat', 1, 2, 4), on, BPM)).toEqual([{ hard: true, why: expect.stringMatching(/to the last one starting in it/u) }]);
+    expect(momentsOnWords('verse1', true, 'beatRepeat', 'at night', on, 'r').map((x) => [x.line, x.firstNote, x.lastNote])).toEqual([[1, 2, 3]]);
+  });
+
+  it('a beat repeat elsewhere than at the end of a verse\'s rap before a pre-chorus or chorus is only warned about (a taste rule)', () => {
+    const into = (rolls: boolean) => leadAndRapLinesOf(song([rapTake()]), PLAYS).map((l) => (l.rap !== undefined ? { ...l, rap: { ...l.rap, rollsIntoChorus: rolls } } : l));
+    expect(melodyRules(rap('beatRepeat', 1, 2, 3), into(true), BPM)).toEqual([]);
+    expect(melodyCheck(rap('beatRepeat', 1, 2, 3), into(false), BPM)).toEqual({ refusal: null, warnings: [expect.stringMatching(/end of a verse's rap just before a pre-chorus or chorus/u)] });
+  });
+
+  it('rap lines know whether their section is a verse followed by a pre-chorus or chorus', () => {
+    expect(lines.filter((l) => l.rap !== undefined).map((l) => l.rap!.rollsIntoChorus)).toEqual([true, true]);
   });
 });

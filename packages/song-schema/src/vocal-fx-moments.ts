@@ -63,9 +63,10 @@ export const RAP_ONLY_EFFECTS: readonly VocalFxEffect[] = ['rhymeStack', 'lowDou
 /** Mirrors fx.py RHYME_STACK_COPIES: the later of the rhyme stack's two copies starts this long after the word (seconds),
  *  so its patch runs this long past the word. */
 export const RHYME_STACK_LATEST_SEC = 0.02;
-/** A low double needs a word sung for at least this long after where the service may find its start (ONSET_LATE_SEC):
- *  enough for WORLD (fx.py low_double) to find its pitch. Seconds. */
-export const LOW_DOUBLE_MIN_SEC = 0.05;
+/** The rhyme stack and the low double (both WORLD resyntheses: fx.py _world_analysis) need a word sung for at least this
+ *  long after where the service may find its start (ONSET_LATE_SEC): enough for WORLD to find its pitch (review fix
+ *  round 1: one hard rule for both). Seconds. */
+export const WORLD_MIN_WORD_SEC = 0.05;
 /** Mirrors fx.py BEAT_REPEAT_BEATS: a beat repeat fills the last half bar of its section (beats). */
 export const BEAT_REPEAT_BEATS = 2;
 
@@ -81,8 +82,20 @@ export type LineNote = { start: number; duration: number; midi?: number | undefi
  *  `endOfPhrase` in sung-melody.ts). `index` counts the section's lines from 0; `sectionBeats` is the section's length, `sectionStart` the beats of the
  *  song before it (every bar is 4 beats). `sungEnds[i]` is the beat where the voice stops singing `notes[i]` (sung.ts:
  *  at or after its written end). A rap line (rapLinesOf) has `rap`: its take's artifact id and length in seconds; its
- *  `index` is its lyric line, and each of its notes is one word, without pitch. */
-export type Line = { segment: string; index: number; notes: LineNote[]; sungEnds: number[]; text: string; sectionBeats: number; sectionStart: number; rap?: { takeId: string; takeSec: number } };
+ *  `index` is its lyric line, and each of its notes is one word, without pitch; `rap.rollsIntoChorus` tells whether its
+ *  section is a verse followed by a pre-chorus or a chorus. */
+export type Line = {
+  segment: string;
+  index: number;
+  notes: LineNote[];
+  sungEnds: number[];
+  text: string;
+  sectionBeats: number;
+  sectionStart: number;
+  /** A rap line: its take's id and length, and whether its section is a verse followed by a pre-chorus or a chorus
+   *  (where a beat repeat belongs: its rule of taste). */
+  rap?: { takeId: string; takeSec: number; rollsIntoChorus: boolean };
+};
 
 export type Candidate = {
   segment: string;
@@ -349,7 +362,7 @@ export function rapLinesOf(song: Song, plays: (take: AIArtifact) => boolean): Li
   const beatsOf = (sec: number) => (sec * song.bpm) / 60;
   const out: Line[] = [];
   let sectionStart = 0;
-  for (const section of song.songStructure) {
+  for (const [si, section] of song.songStructure.entries()) {
     const start = sectionStart;
     const sectionBeats = section.bars.length * BEATS_PER_BAR;
     sectionStart += sectionBeats;
@@ -368,8 +381,11 @@ export function rapLinesOf(song: Song, plays: (take: AIArtifact) => boolean): Li
       line.notes.push({ start: beatsOf(w.startSec), duration: beatsOf(w.endSec - w.startSec), word: w.text });
       line.sungEnds.push(beatsOf(stops));
     });
+    const next = song.songStructure[si + 1];
+    const nextType = next === undefined ? undefined : sectionTypeOfSegment(song, next.name);
+    const rollsIntoChorus = sectionTypeOfSegment(song, section.name) === 'verse' && (nextType === 'preChorus' || nextType === 'chorus');
     for (const [index, l] of byLine) {
-      out.push({ segment: section.name, index, notes: l.notes, sungEnds: l.sungEnds, text: l.notes.map((x) => x.word!).join(' '), sectionBeats, sectionStart: start, rap: { takeId: take.id, takeSec } });
+      out.push({ segment: section.name, index, notes: l.notes, sungEnds: l.sungEnds, text: l.notes.map((x) => x.word!).join(' '), sectionBeats, sectionStart: start, rap: { takeId: take.id, takeSec, rollsIntoChorus } });
     }
   }
   return out;
@@ -560,6 +576,8 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
   const first = line.notes[c.firstNote]!;
   const beatSec = 60 / bpm;
   if (c.effect === 'beatRepeat') {
+    // a rule of taste (fix round 1): it rolls a verse's rap into a pre-chorus or a chorus
+    if (line.rap !== undefined && !line.rap.rollsIntoChorus) soft("a beat repeat belongs at the end of a verse's rap just before a pre-chorus or chorus");
     const why = beatRepeatRefusal(c, line, lines, beatSec);
     return why === null ? out : hard(why);
   }
@@ -698,12 +716,13 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
       return out;
     }
     case 'rhymeStack':
-      // the line's last word: its rhyme (no gap needed, its copies play on top of the take)
-      if (!isLineEnd) return hard('a rhyme stack goes on the last word of a line (its rhyme)');
-      return out;
     case 'lowDouble': {
+      // the rhyme stack on the line's last word: its rhyme (no gap needed, its copies play on top of the take)
+      if (c.effect === 'rhymeStack' && !isLineEnd) return hard('a rhyme stack goes on the last word of a line (its rhyme)');
+      // both are WORLD resyntheses of the word (fx.py _world_analysis): one length rule (fix round 1)
+      const name = c.effect === 'rhymeStack' ? 'a rhyme stack' : 'a low double';
       const length = sungLength(line, c) * beatSec;
-      if (length < ONSET_LATE_SEC + LOW_DOUBLE_MIN_SEC - EPS) return hard(`a low double needs a word sung for at least ${(ONSET_LATE_SEC + LOW_DOUBLE_MIN_SEC).toFixed(2)} s, and this one lasts ${length.toFixed(3)} s`);
+      if (length < ONSET_LATE_SEC + WORLD_MIN_WORD_SEC - EPS) return hard(`${name} needs a word sung for at least ${(ONSET_LATE_SEC + WORLD_MIN_WORD_SEC).toFixed(2)} s, and this one lasts ${length.toFixed(3)} s`);
       return out;
     }
     case 'reverseSwell':
@@ -718,21 +737,26 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
 }
 
 /** Where a beat repeat goes on a section's track (rap FX plan, Task R3): the line of the first word starting in the
- *  section's last half bar (BEAT_REPEAT_BEATS), from that word to the end of its line; undefined when no word of the
+ *  section's last half bar (BEAT_REPEAT_BEATS), from that word to the last word of that line starting in the half bar
+ *  (the words its span rolls; a next line starting in the half bar too is rolled but not named); undefined when no word of the
  *  section on that track starts there. The words come from `lines` of the section on the track (`rap`). */
-export function beatRepeatWords(segment: string, rap: boolean, lines: readonly Line[]): { line: number; firstNote: number; lastNote: number; word: string } | undefined {
+export function beatRepeatWords(segment: string, rap: boolean, lines: readonly Line[]): { line: number; firstNote: number; lastNote: number; word: string; lastWord: string } | undefined {
   const here = lines.filter((l) => l.segment === segment && (l.rap !== undefined) === rap);
   if (here.length === 0) return undefined;
   const sectionBeats = here[0]!.sectionBeats;
   const spanStart = sectionBeats - BEAT_REPEAT_BEATS;
+  const inSpan = (x: LineNote) => x.start >= spanStart - EPS && x.start < sectionBeats - EPS;
   const at = here
-    .flatMap((l) => l.notes.map((x, i) => ({ l, i, start: x.start })))
-    .filter((x) => x.start >= spanStart - EPS && x.start < sectionBeats - EPS)
-    .sort((a, b) => a.start - b.start)[0];
+    .flatMap((l) => l.notes.map((x, i) => ({ l, i, x })))
+    .filter(({ x }) => inSpan(x))
+    .sort((a, b) => a.x.start - b.x.start)[0];
   if (at === undefined) return undefined;
-  const word = lineWords(at.l).find((w) => w.firstNote === at.i);
-  if (word === undefined) throw new Error(`Add vocal FX: note ${at.i} of ${segment} line ${at.l.index} starts no word`);
-  return { line: at.l.index, firstNote: at.i, lastNote: at.l.notes.length - 1, word: word.text };
+  const words = lineWords(at.l);
+  const first = words.find((w) => w.firstNote === at.i);
+  if (first === undefined) throw new Error(`Add vocal FX: note ${at.i} of ${segment} line ${at.l.index} starts no word`);
+  // the line's words starting in the half bar (fix round 1: the moment names only those)
+  const last = words.filter((w) => w.firstNote >= at.i && inSpan(at.l.notes[w.firstNote]!)).at(-1)!;
+  return { line: at.l.index, firstNote: at.i, lastNote: last.lastNote, word: first.text, lastWord: last.text };
 }
 
 /** A beat repeat's span in beats from the section start (rulings round, Task R3): from the section's last half bar to
@@ -755,16 +779,15 @@ export function beatRepeatSpan(c: Pick<Candidate, 'segment' | 'line' | 'rap'>, l
 /** Why a beat repeat is refused, or null (rap FX plan, Task R3; Review Focus 5). Its span is the last half bar of the
  *  section (BEAT_REPEAT_BEATS), on the grid: the section must be at least that long with the replace patch's crossfade
  *  handle before it inside the take, at least one word of the section's rap must start inside it, the moment covers the
- *  words from the first one starting in it to the end of that word's line (beatRepeatWords), and the span's end (the
- *  section's end) with its handle must lie inside the rap take (which raps on past the section end). */
+ *  words from the first one starting in it to the last one of its line starting in it (beatRepeatWords), and the
+ *  section's end with its handle must lie inside the rap take (which raps on past the section end). */
 function beatRepeatRefusal(c: Candidate, line: Line, lines: readonly Line[], beatSec: number): string | null {
   const spanStart = line.sectionBeats - BEAT_REPEAT_BEATS;
   if (spanStart < -EPS) return `a beat repeat fills the last half bar of its section (${BEAT_REPEAT_BEATS} beats), and this section is only ${line.sectionBeats} beats long`;
   if (spanStart * beatSec < FX_XFADE_SEC - EPS) return `a beat repeat needs ${FX_XFADE_SEC} s of the take before the section's last half bar for its crossfade, and the section is only ${line.sectionBeats} beats long`;
   const at = beatRepeatWords(line.segment, line.rap !== undefined, lines);
   if (at === undefined) return "a beat repeat needs at least one word starting in the section's last half bar, and none does";
-  if (c.line !== at.line || c.firstNote !== at.firstNote) return `a beat repeat covers the words from the first one starting in the section's last half bar ("${at.word}", line ${at.line + 1}) to the end of its line`;
-  if (c.lastNote !== at.lastNote) return 'a beat repeat covers the words from the first one in the half bar to the end of its line';
+  if (c.line !== at.line || c.firstNote !== at.firstNote || c.lastNote !== at.lastNote) return `a beat repeat covers the words from the first one starting in the section's last half bar ("${at.word}", line ${at.line + 1}) to the last one starting in it ("${at.lastWord}")`;
   const takeEnd = line.rap !== undefined ? line.rap.takeSec : line.sectionBeats * beatSec + TAKE_TAIL_SEC;
   const room = takeEnd - (line.sectionBeats * beatSec + FX_XFADE_SEC);
   if (room < -EPS) return `a beat repeat ends at the section end, and with its crossfade would run ${(-room).toFixed(3)} s past the end of the rap take (${takeEnd} s)`;
@@ -832,7 +855,7 @@ export function extent(c: Candidate, lines: readonly Line[], bpm: number, agains
 
 /** Every moment of `effect` on section `segment` (its rap lines when `rap`, else its sung lines) whose words
  *  (momentWords: the line for a line effect, the word, an echo's copied words, a syllable delay's last word, a reverb
- *  bloom's run of whole words, a beat repeat's words to its line's end) are `words`, in song order (line, then note): a word sung twice gives two. Each carries
+ *  bloom's run of whole words, a beat repeat's words starting in its half bar) are `words`, in song order (line, then note): a word sung twice gives two. Each carries
  *  `reason`. */
 export function momentsOnWords(segment: string, rap: boolean, effect: VocalFxEffect, words: string, lines: readonly Line[], reason: string): Candidate[] {
   const shapes: Candidate[] = [];
@@ -847,8 +870,8 @@ export function momentsOnWords(segment: string, rap: boolean, effect: VocalFxEff
       const last = ws.at(-1)!;
       for (let k = 1; k <= Math.min(MAX_ECHO_WORDS, ws.length); k++) shapes.push({ ...base, firstNote: last.firstNote, lastNote: last.lastNote, echoWords: k });
     } else if (effect === 'beatRepeat') {
-      // from a word to its line's end (beatRepeatRefusal)
-      for (const w of ws) shapes.push({ ...base, firstNote: w.firstNote, lastNote: line.notes.length - 1 });
+      // a run of whole words (beatRepeatRefusal: those starting in the half bar)
+      for (let i = 0; i < ws.length; i++) for (let j = i; j < ws.length; j++) shapes.push({ ...base, firstNote: ws[i]!.firstNote, lastNote: ws[j]!.lastNote });
     } else for (const w of ws) shapes.push({ ...base, firstNote: w.firstNote, lastNote: w.lastNote });
   }
   return shapes.filter((c) => momentWords(c, lines) === words);

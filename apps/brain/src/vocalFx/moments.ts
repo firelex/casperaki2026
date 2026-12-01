@@ -174,12 +174,10 @@ export function melodyCandidates(song: Song, lines: readonly Line[], title: stri
       const lastRapLine = !lines.some((l) => l.rap !== undefined && l.segment === line.segment && l.index > line.index);
       if (lastRapLine) {
         add(line, lastWord, 'lowDouble', LOW_DOUBLE_STRENGTH, 'The last word of the rap in this section.');
-        const next = order[order.indexOf(line.segment) + 1];
         const roll = beatRepeatWords(line.segment, true, lines);
-        const into = next === undefined ? undefined : segmentType(next);
-        // into a chorus or a pre-chorus (rulings round)
-        if (segmentType(line.segment) === 'verse' && (into === 'chorus' || into === 'preChorus') && roll !== undefined && roll.line === line.index) {
-          add(line, { text: '', firstNote: roll.firstNote, lastNote: roll.lastNote }, 'beatRepeat', BEAT_REPEAT_STRENGTH, into === 'chorus' ? 'The rap rolls into the chorus.' : 'The rap rolls into the pre-chorus.');
+        // a verse's rap into a pre-chorus or a chorus (rulings round; the lines tell, as the rule of taste does)
+        if (line.rap.rollsIntoChorus && roll !== undefined && roll.line === line.index) {
+          add(line, { text: '', firstNote: roll.firstNote, lastNote: roll.lastNote }, 'beatRepeat', BEAT_REPEAT_STRENGTH, 'The rap rolls into the next part.');
         }
       }
     }
@@ -240,8 +238,12 @@ function spotOf(c: Candidate, lines: readonly Line[]): string {
     return w;
   };
   // a beat repeat (Task R3) runs to its line's end: it is at the line end, with the rap's line-end effects
-  if (c.effect === 'syllableDelay' || c.effect === 'beatRepeat' || (c.effect === 'reverbBloom' && c.lastNote === line.notes.length - 1)) first = wordOf(c.lastNote).firstNote;
-  return JSON.stringify([c.segment, c.rap === true, c.line, first, c.lastNote]);
+  let last = c.lastNote;
+  // a beat repeat rolls the line's end into the next part, whichever words it names (fix round 1): it is at the line
+  // end
+  if (c.effect === 'beatRepeat') last = line.notes.length - 1;
+  if (c.effect === 'syllableDelay' || c.effect === 'beatRepeat' || (c.effect === 'reverbBloom' && c.lastNote === line.notes.length - 1)) first = wordOf(last).firstNote;
+  return JSON.stringify([c.segment, c.rap === true, c.line, first, last]);
 }
 
 /** A chosen position: its top-ranked moment (ticked or not), its `rank` and line `position`, and its `alternatives`

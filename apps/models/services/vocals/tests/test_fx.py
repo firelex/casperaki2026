@@ -1774,7 +1774,7 @@ def test_rhyme_stack_two_copies_hard_left_and_right_late_and_detuned():
     # each copy is the word's WORLD resynthesis (detuned) placed exactly its delay late
     mono = take[n(ws):n(we)].astype(np.float64).mean(axis=1)
     for ch, delay, cents in ((0, 0.012, 8.0), (1, 0.020, -8.0)):
-        own = fx._world_shifted(mono, SR, 2 ** (cents / 1200), "test")
+        own = fx._world_shifted(fx._world_analysis(mono, SR, "test"), SR, 2 ** (cents / 1200))
         got = patch[n(delay):n(delay) + len(own), ch].astype(np.float64)
         inner = slice(n(0.05), len(own) - n(0.05))  # clear of the fades
         g = float(np.dot(got[inner], own[inner]) / np.dot(own[inner], own[inner]))
@@ -1919,7 +1919,7 @@ def test_beat_repeat_rolls_on_past_the_section_end_to_the_span_end():
     roll goes on over it on 1/16 notes, the last two repeats of the whole roll 3 and 6 dB down, the last one cut at
     the span's end."""
     take = _roll_take()
-    start_s, end_s = 3.0, 4.3  # half a bar (1 s) and 0.3 s more: 11 repeats, the last 0.05 s long
+    start_s, end_s = 3.0, 4.35  # half a bar (1 s) and 0.35 s more: 11 repeats, the last 0.1 s long
     patch, p0, p1 = fx.beat_repeat(take, SR, start_s, end_s, BPM)
     assert (p0, p1) == (start_s, end_s) and len(patch) == n(end_s + X) - n(start_s - X)
     a = n(start_s - X)
@@ -1939,3 +1939,30 @@ def test_beat_repeat_rolls_on_past_the_section_end_to_the_span_end():
     assert np.abs(patch[-n(X):]).max() == 0
     with pytest.raises(ValueError, match="at least the last half bar"):
         fx.beat_repeat(take, SR, 3.5, 4.0, BPM)
+
+
+def test_beat_repeat_merges_a_remainder_under_a_32nd_into_the_last_repeat():
+    """Fix round 1: a span whose last 1/16 step would leave under a 1/32 note gives that remainder to the repeat before,
+    so the roll's last repeat (the one faded 6 dB) is the one heard at the end, faded out by it."""
+    take = _roll_take()
+    start_s, end_s = 3.0, 4.03  # 8 steps and 0.03 s (under a 1/32 note, 0.0625 s)
+    patch, _, _ = fx.beat_repeat(take, SR, start_s, end_s, BPM)
+    a = n(start_s - X)
+    step = n(BEAT / 4)
+    head = take[n(start_s):n(start_s) + step + n(0.03), 0].astype(np.float64)
+    last0 = n(start_s + 7 * BEAT / 4) - a
+    got = patch[last0:n(end_s) - a, 0].astype(np.float64)
+    assert len(got) == step + n(0.03)  # the last repeat runs to the end: no 0.03 s sliver after it
+    inner = slice(n(0.004), len(got) - n(0.006))
+    ref = head[:len(got)][inner]
+    g = float(np.dot(got[inner], ref) / np.dot(ref, ref))
+    assert np.abs(got[inner] - g * ref).max() < 1e-3 and 20 * np.log10(g) == pytest.approx(-6.0, abs=0.05)
+    assert np.abs(patch[n(end_s) - a - 1]).max() < 1e-3
+
+
+def test_rhyme_stack_analyses_the_word_with_world_once(monkeypatch):
+    calls = []
+    real = fx._world_analysis
+    monkeypatch.setattr(fx, "_world_analysis", lambda *a, **k: calls.append(1) or real(*a, **k))
+    fx.rhyme_stack(_rap_word(), SR, 0.5, 1.5)
+    assert len(calls) == 1

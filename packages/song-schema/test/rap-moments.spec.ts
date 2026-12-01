@@ -86,8 +86,8 @@ describe('rapLinesOf: the rap lines from its aligned words', () => {
 
   it('has one line per lyric line, each word a note in beats from the section start, marked rap with its take length', () => {
     expect(lines.map((l) => [l.segment, l.index, l.text, l.rap])).toEqual([
-      ['verse1', 0, 'Saw you first', { takeId: rapTake().id, takeSec: 5.5 }],
-      ['verse1', 1, 'Got weak', { takeId: rapTake().id, takeSec: 5.5 }],
+      ['verse1', 0, 'Saw you first', { takeId: rapTake().id, takeSec: 5.5, rollsIntoChorus: true }],
+      ['verse1', 1, 'Got weak', { takeId: rapTake().id, takeSec: 5.5, rollsIntoChorus: true }],
     ]);
     expect(lines[0]!.notes.map((x) => [x.start, x.duration, x.word, x.midi])).toEqual([
       [beats(0.2), expect.closeTo(beats(0.1), 9), 'Saw', undefined],
