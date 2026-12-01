@@ -19,10 +19,10 @@
 // "Sample Transitions FX" track (no instrument's name), and the noise risers (self-contained lanes): they keep playing
 // under a dropout, a riser into the chorus over the dropped band.
 
-import { DROPOUT_FADE_SEC } from '@casperaki/song-schema/vocal-fx-moments';
+import { DROPOUT_FADE_SEC, ENGINE_BLOCK_FRAMES, ENGINE_BLOCK_SEC, ENGINE_SAMPLE_RATE } from '@casperaki/song-schema/vocal-fx-moments';
 import { isVocalFxPlaying, isVocalLane, sectionStartSec, vocalFxOf, type Song } from '@casperaki/song-schema';
 
-export { DROPOUT_FADE_SEC };
+export { DROPOUT_FADE_SEC, ENGINE_BLOCK_FRAMES, ENGINE_BLOCK_SEC, ENGINE_SAMPLE_RATE };
 
 /** The engine's silence (dB): Tracktion's fader position 0 (MixTables.h dbToFaderPos). */
 export const SILENT_DB = -100;
@@ -31,12 +31,6 @@ export const SILENT_DB = -100;
  *  are no instrument at all (the engine builds them from a section's transitions), so they never reach this list. */
 const NOT_REACHED: ReadonlySet<string> = new Set(['transitionSample']);
 
-/** The engine's block (apps/web/wasm/engine/src/audio/Render.h: blockSize 128 frames at sampleRate 44100, the WASM
- *  player's too): a lane's automation gain is evaluated once per block, at the block's start, and held through it.
- *  Change these with the engine. */
-export const ENGINE_BLOCK_FRAMES = 128;
-export const ENGINE_SAMPLE_RATE = 44100;
-export const ENGINE_BLOCK_SEC = ENGINE_BLOCK_FRAMES / ENGINE_SAMPLE_RATE;
 
 /** A volume point in song time (seconds from the song's start, dB). */
 export interface VolPoint {
@@ -75,6 +69,7 @@ export function dropoutSpans(song: Song): { id: string; startSec: number; endSec
       const at = sectionStartSec(song, f.attachedTo.segment);
       const startSec = at + f.vocalFx!.startSec;
       const endSec = at + f.vocalFx!.endSec;
+      // the rules refuse such a dropout (song-schema dropoutRules): reaching this is a bug
       if (endSec - startSec < DROPOUT_FADE_SEC + ENGINE_BLOCK_SEC) throw new Error(`engine-adapter: the dropout "${f.id}" lasts ${(endSec - startSec).toFixed(3)} s, less than its ${DROPOUT_FADE_SEC} s fade back in and the engine block before the next section`);
       return { id: f.id, startSec, endSec };
     })

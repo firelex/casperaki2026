@@ -73,7 +73,7 @@ const RapWordsSchema = z
 
 /** A take on a rap track ("Rap", or "ACE Rap" on songs rapped before 2026-11-28). */
 const isRapTake = (a: { kind: string; attachedTo: { scope: string; instrument?: string } }) =>
-  a.kind === ACE_LAYER_KIND && a.attachedTo.scope === 'segment' && aceInstrumentOfTrack(a.attachedTo.instrument ?? '') === 'rap';
+  a.kind === ACE_LAYER_KIND && a.attachedTo.scope === 'segment' && a.attachedTo.instrument !== undefined && aceInstrumentOfTrack(a.attachedTo.instrument) === 'rap';
 
 export const AIArtifactSchema = z
   .object({
@@ -119,7 +119,7 @@ export const AIArtifactSchema = z
   .refine((a) => (a.vocalFx?.mode === 'band') === (a.output === undefined), 'every artifact has its audio (output) but a band vocal effect (a dropout), which has none')
   // the lead's effects on Vocal; the rap's on its rap track (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R2)
   .refine(
-    (a) => a.kind !== VOCAL_FX_KIND || (a.attachedTo.scope === 'segment' && (a.attachedTo.instrument === 'Vocal' || aceInstrumentOfTrack(a.attachedTo.instrument ?? '') === 'rap')),
+    (a) => a.kind !== VOCAL_FX_KIND || (a.attachedTo.scope === 'segment' && (a.attachedTo.instrument === 'Vocal' || (a.attachedTo.instrument !== undefined && aceInstrumentOfTrack(a.attachedTo.instrument) === 'rap'))),
     'a vocal-fx artifact is attached to a section and the Vocal track or a rap track',
   )
   .refine((a) => a.transcription === undefined || a.kind === USER_AUDIO_KIND, 'only uploaded tracks carry a transcription')

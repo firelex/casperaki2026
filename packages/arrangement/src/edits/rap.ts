@@ -49,7 +49,7 @@ export function applyRapLyrics(song: Song, lyrics: Readonly<Record<string, reado
 }
 
 /** A clip on a rap track ("Rap", or "ACE Rap" on songs rapped before 2026-11-28), muted or not. */
-export const isRapClip = (a: AIArtifact): boolean => a.kind === ACE_LAYER_KIND && a.attachedTo.scope === 'segment' && aceInstrumentOfTrack(a.attachedTo.instrument ?? '') === 'rap';
+export const isRapClip = (a: AIArtifact): boolean => a.kind === ACE_LAYER_KIND && a.attachedTo.scope === 'segment' && a.attachedTo.instrument !== undefined && aceInstrumentOfTrack(a.attachedTo.instrument) === 'rap';
 const isSungTake = (a: AIArtifact) => (SUNG_TAKE_KINDS as readonly string[]).includes(a.kind) && a.attachedTo.scope === 'segment';
 const segmentOf = (a: AIArtifact) => (a.attachedTo.scope === 'segment' ? a.attachedTo.segment : undefined);
 

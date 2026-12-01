@@ -85,6 +85,13 @@ export const DROPOUT_GAP_BEATS = 0.5;
 /** The fade of a dropout at each side (seconds): the band ramps down over the last DROPOUT_FADE_SEC before the word, and
  *  back up over the last DROPOUT_FADE_SEC before the next section, full again on its downbeat. */
 export const DROPOUT_FADE_SEC = 0.01;
+/** The engine's block (apps/web/wasm/engine/src/audio/Render.h: blockSize 128 frames at sampleRate 44100, the WASM
+ *  player's too): a lane's automation gain is evaluated once per block, at its start. A dropout is full again one block
+ *  before the next section (the engine adapter's dropouts.ts), so it lasts at least DROPOUT_FADE_SEC plus a block
+ *  (dropoutRules). Change these with the engine. */
+export const ENGINE_BLOCK_FRAMES = 128;
+export const ENGINE_SAMPLE_RATE = 44100;
+export const ENGINE_BLOCK_SEC = ENGINE_BLOCK_FRAMES / ENGINE_SAMPLE_RATE;
 
 /** A note of a line: a sung note (with its pitch, `midi`), or a rapped word (no pitch). */
 export type LineNote = { start: number; duration: number; midi?: number | undefined; word?: string | undefined };
@@ -380,7 +387,7 @@ export function linesOf(song: Song): Line[] {
  *  has no lines. Errors name a section with two rap takes carrying words, and a take without its length. */
 export function rapLinesOf(song: Song, plays: (take: AIArtifact) => boolean): Line[] {
   // only the playing takes: a muted or stale take (one superseded) never blocks the one that plays
-  const takes = song.aiArtifacts.filter((a) => a.kind === ACE_LAYER_KIND && a.attachedTo.scope === 'segment' && aceInstrumentOfTrack(a.attachedTo.instrument ?? '') === 'rap' && a.rapWords !== undefined && plays(a));
+  const takes = song.aiArtifacts.filter((a) => a.kind === ACE_LAYER_KIND && a.attachedTo.scope === 'segment' && a.attachedTo.instrument !== undefined && aceInstrumentOfTrack(a.attachedTo.instrument) === 'rap' && a.rapWords !== undefined && plays(a));
   const beatsOf = (sec: number) => (sec * song.bpm) / 60;
   const out: Line[] = [];
   let sectionStart = 0;
@@ -597,7 +604,7 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
   if (line.rap === undefined && RAP_ONLY_EFFECTS.includes(c.effect)) return hard(`a ${c.effect} is a rap effect and goes only on rap lines`);
   const first = line.notes[c.firstNote]!;
   const beatSec = 60 / bpm;
-  if (c.effect === 'dropout') return dropoutRules(c, line, lines, out);
+  if (c.effect === 'dropout') return dropoutRules(c, line, lines, beatSec, out);
   if (c.effect === 'beatRepeat') {
     // a rule of taste (fix round 1): it rolls a verse's rap into a pre-chorus or a chorus
     if (line.rap !== undefined && !line.rap.rollsIntoChorus) soft("a beat repeat belongs at the end of a verse's rap just before a pre-chorus or chorus");
@@ -763,7 +770,7 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
  *  section (it runs to the next section's start: hard); and, as rules of taste, the next section a chorus, the word the
  *  last one before it (the line ending latest in the section, sung or rapped), ending at least DROPOUT_GAP_BEATS before
  *  it. Errors name a line made without its next section (Line.nextSection). */
-function dropoutRules(c: Candidate, line: Line, lines: readonly Line[], out: MelodyRule[]): MelodyRule[] {
+function dropoutRules(c: Candidate, line: Line, lines: readonly Line[], beatSec: number, out: MelodyRule[]): MelodyRule[] {
   const hard = (why: string): MelodyRule[] => {
     out.push({ why, hard: true });
     return out;
@@ -775,6 +782,10 @@ function dropoutRules(c: Candidate, line: Line, lines: readonly Line[], out: Mel
   if (line.nextSection === null) return hard(`a dropout runs from its word to the next section's start, and ${line.segment} is the song's last section`);
   const start = line.notes[c.firstNote]!.start;
   if (start >= line.sectionBeats - EPS) return hard(`a dropout runs from its word to the next section's start, and this word starts after its section ends (at beat ${start} of ${line.sectionBeats})`);
+  // room to fade the band back in, full one engine block before the next section (dropouts.ts)
+  const spanSec = line.sectionBeats * beatSec - (start * beatSec + lineTakeDelaySec(line));
+  const need = DROPOUT_FADE_SEC + ENGINE_BLOCK_SEC;
+  if (spanSec < need - EPS) return hard(`a dropout needs at least ${need.toFixed(3)} s from its word to the next section to bring the band back in, and this word leaves ${Math.max(0, spanSec).toFixed(3)} s`);
   if (line.nextSection.type !== 'chorus') soft(`a dropout belongs just before a chorus, and ${line.nextSection.segment} is not one`);
   // the last word before the next section: of the lines of the section on both tracks, the one whose last word stops latest
   const last = lines

@@ -19,6 +19,7 @@ import {
   clashWith,
   DROPOUT_FADE_SEC,
   DROPOUT_GAP_BEATS,
+  ENGINE_BLOCK_SEC,
   dropoutSpanSec,
   extent,
   fixedMoment,
@@ -189,6 +190,20 @@ describe('dropout rules', () => {
     expect(melodyRules(cand({ segment: 'verse1', line: 1, firstNote: 1, lastNote: 1 }), lines, BPM)).toEqual([{ hard: false, why: expect.stringMatching(/\("night"\)/u) }]);
     const late = linesOf(song({ rapWords: [...words, { text: 'gone', startSec: 4.1, endSec: 4.3, line: 1 }] }));
     expect(melodyRules(cand({ segment: 'verse1', line: 1, firstNote: 0, lastNote: 0, rap: true }), late, BPM)).toEqual([{ hard: true, why: expect.stringMatching(/starts after its section ends/u) }]);
+  });
+});
+
+describe('a dropout too short for its fade back in', () => {
+  it(`is refused (hard) when its span is under the ${DROPOUT_FADE_SEC} s fade plus one engine block (128 frames at 44.1 kHz)`, () => {
+    expect(ENGINE_BLOCK_SEC).toBeCloseTo(128 / 44100, 12);
+    // a rapped word starting 5 ms before the chorus: inside its section, but no room to fade back in
+    const lines = linesOf(song({ rapWords: [{ text: 'go', startSec: 3.995, endSec: 4.2, line: 0 }] }));
+    expect(melodyRules(cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, rap: true }), lines, BPM)).toEqual([
+      { hard: true, why: expect.stringMatching(/at least 0\.013 s.*0\.005 s/u) },
+    ]);
+    // 12.9 ms is enough
+    const ok = linesOf(song({ rapWords: [{ text: 'go', startSec: 4 - DROPOUT_FADE_SEC - ENGINE_BLOCK_SEC, endSec: 4.2, line: 0 }] }));
+    expect(melodyRules(cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, rap: true }), ok, BPM).filter((r) => r.hard)).toEqual([]);
   });
 });
 

@@ -193,7 +193,7 @@ export function songWordsOf(song: Song): string[] {
 }
 
 /** The lines of a user's rap words (empty lines dropped). */
-export const rapLinesOf = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean);
+export const splitRapLines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean);
 
 export interface AceLayerContext {
   readonly taskId: string;
@@ -298,7 +298,7 @@ export async function runAceLayer(ctx: AceLayerContext): Promise<AceLayerResult>
         covered.map((sec) => {
           const text = options.rapWords?.[sec.name];
           if (text === undefined) throw new Error(`the rap has no words for ${sec.name}: write rap lyrics first`);
-          return [sec.name, rapLinesOf(text)];
+          return [sec.name, splitRapLines(text)];
         }),
       )
     : undefined;
