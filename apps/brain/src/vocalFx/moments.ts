@@ -99,8 +99,10 @@ export const RHYME_STACK_STRENGTH = 1.0;
 export const RHYME_STACK_FIRST_LINE_STRENGTH = 0.6;
 export const LOW_DOUBLE_STRENGTH = 1.1;
 export const BEAT_REPEAT_STRENGTH = 1.5;
-/** A dropout (Task R4) under the last word before a chorus: the well-placed moment, above every line end's effect and
- *  the title's reverb bloom, below the chorus entry effects (a tier of their own). Builder's call, to be tuned by ear. */
+/** A dropout (Task R4) under the last word before a chorus: the well-placed moment. It ranks in a tier of its own,
+ *  after the chorus entry effects and the language model's cues, before every other melody moment (rank); this
+ *  strength orders it among a line's other effects (above every line end's effect and the title's reverb bloom).
+ *  Builder's call, to be tuned by ear. */
 export const DROPOUT_STRENGTH = 2.2;
 /** Why a dropout is suggested (its row's reason). */
 export const DROPOUT_REASON = 'The last word before the chorus: the band drops out under it, so the chorus hits harder.';
@@ -226,9 +228,10 @@ export function melodyCandidates(song: Song, lines: readonly Line[], title: stri
 export const isEntry = (c: Pick<Candidate, 'segment' | 'line' | 'firstNote' | 'effect'>): boolean =>
   (c.effect === 'reverseSwell' || c.effect === 'stutter' || c.effect === 'pingPongStutter') && c.line === 0 && c.firstNote === 0 && segmentType(c.segment) === 'chorus';
 
-/** Entry effects first (isEntry: the model's, then the melody's by strength), then lyric cues (in the model's order),
- *  then melody moments by strength; within each tier, spread across the sections (round robin, sections in order of
- *  their best moment). */
+/** Entry effects first (isEntry: the model's, then the melody's by strength), then lyric cues (in the model's order:
+ *  a dropout the model names among them), then the melody's dropouts (Task R4: the well-placed moment, by strength),
+ *  then the other melody moments by strength; within each tier, spread across the sections (round robin, sections in
+ *  order of their best moment). */
 function rank(cands: readonly Candidate[]): Candidate[] {
   const spread = (tier: Candidate[]) => {
     const queues = new Map<string, Candidate[]>();
@@ -238,9 +241,11 @@ function rank(cands: readonly Candidate[]): Candidate[] {
     return out;
   };
   const entries = [...cands.filter((c) => isEntry(c) && c.source === 'lyrics'), ...cands.filter((c) => isEntry(c) && c.source === 'melody').sort((a, b) => b.strength - a.strength)];
+  const dropout = (c: Candidate) => c.effect === 'dropout';
   const lyrics = cands.filter((c) => !isEntry(c) && c.source === 'lyrics');
-  const melody = cands.filter((c) => !isEntry(c) && c.source === 'melody').sort((a, b) => b.strength - a.strength);
-  return [...spread(entries), ...spread(lyrics), ...spread(melody)];
+  const dropouts = cands.filter((c) => !isEntry(c) && dropout(c) && c.source === 'melody').sort((a, b) => b.strength - a.strength);
+  const melody = cands.filter((c) => !isEntry(c) && !dropout(c) && c.source === 'melody').sort((a, b) => b.strength - a.strength);
+  return [...spread(entries), ...spread(lyrics), ...spread(dropouts), ...spread(melody)];
 }
 
 /** Why a candidate is dropped when the person rejected the same effect on the same words in that section. */

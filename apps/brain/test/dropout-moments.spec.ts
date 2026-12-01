@@ -140,3 +140,25 @@ describe('the language model and the dropout', () => {
     expect(seen.length).toBe(3);
   });
 });
+
+describe('the dropout ranks high (the well-placed moment)', () => {
+  it('after the chorus entry effects (and the model\'s cues), ahead of the round robin of the other melody moments (stronger hard tunes too)', () => {
+    const names = [...Array.from({ length: 11 }, (_, i) => `verse${i + 1}`), 'chorus1'];
+    const many = { bpm: BPM, songStructure: names.map((name) => ({ name, bars: bars(name === 'chorus1' ? 2 : 4) })) } as unknown as Song;
+    const lines: Line[] = names.map((segment, i) => ({
+      segment, index: 0,
+      // six words jumping between two notes: a hard tune on every line (5 changes, strength 2.5, above the dropout's)
+      notes: ['we', 'go', 'up', 'and', 'come', 'home'].map((word, k) => ({ start: 4 + k, duration: 1, midi: k % 2 ? 64 : 60, word })),
+      sungEnds: [5, 6, 7, 8, 9, 10], text: 'we go up and come home', sectionBeats: segment === 'chorus1' ? 8 : 16, sectionStart: i * 16,
+      nextSection: i + 1 < names.length ? { segment: names[i + 1]!, type: names[i + 1] === 'chorus1' ? 'chorus' : 'verse' } : null,
+    }));
+    const cands = melodyCandidates(many, lines, 'Zebra Quartz');
+    expect(dropouts(cands).map((c) => c.segment)).toEqual(['verse11']);
+    expect(cands.filter((c) => c.effect === 'hardTune' && c.strength > DROPOUT_STRENGTH)).toHaveLength(12);
+    const { chosen } = chooseMoments(cands, lines, BPM);
+    expect(chosen.length).toBe(10);
+    // ranked right after the chorus's entry effect (rank 0), ahead of every hard tune and line end
+    expect(chosen.find((c) => c.effect === 'dropout')).toMatchObject({ segment: 'verse11', on: true, rank: 1 });
+    expect(chosen.find((c) => c.segment === 'chorus1')).toMatchObject({ effect: 'reverseSwell', rank: 0 });
+  });
+});
