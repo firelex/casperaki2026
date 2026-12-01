@@ -72,6 +72,15 @@ describe('rap clips', () => {
     expect(rapLyricsOf(again)).toEqual({ [s1]: [`${s1} line e`], [s2]: [`${s2} line f`] });
   });
 
+  it('keep the lines each take was rapped from, which a later lyrics edit leaves alone', () => {
+    const first = applyAceLayer(base, rap([s1, s2], 'e'));
+    const clipOf = (song: typeof first, segment: string) => song.aiArtifacts.find((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment && a.attachedTo.instrument === RAP_TRACK)!;
+    expect(clipOf(first, s1).rapLines).toEqual([`${s1} line e`]);
+    const edited = applyRapLyrics(first, { [s1]: ['new words'] });
+    expect(rapLyricsOf(edited)[s1]).toEqual(['new words']);
+    expect(clipOf(edited, s1).rapLines).toEqual([`${s1} line e`]);
+  });
+
   it('refuse a rap result on another track', () => {
     expect(() => applyAceLayer(base, rap([s1], 'e', 'ACE Rap'))).toThrow(/"Rap" track/u);
   });

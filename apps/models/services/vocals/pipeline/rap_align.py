@@ -9,14 +9,17 @@ the most likely way the known letters, in order, run through those frames; each 
 were given.
 
 The lyrics as letters (lyric_words), a rule applied to each whitespace-separated token of a line:
+- curly apostrophes (’ ‘) are apostrophes; thousands separators are joined ("1,000" is 1000);
+- a token with a currency sign ("$100", "£5") or with digits against letters ("2nd", "90s", "2am") is refused, naming
+  it: neither can be spelled reliably, so the lyric must be written out in words;
 - symbols spoken as words become them first: "&" "and", "%" "percent", "@" "at", "+" "plus";
 - accents are taken off (NFKD, combining marks dropped: "café" is CAFE);
 - a token with no letter or digit (a dash, an ellipsis) is punctuation, not a word, and is dropped;
 - a word's text is the token with its leading and trailing punctuation removed ("skipped!" is "skipped");
 - inside a word, every run of digits is a whole number spelled in English words ("24" TWENTY FOUR, "1999" ONE THOUSAND
   NINE HUNDRED NINETY NINE: cardinal, never read as a year), and every character that is not a letter, a digit or an
-  apostrophe splits the word into parts ("hip-hop" HIP HOP, "a.m" A M), a boundary between digits and letters too
-  ("2am" TWO AM); the parts are aligned with the separator between them and the word spans them all;
+  apostrophe splits the word into parts ("hip-hop" HIP HOP, "a.m" A M, "24/7" TWENTY FOUR SEVEN); the parts are
+  aligned with the separator between them and the word spans them all;
 - letters the recogniser does not know (not A to Z after the accents are off) are dropped from a part; a word left
   with no letter is refused (AlignmentRefused, naming it), as is a line with no word.
 
@@ -33,6 +36,7 @@ Params: {"stage": "rap_align", "sections": [{"segment", "audio": base64 WAV (any
 from __future__ import annotations
 
 import base64
+import gc
 import io
 import json
 import re
@@ -106,11 +110,20 @@ def lyric_words(lines: list[str]) -> list[dict]:
     words = []
     for li, line in enumerate(lines):
         n = 0
-        for raw in line.split():
-            spoken = raw
+        for raw in line.replace("\u2019", "'").replace("\u2018", "'").split():
+            # thousands separators joined ("1,000" is one thousand)
+            joined = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", raw)
+            if any(unicodedata.category(c) == "Sc" for c in raw):
+                raise AlignmentRefused(f'the word "{raw}" of line {li + 1} is an amount of money, which cannot be '
+                                       f"spelled reliably (write it out in words)")
+            if re.search(r"\d[^\W\d_]|[^\W\d_]\d", raw):
+                raise AlignmentRefused(f'the word "{raw}" of line {li + 1} has digits against letters (an ordinal or '
+                                       f"an abbreviation such as 2nd or 90s), which cannot be spelled reliably (write "
+                                       f"it out in words)")
+            spoken = joined
             for sym, said in SYMBOLS.items():
                 spoken = spoken.replace(sym, said)
-            if spoken == raw and not any(c.isalnum() for c in raw):
+            if spoken == joined and not any(c.isalnum() for c in raw):
                 continue
             text = re.sub(r"^[^\w&%@+]+|[^\w&%@+]+$", "", raw) or raw
             parts = [p for sub in spoken.split() for p in _parts(_plain(sub))]
@@ -204,7 +217,7 @@ def align(log_probs, words: list[dict], vocab: dict, blank: int, frame_s: float)
 
 def _recogniser():
     """The letter recogniser: (emit(mono 16 kHz audio) -> (T x C log-probabilities, seconds per frame), its vocabulary
-    (token -> id), the blank's id). On the GPU."""
+    (token -> id), the blank's id, close() freeing the model and the GPU memory). On the GPU."""
     import torch
     from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
@@ -216,14 +229,21 @@ def _recogniser():
     vocab = proc.tokenizer.get_vocab()
     blank = proc.tokenizer.pad_token_id
 
+    held = {"model": model}
+
     def emit(y16: np.ndarray):
         with torch.no_grad():
             x = proc(y16, sampling_rate=SR, return_tensors="pt").input_values.to(device)
-            logits = model(x).logits[0]
+            logits = held["model"](x).logits[0]
         lp = torch.log_softmax(logits.float(), dim=-1).cpu()
         return lp, len(y16) / SR / lp.shape[0]
 
-    return emit, vocab, blank
+    def close():
+        held.clear()
+        gc.collect()
+        torch.cuda.empty_cache()
+
+    return emit, vocab, blank, close
 
 
 def _need(d: dict, keys, where: str) -> None:
@@ -233,9 +253,6 @@ def _need(d: dict, keys, where: str) -> None:
 
 
 def run(params: dict, out_dir, job):
-    import librosa
-    import soundfile as sf
-
     sections = params.get("sections")
     if not isinstance(sections, list) or not sections:
         raise ValueError("rap_align: param 'sections' must be a non-empty list")
@@ -254,8 +271,21 @@ def run(params: dict, out_dir, job):
             raise ValueError(f"rap_align: param 'lines' of section {sec['segment']!r} must be a non-empty list of "
                              f"non-empty strings")
 
-    emit, vocab, blank = _recogniser()
-    out = Path(out_dir)
+    emit, vocab, blank, close = _recogniser()
+    try:
+        done, refused = _align_sections(sections, emit, vocab, blank, job)
+    finally:
+        # the GPU is shared by every stage: the model goes as the job ends (as add_singer.py releases its models)
+        close()
+    path = Path(out_dir) / "rap_align.json"
+    path.write_text(json.dumps({"sections": done, "refused": refused}, indent=2))
+    return {"file": str(path), "kind": "json"}
+
+
+def _align_sections(sections, emit, vocab, blank, job):
+    import librosa
+    import soundfile as sf
+
     done, refused = [], []
     for sec in sections:
         job.check_cancelled()
@@ -279,7 +309,4 @@ def run(params: dict, out_dir, job):
             continue
         done.append({"segment": segment, "words": aligned})
         st.done(f"{segment}: {len(aligned)} words lined up", {"words": len(aligned)}, [])
-
-    path = out / "rap_align.json"
-    path.write_text(json.dumps({"sections": done, "refused": refused}, indent=2))
-    return {"file": str(path), "kind": "json"}
+    return done, refused

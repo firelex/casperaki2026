@@ -8,6 +8,7 @@ import base64
 import io
 import json
 import os
+import re
 
 import numpy as np
 import pytest
@@ -65,12 +66,23 @@ def test_lyric_words_uppercase_letters_apostrophes_and_lines():
 
 
 def test_lyric_words_split_inside_a_word_spell_numbers_and_symbols():
-    words = rap_align.lyric_words(["two a.m., 24/7 hip-hop", "100% & 2am, café 1999"])
+    words = rap_align.lyric_words(["two a.m., 24/7 hip-hop", "100% & 1,000, café 1999"])
     assert [(w["text"], w["parts"]) for w in words] == [
         ("two", ["TWO"]), ("a.m", ["A", "M"]), ("24/7", ["TWENTY", "FOUR", "SEVEN"]), ("hip-hop", ["HIP", "HOP"]),
-        ("100%", ["ONE", "HUNDRED", "PERCENT"]), ("&", ["AND"]), ("2am", ["TWO", "AM"]), ("café", ["CAFE"]),
+        ("100%", ["ONE", "HUNDRED", "PERCENT"]), ("&", ["AND"]), ("1,000", ["ONE", "THOUSAND"]), ("café", ["CAFE"]),
         ("1999", ["ONE", "THOUSAND", "NINE", "HUNDRED", "NINETY", "NINE"]),
     ]
+
+
+def test_curly_apostrophes_are_apostrophes():
+    words = rap_align.lyric_words(["Don’t ‘cause"])
+    assert [(w["text"], w["parts"]) for w in words] == [("Don't", ["DON'T"]), ("cause", ["CAUSE"])]
+
+
+@pytest.mark.parametrize("word", ["$100", "£5", "100€", "2nd", "90s", "2am"])
+def test_currency_and_digits_against_letters_are_refused_naming_the_word(word):
+    with pytest.raises(rap_align.AlignmentRefused, match=re.escape(f'"{word}"')):
+        rap_align.lyric_words([f"we made {word} tonight"])
 
 
 def test_spell_number():
@@ -168,13 +180,15 @@ def _b64(seconds, sr=44100, channels=1):
 def test_run_aligns_each_section_and_refuses_one_it_cannot(tmp_path, monkeypatch):
     clear, _ = spoken(["SAW", "YOU", "FIRST"])
 
+    closed = []
+
     def recogniser():
         # the first section's take speaks its words; the second's is all blank (the voice swallowed everything)
         def emit(y16):
             n = len(y16) // 320
             return (emissions(clear[:n] + [None] * max(0, n - len(clear))) if len(y16) < 16000 * 2
                     else emissions([None] * n)), FRAME_S
-        return emit, VOCAB, BLANK
+        return emit, VOCAB, BLANK, lambda: closed.append(True)
 
     monkeypatch.setattr(rap_align, "_recogniser", recogniser)
     params = {"stage": "rap_align", "sections": [
@@ -191,6 +205,17 @@ def test_run_aligns_each_section_and_refuses_one_it_cannot(tmp_path, monkeypatch
     assert len(data["refused"]) == 1 and data["refused"][0]["segment"] == "verse2"
     assert "never heard" in data["refused"][0]["why"]
     assert [s[0] for s in job.steps] == ["verse1", "verse2"]
+    assert closed == [True]
+
+
+def test_run_frees_the_recogniser_when_a_take_cannot_be_read(tmp_path, monkeypatch):
+    closed = []
+    monkeypatch.setattr(rap_align, "_recogniser", lambda: (None, VOCAB, BLANK, lambda: closed.append(True)))
+    params = {"stage": "rap_align", "sections": [{"segment": "v", "audio": base64.b64encode(b"not a wav").decode(),
+                                                  "lines": ["a"]}]}
+    with pytest.raises(ValueError, match="not a readable WAV"):
+        rap_align.run(params, tmp_path, FakeJob())
+    assert closed == [True]
 
 
 def test_run_refuses_bad_params(tmp_path):

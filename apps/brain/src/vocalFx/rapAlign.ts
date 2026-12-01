@@ -1,5 +1,7 @@
 // Add vocal FX on rap (docs/superpowers/plans/2026-12-01-rap-fx.md, Task R1): before the moments are chosen, every rap
-// take that plays and has no words yet (rapWords) is sent with its section's rap lyrics to the vocals service's
+// take that plays and has no words yet (rapWords) is sent with the lines it was rapped from (rapLines: what its audio
+// says, even when the song's rap lyrics were edited since; a take rapped before takes kept them is sent the song's
+// lyrics of today, and the step says so) to the vocals service's
 // rap_align stage (apps/models/services/vocals/pipeline/rap_align.py), which force-aligns the words to the audio. The
 // words go into the task's result (VocalFxResult.rapWords) and from there onto the takes (withRapWords).
 //
@@ -26,8 +28,14 @@ export function playingRapTakes(song: Song): AIArtifact[] {
   return song.aiArtifacts.filter((a) => isRapClip(a) && a.muted !== true);
 }
 
-/** Why a rap take is not lined up when its section has no rap lyrics in the song. */
+/** Why a rap take is not lined up when its section has no rap lyrics in the song (and the take kept none). */
 export const NO_RAP_LYRICS = 'the song has no rap lyrics for this section';
+/** The step's note on a take whose section's rap lyrics were edited after it was rapped: it is lined up against the
+ *  lines it was rapped from (rapLines), which are what its audio says. */
+export const RAP_LYRICS_EDITED = "the rap lyrics were changed after rapping; lined up against the lines it was rapped from";
+/** The step's note on a take rapped before takes kept their lines (owner's ruling, fix round 1): it is lined up against
+ *  the song's rap lyrics as they are now. */
+export const RAP_LINES_NOT_KEPT = "rapped before lyrics were kept with the take; lined up against today's lyrics";
 
 /** rap_align.json of the service's rap_align stage (rap_align.py run). */
 const RapAlignJsonSchema = z
@@ -72,17 +80,31 @@ const segmentOf = (a: AIArtifact): string => {
  *  gets no words: no partial alignment), and the job sent, if any (to record with the fx stage's). */
 export async function alignRapTakes(ctx: RapAlignContext): Promise<{ step: RapStep; job: string | undefined }> {
   const song = ctx.input;
-  const todo = playingRapTakes(song).filter((a) => a.rapWords === undefined);
+  const playing = playingRapTakes(song);
+  const sections = new Set<string>();
+  for (const take of playing) {
+    const segment = segmentOf(take);
+    if (sections.has(segment)) throw new Error(`Add vocal FX: ${segment} has more than one playing rap take`);
+    sections.add(segment);
+  }
+  const todo = playing.filter((a) => a.rapWords === undefined);
   if (todo.length === 0) return { step: { aligned: [], text: 'every rap take is lined up already' }, job: undefined };
   const lyrics = rapLyricsOf(song);
   const refused: { segment: string; why: string }[] = [];
+  const notes: { segment: string; note: string }[] = [];
   const send: { take: AIArtifact; segment: string; lines: string[] }[] = [];
   for (const take of todo) {
     const segment = segmentOf(take);
-    if (send.some((s) => s.segment === segment)) throw new Error(`Add vocal FX: ${segment} has more than one playing rap take`);
-    const lines = lyrics[segment];
-    if (lines === undefined) refused.push({ segment, why: NO_RAP_LYRICS });
-    else send.push({ take, segment, lines });
+    const now = lyrics[segment];
+    // the take's own lines are what its audio says; a take rapped before they were kept is lined up against today's
+    if (take.rapLines !== undefined) {
+      if (now === undefined || JSON.stringify(now) !== JSON.stringify(take.rapLines)) notes.push({ segment, note: RAP_LYRICS_EDITED });
+      send.push({ take, segment, lines: take.rapLines });
+    } else if (now === undefined) refused.push({ segment, why: NO_RAP_LYRICS });
+    else {
+      notes.push({ segment, note: RAP_LINES_NOT_KEPT });
+      send.push({ take, segment, lines: now });
+    }
   }
 
   const aligned: RapAlignment[] = [];
@@ -123,6 +145,9 @@ export async function alignRapTakes(ctx: RapAlignContext): Promise<{ step: RapSt
       const s = send.find((x) => x.segment === sec.segment)!;
       const far = sec.words.find((w) => w.line >= s.lines.length);
       if (far) throw new Error(`the vocal service put the word "${far.text}" on line ${far.line + 1} of ${sec.segment}, which has ${s.lines.length} rap lines`);
+      const heard = new Set(sec.words.map((w) => w.line));
+      const lost = s.lines.findIndex((_, i) => !heard.has(i));
+      if (lost >= 0) throw new Error(`the vocal service gave no word on line ${lost + 1} of ${sec.segment} ("${s.lines[lost]!}")`);
       aligned.push(
         RapAlignmentSchema.parse({
           segment: sec.segment,
@@ -141,6 +166,7 @@ export async function alignRapTakes(ctx: RapAlignContext): Promise<{ step: RapSt
 
   const text = [
     `${aligned.length} of ${todo.length} rap takes lined up${aligned.length ? `: ${aligned.map((a) => `${sectionLabel(a.segment)}: ${a.words.length} words`).join(', ')}` : ''}`,
+    ...notes.map((n) => `${sectionLabel(n.segment)}: ${n.note}`),
     ...(refused.length ? [`refused: ${refused.map((r) => `${sectionLabel(r.segment)}: ${r.why}`).join('; ')}`] : []),
   ].join('; ');
   return { step: RapStepSchema.parse({ aligned, text }), job };

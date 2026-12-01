@@ -21,8 +21,9 @@ import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { sectionLabel } from '../src/ace/aceLayerTask.js';
 import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
-import { applyAceLayer, approveVocalFx, generatorParams, isRapClip, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
+import { applyAceLayer, applyRapLyrics, approveVocalFx, generatorParams, isRapClip, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
 import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, RAP_CHANGED, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
+import { RAP_LINES_NOT_KEPT, RAP_LYRICS_EDITED } from '../src/vocalFx/rapAlign.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
@@ -1111,17 +1112,69 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       expect(rapTakeOf(vocalFxInto(song, result), segment).rapWords).toBeUndefined();
     });
 
-    it('a rap take whose section has no rap lyrics is refused, named, and not sent', async () => {
+    it('a rap take that kept no lines, in a section with no rap lyrics, is refused, named, and not sent', async () => {
       const h = await boot(openSongsStore({ path: ':memory:' }));
       const { song: sung } = await sungSong(h, 'rap-align-nolyrics');
       const { song, segment } = rapped(sung);
       const params = generatorParams(song) as { params: Record<string, unknown> };
-      const bare = { ...song, generator: { ...song.generator!, params: { ...(song.generator!.params as Record<string, unknown>), params: { ...params.params, rapLyrics: {} } } } } as Song;
+      // a take rapped before takes kept their lines, in a section with no rap lyrics
+      const bare = {
+        ...song,
+        aiArtifacts: song.aiArtifacts.map((a) => (isRapClip(a) ? (({ rapLines: _l, ...rest }) => rest)(a) : a)),
+        generator: { ...song.generator!, params: { ...(song.generator!.params as Record<string, unknown>), params: { ...params.params, rapLyrics: {} } } },
+      } as Song;
       const { client, aligned } = withAlign();
       const run = ctxOf(bare, client);
       await runVocalFx(run.ctx);
       expect(aligned).toHaveLength(0);
       expect(run.steps()[0]!.text).toBe(`0 of 1 rap takes lined up; refused: ${sectionLabel(segment)}: the song has no rap lyrics for this section`);
+    });
+
+    it('sends the lines a take was rapped from, even after the rap lyrics were edited, and says so', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song: sung } = await sungSong(h, 'rap-align-edited');
+      const { song, segment } = rapped(sung);
+      expect(rapTakeOf(song, segment).rapLines).toEqual(LINES);
+      const edited = applyRapLyrics(song, { [segment]: ['brand new words', 'nobody rapped'] });
+      const { client, aligned } = withAlign();
+      const run = ctxOf(edited, client);
+      await runVocalFx(run.ctx);
+      expect((aligned[0]!['sections'] as AlignSection[])[0]!.lines).toEqual(LINES);
+      expect(run.steps()[0]!.text).toBe(`1 of 1 rap takes lined up: ${sectionLabel(segment)}: ${WORDS.length} words; ${sectionLabel(segment)}: ${RAP_LYRICS_EDITED}`);
+    });
+
+    it('a take rapped before its lines were kept is lined up against the song\'s lyrics of today, and says so', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song: sung } = await sungSong(h, 'rap-align-before');
+      const { song, segment } = rapped(sung);
+      const edited = applyRapLyrics(song, { [segment]: ['saw you first', 'got weak'] });
+      const old = { ...edited, aiArtifacts: edited.aiArtifacts.map((a) => (isRapClip(a) ? (({ rapLines: _l, ...rest }) => rest)(a) : a)) } as Song;
+      const { client, aligned } = withAlign();
+      const run = ctxOf(old, client);
+      await runVocalFx(run.ctx);
+      expect((aligned[0]!['sections'] as AlignSection[])[0]!.lines).toEqual(['saw you first', 'got weak']);
+      expect(run.steps()[0]!.text).toBe(`1 of 1 rap takes lined up: ${sectionLabel(segment)}: ${WORDS.length} words; ${sectionLabel(segment)}: ${RAP_LINES_NOT_KEPT}`);
+      expect(RAP_LINES_NOT_KEPT).toBe("rapped before lyrics were kept with the take; lined up against today's lyrics");
+    });
+
+    it('a section whose returned words miss a line fails naming it', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song: sung } = await sungSong(h, 'rap-align-line');
+      const { song, segment } = rapped(sung);
+      const onlyFirst = WORDS.filter((w) => w.line === 0);
+      await expect(runVocalFx(ctxOf(song, withAlign((ss) => ({ sections: ss.map((x) => ({ segment: x.segment, words: onlyFirst })), refused: [] })).client).ctx)).rejects.toThrow(`gave no word on line 2 of ${segment}`);
+    });
+
+    it('two playing rap takes in one section fail, aligned or not', async () => {
+      const h = await boot(openSongsStore({ path: ':memory:' }));
+      const { song: sung } = await sungSong(h, 'rap-align-dup');
+      const { song, segment } = rapped(sung);
+      const take = rapTakeOf(song, segment);
+      const words = WORDS.map(({ text, line, start_s, end_s }) => ({ text, line, startSec: start_s, endSec: end_s }));
+      const two = { ...song, aiArtifacts: [...song.aiArtifacts.map((a) => (a.id === take.id ? { ...a, rapWords: words } : a)), { ...take, id: `${take.id}-2` }] } as Song;
+      const { client, aligned } = withAlign();
+      await expect(runVocalFx(ctxOf(two, client).ctx)).rejects.toThrow(`${segment} has more than one playing rap take`);
+      expect(aligned).toHaveLength(0);
     });
 
     it('a service answer that leaves a section out, or names one not sent, fails naming it', async () => {

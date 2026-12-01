@@ -66,3 +66,16 @@ describe('rapWords', () => {
     expect(() => songWith(rap({ rapWords: [{ ...words[0]!, line: 0.5 }] }))).toThrow();
   });
 });
+
+describe('rapLines', () => {
+  it('a rap take keeps the lines it was rapped from', () => {
+    const song = songWith(rap({ rapLines: ['saw you first', 'got weak'] }));
+    expect(rapOf(song).rapLines).toEqual(['saw you first', 'got weak']);
+  });
+
+  it('only rap takes keep them, and never an empty list or line', () => {
+    expect(() => songWith(rap({ attachedTo: { scope: 'segment', segment: 'verse1', instrument: 'AI Guitar' }, rapLines: ['a'] }))).toThrow(/rap take/u);
+    expect(() => songWith(rap({ rapLines: [] }))).toThrow();
+    expect(() => songWith(rap({ rapLines: [''] }))).toThrow();
+  });
+});
