@@ -30,8 +30,8 @@ How it was made: the original "Casper Pop" (song `2f3349f897cce087`) arranged ag
 
 ## Render it (current engine)
 
-`song.json` carries the approved render's random seeds (`renderSeeds`), so the engine from commit `b56789d`'s
-successor on renders it exactly as approved, in the app too (after a deploy) and by hand:
+`song.json` carries the approved render's random seeds (`renderSeeds`), so the engine from commit `48d9a99` on
+renders it exactly as approved, in the app too (after a deploy) and by hand:
 
 ```sh
 R=reference-songs/casper-pop-new-arrangement-12-no-bridge-claps; D=/tmp/casper-pop-ref; mkdir -p $D
