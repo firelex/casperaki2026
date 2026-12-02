@@ -229,44 +229,56 @@ describe('generateFills — EDM vs non-EDM style branch (to-do #4)', () => {
     return lanes;
   }
 
-  for (const genre of ['edm', 'brightPop', 'schlager']) {
-    it(`EDM-branch genre "${genre}" emits clap-only fills (legacy switch 0-4)`, () => {
-      const lanes = lanesAcrossSeeds(genre);
-      expect(lanes.size).toBeGreaterThan(0);
-      expect([...lanes]).toEqual(['clap']);
-    });
-  }
-
-  // Only the non-EDM genres that legacy actually rolls fills for
-  // (rules.json#fillStylesByGenre — ballad/urban are absent → no fills).
-  for (const genre of ['latin', 'rock', 'organicVibes']) {
-    it(`non-EDM genre "${genre}" emits kit fills (snare/tom/kick), never clap`, () => {
-      const lanes = lanesAcrossSeeds(genre);
-      expect(lanes.size).toBeGreaterThan(0);
-      expect(lanes.has('clap')).toBe(false);
-      // The non-EDM banks always involve the snare; toms/kick show up in the
-      // medium/big variants.
-      expect(lanes.has('snareDrum1') || lanes.has('snareDrum2')).toBe(true);
-    });
-  }
-
-  it('EDM clap fills carry the legacy beat offset (hits start mid-bar, not at slot 0)', () => {
-    // Legacy overlays the clap grid at slot (4+beat)*8 with beat ∈ {-1,-2}
-    // and the grid itself opens `0000x…`; the first hit therefore lands well
-    // into the bar (slot 20 for beat -2, slot 28 for beat -1) — never slot 0.
-    const p = pipelineFor('edm', 'edm-clap-offset');
-    const result = generateFills(p.ctx, p.structure, p.selection);
-    let inspected = 0;
-    for (const block of Object.values(result.bySegment)) {
-      for (const grids of Object.values(block.Drums!.patterns!)) {
-        const clap = grids['clap'];
-        if (!clap) continue;
-        expect(clap[0]).not.toBe('x');
-        expect(clap.indexOf('x')).toBeGreaterThanOrEqual(16);
-        inspected++;
+  /** Lanes a fill hits (not only clears), across N seeds for a genre. */
+  function hitLanesAcrossSeeds(genre: string, n = 24): Set<string> {
+    const lanes = new Set<string>();
+    for (let i = 0; i < n; i++) {
+      const p = pipelineFor(genre, `${genre}-fill-${i}`);
+      const result = generateFills(p.ctx, p.structure, p.selection);
+      for (const block of Object.values(result.bySegment)) {
+        for (const grids of Object.values(block.Drums!.patterns!)) {
+          for (const [lane, grid] of Object.entries(grids)) if (grid.includes('x')) lanes.add(lane);
+        }
       }
     }
-    expect(inspected).toBeGreaterThan(0);
+    return lanes;
+  }
+
+  // Owner 2026-12-02: the legacy clap-only fills ("tap tap-tap") were repetitive; fills now come from the fill
+  // vocabulary (fill-vocabulary.ts).
+  for (const genre of ['edm', 'brightPop', 'schlager']) {
+    it(`electronic genre "${genre}" fills play on many sounds, not the clap alone`, () => {
+      const lanes = hitLanesAcrossSeeds(genre);
+      expect(lanes.has('clap')).toBe(true);
+      expect(lanes.size).toBeGreaterThanOrEqual(5);
+    });
+  }
+
+  for (const genre of ['latin', 'rock', 'organicVibes']) {
+    it(`played genre "${genre}" fills use the snare and toms, never a clap`, () => {
+      const lanes = hitLanesAcrossSeeds(genre);
+      expect(lanes.has('clap')).toBe(false);
+      expect(lanes.has('snareDrum1') || lanes.has('snareDrum2')).toBe(true);
+      expect(lanes.has('tom1') || lanes.has('tom2') || lanes.has('tom3')).toBe(true);
+    });
+  }
+
+  it('fills are one bar on the 32nd grid, played at the end of the bar', () => {
+    for (const genre of ['edm', 'rock']) {
+      const p = pipelineFor(genre, `${genre}-fill-grid`);
+      const result = generateFills(p.ctx, p.structure, p.selection);
+      let inspected = 0;
+      for (const block of Object.values(result.bySegment)) {
+        for (const grids of Object.values(block.Drums!.patterns!)) {
+          for (const grid of Object.values(grids)) {
+            expect(grid).toMatch(/^-*[x0]+$/u);
+            expect(grid).toHaveLength(32);
+            inspected++;
+          }
+        }
+      }
+      expect(inspected).toBeGreaterThan(0);
+    }
   });
 
   it('bigFill expandMiddleFill composes a mediumFill underneath the intro', () => {

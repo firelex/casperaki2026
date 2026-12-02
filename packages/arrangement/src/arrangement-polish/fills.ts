@@ -29,6 +29,7 @@ import {
   type FillVariant,
 } from './data.js';
 import { segmentType } from './segment-type.js';
+import { fillFamily, SongFills, type FillSize } from './fill-vocabulary.js';
 
 // Legacy `[ 'edm','brightPop','schlager' ].includes(parameters.style)` — these
 // genres use the clap-based EDM fill GRID branch; everything else uses `default`.
@@ -93,6 +94,9 @@ export function generateFills(
   const styleBranch: FillStyleBranch = EDM_FILL_STYLE_GENRES.has(ctx.params.genre)
     ? 'edm'
     : 'default';
+  // The fills themselves come from the fill vocabulary (fill-vocabulary.ts), from their own stream so the placement
+  // draws stay as they were.
+  const songFills = new SongFills(ctx.rng.fork('fills/vocabulary'), fillFamily(ctx.params.genre));
   const isRich = RICH_FILL_GENRES.has(ctx.params.genre);
 
   const bySegment: Record<string, Record<string, FillBlock>> = {};
@@ -119,6 +123,7 @@ export function generateFills(
       type,
       ctx.params.genre,
       isRich,
+      songFills,
     );
     if (block) bySegment[segment.name] = { [DRUMS_DISPLAY_NAME]: block };
   }
@@ -136,6 +141,7 @@ function buildFillBlockForSegment(
   type: string,
   genre: string,
   isRich: boolean,
+  songFills: SongFills,
 ): FillBlock | undefined {
   const barCount = segment.bars.length;
 
@@ -143,7 +149,7 @@ function buildFillBlockForSegment(
   // gets an end-fill; latin/organicVibes get one on a 50% coin; edm/brightPop
   // none. The coin must be drawn for latin/organicVibes even when it lands false.
   if (type === 'intro') {
-    return buildIntroFillBlock(rng, rule, bank, genre, styleBranch);
+    return buildIntroFillBlock(rng, rule, bank, genre, styleBranch, songFills);
   }
 
   // RICH (latin/organicVibes/rock) vs default (edm/brightPop/schlager) branch.
@@ -164,8 +170,8 @@ function buildFillBlockForSegment(
   for (const slot of FILL_SLOTS) {
     const cat = slotCategories[slot];
     if (!cat) continue;
-    const grids = renderFill(rng, bank, cat, styleBranch);
-    if (Object.keys(grids).length > 0) patterns[slot] = grids;
+    const grids = renderFill(rng, bank, cat, styleBranch, songFills);
+    if (grids && Object.keys(grids).length > 0) patterns[slot] = grids;
   }
 
   return { reset: false, patterns };
@@ -187,8 +193,26 @@ function pickVariant(rng: Rng, pool: readonly FillVariant[]): FillVariant {
   return pool[pool.length - 1]!;
 }
 
-/** Render one fill of `category`/`styleBranch` to a lane→grid map. */
+/** Small fills a song leaves out, so not every phrase ends with one (owner 2026-12-02: the fills were repetitive). */
+const SMALL_FILL_SKIP_SHARE = 0.3;
+const FILL_SIZES: Readonly<Record<FillCategory, FillSize>> = { smallFill: 'small', mediumFill: 'medium', bigFill: 'big' };
+
+/** One fill of `category` from the song's fill vocabulary, or none (a skipped small fill). The legacy bank draw still
+ *  happens, so the placement stream stays as it was. */
 function renderFill(
+  rng: Rng,
+  bank: FillBank,
+  category: FillCategory,
+  styleBranch: FillStyleBranch,
+  songFills: SongFills,
+): Record<string, string> | undefined {
+  legacyFill(rng, bank, category, styleBranch);
+  if (category === 'smallFill' && songFills.coin(SMALL_FILL_SKIP_SHARE)) return undefined;
+  return songFills.next(FILL_SIZES[category]);
+}
+
+/** The legacy fill bank's fill of `category`/`styleBranch` (FillGeneratorClass), lane → grid. */
+function legacyFill(
   rng: Rng,
   bank: FillBank,
   category: FillCategory,
@@ -248,6 +272,7 @@ function buildIntroFillBlock(
   bank: FillBank,
   genre: string,
   styleBranch: FillStyleBranch,
+  songFills: SongFills,
 ): FillBlock | undefined {
   let place = false;
   if (genre === 'rock') {
@@ -259,8 +284,8 @@ function buildIntroFillBlock(
 
   const category = resolvePoolOrConst(rule.rich?.patternEndOfSegment, rng);
   if (!category) return undefined;
-  const grids = renderFill(rng, bank, category, styleBranch);
-  if (Object.keys(grids).length === 0) return undefined;
+  const grids = renderFill(rng, bank, category, styleBranch, songFills);
+  if (!grids || Object.keys(grids).length === 0) return undefined;
   return { reset: false, patterns: { patternEndOfSegment: grids } };
 }
 
