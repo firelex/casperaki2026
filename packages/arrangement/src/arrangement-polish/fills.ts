@@ -38,7 +38,11 @@ export const SECTION_FILLS_PARAM = 'sectionFills';
 /** `take` draws another fill of the same figure (another rhythm, other sounds); `over` lays the figure over the drawn
  *  fill's end (owner 2026-12-02: "perhaps a hint of a stutter there ... so it's not so predictable") instead of
  *  replacing it. */
-type SectionFill = { readonly figure: string; readonly beats: number; readonly take?: number; readonly over?: boolean } | null;
+type SectionFill =
+  | { readonly figure: string; readonly beats: number; readonly take?: number; readonly over?: boolean }
+  /** A fill given as is, lane -> one bar of the 32nd-note grid (owner 2026-12-02: one chorus's fill in every chorus). */
+  | { readonly grids: Readonly<Record<string, string>> }
+  | null;
 
 function sectionFillsOf(ctx: GeneratorContext, section: string): Partial<Record<FillSlot, SectionFill>> | undefined {
   const raw = ctx.params.params?.[SECTION_FILLS_PARAM];
@@ -49,8 +53,16 @@ function sectionFillsOf(ctx: GeneratorContext, section: string): Partial<Record<
   if (typeof own !== 'object' || own === null) throw new Error(`params.${SECTION_FILLS_PARAM}.${section} must map fill slots to fills`);
   for (const [slot, fill] of Object.entries(own)) {
     if (!(FILL_SLOTS as readonly string[]).includes(slot)) throw new Error(`params.${SECTION_FILLS_PARAM}.${section}: no fill slot "${slot}" (${FILL_SLOTS.join(', ')})`);
-    if (fill !== null && (typeof fill !== 'object' || typeof (fill as { figure?: unknown }).figure !== 'string' || typeof (fill as { beats?: unknown }).beats !== 'number')) {
-      throw new Error(`params.${SECTION_FILLS_PARAM}.${section}.${slot}: { figure, beats } or null expected`);
+    if (fill === null) continue;
+    const grids = (fill as { grids?: unknown }).grids;
+    if (grids !== undefined) {
+      if (typeof grids !== 'object' || grids === null || !Object.values(grids).every((g) => typeof g === 'string' && /^[-x0]{32}$/u.test(g))) {
+        throw new Error(`params.${SECTION_FILLS_PARAM}.${section}.${slot}.grids: lane -> 32 cells of x, 0 or - expected`);
+      }
+      continue;
+    }
+    if (typeof fill !== 'object' || typeof (fill as { figure?: unknown }).figure !== 'string' || typeof (fill as { beats?: unknown }).beats !== 'number') {
+      throw new Error(`params.${SECTION_FILLS_PARAM}.${section}.${slot}: { figure, beats }, { grids } or null expected`);
     }
   }
   return own as Partial<Record<FillSlot, SectionFill>>;
@@ -182,6 +194,10 @@ function withSectionFills(
       continue;
     }
     if (!slotApplies(slot, barCount)) throw new Error(`params.${SECTION_FILLS_PARAM}: a ${barCount}-bar section has no ${slot}`);
+    if ('grids' in fill) {
+      patterns[slot] = { ...fill.grids };
+      continue;
+    }
     const made = figureFill(rngFor(slot, fill.take ?? 1), family, fill.figure, fill.beats);
     patterns[slot] = fill.over ? overlaid(patterns[slot], made, slot) : made;
   }

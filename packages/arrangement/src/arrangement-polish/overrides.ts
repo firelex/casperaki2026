@@ -16,7 +16,7 @@
 // machine (drums.js:218-501) that decides which override fires per segment and
 // wires emission into orchestrate.
 
-import { bass808Section } from '../patterns/bass.js';
+import { bass808Section, bassHeldSection } from '../patterns/bass.js';
 import { parseChord, type Rng } from '@casperaki/music-theory';
 import { nearestRootDelta } from '../patterns/pad.js';
 import { MidiNoteSchema, type Segment, type SongStructure } from '@casperaki/song-schema';
@@ -656,7 +656,7 @@ export function applyArrangementOverrides(
     }
 
     // A recipe's 808 sections keep their line (it follows their kick).
-    const is808 = ctx.recipe?.bass808?.sectionTypes.includes(segmentType(segPat.segmentName)) === true || bass808Section(ctx, segPat.segmentName);
+    const is808 = ctx.recipe?.bass808?.sectionTypes.includes(segmentType(segPat.segmentName)) === true || bass808Section(ctx, segPat.segmentName) || bassHeldSection(ctx, segPat.segmentName);
     // A recipe's fitted bass (EDM) keeps its line too: it was chosen to sit with this section's kick (bass-fit.ts).
     const fitted = ctx.recipe?.bassLines?.[segmentType(segPat.segmentName) as keyof NonNullable<typeof ctx.recipe.bassLines>] !== undefined;
     if (bassLane && lanes[bassLane] && !keepBass && !is808 && !fitted) {

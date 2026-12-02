@@ -50,6 +50,24 @@ describe('per-section generator settings', () => {
     for (const [lane, grid] of Object.entries(drawn)) expect(mid[lane]!.slice(0, 28)).toEqual(grid.slice(0, 28));
   });
 
+  it('sectionFills { grids } plays the given fill as is', () => {
+    const chorus = plain.songStructure.find((s) => s.name.startsWith('chorus'))!.name;
+    const grids = { snareDrum1: '----------------x000x0x0x0000000', clap: '----------------0000000000000000' };
+    const song = orchestrate({ ...base, params: { sectionFills: { [chorus]: { patternMiddleOfSegment: { grids } } } } });
+    expect(song.arrangement[chorus]!.fills?.Drums?.patterns?.patternMiddleOfSegment).toEqual(grids);
+    expect(() => orchestrate({ ...base, params: { sectionFills: { [chorus]: { patternMiddleOfSegment: { grids: { clap: 'x' } } } } } })).toThrow(/32 cells/);
+  });
+
+  it('bassHeldSections holds one note a bar, the whole bar', () => {
+    const sec = bridge ?? verse;
+    const song = orchestrate({ ...base, params: { bassHeldSections: [sec] } });
+    for (const bar of song.arrangement[sec]!.overrides.Bass!.bars) {
+      const events = Object.entries(bar.notes).flatMap(([p, es]) => es.map((e) => [Number(p), (e as { duration?: number }).duration] as const));
+      if (events.length === 0) continue;
+      expect(events).toEqual([[0, 4]]);
+    }
+  });
+
   it('refuses malformed values', () => {
     expect(() => orchestrate({ ...base, params: { bass808Sections: 'bridge1' } })).toThrow(/list of section names/);
     expect(() => orchestrate({ ...base, params: { sectionDrumStyles: { [verse]: [] } } })).toThrow(/drum style names/);

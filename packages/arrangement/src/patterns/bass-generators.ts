@@ -441,6 +441,12 @@ export function select808BassPattern(drumPattern: FamilyPattern): RealBassSelect
   return { mode: 'chordRelative', styleName: '808', patternIndex: -1, pattern: Object.freeze(pattern), patternBars: 2, rootMidiOctave: 2 };
 }
 
+/** A held bass: the chord's root on each downbeat, held the whole bar (owner 2026-12-02: "can we have long bass notes
+ *  in the bridge?"). The 808 line over a kick on every downbeat. */
+export function selectHeldBassPattern(): RealBassSelection {
+  return { ...select808BassPattern({ bars: [{ notes: { '0': [{ type: 'note', note: 36 }] } }, { notes: { '0': [{ type: 'note', note: 36 }] } }] } as unknown as FamilyPattern), styleName: 'held' };
+}
+
 // ---------------------------------------------------------------------------
 // Dispatch — legacy config.json#defaultStyleMappings.bassPatterns
 // ---------------------------------------------------------------------------

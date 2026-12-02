@@ -31,6 +31,7 @@ import { nearestRootDelta } from './pad.js';
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import {
   select808BassPattern,
+  selectHeldBassPattern,
   selectHipHopBassPattern,
   selectRealBassPattern,
   type RealBassSelection,
@@ -42,6 +43,16 @@ import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 /** The generator param naming sections whose bass plays the 808 line (a note on every kick, held to the next) besides
  *  the recipe's section types (owner 2026-12-02 on a Casperaki Pop bridge: "Not 100% on the bass line in the bridge"). */
 export const BASS_808_SECTIONS_PARAM = 'bass808Sections';
+
+/** The generator param naming sections whose bass holds each bar's root the whole bar (selectHeldBassPattern). */
+export const BASS_HELD_SECTIONS_PARAM = 'bassHeldSections';
+
+export function bassHeldSection(ctx: Pick<GeneratorContext, 'params'>, sectionName: string): boolean {
+  const raw = ctx.params.params?.[BASS_HELD_SECTIONS_PARAM];
+  if (raw === undefined) return false;
+  if (!Array.isArray(raw) || !raw.every((x) => typeof x === 'string')) throw new Error(`params.${BASS_HELD_SECTIONS_PARAM}: a list of section names expected`);
+  return raw.includes(sectionName);
+}
 
 export function bass808Section(ctx: Pick<GeneratorContext, 'params'>, sectionName: string): boolean {
   const raw = ctx.params.params?.[BASS_808_SECTIONS_PARAM];
@@ -80,8 +91,11 @@ export function generateBassPattern(
   const is808 = !preview && (ctx.recipe?.bass808?.sectionTypes.includes(segmentType(segment.name)) === true || bass808Section(ctx, segment.name));
   // A recipe's fitted bass (EDM): library and club lines in one pool, kept when they sit with this section's kick
   // (bass-fit.ts); one draw per section type, so repeated sections play the same line.
-  const fitted = !preview && !is808 ? ctx.recipe?.bassLines?.[segmentType(segment.name) as keyof NonNullable<typeof ctx.recipe.bassLines>] : undefined;
-  if (is808) {
+  const fitted = !preview && !is808 && !bassHeldSection(ctx, segment.name) ? ctx.recipe?.bassLines?.[segmentType(segment.name) as keyof NonNullable<typeof ctx.recipe.bassLines>] : undefined;
+  const held = !preview && bassHeldSection(ctx, segment.name);
+  if (held) {
+    real = selectHeldBassPattern();
+  } else if (is808) {
     if (!drumPattern) throw new Error(`generateBassPattern: ${segment.name} plays an 808 bass but has no drums`);
     real = select808BassPattern(drumPattern);
   } else if (fitted) {
