@@ -35,8 +35,20 @@ import { drumPreviewFromParams } from './proposals.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 
+/** The generator param giving named sections their own drum styles (drums bank-index.json style names), in place of
+ *  their section type's. */
+export const SECTION_DRUM_STYLES_PARAM = 'sectionDrumStyles';
+
 /** The drum styles a genre recipe gives a section (by its type, "verse2" → verse), or undefined for the genre's own. */
 export function drumStylesFor(ctx: Pick<GeneratorContext, 'recipe' | 'params'>, sectionName: string): readonly string[] | undefined {
+  // A section's own drum styles (SECTION_DRUM_STYLES_PARAM: owner 2026-12-02, "vary the rhythm in the rap section").
+  const own = (ctx.params.params?.[SECTION_DRUM_STYLES_PARAM] as Record<string, unknown> | undefined)?.[sectionName];
+  if (own !== undefined) {
+    if (!Array.isArray(own) || own.length === 0 || !own.every((x) => typeof x === 'string')) {
+      throw new Error(`params.${SECTION_DRUM_STYLES_PARAM}.${sectionName}: a list of drum style names expected`);
+    }
+    return own as string[];
+  }
   const choices = ctx.recipe?.drumStyleChoices;
   // One groove family per song (Bright Pop): drawn from the song's seed, so every reader gets the same set.
   const set = choices ? createRng(`${String(ctx.params.seed)}:drums/style-set`).pick(choices) : ctx.recipe?.drumStyles;
