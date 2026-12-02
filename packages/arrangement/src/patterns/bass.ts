@@ -74,7 +74,7 @@ export function generateBassPattern(
     if (!drumPattern) throw new Error(`generateBassPattern: ${segment.name} plays an 808 bass but has no drums`);
     real = select808BassPattern(drumPattern);
   } else if (fitted) {
-    real = selectFittingBass(ctx.rng.fork(`patterns/bass/fit/${segmentType(segment.name)}`), ctx.params.genre, scale, fitted, drumPattern);
+    real = selectFittingBass(ctx.rng.fork(`patterns/bass/fit/${segmentType(segment.name)}`), ctx.params.genre, scale, fitted, drumPattern, ctx.recipe?.bassFit ?? 'club');
   } else if (preview) {
     real = { mode: 'chordRelative', ...chordRelativeSelection(rng, 'preview', preview.patterns) };
   } else if (useAuthored) {

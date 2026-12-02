@@ -11,7 +11,7 @@ import type { Rng, ScaleMode } from '@casperaki/music-theory';
 import type { ClubBassLine } from '@casperaki/song-schema';
 
 import { authoredBassStylesFor, BASS_BEATS_PER_LEGACY_BAR, chordRelativeSelection, type BassHit } from './bass-bank.js';
-import { select808BassPattern, selectCenteredBankPattern, selectEdmSimpleBassPattern, type RealBassSelection } from './bass-generators.js';
+import { select808BassPattern, selectCenteredBankPattern, selectEdmSimpleBassPattern, selectSimpleBassPattern, type RealBassSelection } from './bass-generators.js';
 import type { FamilyPattern } from './types.js';
 
 const KICK_MIDI: ReadonlySet<number> = new Set([35, 36]);
@@ -50,9 +50,24 @@ export function bassOnsets(sel: RealBassSelection): number[] {
   return [...out].sort((a, b) => a - b);
 }
 
-/** Whether a bass line sits with these kicks (see the file header). */
-export function fitsKick(onsets: readonly number[], kicks: readonly number[]): boolean {
+/** A pop bass locks with at least this share of the kicks (when it does not stay clear of them). */
+const POP_LOCK_SHARE = 0.5;
+/** A bass note this close to a kick (beats) without landing on it flams with it (a 32nd or less). */
+const FLAM_BEATS = 0.125;
+
+/** Whether a bass line sits with these kicks (see the file header). 'pop' (Bright Pop): locked with at least half the
+ *  kicks or clear of them, and never flamming against one. */
+export function fitsKick(onsets: readonly number[], kicks: readonly number[], mode: 'club' | 'pop' = 'club'): boolean {
   if (onsets.length === 0) return false;
+  if (mode === 'pop') {
+    const kickSet = new Set(kicks);
+    const onsetSet = new Set(onsets);
+    const flam = onsets.some((o) => !kickSet.has(o) && kicks.some((k) => Math.abs(k - o) <= FLAM_BEATS + 1e-9));
+    if (flam) return false;
+    const locked = kicks.length > 0 && kicks.filter((k) => onsetSet.has(k)).length >= POP_LOCK_SHARE * kicks.length;
+    const clashes = onsets.filter((o) => o % BASS_BEATS_PER_LEGACY_BAR !== 0 && kickSet.has(o)).length;
+    return locked || clashes <= MAX_CLASH_SHARE * onsets.length;
+  }
   const kickSet = new Set(kicks);
   const clashes = onsets.filter((o) => o % BASS_BEATS_PER_LEGACY_BAR !== 0 && kickSet.has(o)).length;
   const clear = clashes <= MAX_CLASH_SHARE * onsets.length;
@@ -105,19 +120,27 @@ export function selectFittingBass(
   scale: ScaleMode,
   clubLines: readonly ClubBassLine[],
   drums: FamilyPattern | undefined,
+  mode: 'club' | 'pop' = 'club',
 ): RealBassSelection {
-  const club = clubLines.map((line) => clubBassLine(line, drums));
   if (!drums) {
-    if (club.length === 0) throw new Error('selectFittingBass: a section without drums needs the recipe\'s own bass lines');
-    return rng.fork('club').pick(club);
+    // Lines written from the kick (kick-locked, in the gaps) have nothing to follow here.
+    const free = clubLines.filter((line) => line !== 'kickLocked' && line !== 'gaps').map((line) => clubBassLine(line, undefined));
+    if (free.length === 0) throw new Error(`selectFittingBass: a section without drums needs a bass line that does not follow the kick (the recipe lists ${clubLines.join(', ')})`);
+    return rng.fork('club').pick(free);
   }
+  const club = clubLines.map((line) => clubBassLine(line, drums));
   const library: RealBassSelection[] = [];
   if (genre === 'edm') {
     library.push(selectEdmSimpleBassPattern(rng.fork('edmSimple')), selectCenteredBankPattern(rng.fork('edmComplex'), 'edmComplex', scale));
   }
+  if (genre === 'brightPop') {
+    // Bright Pop's legacy lines: SimpleBass at each busyness and the Bright Pop library bank
+    for (const busyness of [1, 2, 3] as const) library.push(selectSimpleBassPattern(rng.fork(`simple/${busyness}`), busyness));
+    library.push(selectCenteredBankPattern(rng.fork('brightPopBank'), 'brightPop', scale));
+  }
   for (const style of authoredBassStylesFor(genre)) library.push({ mode: 'chordRelative', ...chordRelativeSelection(rng.fork(style.styleName), style.styleName, style.patterns) });
   const kicks = kickBeats(drums);
-  const fitting = [...library, ...club].filter((sel) => fitsKick(bassOnsets(sel), kicks));
+  const fitting = [...library, ...club].filter((sel) => fitsKick(bassOnsets(sel), kicks, mode));
   if (fitting.length === 0) throw new Error(`selectFittingBass: no ${genre} bass line fits the kick at ${kicks.join(', ')}`);
   return rng.fork('pick').pick(fitting);
 }

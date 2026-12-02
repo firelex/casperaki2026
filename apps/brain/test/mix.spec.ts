@@ -53,7 +53,8 @@ async function generate(h: Harness, opts: { genre: string; seed: string } = { ge
 }
 
 /** A song with two lead synth tracks of the same sound type. */
-const TWO_OF_A_TYPE = { genre: 'brightPop', seed: 'dup-0' };
+// A song with two tracks of one type: Bright Pop's own picker (2026-12-02) never doubles a type, Schlager's legacy roster does.
+const TWO_OF_A_TYPE = { genre: 'schlager', seed: 'dup-0' };
 
 describe('Pro-mode mix', () => {
   let h: Harness;
@@ -244,9 +245,9 @@ describe('Pro-mode mix', () => {
       lanes: { [a.name]: { volumeDb: -2, fxGroup: 'bass', reverb: -12 }, [b.name]: { volumeDb: -4, fxGroup: 'bass', reverb: -12 }, 'Sample Transitions FX': { delay: -6 }, Drums: { volumeDb: 2, reverb: -10 } },
       buses: { bass: { '1': [0.1, 0.2, 0.3, 0.6, 1] } },
     } }));
-    const approve = (key: string) => fetch(`${h.url}/api/suggestions/mix/approve`, json('POST', { genre: 'brightPop', key }));
+    const approve = (key: string) => fetch(`${h.url}/api/suggestions/mix/approve`, json('POST', { genre: 'schlager', key }));
     const standardMix = async () => {
-      const other = await fetch(`${h.url}/api/songs/generate`, json('POST', { genre: 'brightPop', key: 'C', bpm: 120, seed: `std-${Math.random()}` }));
+      const other = await fetch(`${h.url}/api/songs/generate`, json('POST', { genre: 'schlager', key: 'C', bpm: 120, seed: `std-${Math.random()}` }));
       expect(other.status).toBe(201);
       const { id: otherId } = await settled<{ id: string }>(h.url, h.app);
       return JSON.parse(((await (await fetch(`${h.url}/api/songs/${otherId}/playback`)).json()) as { mixConfig: string }).mixConfig) as {
@@ -258,7 +259,7 @@ describe('Pro-mode mix', () => {
     const vol = await approve(`volume|${type}`);
     expect(vol.status).toBe(200);
     let cfg = await standardMix();
-    expect(cfg.instrumentTargetVolume.find((r) => r.type === type)).toEqual({ type, genres: ['brightPop'], db: -3 });
+    expect(cfg.instrumentTargetVolume.find((r) => r.type === type)).toEqual({ type, genres: ['schlager'], db: -3 });
     // The trims drop by the 3 dB the standard dropped: -2 -> +1, -4 -> -1.
     const lanes = ((await (await fetch(`${h.url}/api/songs/${id}`)).json()) as { project: { mixOverrides: { lanes: Record<string, { volumeDb?: number }> } } }).project.mixOverrides.lanes;
     expect([lanes[a.name]!.volumeDb, lanes[b.name]!.volumeDb]).toEqual([1, -1]);
@@ -277,18 +278,18 @@ describe('Pro-mode mix', () => {
     // The kit's level moves every kit position's level in the genre.
     expect((await approve('volume|drumKit')).status).toBe(200);
     cfg = await standardMix();
-    expect(cfg.instrumentTargetVolume.find((r) => r.type === 'snareDrumsElectronic' && r.genres?.includes('brightPop'))?.db).toBe(2);
+    expect(cfg.instrumentTargetVolume.find((r) => r.type === 'snareDrumsElectronic' && r.genres?.includes('schlager'))?.db).toBe(2);
     // Approved rows are gone (the songs now match the standard), with a note in the comments.
     const body = (await (await fetch(`${h.url}/api/suggestions/mix`)).json()) as { genres: { changes: { key: string; scope: string }[] }[] };
     expect(body.genres[0]!.changes.map((c) => c.key).sort()).toEqual([`volume|${type}`, 'send|fxTransitions|delay', 'send|drumKit|reverb'].sort());
     // Every approval is a commit in the mix config's repo, pushed to its remote.
     const log = execFileSync('git', ['log', '--format=%s', 'origin/main'], { cwd: dirname(h.mixPath), encoding: 'utf8' }).trim().split('\n');
     expect(log).toEqual([
-      'mix: approve brightPop volume change (local-dev)',
-      'mix: approve brightPop plugin change (local-dev)',
-      'mix: approve brightPop send change (local-dev)',
-      'mix: approve brightPop route change (local-dev)',
-      'mix: approve brightPop volume change (local-dev)',
+      'mix: approve schlager volume change (local-dev)',
+      'mix: approve schlager plugin change (local-dev)',
+      'mix: approve schlager send change (local-dev)',
+      'mix: approve schlager route change (local-dev)',
+      'mix: approve schlager volume change (local-dev)',
       'init',
     ]);
     expect(execFileSync('git', ['status', '--porcelain'], { cwd: dirname(h.mixPath), encoding: 'utf8' })).toBe('');
@@ -304,7 +305,7 @@ describe('Pro-mode mix', () => {
       lanes: { [a.name]: { volumeDb: -2, fxGroup: 'bass', reverb: -12 }, [b.name]: { volumeDb: -4, fxGroup: 'bass', reverb: -12 }, 'Sample Transitions FX': { delay: -6 } },
       buses: { bass: { '1': [0.1, 0.2, 0.3, 0.6, 1] } },
     } }));
-    const many = (keys: string[]) => fetch(`${h.url}/api/suggestions/mix/approve-many`, json('POST', { items: keys.map((key) => ({ genre: 'brightPop', key })) }));
+    const many = (keys: string[]) => fetch(`${h.url}/api/suggestions/mix/approve-many`, json('POST', { items: keys.map((key) => ({ genre: 'schlager', key })) }));
     const log = () => execFileSync('git', ['log', '--format=%s', 'origin/main'], { cwd: dirname(h.mixPath), encoding: 'utf8' }).trim().split('\n');
     const before = log();
 
@@ -323,7 +324,7 @@ describe('Pro-mode mix', () => {
     expect(left.genres[0]!.changes.map((c) => c.key).sort()).toEqual([`volume|${type}`, 'send|fxTransitions|delay'].sort());
 
     // Delete several at once.
-    expect((await fetch(`${h.url}/api/suggestions/mix/dismiss-many`, json('POST', { items: left.genres[0]!.changes.map((c) => ({ genre: 'brightPop', key: c.key })) }))).status).toBe(204);
+    expect((await fetch(`${h.url}/api/suggestions/mix/dismiss-many`, json('POST', { items: left.genres[0]!.changes.map((c) => ({ genre: 'schlager', key: c.key })) }))).status).toBe(204);
     const gone = (await (await fetch(`${h.url}/api/suggestions/mix`)).json()) as { genres: unknown[] };
     expect(gone.genres).toEqual([]);
   });

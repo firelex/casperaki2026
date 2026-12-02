@@ -25,6 +25,7 @@
 // silently dropped during the ASCII-grid lowering. See docs/53u "Engine-
 // adapter coverage" for the deferred lane list.
 
+import { createRng } from '@casperaki/music-theory';
 import { MidiNoteSchema, type Segment } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../context.js';
@@ -35,8 +36,11 @@ import { addNoteEvent, emptyBarPattern } from './shared.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 
 /** The drum styles a genre recipe gives a section (by its type, "verse2" → verse), or undefined for the genre's own. */
-export function drumStylesFor(ctx: Pick<GeneratorContext, 'recipe'>, sectionName: string): readonly string[] | undefined {
-  return ctx.recipe?.drumStyles[segmentType(sectionName)];
+export function drumStylesFor(ctx: Pick<GeneratorContext, 'recipe' | 'params'>, sectionName: string): readonly string[] | undefined {
+  const choices = ctx.recipe?.drumStyleChoices;
+  // One groove family per song (Bright Pop): drawn from the song's seed, so every reader gets the same set.
+  const set = choices ? createRng(`${String(ctx.params.seed)}:drums/style-set`).pick(choices) : ctx.recipe?.drumStyles;
+  return set?.[segmentType(sectionName)];
 }
 
 export function generateDrumPattern(

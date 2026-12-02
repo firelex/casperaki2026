@@ -43,6 +43,7 @@ import type { AlwaysPlayingLane, SongStructure } from '@casperaki/song-schema';
 import type { Rng } from '@casperaki/music-theory';
 import type { GeneratorContext } from '../context.js';
 import { clubParts, type ClubLanes } from './club-parts.js';
+import { popParts, type PopLanes } from './pop-parts.js';
 import { authoredStylesFor } from '../patterns/authored-bank.js';
 import {
   loadValidatedCatalog,
@@ -747,7 +748,8 @@ export function selectInstruments(
   const catalog = loadValidatedCatalog();
 
   // --- Roster roll (Phase 1) ---
-  const roll = ctx.recipe?.partsPlan !== undefined ? rollClubRoster(rng.fork('roster')) : rollRoster(rng.fork('roster'), genre);
+  const plan = ctx.recipe?.partsPlan;
+  const roll = plan === 'pop' ? rollPopRoster(rng.fork('roster')) : plan !== undefined ? rollClubRoster(rng.fork('roster')) : rollRoster(rng.fork('roster'), genre);
   // A recipe that always plays a guitar takes no other kind of guitar (Casperaki Pop: clean electric only; owner
   // 2026-11-28 "syncopated electric guitars - ideally not distorted"). A second one is a clean electric too.
   const alwaysGuitars = (ctx.recipe?.alwaysPlays ?? []).map((lane) => ALWAYS_PLAYING_SPECS[lane]).filter((s) => s.familyClass === 'guitar');
@@ -826,7 +828,12 @@ export function selectInstruments(
 
   const instruments = builder.lanes;
   // EDM's own instrument picker: which parts play in each section (club-parts.ts).
-  const planned = ctx.recipe?.partsPlan !== undefined ? clubParts(rng.fork('recipe/club-parts'), segments, clubLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential), ctx.recipe!.partsPlan === 'clubExtended') : segments;
+  const planned =
+    plan === 'pop'
+      ? popParts(rng.fork('recipe/pop-parts'), segments, popLanes(instruments, essentialLaneNames, baseNonEssential))
+      : plan !== undefined
+        ? clubParts(rng.fork('recipe/club-parts'), segments, clubLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential), plan === 'clubExtended')
+        : segments;
   const recipeSegments = recipeSectionParts(ctx, planned, instruments.map((l) => l.lane), essentialLaneNames, alwaysNames, rng.fork('recipe/sections'));
   // A recipe's bigger last chorus (owner 2026-12-02, "Need For Speed": the last chorus's synths 4-5 dB louder than the
   // earlier ones): a bright lead synth that plays in the last chorus only. Added last, so every other lane and draw
@@ -851,6 +858,44 @@ function rollClubRoster(rng: Rng): RosterRoll {
   if (rng.next() < 0.6) nonEssential.push(rng.pick([PIANO_ACOUSTIC, PIANO_ELECTRONIC]));
   if (rng.next() < 0.4) nonEssential.push(rng.pick([LEAD_ANALOG, LEAD_SOFT]));
   return { padSpec, nonEssential };
+}
+
+/** Bright Pop's roster under the pop rules (pop-parts.ts): a bright or soft pad; a harmony instrument, a guitar (clean
+ *  electric or acoustic) or a piano (acoustic or electric) in 40/35%, both in 25%; a pluck in 60% of songs, a lead
+ *  (bright or soft) in 65%, pop strings in 20%. Never two of a kind. */
+function rollPopRoster(rng: Rng): RosterRoll {
+  const padSpec = rng.pick([BRIGHT_PAD, SOFT_PAD]);
+  const nonEssential: LaneSpec[] = [];
+  const harmony = rng.next();
+  if (harmony < 0.4 || harmony >= 0.75) nonEssential.push(rng.pick([ELECTRIC_GUITAR_CLEAN, ACOUSTIC_GUITAR]));
+  if (harmony >= 0.4) nonEssential.push(rng.pick([PIANO_ACOUSTIC, PIANO_ELECTRONIC]));
+  if (rng.next() < 0.6) nonEssential.push(PLUCKED);
+  if (rng.next() < 0.65) nonEssential.push(rng.pick([LEAD_BRIGHT, LEAD_SOFT]));
+  if (rng.next() < 0.2) nonEssential.push(STRINGS);
+  return { padSpec, nonEssential };
+}
+
+/** The lanes the pop rules work with, by family. */
+function popLanes(instruments: readonly { lane: string; family: string }[], essentialLaneNames: readonly string[], baseNonEssential: readonly string[]): PopLanes {
+  const familyOf = new Map(instruments.map((i) => [i.lane, i.family]));
+  const of = (f: string) => baseNonEssential.find((l) => familyOf.get(l) === f);
+  const need = (name: string | undefined, what: string): string => {
+    if (!name) throw new Error(`selectInstruments: the pop rules need a ${what} track`);
+    return name;
+  };
+  const harmony = [of('guitar'), of('keys')].filter((x): x is string => !!x);
+  const pluck = of('pluckedSynths');
+  const lead = of('synths');
+  const strings = of('popStrings');
+  return {
+    drums: need(essentialLaneNames[0], 'drum'),
+    bass: need(essentialLaneNames[1], 'bass'),
+    pad: need(essentialLaneNames[2], 'pad'),
+    harmony,
+    ...(pluck ? { pluck } : {}),
+    ...(lead ? { lead } : {}),
+    ...(strings ? { strings } : {}),
+  };
 }
 
 /** The lanes the club rules work with. */

@@ -99,7 +99,13 @@ export interface GenreRecipe {
   /** 'club': EDM's own instrument picker (arrangement selection/club-parts.ts): its roster and which parts play in each
    *  section, in place of the legacy rules and `sectionParts`; 'clubExtended': the same, with DJ intros and outros
    *  (drums and bass, no chords). */
-  readonly partsPlan?: 'club' | 'clubExtended';
+  readonly partsPlan?: 'club' | 'clubExtended' | 'pop';
+  /** Drum styles per section type, as `drumStyles`, in sets drawn once per song (one groove family for the whole
+   *  song: Bright Pop's library grooves, the Casperaki Pop grooves or the Bubblegum ones). Takes `drumStyles`' place. */
+  readonly drumStyleChoices?: readonly Readonly<Record<string, readonly string[]>>[];
+  /** How a fitted bass (bassLines) must sit with the kick: 'club' (off a four-on-the-floor kick, locked to or clear
+   *  of a broken one) or 'pop' (locked with most kicks or clear of them; never a 16th beside a kick). */
+  readonly bassFit?: 'club' | 'pop';
   /** Instrument families the genre never takes (EDM: 'popStrings', 'popBrass'). */
   readonly refuseFamilies?: readonly string[];
   /** Song structures to draw one from per song (instead of `structure` or the legacy pool). */
@@ -340,6 +346,46 @@ export type RecipeGenre = keyof typeof GENRE_RECIPES;
  *  with David Guetta & OneRepublic's "I Don't Wanna Wait" for inspiration (docs/71-edm-club.md). */
 export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> = {
   edm: EDM_CLUB,
+  // Owner 2026-12-02: "look at the brightPop genre ... review the instrument picker and pattern generator as we did for
+  // EDM ... the instruments talk to each other. You can also allow Casperaki pop and bubblegum pop generations as part
+  // of this but bright pop will be wider/more generic" (docs/73-bright-pop.md).
+  brightPop: {
+    label: 'Bright pop',
+    blurb: 'Upbeat radio pop',
+    base: 'brightPop',
+    drumStyles: {},
+    // One groove family per song: Bright Pop's library grooves (an empty set: the genre's own drum styles) in 3 of 5,
+    // the Casperaki Pop grooves (trap verses, pop elsewhere, a stripped bridge) or the Bubblegum ones (four on the
+    // floor, chorus hats, a fill-led drop) in 1 of 5 each.
+    drumStyleChoices: [
+      {},
+      {},
+      {},
+      { verse: ['casperaki-pop-verse'], preChorus: ['casperaki-pop-section'], chorus: ['casperaki-pop-section'], bridge: ['casperaki-pop-bridge'] },
+      { intro: ['bubblegum-verse'], verse: ['bubblegum-verse'], preChorus: ['bubblegum-verse'], chorus: ['bubblegum-chorus'], bridge: ['bubblegum-drop'], outro: ['bubblegum-chorus'] },
+    ],
+    // The bass: Bright Pop's library lines and these, whichever sit with the drawn kick (pop fit).
+    bassFit: 'pop',
+    bassLines: {
+      intro: ['held'],
+      verse: ['offbeat', 'kickLocked', 'held'],
+      preChorus: ['offbeat', 'kickLocked', 'held'],
+      chorus: ['offbeat', 'kickLocked'],
+      bridge: ['held', 'kickLocked'],
+      break: ['held'],
+      outro: ['held', 'kickLocked'],
+    },
+    // The rhythm part (the pluck, or the piano when there is no pluck): mostly its own library patterns, now and then
+    // chord stabs.
+    stabs: {
+      verse: ['library', 'library', 'offbeat'],
+      preChorus: ['library', 'eighths'],
+      chorus: ['library', 'library', 'offbeat', 'threeThreeTwo'],
+    },
+    alwaysPlays: [],
+    partsPlan: 'pop',
+    refuseFamilies: ['popBrass'],
+  },
 };
 
 for (const [genre, recipe] of Object.entries(GENRE_RECIPES) as [RecipeGenre, GenreRecipe][]) registerDerivedGenre(genre, recipe.base);

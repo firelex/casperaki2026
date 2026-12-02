@@ -97,7 +97,7 @@ export function generateFills(
   // The fills themselves come from the fill vocabulary (fill-vocabulary.ts), from their own stream so the placement
   // draws stay as they were.
   // EDM's club fills come with its club rules (songs made before them keep the electronic set).
-  const family = ctx.recipe?.partsPlan !== undefined ? 'club' : fillFamily(ctx.params.genre);
+  const family = ctx.recipe?.partsPlan === 'club' || ctx.recipe?.partsPlan === 'clubExtended' ? 'club' : fillFamily(ctx.params.genre);
   const songFills = new SongFills(ctx.rng.fork('fills/vocabulary'), family);
   const isRich = RICH_FILL_GENRES.has(ctx.params.genre);
 
