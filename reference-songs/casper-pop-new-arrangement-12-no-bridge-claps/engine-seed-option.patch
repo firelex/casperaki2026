@@ -1,0 +1,31 @@
+--- a/apps/web/wasm/engine/src/Resolver.h
++++ b/apps/web/wasm/engine/src/Resolver.h
+@@ -1,3 +1,7 @@
++#include <fstream>
++#include <cstdlib>
++#include <stdexcept>
++#include <iterator>
+ // Resolution entry point for the WASM render engine (docs/60 Phase 1).
+ //
+ // Re-implements — does NOT lift — the `song.json` -> resolved-schedule logic
+@@ -74,10 +78,17 @@
+         // Deterministic humanization seed from the canonical song bytes
+         // (docs/61 §2 preferred path). Owned per-resolve so the velocity grid is
+         // reproducible run-to-run for a given song.
+-        rng_.setSeed(Random::seedFromString(songJson));
++        // scratch build: seed text from another song.json (CASPERAKI_SEED_SONG), so one edit keeps every other draw
++        std::string seedText = songJson;
++        if (const char* f = std::getenv("CASPERAKI_SEED_SONG")) {
++            std::ifstream in(f, std::ios::binary);
++            if (!in) throw std::runtime_error(std::string("CASPERAKI_SEED_SONG unreadable: ") + f);
++            seedText.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
++        }
++        rng_.setSeed(Random::seedFromString(seedText));
+         // Its own stream, so the velocities by position move no other random draw.
+-        velocityRng_.setSeed(Random::seedFromString(songJson + "velocity by position"));
+-        timingRng_.setSeed(Random::seedFromString(songJson + "humanized timing"));
++        velocityRng_.setSeed(Random::seedFromString(seedText + "velocity by position"));
++        timingRng_.setSeed(Random::seedFromString(seedText + "humanized timing"));
+ 
+         // --- Structure/timeline math (Sequencer.cpp:386,436-442) -------------
+         // 4/4 throughout, a single tempo inserted at beat 0; segments are laid
