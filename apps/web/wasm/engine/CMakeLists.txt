@@ -48,6 +48,9 @@ set(AIRWINDOWS_SOURCES
     src/audio/airwindows/SimpleSide.cpp
     src/audio/airwindows/FreqShiftEcho.cpp)
 add_library(aw_fx STATIC ${AIRWINDOWS_SOURCES})
+# Offline effect chains over raw audio (tools/casperaki_fx.cpp): finishes synthesized samples with the mix's own FX.
+add_executable(casperaki_fx tools/casperaki_fx.cpp)
+target_link_libraries(casperaki_fx PRIVATE aw_fx)
 target_link_libraries(audio_test PRIVATE aw_fx)
 target_link_libraries(sampler_test PRIVATE aw_fx)
 
