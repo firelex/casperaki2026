@@ -1,0 +1,135 @@
+// Casperaki Techno's sequence (owner 2026-12-02: "Take out the tonal parts then and build a pattern generator, which
+// probably is going to be more flexible"; docs/74). The pack's chord and synth loops locked a song to one chord; the
+// tonal parts are now written: the fitted bass and the chord stabs (club-lines.ts), and here the sequence, techno's
+// repeating synth figure, played with the packs' own synths.
+//
+// One figure per song, drawn from five shapes (each step a 16th; a figure is one or two bars):
+//   rolling   16ths on the chord's root with octave jumps and a few rests (the hypnotic driver)
+//   offbeat   the root and fifth on every off-beat 8th
+//   arp       the chord tones climbing (or climbing and falling) over two octaves
+//   pedal     16ths on the root, every fourth step a chord tone above
+//   motif     a two-bar phrase of eight chord tones, answered by the root at its end
+// The figure is written in chord-relative steps, so it follows every chord of the section. Sections vary it: the
+// groove plays a thinned figure (every other note), the build the full one with a roll into the last bar, the drop
+// the full figure, the breakdown one long chord tone a beat; intro and outro have no sequence (techno-parts.ts).
+
+import { parseChord, type Rng } from '@casperaki/music-theory';
+import { MidiNoteSchema, type Segment, type SongStructure } from '@casperaki/song-schema';
+
+import type { GeneratorContext } from '../context.js';
+import type { SelectionResult } from '../selection/types.js';
+import { addNoteEvent, emptyBarPattern } from '../patterns/shared.js';
+import type { BarPattern, PatternResult } from '../patterns/types.js';
+import { segmentType } from './segment-type.js';
+
+export type SequenceShape = 'rolling' | 'offbeat' | 'arp' | 'pedal' | 'motif';
+export const SEQUENCE_SHAPES: readonly SequenceShape[] = ['rolling', 'offbeat', 'arp', 'pedal', 'motif'];
+
+/** A figure's step: a 16th position in the figure, a chord-relative pitch (semitones over the chord's root; `tone`
+ *  indexes the chord's tones instead when set), and a length in 16ths. */
+interface Step {
+  readonly at: number;
+  readonly semis?: number;
+  readonly tone?: number;
+  readonly len: number;
+}
+
+/** The sequence's register: chord roots folded into C3..B3 (MIDI 48..59), figures climb from there. */
+const LOW = 48;
+const mod12 = (n: number) => ((n % 12) + 12) % 12;
+
+/** The song's figure: its steps over `bars` bars (1 or 2). */
+export function drawFigure(rng: Rng, shape: SequenceShape): { readonly bars: number; readonly steps: readonly Step[] } {
+  switch (shape) {
+    case 'rolling': {
+      const rests = new Set<number>();
+      while (rests.size < 3) rests.add(1 + Math.floor(rng.next() * 15));
+      const steps: Step[] = [];
+      for (let i = 0; i < 16; i++) if (!rests.has(i)) steps.push({ at: i, semis: rng.next() < 0.25 ? 12 : 0, len: 1 });
+      return { bars: 1, steps };
+    }
+    case 'offbeat':
+      return { bars: 1, steps: [2, 6, 10, 14].map((at, i) => ({ at, semis: i % 2 === 0 ? 0 : 7, len: 1 })) };
+    case 'arp': {
+      const upDown = rng.next() < 0.5;
+      const climb = [0, 1, 2, 3, 4, 5, 6, 7];
+      const order = upDown ? [...climb, ...climb.slice(1, -1).reverse()] : [...climb, ...climb];
+      return { bars: 1, steps: order.slice(0, 16).map((tone, at) => ({ at, tone, len: 1 })) };
+    }
+    case 'pedal':
+      return { bars: 1, steps: Array.from({ length: 16 }, (_, at) => (at % 4 === 3 ? { at, tone: 1 + Math.floor(rng.next() * 3), len: 1 } : { at, semis: 0, len: 1 })) };
+    case 'motif': {
+      const at = [0, 3, 6, 8, 11, 14, 16, 19];
+      const steps = at.map((a) => ({ at: a, tone: Math.floor(rng.next() * 6), len: 2 }));
+      // the answer: the phrase's second bar ends on the root
+      return { bars: 2, steps: [...steps, { at: 22, semis: 0, len: 4 }, { at: 28, semis: 12, len: 2 }] };
+    }
+  }
+}
+
+/** The pitch of a step over a chord: the chord's root folded into the register, plus the step's interval. */
+function pitchOf(step: Step, symbol: string): number {
+  const chord = parseChord(symbol);
+  const root = LOW + mod12(chord.root - LOW);
+  if (step.tone === undefined) return root + step.semis!;
+  const tones = [...new Set(chord.intervals.map((iv) => mod12(iv)))].sort((a, b) => a - b);
+  const octave = Math.floor(step.tone / tones.length);
+  return root + tones[step.tone % tones.length]! + 12 * octave;
+}
+
+function chordAt(segment: Segment, bar: number, beat: number): string {
+  const chords = segment.bars[bar]?.chords;
+  const symbol = chords?.[Math.min(chords.length - 1, Math.floor(beat))];
+  if (!symbol) throw new Error(`techno lines: segment "${segment.name}" bar ${bar} has no chord`);
+  return symbol;
+}
+
+function note(out: BarPattern, beat: number, midi: number, beats: number): void {
+  addNoteEvent(out, beat, { type: 'note', note: MidiNoteSchema.parse(midi), duration: beats });
+}
+
+/** A section's sequence bars from the song's figure, varied by the section type. */
+export function sequenceBars(segment: Segment, type: string, figure: { readonly bars: number; readonly steps: readonly Step[] }): BarPattern[] {
+  return segment.bars.map((_, b) => {
+    const out = emptyBarPattern();
+    if (type === 'break') {
+      // the breakdown: one long chord tone a beat, climbing through the chord
+      for (let beat = 0; beat < 4; beat++) note(out, beat, pitchOf({ at: 0, tone: beat % 3, len: 4 }, chordAt(segment, b, beat)), 1);
+      return out;
+    }
+    const inFigure = (b % figure.bars) * 16;
+    const steps = figure.steps.filter((s) => s.at >= inFigure && s.at < inFigure + 16);
+    const thinned = type === 'verse';
+    steps.forEach((s, i) => {
+      if (thinned && i % 2 === 1) return;
+      const beat = (s.at - inFigure) / 4;
+      note(out, beat, pitchOf(s, chordAt(segment, b, beat)), (s.len / 4) * 0.9);
+    });
+    // the build's last bar rolls into the drop: 16ths on the root
+    if (type === 'preChorus' && b === segment.bars.length - 1) {
+      for (let i = 12; i < 16; i++) note(out, i / 4, pitchOf({ at: i, semis: 12, len: 1 }, chordAt(segment, b, i / 4)), 0.2);
+    }
+    return out;
+  });
+}
+
+/** The patterns with the techno sequence written on its track (a recipe with `sequence`: the song's synths-class track,
+ *  techno's roster has no other). Unchanged without it. */
+export function applyTechnoLines(ctx: GeneratorContext, structure: SongStructure, selection: SelectionResult, patterns: PatternResult): PatternResult {
+  if (!ctx.recipe?.sequence) return patterns;
+  const lanes = selection.instruments.filter((s) => s.family === 'synths');
+  if (lanes.length !== 1) throw new Error(`techno lines: the sequence needs exactly one synths track, the song has ${lanes.length}`);
+  const lane = lanes[0]!.lane;
+  const rng = ctx.rng.fork('recipe/techno-lines');
+  const shape = rng.pick(SEQUENCE_SHAPES);
+  const figure = drawFigure(rng.fork(shape), shape);
+  const byName = new Map(structure.map((s) => [s.name, s]));
+  return {
+    segments: patterns.segments.map((seg) => {
+      if (!seg.lanes[lane]) return seg;
+      const segment = byName.get(seg.segmentName);
+      if (!segment) throw new Error(`techno lines: no section "${seg.segmentName}" in the structure`);
+      return { ...seg, lanes: { ...seg.lanes, [lane]: { bars: sequenceBars(segment, segmentType(seg.segmentName), figure) } } };
+    }),
+  };
+}

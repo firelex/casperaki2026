@@ -71,3 +71,25 @@ bass → `bassesSynthSub`), so the engine's volume tables and FX groups apply un
 - No techno mastering reference yet (uses "I Don't Wanna Wait").
 - More packs (Loopmasters Deep Trance Techno, Trance Fragments, Techno Intoxication, Psy Trance v1/v2) to import the
   same way.
+
+## Generated tonal parts instead of tonal loops (later 2026-12-02)
+
+Owner, on whether pre-rendered loops are right for techno: "Take out the tonal parts then and build a pattern
+generator, which probably is going to be more flexible". The chord, synth, bass and pad loops locked a song to one
+chord, cost 38,052 key-and-tempo copies (63,086 catalog rows, the brain tests slowed past their limits) and stretched
+audibly at the extremes. They were removed from the library (moved to `D:\casperaki-removed\2026-12-02-tonal-loops`,
+re-creatable from `~/casperaki-incoming`) and from the catalog (`scripts/remove-library-sounds.mjs`; 25,033 rows).
+
+- Kept: the drum loops (tempo copies only) and the drone, atmosphere, fx and texture loops: the "texture loop" in the
+  song's key (`loops.tonalKinds: ['Drone', 'Atmo']`, +6 dB starting trim).
+- Harmony: short minor progressions, one chord a bar (`chordLoopChoices`: i, i-VI, i-VII, i-VI-i-VII, i-iv), every one
+  starting on i, the texture loop's key.
+- The sequence (`arrangement-polish/techno-lines.ts`, recipe `sequence: true`): techno's repeating synth figure on its
+  own synths-class track (a techno pluck, never a chord stab), one figure per song: rolling 16ths, off-beat root and
+  fifth, a climbing arpeggio, a pedal, or a two-bar chord-tone motif; written in chord-relative steps so it follows
+  every chord; thinned in the groove, full in the build (rolling into the drop) and the drop, a long chord tone a beat in
+  the breakdown; none in the DJ intro and outro. +10 dB starting trim (it measured 20 dB under the mix in the drop).
+- Plucks must sound at once: a sound filed as a pluck needs an attack under 50 ms (pack_analysis `attack`); four slow
+  ones were refiled as pads and a chord stab with a 513 ms attack removed.
+
+Next: a filter envelope per note in the sampler, for an acid line.

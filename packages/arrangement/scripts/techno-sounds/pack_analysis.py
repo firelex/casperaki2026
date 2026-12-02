@@ -45,7 +45,10 @@ def shape(path):
     seg = m[i0:i0 + int(sr * min(max(dur, 0.05), 1.0))]
     spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg))))
     fr = np.fft.rfftfreq(len(seg), 1 / sr)
-    return {'dur': dur, 'peakFrac': peak_frac, 'tail': tail, 'centroid': float((spec * fr).sum() / spec.sum())}
+    # attack: time from the onset to 70% of the loudest 10 ms
+    sm = np.convolve(env[i0:last + 1], np.ones(int(sr * 0.01)) / int(sr * 0.01), 'same')
+    attack = float(np.argmax(sm > sm.max() * 0.7) / sr)
+    return {'dur': dur, 'peakFrac': peak_frac, 'tail': tail, 'centroid': float((spec * fr).sum() / spec.sum()), 'attack': attack}
 
 
 def measured_midi(path):

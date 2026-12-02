@@ -150,6 +150,9 @@ interface RoleConfig {
   readonly families?: readonly InstrumentSheetFamily[];
   /** Restrict candidates to entries whose lowLevel is in this set. */
   readonly lowLevels?: readonly string[];
+  /** Chord stabs (catalogue info "chord stab, ...") may be drawn: only the pluck, whose stabs then play the chord's root
+   *  alone (club-lines.ts); any other track's chords would stack on the stab's chord. */
+  readonly chordStabs?: boolean;
   /** Restrict candidates to entries whose `preset` EQUALS one of these. */
   readonly presetEquals?: readonly string[];
   /** When the genre-tagged pool is empty, fall back to the any-genre pool at
@@ -259,6 +262,12 @@ const LEAD_ANALOG: LaneSpec = {
 };
 const PLUCKED: LaneSpec = {
   familyClass: 'pluckedSynths',
+  token: 'synthsPlucked',
+  cfg: { family: 'synths', lowLevels: ['synthsPlucked'], chordStabs: true },
+};
+/** Casperaki Techno's sequence track (techno-lines.ts): a synths-class track on a plucked sound, never a chord stab. */
+const SEQUENCE: LaneSpec = {
+  familyClass: 'synths',
   token: 'synthsPlucked',
   cfg: { family: 'synths', lowLevels: ['synthsPlucked'] },
 };
@@ -564,8 +573,7 @@ function candidatesFor(
   if (soundStyle !== undefined) {
     // Chord stabs sound a whole chord on every note: only the pluck takes them, whose stabs then play the chord's root
     // alone (club-lines.ts); the other tonal lanes' chord voicings would stack chords.
-    const pluckOnly = cfg.lowLevels?.length === 1 && cfg.lowLevels[0] === 'synthsPlucked';
-    const own = inFamily.filter((e) => e.mainStyle === (soundStyle as MainStyle) && (pluckOnly || !(e.info ?? '').startsWith('chord stab')));
+    const own = inFamily.filter((e) => e.mainStyle === (soundStyle as MainStyle) && (cfg.chordStabs === true || !(e.info ?? '').startsWith('chord stab')));
     if (own.length > 0) return { candidates: sortById(own), pickSource: 'genre' };
   }
 
@@ -863,7 +871,7 @@ export function selectInstruments(
     plan === 'pop'
       ? popParts(rng.fork('recipe/pop-parts'), segments, popLanes(instruments, essentialLaneNames, baseNonEssential, ctx.recipe?.padUnderGuitar === true))
       : plan === 'techno'
-        ? technoParts(rng.fork('recipe/techno-parts'), segments, technoLanes(essentialLaneNames, alwaysNames), loop !== undefined, tonalLoop !== undefined)
+        ? technoParts(rng.fork('recipe/techno-parts'), segments, technoLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential), loop !== undefined, tonalLoop !== undefined)
       : plan !== undefined
         ? clubParts(rng.fork('recipe/club-parts'), segments, clubLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential), plan === 'clubExtended')
         : segments;
@@ -896,11 +904,17 @@ function rollClubRoster(rng: Rng): RosterRoll {
 /** Casperaki Techno's roster (techno-parts.ts, docs/74): a pad, soft or bright; the stab is the recipe's always-playing
  *  pluck; no keys, leads, strings or guitars (the loops carry the rest). */
 function rollTechnoRoster(rng: Rng): RosterRoll {
-  return { padSpec: rng.pick([SOFT_PAD, BRIGHT_PAD]), nonEssential: [] };
+  return { padSpec: rng.pick([SOFT_PAD, BRIGHT_PAD]), nonEssential: [SEQUENCE] };
 }
 
 /** The lanes the techno rules work with. */
-function technoLanes(essentialLaneNames: readonly string[], alwaysNames: ReadonlyMap<AlwaysPlayingLane, string>): TechnoLanes {
+function technoLanes(
+  instruments: readonly { lane: string; family: string }[],
+  essentialLaneNames: readonly string[],
+  alwaysNames: ReadonlyMap<AlwaysPlayingLane, string>,
+  baseNonEssential: readonly string[],
+): TechnoLanes {
+  const sequence = baseNonEssential.find((l) => instruments.find((i) => i.lane === l)?.family === 'synths');
   const need = (name: string | undefined, what: string): string => {
     if (!name) throw new Error(`selectInstruments: the techno rules need a ${what} track`);
     return name;
@@ -910,6 +924,7 @@ function technoLanes(essentialLaneNames: readonly string[], alwaysNames: Readonl
     bass: need(essentialLaneNames[1], 'bass'),
     pad: need(essentialLaneNames[2], 'pad'),
     pluck: need(alwaysNames.get('synthsPlucked'), 'plucked synth (stab)'),
+    sequence: need(sequence, 'sequence synth'),
   };
 }
 
@@ -1094,8 +1109,10 @@ const NUMERAL_DEGREE: Readonly<Record<string, number>> = { i: 0, ii: 2, iii: 4, 
 /** The root (pitch class) and mode of the first chord of a recipe's chord loop: numerals read in the major key (a minor
  *  song reads its relative major's), lower case minor. */
 function chordLoopTonic(ctx: GeneratorContext): { pc: number; mode: 'minor' | 'major' } {
-  const numeral = ctx.recipe?.chordLoop?.default[0];
-  if (numeral === undefined) throw new Error(`selectInstruments: the ${ctx.params.genre} loops need a chord loop to take their key from`);
+  // the chord loop's first chord, the same in every loop a recipe may draw (the loop is drawn later, by the chords step)
+  const firsts = new Set([ctx.recipe?.chordLoop, ...(ctx.recipe?.chordLoopChoices ?? [])].filter((l) => l !== undefined).map((l) => l!.default[0]));
+  if (firsts.size !== 1) throw new Error(`selectInstruments: the ${ctx.params.genre} loops need chord loops that all start on one chord to take their key from (they start on ${[...firsts].join(', ') || 'nothing'})`);
+  const numeral = [...firsts][0]!;
   const degree = NUMERAL_DEGREE[numeral.toLowerCase()];
   if (degree === undefined) throw new Error(`selectInstruments: cannot read the chord numeral "${numeral}"`);
   const key = parseKey(ctx.params.key);

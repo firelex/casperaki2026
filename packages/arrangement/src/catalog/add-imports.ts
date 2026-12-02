@@ -43,6 +43,34 @@ export interface AddImportsResult {
 }
 
 /** `updateInfo`: a row already present takes the manifest's `info` (a pack re-annotated after measuring, docs/74). */
+/** Takes imported rows out of the catalog (a pack's sounds no genre should use any more, docs/74): every row imported
+ *  by add-library-sounds matching one of `targets`, a lowLevel ("tonalLoopsBass") or one sound of it
+ *  ("synthsPlucked:DT_Synpatch_abyss_C"). Throws when a target matches no imported row (a typo would otherwise remove
+ *  nothing, silently). */
+export function removeImportedSounds(
+  catalog: InstrumentCatalogSnapshot,
+  targets: readonly string[],
+): { readonly snapshot: InstrumentCatalogSnapshot; readonly removed: number } {
+  const matchers = targets.map((t) => {
+    const [low, preset] = t.split(/:(.*)/su) as [string, string | undefined];
+    return { t, hit: (e: InstrumentEntry) => e.source === 'import' && e.lowLevel === low && (preset === undefined || preset === '' || e.preset === preset) };
+  });
+  for (const m of matchers) {
+    if (!catalog.entries.some(m.hit)) throw new Error(`no imported rows of "${m.t}" to remove`);
+  }
+  const entries = catalog.entries.filter((e) => !matchers.some((m) => m.hit(e)));
+  return {
+    snapshot: {
+      ...catalog,
+      LEGACY_PROVENANCE: { ...catalog.LEGACY_PROVENANCE, rowsImported: entries.length },
+      contentHash: recomputeContentHash(entries),
+      vocabulary: buildVocabulary(entries),
+      entries,
+    },
+    removed: catalog.entries.length - entries.length,
+  };
+}
+
 export function addImportedSounds(
   catalog: InstrumentCatalogSnapshot,
   sounds: readonly ImportedSound[],

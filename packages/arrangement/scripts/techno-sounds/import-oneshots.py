@@ -42,9 +42,9 @@ TONAL = {
     'RK_FMSS_Bass_14_Amin.wav': ('basses', 'bassesSynthPluck', 33, 'pluck bass'),
     'RK_FMSS_Synth_02_Eb.wav': ('synths', 'synthsPlucked', 51, 'synth stab'),
     'RK_FMSS_Synth_07_Dbmin.wav': ('synths', 'synthsPlucked', 49, 'synth stab'),
-    'RK_FMSS_Synth_10_Bb.wav': ('synths', 'synthsPlucked', 58, 'synth stab'),
+    # a 100 ms attack: a pad, too slow for a pluck (measured 2026-12-02)
+    'RK_FMSS_Synth_10_Bb.wav': ('synths', 'synthsSoftPad', 58, 'pad (attack 100 ms, too slow for a pluck)'),
     'RK_BT10_Chord_05__Ebm.wav': ('synths', 'synthsPlucked', 63, 'chord stab, minor'),
-    'RK_BT9_Chord_03_Bbm.wav': ('synths', 'synthsPlucked', 70, 'chord stab, minor'),
     'RK_BT9_Chord_10_Bm.wav': ('synths', 'synthsPlucked', 47, 'chord stab, minor'),
     'RK_FMSS_Chord_05_E.wav': ('synths', 'synthsPlucked', 52, 'chord stab, major'),
     'RK_FMSS_Chord_09_Cmin.wav': ('synths', 'synthsPlucked', 48, 'chord stab, minor'),
@@ -52,7 +52,8 @@ TONAL = {
 }
 # Not imported: RK_BT10_Noise_04 (18.9 s noise texture with two swells, no single climax) and RK_BT10_Noise_13
 # (3.4 s of steady noise): neither is a riser nor a reverse, and the transition lanes need one climax.
-SKIP = {'RK_BT10_Noise_04_.wav', 'RK_BT10_Noise_13_.wav'}
+# RK_BT9_Chord_03_Bbm is a chord stab with a 513 ms attack: too slow for a stab, and a whole chord cannot be a pad.
+SKIP = {'RK_BT10_Noise_04_.wav', 'RK_BT10_Noise_13_.wav', 'RK_BT9_Chord_03_Bbm.wav'}
 FX = {
     'RK_HS1_Sound_FX_01.wav': ('fxHighImpact', 'bright impact'),
     'RK_HS1_Sound_FX_02.wav': ('fxLowImpact', 'sub boom'),

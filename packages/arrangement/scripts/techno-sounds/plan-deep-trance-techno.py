@@ -141,7 +141,8 @@ def tonal_place(name, midi, sh):
         if re.search(r'wobble', name, re.I):
             return 'basses', 'bassesSynthWobble', 'wobble bass'
         return ('basses', 'bassesSynthPluck', 'pluck bass') if sh['tail'] < 0.1 else ('basses', 'bassesSynthSub', 'sustained bass')
-    if sh['peakFrac'] < 0.2 and sh['tail'] < 0.1:
+    # a pluck sounds at once (a sequence of 16ths needs it): attack under 50 ms
+    if sh['peakFrac'] < 0.2 and sh['tail'] < 0.1 and sh['attack'] < 0.05:
         return 'synths', 'synthsPlucked', 'synth stab'
     return ('synths', 'synthsSoftPad', 'swelling pad') if sh['peakFrac'] >= 0.3 else ('synths', 'synthsBrightPad', 'pad')
 

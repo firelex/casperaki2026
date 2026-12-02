@@ -136,6 +136,9 @@ export interface GenreRecipe {
   /** The tonal tracks (bass, pluck, pad, keys, leads) take the catalogue's sounds of this style first (a sample pack
    *  made for the genre, docs/74), else the base genre's. */
   readonly soundStyle?: string;
+  /** A techno sequence (arrangement-polish/techno-lines.ts): a repeating synth figure on the song's synths track,
+   *  following the chords, varied by section. */
+  readonly sequence?: boolean;
   /** Loops from one sample library: a drum loop and a tonal loop (RecipeLoops). */
   readonly loops?: RecipeLoops;
   /** The genre's tempo range instead of its base genre's (Casperaki Techno: the tempos its loops were made for). */
@@ -363,8 +366,15 @@ export const GENRE_RECIPES = {
       [['intro1', 32], ['verse1', 16], ['preChorus1', 8], ['bridge1', 32], ['break1', 16], ['verse2', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 16]],
       [['intro1', 16], ['verse1', 16], ['break1', 16], ['preChorus1', 8], ['bridge1', 32], ['outro1', 16]],
     ],
-    // One chord (vi read in the major key: the minor tonic) through every section; the tonal loop carries the movement.
-    chordLoop: { default: ['vi'] },
+    // Short minor progressions, one chord a bar, numerals read in the major key (vi = the minor tonic i, IV = VI,
+    // V = VII, ii = iv): i alone, i-VI, i-VII, i-VI-i-VII, i-iv. Every one starts on i, the key of the texture loop.
+    chordLoopChoices: [
+      { default: ['vi'] },
+      { default: ['vi', 'vi', 'IV', 'IV'] },
+      { default: ['vi', 'vi', 'V', 'V'] },
+      { default: ['vi', 'IV', 'vi', 'V'] },
+      { default: ['vi', 'vi', 'ii', 'ii'] },
+    ],
     // The techno packs' drums (Riemann, Loopmasters Deep Trance Techno). Not cymbals: that family holds the crashes too.
     drumLibrary: { style: 'techno', families: ['kickDrums', 'snareDrums', 'clapsSnaps', 'hiHatsClosed', 'hiHatsOpen'] },
     drumStyles: {
@@ -397,10 +407,16 @@ export const GENRE_RECIPES = {
     alwaysPlays: ['synthsPlucked'],
     partsPlan: 'techno',
     soundStyle: 'techno',
-    // The tonal loop is the hook: measured 18 dB under the mix in the groove and the drop at the engine's pluck/pad
-    // level (a first render, 2026-12-02); +12 dB puts it about 6 dB under the drums and fills the breakdown.
-    mix: { lanes: { 'Tonal Loop': { volumeDb: 12 } }, buses: {} },
-    loops: { style: 'techno', percussionKinds: ['top', 'hats', 'percussion', 'ride'], tonalKinds: ['Chord', 'Synth', 'Drone', 'Pad', 'Atmo'] },
+    // The texture loop (a drone or atmosphere) sits under the parts: +6 dB over the engine's soft-pad level (the chord
+    // loops it replaced needed +12, measured 18 dB under the mix on 2026-12-02).
+    // The sequence drives the track: +10 dB over the engine's pluck level (measured 20 dB under the mix in the drop at
+    // the standard level, 2026-12-02; +10 gives about +5: the master chain holds the drum sections at -9.4 dB RMS).
+    mix: { lanes: { 'Tonal Loop': { volumeDb: 6 }, Synths: { volumeDb: 10 } }, buses: {} },
+    // The texture loop: a drone or an atmosphere in the song's key (the chord, synth, bass and pad loops were taken out,
+    // owner 2026-12-02: "Take out the tonal parts then and build a pattern generator"; techno-lines.ts writes the
+    // sequence).
+    loops: { style: 'techno', percussionKinds: ['top', 'hats', 'percussion', 'ride'], tonalKinds: ['Drone', 'Atmo'] },
+    sequence: true,
     masteringReference: 'i-dont-wanna-wait',
   },
   casperakiDanceExtended: {

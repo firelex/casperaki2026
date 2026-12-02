@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { addImportedSounds, InstrumentCatalogSnapshotSchema, recomputeContentHash, type ImportedSound } from '../src/index.js';
+import { addImportedSounds, InstrumentCatalogSnapshotSchema, recomputeContentHash, removeImportedSounds, type ImportedSound } from '../src/index.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const base = InstrumentCatalogSnapshotSchema.parse(JSON.parse(readFileSync(resolve(HERE, '../data/instrument-catalog.snapshot.json'), 'utf8')));
@@ -63,5 +63,16 @@ describe('addImportedSounds — updateInfo', () => {
     expect(r.infoUpdated).toBe(1);
     expect(r.snapshot.entries.find((e) => e.preset === 'TEST_Kick_01')!.info).toBe(relabelled.info);
     expect(r.snapshot.contentHash).not.toBe(once.contentHash);
+  });
+});
+
+describe('removeImportedSounds', () => {
+  it('takes out a whole lowLevel or one sound of it, and throws for a target that matches nothing', () => {
+    const withBoth = addImportedSounds(base, [kick, tonalLoop]).snapshot;
+    expect(removeImportedSounds(withBoth, ['tonalLoopsChord']).removed).toBe(1);
+    const one = removeImportedSounds(withBoth, ['kickDrumsElectronic:TEST_Kick_01']);
+    expect(one.removed).toBe(1);
+    expect(one.snapshot.entries.some((e) => e.preset === 'TEST_Kick_01')).toBe(false);
+    expect(() => removeImportedSounds(withBoth, ['kickDrumsElectronic:nope'])).toThrow(/no imported rows/);
   });
 });

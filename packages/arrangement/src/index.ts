@@ -30,7 +30,7 @@ export {
   type ParsedDiskFields,
 } from './catalog/build-union.js';
 export { RECIPE_ONLY_STYLES, isGeneralSound } from './catalog/pack-styles.js';
-export { addImportedSounds, IMPORT_SOURCE_ROW_BASE, type ImportedSound, type AddImportsResult } from './catalog/add-imports.js';
+export { addImportedSounds, removeImportedSounds, IMPORT_SOURCE_ROW_BASE, type ImportedSound, type AddImportsResult } from './catalog/add-imports.js';
 export {
   loadValidatedCatalog,
   ValidatedCatalogEntrySchema,

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { technoParts } from '../src/selection/techno-parts.js';
 
-const lanes = { drums: 'Drums', bass: 'Bass', pad: 'Pad', pluck: 'PluckedSynths' };
+const lanes = { drums: 'Drums', bass: 'Bass', pad: 'Pad', pluck: 'PluckedSynths', sequence: 'Synths' };
 const names = ['intro1', 'verse1', 'preChorus1', 'bridge1', 'break1', 'preChorus2', 'bridge2', 'outro1'];
 const segments = names.map((segmentName) => ({ segmentName, activeLanes: [], loopActive: false, tonalLoopActive: false }));
 
