@@ -97,8 +97,9 @@ export interface GenreRecipe {
    *  half beat (arrangement arrangement-polish/drop.ts). */
   readonly drop?: { readonly sectionType: SongSectionType };
   /** 'club': EDM's own instrument picker (arrangement selection/club-parts.ts): its roster and which parts play in each
-   *  section, in place of the legacy rules and `sectionParts`. */
-  readonly partsPlan?: 'club';
+   *  section, in place of the legacy rules and `sectionParts`; 'clubExtended': the same, with DJ intros and outros
+   *  (drums and bass, no chords). */
+  readonly partsPlan?: 'club' | 'clubExtended';
   /** Instrument families the genre never takes (EDM: 'popStrings', 'popBrass'). */
   readonly refuseFamilies?: readonly string[];
   /** Song structures to draw one from per song (instead of `structure` or the legacy pool). */
@@ -138,6 +139,68 @@ export interface VocalSendLift {
   readonly delay: number;
 }
 export type VocalSendLifts = Readonly<Partial<Record<SongSectionType, VocalSendLift>>>;
+
+/** EDM's own recipe (BASE_GENRE_RECIPES.edm, docs/71-edm-club.md), shared by Casperaki Dance – Extended. */
+const EDM_CLUB: GenreRecipe = {
+    label: 'Dance',
+    blurb: 'Club drops and synth leads',
+    base: 'edm',
+    // Measured: a sung intro over chords with no drums; a verse of kick, clap and offbeat bass under chord stabs; a
+    // build whose hats speed up and stop; the sung chorus over chords alone (no drums); the drop (as the bridge) with
+    // the drums, rolling bass and lead stabs; an outro without drums. Three forms, one drawn per song.
+    structureChoices: [
+      [['intro1', 8], ['verse1', 8], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 8], ['verse2', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 8]],
+      [['intro1', 8], ['verse1', 16], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 16], ['break1', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 8]],
+      [['intro1', 4], ['verse1', 8], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 8], ['verse2', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 4]],
+    ],
+    // vi–V–I–IV as measured, or another four-chord club loop.
+    chordLoopChoices: [
+      { default: ['vi', 'V', 'I', 'IV'] },
+      { default: ['vi', 'IV', 'I', 'V'] },
+      { default: ['I', 'V', 'vi', 'IV'] },
+      { default: ['IV', 'V', 'vi', 'I'] },
+      { default: ['vi', 'IV', 'V', 'I'] },
+    ],
+    drumStyles: {
+      intro: ['club-verse', 'authored-d2-edm-house'],
+      verse: ['club-verse', 'club-verse', 'authored-d2-edm-house', 'authored-d2-edm-breaks-garage'],
+      preChorus: ['club-build', 'club-build', 'authored-d2-edm-trance'],
+      bridge: ['club-drop', 'club-drop', 'authored-d2-edm-house', 'authored-d2-edm-bigroom', 'authored-d2-edm-trance', 'authored-d2-edm-halftime-dnb'],
+      break: ['club-verse'],
+      outro: ['club-verse', 'authored-d2-edm-house'],
+    },
+    // The drum styles mix the club patterns with the library's: each section type draws from those that suit its role.
+    // The bass draws from the library's EDM lines and these club lines, whichever sit with the drawn kick.
+    bassLines: {
+      intro: ['held'],
+      verse: ['offbeat', 'octaves', 'gaps', 'kickLocked'],
+      preChorus: ['offbeat', 'rolling', 'gaps', 'kickLocked'],
+      chorus: ['held'],
+      bridge: ['rolling', 'offbeat', 'octaves', 'gaps', 'kickLocked'],
+      break: ['held'],
+      outro: ['offbeat', 'held', 'gaps', 'kickLocked'],
+    },
+    stabs: {
+      intro: ['library', 'offbeat'],
+      verse: ['offbeat', 'eighths', 'library'],
+      preChorus: ['eighths', 'offbeat', 'library'],
+      chorus: ['library'],
+      bridge: ['eAnd', 'threeThreeTwo', 'offbeat', 'library'],
+      break: ['library'],
+      outro: ['library', 'offbeat'],
+    },
+    // The bass pumps hard (measured 16 dB, its offbeat line already leaves the beat) and the chords a little (3 dB).
+    sidechainPump: { bassDb: 8, synthsDb: 4 },
+    drop: { sectionType: 'bridge' },
+    vocalFx: GENEROUS_VOCAL_FX,
+    chorusStop: true,
+    noGuitars: true,
+    refuseFamilies: ['popStrings', 'popBrass'],
+    // Every song has a pluck and a bright lead; which parts play where is EDM's own picker (club-parts.ts).
+    alwaysPlays: ['synthsPlucked', 'leadSynthsBright'],
+    partsPlan: 'club',
+    masteringReference: 'i-dont-wanna-wait',
+  };
 
 export const GENRE_RECIPES = {
   // Owner 2026-11-28: "like bright pop but only with Dr. Luke drums and an electric guitar on every track and hip-hop
@@ -250,6 +313,24 @@ export const GENRE_RECIPES = {
     // The bass is the loudest part (bass-heavy spectrum, -7 LUFS).
     mix: { lanes: { Bass: { volumeDb: 2 } }, buses: {} },
   },
+  // Owner 2026-12-02: "add a new casperaki-dance-extended genre for longer club songs ... I'm not familiar with
+  // form/structure style conventions there" -> "Do Dance Extended". The club mix of EDM's club rules (docs/72): DJ
+  // intros and outros of drums and bass to mix in and out of, 8/16/32-bar phrases, a long breakdown, a second drop of
+  // 32 bars; 7-8 minutes. Everything else as EDM (drums, fitted bass, instrument picker, stabs, drop run-up, chops).
+  casperakiDanceExtended: {
+    ...EDM_CLUB,
+    label: 'Casperaki Dance – Extended',
+    blurb: 'Long club mixes with DJ intros, breakdowns and two drops',
+    base: 'edm',
+    structureChoices: [
+      [['intro1', 32], ['verse1', 16], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 32], ['break1', 16], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 32], ['outro1', 32]],
+      [['intro1', 32], ['verse1', 16], ['preChorus1', 16], ['chorus1', 8], ['bridge1', 32], ['break1', 32], ['preChorus2', 16], ['chorus2', 8], ['bridge2', 32], ['outro1', 32]],
+      [['intro1', 16], ['verse1', 16], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 16], ['verse2', 16], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 32], ['break1', 16], ['bridge3', 16], ['outro1', 32]],
+    ],
+    partsPlan: 'clubExtended',
+    // the DJ intro and outro groove: a club bass that fits their beat
+    bassLines: { ...EDM_CLUB.bassLines, intro: ['offbeat', 'rolling', 'gaps', 'kickLocked'], outro: ['offbeat', 'rolling', 'gaps', 'kickLocked'] },
+  },
 } as const satisfies Record<string, GenreRecipe>;
 
 export type RecipeGenre = keyof typeof GENRE_RECIPES;
@@ -258,66 +339,7 @@ export type RecipeGenre = keyof typeof GENRE_RECIPES;
  *  "make EDM more varied, more club-like both from a fills perspective and from a patterns/instrumental perspective",
  *  with David Guetta & OneRepublic's "I Don't Wanna Wait" for inspiration (docs/71-edm-club.md). */
 export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> = {
-  edm: {
-    label: 'Dance',
-    blurb: 'Club drops and synth leads',
-    base: 'edm',
-    // Measured: a sung intro over chords with no drums; a verse of kick, clap and offbeat bass under chord stabs; a
-    // build whose hats speed up and stop; the sung chorus over chords alone (no drums); the drop (as the bridge) with
-    // the drums, rolling bass and lead stabs; an outro without drums. Three forms, one drawn per song.
-    structureChoices: [
-      [['intro1', 8], ['verse1', 8], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 8], ['verse2', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 8]],
-      [['intro1', 8], ['verse1', 16], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 16], ['break1', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 8]],
-      [['intro1', 4], ['verse1', 8], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 8], ['verse2', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 4]],
-    ],
-    // vi–V–I–IV as measured, or another four-chord club loop.
-    chordLoopChoices: [
-      { default: ['vi', 'V', 'I', 'IV'] },
-      { default: ['vi', 'IV', 'I', 'V'] },
-      { default: ['I', 'V', 'vi', 'IV'] },
-      { default: ['IV', 'V', 'vi', 'I'] },
-      { default: ['vi', 'IV', 'V', 'I'] },
-    ],
-    drumStyles: {
-      intro: ['club-verse', 'authored-d2-edm-house'],
-      verse: ['club-verse', 'club-verse', 'authored-d2-edm-house', 'authored-d2-edm-breaks-garage'],
-      preChorus: ['club-build', 'club-build', 'authored-d2-edm-trance'],
-      bridge: ['club-drop', 'club-drop', 'authored-d2-edm-house', 'authored-d2-edm-bigroom', 'authored-d2-edm-trance', 'authored-d2-edm-halftime-dnb'],
-      break: ['club-verse'],
-      outro: ['club-verse', 'authored-d2-edm-house'],
-    },
-    // The drum styles mix the club patterns with the library's: each section type draws from those that suit its role.
-    // The bass draws from the library's EDM lines and these club lines, whichever sit with the drawn kick.
-    bassLines: {
-      intro: ['held'],
-      verse: ['offbeat', 'octaves', 'gaps', 'kickLocked'],
-      preChorus: ['offbeat', 'rolling', 'gaps', 'kickLocked'],
-      chorus: ['held'],
-      bridge: ['rolling', 'offbeat', 'octaves', 'gaps', 'kickLocked'],
-      break: ['held'],
-      outro: ['offbeat', 'held', 'gaps', 'kickLocked'],
-    },
-    stabs: {
-      intro: ['library', 'offbeat'],
-      verse: ['offbeat', 'eighths', 'library'],
-      preChorus: ['eighths', 'offbeat', 'library'],
-      chorus: ['library'],
-      bridge: ['eAnd', 'threeThreeTwo', 'offbeat', 'library'],
-      break: ['library'],
-      outro: ['library', 'offbeat'],
-    },
-    // The bass pumps hard (measured 16 dB, its offbeat line already leaves the beat) and the chords a little (3 dB).
-    sidechainPump: { bassDb: 8, synthsDb: 4 },
-    drop: { sectionType: 'bridge' },
-    vocalFx: GENEROUS_VOCAL_FX,
-    chorusStop: true,
-    noGuitars: true,
-    refuseFamilies: ['popStrings', 'popBrass'],
-    // Every song has a pluck and a bright lead; which parts play where is EDM's own picker (club-parts.ts).
-    alwaysPlays: ['synthsPlucked', 'leadSynthsBright'],
-    partsPlan: 'club',
-    masteringReference: 'i-dont-wanna-wait',
-  },
+  edm: EDM_CLUB,
 };
 
 for (const [genre, recipe] of Object.entries(GENRE_RECIPES) as [RecipeGenre, GenreRecipe][]) registerDerivedGenre(genre, recipe.base);

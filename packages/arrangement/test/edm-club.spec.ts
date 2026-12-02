@@ -207,3 +207,42 @@ describe('EDM songs made before the club rules', () => {
     expect(JSON.stringify(songs[0]!.generator?.params)).toContain('"baseRecipe":true');
   });
 });
+
+describe('Casperaki Dance – Extended', () => {
+  const ext = Array.from({ length: 12 }, (_, i) => orchestrate({ genre: 'casperakiDanceExtended', key: i % 2 ? 'Am' : 'F', bpm: 124 + (i % 4), seed: `ext-${i}` }));
+  const minutes = (song: Song) => (song.songStructure.reduce((n, s) => n + s.bars.length, 0) * 4 * 60) / song.bpm / 60;
+
+  it('runs about 6 to 9 minutes in one of three DJ forms', () => {
+    expect(new Set(ext.map((s) => s.songStructure.map((x) => `${x.name}:${x.bars.length}`).join(' '))).size).toBe(3);
+    for (const song of ext) {
+      expect(song.genre).toBe('casperakiDanceExtended');
+      expect(minutes(song)).toBeGreaterThan(5.8);
+      expect(minutes(song)).toBeLessThan(9);
+    }
+  });
+
+  it('DJ intro and outro: drums and bass to mix in and out of, no chords; the bass fits the beat', () => {
+    for (const song of ext) {
+      for (const name of ['intro1', 'outro1']) {
+        const p = parts(song, name);
+        expect(p, name).toEqual(expect.arrayContaining(['Drums', 'Bass']));
+        expect(p.filter((l) => isPad(song, l) || isKeys(song, l)), name).toEqual([]);
+        const kicks = onsets(bars(song, name, 'Drums')!, (n) => n === 36 || n === 35);
+        expect(fitsKick(onsets(bars(song, name, 'Bass')!, () => true), kicks), name).toBe(true);
+      }
+    }
+  });
+
+  it('sung sections of a type have one length (lyrics are written per type); the drops are not sung', () => {
+    for (const song of ext) {
+      const byType = new Map<string, Set<number>>();
+      for (const s of song.songStructure) {
+        const t = s.name.replace(/\d+$/u, '');
+        if (!byType.has(t)) byType.set(t, new Set());
+        byType.get(t)!.add(s.bars.length);
+      }
+      for (const t of ['verse', 'preChorus', 'chorus']) expect(byType.get(t)?.size ?? 1, t).toBe(1);
+      for (const s of song.songStructure.filter((x) => x.name.startsWith('bridge'))) expect(parts(song, s.name)).not.toContain('Vocal');
+    }
+  });
+});

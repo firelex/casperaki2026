@@ -747,7 +747,7 @@ export function selectInstruments(
   const catalog = loadValidatedCatalog();
 
   // --- Roster roll (Phase 1) ---
-  const roll = ctx.recipe?.partsPlan === 'club' ? rollClubRoster(rng.fork('roster')) : rollRoster(rng.fork('roster'), genre);
+  const roll = ctx.recipe?.partsPlan !== undefined ? rollClubRoster(rng.fork('roster')) : rollRoster(rng.fork('roster'), genre);
   // A recipe that always plays a guitar takes no other kind of guitar (Casperaki Pop: clean electric only; owner
   // 2026-11-28 "syncopated electric guitars - ideally not distorted"). A second one is a clean electric too.
   const alwaysGuitars = (ctx.recipe?.alwaysPlays ?? []).map((lane) => ALWAYS_PLAYING_SPECS[lane]).filter((s) => s.familyClass === 'guitar');
@@ -805,7 +805,7 @@ export function selectInstruments(
     const type = segmentType(segment.name);
     let activeLanes = activeByType.get(type);
     // EDM's club picker decides the parts itself (below): the legacy activation, which adds tracks, does not run.
-    if (!activeLanes && ctx.recipe?.partsPlan === 'club') {
+    if (!activeLanes && ctx.recipe?.partsPlan !== undefined) {
       activeLanes = [...essentialLaneNames];
       activeByType.set(type, activeLanes);
     }
@@ -826,7 +826,7 @@ export function selectInstruments(
 
   const instruments = builder.lanes;
   // EDM's own instrument picker: which parts play in each section (club-parts.ts).
-  const planned = ctx.recipe?.partsPlan === 'club' ? clubParts(rng.fork('recipe/club-parts'), segments, clubLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential)) : segments;
+  const planned = ctx.recipe?.partsPlan !== undefined ? clubParts(rng.fork('recipe/club-parts'), segments, clubLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential), ctx.recipe!.partsPlan === 'clubExtended') : segments;
   const recipeSegments = recipeSectionParts(ctx, planned, instruments.map((l) => l.lane), essentialLaneNames, alwaysNames, rng.fork('recipe/sections'));
   // A recipe's bigger last chorus (owner 2026-12-02, "Need For Speed": the last chorus's synths 4-5 dB louder than the
   // earlier ones): a bright lead synth that plays in the last chorus only. Added last, so every other lane and draw

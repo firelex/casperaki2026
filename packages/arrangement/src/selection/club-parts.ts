@@ -32,12 +32,18 @@ export interface ClubLanes {
 
 const chance = (rng: Rng, p: number) => rng.next() < p;
 
-/** One section type's parts. */
-function partsFor(rng: Rng, type: string, l: ClubLanes): string[] {
+/** One section type's parts. `dj`: the extended club mix's DJ intro and outro (drums and bass to mix in and out of). */
+function partsFor(rng: Rng, type: string, l: ClubLanes, dj: boolean): string[] {
   const parts = new Set<string>();
   const add = (...lanes: (string | undefined)[]) => lanes.forEach((x) => x && parts.add(x));
   // The chord part for sections built on chords alone: the pad, or the keys when the song has them (half the songs).
   const chords = () => (l.keys && chance(rng, 0.5) ? l.keys : l.pad);
+  if (dj && (type === 'intro' || type === 'outro')) {
+    // Casperaki Dance – Extended (docs/72): the beat and the bass, now and then the pluck, no chords; a DJ mixes here.
+    add(l.drums, l.bass);
+    if (chance(rng, 0.3)) add(l.pluck);
+    return [...parts];
+  }
   switch (type) {
     case 'intro': {
       add(chords());
@@ -147,11 +153,11 @@ function everyTrackPlays(planned: SegmentActivity[], l: ClubLanes): SegmentActiv
 }
 
 /** Every section's parts under the club rules. */
-export function clubParts(rng: Rng, segments: readonly SegmentActivity[], lanes: ClubLanes): SegmentActivity[] {
-  return everyTrackPlays(planParts(rng, segments, lanes), lanes);
+export function clubParts(rng: Rng, segments: readonly SegmentActivity[], lanes: ClubLanes, dj = false): SegmentActivity[] {
+  return everyTrackPlays(planParts(rng, segments, lanes, dj), lanes);
 }
 
-function planParts(rng: Rng, segments: readonly SegmentActivity[], lanes: ClubLanes): SegmentActivity[] {
+function planParts(rng: Rng, segments: readonly SegmentActivity[], lanes: ClubLanes, dj: boolean): SegmentActivity[] {
   const byType = new Map<string, string[]>();
   const lastDrop = segments.map((s) => segmentType(s.segmentName)).lastIndexOf('bridge');
   const drops = segments.filter((s) => segmentType(s.segmentName) === 'bridge').length;
@@ -159,7 +165,7 @@ function planParts(rng: Rng, segments: readonly SegmentActivity[], lanes: ClubLa
     const type = segmentType(seg.segmentName);
     let parts = byType.get(type);
     if (!parts) {
-      parts = partsFor(rng.fork(type), type, lanes);
+      parts = partsFor(rng.fork(type), type, lanes, dj);
       byType.set(type, parts);
     }
     const active = i === lastDrop && drops > 1 ? biggerLastDrop(rng.fork('lastDrop'), parts, lanes) : parts;

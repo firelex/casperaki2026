@@ -267,10 +267,15 @@ function derivePass2(
   const verseSrc = cache.verse ?? fillFromBank(segment, picks.verse, vocab, key, beats);
   const chorusSrc = cache.chorus ?? fillFromBank(segment, picks.chorus, vocab, key, beats);
 
+  // A section longer than its source (a 32-bar DJ intro over a 16-bar verse) repeats the source's bars to its own
+  // length: the legacy slice cut the section short (owner 2026-12-02, Casperaki Dance – Extended). Shorter sections
+  // take the head or tail as before.
+  const tile = (src: FilledSegment, from: number): Segment['bars'] =>
+    Array.from({ length: len }, (_, i) => cloneBar(src.bars[(((from + i) % src.bars.length) + src.bars.length) % src.bars.length]!));
   const sliceHead = (src: FilledSegment): Segment['bars'] =>
-    src.bars.slice(0, len).map(cloneBar);
+    len <= src.bars.length ? src.bars.slice(0, len).map(cloneBar) : tile(src, 0);
   const sliceTail = (src: FilledSegment): Segment['bars'] =>
-    src.bars.slice(src.bars.length - len).map(cloneBar);
+    len <= src.bars.length ? src.bars.slice(src.bars.length - len).map(cloneBar) : tile(src, src.bars.length - (len % src.bars.length));
 
   if (type === 'break') {
     // Legacy :222-236 — verse bar[0] held for the whole break.
