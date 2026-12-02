@@ -31,6 +31,9 @@ import type { Rng } from '@casperaki/music-theory';
 
 import type { GeneratorContext } from '../context.js';
 import { loadStructurePools, type StructurePrecedent } from './data.js';
+import { drawGenreForm, fittingRecipeForms, GENRE_FORMS, RECIPE_WINDOWS, STRUCTURE_PARAM } from './genre-forms.js';
+
+export { STRUCTURE_PARAM };
 
 /** Section types the structure generator writes. */
 export const SECTION_TYPES = ['intro', 'verse', 'preChorus', 'chorus', 'bridge', 'break', 'outro'] as const;
@@ -59,9 +62,19 @@ function explicitStructure(ctx: GeneratorContext): SongStructure | undefined {
 export function generateSongStructure(ctx: GeneratorContext): SongStructure {
   const explicit = explicitStructure(ctx);
   if (explicit) return explicit;
-  // A recipe's own structure (Casperaki Pop – Bubblegum: the reference song's sections and lengths, docs/70).
-  const own = ctx.recipe?.structure ?? (ctx.recipe?.structureChoices ? ctx.rng.fork('structure/recipe').pick(ctx.recipe.structureChoices) : undefined);
+  const forms = ctx.params.params?.[STRUCTURE_PARAM] === true;
+  // A recipe's own structure (Casperaki Pop – Bubblegum: the reference song's sections and lengths, docs/70); with the
+  // genre forms, its choices narrowed to those of a length that suits it at the song's tempo.
+  const choices = ctx.recipe?.structureChoices && forms
+    ? fittingRecipeForms(ctx.recipe.structureChoices, RECIPE_WINDOWS[ctx.recipeGenre ?? ctx.params.genre], ctx.params.bpm)
+    : ctx.recipe?.structureChoices;
+  const own = ctx.recipe?.structure ?? (choices ? ctx.rng.fork('structure/recipe').pick(choices) : undefined);
   if (own) return own.map(([name, bars]) => buildSegment(name, bars));
+  if (forms) {
+    const spec = GENRE_FORMS[ctx.params.genre];
+    if (!spec) throw new Error(`generateSongStructure: no genre forms for "${ctx.params.genre}"`);
+    return drawGenreForm(ctx.rng.fork('structure/genre-forms'), spec, ctx.params.bpm).map(([name, bars]) => buildSegment(name, bars));
+  }
   const genre = parseGenre(ctx.params.genre);
   const rng = ctx.rng.fork('structure');
   const pools = loadStructurePools();

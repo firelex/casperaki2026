@@ -13,6 +13,8 @@
 import { createRng, type Rng } from '@casperaki/music-theory';
 import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, generationRecipe, type GenreRecipe } from '@casperaki/song-schema';
 
+import { STRUCTURE_PARAM } from './structure/genre-forms.js';
+
 export interface GenerateParams {
   /** Genre key. Generators validate against the canonical brain
    *  vocabulary (`GenreSchema` in @casperaki/song-schema:
@@ -56,6 +58,8 @@ export type Seeded<T> = T;
  *  song regenerates the same way later (BASE_RECIPE_PARAM). Songs made before the recipe lack the mark and keep the
  *  rules they were made with. */
 export function freshGenerateParams(params: GenerateParams): GenerateParams {
-  if (!Object.prototype.hasOwnProperty.call(BASE_GENRE_RECIPES, params.genre)) return params;
-  return { ...params, params: { ...(params.params ?? {}), [BASE_RECIPE_PARAM]: true } };
+  // Every fresh song: genre-typical forms of a length that suits the genre (structure/genre-forms.ts).
+  const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: true } };
+  if (!Object.prototype.hasOwnProperty.call(BASE_GENRE_RECIPES, params.genre)) return withForms;
+  return { ...withForms, params: { ...withForms.params, [BASE_RECIPE_PARAM]: true } };
 }

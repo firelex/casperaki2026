@@ -187,6 +187,8 @@ const EDM_CLUB: GenreRecipe = {
       [['intro1', 8], ['verse1', 8], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 8], ['verse2', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 8]],
       [['intro1', 8], ['verse1', 16], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 16], ['break1', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 8]],
       [['intro1', 4], ['verse1', 8], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 8], ['verse2', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 4]],
+      // a longer radio form (owner 2026-12-02, genre-typical lengths: the short ones ran 2:10 at 150 bpm)
+      [['intro1', 8], ['verse1', 16], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 16], ['break1', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 8]],
     ],
     // vi–V–I–IV as measured, or another four-chord club loop.
     chordLoopChoices: [
@@ -365,6 +367,10 @@ export const GENRE_RECIPES = {
       [['intro1', 16], ['verse1', 16], ['preChorus1', 8], ['bridge1', 32], ['break1', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 16]],
       [['intro1', 32], ['verse1', 16], ['preChorus1', 8], ['bridge1', 32], ['break1', 16], ['verse2', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 16]],
       [['intro1', 16], ['verse1', 16], ['break1', 16], ['preChorus1', 8], ['bridge1', 32], ['outro1', 16]],
+      // longer club forms (5-7 minutes at 125-145 bpm; owner 2026-12-02, genre-typical lengths)
+      [['intro1', 32], ['verse1', 16], ['preChorus1', 8], ['bridge1', 32], ['break1', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 32]],
+      [['intro1', 16], ['verse1', 16], ['preChorus1', 8], ['bridge1', 32], ['verse2', 16], ['break1', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 32]],
+      [['intro1', 32], ['verse1', 16], ['preChorus1', 16], ['bridge1', 32], ['break1', 16], ['verse2', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 32]],
     ],
     // Short minor progressions, one chord a bar, numerals read in the major key (vi = the minor tonic i, IV = VI,
     // V = VII, ii = iv): i alone, i-VI, i-VII, i-VI-i-VII, i-iv. Every one starts on i, the key of the texture loop.

@@ -4,6 +4,7 @@
 // combinations, which get doubled) and making the patterns work with each other is key"; docs/71-edm-club.md).
 import { describe, expect, it } from 'vitest';
 import { parseChord } from '@casperaki/music-theory';
+import { BASE_GENRE_RECIPES } from '@casperaki/song-schema';
 
 import { freshGenerateParams, orchestrate } from '../src/index.js';
 import { fitsKick } from '../src/patterns/bass-fit.js';
@@ -23,8 +24,12 @@ const onsets = (b: Bars, pred: (n: number) => boolean) =>
   [...new Set(b.slice(0, 2).flatMap((bar, i) => notes(bar).filter((n) => pred(n.note!)).map((n) => Math.round((i * 4 + n.beat) * 8) / 8)))].sort((a, c) => a - c);
 
 describe('EDM, club form', () => {
-  it('stays the edm genre, draws its form from three: a drumless sung chorus, then the drop (the bridge)', () => {
-    expect(new Set(songs.map((s) => s.songStructure.map((x) => `${x.name}:${x.bars.length}`).join(' '))).size).toBe(3);
+  it('stays the edm genre, draws its form from its choices (those of a radio length at its tempo): a drumless sung chorus, then the drop (the bridge)', () => {
+    const forms = new Set(songs.map((s) => s.songStructure.map((x) => `${x.name}:${x.bars.length}`).join(' ')));
+    const choices = new Set(BASE_GENRE_RECIPES.edm!.structureChoices!.map((c) => c.map(([n, b]) => `${n}:${b}`).join(' ')));
+    // (at 126-129 bpm three of the four fit the radio length, the shortest runs 2:30; 24 songs may draw only two)
+    expect(forms.size).toBeGreaterThanOrEqual(2);
+    for (const f of forms) expect(choices.has(f), f).toBe(true);
     for (const song of songs) {
       expect(song.genre).toBe('edm');
       const names = song.songStructure.map((s) => s.name);

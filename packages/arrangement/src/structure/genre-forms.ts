@@ -1,0 +1,158 @@
+// Genre-typical song forms of a length that suits the genre (owner 2026-12-02: "Sometimes we get really short songs
+// like a 1:30 mins ... make sure we get genre-typical, but varied structures out of the structure generator").
+//
+// The legacy generator drew every genre but schlager from one pool of five pop forms counted in bars, so a song's length
+// in time followed its tempo: 1:36 at 129 bpm, 6:53 for a slow urban song. Here each genre has its own forms and a
+// length window; a song draws its form, intro and outro among the combinations whose length at its tempo falls in the
+// window (the closest when none does). Fresh songs only (STRUCTURE_PARAM); songs made before keep the legacy pick.
+//
+// Forms list section types and bars; sections are numbered in order (verse1, verse2, ...). Every sung section type
+// keeps one length within a form (lyrics and melodies are written per type). Sections of 4 to 16 bars only (the
+// melody banks have no longer patterns).
+
+import type { Rng } from '@casperaki/music-theory';
+
+/** The generator param marking a song made with the genre forms: set on every fresh song (freshGenerateParams); songs
+ *  made before lack it and regenerate with the legacy pick, exactly as they were made. */
+export const STRUCTURE_PARAM = 'genreForms';
+
+export type SectionType = 'intro' | 'verse' | 'preChorus' | 'chorus' | 'bridge' | 'break' | 'outro';
+export type Form = readonly (readonly [SectionType, number])[];
+
+export interface GenreForms {
+  /** The song's length window, in seconds. */
+  readonly minSec: number;
+  readonly maxSec: number;
+  /** The intro's length options (bars), 0 = none. */
+  readonly intros: readonly number[];
+  /** The outro's length options (bars), 0 = none. */
+  readonly outros: readonly number[];
+  /** The body of the song (no intro or outro). */
+  readonly forms: readonly Form[];
+}
+
+const V = (bars = 8) => ['verse', bars] as const;
+const P = (bars = 8) => ['preChorus', bars] as const;
+const C = (bars = 8) => ['chorus', bars] as const;
+const B = (bars = 8) => ['bridge', bars] as const;
+const K = (bars = 4) => ['break', bars] as const;
+
+/** Pop forms (Bright Pop, Casperaki Pop, Organic, Latin): verse-pre-chorus-chorus, the double final chorus, chorus
+ *  first, doubled verses, a post-chorus break; short and long ones, so every tempo of the genre finds one that fits. */
+const POP: readonly Form[] = [
+  [V(), P(), C(), V(), P(), C(), B(), C(), C()],
+  [V(), C(), V(), C(), B(), C(), C()],
+  [V(), V(), P(), C(), V(), V(), P(), C(), B(), C()],
+  [C(), V(), C(), V(), C(), B(), C()],
+  [V(), P(), C(), K(), V(), P(), C(), K(), B(), C(), C()],
+  [V(), P(), C(), V(), P(), C(), B(4), C(), C(), C()],
+  [V(), C(), V(), C(), C()],
+  [V(), P(), C(), V(), P(), C(), C()],
+  [V(), V(), C(), C(), K(), V(), V(), C(), C(), B(), C(), C()],
+  [V(16), P(4), C(), V(16), P(4), C(), B(), C(), C()],
+];
+
+export const GENRE_FORMS: Readonly<Record<string, GenreForms>> = {
+  brightPop: { minSec: 170, maxSec: 230, intros: [4, 8], outros: [0, 4, 8], forms: POP },
+  // (Casperaki Pop runs as Bright Pop: these forms when its recipe has no structure of its own)
+  organicVibes: {
+    minSec: 180, maxSec: 250, intros: [4, 8], outros: [4, 8],
+    forms: [...POP.filter((f) => f.length <= 10), [V(), V(), C(), V(), V(), C(), B(), C(), C()], [V(), C(), V(), C(), K(), B(), C()]],
+  },
+  latin: {
+    minSec: 170, maxSec: 230, intros: [4, 8], outros: [0, 4, 8],
+    forms: [...POP, [C(), V(), P(), C(), V(), P(), C(), B(), C()], [C(), V(), C(), K(), V(), C(), C()]],
+  },
+  ballad: {
+    minSec: 200, maxSec: 280, intros: [4], outros: [4, 8],
+    forms: [
+      [V(), V(), C(), V(), C(), B(), C()],
+      [V(), P(), C(), V(), P(), C(), B(), C()],
+      [V(), C(), V(), C(), C()],
+      [V(), V(), C(), V(), V(), C(), B(), C()],
+      [V(), C(), V(), C(), B(4), C()],
+      [V(), P(4), C(), V(), P(4), C(), B(), C(), C()],
+    ],
+  },
+  rock: {
+    minSec: 180, maxSec: 260, intros: [4, 8], outros: [4, 8],
+    forms: [
+      [V(), C(), V(), C(), B(), C(), C()],
+      [V(), P(), C(), V(), P(), C(), B(), C()],
+      [V(), V(), C(), V(), V(), C(), B(), C(), C()],
+      [V(), C(), V(), C(), K(), B(16), C(), C()],
+      [V(), P(4), C(), V(), P(4), C(), B(), C(), C()],
+      [V(), V(), C(), C(), V(), V(), C(), C(), B(), C(), C()],
+    ],
+  },
+  urban: {
+    minSec: 170, maxSec: 250, intros: [4, 8], outros: [0, 4],
+    forms: [
+      [C(), V(16), C(), V(16), C()],
+      [V(16), C(), V(16), C(), B(), C()],
+      [C(), V(), V(), C(), V(), V(), C(), C()],
+      [V(16), C(), V(16), C(), V(16), C()],
+      [V(), C(), V(), C(), B(), C(), C()],
+      [C(), V(16), C(), B(), V(16), C()],
+    ],
+  },
+  // Schlager is fast (120-129 bpm): its forms double the choruses and repeat the last one, as the genre does.
+  schlager: {
+    minSec: 180, maxSec: 250, intros: [4, 8], outros: [0, 4, 8],
+    forms: [
+      [V(), C(), C(), V(), C(), C(), B(), C(), C(), C()],
+      [V(), P(), C(), C(), V(), P(), C(), C(), C(), C()],
+      [C(), V(), C(), C(), V(), C(), C(), B(), C(), C()],
+      [V(), V(), C(), C(), V(), V(), C(), C(), C(), C()],
+      [V(), P(), C(), C(), V(), P(), C(), C(), B(), C(), C()],
+      [C(), V(16), C(), C(), V(16), C(), C(), C()],
+      [V(), P(4), C(), C(), K(), V(), P(4), C(), C(), B(), C(), C(), C()],
+    ],
+  },
+};
+
+/** Song length windows for genre recipes with their own form choices (picked among those that fit). */
+export const RECIPE_WINDOWS: Readonly<Record<string, { readonly minSec: number; readonly maxSec: number }>> = {
+  edm: { minSec: 165, maxSec: 240 },
+  casperakiTechno: { minSec: 300, maxSec: 420 },
+  casperakiDanceExtended: { minSec: 300, maxSec: 470 },
+};
+
+export const secondsOf = (bars: number, bpm: number) => (bars * 4 * 60) / bpm;
+
+/** The song's sections: a form and intro/outro lengths drawn among those that fit the window at `bpm` (the closest
+ *  when none does). Deterministic for one rng state. */
+export function drawGenreForm(rng: Rng, spec: GenreForms, bpm: number): [string, number][] {
+  const candidates: (readonly [SectionType, number])[][] = [];
+  for (const form of spec.forms)
+    for (const intro of spec.intros)
+      for (const outro of spec.outros)
+        candidates.push([...(intro ? [['intro', intro] as const] : []), ...form, ...(outro ? [['outro', outro] as const] : [])]);
+  const sec = (c: readonly (readonly [SectionType, number])[]) => secondsOf(c.reduce((s, [, b]) => s + b, 0), bpm);
+  const fits = candidates.filter((c) => sec(c) >= spec.minSec && sec(c) <= spec.maxSec);
+  const miss = (c: readonly (readonly [SectionType, number])[]) => Math.max(spec.minSec - sec(c), sec(c) - spec.maxSec);
+  const pool = fits.length > 0 ? fits : [candidates.reduce((a, b) => (miss(b) < miss(a) ? b : a))];
+  return numbered(rng.pick(pool));
+}
+
+/** Section names numbered per type in order (intro and outro unnumbered, as the legacy names). */
+export function numbered(form: readonly (readonly [string, number])[]): [string, number][] {
+  const count = new Map<string, number>();
+  return form.map(([type, bars]) => {
+    if (type === 'intro' || type === 'outro') return [type, bars];
+    const n = (count.get(type) ?? 0) + 1;
+    count.set(type, n);
+    return [`${type}${n}`, bars];
+  });
+}
+
+/** A recipe's form choices narrowed to those that fit its window at `bpm` (all of them without a window; the closest one
+ *  when none fits). */
+export function fittingRecipeForms<T extends readonly (readonly [string, number])[]>(choices: readonly T[], window: { minSec: number; maxSec: number } | undefined, bpm: number): readonly T[] {
+  if (!window) return choices;
+  const sec = (c: T) => secondsOf(c.reduce((s, [, b]) => s + b, 0), bpm);
+  const fits = choices.filter((c) => sec(c) >= window.minSec && sec(c) <= window.maxSec);
+  if (fits.length > 0) return fits;
+  const miss = (c: T) => Math.max(window.minSec - sec(c), sec(c) - window.maxSec);
+  return [choices.reduce((a, b) => (miss(b) < miss(a) ? b : a))];
+}
