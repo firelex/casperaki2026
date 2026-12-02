@@ -42,6 +42,7 @@ import type { AlwaysPlayingLane, SongStructure } from '@casperaki/song-schema';
 
 import type { Rng } from '@casperaki/music-theory';
 import type { GeneratorContext } from '../context.js';
+import { clubParts, type ClubLanes } from './club-parts.js';
 import { authoredStylesFor } from '../patterns/authored-bank.js';
 import {
   loadValidatedCatalog,
@@ -746,7 +747,7 @@ export function selectInstruments(
   const catalog = loadValidatedCatalog();
 
   // --- Roster roll (Phase 1) ---
-  const roll = rollRoster(rng.fork('roster'), genre);
+  const roll = ctx.recipe?.partsPlan === 'club' ? rollClubRoster(rng.fork('roster')) : rollRoster(rng.fork('roster'), genre);
   // A recipe that always plays a guitar takes no other kind of guitar (Casperaki Pop: clean electric only; owner
   // 2026-11-28 "syncopated electric guitars - ideally not distorted"). A second one is a clean electric too.
   const alwaysGuitars = (ctx.recipe?.alwaysPlays ?? []).map((lane) => ALWAYS_PLAYING_SPECS[lane]).filter((s) => s.familyClass === 'guitar');
@@ -803,6 +804,11 @@ export function selectInstruments(
   const segments: SegmentActivity[] = structure.map((segment) => {
     const type = segmentType(segment.name);
     let activeLanes = activeByType.get(type);
+    // EDM's club picker decides the parts itself (below): the legacy activation, which adds tracks, does not run.
+    if (!activeLanes && ctx.recipe?.partsPlan === 'club') {
+      activeLanes = [...essentialLaneNames];
+      activeByType.set(type, activeLanes);
+    }
     if (!activeLanes) {
       activeLanes = activateType(
         actRng.fork(type),
@@ -819,7 +825,9 @@ export function selectInstruments(
   });
 
   const instruments = builder.lanes;
-  const recipeSegments = recipeSectionParts(ctx, segments, instruments.map((l) => l.lane), essentialLaneNames, alwaysNames, rng.fork('recipe/sections'));
+  // EDM's own instrument picker: which parts play in each section (club-parts.ts).
+  const planned = ctx.recipe?.partsPlan === 'club' ? clubParts(rng.fork('recipe/club-parts'), segments, clubLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential)) : segments;
+  const recipeSegments = recipeSectionParts(ctx, planned, instruments.map((l) => l.lane), essentialLaneNames, alwaysNames, rng.fork('recipe/sections'));
   // A recipe's bigger last chorus (owner 2026-12-02, "Need For Speed": the last chorus's synths 4-5 dB louder than the
   // earlier ones): a bright lead synth that plays in the last chorus only. Added last, so every other lane and draw
   // stays as it was.
@@ -832,6 +840,42 @@ export function selectInstruments(
     }
   }
   return loop ? { instruments, segments: recipeSegments, loop } : { instruments, segments: recipeSegments };
+}
+
+/** EDM's roster under the club rules (club-parts.ts): the pad (soft or bright), keys in 60% of songs (house piano or
+ *  electric piano), a second lead in 40% (analog or soft) to layer the bright lead in the drops. The pluck and the
+ *  bright lead come from the recipe's always-playing lanes; no strings, brass or guitars. */
+function rollClubRoster(rng: Rng): RosterRoll {
+  const padSpec = rng.pick([SOFT_PAD, BRIGHT_PAD]);
+  const nonEssential: LaneSpec[] = [];
+  if (rng.next() < 0.6) nonEssential.push(rng.pick([PIANO_ACOUSTIC, PIANO_ELECTRONIC]));
+  if (rng.next() < 0.4) nonEssential.push(rng.pick([LEAD_ANALOG, LEAD_SOFT]));
+  return { padSpec, nonEssential };
+}
+
+/** The lanes the club rules work with. */
+function clubLanes(
+  instruments: readonly { lane: string; family: string }[],
+  essentialLaneNames: readonly string[],
+  alwaysNames: ReadonlyMap<AlwaysPlayingLane, string>,
+  baseNonEssential: readonly string[],
+): ClubLanes {
+  const need = (name: string | undefined, what: string): string => {
+    if (!name) throw new Error(`selectInstruments: the club rules need a ${what} track`);
+    return name;
+  };
+  const familyOf = new Map(instruments.map((i) => [i.lane, i.family]));
+  const keys = baseNonEssential.find((l) => familyOf.get(l) === 'keys');
+  const lead2 = baseNonEssential.find((l) => familyOf.get(l) === 'synths');
+  return {
+    drums: need(essentialLaneNames[0], 'drum'),
+    bass: need(essentialLaneNames[1], 'bass'),
+    pad: need(essentialLaneNames[2], 'pad'),
+    pluck: need(alwaysNames.get('synthsPlucked'), 'plucked synth'),
+    lead: need(alwaysNames.get('leadSynthsBright'), 'bright lead'),
+    ...(keys ? { keys } : {}),
+    ...(lead2 ? { lead2 } : {}),
+  };
 }
 
 /** A genre recipe's fixed section parts (Casperaki Pop: a lean verse, a full chorus; owner 2026-11-28 "more instrument

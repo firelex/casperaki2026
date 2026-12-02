@@ -39,6 +39,9 @@ export interface FakeVocalsService {
   stop(): Promise<void>;
 }
 
+/** The length of a fake take (seconds). */
+const FAKE_TAKE_SECONDS = 60;
+
 /** Half a second of a quiet tone: 8 kHz, 16-bit mono. */
 export function toneWav(seconds = 0.5): Buffer {
   const rate = 8000;
@@ -221,7 +224,9 @@ export async function startFakeVocalsService(): Promise<FakeVocalsService & { se
         fileFetches.push(`${job.id}/${name}`);
         if (name.endsWith('.wav')) {
           res.writeHead(200, { 'content-type': 'audio/wav' });
-          return res.end(toneWav());
+          // A take is as long as a real one (its section and a tail; the vocal FX step measures it): a minute covers every
+          // test section. Other files stay short.
+          return res.end(toneWav(name.startsWith('take_') ? FAKE_TAKE_SECONDS : undefined));
         }
         if (name === 'voice.json') {
           // SoulX-Singer's description of a voice reference, as pipeline/voice_meta.py writes it (its sung pitch: f0).

@@ -656,7 +656,9 @@ export function applyArrangementOverrides(
 
     // A recipe's 808 sections keep their line (it follows their kick).
     const is808 = ctx.recipe?.bass808?.sectionTypes.includes(segmentType(segPat.segmentName)) === true;
-    if (bassLane && lanes[bassLane] && !keepBass && !is808) {
+    // A recipe's fitted bass (EDM) keeps its line too: it was chosen to sit with this section's kick (bass-fit.ts).
+    const fitted = ctx.recipe?.bassLines?.[segmentType(segPat.segmentName) as keyof NonNullable<typeof ctx.recipe.bassLines>] !== undefined;
+    if (bassLane && lanes[bassLane] && !keepBass && !is808 && !fitted) {
       const bdec = bassDecisions[segPat.segmentName];
       if (bdec) lanes[bassLane] = synthesizeBassOverrideForSegment(segment, bdec);
     }

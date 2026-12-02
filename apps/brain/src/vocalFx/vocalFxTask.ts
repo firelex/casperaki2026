@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { applyVocalFx, generatorParams, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
-import { isOldStutter, isTakeFresh, sectionStartSec, vocalFxTakeOf, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxAlternativesOf, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { FX_XFADE_SEC, isOldStutter, isTakeFresh, sectionStartSec, vocalFxTakeOf, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxAlternativesOf, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
 import type { ChatModel } from '../llm/chatModel.js';
@@ -37,9 +37,12 @@ import {
   isOlderVersionFx,
   lineWords,
   linesOf,
-  MAX_ON_PER_EFFECT,
+  vocalFxLimits,
   melodyCandidates,
   momentWords,
+  extent,
+  fitsMelody,
+  echoWordsThatFit,
   tickMoments,
   VocalFxPlaceSchema,
   type Candidate,
@@ -253,6 +256,29 @@ type StepId = keyof typeof LABELS;
 /** Score beats from the section start as seconds in the take. */
 const takeSec = (beats: number, bpm: number) => (beats * 60) / bpm + TAKE_DELAY_MS / 1000;
 
+/** A check that a moment ends inside its section's lead take (with the service's crossfade handle): null when it does,
+ *  else why not. Each take is decoded once to measure it. */
+async function takeFit(ctx: VocalFxContext, takes: Map<string, AIArtifact>, lines: readonly Line[], bpm: number): Promise<(c: Candidate) => string | null> {
+  const seconds = new Map<string, number>();
+  for (const [i, segment] of [...new Set(lines.map((l) => l.segment))].entries()) {
+    const sha = takes.get(segment)!.output.sha256;
+    const src = join(ctx.takesDir, `${sha}.ogg`);
+    if (!existsSync(src)) throw new Error(`the lead take of ${segment} (${sha}.ogg) is missing from the takes`);
+    const wav = join(ctx.filesDir, `take-length-${i}.wav`);
+    await decodeToWav(ctx.ffmpegBin, src, wav, 1);
+    seconds.set(segment, wavSeconds(readFileSync(wav), `the lead take of ${segment}`));
+    rmSync(wav);
+  }
+  return (c) => {
+    const line = lines.find((l) => l.segment === c.segment && l.index === c.line);
+    if (!line) throw new Error(`Add vocal FX: a moment names ${c.segment} line ${c.line}, which is not a sung line`);
+    const length = seconds.get(c.segment);
+    if (length === undefined) throw new Error(`Add vocal FX: no measured take for ${c.segment}`);
+    const end = takeSec(extent(c, lines, bpm)[1] - line.sectionStart, bpm) + FX_XFADE_SEC;
+    return end <= length ? null : `it would run to ${end.toFixed(2)} s, past the end of the section's take (${length.toFixed(2)} s): the singer holds the last note to the take's end`;
+  };
+}
+
 const droppedText = (d: Dropped) => `${d.effect} on "${d.words}" in ${sectionLabel(d.segment)}: ${d.why}`;
 
 /** A chosen moment as planned for the service (`i`: its index, its id is m<i>; `group`: its position's group id and its
@@ -361,11 +387,28 @@ async function chooseFor(ctx: VocalFxContext, takes: Map<string, AIArtifact>): P
   const rejected = vocalFxRejectedOf(generatorParams(song).params);
   if (!ctx.model) throw new Error('Add vocal FX needs a language model to read the lyrics with (ASSISTANT_LLM_URL)');
   const cues = await lyricCues(ctx.model, lines, ctx.title, song.bpm);
-  const { chosen, dropped, kept } = chooseMoments([...cues, ...melodyCandidates(song, lines, ctx.title)], lines, song.bpm, { fixed, rejected });
+  // A moment must end inside its take: the singer may hold a section's last note past the take's end (a take's tail
+  // varies), and the service refuses a span that runs out of the audio. Measured on the takes themselves.
+  const fitsTake = await takeFit(ctx, takes, lines, song.bpm);
+  const outOfTake: { c: Candidate; why: string }[] = [];
+  const inTake = [...cues, ...melodyCandidates(song, lines, ctx.title)].filter((c) => {
+    // only a moment that fits the melody has a span to measure (an echo's copied words as chooseMoments fits them);
+    // the others chooseMoments drops with its own reason
+    if (fitsMelody(c, lines, song.bpm) !== null) return true;
+    const why = fitsTake(c.effect === 'echo' ? { ...c, echoWords: echoWordsThatFit(c, lines, song.bpm) } : c);
+    if (why !== null) outOfTake.push({ c, why });
+    return why === null;
+  });
+  const { chosen, dropped, kept } = chooseMoments(inTake, lines, song.bpm, { fixed, rejected, limits: vocalFxLimits(song.genre) });
   // each chosen moment copied into the other sections of its type, for separate approval (owner 2026-11-29)
-  const { copies, skipped } = copyMoments(song, lines, song.bpm, chosen, { fixed, rejected });
+  const copyRun = copyMoments(song, lines, song.bpm, chosen, { fixed, rejected });
+  const copies = copyRun.copies.filter((c) => fitsTake(c) === null);
+  const skipped = [
+    ...copyRun.skipped,
+    ...copyRun.copies.filter((c) => fitsTake(c) !== null).map((c) => ({ c, segment: c.segment, why: fitsTake(c)! })),
+  ];
   const left: Dropped[] = [
-    ...dropped.map(({ c, why }) => ({ segment: c.segment, words: momentWords(c, lines), effect: c.effect, why })),
+    ...[...outOfTake, ...dropped].map(({ c, why }) => ({ segment: c.segment, words: momentWords(c, lines), effect: c.effect, why })),
     ...skipped.map(({ c, segment, why }) => ({ segment, words: momentWords(c, lines), effect: c.effect, why: `a copy of the one in ${sectionLabel(c.segment)}: ${why}` })),
   ];
   // the kept effects take every place left (coordinator's ruling 2026-11-29): the run finishes with nothing new
@@ -667,17 +710,17 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     const plannedLeads = ranked.filter((m) => plannedOn.has(groupOf(m)));
     for (const m of plannedLeads.filter((x) => (x.member ?? 0) === 0)) stillOn.push(m);
     for (const m of plannedLeads.filter((x) => (x.member ?? 0) > 0)) {
-      if (tickedOf(m.effect) < MAX_ON_PER_EFFECT) {
+      if (tickedOf(m.effect) < vocalFxLimits(ctx.input.genre).maxOnPerEffect) {
         stillOn.push(m);
         continue;
       }
       const top = plan.moments.find((x) => groupOf(x) === groupOf(m) && x.member === 0);
       if (top === undefined) throw new Error(`the moment ${m.id} is in a group (${m.group}) with no top-ranked moment`);
-      notTicked.push(`the ${m.effect} on "${m.words}" in ${sectionLabel(m.segment)} plays in place of the ${top.effect} the vocal service left out, but is not ticked: ${MAX_ON_PER_EFFECT} ${m.effect} effects are ticked already`);
+      notTicked.push(`the ${m.effect} on "${m.words}" in ${sectionLabel(m.segment)} plays in place of the ${top.effect} the vocal service left out, but is not ticked: ${vocalFxLimits(ctx.input.genre).maxOnPerEffect} ${m.effect} effects are ticked already`);
     }
     const ticked = plan.place
       ? new Set<{ readonly effect: VocalFxEffect; readonly position: number }>(placed)
-      : tickMoments<{ readonly effect: VocalFxEffect; readonly position: number }>([...plan.kept, ...ranked], (m) => m.position, new Set([...plan.kept, ...stillOn]));
+      : tickMoments<{ readonly effect: VocalFxEffect; readonly position: number }>([...plan.kept, ...ranked], (m) => m.position, new Set([...plan.kept, ...stillOn]), vocalFxLimits(ctx.input.genre));
     const promoted = ownLeads.filter((m) => ticked.has(m) && !plannedOn.has(groupOf(m)));
     const onOf = (m: Planned): boolean => {
       if (lead.get(groupOf(m)) !== m) return false;

@@ -87,23 +87,45 @@ export interface GenreRecipe {
   readonly sidechainPump?: { readonly bassDb: number; readonly synthsDb: number };
   /** No guitar of any kind. */
   readonly noGuitars?: boolean;
+  /** How many vocal effects the vocal-effects step suggests and ticks for a song of this genre, instead of the standard
+   *  limits (brain vocalFx/moments.ts): suggestions in all, suggestions of one effect, ticked in all, ticked of one
+   *  effect. */
+  readonly vocalFx?: VocalFxLimits;
+  /** 'club': EDM's own instrument picker (arrangement selection/club-parts.ts): its roster and which parts play in each
+   *  section, in place of the legacy rules and `sectionParts`. */
+  readonly partsPlan?: 'club';
   /** Instrument families the genre never takes (EDM: 'popStrings', 'popBrass'). */
   readonly refuseFamilies?: readonly string[];
   /** Song structures to draw one from per song (instead of `structure` or the legacy pool). */
   readonly structureChoices?: readonly (readonly (readonly [string, number])[])[];
   /** Chord loops to draw one from per song (instead of `chordLoop`); each as `chordLoop`. */
   readonly chordLoopChoices?: readonly ({ readonly default: readonly string[] } & Readonly<Partial<Record<SongSectionType, readonly string[]>>>)[];
-  /** The bass of these section types plays a club line, one drawn per song and section type from the list: 'offbeat'
-   *  (a note on every &, silent on the beat), 'rolling' (16ths on the e, & and a), 'octaves' (the offbeat jumping an
-   *  octave on every second &), 'held' (one note a bar, held). */
+  /** The bass of these section types: one line per song and section type, drawn from the genre's library lines and
+   *  these club lines together, keeping only lines that sit with the section's kick (bass-fit.ts): 'offbeat' (every &),
+   *  'rolling' (16ths on the e, & and a), 'octaves' (the offbeat jumping an octave every second &), 'held' (a note a
+   *  bar), 'kickLocked' (a note on every kick, held to the next), 'gaps' (8ths between the kicks). A section without
+   *  drums takes only these lines. */
   readonly bassLines?: Readonly<Partial<Record<SongSectionType, readonly ClubBassLine[]>>>;
-  /** The lead and plucked synths of these section types play chord stabs, one rhythm drawn per song and section type:
-   *  'offbeat' (every &), 'eighths' (every 8th), 'eAnd' (the e and & of every beat), 'threeThreeTwo' (3+3+2 sixteenths). */
+  /** The rhythm part (pluck or keys) of these section types: one choice per song and section type: chord stabs, 'offbeat'
+   *  (every &), 'eighths' (every 8th), 'eAnd' (the e and & of every beat), 'threeThreeTwo' (3+3+2 sixteenths), or
+   *  'library' (its own library pattern). In the drop the lead doubles the stabs an octave up, or plays its own sparser
+   *  stabs (club-lines.ts). */
   readonly stabs?: Readonly<Partial<Record<SongSectionType, readonly StabRhythm[]>>>;
 }
 
-export type ClubBassLine = 'offbeat' | 'rolling' | 'octaves' | 'held';
-export type StabRhythm = 'offbeat' | 'eighths' | 'eAnd' | 'threeThreeTwo';
+export interface VocalFxLimits {
+  readonly maxSuggestions: number;
+  readonly maxPerEffect: number;
+  readonly maxOn: number;
+  readonly maxOnPerEffect: number;
+}
+
+/** Owner 2026-12-02: "for casperaki pop, bubblegum pop and EDM we can use a fair amount of vocal fx, no need to hold
+ *  back there if it makes sense": twice the standard limits (10 suggested, 3 of one effect, 6 ticked, 2 of one). */
+const GENEROUS_VOCAL_FX: VocalFxLimits = { maxSuggestions: 20, maxPerEffect: 6, maxOn: 12, maxOnPerEffect: 4 };
+
+export type ClubBassLine = 'offbeat' | 'rolling' | 'octaves' | 'held' | 'kickLocked' | 'gaps';
+export type StabRhythm = 'offbeat' | 'eighths' | 'eAnd' | 'threeThreeTwo' | 'library';
 
 /** dB added to a sung vocal's reverb and delay sends. */
 export interface VocalSendLift {
@@ -135,6 +157,7 @@ export const GENRE_RECIPES = {
     // for vocal effects; a stop bar before every chorus and a stripped-back bridge with no hats ("Need For Speed"); a
     // bigger last chorus; an 808 bass held from kick to kick in the trap verses.
     vocalSpace: { restBeats: 4, shortLineMaxSyllables: 7 },
+    vocalFx: GENEROUS_VOCAL_FX,
     chorusStop: true,
     bass808: { sectionTypes: ['verse'] },
     lastChorusLayer: true,
@@ -201,6 +224,7 @@ export const GENRE_RECIPES = {
     sidechainPump: { bassDb: 12, synthsDb: 6 },
     // The voice rests at the end of every 4 bars (measured, as in "Would You").
     vocalSpace: { restBeats: 4, shortLineMaxSyllables: 7 },
+    vocalFx: GENEROUS_VOCAL_FX,
     chorusStop: 'last',
     noGuitars: true,
     // The verse: drums, sub bass and the pumping pad. The pre-chorus adds one part, the chorus more (with the 16th
@@ -249,37 +273,42 @@ export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> =
       { default: ['vi', 'IV', 'V', 'I'] },
     ],
     drumStyles: {
-      verse: ['club-verse'],
-      preChorus: ['club-build'],
-      bridge: ['club-drop'],
+      intro: ['club-verse', 'authored-d2-edm-house'],
+      verse: ['club-verse', 'club-verse', 'authored-d2-edm-house', 'authored-d2-edm-breaks-garage'],
+      preChorus: ['club-build', 'club-build', 'authored-d2-edm-trance'],
+      bridge: ['club-drop', 'club-drop', 'authored-d2-edm-house', 'authored-d2-edm-bigroom', 'authored-d2-edm-trance', 'authored-d2-edm-halftime-dnb'],
       break: ['club-verse'],
+      outro: ['club-verse', 'authored-d2-edm-house'],
     },
+    // The drum styles mix the club patterns with the library's: each section type draws from those that suit its role.
+    // The bass draws from the library's EDM lines and these club lines, whichever sit with the drawn kick.
     bassLines: {
-      verse: ['offbeat', 'offbeat', 'octaves'],
-      preChorus: ['offbeat', 'rolling'],
+      intro: ['held'],
+      verse: ['offbeat', 'octaves', 'gaps', 'kickLocked'],
+      preChorus: ['offbeat', 'rolling', 'gaps', 'kickLocked'],
       chorus: ['held'],
-      bridge: ['rolling', 'rolling', 'offbeat', 'octaves'],
+      bridge: ['rolling', 'offbeat', 'octaves', 'gaps', 'kickLocked'],
+      break: ['held'],
+      outro: ['offbeat', 'held', 'gaps', 'kickLocked'],
     },
     stabs: {
-      verse: ['offbeat', 'eighths'],
-      preChorus: ['eighths', 'offbeat'],
-      bridge: ['eAnd', 'eAnd', 'threeThreeTwo', 'offbeat'],
+      intro: ['library', 'offbeat'],
+      verse: ['offbeat', 'eighths', 'library'],
+      preChorus: ['eighths', 'offbeat', 'library'],
+      chorus: ['library'],
+      bridge: ['eAnd', 'threeThreeTwo', 'offbeat', 'library'],
+      break: ['library'],
+      outro: ['library', 'offbeat'],
     },
     // The bass pumps hard (measured 16 dB, its offbeat line already leaves the beat) and the chords a little (3 dB).
     sidechainPump: { bassDb: 8, synthsDb: 4 },
+    vocalFx: GENEROUS_VOCAL_FX,
     chorusStop: true,
     noGuitars: true,
     refuseFamilies: ['popStrings', 'popBrass'],
+    // Every song has a pluck and a bright lead; which parts play where is EDM's own picker (club-parts.ts).
     alwaysPlays: ['synthsPlucked', 'leadSynthsBright'],
-    sectionParts: {
-      intro: { keep: ['pad'], plusOne: false },
-      verse: { keep: ['drums', 'bass', 'synthsPlucked'], plusOne: false },
-      preChorus: { keep: ['drums', 'bass', 'synthsPlucked', 'pad'], plusOne: true },
-      chorus: { keep: ['pad', 'bass'], plusOne: true },
-      bridge: { keep: ['drums', 'bass', 'leadSynthsBright', 'synthsPlucked'], plusOne: true },
-      break: { keep: ['pad'], plusOne: false },
-      outro: { keep: ['pad'], plusOne: true },
-    },
+    partsPlan: 'club',
     masteringReference: 'i-dont-wanna-wait',
   },
 };

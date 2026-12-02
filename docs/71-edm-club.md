@@ -19,23 +19,40 @@ genre). Measured as in docs/69 and docs/70 (Demucs four stems, Beat This!, `scri
 
 Bass ducks 16 dB after each kick (back by the &), the other music 3 dB. Chords: vi–V–I–IV (C#m–B–E–A) all song.
 
-## Built (2026-12-02)
+## Built (2026-12-02), then reviewed the same day
 
-- **Form**: three forms, one drawn per song (`structureChoices`): the reference's (second round 8+8), a festival one
-  (16-bar verse and drops, an 8-bar breakdown), a radio one (4-bar intro and outro). The drop is the bridge; the
-  sung chorus has no drums. No stray 1-bar breaks any more.
+Owner after the first version: "review the algo/pattern and adjust as necessary ... work your new stuff into it ...
+make sure that the chosen drum and bass pattern work with each other ... on the instrumentation, look at the rules that
+are there ... come up with your own", and "the instrument picker (which instruments, which combinations, which get
+doubled) and making the patterns work with each other is key". So the club material joins the pattern library instead of
+replacing it, and EDM has its own instrument picker.
+
+- **Form**: three forms, one drawn per song (`structureChoices`): the reference's, a festival one (16-bar verse and
+  drops, an 8-bar breakdown), a radio one (4-bar intro and outro). The drop is the bridge; the sung chorus has no drums.
 - **Chords**: one four-chord loop all song, drawn from five club loops (`chordLoopChoices`); melodies fitted to it.
-- **Drums**: `clubVerse` (kick, clap; some songs an offbeat closed hat or 16th shaker), `clubBuild` (hats 8ths then
-  16ths, snare rolling through the last bar), `clubDrop` (open hats on the &, closed hats on some "a"s, the kick and
-  hats out at the phrase end); a stop bar before every sung chorus.
-- **Bass** (`bassLines`, `arrangement-polish/club-lines.ts`): offbeat, rolling 16ths or octave offbeat, drawn per song
-  and section type, E1 to D#2; held notes under the sung chorus. Pumped 8 dB, the synths 4 dB.
-- **Synths**: a bright lead and a plucked synth always in the song; the leads play chord stabs (`stabs`): offbeat or
-  8ths in the verse and build, e-and, 3+3+2 or offbeat in the drop.
-- **Parts**: no guitars, pop strings or brass. Intro, break: pad. Sung chorus: pad, bass, one more (never drums).
-- **Fills**: the club set of the fill vocabulary (gaps, short stutters, open-hat lifts, kick runs, short rolls; no toms
-  or flams), at most two beats.
-- **Master**: towards the reference (`apps/brain/data/mastering-references/i-dont-wanna-wait.json`).
+- **Drums** (`drumStyles`): each section type draws from the club patterns and the library styles that suit its role:
+  verse club verse, house, garage; build club build, trance; drop club drop, house, big room, trance, half time; intro
+  and outro (when they have drums) club verse or house. A stop bar before every sung chorus.
+- **Bass that fits the drums** (`patterns/bass-fit.ts`): one pool, the library's EDM lines (simple, complex, the
+  pattern-lab offbeat set) and the club lines (offbeat, rolling 16ths, octaves, kick-locked, in the kick's gaps; held
+  under the sung chorus). Only lines that sit with the drawn kick are kept: over four on the floor the bass leaves the
+  kicks alone (the bar's downbeat aside); over a broken kick it locks to the kick or stays clear of it. 400 generated
+  songs: no clash. The legacy bass override leaves a fitted bass alone.
+- **Instrument picker** (`selection/club-parts.ts`, the recipe's `partsPlan: 'club'`): roster = drums, bass, pad, a
+  pluck and a bright lead, keys (house or electric piano) in 60% of songs, a second lead in 40%; no guitars, strings or
+  brass. Each part has a role: one sustained chord part (pad, or keys), one rhythm part (pluck, or keys when the pluck
+  is out), the lead in the drop (sometimes the build). Never pad, keys and pluck together. Energy climbs: intro and break
+  chords alone (a DJ intro with drums in a quarter of songs), verse drums, bass and one or two parts, build plus the pad,
+  sung chorus chords and bass with no drums, drop the most, the last drop one more. Every track of the song plays
+  somewhere (400 songs checked).
+- **Doubling, by design** (`arrangement-polish/club-lines.ts`): the rhythm part plays the section's stab rhythm (offbeat,
+  8ths, e-and, 3+3+2) or its own library pattern, drawn per song. In the drop the lead doubles the stabs an octave up
+  (60%) or answers with a sparser rhythm; a second lead or pluck layers in unison. Stabs are close-voiced in C4-B4.
+- **Pump, fills, master**: bass 8 dB, synths 4 dB where the drums play; the club fill set (gaps, short stutters,
+  open-hat lifts, kick runs, short rolls; at most two beats); mastered towards the reference
+  (`apps/brain/data/mastering-references/i-dont-wanna-wait.json`).
+- **Vocal effects**: EDM, Casperaki Pop and Bubblegum take twice the standard vocal-effect limits (`vocalFx` in the
+  recipe: 20 suggested, 6 of one effect, 12 ticked, 4 of one; owner: "a fair amount of vocal fx, no need to hold back").
 
 ## Engine fix, same day
 

@@ -30,7 +30,7 @@ import {
   type Line,
   type Word,
 } from '@casperaki/song-schema/vocal-fx-moments';
-import type { Song } from '@casperaki/song-schema';
+import { genreRecipe, type Song, type VocalFxLimits } from '@casperaki/song-schema';
 
 export * from '@casperaki/song-schema/vocal-fx-moments';
 
@@ -58,6 +58,16 @@ const tuneStrength = (changes: number) => changes / 2;
 
 export const MAX_SUGGESTIONS = 10;
 export const MAX_ON = 6;
+
+/** The standard limits; a genre may set its own (GenreRecipe.vocalFx: Casperaki Pop, Bubblegum and EDM take more). */
+export const STANDARD_VOCAL_FX_LIMITS: VocalFxLimits = { maxSuggestions: MAX_SUGGESTIONS, maxPerEffect: MAX_PER_EFFECT, maxOn: MAX_ON, maxOnPerEffect: MAX_ON_PER_EFFECT };
+
+/** A song's vocal-effect limits: its genre's, or the standard ones for a genre that sets none and for a song with no
+ *  genre (the schema's genre is optional). Throws for an unknown genre. */
+export function vocalFxLimits(genre: string | undefined): VocalFxLimits {
+  if (genre === undefined) return STANDARD_VOCAL_FX_LIMITS;
+  return genreRecipe(genre)?.vocalFx ?? STANDARD_VOCAL_FX_LIMITS;
+}
 
 /** At most this many effects are offered at one position: the top-ranked one and its alternatives (alternatives plan). */
 export const MAX_GROUP = 3;
@@ -205,13 +215,14 @@ export function chooseMoments(
   cands: readonly Candidate[],
   lines: readonly Line[],
   bpm: number,
-  opts: { readonly fixed?: readonly FixedMoment[]; readonly rejected?: readonly VocalFxRejection[] } = {},
+  opts: { readonly fixed?: readonly FixedMoment[]; readonly rejected?: readonly VocalFxRejection[]; readonly limits?: VocalFxLimits } = {},
 ): {
   chosen: ChosenMoment[];
   dropped: { c: Candidate; why: string }[];
   kept: { id: string; effect: VocalFxEffect; position: number }[];
 } {
   if (!(bpm > 0)) throw new Error(`chooseMoments: the tempo must be positive, got ${bpm}`);
+  const limits = opts.limits ?? STANDARD_VOCAL_FX_LIMITS;
   const fixed = opts.fixed ?? [];
   const rejected = opts.rejected ?? [];
   const dropped: { c: Candidate; why: string }[] = [];
@@ -239,8 +250,8 @@ export function chooseMoments(
   const kept: Candidate[] = [...fixed];
   // the positions: their top-ranked moments
   for (const c of ranked) {
-    if (kept.length >= MAX_SUGGESTIONS) {
-      left.set(c, `at most ${MAX_SUGGESTIONS} effects are suggested per song`);
+    if (kept.length >= limits.maxSuggestions) {
+      left.set(c, `at most ${limits.maxSuggestions} effects are suggested per song`);
       continue;
     }
     const same = kept.find((k) => k.segment === c.segment && k.line === c.line);
@@ -248,8 +259,8 @@ export function chooseMoments(
       left.set(c, isFixed.has(same) ? 'an effect you kept is on this line' : 'another effect on this line ranks higher');
       continue;
     }
-    if (kept.filter((k) => k.effect === c.effect).length >= MAX_PER_EFFECT) {
-      left.set(c, `at most ${MAX_PER_EFFECT} ${c.effect} effects are suggested per song`);
+    if (kept.filter((k) => k.effect === c.effect).length >= limits.maxPerEffect) {
+      left.set(c, `at most ${limits.maxPerEffect} ${c.effect} effects are suggested per song`);
       continue;
     }
     // in song time, across section boundaries; replace pairs split the same take only within a section
@@ -300,7 +311,7 @@ export function chooseMoments(
     if (why !== undefined) dropped.push({ c, why });
   }
   const position = (c: Candidate) => lines.findIndex((l) => l.segment === c.segment && l.index === c.line);
-  const on = tickMoments(kept, position, new Set(fixed));
+  const on = tickMoments(kept, position, new Set(fixed), limits);
   const chosen = kept
     .map((c, rank) => ({ c, rank }))
     .filter(({ c }) => !isFixed.has(c))
@@ -315,15 +326,20 @@ export function chooseMoments(
  * `positionOf` is a moment's line's index among the song's sung lines in song order, so a section's last line and the
  * next section's first line are next to each other too.
  */
-export function tickMoments<T extends { readonly effect: VocalFxEffect }>(ranked: readonly T[], positionOf: (m: T) => number, already: ReadonlySet<T> = new Set()): Set<T> {
+export function tickMoments<T extends { readonly effect: VocalFxEffect }>(
+  ranked: readonly T[],
+  positionOf: (m: T) => number,
+  already: ReadonlySet<T> = new Set(),
+  limits: VocalFxLimits = STANDARD_VOCAL_FX_LIMITS,
+): Set<T> {
   const on = new Set<T>(already);
   for (const m of ranked) {
-    if (on.size >= MAX_ON) break;
+    if (on.size >= limits.maxOn) break;
     if (on.has(m)) continue;
     const at = positionOf(m);
     if (!(at >= 0)) throw new Error(`tickMoments: a moment has no line position (${at})`);
     if ([...on].some((t) => Math.abs(positionOf(t) - at) === 1)) continue;
-    if ([...on].filter((t) => t.effect === m.effect).length >= MAX_ON_PER_EFFECT) continue;
+    if ([...on].filter((t) => t.effect === m.effect).length >= limits.maxOnPerEffect) continue;
     on.add(m);
   }
   return on;

@@ -79,12 +79,14 @@ describe('orchestrate (edm vertical slice)', () => {
     expect(plucked?.lowLevelType).toBe('synthsPlucked');
   });
 
-  it('per-segment activation follows the club form (drums only in verse, build and drop; choruses agree)', () => {
-    // Owner 2026-12-02 (docs/71): the intro, the sung chorus and the outro have no drums; the verse, build and drop do.
+  it('per-segment activation follows the club rules (drums in verse, build and drop, never the sung chorus; choruses agree)', () => {
+    // Owner 2026-12-02 (docs/71, selection/club-parts.ts): the verse, build and drop have drums, the sung chorus and the
+    // break never; the intro and outro now and then.
     const song = orchestrate(EDM_PARAMS);
     for (const [segName, payload] of Object.entries(song.arrangement)) {
       const inst = payload.instruments;
-      expect(inst.Drums === true, `${segName} Drums`).toBe(/^(verse|preChorus|bridge)/.test(segName));
+      if (/^(verse|preChorus|bridge)/.test(segName)) expect(inst.Drums, `${segName} Drums`).toBe(true);
+      if (/^(chorus|break)/.test(segName)) expect(inst.Drums === true, `${segName} Drums`).toBe(false);
     }
     const choruses = Object.entries(song.arrangement).filter(([n]) => n.startsWith('chorus'));
     const sig = (p: (typeof choruses)[number][1]) =>

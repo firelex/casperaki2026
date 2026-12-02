@@ -299,7 +299,7 @@ export function addThinPartners(input: ThinPartnerInput): ThinPartnerResult {
     if (!target) break;
     tried.add(`${target.type}:${target.kind}`);
     // A genre recipe fixes this section type's parts (Casperaki Pop's lean verse): no partner, no track switched on.
-    if (ctx.recipe?.sectionParts?.[target.type]) continue;
+    if (ctx.recipe?.sectionParts?.[target.type] || ctx.recipe?.partsPlan) continue;
     const lanes = patterns.segments[target.index]!.lanes;
     const before = measureSection(lanes);
 

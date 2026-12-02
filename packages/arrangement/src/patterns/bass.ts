@@ -36,6 +36,7 @@ import {
   type RealBassSelection,
 } from './bass-generators.js';
 import { addNoteEvent, emptyBarPattern } from './shared.js';
+import { selectFittingBass } from './bass-fit.js';
 import type { BarPattern, FamilyPattern, InstrumentFamily } from './types.js';
 
 export function generateBassPattern(
@@ -66,9 +67,14 @@ export function generateBassPattern(
   const useAuthored = authored.length > 0 && rng.next() < authored.length / (authored.length + 1);
   // A recipe's 808 sections hold a note from kick to kick (no draw: the other sections' draws stay as they were).
   const is808 = !preview && ctx.recipe?.bass808?.sectionTypes.includes(segmentType(segment.name)) === true;
+  // A recipe's fitted bass (EDM): library and club lines in one pool, kept when they sit with this section's kick
+  // (bass-fit.ts); one draw per section type, so repeated sections play the same line.
+  const fitted = !preview && !is808 ? ctx.recipe?.bassLines?.[segmentType(segment.name) as keyof NonNullable<typeof ctx.recipe.bassLines>] : undefined;
   if (is808) {
     if (!drumPattern) throw new Error(`generateBassPattern: ${segment.name} plays an 808 bass but has no drums`);
     real = select808BassPattern(drumPattern);
+  } else if (fitted) {
+    real = selectFittingBass(ctx.rng.fork(`patterns/bass/fit/${segmentType(segment.name)}`), ctx.params.genre, scale, fitted, drumPattern);
   } else if (preview) {
     real = { mode: 'chordRelative', ...chordRelativeSelection(rng, 'preview', preview.patterns) };
   } else if (useAuthored) {

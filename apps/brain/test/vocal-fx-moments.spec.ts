@@ -33,6 +33,8 @@ import {
   melodyCandidates,
   momentWords,
   tickMoments,
+  vocalFxLimits,
+  STANDARD_VOCAL_FX_LIMITS,
   type Candidate,
   type Line,
 } from '../src/vocalFx/moments.js';
@@ -414,6 +416,20 @@ describe('chooseMoments', () => {
     expect(chosen).toHaveLength(3);
     expect(chosen.filter((c) => c.on)).toHaveLength(2);
     expect(dropped.map((d) => d.why)).toEqual(['at most 3 telephone effects are suggested per song', 'at most 3 telephone effects are suggested per song']);
+  });
+
+  it('Casperaki Pop, Bubblegum and EDM take more vocal effects; other genres and songs without a genre the standard limits (owner 2026-12-02)', () => {
+    for (const genre of ['casperakiPop', 'casperakiPopBubblegum', 'edm']) {
+      const l = vocalFxLimits(genre);
+      expect(l.maxOn).toBeGreaterThan(STANDARD_VOCAL_FX_LIMITS.maxOn);
+      expect(l.maxSuggestions).toBeGreaterThan(STANDARD_VOCAL_FX_LIMITS.maxSuggestions);
+      expect(l.maxOnPerEffect).toBeGreaterThan(STANDARD_VOCAL_FX_LIMITS.maxOnPerEffect);
+    }
+    for (const genre of ['brightPop', 'rock', undefined]) expect(vocalFxLimits(genre)).toEqual(STANDARD_VOCAL_FX_LIMITS);
+    // Twelve moments of one effect on every second line: the standard limits tick 2, the generous ones 4.
+    const ms = Array.from({ length: 24 }, (_, i) => ({ effect: 'echo' as const, position: i * 2 }));
+    expect(tickMoments(ms, (m) => m.position).size).toBe(STANDARD_VOCAL_FX_LIMITS.maxOnPerEffect);
+    expect(tickMoments(ms, (m) => m.position, new Set(), vocalFxLimits('edm')).size).toBe(vocalFxLimits('edm').maxOnPerEffect);
   });
 
   it('tickMoments keeps the ticks it is given and adds the next allowed ones in rank order', () => {
