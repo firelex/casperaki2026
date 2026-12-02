@@ -5,7 +5,7 @@
 // The brain writes the words (a language model); this module is pure: it says which lines the melody has, checks
 // nothing itself (see vocals/written-lyrics.ts) and splices regenerated sections into the working song.
 
-import { baseGenre, parseSong, SUNG_TAKE_KINDS, vocalTakeFingerprint, Sha256Schema, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { baseGenre, genreRecipe, parseSong, SUNG_TAKE_KINDS, vocalTakeFingerprint, Sha256Schema, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import type { GenerateParams } from '../context.js';
@@ -399,6 +399,8 @@ export function applySungVocalsOver(working: Song, sung: { melody: SungMelody; t
 export type LyricsByType = Readonly<Record<string, readonly string[]>>;
 
 const LINE_BARS = 2;
+/** The beats a genre's every second lyric line leaves empty (its recipe's vocal space), 0 for none. */
+const vocalRestBeats = (genre: string): number => genreRecipe(genre)?.vocalSpace?.restBeats ?? 0;
 /** Section types whose every section has words of its own; the others sing the same words every time. */
 export const OWN_WORDS_TYPES: ReadonlySet<string> = new Set(['verse']);
 
@@ -502,7 +504,7 @@ export function applyLyricsFirst(working: Song, lyrics: LyricsByType): Song {
     for (const part of parts) {
       const lines = lyrics[part]!;
       if (lines.length * LINE_BARS !== bars) throw new TrackEditError(400, 'line_count', `The ${part} needs ${bars / LINE_BARS} lines (one per ${LINE_BARS} bars), not ${lines.length}.`);
-      recuts[part] = recutRhythm(source, lines, { bpm: shown.bpm, bars, echo: ECHO_TYPES.has(type) });
+      recuts[part] = recutRhythm(source, lines, { bpm: shown.bpm, bars, echo: ECHO_TYPES.has(type), restBeats: vocalRestBeats(shown.genre) });
       written = { ...written, ...linesBySection(generated, part, lines) };
     }
   }
@@ -534,7 +536,7 @@ export function newRhythm(working: Song, type: string): Song {
   const variants = rhythmVariantsOf(params.params);
   for (let v = (variants[type] ?? 0) + 1, tries = 0; tries < MELODY_TRIES; v++, tries++) {
     const rhythm = drawRhythm({ desiredPatternLength: bars, segmentType: type, genre: baseGenre(params.genre), tempo: params.bpm, rng: createRng(`${params.seed}/vocals/rhythm/${type}#v${v}`) });
-    const recuts = Object.fromEntries(parts.map((part) => [part, recutRhythm(rhythm, lines[part]!, { bpm: params.bpm, bars, echo: ECHO_TYPES.has(type) })]));
+    const recuts = Object.fromEntries(parts.map((part) => [part, recutRhythm(rhythm, lines[part]!, { bpm: params.bpm, bars, echo: ECHO_TYPES.has(type), restBeats: vocalRestBeats(params.genre) })]));
     const next = paramsWithoutSung(withRhythms(params, new Set([type]), recuts, { [type]: v }), new Set([type]));
     if (vocalSignature(orchestrate(next), type) === before) continue;
     return applyVocalParams(working, next, new Set([type]));

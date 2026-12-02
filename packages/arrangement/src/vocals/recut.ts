@@ -257,8 +257,9 @@ const notesOf = (st: State): Note[] => {
 };
 
 /** The cheapest layout of one line (grid steps from the section start), given the previous line's last note. */
-function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string): Note[] {
-  const lineEnd = lineStart + LINE_STEPS;
+function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0): Note[] {
+  // A line may leave its last steps empty (a recipe's vocal space, recutRhythm): it ends there.
+  const lineEnd = lineStart + LINE_STEPS - restSteps;
   // Longest first: on equal cost the longer note wins (an added note fills its time rather than clipping to a
   // sixteenth).
   const durs = [...new Set([...DURATIONS, ...source.map((n) => n.d).filter((d) => d % EIGHTH === 0)])].sort((a, b) => b - a);
@@ -404,22 +405,24 @@ function singOn(laid: readonly Note[], syl: readonly Syllable[], lineStart: numb
 /** A line's last note shorter than a beat is sung on to a beat (owner 2026-11-28, Pick Me Up: "act and back, being the
  *  last note should get a quarter note"), whatever its vowel, where the next note leaves room: half a beat of rest
  *  before it stays, so the note still reads as its own line's end (lyric-lines.ts), and the section's end. */
-function lineEndsSungOn(notes: readonly Note[], lineEnds: readonly number[], bars: number): Note[] {
+function lineEndsSungOn(notes: readonly Note[], lineEnds: readonly number[], bars: number, lineLimits: readonly number[]): Note[] {
   const out = [...notes];
-  for (const i of lineEnds) {
+  lineEnds.forEach((i, line) => {
     const n = out[i]!;
-    if (n.d >= Q) continue;
+    if (n.d >= Q) return;
     const next = out[i + 1];
-    // (The section's end too: the section repeats, or the next one starts.)
-    const room = (next ? next.s : bars * BEATS_PER_BAR * Q) - LEGATO_GAP - n.s;
+    // (The section's end too: the section repeats, or the next one starts; and a line's vocal space stays empty.)
+    const room = Math.min((next ? next.s : bars * BEATS_PER_BAR * Q) - LEGATO_GAP, lineLimits[line]!) - n.s;
     const d = Math.min(Q, room);
     if (d > n.d) out[i] = { s: n.s, d };
-  }
+  });
   return out;
 }
 
-/** The rhythm recut to the section's lines (one line per LINE_BARS bars, in order). */
-export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: { readonly bpm: number; readonly bars: number; readonly echo?: boolean }): RecutRhythm {
+/** The rhythm recut to the section's lines (one line per LINE_BARS bars, in order). With `restBeats`, every second line
+ *  ends that many beats before its bars do: the voice rests at the end of each 4 bars, room for vocal effects (a genre
+ *  recipe's vocal space, owner 2026-12-02, after "Would You", whose vocal rests every 4th bar). */
+export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: { readonly bpm: number; readonly bars: number; readonly echo?: boolean; readonly restBeats?: number }): RecutRhythm {
   if (lines.length * LINE_BARS !== opts.bars) {
     throw new Error(`recut: ${lines.length} lines for ${opts.bars} bars (one line per ${LINE_BARS} bars)`);
   }
@@ -428,6 +431,8 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
   // Each line as the search laid it (before singOn), for the lines that echo it.
   const asLaid: Note[][] = [];
   const lineEnds: number[] = [];
+  const restSteps = (i: number) => (i % 2 === 1 ? (opts.restBeats ?? 0) * Q : 0);
+  const lineLimits = lines.map((_, i) => (i + 1) * LINE_STEPS - restSteps(i));
   let prev: Tail | undefined;
   lines.forEach((text, i) => {
     const lineStart = i * LINE_STEPS;
@@ -437,8 +442,8 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
     // rhythm lines 1 and 2 got, pickups too: the same words come out on the same notes, other words on the nearest.
     const own = opts.echo && i % 4 >= 2
       ? asLaid[i - 2]!.map((n) => ({ s: n.s + 2 * LINE_STEPS, d: n.d }))
-      : source.filter((n) => n.s >= lineStart && n.s < lineStart + LINE_STEPS);
-    const raw = recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`);
+      : source.filter((n) => n.s >= lineStart && n.s < lineLimits[i]!);
+    const raw = recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i));
     asLaid.push(raw);
     const laid = singOn(raw, syl, lineStart, opts.bpm);
     notes.push(...laid);
@@ -447,7 +452,7 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
     const before = laid.at(-2);
     prev = { ...last, syllable: syl.at(-1)!, pd: before && barOf(before.s) === barOf(last.s) ? before.d : undefined };
   });
-  const out: RecutRhythm = { pattern: String(rhythm.id), source: rhythm, bars: opts.bars, notes: lineEndsSungOn(notes, lineEnds, opts.bars).map((n) => ({ start: n.s / Q, duration: n.d / Q })) };
+  const out: RecutRhythm = { pattern: String(rhythm.id), source: rhythm, bars: opts.bars, notes: lineEndsSungOn(notes, lineEnds, opts.bars, lineLimits).map((n) => ({ start: n.s / Q, duration: n.d / Q })) };
   // The lines must read back as written (a bug otherwise).
   const read = lyricLines(recutBars(out));
   const counts = lines.map((l) => syllablesOf(l).length);

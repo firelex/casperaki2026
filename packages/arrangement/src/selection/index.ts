@@ -816,6 +816,17 @@ export function selectInstruments(
 
   const instruments = builder.lanes;
   const recipeSegments = recipeSectionParts(ctx, segments, instruments.map((l) => l.lane), essentialLaneNames, alwaysNames, rng.fork('recipe/sections'));
+  // A recipe's bigger last chorus (owner 2026-12-02, "Need For Speed": the last chorus's synths 4-5 dB louder than the
+  // earlier ones): a bright lead synth that plays in the last chorus only. Added last, so every other lane and draw
+  // stays as it was.
+  if (ctx.recipe?.lastChorusLayer) {
+    const last = recipeSegments.map((s) => segmentType(s.segmentName)).lastIndexOf('chorus');
+    if (last >= 0) {
+      const layer = builder.add(LEAD_BRIGHT, false, true);
+      if (!layer) throw new Error(`selectInstruments: no candidates for the last chorus's lead synth (genre "${genre}")`);
+      recipeSegments[last] = { ...recipeSegments[last]!, activeLanes: [...recipeSegments[last]!.activeLanes, layer] };
+    }
+  }
   return loop ? { instruments, segments: recipeSegments, loop } : { instruments, segments: recipeSegments };
 }
 

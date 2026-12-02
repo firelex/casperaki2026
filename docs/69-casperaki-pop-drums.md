@@ -67,3 +67,46 @@ Not modelled: Song A's flammed hat is a property of its sample, not of the patte
 `measure_hits.py <drums.wav> <beats.json> <bar seconds> <name>` → `regrid.py <hits.json>` →
 `show.py <hits.json> <first bar> <last bar>` (bar-by-bar map) and `fold.py <hits.json> <cycle bars> "<bar list>" <min share>`
 (how often each 1/24-beat slot is hit). Beats come from `apps/brain/python/beat_track.py`.
+
+## Arrangement and production (measured 2026-12-02, four-stem Demucs split)
+
+Per-bar level of each stem (drums, bass, vocals, other), the mix's loudness (ffmpeg EBU R128), spectrum, stereo width
+(side against mid), the level across one beat (ducking), and the bass line (pYIN on the bass stem). Script:
+`packages/arrangement/scripts/drum-reference/arrangement.py`.
+
+| | Song A (121 bpm, 98 bars) | Song B (140 bpm, 115 bars) |
+|---|---|---|
+| Loudness | -7.0 LUFS, range 4.7 LU | -8.0 LUFS, range 5.9 LU |
+| Tone | 8-16 kHz 13.5 dB under the sub band | dark: 8-16 kHz 20 dB under the sub band |
+| Balance (stem vs mix) | bass -3.5, drums -6.7, vocals -7.7, synths -11.7 dB | 808 -1.5 (the loudest thing), vocals -10, drums -11, keys -12.6 dB |
+| Stereo | drums and bass mono, synths very wide, vocals a little wide | the same |
+| Ducking | at most 3 dB, none audible | none |
+| Chords | F#-B-G-A, one a bar, the whole song; bridge G-E-B-B | C-B-A-A-F-C-G-G, one a bar, the whole song |
+| Bass | short notes (median 0.28 beat), on the chord root | 808: long notes (median 1.6 beats), slides |
+| Form | 1-bar intro; verse with the bass 10 dB down; pre-chorus with the bass up; a 1-2 bar stop before every chorus (bass and kick out, a riser); bridge with the drums 9 dB down and almost no hats; a bar of voice alone before the last chorus, whose synths are 4-5 dB louder than the earlier choruses | 8-bar piano intro; every 4th bar no kick, no snare on 3 and the vocal rests; two 8-bar sections without hats, the drums stopping in their 7th bar; a 2-bar break with the bass out; 8-bar fade-out that also darkens (low-pass) |
+
+The drum generator's trap flavour does not yet leave out bar 4's kick (Song B: kick on 1, kick on 3, kick on 1, no kick).
+
+## Built into Casperaki Pop (2026-12-02)
+
+Owner: "build this all into the casperaki pop style", then "My rules don't matter - we should imitate the songs." Recipe
+fields in `packages/song-schema/src/genres.ts` (each a hook other recipes can use):
+
+- **Trap verses breathe every 4th bar** (`casperakiPopTrap`): kick on 1, on 3 (75%), on 1, then none.
+- **`vocalSpace: { restBeats: 4, shortLineMaxSyllables: 7 }`**: lyrics written first leave the 4th bar of every 4 empty
+  (every second 2-bar line ends a bar early; the next line's pickup may start in its last beat), room for the vocal
+  effects, which go where the voice rests (a gap of a beat or more after the sung end). The recut (`recut.ts`,
+  `restBeats`) does the timing; the lyric writer is told every second line is short and the check enforces it
+  (`checkFreeLyrics`, `lyricsFirst.ts`). Songs already written keep their stored rhythm until New rhythm or new lyrics.
+- **`chorusStop`**: the last bar of every section before a chorus (back-to-back choruses too, as in "Need For Speed")
+  has no kick and no bass; bass notes are cut at the bar (`arrangement-polish/chorus-stop.ts`, last step of
+  `arrangeParts`). The riser before a chorus was already there.
+- **`bass808: { sectionTypes: ['verse'] }`**: the verse bass is a note on every kick of the drums' first two bars, held to
+  the next kick (`select808BassPattern`), exempt from the legacy bass overrides.
+- **Bridge stripped back**: drum style `casperaki-pop-bridge` (the pop kick and a clap on 2 and 4, no snare, no hats) and
+  `sectionParts.bridge` = drums, bass and one more part (the always-playing guitar and pluck too give way here).
+- **`lastChorusLayer`**: the last chorus gets a bright lead synth that plays nowhere else (added after every other
+  lane, so the rest of the song is unchanged).
+
+Not built: B's darker, 808-heavy mix. Mastering to "Your Love Is My Drug" sets the song's tone, and the mix is per song,
+not per section.

@@ -40,6 +40,8 @@ export function checkFreeLyrics(
   lineCounts: Readonly<Record<string, number>>,
   title: string,
   recentOpenings: readonly string[],
+  /** A genre's vocal space (recipe vocalSpace): every second line ends early, so it has at most this many syllables. */
+  shortLineMaxSyllables?: number,
 ): FreeLyricsProblem[] {
   const problems: FreeLyricsProblem[] = [];
   const titleWords = new Set(wordsOf(title).map(norm));
@@ -63,6 +65,11 @@ export function checkFreeLyrics(
         const spelled = words.map((w) => pronounce(w)!.syllables.join('-').toLowerCase()).join(' ');
         const fix = n > MAX_LINE_SYLLABLES ? `remove at least ${n - MAX_LINE_SYLLABLES} syllable${n - MAX_LINE_SYLLABLES === 1 ? '' : 's'}` : `add at least ${MIN_LINE_SYLLABLES - n}`;
         problems.push({ type, line: i, message: `It has ${n} syllables (${spelled}); every line must have ${MIN_LINE_SYLLABLES} to ${MAX_LINE_SYLLABLES}: ${fix}.` });
+        return;
+      }
+      if (shortLineMaxSyllables !== undefined && i % 2 === 1 && n > shortLineMaxSyllables) {
+        const spelled = words.map((w) => pronounce(w)!.syllables.join('-').toLowerCase()).join(' ');
+        problems.push({ type, line: i, message: `It has ${n} syllables (${spelled}); every second line (lines 2, 4, 6 and so on) is short, so the singer can rest after it: at most ${shortLineMaxSyllables} syllables. Remove at least ${n - shortLineMaxSyllables}.` });
         return;
       }
       counted[i] = n;

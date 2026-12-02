@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Song } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, generatorParams, lyricLines, newMelody, newRhythm, orchestrate, sungSections, TrackEditError, writeMelody, type LyricLine } from '../src/index.js';
+import { applyLyricsFirst, generatorParams, lyricLines, newMelody, newRhythm, orchestrate, OWN_WORDS_TYPES, sungSections, TrackEditError, writeMelody, type LyricLine } from '../src/index.js';
 import { WRITTEN_LYRICS_PARAM } from '../src/vocals/written-lyrics.js';
 import { sungLineSyllables } from '../src/vocals/written-lyrics.js';
 import { LYRIC_RHYTHMS_PARAM } from '../src/vocals/lyric-rhythms.js';
@@ -192,5 +192,37 @@ describe('lyrics first on a section longer than its pattern', () => {
       expect(words, seed).toEqual([...lines, lines[2], lines[3]]);
       expect(notAsWritten(sung, words), seed).toEqual([]);
     }
+  });
+});
+
+// Owner 2026-12-02: Casperaki Pop imitates the reference songs, whose voice rests at the end of every 4 bars (recipe
+// vocalSpace): lyrics written first leave the 4th bar of every 4 empty, but for a pickup into the next line.
+describe('lyrics first, Casperaki Pop: room for vocal effects', () => {
+  const pop = orchestrate({ ...PARAMS, genre: 'casperakiPop', seed: 'space' });
+  const parts = Object.fromEntries(sungSections(pop).map((s) => [OWN_WORDS_TYPES.has(s.type) ? s.name : s.type, s.type] as const));
+  const lyrics = Object.fromEntries(Object.entries(parts).map(([part, type]) => {
+    const lines = (LYRICS as Record<string, string[]>)[type]!;
+    const n = sungSections(pop).find((s) => s.type === type)!.words.length;
+    return [part, Array.from({ length: n }, (_, i) => lines[i % 4]!)];
+  }));
+  it('every sung section is quiet in the last bar of each 4, but for its last beat', () => {
+    const written = applyLyricsFirst(pop, lyrics);
+    let rests = 0;
+    for (const s of sungSections(written)) {
+      const bars = written.arrangement[s.name]!.overrides.Vocal!.bars!;
+      bars.forEach((bar, b) => {
+        for (const [k, es] of Object.entries(bar.notes ?? {})) {
+          for (const e of es ?? []) {
+            if (e.type !== 'vocalNote') continue;
+            const at = b * 4 + Number(k);
+            const inGroup = at % 16;
+            expect(inGroup < 12 || inGroup >= 15, `${s.name} note at ${at}`).toBe(true);
+            if (inGroup < 12) expect(inGroup + (e as { duration: number }).duration, `${s.name} note at ${at} rings into the rest`).toBeLessThanOrEqual(12);
+          }
+        }
+        if (b % 4 === 3) rests++;
+      });
+    }
+    expect(rests).toBeGreaterThan(4);
   });
 });

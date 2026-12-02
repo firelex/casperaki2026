@@ -75,3 +75,13 @@ describe('checks for lyrics written first', () => {
     expect(checkFreeLyrics({ verse: VERSE.slice(0, 3), chorus: CHORUS }, counts, 'Cinnamon Boulevard', [])).toEqual([expect.objectContaining({ type: 'verse', line: -1 })]);
   });
 });
+
+describe('short lines (a genre recipe\'s vocal space, Casperaki Pop 2026-12-02)', () => {
+  it('every second line has at most the recipe\'s syllables; the others keep 4 to 11', () => {
+    expect(checkFreeLyrics({ verse: VERSE, chorus: CHORUS }, counts, 'Cinnamon Boulevard', [], 7)).toEqual([]);
+    const p = checkFreeLyrics({ verse: [VERSE[0]!, 'A name that I really do not know', VERSE[2]!, VERSE[3]!], chorus: CHORUS }, counts, 'Cinnamon Boulevard', [], 7);
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatchObject({ type: 'verse', line: 1 });
+    expect(p[0]!.message).toMatch(/at most 7 syllables/u);
+  });
+});

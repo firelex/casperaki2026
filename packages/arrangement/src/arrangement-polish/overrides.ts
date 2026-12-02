@@ -654,7 +654,9 @@ export function applyArrangementOverrides(
       lanes[drumLane] = applyDrumDecision(ctx, segment, lanes[drumLane]!, dec);
     }
 
-    if (bassLane && lanes[bassLane] && !keepBass) {
+    // A recipe's 808 sections keep their line (it follows their kick).
+    const is808 = ctx.recipe?.bass808?.sectionTypes.includes(segmentType(segPat.segmentName)) === true;
+    if (bassLane && lanes[bassLane] && !keepBass && !is808) {
       const bdec = bassDecisions[segPat.segmentName];
       if (bdec) lanes[bassLane] = synthesizeBassOverrideForSegment(segment, bdec);
     }

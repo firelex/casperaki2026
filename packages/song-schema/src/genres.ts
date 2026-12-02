@@ -62,6 +62,16 @@ export interface GenreRecipe {
   /** How much more reverb and delay (dB) the sung vocals get per section type than the standard vocal sends (the
    *  wetter chorus), instead of the base genre's; missing types get 0. */
   readonly vocalSendLiftDb?: VocalSendLifts;
+  /** Room for vocal effects: every second lyric line (of two bars) ends `restBeats` beats early, so the voice rests at
+   *  the end of every 4 bars, and those lines have at most `shortLineMaxSyllables` syllables. Applies to lyrics written
+   *  first (the recut) and to the lyric writer's brief. */
+  readonly vocalSpace?: { readonly restBeats: number; readonly shortLineMaxSyllables: number };
+  /** The last bar of every section before a chorus stops: no kick and no bass (the riser before the chorus plays on). */
+  readonly chorusStop?: boolean;
+  /** The bass of these section types holds each note from one kick to the next (an 808 line, the hip-hop bass). */
+  readonly bass808?: { readonly sectionTypes: readonly string[] };
+  /** The song's last chorus gets one more part than the other choruses (a lead synth layer). */
+  readonly lastChorusLayer?: boolean;
 }
 
 /** dB added to a sung vocal's reverb and delay sends. */
@@ -87,8 +97,16 @@ export const GENRE_RECIPES = {
       verse: ['casperaki-pop-verse'],
       preChorus: ['casperaki-pop-section'],
       chorus: ['casperaki-pop-section'],
-      bridge: ['casperaki-pop-section'],
+      bridge: ['casperaki-pop-bridge'],
     },
+    // Owner 2026-12-02, "build this all into the casperaki pop style", from the two reference songs' arrangements
+    // (docs/69, "Arrangement and production"): the voice rests at the end of every 4 bars ("Would You"), leaving room
+    // for vocal effects; a stop bar before every chorus and a stripped-back bridge with no hats ("Need For Speed"); a
+    // bigger last chorus; an 808 bass held from kick to kick in the trap verses.
+    vocalSpace: { restBeats: 4, shortLineMaxSyllables: 7 },
+    chorusStop: true,
+    bass808: { sectionTypes: ['verse'] },
+    lastChorusLayer: true,
     // Owner 2026-11-28: "make sure the casperaki pop always gets guitar and a bouncy synth" (the plucked synth).
     alwaysPlays: ['electricGuitarClean', 'synthsPlucked'],
     // Owner 2026-11-28: "make sure the guitar is syncopated", then "I wasn't able to get proper strummed guitars": the
@@ -104,7 +122,7 @@ export const GENRE_RECIPES = {
     // Owner 2026-11-28: "more instrument variety between verse and chorus" -> lean verse (drums, bass, the guitar and
     // one more part), and a chorus with more parts than the verse, rotating as the patterns do ("as long as we have
     // more in the chorus than in the verse").
-    sectionParts: { verse: { keep: ['drums', 'bass', 'electricGuitarClean'], plusOne: true } },
+    sectionParts: { verse: { keep: ['drums', 'bass', 'electricGuitarClean'], plusOne: true }, bridge: { keep: ['drums', 'bass'], plusOne: true } },
     busierThan: { chorus: 'verse' },
     masteringReference: 'your-love-is-my-drug',
     mix: {

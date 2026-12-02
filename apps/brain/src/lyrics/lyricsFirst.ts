@@ -6,7 +6,7 @@
 // lines, up to MAX_ROUNDS answers in all, without reasoning (about 1.5 s each) but for the last REASONING_ROUNDS. Still wrong after that: an error
 // naming the lines. The arrangement then bends a rhythm to the words (applyLyricsFirst).
 
-import { baseGenre } from '@casperaki/song-schema';
+import { baseGenre, genreRecipe } from '@casperaki/song-schema';
 import { checkFreeLyrics, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, type FreeLyricsProblem, type LyricsByType } from '@casperaki/arrangement';
 import { z } from 'zod';
 
@@ -82,6 +82,15 @@ function verses(r: LyricsFirstRequest): string {
   return `${numbered.join(', ')} are different verses: each one goes on with the story, with new lines and new details, and no line of one verse is repeated in another. Every other part is sung the same every time it comes round, so write it once.`;
 }
 
+/** A genre recipe's vocal space (Casperaki Pop): every second line ends early, the singer resting after it. */
+const shortLineMax = (r: LyricsFirstRequest): number | undefined => genreRecipe(r.genre)?.vocalSpace?.shortLineMaxSyllables;
+
+function shortLines(r: LyricsFirstRequest): string[] {
+  const max = shortLineMax(r);
+  if (max === undefined) return [];
+  return [`- Leave space: every second line (lines 2, 4, 6 and so on) is short, at most ${max} syllables, because the singer stops after it and the music answers. A short line that lands hard (a phrase, a tag, a twist) is best.`];
+}
+
 function brief(r: LyricsFirstRequest): string {
   // A genre recipe (Casperaki Pop) is written for as its base genre.
   const genre = GENRE_LABELS[baseGenre(r.genre)];
@@ -93,6 +102,7 @@ function brief(r: LyricsFirstRequest): string {
     "How today's chart pop lyrics are written:",
     '- Plain, conversational words, the way people talk and text now: contractions, everyday slang where it fits, mostly short words. Nothing poetic or old-fashioned.',
     `- Short, punchy lines: every line has ${MIN_LINE_SYLLABLES} to ${MAX_LINE_SYLLABLES} syllables, most of them 5 to 9.`,
+    ...shortLines(r),
     '- The chorus is the hook: it is built on the title (or a short phrase from it), sung at least twice in the chorus. Repeating a line, or a line with one word changed, is good. It should be easy to sing along to after one listen.',
     '- Verses tell a simple, relatable situation with one or two specific details (a place, a thing, a moment), not a list of images.',
     '- Direct emotion and attitude: confident, cheeky, hurt, defiant, giddy or in love. Say what you feel.',
@@ -154,7 +164,7 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
     // Checked with the parts that keep their words; only the new parts' problems are sent back.
     const keptLines = Object.fromEntries((r.kept ?? []).map((k) => [k.type, k.lines]));
     const keptCounts = Object.fromEntries((r.kept ?? []).map((k) => [k.type, k.lines.length]));
-    const problems = checkFreeLyrics({ ...keptLines, ...parsed }, { ...keptCounts, ...counts }, r.title, r.recentOpenings).filter((p) => p.type in counts);
+    const problems = checkFreeLyrics({ ...keptLines, ...parsed }, { ...keptCounts, ...counts }, r.title, r.recentOpenings, shortLineMax(r)).filter((p) => p.type in counts);
     if (problems.length === 0) return parsed;
     wrong = problems.map((p) => describeProblem(p, r)).join('\n');
     messages.push(

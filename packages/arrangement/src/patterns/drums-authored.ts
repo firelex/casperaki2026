@@ -76,8 +76,8 @@ function trapHats(rng: Rng): DrumBlueprint {
 //   - "pop" flavour, after Kim Petras' "Need For Speed" (121 bpm): kick on 1, 2& and 3& with the 1 left out every
 //     other bar, snare and clap on 2 and 4 with a ghost snare just before 4, straight 8th hats with a 16th on 3a,
 //     and a roll of straight 32nds from 4& into the downbeat at the end of every 4-bar phrase.
-//   - "trap" flavour, after TAEYANG's "Would You" (140 bpm, trap half time): a lone kick on 1, snare and clap on 3,
-//     pushed to 4 in the second bar; hats in a 3+3+2 sixteenth cell (1, 1a, 2&) instead of straight 16ths, a 32nd
+//   - "trap" flavour, after TAEYANG's "Would You" (140 bpm, trap half time): a lone kick on 1 (on 3 in bar 2, none in
+//     bar 4), snare and clap on 3, pushed to 4 in the second bar; hats in a 3+3+2 sixteenth cell (1, 1a, 2&) instead of straight 16ths, a 32nd
 //     double on 4, and every second bar a roll after 4& that speeds up from 32nd triplets to 64ths.
 // These patterns are written off the 32nd grid (thirds and sixteenths of a beat), so they need the engines' fine
 // drum grid (192 steps a bar, engine-adapter drum lowering). Positions are beats in a 4-bar (16-beat) cycle.
@@ -142,7 +142,7 @@ const TRAP_ROLLS: readonly (readonly number[])[] = [
 function casperakiPopTrap(rng: Rng): DrumBlueprint {
   const lanes: Lanes = {};
   const secondSnareOn4 = rng.next() < 0.8; // measured 100%; sometimes plain half time
-  const kickInBar2 = rng.next() < 0.5; // measured 38%
+  const kickInBar2 = rng.next() < 0.75; // measured in 3 of 4 phrases (a pickup instead in the 4th)
   const kickBounce = rng.next() < 0.3 ? rng.pick([0.75, 3.5]) : undefined; // an 808 pickup now and then
   const rolls = [rng.pick(TRAP_ROLLS), rng.pick(TRAP_ROLLS)];
   for (let bar = 0; bar < 4; bar++) {
@@ -151,7 +151,8 @@ function casperakiPopTrap(rng: Rng): DrumBlueprint {
     if (!second) {
       hit(lanes, 'bassDrum1', o);
       if (kickBounce !== undefined) hit(lanes, 'bassDrum1', o + kickBounce);
-    } else if (kickInBar2) hit(lanes, 'bassDrum1', o + 2);
+    } else if (kickInBar2 && bar === 1) hit(lanes, 'bassDrum1', o + 2);
+    // Bar 4 is the phrase's breath (measured every 4th bar, owner 2026-12-02): no kick, and the vocal rests too.
     const snare = second && secondSnareOn4 ? 3 : 2;
     hit(lanes, 'snareDrum1', o + snare);
     hit(lanes, 'clap', o + snare);
@@ -177,10 +178,18 @@ function casperakiPopSection(rng: Rng): DrumBlueprint {
   return casperakiPopPop(rng);
 }
 
+/** Casperaki Pop's bridge, stripped back as in "Need For Speed" (drums about 9 dB down, the hats almost gone): the
+ *  pop flavour's kick and a clap on 2 and 4, no snare and no hats. */
+function casperakiPopBridge(rng: Rng): DrumBlueprint {
+  const pop = casperakiPopPop(rng);
+  return { bassDrum1: [...pop.bassDrum1!], clap: [...pop.clap!] };
+}
+
 /** Generators by name, referenced from proposals and (once approved) from
  *  bank-index.json `{ "authoredAlgo": "<name>" }`. */
 export const AUTHORED_DRUM_ALGOS: Readonly<Record<string, AuthoredDrumGenerator>> = {
   trapHats,
   casperakiPopVerse,
   casperakiPopSection,
+  casperakiPopBridge,
 };

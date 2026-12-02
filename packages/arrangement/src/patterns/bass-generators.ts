@@ -429,6 +429,18 @@ export function selectHipHopBassPattern(
   };
 }
 
+/**
+ * An 808 line (a genre recipe's bass808, owner 2026-12-02, after "Would You"): a note on every kick of the drums'
+ * first two bars, each held to the next kick (the last to the end of bar 2), on the chord root at octave 2. Throws
+ * when the drums have no kick there.
+ */
+export function select808BassPattern(drumPattern: FamilyPattern): RealBassSelection {
+  const hits = kickSlots(drumPattern);
+  if (hits.length === 0) throw new Error('select808BassPattern: the drums have no kick in their first two bars');
+  const pattern = hits.map((slot, i) => Object.freeze([slot / HIPHOP_SLOTS_PER_BEAT, ((hits[i + 1] ?? HIPHOP_TOTAL_SLOTS) - slot) / HIPHOP_SLOTS_PER_BEAT, 0]) as BassHit);
+  return { mode: 'chordRelative', styleName: '808', patternIndex: -1, pattern: Object.freeze(pattern), patternBars: 2, rootMidiOctave: 2 };
+}
+
 // ---------------------------------------------------------------------------
 // Dispatch — legacy config.json#defaultStyleMappings.bassPatterns
 // ---------------------------------------------------------------------------

@@ -47,6 +47,7 @@ import { generateChords } from '../chords/index.js';
 import { generatePatterns } from '../patterns/index.js';
 import { selectInstruments } from '../selection/index.js';
 import { generateSongStructure } from '../structure/index.js';
+import { applyChorusStops } from '../arrangement-polish/chorus-stop.js';
 import { sectionMelodies, writeVocals } from '../vocals/index.js';
 import type { MergedPrecedent } from '../vocals/precedents.js';
 import { vocalMelodyShownIn } from '../vocals/vocal-melody.js';
@@ -253,7 +254,8 @@ export function arrangeParts(
     editedTracks.size === 0
       ? partners.patterns
       : withEditedTracks(partners.patterns, written(selection, edited.laneVariants, partners.laneForks), editedTracks);
-  return { selection, patterns, drumDecisions, thinPartners: partners.added };
+  // A recipe's stop bar before each chorus, last: no later step brings the kick or the bass back.
+  return { selection, patterns: applyChorusStops(ctx, structureWithChords, selection, patterns), drumDecisions, thinPartners: partners.added };
 }
 
 /** The song's patterns: the edited tracks as written with their edits, every other lane as resolved without them. */

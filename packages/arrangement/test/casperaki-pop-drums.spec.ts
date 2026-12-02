@@ -67,6 +67,7 @@ describe('Casperaki Pop drums', () => {
           expect(inBar(bp.hiHatClosed1, bar)).toEqual(expect.arrayContaining([3, 3.125, 3.5]));
         } else {
           expect(inBar(bp.bassDrum1, bar).every((k) => k === 2)).toBe(true);
+          if (bar === 3) expect(inBar(bp.bassDrum1, bar), 'bar 4: no kick').toEqual([]);
           expect([[2], [3]]).toContainEqual(inBar(bp.snareDrum1, bar));
           // the roll: from 4& to the bar's end, at least five hits
           expect(inBar(bp.hiHatClosed1, bar).filter((h) => h >= 3.5).length).toBeGreaterThanOrEqual(5);

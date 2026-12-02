@@ -108,6 +108,9 @@
     "casperaki-pop-section": {
       "authoredAlgo": "casperakiPopSection"
     },
+    "casperaki-pop-bridge": {
+      "authoredAlgo": "casperakiPopBridge"
+    },
     "authored-gmd-latin-baiao-bomba": {
       "file": "authored/gmd-latin-baiao-bomba.json"
     },

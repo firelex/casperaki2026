@@ -345,4 +345,20 @@ describe('the recut', () => {
     expect(misses / syllables).toBeLessThan(0.016);
     expect(restMisses / syllables).toBeLessThan(0.005);
   }, 120_000);
+
+  it('vocal space (Casperaki Pop, owner 2026-12-02): every second line ends a bar early, so the voice rests in every 4th bar but for a pickup', () => {
+    const lines = ['I keep on dancing in the kitchen light', 'Tell me why you never call', 'We never talk about the things we lost', 'Maybe I should let it go'];
+    for (const bpm of [90, 120, 140]) {
+      for (const e of loadPrecedentBank('drLuke').filter((p) => p.properties.end - p.properties.start >= 8).slice(0, 40)) {
+        const r = recutRhythm(e, lines, { bpm, bars: 8, echo: true, restBeats: 4 });
+        expectSingable(r, lines, bpm, false);
+        for (const n of r.notes) {
+          const inGroup = n.start % 16;
+          // Bar 4 of each 4 is free; the next line's pickup may start in its last beat.
+          expect(inGroup < 12 || inGroup >= 15, `${e.id} at ${bpm}: note at ${n.start}`).toBe(true);
+          if (inGroup < 12) expect(inGroup + n.duration, `${e.id} at ${bpm}: note at ${n.start} sung into the rest`).toBeLessThanOrEqual(12);
+        }
+      }
+    }
+  }, 120_000);
 });

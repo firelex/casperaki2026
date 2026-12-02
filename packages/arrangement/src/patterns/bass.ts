@@ -28,7 +28,9 @@ import type { GeneratorContext } from '../context.js';
 import { authoredBassStylesFor, BASS_BEATS_PER_LEGACY_BAR, chordRelativeSelection, selectBassPattern } from './bass-bank.js';
 import { bassPreviewFromParams } from './proposals.js';
 import { nearestRootDelta } from './pad.js';
+import { segmentType } from '../arrangement-polish/segment-type.js';
 import {
+  select808BassPattern,
   selectHipHopBassPattern,
   selectRealBassPattern,
   type RealBassSelection,
@@ -61,7 +63,12 @@ export function generateBassPattern(
   // draw only happens when a genre has some, so other songs are unchanged.
   const authored = preview ? [] : authoredBassStylesFor(ctx.params.genre);
   const useAuthored = authored.length > 0 && rng.next() < authored.length / (authored.length + 1);
-  if (preview) {
+  // A recipe's 808 sections hold a note from kick to kick (no draw: the other sections' draws stay as they were).
+  const is808 = !preview && ctx.recipe?.bass808?.sectionTypes.includes(segmentType(segment.name)) === true;
+  if (is808) {
+    if (!drumPattern) throw new Error(`generateBassPattern: ${segment.name} plays an 808 bass but has no drums`);
+    real = select808BassPattern(drumPattern);
+  } else if (preview) {
     real = { mode: 'chordRelative', ...chordRelativeSelection(rng, 'preview', preview.patterns) };
   } else if (useAuthored) {
     const style = rng.pick(authored);
