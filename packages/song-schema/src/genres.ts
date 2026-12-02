@@ -127,6 +127,12 @@ export interface GenreRecipe {
    *  'library' (its own library pattern). In the drop the lead doubles the stabs an octave up, or plays its own sparser
    *  stabs (club-lines.ts). */
   readonly stabs?: Readonly<Partial<Record<SongSectionType, readonly StabRhythm[]>>>;
+  /** Wherever the guitar plays, the pad plays too (Organic Vibes, owner 2026-12-02: "if we have a finger picked guitar,
+   *  we always need a bit more - like a pad"). Under the pop rules only. */
+  readonly padUnderGuitar?: boolean;
+  /** The bass takes only sounds of these kinds (catalogue lowLevels): Organic Vibes, which has no basses of its own,
+   *  would otherwise draw from every style (808s, wobbles, distorted basses). */
+  readonly bassSounds?: readonly string[];
   /** The tonal tracks (bass, pluck, pad, keys, leads) take the catalogue's sounds of this style first (a sample pack
    *  made for the genre, docs/74), else the base genre's. */
   readonly soundStyle?: string;
@@ -459,6 +465,41 @@ export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> =
     alwaysPlays: [],
     partsPlan: 'pop',
     refuseFamilies: ['popBrass'],
+  },
+  // Owner 2026-12-02: "fix organic vibes in the same way as we fixed bright pop" (docs/75). Measured on 40 legacy songs:
+  // the bass met the kick badly in 18% of sections, 30 songs had two keyboards and 16 two guitars at once, and the verse
+  // was as full as the chorus (3.1 against 3.2 melodic parts). Bright Pop's picker by role with an acoustic roster
+  // (selection/index.ts rollOrganicRoster), its own library grooves, and a relaxed bass fitted to the kick.
+  organicVibes: {
+    label: 'Organic',
+    blurb: 'Acoustic, relaxed, natural',
+    base: 'organicVibes',
+    drumStyles: {},
+    bassFit: 'pop',
+    bassLines: {
+      intro: ['held'],
+      verse: ['held', 'kickLocked'],
+      preChorus: ['kickLocked', 'held', 'offbeat'],
+      chorus: ['kickLocked', 'offbeat', 'held'],
+      bridge: ['held'],
+      break: ['held'],
+      outro: ['held', 'kickLocked'],
+    },
+    // An acoustic genre's bass: electric, upright or a soft synth bass (the library has none tagged Organic Vibes).
+    bassSounds: ['bassesElectric', 'bassesAcoustic', 'bassesSynthSoft'],
+    padUnderGuitar: true,
+    // The pads move with the beat (owner 2026-12-02: "gently pulsate in line with the beat ... a stereo flanging
+    // effect in line with the beat - like the pads in Cher's Believe"). The synths bus (Organic Vibes' pads; it has
+    // no plucks or leads) pumps gently on every beat (its SimpleSide at slot 4: mix 0.3, a one-beat cycle, instead of
+    // 0.52 every two beats) and a stereo flanger sweeps once a bar (BeatFlanger: mix 0.45, 4-beat cycle, 3.3 ms
+    // sweep, feedback 0.5, the right channel a quarter cycle behind).
+    mix: {
+      lanes: {},
+      buses: { synths: { '4': [0.3, 0, 0, 0, 5.7, 0.287625432, 0.997907937, 0, 0.998327732, 1, 0] } },
+      inserts: { synths: [{ factory: 'makeBeatFlanger', params: [0.45, 0.5, 0.5, 0.55, 0.25] }] },
+    },
+    alwaysPlays: [],
+    partsPlan: 'pop',
   },
 };
 

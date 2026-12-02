@@ -58,6 +58,7 @@ inline std::unique_ptr<aw::Plugin> makeAwByFactory(const std::string& f, double 
     else if (f == "makeADClip7") p = makeADClip7();
     else if (f == "makeTapeDelay") p = makeTapeDelay();
     else if (f == "makeSimpleSide") p = makeSimpleSide();
+    else if (f == "makeBeatFlanger") p = makeBeatFlanger();
     else if (f == "makeFreqShiftEcho") p = makeFreqShiftEcho();
     else if (f == "makeValhallaFreqEcho") p = makeValhallaFreqEcho();
     if (!p) throw std::runtime_error("The mix config names an unknown plugin: " + f);

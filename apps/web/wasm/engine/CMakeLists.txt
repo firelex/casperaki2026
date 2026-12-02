@@ -46,6 +46,7 @@ set(AIRWINDOWS_SOURCES
     src/audio/airwindows/TapeDelay.aw.cpp
     src/audio/airwindows/BespokeFx.cpp
     src/audio/airwindows/SimpleSide.cpp
+    src/audio/airwindows/BeatFlanger.cpp
     src/audio/airwindows/FreqShiftEcho.cpp)
 add_library(aw_fx STATIC ${AIRWINDOWS_SOURCES})
 # Offline effect chains over raw audio (tools/casperaki_fx.cpp): finishes synthesized samples with the mix's own FX.

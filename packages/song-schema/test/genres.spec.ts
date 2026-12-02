@@ -14,7 +14,7 @@ describe('genre recipes', () => {
     expect(baseGenre('casperakiPop')).toBe('brightPop');
     expect(baseGenre('edm')).toBe('edm');
     expect(() => baseGenre('polka')).toThrow(/polka/u);
-    expect(genreRecipe('brightPop')).toBeUndefined();
+    expect(genreRecipe('ballad')).toBeUndefined();
     expect(genreRecipe('casperakiPop')).toMatchObject({ base: 'brightPop', drumLibrary: { library: 'drLuke' }, alwaysPlays: ['electricGuitarClean', 'synthsPlucked'] });
     expect(genreRecipe('casperakiPop')!.drumStyles.verse).toEqual(['casperaki-pop-verse']);
   });

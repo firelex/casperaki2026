@@ -85,6 +85,38 @@ static int checkSimpleSide() {
     return depthDb > 3.0 ? 0 : 1;
 }
 
+// BeatFlanger (docs/75): off (mix 0) it passes the signal bit for bit; on, it changes it, and its sweep follows the
+// song time, so the output is the same however the audio is cut into blocks.
+static int checkBeatFlanger() {
+    auto run = [](float mix, int block) {
+        auto fx = casperaki::aw::makeBeatFlanger();
+        fx->setSampleRate(44100.0);
+        const float p[] = {mix, 0.5f, 0.5f, 0.55f, 0.25f};
+        for (int i = 0; i < 5; ++i) fx->setParam(i, p[i]);
+        std::vector<float> l(44100), r(44100);
+        for (int i = 0; i < 44100; ++i) l[i] = r[i] = (float)std::sin(i * 0.0712) * 0.5f + (float)((i * 7919) % 101) / 400.0f;
+        std::vector<float> l0 = l;
+        for (int at = 0; at < 44100; at += block) {
+            const int n = std::min(block, 44100 - at);
+            fx->setTransport(0.5, at / 44100.0);
+            float* io[2] = {l.data() + at, r.data() + at};
+            fx->process(io, io, n);
+        }
+        return std::make_pair(l, l0);
+    };
+    auto [off, dry] = run(0.0f, 128);
+    const bool passthrough = off == dry;
+    auto [onA, dryA] = run(0.45f, 128);
+    auto [onB, dryB] = run(0.45f, 1000);
+    double diff = 0;
+    for (size_t i = 0; i < onA.size(); ++i) diff = std::max(diff, (double)std::fabs(onA[i] - dryA[i]));
+    double split = 0;
+    for (size_t i = 0; i < onA.size(); ++i) split = std::max(split, (double)std::fabs(onA[i] - onB[i]));
+    const bool ok = passthrough && diff > 0.05 && split < 1e-5;
+    std::printf("BeatFlanger: passthrough=%d change=%.3f block-split difference=%.2g  %s\n", passthrough, diff, split, ok ? "ok" : "FAIL");
+    return ok ? 0 : 1;
+}
+
 // Single-frequency power (Goertzel).
 static double goertzel(const float* x, int n, double freq, double sr) {
     const double w = 2.0 * 3.14159265358979323846 * freq / sr, coeff = 2.0 * std::cos(w);
@@ -175,6 +207,7 @@ int main() {
     fails += checkPlugin("NC-17",          makeNC17());
     fails += checkPlugin("Thunder",        makeThunder());
     fails += checkPlugin("ADClip7",        makeADClip7());
+    fails += checkBeatFlanger();
     std::printf("%s (%d failures)\n", fails == 0 ? "PASS" : "FAIL", fails);
     return fails == 0 ? 0 : 1;
 }

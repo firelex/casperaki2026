@@ -85,6 +85,9 @@ public:
         openEnded = openEndedFlag;
         isFinished = false;
         startFade = 1.0f;
+        releasing_ = false;
+        releaseTotal_ = 0;
+        releasePos_ = 0;
 
         resampler_[0].reset();
         resampler_[1].reset();
@@ -115,7 +118,28 @@ public:
 
         int numSamps = std::min(numSamples, samplesLeftToPlay);
 
-        if (numSamps > 0) {
+        if (numSamps > 0 && releasing_) {
+            // A releasing voice fades linearly to silence (startRelease), in chunks of at most kReleaseChunk frames so
+            // the gain steps stay inaudible.
+            const int srcCh = data_->audio.getNumChannels();
+            for (int done = 0; done < numSamps;) {
+                const int c = std::min(kReleaseChunk, numSamps - done);
+                const float g = releaseGain(releasePos_ + c / 2);
+                int numUsed = 0;
+                for (int i = std::min(2, outBuffer.getNumChannels()); --i >= 0;) {
+                    numUsed = resampler_[i].processAdding(
+                        playbackRatio,
+                        data_->audio.getReadPointer(std::min(i, srcCh - 1), offset),
+                        outBuffer.getWritePointer(i, startSamp + done),
+                        c,
+                        gains_[i] * g);
+                }
+                offset += numUsed;
+                releasePos_ += c;
+                done += c;
+            }
+            samplesLeftToPlay -= numSamps;
+        } else if (numSamps > 0) {
             int numUsed = 0;
             const int srcCh = data_->audio.getNumChannels();
             for (int i = std::min(2, outBuffer.getNumChannels()); --i >= 0;) {
@@ -163,6 +187,8 @@ public:
             startFade = endFade;
 
             int numUsed = 0;
+            // (a releasing voice reaches its stop fade already at, or near, silence)
+            const float rg = releasing_ ? releaseGain(releasePos_) : 1.0f;
             for (int i = std::min(2, outBuffer.getNumChannels()); --i >= 0;)
                 numUsed = resampler_[i].processAdding(
                     playbackRatio,
@@ -172,11 +198,23 @@ public:
                     scratch.getReadPointer(std::min(i, srcCh - 1)),
                     outBuffer.getWritePointer(i, startSamp),
                     numSamps,
-                    gains_[i]);
+                    gains_[i] * rg);
             offset += numUsed;
 
             if (startFade <= 0.0f) isFinished = true;
         }
+    }
+
+    // Release (owner 2026-12-02, the piano "too abrupt/robotic"; as the earlier JUCE CasperakiSamplerPlugin's 2 s ADSR
+    // release): from note-off the voice fades linearly to silence over `frames`, then stops. Called once per note-off;
+    // a voice already releasing keeps its fade.
+    // `delay`: frames from the start of the current block to the note-off (played at full level).
+    void startRelease(int frames, int delay) {
+        if (releasing_) return;
+        releasing_ = true;
+        releaseTotal_ = std::max(1, frames);
+        releasePos_ = -std::max(0, delay);
+        samplesLeftToPlay = std::min(samplesLeftToPlay, std::max(0, delay) + releaseTotal_);
     }
 
     // Seek support: fast-forward a freshly init()'d voice (no start delay) by
@@ -202,6 +240,12 @@ public:
     int maxFadeScratchLen() const {
         return 2 + (int)std::lround((100 + 2) * playbackRatio) + 8;
     }
+
+    static constexpr int kReleaseChunk = 64;
+    float releaseGain(int pos) const { return std::clamp(1.0f - (float)pos / (float)releaseTotal_, 0.0f, 1.0f); }
+    bool releasing_ = false;
+    int releaseTotal_ = 0;
+    int releasePos_ = 0;
 
     int note = 0;
     int offset = 0;
@@ -314,9 +358,18 @@ public:
     // isNoteOff message. No ADSR release (te::SamplerPlugin has no release stage).
     void noteOff(int note, int noteTimeSample) {
         for (auto* v : playing_) {
-            if (v->note == note && !v->openEnded) stopVoice(*v, noteTimeSample);
+            if (v->note != note || v->openEnded) continue;
+            if (releaseFrames_ > 0) {
+                // the release starts at the note-off's own frame: the frames before it play at full level
+                v->startRelease(releaseFrames_, noteTimeSample);
+            } else {
+                stopVoice(*v, noteTimeSample);
+            }
         }
     }
+
+    // Release time for this sampler's notes (a piano's decay after its key is let go): 0 = the te::SamplerPlugin stop.
+    void setReleaseFrames(int frames) { releaseFrames_ = frames; }
 
     // A minimum length (the guitar's strums: owner 2026-11-28, "It still sounds too short ... let's add a minimum
     // time"): no stop, the next note's or a note-off, cuts a voice before it has played this many frames. 0: none.
@@ -366,6 +419,7 @@ private:
     AudioBuffer fadeScratch_;              // shared stop-fade scratch (per Sampler)
     bool monophonic_ = false;              // setMonophonic
     int minimumFrames_ = 0;                // setMinimumFrames
+    int releaseFrames_ = 0;                // setReleaseFrames
 };
 
 } // namespace casperaki

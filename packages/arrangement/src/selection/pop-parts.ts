@@ -27,6 +27,10 @@ export interface PopLanes {
   readonly pluck?: string;
   readonly lead?: string;
   readonly strings?: string;
+  /** A brass section (Organic Vibes' roster only): a chorus colour, like the strings. */
+  readonly brass?: string;
+  /** The guitar, when the pad plays wherever it does (a recipe's padUnderGuitar). */
+  readonly padUnder?: string;
 }
 
 /** The chorus carries at most this many melodic parts (everything but drums, bass and voice). */
@@ -59,6 +63,8 @@ function partsFor(rng: Rng, type: string, l: PopLanes): string[] {
       add(l.drums, l.bass, l.pad, first, second, l.pluck);
       if (chance(rng, 0.75)) add(l.lead);
       if (chance(rng, 0.6)) add(l.strings);
+      // (drawn only when the song has brass, so Bright Pop's draws are unchanged)
+      if (l.brass && chance(rng, 0.6)) add(l.brass);
       break;
     case 'bridge':
       add(l.bass, l.pad, oneHarmony());
@@ -81,17 +87,17 @@ function partsFor(rng: Rng, type: string, l: PopLanes): string[] {
   return capMelodic([...parts], l);
 }
 
-/** At most MAX_MELODIC melodic parts: the strings go first, then the pluck. */
+/** At most MAX_MELODIC melodic parts: the brass goes first, then the strings, then the pluck. */
 function capMelodic(parts: string[], l: PopLanes): string[] {
   const melodic = () => parts.filter((p) => p !== l.drums && p !== l.bass).length;
-  for (const drop of [l.strings, l.pluck]) if (melodic() > MAX_MELODIC && drop) parts = parts.filter((p) => p !== drop);
+  for (const drop of [l.brass, l.strings, l.pluck]) if (melodic() > MAX_MELODIC && drop) parts = parts.filter((p) => p !== drop);
   return parts;
 }
 
 /** The last chorus gets one part the other choruses lack (the lead, the strings, the second harmony instrument). */
 function biggerLastChorus(rng: Rng, active: readonly string[], l: PopLanes): string[] {
   const has = new Set(active);
-  const options = [l.lead, l.strings, ...l.harmony].filter((x): x is string => !!x && !has.has(x));
+  const options = [l.lead, l.strings, ...l.harmony, l.brass].filter((x): x is string => !!x && !has.has(x));
   if (options.length === 0) return [...active];
   return capMelodic([...active, rng.pick(options)], l);
 }
@@ -99,7 +105,7 @@ function biggerLastChorus(rng: Rng, active: readonly string[], l: PopLanes): str
 /** Every track plays somewhere: an unused part joins the choruses (where it fits under the cap), else the bridge. */
 function everyTrackPlays(planned: SegmentActivity[], l: PopLanes): SegmentActivity[] {
   let out = planned;
-  const all = [l.pad, ...l.harmony, l.pluck, l.lead, l.strings].filter((x): x is string => !!x);
+  const all = [l.pad, ...l.harmony, l.pluck, l.lead, l.strings, l.brass].filter((x): x is string => !!x);
   for (const lane of all) {
     if (out.some((s) => s.activeLanes.includes(lane))) continue;
     for (const type of ['chorus', 'bridge', 'preChorus', 'verse']) {
@@ -136,5 +142,9 @@ export function popParts(rng: Rng, segments: readonly SegmentActivity[], lanes: 
     const active = i === lastChorus && choruses > 1 ? biggerLastChorus(rng.fork('lastChorus'), parts, lanes) : parts;
     return { ...seg, activeLanes: [...active], loopActive: false };
   });
-  return everyTrackPlays(planned, lanes);
+  const out = everyTrackPlays(planned, lanes);
+  // A finger-picked guitar alone sounds thin: the pad joins it wherever it plays (no draw, so nothing else moves).
+  const under = lanes.padUnder;
+  if (!under) return out;
+  return out.map((s) => (s.activeLanes.includes(under) && !s.activeLanes.includes(lanes.pad) ? { ...s, activeLanes: [...s.activeLanes, lanes.pad] } : s));
 }

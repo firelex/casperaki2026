@@ -12,6 +12,8 @@
 //          group buses). Written into the config's `laneOverrides`.
 //   buses: per FX bus ("master", "fxPlateReverb", "bass", ...): the parameters
 //          (raw 0..1) of the plugin at a slot of its rack chain, replacing them.
+//   inserts: per FX bus: plugins appended to the end of its rack chain (a genre's own effect, e.g. Organic Vibes'
+//          beat-synced flanger on its pads, docs/75); appended, so the chain's existing slots keep their numbers.
 //
 // An empty value (no lanes, no buses) is the standard mix.
 
@@ -41,6 +43,7 @@ export const MixOverridesSchema = z
     lanes: z.record(z.string().min(1), LaneMixOverrideSchema).default({}),
     /** bus -> slot (the plugin's index in the bus's rack chain, as a string) -> all its params. */
     buses: z.record(z.string().min(1), z.record(z.string().regex(/^\d+$/u), z.array(z.number().min(0).max(1)))).default({}),
+    inserts: z.record(z.string().min(1), z.array(z.object({ factory: z.string().min(1), params: z.array(z.number().min(0).max(1)) }).strict())).optional(),
   })
   .strict();
 
@@ -50,7 +53,7 @@ export type MixOverrides = z.infer<typeof MixOverridesSchema>;
 export const EMPTY_MIX_OVERRIDES: MixOverrides = { lanes: {}, buses: {} };
 
 export function isEmptyMixOverrides(o: MixOverrides): boolean {
-  return Object.keys(o.lanes).length === 0 && Object.keys(o.buses).length === 0;
+  return Object.keys(o.lanes).length === 0 && Object.keys(o.buses).length === 0 && Object.keys(o.inserts ?? {}).length === 0;
 }
 
 interface RackChain {
@@ -134,6 +137,11 @@ export function applyMixOverrides(baseConfig: string, overrides: MixOverrides, s
       plugin.params = [...params];
     }
   }
+  for (const [bus, plugins] of Object.entries(overrides.inserts ?? {})) {
+    const chain = cfg.rackChains.find((c) => c.bus === bus);
+    if (!chain) throw new Error(`mix overrides: the mix has no bus "${bus}" to add ${plugins.map((p) => p.factory).join(', ')} to`);
+    chain.plugins.push(...plugins.map((p) => ({ factory: p.factory, params: [...p.params] })));
+  }
   return JSON.stringify(cfg);
 }
 
@@ -141,5 +149,9 @@ export function applyMixOverrides(baseConfig: string, overrides: MixOverrides, s
  *  edit removed, kept for an undo) left out. Nothing is removed from what a project holds by this. */
 export function pruneMixOverrides(overrides: MixOverrides, laneNames: readonly string[]): MixOverrides {
   const keep = new Set(laneNames);
-  return { lanes: Object.fromEntries(Object.entries(overrides.lanes).filter(([lane]) => keep.has(lane))), buses: overrides.buses };
+  return {
+    lanes: Object.fromEntries(Object.entries(overrides.lanes).filter(([lane]) => keep.has(lane))),
+    buses: overrides.buses,
+    ...(overrides.inserts ? { inserts: overrides.inserts } : {}),
+  };
 }

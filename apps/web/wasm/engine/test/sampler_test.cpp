@@ -223,6 +223,32 @@ int main() {
         check(s.numActiveVoices() == 0, "minimum: the second stops at its minimum too");
     }
 
+    // (9) A release (the piano, owner 2026-12-02 "too abrupt/robotic"; the earlier JUCE sampler's 2 s release): after
+    //     the note-off the voice fades out over the release instead of stopping, never louder than before.
+    {
+        auto play = [&](int releaseFrames) {
+            Sampler s(SR);
+            s.setReleaseFrames(releaseFrames);
+            SamplerSound snd;
+            snd.data = makeSine(FRAMES * 20, 32.0, SR);
+            snd.keyNote = 60; snd.minNote = 0; snd.maxNote = 127;
+            s.addSound(snd);
+            s.noteOn(60, 0);
+            AudioBuffer held(2, 1024); s.processBlock(held, 1024);
+            s.noteOff(60, 0);
+            AudioBuffer a(2, 1024); s.processBlock(a, 1024);     // the first 1024 frames of the release
+            AudioBuffer b(2, 1024); s.processBlock(b, 1024);     // the next 1024
+            const int voices = s.numActiveVoices();
+            return std::make_tuple(peakInRange(held, 0, 1024), peakInRange(a, 200, 1024), peakInRange(b, 0, 1024), voices);  // (a: after the stop fade of a note without release)
+        };
+        auto [heldNone, aNone, bNone, voicesNone] = play(0);
+        check(aNone < heldNone * 0.05f && voicesNone == 0, "no release: the note stops at its note-off");
+        auto [held, a, b, voices] = play(4096);
+        check(a > held * 0.5f && a <= held * 1.001f, "release: the note keeps sounding, never louder");
+        check(b < a && b > 0.0f, "release: and fades");
+        check(voices == 1, "release: still playing half-way through it");
+    }
+
     if (failures == 0) std::printf("sampler_test: OK\n");
     else std::printf("sampler_test: %d FAILURE(S)\n", failures);
     return failures == 0 ? 0 : 1;

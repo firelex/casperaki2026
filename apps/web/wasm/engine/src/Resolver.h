@@ -77,6 +77,7 @@ public:
         rng_.setSeed(Random::seedFromString(songJson));
         // Its own stream, so the velocities by position move no other random draw.
         velocityRng_.setSeed(Random::seedFromString(songJson + "velocity by position"));
+        timingRng_.setSeed(Random::seedFromString(songJson + "humanized timing"));
 
         // --- Structure/timeline math (Sequencer.cpp:386,436-442) -------------
         // 4/4 throughout, a single tempo inserted at beat 0; segments are laid
@@ -145,6 +146,7 @@ private:
     std::unique_ptr<nlohmann::ordered_json> songOrdered_;
     Random rng_;
     Random velocityRng_;  // legacyTonalVelocity (tonal notes, Virtual Guitarist strums)
+    Random timingRng_;    // humanized note starts (synths and keys), its own stream so velocities are unchanged
     double secPerBeat_ = 0.5;
     std::vector<Segment> segments_;
 
@@ -870,7 +872,20 @@ private:
                         double startSec, double endSec, const std::vector<TimeNote>& notes) {
         Clip clip; clip.name = segName; clip.type = "midi";
         clip.startSec = startSec; clip.endSec = endSec;
-        for (const auto& tn : notes) addNoteToClip(clip, tn, vmBeat, &velocityRng_);
+        // Humanized timing (owner 2026-12-02, the piano "too abrupt/robotic"; the legacy Tone.js player's "humanize":
+        // casperaki2-engine-js views/js/modules/common/tools.js, timeOffset = (random - 0.5) / 50 s): each note starts up
+        // to 10 ms early or late, never before its section. Guitars keep their recorded feel; the bass stays on the kick.
+        // (Note starts are in beats from the section's start.) The velocity still follows the written position.
+        for (const auto& tn : notes) {
+            TimeNote h = tn;
+            if (!tn.fixedVelocity) {
+                h.velocity = legacyTonalVelocity(tn.start, velocityRng_);
+                h.fixedVelocity = true;
+            }
+            const double shiftSec = (timingRng_.nextInt(20001) - 10000) / 1000000.0;  // uniform -0.01 .. +0.01 s
+            h.start = std::max(0.0, tn.start + shiftSec / secPerBeat_);
+            addNoteToClip(clip, h, vmBeat, &velocityRng_);
+        }
         sortClipNotes(clip);
         track.clips.push_back(std::move(clip));
     }

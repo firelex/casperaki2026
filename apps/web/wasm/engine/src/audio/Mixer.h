@@ -1101,6 +1101,8 @@ private:
         return std::min(frames, (long)d.frames);
     }
 
+    static constexpr double kPianoReleaseSec = 2.0;
+
     void buildMidiSource(const Track& track, Lane& lane) {
         auto src = std::make_unique<SamplerSource>(sampleRate_, blockSize_);
         buildMidiSampler(track, src->sampler);
@@ -1111,6 +1113,14 @@ private:
         // track gain. Gated: when disabled, gainDb stays 0 -> byte-identical.
         if (mixEnabled_)
             src->sampler.setAllSoundGainDb((float)cfgTargetVol(laneLowLevelType(track.name)));
+
+        // A piano lets its notes decay after the key is let go (owner 2026-12-02: the hard stop at each note's end
+        // sounded "too abrupt/robotic"): the earlier JUCE sampler's 2 s release, for the acoustic and electric piano.
+        {
+            const std::string low = laneLowLevelType(track.name);
+            if (low == "keysAcousticPiano" || low == "keysElectronicPiano")
+                src->sampler.setReleaseFrames((int)std::lround(kPianoReleaseSec * sampleRate_));
+        }
 
         // MIDI clip -> note events as Tracktion plays them (te::MidiList::
         // exportToPlaybackMidiSequence, tracktion_MidiList.cpp:1950-1985, and

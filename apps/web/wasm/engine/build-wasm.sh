@@ -47,7 +47,7 @@ ls -l "$OUT_DIR"/engine-resolve.* 2>/dev/null || true
 # it is C, so it is compiled on its own (emcc rejects -std=c++17 for a .c file).
 KISS_OBJ="$(mktemp -d)/kiss_fft.o"
 emcc -O3 -c vendor/kissfft/kiss_fft.c -o "$KISS_OBJ"
-emcc src/main_render_wasm.cpp src/audio/airwindows/*.aw.cpp src/audio/airwindows/BespokeFx.cpp src/audio/airwindows/SimpleSide.cpp src/audio/airwindows/FreqShiftEcho.cpp "$KISS_OBJ" \
+emcc src/main_render_wasm.cpp src/audio/airwindows/*.aw.cpp src/audio/airwindows/BespokeFx.cpp src/audio/airwindows/SimpleSide.cpp src/audio/airwindows/BeatFlanger.cpp src/audio/airwindows/FreqShiftEcho.cpp "$KISS_OBJ" \
   -O3 -std=c++17 \
   -fwasm-exceptions \
   -o "$OUT_DIR/engine-render.wasm" \

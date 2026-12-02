@@ -767,7 +767,9 @@ export function selectInstruments(
   const plan = ctx.recipe?.partsPlan;
   const roll =
     plan === 'pop'
-      ? rollPopRoster(rng.fork('roster'))
+      ? genre === 'organicVibes'
+        ? rollOrganicRoster(rng.fork('roster'))
+        : rollPopRoster(rng.fork('roster'))
       : plan === 'techno'
         ? rollTechnoRoster(rng.fork('roster'))
         : plan !== undefined
@@ -784,7 +786,9 @@ export function selectInstruments(
 
   // Essentials first (stable lane names): Drums, Bass, the mandatory pad.
   const essentialLaneNames: string[] = [];
-  for (const spec of [DRUMS_SPEC, BASS_SPEC, roll.padSpec]) {
+  // A recipe may narrow the bass to some kinds (Organic Vibes: no 808s, wobbles or distorted basses).
+  const bassSpec: LaneSpec = ctx.recipe?.bassSounds ? { ...BASS_SPEC, cfg: { ...BASS_SPEC.cfg, lowLevels: ctx.recipe.bassSounds } } : BASS_SPEC;
+  for (const spec of [DRUMS_SPEC, bassSpec, roll.padSpec]) {
     const name = builder.add(spec, true);
     if (!name) {
       throw new Error(
@@ -857,7 +861,7 @@ export function selectInstruments(
   // EDM's own instrument picker: which parts play in each section (club-parts.ts).
   const planned =
     plan === 'pop'
-      ? popParts(rng.fork('recipe/pop-parts'), segments, popLanes(instruments, essentialLaneNames, baseNonEssential))
+      ? popParts(rng.fork('recipe/pop-parts'), segments, popLanes(instruments, essentialLaneNames, baseNonEssential, ctx.recipe?.padUnderGuitar === true))
       : plan === 'techno'
         ? technoParts(rng.fork('recipe/techno-parts'), segments, technoLanes(essentialLaneNames, alwaysNames), loop !== undefined, tonalLoop !== undefined)
       : plan !== undefined
@@ -924,8 +928,25 @@ function rollPopRoster(rng: Rng): RosterRoll {
   return { padSpec, nonEssential };
 }
 
+/** Organic Vibes' roster under the pop rules (owner 2026-12-02: "fix organic vibes in the same way as we fixed bright
+ *  pop"; docs/75): a soft pad (a bright one now and then); the harmony instruments are acoustic: an acoustic guitar (an
+ *  electric clean one in 1 of 4), a piano (acoustic, electric in 1 of 4), or both; strings in 30%, a brass section in
+ *  20%. No plucks or leads. Never two of a kind (the legacy rules added second keyboards and guitars per section). */
+function rollOrganicRoster(rng: Rng): RosterRoll {
+  const padSpec = rng.pick([SOFT_PAD, SOFT_PAD, SOFT_PAD, BRIGHT_PAD]);
+  const nonEssential: LaneSpec[] = [];
+  const guitar = () => rng.pick([ACOUSTIC_GUITAR, ACOUSTIC_GUITAR, ACOUSTIC_GUITAR, ELECTRIC_GUITAR_CLEAN]);
+  const piano = () => rng.pick([PIANO_ACOUSTIC, PIANO_ACOUSTIC, PIANO_ACOUSTIC, PIANO_ELECTRONIC]);
+  const harmony = rng.next();
+  if (harmony < 0.4 || harmony >= 0.7) nonEssential.push(guitar());
+  if (harmony >= 0.4) nonEssential.push(piano());
+  if (rng.next() < 0.3) nonEssential.push(STRINGS);
+  if (rng.next() < 0.2) nonEssential.push(BRASS);
+  return { padSpec, nonEssential };
+}
+
 /** The lanes the pop rules work with, by family. */
-function popLanes(instruments: readonly { lane: string; family: string }[], essentialLaneNames: readonly string[], baseNonEssential: readonly string[]): PopLanes {
+function popLanes(instruments: readonly { lane: string; family: string }[], essentialLaneNames: readonly string[], baseNonEssential: readonly string[], padUnderGuitar = false): PopLanes {
   const familyOf = new Map(instruments.map((i) => [i.lane, i.family]));
   const of = (f: string) => baseNonEssential.find((l) => familyOf.get(l) === f);
   const need = (name: string | undefined, what: string): string => {
@@ -936,6 +957,7 @@ function popLanes(instruments: readonly { lane: string; family: string }[], esse
   const pluck = of('pluckedSynths');
   const lead = of('synths');
   const strings = of('popStrings');
+  const brass = of('popBrass');
   return {
     drums: need(essentialLaneNames[0], 'drum'),
     bass: need(essentialLaneNames[1], 'bass'),
@@ -944,6 +966,8 @@ function popLanes(instruments: readonly { lane: string; family: string }[], esse
     ...(pluck ? { pluck } : {}),
     ...(lead ? { lead } : {}),
     ...(strings ? { strings } : {}),
+    ...(brass ? { brass } : {}),
+    ...(padUnderGuitar && of('guitar') ? { padUnder: of('guitar')! } : {}),
   };
 }
 

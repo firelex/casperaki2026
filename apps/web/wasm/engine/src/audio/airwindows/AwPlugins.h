@@ -56,6 +56,7 @@ std::unique_ptr<Plugin> makeTapeDelay();        // 6 (Dry/Wet/Delay/Feedbak/Lean
 // tempo-synced volume pump (SimpleSide.cpp). FreqShiftEcho = the from-scratch
 // frequency-shifting echo replacing ValhallaFreqEcho (FreqShiftEcho.cpp). See docs/63 §6.
 std::unique_ptr<Plugin> makeSimpleSide();
+std::unique_ptr<Plugin> makeBeatFlanger();   // 5: mix, cycle, depth, feedback, spread (tempo-synced stereo flanger)
 std::unique_ptr<Plugin> makeFreqShiftEcho();
 std::unique_ptr<Plugin> makeValhallaFreqEcho();   // legacy silence fallback (BespokeFx.cpp)
 
