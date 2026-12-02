@@ -35,8 +35,10 @@ import { figureFill, fillFamily, SongFills, type FillFamily, type FillSize } fro
  *  a tad too boring", and the clap roll in the rap verse): section name -> fill slot -> a figure of the fill vocabulary
  *  and its length in beats, or null for no fill there. Drawn from their own stream: the other fills stay as they were. */
 export const SECTION_FILLS_PARAM = 'sectionFills';
-/** `take` draws another fill of the same figure (another rhythm, other sounds). */
-type SectionFill = { readonly figure: string; readonly beats: number; readonly take?: number } | null;
+/** `take` draws another fill of the same figure (another rhythm, other sounds); `over` lays the figure over the drawn
+ *  fill's end (owner 2026-12-02: "perhaps a hint of a stutter there ... so it's not so predictable") instead of
+ *  replacing it. */
+type SectionFill = { readonly figure: string; readonly beats: number; readonly take?: number; readonly over?: boolean } | null;
 
 function sectionFillsOf(ctx: GeneratorContext, section: string): Partial<Record<FillSlot, SectionFill>> | undefined {
   const raw = ctx.params.params?.[SECTION_FILLS_PARAM];
@@ -151,6 +153,17 @@ export function generateFills(
   return { bySegment };
 }
 
+/** `figure` over `drawn`: the figure's cells where it plays (its window), the drawn fill's elsewhere. */
+function overlaid(drawn: Readonly<Record<string, string>> | undefined, figure: Readonly<Record<string, string>>, slot: FillSlot): Record<string, string> {
+  if (!drawn) throw new Error(`params.${SECTION_FILLS_PARAM}: "over" needs a drawn fill in ${slot}, and the section has none there`);
+  const out: Record<string, string> = { ...drawn };
+  for (const [lane, grid] of Object.entries(figure)) {
+    const base = out[lane] ?? '-'.repeat(grid.length);
+    out[lane] = [...grid].map((c, i) => (c === '-' ? base[i] ?? '-' : c)).join('');
+  }
+  return out;
+}
+
 /** A section's own fills (SECTION_FILLS_PARAM) in place of the drawn ones. */
 function withSectionFills(
   block: FillBlock | undefined,
@@ -169,7 +182,8 @@ function withSectionFills(
       continue;
     }
     if (!slotApplies(slot, barCount)) throw new Error(`params.${SECTION_FILLS_PARAM}: a ${barCount}-bar section has no ${slot}`);
-    patterns[slot] = figureFill(rngFor(slot, fill.take ?? 1), family, fill.figure, fill.beats);
+    const made = figureFill(rngFor(slot, fill.take ?? 1), family, fill.figure, fill.beats);
+    patterns[slot] = fill.over ? overlaid(patterns[slot], made, slot) : made;
   }
   return Object.keys(patterns).length > 0 ? { reset: block?.reset ?? false, patterns } : undefined;
 }

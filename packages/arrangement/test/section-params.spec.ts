@@ -42,6 +42,14 @@ describe('per-section generator settings', () => {
     expect(() => orchestrate({ ...base, params: { sectionFills: { [chorus]: { patternMiddleOfSegment: { figure: 'cowbell', beats: 2 } } } } })).toThrow(/no figure "cowbell"/);
   });
 
+  it('sectionFills "over" keeps the drawn fill and lays the figure over its end', () => {
+    const chorus = plain.songStructure.find((s) => s.name.startsWith('chorus'))!.name;
+    const drawn = plain.arrangement[chorus]!.fills?.Drums?.patterns?.patternMiddleOfSegment as Record<string, string>;
+    const song = orchestrate({ ...base, params: { sectionFills: { [chorus]: { patternMiddleOfSegment: { figure: 'stutter', beats: 0.5, over: true } } } } });
+    const mid = song.arrangement[chorus]!.fills?.Drums?.patterns?.patternMiddleOfSegment as Record<string, string>;
+    for (const [lane, grid] of Object.entries(drawn)) expect(mid[lane]!.slice(0, 28)).toEqual(grid.slice(0, 28));
+  });
+
   it('refuses malformed values', () => {
     expect(() => orchestrate({ ...base, params: { bass808Sections: 'bridge1' } })).toThrow(/list of section names/);
     expect(() => orchestrate({ ...base, params: { sectionDrumStyles: { [verse]: [] } } })).toThrow(/drum style names/);
