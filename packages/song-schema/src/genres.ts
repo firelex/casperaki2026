@@ -139,6 +139,10 @@ export interface GenreRecipe {
   /** The tonal tracks (bass, pluck, pad, keys, leads) take the catalogue's sounds of this style first (a sample pack
    *  made for the genre, docs/74), else the base genre's. */
   readonly soundStyle?: string;
+  /** The bass's register: every bass note moved by `transpose` semitones, then any note above `ceiling` (written MIDI)
+   *  folded down an octave. (The engine sounds a written bass note an octave lower, as the legacy library's note grid
+   *  does: written F2 sounds F1, 44 Hz.) Casperaki Techno: the Berlin references keep the bass between 60 and 150 Hz. */
+  readonly bassRegister?: { readonly transpose: number; readonly ceiling: number };
   /** A techno sequence (arrangement-polish/techno-lines.ts): a repeating synth figure on the song's synths track,
    *  following the chords, varied by section. */
   readonly sequence?: boolean;
@@ -365,7 +369,9 @@ export const GENRE_RECIPES = {
     label: 'Casperaki Techno',
     blurb: 'Driving four-on-the-floor techno built on loops',
     base: 'edm',
-    tempoRange: { min: 125, max: 145, defaultBpm: 132, legacyStyle: 'edm' },
+    // Measured on a Berlin deep-techno mix (owner's reference, 2026-12-02): 123 bpm; peak-time techno runs faster. The
+    // texture loops are rendered from 125 bpm up.
+    tempoRange: { min: 125, max: 138, defaultBpm: 127, legacyStyle: 'edm' },
     structureChoices: [
       [['intro1', 16], ['verse1', 16], ['preChorus1', 8], ['bridge1', 32], ['break1', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 16]],
       [['intro1', 32], ['verse1', 16], ['preChorus1', 8], ['bridge1', 32], ['break1', 16], ['verse2', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 16]],
@@ -403,13 +409,17 @@ export const GENRE_RECIPES = {
       break: ['held'],
       outro: ['rolling', 'offbeat'],
     },
+    // The Berlin bass sits at 60-150 Hz (its brightness 69-94 Hz, nothing above 500 Hz); ours sounded at 45-58 Hz
+    // (written F2 sounds F1): an octave up, never above B2 as heard (written B3).
+    bassRegister: { transpose: 12, ceiling: 59 },
     stabs: {
       verse: ['offbeat', 'threeThreeTwo'],
       preChorus: ['eighths', 'offbeat'],
       bridge: ['offbeat', 'threeThreeTwo', 'eAnd'],
       break: ['offbeat'],
     },
-    sidechainPump: { bassDb: 6, synthsDb: 4 },
+    // The synths duck hard on every beat (the Berlin, melodic and remix references swing 12-31 dB a beat).
+    sidechainPump: { bassDb: 6, synthsDb: 12 },
     drop: { sectionType: 'bridge' },
     vocalFx: GENEROUS_VOCAL_FX,
     noGuitars: true,
@@ -419,9 +429,13 @@ export const GENRE_RECIPES = {
     soundStyle: 'techno',
     // The texture loop (a drone or atmosphere) sits under the parts: +6 dB over the engine's soft-pad level (the chord
     // loops it replaced needed +12, measured 18 dB under the mix on 2026-12-02).
-    // Drum-led (owner 2026-12-02: "ours is very synth heavy and just bass and a very soft loop"): the drum loop +6 dB,
-    // the sequence +4 dB over the engine's pluck level (it measured 20 dB under the mix in the drop at 0), the pad -4.
-    mix: { lanes: { 'Tonal Loop': { volumeDb: 6 }, Synths: { volumeDb: 4 }, Loop: { volumeDb: 6 }, Pad: { volumeDb: -4 } }, buses: {} },
+    // Drum-led (owner 2026-12-02: "ours is very synth heavy and just bass and a very soft loop"): the drum loop +6 dB.
+    // Against the Berlin references (synths -9 to -15 dB of the mix; ours measured -18 to -20): the sequence +8, the
+    // stab +4, the pad 0. The bass bus's Huge saturation (slot 2, 0.8 elsewhere) at 0.35: the Berlin bass is round.
+    mix: {
+      lanes: { 'Tonal Loop': { volumeDb: 6 }, Synths: { volumeDb: 8 }, PluckedSynths: { volumeDb: 4 }, Loop: { volumeDb: 6 } },
+      buses: { bass: { '2': [0.35, 0.208162114] } },
+    },
     // The texture loop: a drone or an atmosphere in the song's key (the chord, synth, bass and pad loops were taken out,
     // owner 2026-12-02: "Take out the tonal parts then and build a pattern generator"; techno-lines.ts writes the
     // sequence).

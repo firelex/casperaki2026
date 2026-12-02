@@ -107,3 +107,27 @@ Cymbals by role (`drums/kit.ts ROLE_KINDS`, every genre): crashes from crash hit
 crash and ride had been one sound, the family's first: an ambient swell (ballad), a reverse cymbal (EDM, techno), a ride
 as the crash (pop, rock, latin, schlager). Techno takes its cymbals from its packs; seven reversed crashes of Deep
 Trance Techno were refiled as reverse cymbals (the plan now files a crash loudest late as one).
+
+## Against the references (later 2026-12-02)
+
+Owner: "Our techno doesn't feel quite right, structurally yes, but sound wise not", with three reference DJ mixes:
+a Berlin deep-techno mix ("This is Berlin techno"), a melodic techno mix and a mix of techno remixes of pop songs.
+Six 45-second excerpts of each through Demucs (htdemucs_ft) and the same measurements as ours (stem levels against the
+mix, the synths' pulse, onsets, vocal pitch):
+
+| | Berlin | Melodic | Pop remixes | Ours before |
+|---|---|---|---|---|
+| tempo | 123 bpm, D minor throughout | ~129 | 152-161 | 132 |
+| bass | 60-150 Hz (brightness 69-94 Hz), nothing above 500 Hz | | | 45-58 Hz (an octave too low) |
+| synths against the mix | -9 to -15 dB | -5 to -13 | -9 to -18 | -17 to -20 |
+| synth swing a beat (sidechain pump) | 12-27 dB | 16-27 | 14-31 | |
+| vocals | none | now and then, natural pitch | -10 to -17 dB, pitched up (median 300-410 Hz: sped up) | |
+
+Bass and drums are separate groups in our mix (bass bus; kicks, drums, snares, toms, percussion buses); Demucs put our
+short bass into its drum stem, so ours were measured by rendering each group alone. Changes, Casperaki Techno only:
+the bass an octave up and never above B2 as heard (`bassRegister`; the engine sounds a written bass note an octave
+lower, as the library grid does), its bus saturation (Huge) 0.8 to 0.35; the synths duck 12 dB on every beat
+(`sidechainPump.synthsDb`, was 4) and sit louder (sequence +8, stab +4); default tempo 127 (125-138). After: bass
+91-115 Hz, synths -13.6 to -16 dB with a 16-26 dB swing a beat.
+
+Not built: the melodic and pop-remix styles are different genres (the owner: "our techno style is also a genre, fine").

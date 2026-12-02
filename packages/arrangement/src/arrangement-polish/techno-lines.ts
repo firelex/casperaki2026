@@ -113,6 +113,31 @@ export function sequenceBars(segment: Segment, type: string, figure: { readonly 
   });
 }
 
+/** The bass in a recipe's register (`bassRegister`): every note moved by its transpose, then folded under its ceiling. */
+export function applyBassRegister(ctx: GeneratorContext, selection: SelectionResult, patterns: PatternResult): PatternResult {
+  const register = ctx.recipe?.bassRegister;
+  if (register === undefined) return patterns;
+  const bass = new Set(selection.instruments.filter((s) => s.family === 'bass').map((s) => s.lane));
+  const fold = (n: number) => {
+    let m = n + register.transpose;
+    while (m > register.ceiling) m -= 12;
+    return m;
+  };
+  return {
+    segments: patterns.segments.map((seg) => ({
+      ...seg,
+      lanes: Object.fromEntries(
+        Object.entries(seg.lanes).map(([lane, p]) => [
+          lane,
+          !bass.has(lane)
+            ? p
+            : { ...p, bars: p.bars.map((bar) => ({ ...bar, notes: Object.fromEntries(Object.entries(bar.notes).map(([k, es]) => [k, (es ?? []).map((e) => (e.type === 'note' && typeof e.note === 'number' ? { ...e, note: MidiNoteSchema.parse(fold(e.note)) } : e))])) })) },
+        ]),
+      ),
+    })),
+  };
+}
+
 /** The patterns with the techno sequence written on its track (a recipe with `sequence`: the song's synths-class track,
  *  techno's roster has no other). Unchanged without it. */
 export function applyTechnoLines(ctx: GeneratorContext, structure: SongStructure, selection: SelectionResult, patterns: PatternResult): PatternResult {

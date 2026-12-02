@@ -17,7 +17,7 @@
 
 import { applySidechainPump } from '../arrangement-polish/sidechain-pump.js';
 import { applyClubLines } from '../arrangement-polish/club-lines.js';
-import { applyTechnoLines } from '../arrangement-polish/techno-lines.js';
+import { applyBassRegister, applyTechnoLines } from '../arrangement-polish/techno-lines.js';
 import { applyDropBreath, applyDropSignals } from '../arrangement-polish/drop.js';
 import { createRng } from '@casperaki/music-theory';
 import {
@@ -259,7 +259,7 @@ export function arrangeParts(
       ? partners.patterns
       : withEditedTracks(partners.patterns, written(selection, edited.laneVariants, partners.laneForks), editedTracks);
   // A recipe's stop bar before each chorus, last: no later step brings the kick or the bass back.
-  return { selection, patterns: applyDropBreath(ctx, structureWithChords, applyChorusStops(ctx, structureWithChords, selection, applyTechnoLines(ctx, structureWithChords, selection, applyClubLines(ctx, structureWithChords, selection, patterns)))), drumDecisions, thinPartners: partners.added };
+  return { selection, patterns: applyDropBreath(ctx, structureWithChords, applyChorusStops(ctx, structureWithChords, selection, applyBassRegister(ctx, selection, applyTechnoLines(ctx, structureWithChords, selection, applyClubLines(ctx, structureWithChords, selection, patterns))))), drumDecisions, thinPartners: partners.added };
 }
 
 /** The song's patterns: the edited tracks as written with their edits, every other lane as resolved without them. */

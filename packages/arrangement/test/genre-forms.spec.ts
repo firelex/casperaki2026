@@ -34,7 +34,7 @@ describe('genre forms', () => {
   }
 
   it('techno songs run 5 to 7 minutes at any of its tempos', () => {
-    for (const bpm of [125, 135, 145]) {
+    for (const bpm of [125, 130, 138]) {
       const { sec } = lengthOf('casperakiTechno', bpm, 't');
       expect(sec).toBeGreaterThanOrEqual(RECIPE_WINDOWS.casperakiTechno!.minSec);
       expect(sec).toBeLessThanOrEqual(RECIPE_WINDOWS.casperakiTechno!.maxSec);

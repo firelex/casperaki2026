@@ -38,3 +38,16 @@ describe('techno sequence', () => {
     expect(build[1]!.filter((n) => n.beat >= 3).length).toBeGreaterThan(build[0]!.filter((n) => n.beat >= 3).length);
   });
 });
+
+describe('techno bass register', () => {
+  it('a techno song\'s bass sits an octave up and never above its ceiling (written B3: B2 as heard)', async () => {
+    const { freshGenerateParams, orchestrate } = await import('../src/index.js');
+    const song = orchestrate(freshGenerateParams({ genre: 'casperakiTechno', key: 'Fm', bpm: 127, seed: 'reg' }));
+    const notes = song.songStructure.flatMap((s) =>
+      (song.arrangement[s.name]!.overrides.Bass as { bars: { notes: Record<string, { note?: number }[]> }[] } | undefined)?.bars.flatMap((b) => Object.values(b.notes).flat().map((e) => e.note!)) ?? [],
+    );
+    expect(notes.length).toBeGreaterThan(0);
+    expect(Math.max(...notes)).toBeLessThanOrEqual(59);
+    expect(Math.min(...notes)).toBeGreaterThanOrEqual(43);
+  });
+});
