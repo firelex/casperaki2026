@@ -1159,7 +1159,9 @@ export function toEngineFixture(
         signalProcessorsDropped.push({ segment: seg.name, display, tag });
         continue;
       }
-      loweredSP[display] = block;
+      // A brain block's own volume curve (a recipe's sidechain pump) stays beside the tag's expansion unless the tag
+      // writes a volume curve itself (a fade).
+      loweredSP[display] = { ...entry, ...block };
       signalProcessorsLowered.push({
         segment: seg.name,
         display,

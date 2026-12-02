@@ -22,7 +22,7 @@ import { recutAsPrecedent } from './recut.js';
 import { buildVocalScaffolding } from './scaffolding.js';
 import { buildContour } from './contour.js';
 import { LEGACY_INDEX_TO_MIDI, MAX_NOTE, MIN_NOTE } from './range.js';
-import { fitRange, keyOffsetFromC, mergedChordBars, refitNonChorus, sectionTransposition, transposeChordSymbol } from './fit.js';
+import { fitHeldNotesToChords, fitRange, keyOffsetFromC, mergedChordBars, refitNonChorus, sectionTransposition, transposeChordSymbol } from './fit.js';
 import { markPhraseEnds } from './syllabify.js';
 import { attachSungMelody, sungMelodyOf } from './sung-melody.js';
 import { attachWrittenLyrics, writtenLyricsOf } from './written-lyrics.js';
@@ -99,10 +99,12 @@ export function writeVocals(
   }
 
 
-  // Sung sections take the borrowed melody's chords, moved into the key.
+  // Sung sections take the borrowed melody's chords, moved into the key; a recipe's chord loop keeps its own chords
+  // (the melody is fitted to them instead).
+  const onChordLoop = ctx.recipe?.chordLoop !== undefined;
   const sungStructure: SongStructure = structure.map((segment) => {
     const s = sung.get(segment.name);
-    if (!s) return segment;
+    if (!s || onChordLoop) return segment;
     const chordBars = mergedChordBars(s.merged, segment.bars.length);
     return {
       ...segment,
@@ -111,7 +113,7 @@ export function writeVocals(
   });
   for (const segment of sungStructure) {
     const s = sung.get(segment.name);
-    if (s) skeleton.push(buildSegmentSkeleton(segment, s.merged, s.type, keyOffset));
+    if (s) skeleton.push(buildSegmentSkeleton(segment, s.merged, s.type, keyOffset, onChordLoop));
   }
 
   // Phase 2 — the phrase ends (lyric scaffolding); no words until lyrics are written (owner 2026-11-28).
@@ -160,7 +162,7 @@ export function writeVocals(
 /** Builds a segment with note pitches+durations from a merged precedent but
  *  no lyric metadata yet. The lyric attach pass fills `fullWord` +
  *  `vocaloidPhonemes` + `endOfPhrase` from the syllable bank. */
-function buildSegmentSkeleton(segment: Segment, merged: MergedPrecedent, kind: string, keyOffset: number): VocalSegment {
+function buildSegmentSkeleton(segment: Segment, merged: MergedPrecedent, kind: string, keyOffset: number, onChordLoop: boolean): VocalSegment {
   // Sanity check chord stream (kept from 17b; surfaces missing brain chords
   // as a typed error rather than a vocal-side crash).
   for (let i = 0; i < segment.bars.length; i++) {
@@ -186,14 +188,14 @@ function buildSegmentSkeleton(segment: Segment, merged: MergedPrecedent, kind: s
   const ceiling = Math.max(MAX_NOTE, merged.properties.maxNote);
   const shift = sectionTransposition(merged.properties.melodyMaxNote, keyOffset, ceiling);
   let midis = laid.map((ev) => ev.midi + shift);
+  const chordAt = (i: number) => {
+    const ev = laid[i]!;
+    const chords = segment.bars[ev.barIndex]?.chords;
+    const chord = chords?.[Math.min(chords.length - 1, Math.floor(ev.beat))];
+    if (!chord) throw new Error(`generateVocalMelody: no chord under the note at bar ${ev.barIndex} beat ${ev.beat} of ${segment.name}`);
+    return chord;
+  };
   if (kind !== 'chorus') {
-    const chordAt = (i: number) => {
-      const ev = laid[i]!;
-      const chords = segment.bars[ev.barIndex]?.chords;
-      const chord = chords?.[Math.min(chords.length - 1, Math.floor(ev.beat))];
-      if (!chord) throw new Error(`generateVocalMelody: no chord under the note at bar ${ev.barIndex} beat ${ev.beat} of ${segment.name}`);
-      return chord;
-    };
     midis = refitNonChorus(midis, kind, merged.properties.maxNote, chordAt, keyOffset);
   } else if (Math.min(...midis) < MIN_NOTE) {
     // The key is fixed (legacy moved the whole song so the chorus peak sat on
@@ -201,6 +203,8 @@ function buildSegmentSkeleton(segment: Segment, merged: MergedPrecedent, kind: s
     // its octaves within the range, preferring high notes.
     midis = fitRange(midis, 'highNotes', ceiling);
   }
+  // Over a recipe's chord loop (not the melody's own chords), its held notes move onto the chords.
+  if (onChordLoop) midis = fitHeldNotesToChords(midis, laid.map((ev) => ev.duration), chordAt);
   const events = laid.map((ev, i) => ({ ...ev, midi: midis[i]! }));
 
   for (const ev of events) {

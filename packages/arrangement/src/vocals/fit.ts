@@ -167,3 +167,23 @@ function nearestWith(target: number, set: ReadonlySet<number>): number {
   }
   throw new Error(`nearestWith: no note of the set near ${target}`);
 }
+
+/** A held note is one this long (beats) or longer. */
+const HELD_NOTE_BEATS = 1;
+
+/**
+ * A melody laid over chords it was not written on (a recipe's chord loop, Casperaki Pop – Bubblegum, docs/70): every
+ * held note (a beat or longer) outside its chord moves to the nearest chord note (the lower one on a tie). Shorter
+ * notes pass between chord notes and stay.
+ */
+export function fitHeldNotesToChords(
+  seq: readonly number[],
+  durations: readonly number[],
+  chordAt: (index: number) => string,
+): number[] {
+  return seq.map((m, i) => {
+    if (durations[i]! < HELD_NOTE_BEATS) return m;
+    const tones = chordTones(chordAt(i));
+    return tones.has(pc(m)) ? m : nearestWith(m, tones);
+  });
+}

@@ -749,7 +749,9 @@ export function selectInstruments(
   // A recipe that always plays a guitar takes no other kind of guitar (Casperaki Pop: clean electric only; owner
   // 2026-11-28 "syncopated electric guitars - ideally not distorted"). A second one is a clean electric too.
   const alwaysGuitars = (ctx.recipe?.alwaysPlays ?? []).map((lane) => ALWAYS_PLAYING_SPECS[lane]).filter((s) => s.familyClass === 'guitar');
-  const refuses = (spec: LaneSpec) => alwaysGuitars.length > 0 && spec.familyClass === 'guitar' && !alwaysGuitars.includes(spec);
+  // A recipe without guitars (Casperaki Pop – Bubblegum: synths only, as in "Heart to Break") takes none at all.
+  const refuses = (spec: LaneSpec) =>
+    spec.familyClass === 'guitar' && (ctx.recipe?.noGuitars === true || (alwaysGuitars.length > 0 && !alwaysGuitars.includes(spec)));
   const builder = new RosterBuilder(catalog.entries, genre, rng.fork('resolve'), refuses);
 
   // Essentials first (stable lane names): Drums, Bass, the mandatory pad.
@@ -842,8 +844,8 @@ function recipeSectionParts(
 ): SegmentActivity[] {
   const parts = ctx.recipe?.sectionParts ?? {};
   const busier = ctx.recipe?.busierThan ?? {};
-  const nameOf = (k: 'drums' | 'bass' | AlwaysPlayingLane): string => {
-    const n = k === 'drums' ? essentialLaneNames[0] : k === 'bass' ? essentialLaneNames[1] : alwaysNames.get(k);
+  const nameOf = (k: 'drums' | 'bass' | 'pad' | AlwaysPlayingLane): string => {
+    const n = k === 'drums' ? essentialLaneNames[0] : k === 'bass' ? essentialLaneNames[1] : k === 'pad' ? essentialLaneNames[2] : alwaysNames.get(k);
     if (!n) throw new Error(`selectInstruments: the recipe keeps "${k}" in a section but the song has no such track`);
     return n;
   };

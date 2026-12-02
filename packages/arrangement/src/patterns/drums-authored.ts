@@ -185,6 +185,65 @@ function casperakiPopBridge(rng: Rng): DrumBlueprint {
   return { bassDrum1: [...pop.bassDrum1!], clap: [...pop.clap!] };
 }
 
+// ---- Casperaki Pop – Bubblegum (owner 2026-12-02) ----
+// After Kim Petras' "Heart to Break" (109 bpm), measured like the two songs above (docs/70-casperaki-pop-bubblegum.md):
+// a kick on every beat in every section, snare and clap on 2 and 4; no hats in the verse and pre-chorus; in the chorus
+// 16th hats on every beat and & (100%), the "a" (70-85%) and the "e" now and then (20-60%); the post-chorus drop
+// keeps the chorus groove and fills the end of its phrases with snares.
+
+/** The four-on-the-floor kick and the snare and clap on 2 and 4, over 4 bars. */
+function bubblegumBackbeat(lanes: Lanes): void {
+  for (let bar = 0; bar < 4; bar++) {
+    const o = bar * 4;
+    for (let b = 0; b < 4; b++) hit(lanes, 'bassDrum1', o + b);
+    for (const b of [1, 3]) {
+      hit(lanes, 'snareDrum1', o + b);
+      hit(lanes, 'clap', o + b);
+    }
+  }
+}
+
+/** The chorus hats: every beat and &, the "a" mostly, the "e" now and then. */
+function bubblegumHats(rng: Rng, lanes: Lanes): void {
+  const aShare = rng.pick([0.7, 0.85, 1]);
+  const eShare = rng.pick([0.2, 0.4, 0.6]);
+  for (let bar = 0; bar < 4; bar++) {
+    for (let beat = 0; beat < 4; beat++) {
+      const o = bar * 4 + beat;
+      hit(lanes, 'hiHatClosed1', o);
+      hit(lanes, 'hiHatClosed1', o + 0.5);
+      if (rng.next() < aShare) hit(lanes, 'hiHatClosed1', o + 0.75);
+      if (rng.next() < eShare) hit(lanes, 'hiHatClosed1', o + 0.25);
+    }
+  }
+}
+
+/** Bubblegum's verse and pre-chorus: kick and backbeat only, no hats (measured). */
+function bubblegumVerse(_rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  bubblegumBackbeat(lanes);
+  return finish(lanes);
+}
+
+/** Bubblegum's chorus: the backbeat with 16th hats. */
+function bubblegumChorus(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  bubblegumBackbeat(lanes);
+  bubblegumHats(rng, lanes);
+  return finish(lanes);
+}
+
+/** Bubblegum's post-chorus drop: the chorus groove with a snare fill into every 4th downbeat (measured in the drop:
+ *  16th snares through beat 4, or 8ths over beats 3 and 4). */
+function bubblegumDrop(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  bubblegumBackbeat(lanes);
+  bubblegumHats(rng, lanes);
+  const fill = rng.pick([[15, 15.25, 15.5, 15.75], [14, 14.5, 15, 15.5], [14.5, 15, 15.25, 15.5, 15.75]]);
+  for (const b of fill) hit(lanes, 'snareDrum1', b);
+  return finish(lanes);
+}
+
 /** Generators by name, referenced from proposals and (once approved) from
  *  bank-index.json `{ "authoredAlgo": "<name>" }`. */
 export const AUTHORED_DRUM_ALGOS: Readonly<Record<string, AuthoredDrumGenerator>> = {
@@ -192,4 +251,7 @@ export const AUTHORED_DRUM_ALGOS: Readonly<Record<string, AuthoredDrumGenerator>
   casperakiPopVerse,
   casperakiPopSection,
   casperakiPopBridge,
+  bubblegumVerse,
+  bubblegumChorus,
+  bubblegumDrop,
 };

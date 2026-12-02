@@ -49,7 +49,7 @@ export interface GenreRecipe {
   readonly drumHalfTime?: { readonly sectionTypes: readonly string[]; readonly aboveBpm: number };
   /** Section types whose parts are fixed: these tracks (drums, bass, or lanes the recipe always plays) and, with
    *  plusOne, one more of the song's other tracks (drawn once per song; never another always-playing lane). */
-  readonly sectionParts?: Readonly<Record<string, { readonly keep: readonly ('drums' | 'bass' | AlwaysPlayingLane)[]; readonly plusOne: boolean }>>;
+  readonly sectionParts?: Readonly<Record<string, { readonly keep: readonly ('drums' | 'bass' | 'pad' | AlwaysPlayingLane)[]; readonly plusOne: boolean }>>;
   /** Section types that play more tracks than another (chorus: 'verse'): their own rotating draw, topped up with the
    *  song's other tracks when it comes out no bigger. */
   readonly busierThan?: Readonly<Record<string, string>>;
@@ -66,12 +66,27 @@ export interface GenreRecipe {
    *  the end of every 4 bars, and those lines have at most `shortLineMaxSyllables` syllables. Applies to lyrics written
    *  first (the recut) and to the lyric writer's brief. */
   readonly vocalSpace?: { readonly restBeats: number; readonly shortLineMaxSyllables: number };
-  /** The last bar of every section before a chorus stops: no kick and no bass (the riser before the chorus plays on). */
-  readonly chorusStop?: boolean;
+  /** The last bar of every section before a chorus stops: no kick and no bass (the riser before the chorus plays on);
+   *  'last': only the section before the last chorus. */
+  readonly chorusStop?: boolean | 'last';
   /** The bass of these section types holds each note from one kick to the next (an 808 line, the hip-hop bass). */
   readonly bass808?: { readonly sectionTypes: readonly string[] };
   /** The song's last chorus gets one more part than the other choruses (a lead synth layer). */
   readonly lastChorusLayer?: boolean;
+  /** The song's sections, in order: [name, bars] (instead of a structure drawn from the legacy pool). */
+  readonly structure?: readonly (readonly [string, number])[];
+  /** One chord a bar, looped through every section, as roman numerals read in the major key (a minor song plays its
+   *  relative major's loop); a section type may have its own loop. Sung sections keep these chords and their
+   *  melody's held notes move onto them. */
+  readonly chordLoop?: { readonly default: readonly string[] } & Readonly<Partial<Record<SongSectionType, readonly string[]>>>;
+  /** The bass of these section types: a sub note a bar on the chord's root, pushed in a 16th after beat 4 of the bar
+   *  before and held into beat 2. */
+  readonly pushedBass?: { readonly sectionTypes: readonly string[] };
+  /** Wherever the drums play, the bass and the synths (pad, synths, plucked synths, keys) duck on every beat by this
+   *  much (dB), as if a compressor keyed by the kick squeezed them. */
+  readonly sidechainPump?: { readonly bassDb: number; readonly synthsDb: number };
+  /** No guitar of any kind. */
+  readonly noGuitars?: boolean;
 }
 
 /** dB added to a sung vocal's reverb and delay sends. */
@@ -129,6 +144,65 @@ export const GENRE_RECIPES = {
       lanes: { Drums: { volumeDb: 4 }, Pad: { volumeDb: -2 }, Synths: { volumeDb: -2 }, PluckedSynths: { volumeDb: -2 }, Keys: { volumeDb: -1 } },
       buses: { kicks: { '1': [0.65, 1], '3': [0.62] }, drums: { '1': [1, 0.499824703, 0.455113977], '3': [0.6] } },
     },
+  },
+  // Owner 2026-12-02: "let's create a blueprint for another style" from Kim Petras' "Heart to Break" (109 bpm, B
+  // major), "call it Casperaki pop - bubblegum", "also look at synth pattern, etc." Every choice below is measured
+  // from the song (docs/70-casperaki-pop-bubblegum.md).
+  casperakiPopBubblegum: {
+    label: 'Casperaki Pop – Bubblegum',
+    blurb: 'Pumping four-on-the-floor pop with a sub bass and one chord loop',
+    base: 'brightPop',
+    drumLibrary: { library: 'drLuke', families: ['kickDrums', 'snareDrums', 'clapsSnaps'] },
+    // A kick on every beat everywhere, snare and clap on 2 and 4; no hats until the chorus; the drop fills its phrases.
+    drumStyles: {
+      intro: ['bubblegum-verse'],
+      verse: ['bubblegum-verse'],
+      preChorus: ['bubblegum-verse'],
+      chorus: ['bubblegum-chorus'],
+      bridge: ['bubblegum-drop'],
+      outro: ['bubblegum-chorus'],
+    },
+    // The song's own sections: a 2-bar intro, two rounds of verse, pre-chorus and a 16-bar chorus, a post-chorus drop
+    // (as the bridge), a 4-bar breakdown with no drums or bass (the break), an 8-bar build that stops before the last
+    // chorus (a third pre-chorus) and a short outro.
+    structure: [
+      ['intro1', 2],
+      ['verse1', 8],
+      ['preChorus1', 8],
+      ['chorus1', 16],
+      ['verse2', 8],
+      ['preChorus2', 8],
+      ['chorus2', 16],
+      ['bridge1', 8],
+      ['break1', 4],
+      ['preChorus3', 8],
+      ['chorus3', 16],
+      ['outro1', 4],
+    ],
+    // IV–V–I–vi all song (E–F#–B–G#m in B); the verses sit on the I.
+    chordLoop: { default: ['IV', 'V', 'I', 'vi'], verse: ['I'] },
+    pushedBass: { sectionTypes: ['intro', 'verse', 'preChorus', 'chorus', 'bridge', 'outro'] },
+    sidechainPump: { bassDb: 12, synthsDb: 6 },
+    // The voice rests at the end of every 4 bars (measured, as in "Would You").
+    vocalSpace: { restBeats: 4, shortLineMaxSyllables: 7 },
+    chorusStop: 'last',
+    noGuitars: true,
+    // The verse: drums, sub bass and the pumping pad. The pre-chorus adds one part, the chorus more (with the 16th
+    // pluck, which plays only there and in the drop). The drop: drums, bass and one more part (the song's vocal chops).
+    // The breakdown: the pad alone under the voice.
+    alwaysPlays: ['synthsPlucked'],
+    sectionParts: {
+      intro: { keep: ['drums', 'bass'], plusOne: false },
+      verse: { keep: ['drums', 'bass', 'pad'], plusOne: false },
+      preChorus: { keep: ['drums', 'bass', 'pad'], plusOne: true },
+      bridge: { keep: ['drums', 'bass', 'synthsPlucked'], plusOne: true },
+      break: { keep: ['pad'], plusOne: false },
+      outro: { keep: ['drums', 'pad'], plusOne: false },
+    },
+    busierThan: { chorus: 'preChorus' },
+    masteringReference: 'heart-to-break',
+    // The bass is the loudest part (bass-heavy spectrum, -7 LUFS).
+    mix: { lanes: { Bass: { volumeDb: 2 } }, buses: {} },
   },
 } as const satisfies Record<string, GenreRecipe>;
 

@@ -67,7 +67,7 @@ describe('pattern proposals', () => {
   it('authored generators are deterministic and stay on the grid', () => {
     // The Casperaki Pop generators write a 4-bar cycle on the fine grid (48 steps a beat; casperaki-pop-drums.spec.ts);
     // the others two bars of 32nds.
-    const fine = new Set(['casperakiPopVerse', 'casperakiPopSection', 'casperakiPopBridge']);
+    const fine = new Set(['casperakiPopVerse', 'casperakiPopSection', 'casperakiPopBridge', 'bubblegumVerse', 'bubblegumChorus', 'bubblegumDrop']);
     for (const [name, gen] of Object.entries(AUTHORED_DRUM_ALGOS)) {
       const pick = () => ({});
       const a = gen(createRng(`${name}-1`), pick);

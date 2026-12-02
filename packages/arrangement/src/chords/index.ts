@@ -140,7 +140,35 @@ export function generateChords(
     out[i] = derivePass2(segment, type, cache, picks, vocab, key, beats, rng);
   }
 
-  return out;
+  // A recipe's chord loop replaces the bank's chords (after every draw, so the stream stays as it was).
+  const loop = ctx.recipe?.chordLoop;
+  return loop ? out.map((segment) => withChordLoop(segment, (loop as Readonly<Record<string, readonly string[] | undefined>>)[baseType(segment.name)] ?? loop.default, vocab, key, beats)) : out;
+}
+
+const MAJOR_SCALE_STEPS: readonly number[] = [0, 2, 4, 5, 7, 9, 11];
+
+/**
+ * A segment playing a recipe's chord loop (Casperaki Pop – Bubblegum, owner 2026-12-02, after "Heart to Break"; docs/70):
+ * one numeral a bar, repeated. The numerals are read in the major key: a minor song plays its relative major's loop
+ * (IV–V–I–vi in A minor is F–G–C–Am), so the loop sounds the same in either mode.
+ */
+function withChordLoop(segment: Segment, numerals: readonly string[], vocab: ChordsVocab, key: ParsedKey, beats: number): Segment {
+  if (numerals.length === 0) throw new Error(`generateChords: the recipe's chord loop for "${segment.name}" is empty`);
+  const majorTonic = key.mode === 'minor' ? (key.tonic + 3) % 12 : key.tonic;
+  const symbols = numerals.map((roman) => {
+    const entry = vocab.romanNumerals[roman];
+    if (!entry) throw new Error(`generateChords: unknown roman numeral "${roman}" in the recipe's chord loop`);
+    const suffix = vocab.qualitySymbols[entry.quality];
+    if (suffix === undefined) throw new Error(`generateChords: unknown quality "${entry.quality}"`);
+    const pc = (majorTonic + MAJOR_SCALE_STEPS[entry.degree - 1]! + (entry.accidental ?? 0) + 12) % 12;
+    return ChordSymbolSchema.parse(`${PITCH_CLASS_NAMES[pc]!}${suffix}`);
+  });
+  const letters = numerals.map((n) => String.fromCharCode(65 + numerals.indexOf(n)));
+  return {
+    ...segment,
+    bars: segment.bars.map((bar, i) => ({ ...bar, chords: Array.from({ length: beats }, () => symbols[i % symbols.length]!) })),
+    chordStructure: segment.bars.map((_, i) => letters[i % letters.length]).join(''),
+  };
 }
 
 interface RolePicks {

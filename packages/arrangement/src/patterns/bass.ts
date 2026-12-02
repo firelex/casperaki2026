@@ -47,6 +47,7 @@ export function generateBassPattern(
   songChordRoots: ReadonlySet<number>,
 ): FamilyPattern | undefined {
   if (!activity.includes('bass')) return undefined;
+  if (ctx.recipe?.pushedBass?.sectionTypes.includes(segmentType(segment.name)) && !bassPreviewFromParams(ctx.params.params)) return pushedBass(segment);
   const rng = ctx.rng.fork('patterns/bass');
 
   // to-do #2 — real generator dispatch (legacy genre -> style -> generator):
@@ -188,6 +189,33 @@ export function generateBassPattern(
 }
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
+
+/** The lowest note of the pushed sub bass (C1); its notes sit in C1..B1. */
+const PUSHED_BASS_LOW = 24;
+/** The pushed note starts a 16th after the 4th beat of the bar before. */
+const PUSH_AT = 3.25;
+/** And holds to just before beat 2 of its own bar (measured in "Heart to Break"). */
+const PUSHED_HOLD_PAST_DOWNBEAT = 1.75;
+
+/**
+ * A recipe's pushed sub bass (Casperaki Pop – Bubblegum, owner 2026-12-02, after "Heart to Break"; docs/70): one
+ * note a bar on the chord's root in octave 1, pushed in a 16th after beat 4 of the bar before and held into beat 2,
+ * then silent. The section's first bar starts on its downbeat; its last bar pushes nothing (the next section is its own).
+ */
+function pushedBass(segment: Segment): FamilyPattern {
+  const rootOf = (barIdx: number) => {
+    const chord = segment.bars[barIdx]!.chords[0];
+    if (!chord) throw new Error(`pushedBass: segment "${segment.name}" bar ${barIdx} has no chords`);
+    return MidiNoteSchema.parse(PUSHED_BASS_LOW + mod12(parseChord(chord).root));
+  };
+  const bars: BarPattern[] = segment.bars.map(() => emptyBarPattern());
+  if (bars.length === 0) return { bars };
+  addNoteEvent(bars[0]!, 0, { type: 'note', note: rootOf(0), duration: PUSHED_HOLD_PAST_DOWNBEAT });
+  for (let i = 0; i + 1 < bars.length; i++) {
+    addNoteEvent(bars[i]!, PUSH_AT, { type: 'note', note: rootOf(i + 1), duration: BASS_BEATS_PER_LEGACY_BAR - PUSH_AT + PUSHED_HOLD_PAST_DOWNBEAT });
+  }
+  return { bars };
+}
 
 /**
  * Fits a bank note, already moved from its template root to the chord's root,

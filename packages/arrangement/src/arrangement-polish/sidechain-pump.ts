@@ -1,0 +1,77 @@
+// A genre recipe's sidechain pump (Casperaki Pop – Bubblegum, owner 2026-12-02, after Kim Petras' "Heart to Break";
+// docs/70): wherever the kick plays, the bass and the synths duck on every beat and swell back before the next, as a
+// compressor keyed by the kick would (measured: the bass about 12 dB down an eighth of a beat after the kick, back by
+// the next beat; the synths about 6 dB). Written as volume automation on those tracks, which the engine plays
+// (Resolver.h resolveAutomation, Mixer.h applyLaneAutomation).
+
+import type { AutomationPoint, SignalProcessorBlock, SongStructure } from '@casperaki/song-schema';
+
+import type { GeneratorContext } from '../context.js';
+import type { InstrumentFamily, SelectionResult } from '../selection/types.js';
+import type { ArrangementSignalProcessors } from './signal-processors.js';
+
+const BEATS_PER_BAR = 4;
+
+/** The duck across one beat: [offset in beats, share of the full depth], measured on the reference's bass stem. */
+const PUMP_SHAPE: readonly (readonly [number, number])[] = [
+  [0, 0.15],
+  [1 / 16, 0.6],
+  [1 / 8, 1],
+  [1 / 4, 0.85],
+  [1 / 3, 0.45],
+  [1 / 2, 0.2],
+  [0.8, 0],
+];
+
+/** The tracks that pump, and how deep (dB), by family. */
+function pumpDepthDb(family: InstrumentFamily, pump: { readonly bassDb: number; readonly synthsDb: number }): number | undefined {
+  if (family === 'bass') return pump.bassDb;
+  if (family === 'pad' || family === 'synths' || family === 'pluckedSynths' || family === 'keys') return pump.synthsDb;
+  return undefined;
+}
+
+/** One section's pump: a duck on every beat, `bars` bars long. Times from the section's start. */
+export function pumpPoints(bars: number, bpm: number, depthDb: number): AutomationPoint[] {
+  if (!(bpm > 0)) throw new Error(`pumpPoints: bad tempo ${bpm}`);
+  const secondsPerBeat = 60 / bpm;
+  const points: AutomationPoint[] = [];
+  for (let beat = 0; beat < bars * BEATS_PER_BAR; beat++) {
+    for (const [offset, share] of PUMP_SHAPE) {
+      const at = beat + offset;
+      points.push({ pointIn32ndNotes: at * 8, pointInSeconds: at * secondsPerBeat, value: -depthDb * share });
+    }
+  }
+  return points;
+}
+
+/** The signal processors with the recipe's pump laid on the bass and synth tracks of every section whose drums play.
+ *  Unchanged without a recipe that asks for it. A track's other automation in the section (a fade or filter tag)
+ *  stays beside the pump. */
+export function applySidechainPump(
+  ctx: GeneratorContext,
+  structure: SongStructure,
+  selection: SelectionResult,
+  processors: ArrangementSignalProcessors,
+): ArrangementSignalProcessors {
+  const pump = ctx.recipe?.sidechainPump;
+  if (!pump) return processors;
+  const familyOf = new Map(selection.instruments.map((s) => [s.lane, s.family]));
+  const drumLanes = new Set(selection.instruments.filter((s) => s.family === 'drums').map((s) => s.lane));
+  const activeBySegment = new Map(selection.segments.map((s) => [s.segmentName, s.activeLanes]));
+  const bySegment: Record<string, Record<string, SignalProcessorBlock>> = {};
+  for (const [name, blocks] of Object.entries(processors.bySegment)) bySegment[name] = { ...blocks };
+  for (const segment of structure) {
+    const active = activeBySegment.get(segment.name);
+    if (!active) throw new Error(`applySidechainPump: no selection for section "${segment.name}"`);
+    if (!active.some((lane) => drumLanes.has(lane))) continue;
+    for (const lane of active) {
+      const family = familyOf.get(lane);
+      if (!family) throw new Error(`applySidechainPump: lane "${lane}" is not in the selection`);
+      const depth = pumpDepthDb(family, pump);
+      if (depth === undefined) continue;
+      const target = (bySegment[segment.name] ??= {});
+      target[lane] = { ...(target[lane] ?? {}), volume: pumpPoints(segment.bars.length, ctx.params.bpm, depth) } as SignalProcessorBlock;
+    }
+  }
+  return { bySegment };
+}

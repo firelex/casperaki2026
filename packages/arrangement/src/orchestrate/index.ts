@@ -15,6 +15,7 @@
 //   - lowerToSong(...): the pure projection step; testable in isolation
 //     so we can assert non-mutation of intermediates explicitly.
 
+import { applySidechainPump } from '../arrangement-polish/sidechain-pump.js';
 import { createRng } from '@casperaki/music-theory';
 import {
   parseSong,
@@ -178,7 +179,7 @@ export function orchestrate(params: GenerateParams): Song {
   const fills = generateFills(ctx, structureWithChords, selection);
   const mutes = generateMutes(ctx, structureWithChords, selection);
   const transitions = generateTransitions(ctx, structureWithChords, drumDecisions);
-  const signalProcessors = generateSignalProcessors(ctx, structureWithChords, selection);
+  const signalProcessors = applySidechainPump(ctx, structureWithChords, selection, generateSignalProcessors(ctx, structureWithChords, selection));
   return lowerToSong({
     // The song records its partner tracks, so regenerating it (edits, new sections) keeps them.
     params: { ...params, params: { ...(params.params ?? {}), [THIN_PARTNERS_PARAM]: thinPartners } },

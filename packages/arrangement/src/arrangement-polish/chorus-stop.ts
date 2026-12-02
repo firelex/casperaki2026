@@ -46,7 +46,9 @@ export function applyChorusStops(ctx: GeneratorContext, structure: SongStructure
   if (!ctx.recipe?.chorusStop) return patterns;
   const drumLanes = new Set(selection.instruments.filter((s) => s.family === 'drums').map((s) => s.lane));
   const bassLanes = new Set(selection.instruments.filter((s) => s.family === 'bass').map((s) => s.lane));
-  const stopped = new Set(structure.filter((s, i) => segmentType(structure[i + 1]?.name ?? '') === 'chorus').map((s) => s.name));
+  const beforeChorus = structure.filter((s, i) => segmentType(structure[i + 1]?.name ?? '') === 'chorus').map((s) => s.name);
+  // 'last': only before the last chorus (Casperaki Pop – Bubblegum, "Heart to Break": the build's stop, docs/70).
+  const stopped = new Set(ctx.recipe.chorusStop === 'last' ? beforeChorus.slice(-1) : beforeChorus);
   return {
     segments: patterns.segments.map((seg) => {
       if (!stopped.has(seg.segmentName)) return seg;

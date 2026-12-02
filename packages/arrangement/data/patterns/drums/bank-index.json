@@ -111,6 +111,15 @@
     "casperaki-pop-bridge": {
       "authoredAlgo": "casperakiPopBridge"
     },
+    "bubblegum-verse": {
+      "authoredAlgo": "bubblegumVerse"
+    },
+    "bubblegum-chorus": {
+      "authoredAlgo": "bubblegumChorus"
+    },
+    "bubblegum-drop": {
+      "authoredAlgo": "bubblegumDrop"
+    },
     "authored-gmd-latin-baiao-bomba": {
       "file": "authored/gmd-latin-baiao-bomba.json"
     },
