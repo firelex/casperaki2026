@@ -1,0 +1,119 @@
+{
+  "id": 39302,
+  "name": "Synths 4",
+  "shortName": "avenger - Bad-ito",
+  "type": "leadSynths",
+  "instrumentGroup": "leadSynths",
+  "lowLevelType": "leadSynthsBright",
+  "isVst": true,
+  "isSample": false,
+  "samples": [
+    {
+      "id": 12000,
+      "note": "c2",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12001,
+      "note": "d#2",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12002,
+      "note": "f#2",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12003,
+      "note": "a2",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12004,
+      "note": "c3",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12005,
+      "note": "d#3",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12006,
+      "note": "f#3",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12007,
+      "note": "a3",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12008,
+      "note": "c4",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12009,
+      "note": "d#4",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12010,
+      "note": "f#4",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12011,
+      "note": "a4",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12012,
+      "note": "c5",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12013,
+      "note": "d#5",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12014,
+      "note": "f#5",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12015,
+      "note": "a5",
+      "type": "longNote",
+      "vst": 39302
+    },
+    {
+      "id": 12016,
+      "note": "c6",
+      "type": "longNote",
+      "vst": 39302
+    }
+  ],
+  "details": {
+    "LUFS": null,
+    "octaveAdjustment": 0
+  },
+  "catalogId": "bc6d247c6222859a"
+}

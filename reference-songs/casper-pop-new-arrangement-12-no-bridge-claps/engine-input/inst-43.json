@@ -1,0 +1,16 @@
+{
+  "id": 40030,
+  "name": "percussionBreaksFills__chorus3",
+  "shortName": "breaksFill",
+  "type": "transitionSample",
+  "lowLevelType": "percussionBreaksFills",
+  "isSample": true,
+  "isVst": false,
+  "details": {
+    "bpm": 0,
+    "duration": 3.004082,
+    "climax": 3.004082
+  },
+  "sourcePath": "percussionBreaks/percussionBreaksFills/percussionBreaks - percussionBreaksFills - edm - bigZ - Fill 12 (120bpm)_modified.mp3",
+  "catalogId": "a333abd5cb3bd812"
+}

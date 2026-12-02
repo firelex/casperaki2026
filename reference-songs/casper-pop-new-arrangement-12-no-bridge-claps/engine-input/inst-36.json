@@ -1,0 +1,16 @@
+{
+  "id": 40023,
+  "name": "fxDownlifter__chorus2",
+  "shortName": "downlifter",
+  "type": "transitionSample",
+  "lowLevelType": "fxDownlifter",
+  "isSample": true,
+  "isVst": false,
+  "details": {
+    "bpm": 0,
+    "duration": 9.090612,
+    "climax": 0
+  },
+  "sourcePath": "fx/fxDownlifter/fx - fxDownlifter - edm - vengeance - VFX1 Downlifter 027.mp3",
+  "catalogId": "c5dd7058a16d0977"
+}

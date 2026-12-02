@@ -1,0 +1,14 @@
+{
+  "id": 60003,
+  "name": "Rap",
+  "type": "audioClips",
+  "lowLevelType": "vocalsLaSinger",
+  "clips": [
+    {
+      "segment": "verse2",
+      "key": "take-f16bd76c323497b5cad039aa62bb3af84ab6f33fb7ba4a7756d7ecd53cefc370.ogg",
+      "sourcePath": "/home/roli79/casperaki-data/vocal-takes/f16bd76c323497b5cad039aa62bb3af84ab6f33fb7ba4a7756d7ecd53cefc370.ogg",
+      "durationSec": 17.5
+    }
+  ]
+}

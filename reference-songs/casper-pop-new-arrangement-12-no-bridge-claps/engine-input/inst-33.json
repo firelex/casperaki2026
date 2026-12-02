@@ -1,0 +1,16 @@
+{
+  "id": 40020,
+  "name": "fxUplifter__preChorus2",
+  "shortName": "uplifter",
+  "type": "transitionSample",
+  "lowLevelType": "fxUplifter",
+  "isSample": true,
+  "isVst": false,
+  "details": {
+    "bpm": 0,
+    "duration": 15.516735,
+    "climax": 15.516735
+  },
+  "sourcePath": "fx/fxUplifter/fx - fxUplifter - edm - bigZ - Uplifter_1.mp3",
+  "catalogId": "09ece0f7a6322f85"
+}

@@ -1,0 +1,119 @@
+{
+  "id": 39160,
+  "name": "PluckedSynths",
+  "shortName": "nexus - Neptune",
+  "type": "synths",
+  "instrumentGroup": "synths",
+  "lowLevelType": "synthsPlucked",
+  "isVst": true,
+  "isSample": false,
+  "samples": [
+    {
+      "id": 4020,
+      "note": "c2",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4021,
+      "note": "d#2",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4022,
+      "note": "f#2",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4023,
+      "note": "a2",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4024,
+      "note": "c3",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4025,
+      "note": "d#3",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4026,
+      "note": "f#3",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4027,
+      "note": "a3",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4028,
+      "note": "c4",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4029,
+      "note": "d#4",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4030,
+      "note": "f#4",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4031,
+      "note": "a4",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4032,
+      "note": "c5",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4033,
+      "note": "d#5",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4034,
+      "note": "f#5",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4035,
+      "note": "a5",
+      "type": "longNote",
+      "vst": 39160
+    },
+    {
+      "id": 4036,
+      "note": "c6",
+      "type": "longNote",
+      "vst": 39160
+    }
+  ],
+  "details": {
+    "LUFS": null,
+    "octaveAdjustment": -1
+  },
+  "catalogId": "26ec7fea84d35d3c"
+}

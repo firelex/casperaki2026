@@ -1,0 +1,16 @@
+{
+  "id": 40003,
+  "name": "fxReverse__verse1",
+  "shortName": "reverse",
+  "type": "transitionSample",
+  "lowLevelType": "fxReverse",
+  "isSample": true,
+  "isVst": false,
+  "details": {
+    "bpm": 0,
+    "duration": 3.866122,
+    "climax": 3.866122
+  },
+  "sourcePath": "fx/fxReverse/fx - fxReverse - edm - loopmasters - DDFX_REVERSE_SUCK_12.mp3",
+  "catalogId": "47a735bac2c06ce8"
+}

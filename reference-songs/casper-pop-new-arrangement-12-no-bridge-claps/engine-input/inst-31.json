@@ -1,0 +1,16 @@
+{
+  "id": 40018,
+  "name": "cymbalsCrashHit__preChorus2",
+  "shortName": "crash",
+  "type": "transitionSample",
+  "lowLevelType": "cymbalsCrashHit",
+  "isSample": true,
+  "isVst": false,
+  "details": {
+    "bpm": 0,
+    "duration": 2.638367,
+    "climax": 0
+  },
+  "sourcePath": "cymbals/cymbalsCrashHit/cymbals - cymbalsCrashHit - edm - bigZ - Crash_5.mp3",
+  "catalogId": "f66442ff94d3321f"
+}

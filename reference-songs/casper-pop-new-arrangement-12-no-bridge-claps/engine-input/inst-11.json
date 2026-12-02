@@ -1,0 +1,119 @@
+{
+  "id": 39301,
+  "name": "Synths 3",
+  "shortName": "omnisphere - Authentic Triangle Lead",
+  "type": "leadSynths",
+  "instrumentGroup": "leadSynths",
+  "lowLevelType": "leadSynthsAnalog",
+  "isVst": true,
+  "isSample": false,
+  "samples": [
+    {
+      "id": 11000,
+      "note": "c2",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11001,
+      "note": "d#2",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11002,
+      "note": "f#2",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11003,
+      "note": "a2",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11004,
+      "note": "c3",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11005,
+      "note": "d#3",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11006,
+      "note": "f#3",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11007,
+      "note": "a3",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11008,
+      "note": "c4",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11009,
+      "note": "d#4",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11010,
+      "note": "f#4",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11011,
+      "note": "a4",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11012,
+      "note": "c5",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11013,
+      "note": "d#5",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11014,
+      "note": "f#5",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11015,
+      "note": "a5",
+      "type": "longNote",
+      "vst": 39301
+    },
+    {
+      "id": 11016,
+      "note": "c6",
+      "type": "longNote",
+      "vst": 39301
+    }
+  ],
+  "details": {
+    "LUFS": null,
+    "octaveAdjustment": -1
+  },
+  "catalogId": "cb2de3a1f854b72d"
+}

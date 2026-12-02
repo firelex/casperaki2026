@@ -1,0 +1,16 @@
+{
+  "id": 40000,
+  "name": "fxReverse__intro",
+  "shortName": "reverse",
+  "type": "transitionSample",
+  "lowLevelType": "fxReverse",
+  "isSample": true,
+  "isVst": false,
+  "details": {
+    "bpm": 0,
+    "duration": 4.675918,
+    "climax": 4.675918
+  },
+  "sourcePath": "fx/fxReverse/fx - fxReverse - edm - vengeance - VEH1 Reverse - 20.mp3",
+  "catalogId": "850d2cb44da1e2cb"
+}

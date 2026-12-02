@@ -1,0 +1,16 @@
+{
+  "id": 40029,
+  "name": "fxTransition__chorus3",
+  "shortName": "fxTransition",
+  "type": "transitionSample",
+  "lowLevelType": "fxTransition",
+  "isSample": true,
+  "isVst": false,
+  "details": {
+    "bpm": 0,
+    "duration": 2.45551,
+    "climax": 0.5
+  },
+  "sourcePath": "fx/fxTransition/fx - fxTransition - edm - bigZ - Transition_3.mp3",
+  "catalogId": "783ff18ecde849e2"
+}

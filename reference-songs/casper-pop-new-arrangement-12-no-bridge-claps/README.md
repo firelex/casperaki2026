@@ -22,7 +22,9 @@ How it was made: the original "Casper Pop" (song `2f3349f897cce087`) arranged ag
 | `mix-config.json` | The mix the render used (the engine's mix-config.json with the song's mix applied). |
 | `mix-overrides.json` | The song's own mix settings, as saved in the app. |
 | `engine-seed-option.patch` | Adds `CASPERAKI_SEED_SONG` to the engine (see below). |
-| `unmastered.sha256` | Checksum of the unmastered render, to check an exact re-render. |
+| `engine-input/` | The song as the engine read it (song.json, inst-N.json, asset-manifest.json): a re-render from here does not depend on later changes to the converter or the sound catalogue. The manifest holds datigator's absolute sample paths. |
+| `mastering-reference.json` | The mastering target (Casperaki Pop: "Your Love Is My Drug"). |
+| `unmastered.sha256`, `mastered.sha256` | Checksums of the unmastered and mastered renders (24-bit WAV), to check an exact re-render. |
 
 ## Why a seed file
 
@@ -35,31 +37,33 @@ the old engine as below.
 
 ## Re-render exactly
 
-Needs the sample library (`datigator-instruments/instruments`) and the song's vocal takes
-(`~/casperaki-data/vocal-takes` on datigator; the take files are named by the hashes in `song.json`'s `aiArtifacts`).
+Built binaries of the engine below are kept on datigator in
+`~/casperaki-data/songs-saved/engine-2026-12-02-seed-option/` (casperaki_render, casperaki_master); with them, skip the
+build. Needs the sample library at the paths in `engine-input/asset-manifest.json` (datigator's Dropbox folder) and
+the song's vocal takes (`~/casperaki-data/vocal-takes`; named by the hashes in `song.json`'s `aiArtifacts`).
 
 ```sh
-# engine of commit 31480ad^ with the seed option
+R=reference-songs/casper-pop-new-arrangement-12-no-bridge-claps   # from the repo root
+
+# engine of commit 31480ad^ with the seed option (or use the kept binaries)
 git archive 31480ad^ apps/web/wasm/engine | tar -x -C /tmp/engine-old
-(cd /tmp/engine-old && patch -p1 < "$OLDPWD/engine-seed-option.patch")
+(cd /tmp/engine-old && patch -p1 < "$OLDPWD/$R/engine-seed-option.patch")
 cmake -S /tmp/engine-old/apps/web/wasm/engine -B /tmp/engine-old/build -DCMAKE_BUILD_TYPE=Release
-cmake --build /tmp/engine-old/build --target casperaki_render -j
+cmake --build /tmp/engine-old/build --target casperaki_render casperaki_master -j
+B=/tmp/engine-old/build
 
-# lower the song for the engine (from the repo root, at commit 31480ad)
-export CASPERAKI_SAMPLE_LIBRARY_ROOT=".../datigator-instruments/instruments"
-D=/tmp/casper-pop-ref; mkdir -p $D
-BRAIN_SONG_FILE=reference-songs/casper-pop-new-arrangement-12-no-bridge-claps/song.json OUT_DIR=$D \
-  CASPERAKI_VOCAL_TAKES_DIR=~/casperaki-data/vocal-takes node apps/engine-spike/scripts/emit-brain-roundtrip.mjs
-
-# render with version 12's seed, then master as the app does for Casperaki Pop
-R=reference-songs/casper-pop-new-arrangement-12-no-bridge-claps
+# render from the pinned engine input with version 12's seed, then master
+export CASPERAKI_SAMPLE_LIBRARY_ROOT="/mnt/d/Scissero Dropbox/Mathias Strasser/datigator-instruments/instruments"
+D=/tmp/casper-pop-ref; mkdir -p $D && cp $R/engine-input/* $D/
 CASPERAKI_SEED_SONG=$R/seed-song.json CASPERAKI_BITS=24 CASPERAKI_MIX=1 CASPERAKI_MIX_CONFIG=$R/mix-config.json \
-  /tmp/engine-old/build/casperaki_render $D $D/out-unmastered.wav apps/engine-spike/samples "$CASPERAKI_SAMPLE_LIBRARY_ROOT"
-sha256sum $D/out-unmastered.wav   # compare with unmastered.sha256
-apps/web/wasm/engine/build/casperaki_master $D/out-unmastered.wav $D/out.wav sergree \
-  apps/brain/data/mastering-references/your-love-is-my-drug.json
+  $B/casperaki_render $D $D/out-unmastered.wav apps/engine-spike/samples "$CASPERAKI_SAMPLE_LIBRARY_ROOT"
+$B/casperaki_master $D/out-unmastered.wav $D/out.wav sergree $R/mastering-reference.json
+sha256sum $D/out-unmastered.wav $D/out.wav   # compare with unmastered.sha256 and mastered.sha256
 ffmpeg -i $D/out.wav -af volume=-2dB -codec:a libmp3lame -q:a 2 casper-pop.mp3
 ```
+
+To convert `song.json` afresh instead (it gave exactly `engine-input/` at commit `3ffde1c`):
+`BRAIN_SONG_FILE=$R/song.json OUT_DIR=$D CASPERAKI_VOCAL_TAKES_DIR=~/casperaki-data/vocal-takes node apps/engine-spike/scripts/emit-brain-roundtrip.mjs`.
 
 The app renders songs with its current engine, so playing or exporting this song in the app does not give this exact
 render.

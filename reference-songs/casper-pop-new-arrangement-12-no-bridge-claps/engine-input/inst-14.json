@@ -1,0 +1,16 @@
+{
+  "id": 40001,
+  "name": "cymbalsCrashHit__verse1",
+  "shortName": "crash",
+  "type": "transitionSample",
+  "lowLevelType": "cymbalsCrashHit",
+  "isSample": true,
+  "isVst": false,
+  "details": {
+    "bpm": 0,
+    "duration": 1.541224,
+    "climax": 0
+  },
+  "sourcePath": "cymbals/cymbalsCrashHit/cymbals - cymbalsCrashHit - brightPop - vengeance - VPE2 Crash 19.mp3",
+  "catalogId": "1f03e3f8093fc12e"
+}

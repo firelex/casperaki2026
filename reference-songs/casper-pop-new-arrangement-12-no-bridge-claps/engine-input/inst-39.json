@@ -1,0 +1,16 @@
+{
+  "id": 40026,
+  "name": "percussionBreaksBuildups__bridge1",
+  "shortName": "breaksBuildup",
+  "type": "transitionSample",
+  "lowLevelType": "percussionBreaksBuildups",
+  "isSample": true,
+  "isVst": false,
+  "details": {
+    "bpm": 0,
+    "duration": 15.882449,
+    "climax": 15.882449
+  },
+  "sourcePath": "percussionBreaks/percussionBreaksBuildups/percussionBreaks - percussionBreaksBuildups - edm - oversampled - UFBT_build_loop_60_120bpm_modified_extended.mp3",
+  "catalogId": "11c6cc3456df9ef5"
+}

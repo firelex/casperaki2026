@@ -1,0 +1,4071 @@
+{
+  "generatedBy": "emit-brain-roundtrip.mjs",
+  "brainHash": "dcf9bd0a7a02a63dfec32c076d0cf5110803c0c995271d41a680df853646fcda",
+  "generatorParams": {
+    "genre": "brightPop",
+    "key": "C",
+    "bpm": 120,
+    "seed": "brightPop-vertical-slice"
+  },
+  "Bass": {
+    "status": "resolved",
+    "relativePath": "basses/bassesSynthDistorted/basses - bassesSynthDistorted - brightPop - serum - BA Trancy Bass.mp3",
+    "matchKind": "canonical",
+    "entryId": "b1a76948693cbc65",
+    "family": "basses",
+    "lowLevel": "bassesSynthDistorted",
+    "multisample": {
+      "timingName": "bassNotes",
+      "resolvedCount": 16,
+      "unresolvedCount": 0,
+      "total": 16,
+      "slots": [
+        {
+          "slot": {
+            "id": 945,
+            "note": "c2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 0.5,
+          "sliceEnd": 4.5,
+          "timingIndex": 0,
+          "timingNote": "c2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 946,
+            "note": "d#2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 4.5,
+          "sliceEnd": 8.5,
+          "timingIndex": 1,
+          "timingNote": "d#2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 947,
+            "note": "f#2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 8.5,
+          "sliceEnd": 12.5,
+          "timingIndex": 2,
+          "timingNote": "f#2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 948,
+            "note": "a2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 12.5,
+          "sliceEnd": 16.5,
+          "timingIndex": 3,
+          "timingNote": "a2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 949,
+            "note": "c3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 16.5,
+          "sliceEnd": 20.5,
+          "timingIndex": 4,
+          "timingNote": "c3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 950,
+            "note": "d#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 20.5,
+          "sliceEnd": 24.5,
+          "timingIndex": 5,
+          "timingNote": "d#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 951,
+            "note": "f#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 24.5,
+          "sliceEnd": 28.5,
+          "timingIndex": 6,
+          "timingNote": "f#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 952,
+            "note": "a3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 28.5,
+          "sliceEnd": 32.5,
+          "timingIndex": 7,
+          "timingNote": "a3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 953,
+            "note": "c2",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 32.5,
+          "sliceEnd": 32.75,
+          "timingIndex": 8,
+          "timingNote": "c2",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 954,
+            "note": "d#2",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 32.75,
+          "sliceEnd": 33,
+          "timingIndex": 9,
+          "timingNote": "d#2",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 955,
+            "note": "f#2",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 33,
+          "sliceEnd": 33.25,
+          "timingIndex": 10,
+          "timingNote": "f#2",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 956,
+            "note": "a2",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 33.25,
+          "sliceEnd": 33.5,
+          "timingIndex": 11,
+          "timingNote": "a2",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 957,
+            "note": "c3",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 33.5,
+          "sliceEnd": 33.75,
+          "timingIndex": 12,
+          "timingNote": "c3",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 958,
+            "note": "d#3",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 33.75,
+          "sliceEnd": 34,
+          "timingIndex": 13,
+          "timingNote": "d#3",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 959,
+            "note": "f#3",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 34,
+          "sliceEnd": 34.25,
+          "timingIndex": 14,
+          "timingNote": "f#3",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 960,
+            "note": "a3",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 34.25,
+          "sliceEnd": 34.5,
+          "timingIndex": 15,
+          "timingNote": "a3",
+          "timingType": "shortNote"
+        }
+      ]
+    }
+  },
+  "Keys": {
+    "status": "resolved",
+    "relativePath": "keys/keysElectronicPiano/keys - keysElectronicPiano - ballad - kontakt - hybridKeys - Swirling Bells.mp3",
+    "matchKind": "canonical",
+    "entryId": "0a9cb476941f0324",
+    "family": "keys",
+    "lowLevel": "keysElectronicPiano",
+    "multisample": {
+      "timingName": "pianoNotes",
+      "resolvedCount": 17,
+      "unresolvedCount": 0,
+      "total": 17,
+      "slots": [
+        {
+          "slot": {
+            "id": 2048,
+            "note": "c2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 0,
+          "sliceEnd": 4.8,
+          "timingIndex": 0,
+          "timingNote": "c2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2049,
+            "note": "d#2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 4.8,
+          "sliceEnd": 9.6,
+          "timingIndex": 1,
+          "timingNote": "d#2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2050,
+            "note": "f#2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 9.6,
+          "sliceEnd": 14.4,
+          "timingIndex": 2,
+          "timingNote": "f#2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2051,
+            "note": "a2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 14.4,
+          "sliceEnd": 19.2,
+          "timingIndex": 3,
+          "timingNote": "a2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2052,
+            "note": "c3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 19.2,
+          "sliceEnd": 24,
+          "timingIndex": 4,
+          "timingNote": "c3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2053,
+            "note": "d#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 24,
+          "sliceEnd": 28.8,
+          "timingIndex": 5,
+          "timingNote": "d#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2054,
+            "note": "f#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 28.8,
+          "sliceEnd": 33.6,
+          "timingIndex": 6,
+          "timingNote": "f#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2055,
+            "note": "a3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 33.6,
+          "sliceEnd": 38.4,
+          "timingIndex": 7,
+          "timingNote": "a3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2056,
+            "note": "c4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 38.4,
+          "sliceEnd": 43.2,
+          "timingIndex": 8,
+          "timingNote": "c4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2057,
+            "note": "d#4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 43.2,
+          "sliceEnd": 48,
+          "timingIndex": 9,
+          "timingNote": "d#4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2058,
+            "note": "f#4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 48,
+          "sliceEnd": 52.8,
+          "timingIndex": 10,
+          "timingNote": "f#4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2059,
+            "note": "a4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 52.8,
+          "sliceEnd": 57.6,
+          "timingIndex": 11,
+          "timingNote": "a4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2060,
+            "note": "c5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 57.6,
+          "sliceEnd": 62.4,
+          "timingIndex": 12,
+          "timingNote": "c5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2061,
+            "note": "d#5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 62.4,
+          "sliceEnd": 67.2,
+          "timingIndex": 13,
+          "timingNote": "d#5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2062,
+            "note": "f#5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 67.2,
+          "sliceEnd": 72,
+          "timingIndex": 14,
+          "timingNote": "f#5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2063,
+            "note": "a5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 72,
+          "sliceEnd": 76.8,
+          "timingIndex": 15,
+          "timingNote": "a5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 2064,
+            "note": "c6",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 76.8,
+          "sliceEnd": 81.6,
+          "timingIndex": 16,
+          "timingNote": "c6",
+          "timingType": "longNote"
+        }
+      ]
+    }
+  },
+  "Pad": {
+    "status": "resolved",
+    "relativePath": "synths/synthsBrightPad/synths - synthsBrightPad - edm - serum - alexRome - PD Huge Waves.mp3",
+    "matchKind": "canonical",
+    "entryId": "cc642f7c1bad1111",
+    "family": "synths",
+    "lowLevel": "synthsBrightPad",
+    "multisample": {
+      "timingName": "padAndSynthNotes",
+      "resolvedCount": 17,
+      "unresolvedCount": 0,
+      "total": 17,
+      "slots": [
+        {
+          "slot": {
+            "id": 3153,
+            "note": "c2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 0,
+          "sliceEnd": 4.8,
+          "timingIndex": 0,
+          "timingNote": "c2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3154,
+            "note": "d#2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 4.8,
+          "sliceEnd": 9.6,
+          "timingIndex": 1,
+          "timingNote": "d#2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3155,
+            "note": "f#2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 9.6,
+          "sliceEnd": 14.4,
+          "timingIndex": 2,
+          "timingNote": "f#2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3156,
+            "note": "a2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 14.4,
+          "sliceEnd": 19.2,
+          "timingIndex": 3,
+          "timingNote": "a2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3157,
+            "note": "c3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 19.2,
+          "sliceEnd": 24,
+          "timingIndex": 4,
+          "timingNote": "c3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3158,
+            "note": "d#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 24,
+          "sliceEnd": 28.8,
+          "timingIndex": 5,
+          "timingNote": "d#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3159,
+            "note": "f#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 28.8,
+          "sliceEnd": 33.6,
+          "timingIndex": 6,
+          "timingNote": "f#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3160,
+            "note": "a3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 33.6,
+          "sliceEnd": 38.4,
+          "timingIndex": 7,
+          "timingNote": "a3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3161,
+            "note": "c4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 38.4,
+          "sliceEnd": 43.2,
+          "timingIndex": 8,
+          "timingNote": "c4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3162,
+            "note": "d#4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 43.2,
+          "sliceEnd": 48,
+          "timingIndex": 9,
+          "timingNote": "d#4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3163,
+            "note": "f#4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 48,
+          "sliceEnd": 52.8,
+          "timingIndex": 10,
+          "timingNote": "f#4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3164,
+            "note": "a4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 52.8,
+          "sliceEnd": 57.6,
+          "timingIndex": 11,
+          "timingNote": "a4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3165,
+            "note": "c5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 57.6,
+          "sliceEnd": 62.4,
+          "timingIndex": 12,
+          "timingNote": "c5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3166,
+            "note": "d#5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 62.4,
+          "sliceEnd": 67.2,
+          "timingIndex": 13,
+          "timingNote": "d#5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3167,
+            "note": "f#5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 67.2,
+          "sliceEnd": 72,
+          "timingIndex": 14,
+          "timingNote": "f#5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3168,
+            "note": "a5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 72,
+          "sliceEnd": 76.8,
+          "timingIndex": 15,
+          "timingNote": "a5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 3169,
+            "note": "c6",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 76.8,
+          "sliceEnd": 81.6,
+          "timingIndex": 16,
+          "timingNote": "c6",
+          "timingType": "longNote"
+        }
+      ]
+    }
+  },
+  "Synths": {
+    "status": "resolved",
+    "relativePath": "leadSynths/leadSynthsBright/leadSynths - leadSynthsBright - edm - avenger - Larger Than Life.mp3",
+    "matchKind": "canonical",
+    "entryId": "25f380789461a4b9",
+    "family": "leadSynths",
+    "lowLevel": "leadSynthsBright",
+    "multisample": {
+      "timingName": "padAndSynthNotes",
+      "resolvedCount": 17,
+      "unresolvedCount": 0,
+      "total": 17,
+      "slots": [
+        {
+          "slot": {
+            "id": 4000,
+            "note": "c2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 0,
+          "sliceEnd": 4.8,
+          "timingIndex": 0,
+          "timingNote": "c2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4001,
+            "note": "d#2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 4.8,
+          "sliceEnd": 9.6,
+          "timingIndex": 1,
+          "timingNote": "d#2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4002,
+            "note": "f#2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 9.6,
+          "sliceEnd": 14.4,
+          "timingIndex": 2,
+          "timingNote": "f#2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4003,
+            "note": "a2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 14.4,
+          "sliceEnd": 19.2,
+          "timingIndex": 3,
+          "timingNote": "a2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4004,
+            "note": "c3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 19.2,
+          "sliceEnd": 24,
+          "timingIndex": 4,
+          "timingNote": "c3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4005,
+            "note": "d#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 24,
+          "sliceEnd": 28.8,
+          "timingIndex": 5,
+          "timingNote": "d#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4006,
+            "note": "f#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 28.8,
+          "sliceEnd": 33.6,
+          "timingIndex": 6,
+          "timingNote": "f#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4007,
+            "note": "a3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 33.6,
+          "sliceEnd": 38.4,
+          "timingIndex": 7,
+          "timingNote": "a3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4008,
+            "note": "c4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 38.4,
+          "sliceEnd": 43.2,
+          "timingIndex": 8,
+          "timingNote": "c4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4009,
+            "note": "d#4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 43.2,
+          "sliceEnd": 48,
+          "timingIndex": 9,
+          "timingNote": "d#4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4010,
+            "note": "f#4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 48,
+          "sliceEnd": 52.8,
+          "timingIndex": 10,
+          "timingNote": "f#4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4011,
+            "note": "a4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 52.8,
+          "sliceEnd": 57.6,
+          "timingIndex": 11,
+          "timingNote": "a4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4012,
+            "note": "c5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 57.6,
+          "sliceEnd": 62.4,
+          "timingIndex": 12,
+          "timingNote": "c5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4013,
+            "note": "d#5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 62.4,
+          "sliceEnd": 67.2,
+          "timingIndex": 13,
+          "timingNote": "d#5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4014,
+            "note": "f#5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 67.2,
+          "sliceEnd": 72,
+          "timingIndex": 14,
+          "timingNote": "f#5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4015,
+            "note": "a5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 72,
+          "sliceEnd": 76.8,
+          "timingIndex": 15,
+          "timingNote": "a5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4016,
+            "note": "c6",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 76.8,
+          "sliceEnd": 81.6,
+          "timingIndex": 16,
+          "timingNote": "c6",
+          "timingType": "longNote"
+        }
+      ]
+    }
+  },
+  "PluckedSynths": {
+    "status": "resolved",
+    "relativePath": "synths/synthsPlucked/synths - synthsPlucked - edm - nexus - Neptune.mp3",
+    "matchKind": "canonical",
+    "entryId": "26ec7fea84d35d3c",
+    "family": "synths",
+    "lowLevel": "synthsPlucked",
+    "multisample": {
+      "timingName": "padAndSynthNotes",
+      "resolvedCount": 17,
+      "unresolvedCount": 0,
+      "total": 17,
+      "slots": [
+        {
+          "slot": {
+            "id": 4020,
+            "note": "c2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 0,
+          "sliceEnd": 4.8,
+          "timingIndex": 0,
+          "timingNote": "c2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4021,
+            "note": "d#2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 4.8,
+          "sliceEnd": 9.6,
+          "timingIndex": 1,
+          "timingNote": "d#2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4022,
+            "note": "f#2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 9.6,
+          "sliceEnd": 14.4,
+          "timingIndex": 2,
+          "timingNote": "f#2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4023,
+            "note": "a2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 14.4,
+          "sliceEnd": 19.2,
+          "timingIndex": 3,
+          "timingNote": "a2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4024,
+            "note": "c3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 19.2,
+          "sliceEnd": 24,
+          "timingIndex": 4,
+          "timingNote": "c3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4025,
+            "note": "d#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 24,
+          "sliceEnd": 28.8,
+          "timingIndex": 5,
+          "timingNote": "d#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4026,
+            "note": "f#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 28.8,
+          "sliceEnd": 33.6,
+          "timingIndex": 6,
+          "timingNote": "f#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4027,
+            "note": "a3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 33.6,
+          "sliceEnd": 38.4,
+          "timingIndex": 7,
+          "timingNote": "a3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4028,
+            "note": "c4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 38.4,
+          "sliceEnd": 43.2,
+          "timingIndex": 8,
+          "timingNote": "c4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4029,
+            "note": "d#4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 43.2,
+          "sliceEnd": 48,
+          "timingIndex": 9,
+          "timingNote": "d#4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4030,
+            "note": "f#4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 48,
+          "sliceEnd": 52.8,
+          "timingIndex": 10,
+          "timingNote": "f#4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4031,
+            "note": "a4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 52.8,
+          "sliceEnd": 57.6,
+          "timingIndex": 11,
+          "timingNote": "a4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4032,
+            "note": "c5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 57.6,
+          "sliceEnd": 62.4,
+          "timingIndex": 12,
+          "timingNote": "c5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4033,
+            "note": "d#5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 62.4,
+          "sliceEnd": 67.2,
+          "timingIndex": 13,
+          "timingNote": "d#5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4034,
+            "note": "f#5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 67.2,
+          "sliceEnd": 72,
+          "timingIndex": 14,
+          "timingNote": "f#5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4035,
+            "note": "a5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 72,
+          "sliceEnd": 76.8,
+          "timingIndex": 15,
+          "timingNote": "a5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 4036,
+            "note": "c6",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 76.8,
+          "sliceEnd": 81.6,
+          "timingIndex": 16,
+          "timingNote": "c6",
+          "timingType": "longNote"
+        }
+      ]
+    }
+  },
+  "Guitar": {
+    "status": "resolved",
+    "relativePath": "electricGuitars/electricGuitarsLpChorusStereo/electricGuitars - electricGuitarsLpChorusStereo - brightPop - ampleGuitarLp_realLpc - Default Notes.mp3",
+    "matchKind": "canonical",
+    "entryId": "5d6b29bccaf3f1e5",
+    "family": "electricGuitars",
+    "lowLevel": "electricGuitarsLpChorusStereo",
+    "multisample": {
+      "timingName": "guitarNotes",
+      "resolvedCount": 30,
+      "unresolvedCount": 0,
+      "total": 30,
+      "slots": [
+        {
+          "slot": {
+            "id": 9000,
+            "note": "e2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 1.2,
+          "sliceEnd": 6,
+          "timingIndex": 0,
+          "timingNote": "e2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9001,
+            "note": "g2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 6,
+          "sliceEnd": 10.8,
+          "timingIndex": 1,
+          "timingNote": "g2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9002,
+            "note": "a#2",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 10.8,
+          "sliceEnd": 15.6,
+          "timingIndex": 2,
+          "timingNote": "a#2",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9003,
+            "note": "c#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 15.6,
+          "sliceEnd": 20.4,
+          "timingIndex": 3,
+          "timingNote": "c#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9004,
+            "note": "e3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 20.4,
+          "sliceEnd": 25.2,
+          "timingIndex": 4,
+          "timingNote": "e3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9005,
+            "note": "g3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 25.2,
+          "sliceEnd": 30,
+          "timingIndex": 5,
+          "timingNote": "g3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9006,
+            "note": "a#3",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 30,
+          "sliceEnd": 34.8,
+          "timingIndex": 6,
+          "timingNote": "a#3",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9007,
+            "note": "c#4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 34.8,
+          "sliceEnd": 39.6,
+          "timingIndex": 7,
+          "timingNote": "c#4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9008,
+            "note": "e4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 39.6,
+          "sliceEnd": 44.4,
+          "timingIndex": 8,
+          "timingNote": "e4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9009,
+            "note": "g4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 44.4,
+          "sliceEnd": 49.2,
+          "timingIndex": 9,
+          "timingNote": "g4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9010,
+            "note": "a#4",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 49.2,
+          "sliceEnd": 54,
+          "timingIndex": 10,
+          "timingNote": "a#4",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9011,
+            "note": "c#5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 54,
+          "sliceEnd": 58.8,
+          "timingIndex": 11,
+          "timingNote": "c#5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9012,
+            "note": "e5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 58.8,
+          "sliceEnd": 63.6,
+          "timingIndex": 12,
+          "timingNote": "e5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9013,
+            "note": "g5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 63.6,
+          "sliceEnd": 68.4,
+          "timingIndex": 13,
+          "timingNote": "g5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9014,
+            "note": "a#5",
+            "type": "longNote"
+          },
+          "status": "resolved",
+          "sliceStart": 68.4,
+          "sliceEnd": 73.2,
+          "timingIndex": 14,
+          "timingNote": "a#5",
+          "timingType": "longNote"
+        },
+        {
+          "slot": {
+            "id": 9015,
+            "note": "e2",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 79.2,
+          "sliceEnd": 79.5,
+          "timingIndex": 16,
+          "timingNote": "e2",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9016,
+            "note": "g2",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 79.65,
+          "sliceEnd": 79.95,
+          "timingIndex": 17,
+          "timingNote": "g2",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9017,
+            "note": "a#2",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 80.1,
+          "sliceEnd": 80.4,
+          "timingIndex": 18,
+          "timingNote": "a#2",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9018,
+            "note": "c#3",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 80.55,
+          "sliceEnd": 80.85,
+          "timingIndex": 19,
+          "timingNote": "c#3",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9019,
+            "note": "e3",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 81,
+          "sliceEnd": 81.3,
+          "timingIndex": 20,
+          "timingNote": "e3",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9020,
+            "note": "g3",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 81.45,
+          "sliceEnd": 81.75,
+          "timingIndex": 21,
+          "timingNote": "g3",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9021,
+            "note": "a#3",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 81.9,
+          "sliceEnd": 82.2,
+          "timingIndex": 22,
+          "timingNote": "a#3",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9022,
+            "note": "c#4",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 82.35,
+          "sliceEnd": 82.65,
+          "timingIndex": 23,
+          "timingNote": "c#4",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9023,
+            "note": "e4",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 82.8,
+          "sliceEnd": 83.1,
+          "timingIndex": 24,
+          "timingNote": "e4",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9024,
+            "note": "g4",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 83.25,
+          "sliceEnd": 83.55,
+          "timingIndex": 25,
+          "timingNote": "g4",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9025,
+            "note": "a#4",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 83.7,
+          "sliceEnd": 84,
+          "timingIndex": 26,
+          "timingNote": "a#4",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9026,
+            "note": "c#5",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 84.15,
+          "sliceEnd": 84.45,
+          "timingIndex": 27,
+          "timingNote": "c#5",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9027,
+            "note": "e5",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 84.6,
+          "sliceEnd": 84.9,
+          "timingIndex": 28,
+          "timingNote": "e5",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9028,
+            "note": "g5",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 85.05,
+          "sliceEnd": 85.35,
+          "timingIndex": 29,
+          "timingNote": "g5",
+          "timingType": "shortNote"
+        },
+        {
+          "slot": {
+            "id": 9029,
+            "note": "a#5",
+            "type": "shortNote"
+          },
+          "status": "resolved",
+          "sliceStart": 85.5,
+          "sliceEnd": 85.8,
+          "timingIndex": 30,
+          "timingNote": "a#5",
+          "timingType": "shortNote"
+        }
+      ]
+    },
+    "fretNoiseSibling": {
+      "catalogId": "09583f142215143e",
+      "family": "electricGuitars",
+      "lowLevel": "electricGuitarsLpChorusStereo",
+      "relativePath": "electricGuitars/electricGuitarsLpChorusStereo/electricGuitars - electricGuitarsLpChorusStereo - brightPop - ampleGuitarLp_realLpc - Default FX.mp3"
+    },
+    "chordsAbsDir": "/mnt/d/Scissero Dropbox/Mathias Strasser/datigator-instruments/instruments/electricGuitars/electricGuitarsLpChorusStereo/chords",
+    "fxAbsDir": "/mnt/d/Scissero Dropbox/Mathias Strasser/datigator-instruments/instruments/electricGuitars/electricGuitarsLpChorusStereo/fx"
+  },
+  "Drums": {
+    "laneFamilyMap": {
+      "bassDrum1": "kickDrums",
+      "bassDrum2": "kickDrums",
+      "snareDrum1": "snareDrums",
+      "snareDrum2": "snareDrums",
+      "clap": "clapsSnaps",
+      "snap": "clapsSnaps",
+      "hiHatClosed1": "hiHatsClosed",
+      "hiHatClosed2": "hiHatsClosed",
+      "hiHatPedal": "hiHatsClosed",
+      "hiHatOpen": "hiHatsOpen",
+      "crash1": "cymbals",
+      "crash2": "cymbals",
+      "ride": "cymbals",
+      "shaker": "shakers",
+      "tom1": "toms",
+      "tom2": "toms",
+      "tom3": "toms"
+    },
+    "lanes": {
+      "bassDrum1": {
+        "status": "resolved",
+        "family": "kickDrums",
+        "relativePath": "kickDrums/kickDrumsElectronic/kickDrums - kickDrumsElectronic - brightPop - drLuke - FridayNight Kick1 Original.mp3",
+        "matchKind": "canonical",
+        "entryId": "095b0025702ae3ec",
+        "lowLevel": "kickDrumsElectronic",
+        "mainStyle": "brightPop"
+      },
+      "bassDrum2": {
+        "status": "resolved",
+        "family": "kickDrums",
+        "relativePath": "kickDrums/kickDrumsElectronic/kickDrums - kickDrumsElectronic - brightPop - drLuke - FridayNight Kick1 Original.mp3",
+        "matchKind": "canonical",
+        "entryId": "095b0025702ae3ec",
+        "lowLevel": "kickDrumsElectronic",
+        "mainStyle": "brightPop"
+      },
+      "snareDrum1": {
+        "status": "resolved",
+        "family": "snareDrums",
+        "relativePath": "snareDrums/snareDrumsElectronic/snareDrums - snareDrumsElectronic - brightPop - drLuke - Peacock Snare1.mp3",
+        "matchKind": "canonical",
+        "entryId": "00d563ad2fc340c9",
+        "lowLevel": "snareDrumsElectronic",
+        "mainStyle": "brightPop"
+      },
+      "snareDrum2": {
+        "status": "resolved",
+        "family": "snareDrums",
+        "relativePath": "snareDrums/snareDrumsElectronic/snareDrums - snareDrumsElectronic - brightPop - drLuke - Peacock Snare1.mp3",
+        "matchKind": "canonical",
+        "entryId": "00d563ad2fc340c9",
+        "lowLevel": "snareDrumsElectronic",
+        "mainStyle": "brightPop"
+      },
+      "clap": {
+        "status": "resolved",
+        "family": "clapsSnaps",
+        "relativePath": "clapsSnaps/clapsSnapsClapsElectronic/clapsSnaps - clapsSnapsClapsElectronic - brightPop - drLuke - CaliforniaGurls Clap.mp3",
+        "matchKind": "canonical",
+        "entryId": "3b4e02e90fa4fbaf",
+        "lowLevel": "clapsSnapsClapsElectronic",
+        "mainStyle": "brightPop"
+      },
+      "snap": {
+        "status": "resolved",
+        "family": "clapsSnaps",
+        "relativePath": "clapsSnaps/clapsSnapsClapsElectronic/clapsSnaps - clapsSnapsClapsElectronic - brightPop - drLuke - CaliforniaGurls Clap.mp3",
+        "matchKind": "canonical",
+        "entryId": "3b4e02e90fa4fbaf",
+        "lowLevel": "clapsSnapsClapsElectronic",
+        "mainStyle": "brightPop"
+      },
+      "hiHatClosed1": {
+        "status": "resolved",
+        "family": "hiHatsClosed",
+        "relativePath": "hiHatsClosed/hiHatsClosedElectronic/hiHatsClosed - hiHatsClosedElectronic - brightPop - vengeance - VEH4 Hihat Closed 020.mp3",
+        "matchKind": "canonical",
+        "entryId": "004da40f56ff79a4",
+        "lowLevel": "hiHatsClosedElectronic",
+        "mainStyle": "brightPop"
+      },
+      "hiHatClosed2": {
+        "status": "resolved",
+        "family": "hiHatsClosed",
+        "relativePath": "hiHatsClosed/hiHatsClosedElectronic/hiHatsClosed - hiHatsClosedElectronic - brightPop - vengeance - VEH4 Hihat Closed 020.mp3",
+        "matchKind": "canonical",
+        "entryId": "004da40f56ff79a4",
+        "lowLevel": "hiHatsClosedElectronic",
+        "mainStyle": "brightPop"
+      },
+      "hiHatPedal": {
+        "status": "resolved",
+        "family": "hiHatsClosed",
+        "relativePath": "hiHatsClosed/hiHatsClosedElectronic/hiHatsClosed - hiHatsClosedElectronic - brightPop - vengeance - VEH4 Hihat Closed 020.mp3",
+        "matchKind": "canonical",
+        "entryId": "004da40f56ff79a4",
+        "lowLevel": "hiHatsClosedElectronic",
+        "mainStyle": "brightPop"
+      },
+      "hiHatOpen": {
+        "status": "resolved",
+        "family": "hiHatsOpen",
+        "relativePath": "hiHatsOpen/hiHatsOpenElectronic/hiHatsOpen - hiHatsOpenElectronic - brightPop - TD1_03_OpenHat01.mp3",
+        "matchKind": "canonical",
+        "entryId": "1e5046b68882d827",
+        "lowLevel": "hiHatsOpenElectronic",
+        "mainStyle": "brightPop"
+      },
+      "crash1": {
+        "status": "resolved",
+        "family": "cymbals",
+        "relativePath": "cymbals/cymbalsCrashHit/cymbals - cymbalsCrashHit - brightPop - vengeance - VPE2 Crash 19.mp3",
+        "matchKind": "canonical",
+        "entryId": "1f03e3f8093fc12e",
+        "lowLevel": "cymbalsCrashHit",
+        "mainStyle": "brightPop"
+      },
+      "crash2": {
+        "status": "resolved",
+        "family": "cymbals",
+        "relativePath": "cymbals/cymbalsCrashHit/cymbals - cymbalsCrashHit - brightPop - vengeance - VPE2 Crash 19.mp3",
+        "matchKind": "canonical",
+        "entryId": "1f03e3f8093fc12e",
+        "lowLevel": "cymbalsCrashHit",
+        "mainStyle": "brightPop"
+      },
+      "ride": {
+        "status": "resolved",
+        "family": "cymbals",
+        "relativePath": "cymbals/cymbalsRideRim/cymbals - cymbalsRideRim - brightPop - TD1_09_Ride.mp3",
+        "matchKind": "canonical",
+        "entryId": "0868287733ed2b6e",
+        "lowLevel": "cymbalsRideRim",
+        "mainStyle": "brightPop"
+      },
+      "shaker": {
+        "status": "resolved",
+        "family": "shakers",
+        "relativePath": "shakers/shakersElectronic/shakers - shakersElectronic - brightPop - RP5_Shaker_10.mp3",
+        "matchKind": "canonical",
+        "entryId": "1300c669154808db",
+        "lowLevel": "shakersElectronic",
+        "mainStyle": "brightPop"
+      },
+      "tom1": {
+        "status": "resolved",
+        "family": "toms",
+        "relativePath": "toms/tomsAcoustic/toms - tomsAcoustic - rock - Kit5 tom1.mp3",
+        "matchKind": "canonical",
+        "entryId": "0099c624b4a1c654",
+        "lowLevel": "tomsAcoustic",
+        "mainStyle": "rock"
+      },
+      "tom2": {
+        "status": "resolved",
+        "family": "toms",
+        "relativePath": "toms/tomsAcoustic/toms - tomsAcoustic - rock - Kit5 tom1.mp3",
+        "matchKind": "canonical",
+        "entryId": "0099c624b4a1c654",
+        "lowLevel": "tomsAcoustic",
+        "mainStyle": "rock"
+      },
+      "tom3": {
+        "status": "resolved",
+        "family": "toms",
+        "relativePath": "toms/tomsAcoustic/toms - tomsAcoustic - rock - Kit5 tom1.mp3",
+        "matchKind": "canonical",
+        "entryId": "0099c624b4a1c654",
+        "lowLevel": "tomsAcoustic",
+        "mainStyle": "rock"
+      }
+    }
+  },
+  "lanes": {
+    "Bass": {
+      "status": "resolved",
+      "relativePath": "basses/bassesSynthDistorted/basses - bassesSynthDistorted - brightPop - serum - BA Trancy Bass.mp3",
+      "matchKind": "canonical",
+      "entryId": "b1a76948693cbc65",
+      "family": "basses",
+      "lowLevel": "bassesSynthDistorted",
+      "multisample": {
+        "timingName": "bassNotes",
+        "resolvedCount": 16,
+        "unresolvedCount": 0,
+        "total": 16,
+        "slots": [
+          {
+            "slot": {
+              "id": 945,
+              "note": "c2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 0.5,
+            "sliceEnd": 4.5,
+            "timingIndex": 0,
+            "timingNote": "c2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 946,
+              "note": "d#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 4.5,
+            "sliceEnd": 8.5,
+            "timingIndex": 1,
+            "timingNote": "d#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 947,
+              "note": "f#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 8.5,
+            "sliceEnd": 12.5,
+            "timingIndex": 2,
+            "timingNote": "f#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 948,
+              "note": "a2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 12.5,
+            "sliceEnd": 16.5,
+            "timingIndex": 3,
+            "timingNote": "a2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 949,
+              "note": "c3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 16.5,
+            "sliceEnd": 20.5,
+            "timingIndex": 4,
+            "timingNote": "c3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 950,
+              "note": "d#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 20.5,
+            "sliceEnd": 24.5,
+            "timingIndex": 5,
+            "timingNote": "d#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 951,
+              "note": "f#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 24.5,
+            "sliceEnd": 28.5,
+            "timingIndex": 6,
+            "timingNote": "f#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 952,
+              "note": "a3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 28.5,
+            "sliceEnd": 32.5,
+            "timingIndex": 7,
+            "timingNote": "a3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 953,
+              "note": "c2",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 32.5,
+            "sliceEnd": 32.75,
+            "timingIndex": 8,
+            "timingNote": "c2",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 954,
+              "note": "d#2",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 32.75,
+            "sliceEnd": 33,
+            "timingIndex": 9,
+            "timingNote": "d#2",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 955,
+              "note": "f#2",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 33,
+            "sliceEnd": 33.25,
+            "timingIndex": 10,
+            "timingNote": "f#2",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 956,
+              "note": "a2",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 33.25,
+            "sliceEnd": 33.5,
+            "timingIndex": 11,
+            "timingNote": "a2",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 957,
+              "note": "c3",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 33.5,
+            "sliceEnd": 33.75,
+            "timingIndex": 12,
+            "timingNote": "c3",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 958,
+              "note": "d#3",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 33.75,
+            "sliceEnd": 34,
+            "timingIndex": 13,
+            "timingNote": "d#3",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 959,
+              "note": "f#3",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 34,
+            "sliceEnd": 34.25,
+            "timingIndex": 14,
+            "timingNote": "f#3",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 960,
+              "note": "a3",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 34.25,
+            "sliceEnd": 34.5,
+            "timingIndex": 15,
+            "timingNote": "a3",
+            "timingType": "shortNote"
+          }
+        ]
+      }
+    },
+    "Pad": {
+      "status": "resolved",
+      "relativePath": "synths/synthsBrightPad/synths - synthsBrightPad - edm - serum - alexRome - PD Huge Waves.mp3",
+      "matchKind": "canonical",
+      "entryId": "cc642f7c1bad1111",
+      "family": "synths",
+      "lowLevel": "synthsBrightPad",
+      "multisample": {
+        "timingName": "padAndSynthNotes",
+        "resolvedCount": 17,
+        "unresolvedCount": 0,
+        "total": 17,
+        "slots": [
+          {
+            "slot": {
+              "id": 3153,
+              "note": "c2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 0,
+            "sliceEnd": 4.8,
+            "timingIndex": 0,
+            "timingNote": "c2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3154,
+              "note": "d#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 4.8,
+            "sliceEnd": 9.6,
+            "timingIndex": 1,
+            "timingNote": "d#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3155,
+              "note": "f#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 9.6,
+            "sliceEnd": 14.4,
+            "timingIndex": 2,
+            "timingNote": "f#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3156,
+              "note": "a2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 14.4,
+            "sliceEnd": 19.2,
+            "timingIndex": 3,
+            "timingNote": "a2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3157,
+              "note": "c3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 19.2,
+            "sliceEnd": 24,
+            "timingIndex": 4,
+            "timingNote": "c3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3158,
+              "note": "d#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 24,
+            "sliceEnd": 28.8,
+            "timingIndex": 5,
+            "timingNote": "d#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3159,
+              "note": "f#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 28.8,
+            "sliceEnd": 33.6,
+            "timingIndex": 6,
+            "timingNote": "f#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3160,
+              "note": "a3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 33.6,
+            "sliceEnd": 38.4,
+            "timingIndex": 7,
+            "timingNote": "a3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3161,
+              "note": "c4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 38.4,
+            "sliceEnd": 43.2,
+            "timingIndex": 8,
+            "timingNote": "c4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3162,
+              "note": "d#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 43.2,
+            "sliceEnd": 48,
+            "timingIndex": 9,
+            "timingNote": "d#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3163,
+              "note": "f#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 48,
+            "sliceEnd": 52.8,
+            "timingIndex": 10,
+            "timingNote": "f#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3164,
+              "note": "a4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 52.8,
+            "sliceEnd": 57.6,
+            "timingIndex": 11,
+            "timingNote": "a4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3165,
+              "note": "c5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 57.6,
+            "sliceEnd": 62.4,
+            "timingIndex": 12,
+            "timingNote": "c5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3166,
+              "note": "d#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 62.4,
+            "sliceEnd": 67.2,
+            "timingIndex": 13,
+            "timingNote": "d#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3167,
+              "note": "f#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 67.2,
+            "sliceEnd": 72,
+            "timingIndex": 14,
+            "timingNote": "f#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3168,
+              "note": "a5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 72,
+            "sliceEnd": 76.8,
+            "timingIndex": 15,
+            "timingNote": "a5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 3169,
+              "note": "c6",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 76.8,
+            "sliceEnd": 81.6,
+            "timingIndex": 16,
+            "timingNote": "c6",
+            "timingType": "longNote"
+          }
+        ]
+      }
+    },
+    "Guitar": {
+      "status": "resolved",
+      "relativePath": "electricGuitars/electricGuitarsLpChorusStereo/electricGuitars - electricGuitarsLpChorusStereo - brightPop - ampleGuitarLp_realLpc - Default Notes.mp3",
+      "matchKind": "canonical",
+      "entryId": "5d6b29bccaf3f1e5",
+      "family": "electricGuitars",
+      "lowLevel": "electricGuitarsLpChorusStereo",
+      "multisample": {
+        "timingName": "guitarNotes",
+        "resolvedCount": 30,
+        "unresolvedCount": 0,
+        "total": 30,
+        "slots": [
+          {
+            "slot": {
+              "id": 9000,
+              "note": "e2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 1.2,
+            "sliceEnd": 6,
+            "timingIndex": 0,
+            "timingNote": "e2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9001,
+              "note": "g2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 6,
+            "sliceEnd": 10.8,
+            "timingIndex": 1,
+            "timingNote": "g2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9002,
+              "note": "a#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 10.8,
+            "sliceEnd": 15.6,
+            "timingIndex": 2,
+            "timingNote": "a#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9003,
+              "note": "c#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 15.6,
+            "sliceEnd": 20.4,
+            "timingIndex": 3,
+            "timingNote": "c#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9004,
+              "note": "e3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 20.4,
+            "sliceEnd": 25.2,
+            "timingIndex": 4,
+            "timingNote": "e3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9005,
+              "note": "g3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 25.2,
+            "sliceEnd": 30,
+            "timingIndex": 5,
+            "timingNote": "g3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9006,
+              "note": "a#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 30,
+            "sliceEnd": 34.8,
+            "timingIndex": 6,
+            "timingNote": "a#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9007,
+              "note": "c#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 34.8,
+            "sliceEnd": 39.6,
+            "timingIndex": 7,
+            "timingNote": "c#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9008,
+              "note": "e4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 39.6,
+            "sliceEnd": 44.4,
+            "timingIndex": 8,
+            "timingNote": "e4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9009,
+              "note": "g4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 44.4,
+            "sliceEnd": 49.2,
+            "timingIndex": 9,
+            "timingNote": "g4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9010,
+              "note": "a#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 49.2,
+            "sliceEnd": 54,
+            "timingIndex": 10,
+            "timingNote": "a#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9011,
+              "note": "c#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 54,
+            "sliceEnd": 58.8,
+            "timingIndex": 11,
+            "timingNote": "c#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9012,
+              "note": "e5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 58.8,
+            "sliceEnd": 63.6,
+            "timingIndex": 12,
+            "timingNote": "e5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9013,
+              "note": "g5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 63.6,
+            "sliceEnd": 68.4,
+            "timingIndex": 13,
+            "timingNote": "g5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9014,
+              "note": "a#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 68.4,
+            "sliceEnd": 73.2,
+            "timingIndex": 14,
+            "timingNote": "a#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 9015,
+              "note": "e2",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 79.2,
+            "sliceEnd": 79.5,
+            "timingIndex": 16,
+            "timingNote": "e2",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9016,
+              "note": "g2",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 79.65,
+            "sliceEnd": 79.95,
+            "timingIndex": 17,
+            "timingNote": "g2",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9017,
+              "note": "a#2",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 80.1,
+            "sliceEnd": 80.4,
+            "timingIndex": 18,
+            "timingNote": "a#2",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9018,
+              "note": "c#3",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 80.55,
+            "sliceEnd": 80.85,
+            "timingIndex": 19,
+            "timingNote": "c#3",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9019,
+              "note": "e3",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 81,
+            "sliceEnd": 81.3,
+            "timingIndex": 20,
+            "timingNote": "e3",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9020,
+              "note": "g3",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 81.45,
+            "sliceEnd": 81.75,
+            "timingIndex": 21,
+            "timingNote": "g3",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9021,
+              "note": "a#3",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 81.9,
+            "sliceEnd": 82.2,
+            "timingIndex": 22,
+            "timingNote": "a#3",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9022,
+              "note": "c#4",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 82.35,
+            "sliceEnd": 82.65,
+            "timingIndex": 23,
+            "timingNote": "c#4",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9023,
+              "note": "e4",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 82.8,
+            "sliceEnd": 83.1,
+            "timingIndex": 24,
+            "timingNote": "e4",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9024,
+              "note": "g4",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 83.25,
+            "sliceEnd": 83.55,
+            "timingIndex": 25,
+            "timingNote": "g4",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9025,
+              "note": "a#4",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 83.7,
+            "sliceEnd": 84,
+            "timingIndex": 26,
+            "timingNote": "a#4",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9026,
+              "note": "c#5",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 84.15,
+            "sliceEnd": 84.45,
+            "timingIndex": 27,
+            "timingNote": "c#5",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9027,
+              "note": "e5",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 84.6,
+            "sliceEnd": 84.9,
+            "timingIndex": 28,
+            "timingNote": "e5",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9028,
+              "note": "g5",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 85.05,
+            "sliceEnd": 85.35,
+            "timingIndex": 29,
+            "timingNote": "g5",
+            "timingType": "shortNote"
+          },
+          {
+            "slot": {
+              "id": 9029,
+              "note": "a#5",
+              "type": "shortNote"
+            },
+            "status": "resolved",
+            "sliceStart": 85.5,
+            "sliceEnd": 85.8,
+            "timingIndex": 30,
+            "timingNote": "a#5",
+            "timingType": "shortNote"
+          }
+        ]
+      },
+      "fretNoiseSibling": {
+        "catalogId": "09583f142215143e",
+        "family": "electricGuitars",
+        "lowLevel": "electricGuitarsLpChorusStereo",
+        "relativePath": "electricGuitars/electricGuitarsLpChorusStereo/electricGuitars - electricGuitarsLpChorusStereo - brightPop - ampleGuitarLp_realLpc - Default FX.mp3"
+      },
+      "chordsAbsDir": "/mnt/d/Scissero Dropbox/Mathias Strasser/datigator-instruments/instruments/electricGuitars/electricGuitarsLpChorusStereo/chords",
+      "fxAbsDir": "/mnt/d/Scissero Dropbox/Mathias Strasser/datigator-instruments/instruments/electricGuitars/electricGuitarsLpChorusStereo/fx"
+    },
+    "PluckedSynths": {
+      "status": "resolved",
+      "relativePath": "synths/synthsPlucked/synths - synthsPlucked - edm - nexus - Neptune.mp3",
+      "matchKind": "canonical",
+      "entryId": "26ec7fea84d35d3c",
+      "family": "synths",
+      "lowLevel": "synthsPlucked",
+      "multisample": {
+        "timingName": "padAndSynthNotes",
+        "resolvedCount": 17,
+        "unresolvedCount": 0,
+        "total": 17,
+        "slots": [
+          {
+            "slot": {
+              "id": 4020,
+              "note": "c2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 0,
+            "sliceEnd": 4.8,
+            "timingIndex": 0,
+            "timingNote": "c2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4021,
+              "note": "d#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 4.8,
+            "sliceEnd": 9.6,
+            "timingIndex": 1,
+            "timingNote": "d#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4022,
+              "note": "f#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 9.6,
+            "sliceEnd": 14.4,
+            "timingIndex": 2,
+            "timingNote": "f#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4023,
+              "note": "a2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 14.4,
+            "sliceEnd": 19.2,
+            "timingIndex": 3,
+            "timingNote": "a2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4024,
+              "note": "c3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 19.2,
+            "sliceEnd": 24,
+            "timingIndex": 4,
+            "timingNote": "c3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4025,
+              "note": "d#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 24,
+            "sliceEnd": 28.8,
+            "timingIndex": 5,
+            "timingNote": "d#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4026,
+              "note": "f#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 28.8,
+            "sliceEnd": 33.6,
+            "timingIndex": 6,
+            "timingNote": "f#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4027,
+              "note": "a3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 33.6,
+            "sliceEnd": 38.4,
+            "timingIndex": 7,
+            "timingNote": "a3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4028,
+              "note": "c4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 38.4,
+            "sliceEnd": 43.2,
+            "timingIndex": 8,
+            "timingNote": "c4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4029,
+              "note": "d#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 43.2,
+            "sliceEnd": 48,
+            "timingIndex": 9,
+            "timingNote": "d#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4030,
+              "note": "f#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 48,
+            "sliceEnd": 52.8,
+            "timingIndex": 10,
+            "timingNote": "f#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4031,
+              "note": "a4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 52.8,
+            "sliceEnd": 57.6,
+            "timingIndex": 11,
+            "timingNote": "a4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4032,
+              "note": "c5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 57.6,
+            "sliceEnd": 62.4,
+            "timingIndex": 12,
+            "timingNote": "c5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4033,
+              "note": "d#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 62.4,
+            "sliceEnd": 67.2,
+            "timingIndex": 13,
+            "timingNote": "d#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4034,
+              "note": "f#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 67.2,
+            "sliceEnd": 72,
+            "timingIndex": 14,
+            "timingNote": "f#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4035,
+              "note": "a5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 72,
+            "sliceEnd": 76.8,
+            "timingIndex": 15,
+            "timingNote": "a5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4036,
+              "note": "c6",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 76.8,
+            "sliceEnd": 81.6,
+            "timingIndex": 16,
+            "timingNote": "c6",
+            "timingType": "longNote"
+          }
+        ]
+      }
+    },
+    "Synths": {
+      "status": "resolved",
+      "relativePath": "leadSynths/leadSynthsBright/leadSynths - leadSynthsBright - edm - avenger - Larger Than Life.mp3",
+      "matchKind": "canonical",
+      "entryId": "25f380789461a4b9",
+      "family": "leadSynths",
+      "lowLevel": "leadSynthsBright",
+      "multisample": {
+        "timingName": "padAndSynthNotes",
+        "resolvedCount": 17,
+        "unresolvedCount": 0,
+        "total": 17,
+        "slots": [
+          {
+            "slot": {
+              "id": 4000,
+              "note": "c2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 0,
+            "sliceEnd": 4.8,
+            "timingIndex": 0,
+            "timingNote": "c2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4001,
+              "note": "d#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 4.8,
+            "sliceEnd": 9.6,
+            "timingIndex": 1,
+            "timingNote": "d#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4002,
+              "note": "f#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 9.6,
+            "sliceEnd": 14.4,
+            "timingIndex": 2,
+            "timingNote": "f#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4003,
+              "note": "a2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 14.4,
+            "sliceEnd": 19.2,
+            "timingIndex": 3,
+            "timingNote": "a2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4004,
+              "note": "c3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 19.2,
+            "sliceEnd": 24,
+            "timingIndex": 4,
+            "timingNote": "c3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4005,
+              "note": "d#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 24,
+            "sliceEnd": 28.8,
+            "timingIndex": 5,
+            "timingNote": "d#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4006,
+              "note": "f#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 28.8,
+            "sliceEnd": 33.6,
+            "timingIndex": 6,
+            "timingNote": "f#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4007,
+              "note": "a3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 33.6,
+            "sliceEnd": 38.4,
+            "timingIndex": 7,
+            "timingNote": "a3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4008,
+              "note": "c4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 38.4,
+            "sliceEnd": 43.2,
+            "timingIndex": 8,
+            "timingNote": "c4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4009,
+              "note": "d#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 43.2,
+            "sliceEnd": 48,
+            "timingIndex": 9,
+            "timingNote": "d#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4010,
+              "note": "f#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 48,
+            "sliceEnd": 52.8,
+            "timingIndex": 10,
+            "timingNote": "f#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4011,
+              "note": "a4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 52.8,
+            "sliceEnd": 57.6,
+            "timingIndex": 11,
+            "timingNote": "a4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4012,
+              "note": "c5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 57.6,
+            "sliceEnd": 62.4,
+            "timingIndex": 12,
+            "timingNote": "c5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4013,
+              "note": "d#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 62.4,
+            "sliceEnd": 67.2,
+            "timingIndex": 13,
+            "timingNote": "d#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4014,
+              "note": "f#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 67.2,
+            "sliceEnd": 72,
+            "timingIndex": 14,
+            "timingNote": "f#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4015,
+              "note": "a5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 72,
+            "sliceEnd": 76.8,
+            "timingIndex": 15,
+            "timingNote": "a5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 4016,
+              "note": "c6",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 76.8,
+            "sliceEnd": 81.6,
+            "timingIndex": 16,
+            "timingNote": "c6",
+            "timingType": "longNote"
+          }
+        ]
+      }
+    },
+    "Synths 2": {
+      "status": "resolved",
+      "relativePath": "leadSynths/leadSynthsSoft/leadSynths - leadSynthsSoft - schlager - nexus - PN Snow Piano.mp3",
+      "matchKind": "canonical",
+      "entryId": "0c554591e8ce73f7",
+      "family": "leadSynths",
+      "lowLevel": "leadSynthsSoft",
+      "multisample": {
+        "timingName": "padAndSynthNotes",
+        "resolvedCount": 17,
+        "unresolvedCount": 0,
+        "total": 17,
+        "slots": [
+          {
+            "slot": {
+              "id": 10000,
+              "note": "c2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 0,
+            "sliceEnd": 4.8,
+            "timingIndex": 0,
+            "timingNote": "c2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10001,
+              "note": "d#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 4.8,
+            "sliceEnd": 9.6,
+            "timingIndex": 1,
+            "timingNote": "d#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10002,
+              "note": "f#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 9.6,
+            "sliceEnd": 14.4,
+            "timingIndex": 2,
+            "timingNote": "f#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10003,
+              "note": "a2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 14.4,
+            "sliceEnd": 19.2,
+            "timingIndex": 3,
+            "timingNote": "a2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10004,
+              "note": "c3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 19.2,
+            "sliceEnd": 24,
+            "timingIndex": 4,
+            "timingNote": "c3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10005,
+              "note": "d#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 24,
+            "sliceEnd": 28.8,
+            "timingIndex": 5,
+            "timingNote": "d#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10006,
+              "note": "f#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 28.8,
+            "sliceEnd": 33.6,
+            "timingIndex": 6,
+            "timingNote": "f#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10007,
+              "note": "a3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 33.6,
+            "sliceEnd": 38.4,
+            "timingIndex": 7,
+            "timingNote": "a3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10008,
+              "note": "c4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 38.4,
+            "sliceEnd": 43.2,
+            "timingIndex": 8,
+            "timingNote": "c4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10009,
+              "note": "d#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 43.2,
+            "sliceEnd": 48,
+            "timingIndex": 9,
+            "timingNote": "d#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10010,
+              "note": "f#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 48,
+            "sliceEnd": 52.8,
+            "timingIndex": 10,
+            "timingNote": "f#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10011,
+              "note": "a4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 52.8,
+            "sliceEnd": 57.6,
+            "timingIndex": 11,
+            "timingNote": "a4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10012,
+              "note": "c5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 57.6,
+            "sliceEnd": 62.4,
+            "timingIndex": 12,
+            "timingNote": "c5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10013,
+              "note": "d#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 62.4,
+            "sliceEnd": 67.2,
+            "timingIndex": 13,
+            "timingNote": "d#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10014,
+              "note": "f#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 67.2,
+            "sliceEnd": 72,
+            "timingIndex": 14,
+            "timingNote": "f#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10015,
+              "note": "a5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 72,
+            "sliceEnd": 76.8,
+            "timingIndex": 15,
+            "timingNote": "a5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 10016,
+              "note": "c6",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 76.8,
+            "sliceEnd": 81.6,
+            "timingIndex": 16,
+            "timingNote": "c6",
+            "timingType": "longNote"
+          }
+        ]
+      }
+    },
+    "Synths 3": {
+      "status": "resolved",
+      "relativePath": "leadSynths/leadSynthsAnalog/leadSynths - leadSynthsAnalog - brightPop - omnisphere - Authentic Triangle Lead.mp3",
+      "matchKind": "canonical",
+      "entryId": "cb2de3a1f854b72d",
+      "family": "leadSynths",
+      "lowLevel": "leadSynthsAnalog",
+      "multisample": {
+        "timingName": "padAndSynthNotes",
+        "resolvedCount": 17,
+        "unresolvedCount": 0,
+        "total": 17,
+        "slots": [
+          {
+            "slot": {
+              "id": 11000,
+              "note": "c2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 0,
+            "sliceEnd": 4.8,
+            "timingIndex": 0,
+            "timingNote": "c2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11001,
+              "note": "d#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 4.8,
+            "sliceEnd": 9.6,
+            "timingIndex": 1,
+            "timingNote": "d#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11002,
+              "note": "f#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 9.6,
+            "sliceEnd": 14.4,
+            "timingIndex": 2,
+            "timingNote": "f#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11003,
+              "note": "a2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 14.4,
+            "sliceEnd": 19.2,
+            "timingIndex": 3,
+            "timingNote": "a2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11004,
+              "note": "c3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 19.2,
+            "sliceEnd": 24,
+            "timingIndex": 4,
+            "timingNote": "c3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11005,
+              "note": "d#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 24,
+            "sliceEnd": 28.8,
+            "timingIndex": 5,
+            "timingNote": "d#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11006,
+              "note": "f#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 28.8,
+            "sliceEnd": 33.6,
+            "timingIndex": 6,
+            "timingNote": "f#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11007,
+              "note": "a3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 33.6,
+            "sliceEnd": 38.4,
+            "timingIndex": 7,
+            "timingNote": "a3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11008,
+              "note": "c4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 38.4,
+            "sliceEnd": 43.2,
+            "timingIndex": 8,
+            "timingNote": "c4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11009,
+              "note": "d#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 43.2,
+            "sliceEnd": 48,
+            "timingIndex": 9,
+            "timingNote": "d#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11010,
+              "note": "f#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 48,
+            "sliceEnd": 52.8,
+            "timingIndex": 10,
+            "timingNote": "f#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11011,
+              "note": "a4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 52.8,
+            "sliceEnd": 57.6,
+            "timingIndex": 11,
+            "timingNote": "a4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11012,
+              "note": "c5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 57.6,
+            "sliceEnd": 62.4,
+            "timingIndex": 12,
+            "timingNote": "c5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11013,
+              "note": "d#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 62.4,
+            "sliceEnd": 67.2,
+            "timingIndex": 13,
+            "timingNote": "d#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11014,
+              "note": "f#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 67.2,
+            "sliceEnd": 72,
+            "timingIndex": 14,
+            "timingNote": "f#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11015,
+              "note": "a5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 72,
+            "sliceEnd": 76.8,
+            "timingIndex": 15,
+            "timingNote": "a5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 11016,
+              "note": "c6",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 76.8,
+            "sliceEnd": 81.6,
+            "timingIndex": 16,
+            "timingNote": "c6",
+            "timingType": "longNote"
+          }
+        ]
+      }
+    },
+    "Keys": {
+      "status": "resolved",
+      "relativePath": "keys/keysElectronicPiano/keys - keysElectronicPiano - ballad - kontakt - hybridKeys - Swirling Bells.mp3",
+      "matchKind": "canonical",
+      "entryId": "0a9cb476941f0324",
+      "family": "keys",
+      "lowLevel": "keysElectronicPiano",
+      "multisample": {
+        "timingName": "pianoNotes",
+        "resolvedCount": 17,
+        "unresolvedCount": 0,
+        "total": 17,
+        "slots": [
+          {
+            "slot": {
+              "id": 2048,
+              "note": "c2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 0,
+            "sliceEnd": 4.8,
+            "timingIndex": 0,
+            "timingNote": "c2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2049,
+              "note": "d#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 4.8,
+            "sliceEnd": 9.6,
+            "timingIndex": 1,
+            "timingNote": "d#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2050,
+              "note": "f#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 9.6,
+            "sliceEnd": 14.4,
+            "timingIndex": 2,
+            "timingNote": "f#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2051,
+              "note": "a2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 14.4,
+            "sliceEnd": 19.2,
+            "timingIndex": 3,
+            "timingNote": "a2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2052,
+              "note": "c3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 19.2,
+            "sliceEnd": 24,
+            "timingIndex": 4,
+            "timingNote": "c3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2053,
+              "note": "d#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 24,
+            "sliceEnd": 28.8,
+            "timingIndex": 5,
+            "timingNote": "d#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2054,
+              "note": "f#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 28.8,
+            "sliceEnd": 33.6,
+            "timingIndex": 6,
+            "timingNote": "f#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2055,
+              "note": "a3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 33.6,
+            "sliceEnd": 38.4,
+            "timingIndex": 7,
+            "timingNote": "a3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2056,
+              "note": "c4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 38.4,
+            "sliceEnd": 43.2,
+            "timingIndex": 8,
+            "timingNote": "c4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2057,
+              "note": "d#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 43.2,
+            "sliceEnd": 48,
+            "timingIndex": 9,
+            "timingNote": "d#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2058,
+              "note": "f#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 48,
+            "sliceEnd": 52.8,
+            "timingIndex": 10,
+            "timingNote": "f#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2059,
+              "note": "a4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 52.8,
+            "sliceEnd": 57.6,
+            "timingIndex": 11,
+            "timingNote": "a4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2060,
+              "note": "c5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 57.6,
+            "sliceEnd": 62.4,
+            "timingIndex": 12,
+            "timingNote": "c5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2061,
+              "note": "d#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 62.4,
+            "sliceEnd": 67.2,
+            "timingIndex": 13,
+            "timingNote": "d#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2062,
+              "note": "f#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 67.2,
+            "sliceEnd": 72,
+            "timingIndex": 14,
+            "timingNote": "f#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2063,
+              "note": "a5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 72,
+            "sliceEnd": 76.8,
+            "timingIndex": 15,
+            "timingNote": "a5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 2064,
+              "note": "c6",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 76.8,
+            "sliceEnd": 81.6,
+            "timingIndex": 16,
+            "timingNote": "c6",
+            "timingType": "longNote"
+          }
+        ]
+      }
+    },
+    "Synths 4": {
+      "status": "resolved",
+      "relativePath": "leadSynths/leadSynthsBright/leadSynths - leadSynthsBright - edm - avenger - Bad-ito.mp3",
+      "matchKind": "canonical",
+      "entryId": "bc6d247c6222859a",
+      "family": "leadSynths",
+      "lowLevel": "leadSynthsBright",
+      "multisample": {
+        "timingName": "padAndSynthNotes",
+        "resolvedCount": 17,
+        "unresolvedCount": 0,
+        "total": 17,
+        "slots": [
+          {
+            "slot": {
+              "id": 12000,
+              "note": "c2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 0,
+            "sliceEnd": 4.8,
+            "timingIndex": 0,
+            "timingNote": "c2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12001,
+              "note": "d#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 4.8,
+            "sliceEnd": 9.6,
+            "timingIndex": 1,
+            "timingNote": "d#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12002,
+              "note": "f#2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 9.6,
+            "sliceEnd": 14.4,
+            "timingIndex": 2,
+            "timingNote": "f#2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12003,
+              "note": "a2",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 14.4,
+            "sliceEnd": 19.2,
+            "timingIndex": 3,
+            "timingNote": "a2",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12004,
+              "note": "c3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 19.2,
+            "sliceEnd": 24,
+            "timingIndex": 4,
+            "timingNote": "c3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12005,
+              "note": "d#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 24,
+            "sliceEnd": 28.8,
+            "timingIndex": 5,
+            "timingNote": "d#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12006,
+              "note": "f#3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 28.8,
+            "sliceEnd": 33.6,
+            "timingIndex": 6,
+            "timingNote": "f#3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12007,
+              "note": "a3",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 33.6,
+            "sliceEnd": 38.4,
+            "timingIndex": 7,
+            "timingNote": "a3",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12008,
+              "note": "c4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 38.4,
+            "sliceEnd": 43.2,
+            "timingIndex": 8,
+            "timingNote": "c4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12009,
+              "note": "d#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 43.2,
+            "sliceEnd": 48,
+            "timingIndex": 9,
+            "timingNote": "d#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12010,
+              "note": "f#4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 48,
+            "sliceEnd": 52.8,
+            "timingIndex": 10,
+            "timingNote": "f#4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12011,
+              "note": "a4",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 52.8,
+            "sliceEnd": 57.6,
+            "timingIndex": 11,
+            "timingNote": "a4",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12012,
+              "note": "c5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 57.6,
+            "sliceEnd": 62.4,
+            "timingIndex": 12,
+            "timingNote": "c5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12013,
+              "note": "d#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 62.4,
+            "sliceEnd": 67.2,
+            "timingIndex": 13,
+            "timingNote": "d#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12014,
+              "note": "f#5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 67.2,
+            "sliceEnd": 72,
+            "timingIndex": 14,
+            "timingNote": "f#5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12015,
+              "note": "a5",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 72,
+            "sliceEnd": 76.8,
+            "timingIndex": 15,
+            "timingNote": "a5",
+            "timingType": "longNote"
+          },
+          {
+            "slot": {
+              "id": 12016,
+              "note": "c6",
+              "type": "longNote"
+            },
+            "status": "resolved",
+            "sliceStart": 76.8,
+            "sliceEnd": 81.6,
+            "timingIndex": 16,
+            "timingNote": "c6",
+            "timingType": "longNote"
+          }
+        ]
+      }
+    }
+  }
+}

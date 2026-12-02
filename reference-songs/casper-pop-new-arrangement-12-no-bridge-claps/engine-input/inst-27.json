@@ -1,0 +1,16 @@
+{
+  "id": 40014,
+  "name": "fxHighImpact__verse3",
+  "shortName": "highImpact",
+  "type": "transitionSample",
+  "lowLevelType": "fxHighImpact",
+  "isSample": true,
+  "isVst": false,
+  "details": {
+    "bpm": 0,
+    "duration": 11.180408,
+    "climax": 0
+  },
+  "sourcePath": "fx/fxHighImpact/fx - fxHighImpact - edm - vengeance - VEH4 Impacts High 20.mp3",
+  "catalogId": "40642f1850f4e6e1"
+}

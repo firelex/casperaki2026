@@ -1,0 +1,119 @@
+{
+  "id": 39140,
+  "name": "Synths",
+  "shortName": "avenger - Larger Than Life",
+  "type": "leadSynths",
+  "instrumentGroup": "leadSynths",
+  "lowLevelType": "leadSynthsBright",
+  "isVst": true,
+  "isSample": false,
+  "samples": [
+    {
+      "id": 4000,
+      "note": "c2",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4001,
+      "note": "d#2",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4002,
+      "note": "f#2",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4003,
+      "note": "a2",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4004,
+      "note": "c3",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4005,
+      "note": "d#3",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4006,
+      "note": "f#3",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4007,
+      "note": "a3",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4008,
+      "note": "c4",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4009,
+      "note": "d#4",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4010,
+      "note": "f#4",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4011,
+      "note": "a4",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4012,
+      "note": "c5",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4013,
+      "note": "d#5",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4014,
+      "note": "f#5",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4015,
+      "note": "a5",
+      "type": "longNote",
+      "vst": 39140
+    },
+    {
+      "id": 4016,
+      "note": "c6",
+      "type": "longNote",
+      "vst": 39140
+    }
+  ],
+  "details": {
+    "LUFS": null,
+    "octaveAdjustment": 0
+  },
+  "catalogId": "25f380789461a4b9"
+}

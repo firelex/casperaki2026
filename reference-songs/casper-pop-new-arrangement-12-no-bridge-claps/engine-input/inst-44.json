@@ -1,0 +1,18 @@
+{
+  "id": 50000,
+  "name": "Loop",
+  "shortName": "bigZ - Shaker Loop 6 (120bpm)_modified",
+  "type": "percussionLoops",
+  "lowLevelType": "percussionLoopsAcoustic",
+  "isSample": true,
+  "isVst": false,
+  "details": {
+    "bpm": 120,
+    "duration": 4.04898
+  },
+  "urls": [
+    "/playSample/50000"
+  ],
+  "sourcePath": "percussionLoops/percussionLoopsAcoustic_120-160bpm/percussionLoops - percussionLoopsAcoustic_120-160bpm - edm - bigZ - Shaker Loop 6 (120bpm)_modified.mp3",
+  "catalogId": "fd28f2f8a21a47df"
+}

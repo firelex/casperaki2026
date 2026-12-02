@@ -1,0 +1,64 @@
+{
+  "id": 60001,
+  "name": "Backing vocals 1 wet",
+  "type": "audioClips",
+  "lowLevelType": "vocalsLaSinger",
+  "fxSends": {
+    "reverb": -14,
+    "delay": -24,
+    "chorus": -100
+  },
+  "clips": [
+    {
+      "startSec": 56,
+      "durationSec": 11.951496598639457,
+      "fadeOutSec": 0.01,
+      "key": "take-83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg",
+      "sourcePath": "/home/roli79/casperaki-data/vocal-takes/83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg"
+    },
+    {
+      "startSec": 69.256,
+      "offsetSec": 13.256,
+      "durationSec": 2.8939773242630373,
+      "fadeInSec": 0.01,
+      "key": "take-83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg",
+      "sourcePath": "/home/roli79/casperaki-data/vocal-takes/83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg"
+    },
+    {
+      "startSec": 120,
+      "durationSec": 11.951496598639457,
+      "fadeOutSec": 0.01,
+      "key": "take-83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg",
+      "sourcePath": "/home/roli79/casperaki-data/vocal-takes/83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg"
+    },
+    {
+      "startSec": 133.256,
+      "offsetSec": 13.256,
+      "durationSec": 2.8939773242630373,
+      "fadeInSec": 0.01,
+      "key": "take-83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg",
+      "sourcePath": "/home/roli79/casperaki-data/vocal-takes/83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg"
+    },
+    {
+      "segment": "bridge1",
+      "key": "take-d98e329501840529277519bf8e6fc1a3b1bfd6139f16999cdcfa9f81738b38b1.ogg",
+      "sourcePath": "/home/roli79/casperaki-data/vocal-takes/d98e329501840529277519bf8e6fc1a3b1bfd6139f16999cdcfa9f81738b38b1.ogg",
+      "durationSec": 16.149977324263038
+    },
+    {
+      "startSec": 152,
+      "durationSec": 11.951496598639457,
+      "fadeOutSec": 0.01,
+      "key": "take-83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg",
+      "sourcePath": "/home/roli79/casperaki-data/vocal-takes/83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg"
+    },
+    {
+      "startSec": 165.256,
+      "offsetSec": 13.256,
+      "durationSec": 2.8939773242630373,
+      "fadeInSec": 0.01,
+      "key": "take-83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg",
+      "sourcePath": "/home/roli79/casperaki-data/vocal-takes/83f69c9f68df2fc6d0faf486f7aec78359e2a75da84cdec21527f9945508890b.ogg"
+    }
+  ]
+}
