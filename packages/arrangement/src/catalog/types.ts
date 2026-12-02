@@ -53,6 +53,7 @@ export const MainStyleSchema = z.enum([
   'rock',
   'schlager',
   'techno',
+  'trance',
   'urban',
 ]);
 export type MainStyle = z.infer<typeof MainStyleSchema>;

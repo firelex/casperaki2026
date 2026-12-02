@@ -83,7 +83,7 @@ export const FAMILIES: readonly InstrumentSheetFamily[] = [
 ];
 
 const MAIN_STYLES: readonly MainStyle[] = [
-  '8bit', 'ballad', 'brightPop', 'edm', 'gospel', 'latin', 'rock', 'schlager', 'techno', 'urban',
+  '8bit', 'ballad', 'brightPop', 'edm', 'gospel', 'latin', 'rock', 'schlager', 'techno', 'trance', 'urban',
 ];
 const MAIN_STYLE_SET: ReadonlySet<MainStyle> = new Set(MAIN_STYLES);
 

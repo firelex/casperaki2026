@@ -125,7 +125,7 @@ describe('artificial name (alias) layer', () => {
   it('produces clean two-real-word names (no numeric suffixes)', () => {
     // Name space comfortably exceeds the identity count, so probing never
     // falls back to a numeric suffix.
-    expect(nameSpaceSize()).toBeGreaterThan(catalog.entries.length);
+    expect(nameSpaceSize()).toBeGreaterThan(new Set(catalog.entries.map((e) => deriveSoundIdentity(e))).size);
     const r = resolveAliases({ entries: catalog.entries });
     for (const name of r.byIdentity.values()) {
       expect(name).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/u); // "Adjective Noun"

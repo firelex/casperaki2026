@@ -25,6 +25,8 @@
 
 import { createHash } from 'node:crypto';
 
+import { RECIPE_ONLY_STYLES } from './pack-styles.js';
+
 import type { InstrumentEntry, InstrumentSheetFamily } from './types.js';
 
 /** Persisted alias registry: stable sound-identity → public display name.
@@ -67,12 +69,18 @@ export function deriveSoundIdentity(entry: {
   preset: string | null;
   bpm: number | null;
   key: string | null;
+  mainStyle?: string | null;
 }): string {
+  // A sample pack's loop (docs/74: a pack style, catalog/pack-styles.ts) is rendered at every tempo (and key) as
+  // `<loop>_<bpm>bpm[_modified]`: one sound to a user, so its copies share one identity (and one public name). Workbook
+  // and disk rows keep theirs (some legacy presets end the same way).
+  const pack = entry.mainStyle !== undefined && entry.mainStyle !== null && RECIPE_ONLY_STYLES.has(entry.mainStyle);
+  const variant = pack && entry.preset !== null ? /^(.*)_\d{2,3}bpm(_modified)?$/u.exec(entry.preset) : null;
+  const preset = variant ? variant[1]! : entry.preset ?? '';
+  const bpm = variant || entry.bpm === null ? '' : entry.bpm;
+  const key = variant ? '' : entry.key ?? '';
   return createHash('sha256')
-    .update(
-      `${entry.family}|${entry.lowLevel}|${entry.library ?? ''}|` +
-      `${entry.preset ?? ''}|${entry.bpm === null ? '' : entry.bpm}|${entry.key ?? ''}`,
-    )
+    .update(`${entry.family}|${entry.lowLevel}|${entry.library ?? ''}|${preset}|${bpm}|${key}`)
     .digest('hex')
     .slice(0, 16);
 }
