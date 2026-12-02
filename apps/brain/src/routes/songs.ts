@@ -10,7 +10,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
-import { emptySong, orchestrate, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
+import { emptySong, freshGenerateParams, orchestrate, VOCAL_MELODY_PARAM, type GenerateParams } from '@casperaki/arrangement';
 import { songLaneNames } from '../songLanes.js';
 import { applyMixOverrides, canonicalStringifySong, formatGenreTempoRange, genreLabel, genreRecipe, GenreSchema, isBpmInGenreTempoRange, isEmptyMixOverrides, MixOverridesSchema, type LaneMixOverride, parseSong, pruneMixOverrides, SongGenreSchema, withVocalTrackLanes } from '@casperaki/song-schema';
 import type { Song } from '@casperaki/song-schema';
@@ -116,7 +116,8 @@ export async function generateProject(
   made?: Song,
 ): Promise<GeneratedProject> {
   const { store, clock, onPlaceholderTitle, artwork } = deps;
-  const song = made ?? orchestrate(params);
+  // A fresh song of a genre with its own base recipe (EDM) is marked as made under it (freshGenerateParams).
+  const song = made ?? orchestrate(freshGenerateParams(params));
   const canonical = canonicalStringifySong(song, 2);
   const hash = hashCanonical(canonical);
   const id = hash.slice(0, 16);

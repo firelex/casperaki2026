@@ -43,7 +43,10 @@ const SUPPORTED_GENRES = new Set([
 ]);
 
 const PHRASE_SEGMENT_PREFIXES = ['chorus', 'preChorus', 'bridge', 'verse'] as const;
-function isSungSegment(name: string): boolean {
+/** Whether a section is sung: the phrase sections, but not a recipe's drop (EDM, Bubblegum: the voice there is chopped
+ *  from the chorus, brain sing/dropChops.ts; owner 2026-12-02, as in both reference songs). */
+function isSungSegment(ctx: GeneratorContext, name: string): boolean {
+  if (ctx.recipe?.drop && baseType(name) === ctx.recipe.drop.sectionType) return false;
   return PHRASE_SEGMENT_PREFIXES.some((p) => name.startsWith(p));
 }
 
@@ -82,7 +85,7 @@ export function writeVocals(
   const sung = new Map<string, { merged: MergedPrecedent; type: string }>();
   const laidOn = new Map<string, MergedPrecedent>();
   for (const segment of structure) {
-    if (!isSungSegment(segment.name)) continue;
+    if (!isSungSegment(ctx, segment.name)) continue;
     const segmentType = baseType(segment.name);
     let merged = selected.get(segmentType);
     if (!merged) continue;
@@ -236,7 +239,7 @@ export function sectionMelodies(ctx: GeneratorContext, structure: SongStructure,
   const melodyVariants = melodyVariantsOf(ctx.params.params);
   if (userChorus) cachedBySegmentType.set('chorus', userChorusPrecedent(userChorus, ctx.params.key));
   for (const segment of structure) {
-    if (!isSungSegment(segment.name)) continue;
+    if (!isSungSegment(ctx, segment.name)) continue;
     const segmentType = baseType(segment.name);
     if (cachedBySegmentType.has(segmentType)) continue;
     let merged: MergedPrecedent | undefined;

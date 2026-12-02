@@ -5,10 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import { parseChord } from '@casperaki/music-theory';
 
-import { orchestrate } from '../src/index.js';
+import { freshGenerateParams, orchestrate } from '../src/index.js';
 import { fitsKick } from '../src/patterns/bass-fit.js';
 
-const songs = Array.from({ length: 24 }, (_, i) => orchestrate({ genre: 'edm', key: i % 3 === 0 ? 'Am' : 'A', bpm: 126 + (i % 4), seed: `club-${i}` }));
+// Fresh EDM songs carry the club rules' mark (freshGenerateParams); songs made before keep the legacy EDM.
+const songs = Array.from({ length: 24 }, (_, i) => orchestrate(freshGenerateParams({ genre: 'edm', key: i % 3 === 0 ? 'Am' : 'A', bpm: 126 + (i % 4), seed: `club-${i}` })));
 type Song = (typeof songs)[number];
 type Bars = { notes: Record<string, { type: string; note?: number; duration?: number }[]> }[];
 const bars = (song: Song, section: string, lane: string) => (song.arrangement[section]!.overrides[lane] as { bars: Bars } | undefined)?.bars;
@@ -133,5 +134,76 @@ describe('EDM, club roster', () => {
       const tracks = song.instrumentDefinitions.map((d) => d.name).filter((n) => !/^(Vocal|Backing|Loop)/.test(n));
       expect(tracks.filter((t) => !used.has(t))).toEqual([]);
     }
+  });
+});
+
+describe('the drop and the run-up to it (EDM and Bubblegum)', () => {
+  const bubblegum = ['d1', 'd2', 'd3', 'd4'].map((seed) => orchestrate({ genre: 'casperakiPopBubblegum', key: 'B', bpm: 109, seed }));
+  const all = [...songs.slice(0, 8), ...bubblegum];
+  const transitionsOf = (song: Song, name: string) => song.arrangement[name]!.transitions as Record<string, { type: string; placement: string }>;
+
+  it('every drop starts with a crash and a low impact and carries none of the bridge\'s other transitions', () => {
+    for (const song of all) {
+      for (const s of song.songStructure.filter((x) => x.name.startsWith('bridge'))) {
+        const t = transitionsOf(song, s.name);
+        expect(Object.keys(t).sort(), `${song.genre} ${s.name}`).toEqual(['cymbalsCrashHit', 'fxLowImpact']);
+        for (const e of Object.values(t)) expect(e.placement).toBe('beginningOfSegment');
+      }
+    }
+  });
+
+  it('the section before a drop ends with a noise riser, an uplifter and a snare roll', () => {
+    for (const song of all) {
+      song.songStructure.forEach((s, i) => {
+        if (!song.songStructure[i + 1]?.name.startsWith('bridge') || s.name.startsWith('bridge')) return;
+        const t = transitionsOf(song, s.name);
+        for (const tag of ['fxNoiseRise', 'fxUplifter', 'edmSnareDrumRoll']) expect(t[tag]?.placement, `${song.genre} ${s.name} ${tag}`).toBe('endOfSegment');
+      });
+    }
+  });
+
+  it('a drop\'s drums are not filtered; a drumless run-up opens a filter on its synths, pad and keys', () => {
+    let swept = 0;
+    for (const song of all) {
+      song.songStructure.forEach((s, i) => {
+        const sp = song.arrangement[s.name]!.signalProcessors as Record<string, { type?: string; lowPassFilter?: { value: number }[] }>;
+        if (s.name.startsWith('bridge')) expect(sp['Drums']?.type, `${song.genre} ${s.name}`).toBeUndefined();
+        if (!song.songStructure[i + 1]?.name.startsWith('bridge') || s.name.startsWith('bridge')) return;
+        if (parts(song, s.name).includes('Drums')) return;
+        const melodic = parts(song, s.name).filter((l) => l !== 'Bass');
+        expect(melodic.length).toBeGreaterThan(0);
+        for (const l of melodic) {
+          const values = sp[l]!.lowPassFilter!.map((p) => p.value);
+          expect(values[0]).toBe(300);
+          expect(values.at(-1)).toBe(20000);
+          swept++;
+        }
+      });
+    }
+    expect(swept).toBeGreaterThan(0);
+  });
+
+  it('the run-up breathes: nothing but the voice in its last half beat', () => {
+    for (const song of all) {
+      song.songStructure.forEach((s, i) => {
+        if (!song.songStructure[i + 1]?.name.startsWith('bridge') || s.name.startsWith('bridge')) return;
+        const end = s.bars.length * 4 - 0.5;
+        for (const lane of parts(song, s.name)) {
+          bars(song, s.name, lane)!.forEach((bar, b) =>
+            notes(bar).forEach((n) => expect(b * 4 + n.beat + (n.duration ?? 0), `${song.genre} ${s.name} ${lane}`).toBeLessThanOrEqual(end + 1e-9)),
+          );
+        }
+      });
+    }
+  });
+});
+
+describe('EDM songs made before the club rules', () => {
+  it('regenerate as they were made (no club form, sung bridge): Sing and edits keep working on them', () => {
+    const old = orchestrate({ genre: 'edm', key: 'A', bpm: 126, seed: 'club-0' });
+    expect(old.songStructure.map((s) => s.name)).not.toEqual(songs[0]!.songStructure.map((s) => s.name));
+    expect(old.songStructure.some((s) => s.name === 'intro' || s.name === 'intro1')).toBe(true);
+    expect(JSON.stringify(old.generator?.params)).not.toContain('baseRecipe');
+    expect(JSON.stringify(songs[0]!.generator?.params)).toContain('"baseRecipe":true');
   });
 });

@@ -8,6 +8,7 @@
 //
 // The brain only sends requests and waits (the service does the model work); it polls the service every `pollMs`.
 
+import { dropOf, DropChopsSchema, makeDropChops, type DropChops } from './dropChops.js';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -78,9 +79,9 @@ const SungTakeSchema = z
 /** The vocal level found for the sung song (src/sing/vocalLevel.ts): applied to the song's mix when the result goes in. */
 export const VocalLevelSchema = z.object({ vocalsLufs: z.number(), backingLufs: z.number(), faderDb: z.number() }).strict();
 export const SingResultSchema = z
-  .object({ melody: SungMelodySchema, takes: z.array(SungTakeSchema), vocalLevel: VocalLevelSchema.optional() })
+  .object({ melody: SungMelodySchema, takes: z.array(SungTakeSchema), vocalLevel: VocalLevelSchema.optional(), chops: DropChopsSchema.optional() })
   .strict();
-export type SingResult = { melody: SungMelody; takes: SungTake[]; vocalLevel?: VocalLevel };
+export type SingResult = { melody: SungMelody; takes: SungTake[]; vocalLevel?: VocalLevel; chops?: DropChops };
 
 /** The sing stage's sing.json. */
 const SingJsonSchema = z.object({
@@ -121,11 +122,12 @@ export interface SingContext {
   readonly levelVocals: (song: Song) => Promise<VocalLevel>;
 }
 
-type BrainStepId = 'plan' | 'store-takes' | 'level';
+type BrainStepId = 'plan' | 'store-takes' | 'level' | 'chops';
 const BRAIN_LABELS: Record<BrainStepId, string> = {
   plan: 'Plan who sings what',
   'store-takes': 'Store the takes',
   level: 'Match the vocal level to the backing',
+  chops: 'Chop the chorus into the drops',
 };
 
 /** The task's steps: the brain's two around the sing stage's, in the order they run. */
@@ -134,14 +136,19 @@ class StepLog {
     plan: { id: 'plan', label: BRAIN_LABELS.plan, state: 'waiting' },
     'store-takes': { id: 'store-takes', label: BRAIN_LABELS['store-takes'], state: 'waiting' },
     level: { id: 'level', label: BRAIN_LABELS.level, state: 'waiting' },
+    chops: { id: 'chops', label: BRAIN_LABELS.chops, state: 'waiting' },
   };
   private sing: TaskStep[] = [];
   private last = '';
 
-  constructor(private readonly ctx: SingContext) {}
+  /** Only a song whose genre has a drop shows the chops step. */
+  constructor(
+    private readonly ctx: SingContext,
+    private readonly withChops = false,
+  ) {}
 
   private publish(): void {
-    const steps = [this.brain.plan, ...this.sing, this.brain['store-takes'], this.brain.level];
+    const steps = [this.brain.plan, ...this.sing, this.brain['store-takes'], this.brain.level, ...(this.withChops ? [this.brain.chops] : [])];
     const key = JSON.stringify(steps);
     if (key === this.last) return;
     this.last = key;
@@ -261,7 +268,7 @@ export async function followJob(f: JobFollowing, stage: TaskFileStage, job: stri
 /** Runs the Sing task: its result. */
 export async function runSing(ctx: SingContext): Promise<SingResult> {
   const { client, input } = ctx;
-  const log = new StepLog(ctx);
+  const log = new StepLog(ctx, dropOf(input) !== undefined);
   if (ctx.jobs === null) rmSync(ctx.filesDir, { recursive: true, force: true });
   mkdirSync(ctx.filesDir, { recursive: true });
 
@@ -299,7 +306,16 @@ export async function runSing(ctx: SingContext): Promise<SingResult> {
       numbers: { vocalsLufs: value.vocalsLufs, backingLufs: value.backingLufs, faderDb: value.faderDb },
     };
   });
-  return { melody, takes, vocalLevel };
+  if (dropOf(input) === undefined) return { melody, takes, vocalLevel };
+  // The drop's vocal chops, cut from the chorus as now sung (dropChops.ts).
+  const chops = await log.run('chops', async () => {
+    const made = await makeDropChops(
+      { ffmpegBin: ctx.ffmpegBin, takesDir: ctx.takesDir, filesDir: ctx.filesDir, encode: (src, dest) => encodePatch(ctx.ffmpegBin, src, dest), decodeMono: (src, dest) => decodeMonoWav(ctx.ffmpegBin, src, dest) },
+      applySungVocals(input, { melody, takes }, { partial: true }),
+    );
+    return typeof made === 'string' ? { value: undefined, text: `no chops: ${made}` } : { value: made, text: `${made.durationSeconds.toFixed(1)} s of chops from the first drop on` };
+  });
+  return chops ? { melody, takes, vocalLevel, chops } : { melody, takes, vocalLevel };
 }
 
 /** The sung melody recorded on apply: every sung section's Vocal lane notes, as written. */
@@ -384,6 +400,17 @@ export function encodeTake(ffmpegBin: string, src: string, dest: string, gainDb:
 
 /** A vocal FX patch's WAV (apps/models/services/vocals/pipeline/fx.py) encoded as a take is stored: Ogg Vorbis q6,
  *  44.1 kHz stereo, with no delay and no gain (the patch was made from the stored take, which carries both). */
+/** A take decoded to a mono 44.1 kHz 16-bit WAV (the drop chops' source; dropChops.ts). */
+function decodeMonoWav(ffmpegBin: string, src: string, dest: string): Promise<void> {
+  const args = ['-y', '-hide_banner', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', '44100', '-c:a', 'pcm_s16le', '-f', 'wav', dest];
+  return new Promise((resolve, reject) => {
+    execFile(ffmpegBin, args, (err, _out, stderr) => {
+      if (err) reject(new Error(`ffmpeg could not decode ${src}: ${stderr.trim() || err.message}`));
+      else resolve();
+    });
+  });
+}
+
 export function encodePatch(ffmpegBin: string, src: string, dest: string): Promise<void> {
   const args = ['-y', '-hide_banner', '-loglevel', 'error', '-i', src, '-ar', '44100', '-ac', '2', '-c:a', 'libvorbis', '-q:a', '6', '-f', 'ogg', dest];
   return new Promise((resolve, reject) => {

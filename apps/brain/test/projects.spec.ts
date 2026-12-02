@@ -56,7 +56,7 @@ for(let i=0;i<400;i++)b.writeInt16LE(Math.round(8000*Math.sin(i/5)),44+i*2);requ
   writeFileSync(matchering, `#!/bin/sh\n[ "$3" = sergree ] || exit 9\necho "$4" >> ${join(dir, 'references.log')}\ncp "$1" "$2"\n`);
   const references = join(dir, 'mastering-references');
   mkdirSync(references, { recursive: true });
-  writeFileSync(join(references, 'your-love-is-my-drug.json'), '{}');
+  for (const name of ['your-love-is-my-drug', 'heart-to-break', 'i-dont-wanna-wait']) writeFileSync(join(references, `${name}.json`), '{}');
   chmodSync(matchering, 0o755);
   return new RenderService({
     masteringBin: matchering,
@@ -215,7 +215,7 @@ describe('projects', () => {
 });
 
 describe('per-song render', () => {
-  it('masters a genre recipe towards its own reference (Casperaki Pop: "Your Love Is My Drug"), every other genre towards Atemlos', async () => {
+  it('masters a genre recipe towards its own reference (Casperaki Pop: "Your Love Is My Drug", EDM: "I Don\'t Wanna Wait"), every other genre towards Atemlos', async () => {
     const renders = fakeRenderService();
     const h = await boot(renders);
     try {
@@ -224,13 +224,18 @@ describe('per-song render', () => {
       await fetch(`${h.url}/api/songs/${pop}/mix`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mixOverrides: null }) });
       await fetch(`${h.url}/api/songs/${pop}/render`, { method: 'POST' });
       expect(await waitForRender(h, pop)).toMatchObject({ state: 'done' });
+      // EDM (Dance) has its own recipe since 2026-12-02 (docs/71), mastered towards the club reference.
       const dance = (await generate(h, { seed: 'other' })).id;
       await fetch(`${h.url}/api/songs/${dance}/render`, { method: 'POST' });
       expect(await waitForRender(h, dance)).toMatchObject({ state: 'done' });
+      const bright = (await generate(h, { genre: 'brightPop', seed: 'bright' })).id;
+      await fetch(`${h.url}/api/songs/${bright}/render`, { method: 'POST' });
+      expect(await waitForRender(h, bright)).toMatchObject({ state: 'done' });
       const refs = (renders as unknown as { config: { masteringReferencesDir: string } }).config.masteringReferencesDir;
       const log = readFileSync(join(refs, '..', 'references.log'), 'utf8').split('\n');
       expect(log[0]).toMatch(/mastering-references\/your-love-is-my-drug\.json$/u);
-      expect(log[1]).toBe('');
+      expect(log[1]).toMatch(/mastering-references\/i-dont-wanna-wait\.json$/u);
+      expect(log[2]).toBe('');
     } finally {
       await h.stop();
     }

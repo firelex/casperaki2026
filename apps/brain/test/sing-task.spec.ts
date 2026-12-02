@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { generatorParams, sungSections } from '@casperaki/arrangement';
-import { isTakeFresh, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
+import { isTakeFresh, sectionStartSec, SUNG_TAKE_KINDS, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { DEV_OWNER_ID } from '../src/routes/songs.js';
@@ -401,6 +401,41 @@ describe('the Sing task', { timeout: 60_000 }, () => {
     expect(voice.audio).toMatch(/voices\/yue2_female_dry2\.mp3$/u);
     expect(voice.meta).toMatch(/voices\/yue2_female_dry2\.json$/u);
   });
+  it('an EDM song: the drop is not sung, and Sing chops the sung chorus into a Vocal chops track over the drops (owner 2026-12-02)', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await songWithLyrics(h, 'sing-chops', 'edm', 126);
+    const drops = song.songStructure.filter((s) => s.name.startsWith('bridge')).map((s) => s.name);
+    expect(drops.length).toBeGreaterThan(0);
+    expect(sungSections(song).map((s) => s.name).filter((n) => n.startsWith('bridge'))).toEqual([]);
+    const taskId = ((await startSing(h, id, song)).body.task as TaskJson).id;
+    await h.tasks.idle();
+    const task = await taskOf(h, taskId);
+    expect(task.state, JSON.stringify((task as { message?: string }).message)).toBe('ready');
+    const chopsStep = task.steps.find((s) => s.id === 'chops');
+    expect(chopsStep?.state).toBe('done');
+    expect(chopsStep?.text).toMatch(/s of chops from the first drop on/u);
+
+    const applied = await send('POST', `${h.url}/api/tasks/${taskId}/apply`);
+    expect(applied.status).toBe(200);
+    const saved = (await send('GET', `${h.url}/api/songs/${applied.body.songId as string}`)).body.song as Song;
+    const chops = userAudioTracks(saved).filter((a) => a.attachedTo.instrument === 'Vocal chops');
+    expect(chops).toHaveLength(1);
+    const c = chops[0]!;
+    expect(c.attachedTo.group).toBe('vocals');
+    expect(c.attachedTo.startSec).toBeCloseTo(sectionStartSec(saved, drops[0]!), 6);
+    const last = saved.songStructure.find((s) => s.name === drops.at(-1))!;
+    const end = sectionStartSec(saved, last.name) + (last.bars.length * 4 * 60) / saved.bpm;
+    expect(c.output.durationSeconds!).toBeCloseTo(end - c.attachedTo.startSec, 1);
+    expect(existsSync(join(dir, 'takes', `${c.output.sha256}.ogg`))).toBe(true);
+
+    // Singing again replaces the chops track (one track, never two).
+    const again = ((await startSing(h, applied.body.songId as string, saved)).body.task as TaskJson).id;
+    await h.tasks.idle();
+    const reapplied = await send('POST', `${h.url}/api/tasks/${again}/apply`);
+    expect(reapplied.status).toBe(200);
+    const twice = (await send('GET', `${h.url}/api/songs/${reapplied.body.songId as string}`)).body.song as Song;
+    expect(userAudioTracks(twice).filter((a) => a.attachedTo.instrument === 'Vocal chops')).toHaveLength(1);
+  });
 });
 
 describe('encodeTake', () => {
@@ -423,4 +458,5 @@ describe('encodeTake', () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
 });

@@ -74,6 +74,13 @@ writeFileSync(o + '/asset-manifest.json', JSON.stringify({
     sampleLibraryRoot: lib,
     ffmpegBin: ffmpeg,
     stubSamplesDir: stubs,
+    // The genre recipes' mastering references (Casperaki Pop, Bubblegum, EDM), as stand-ins.
+    masteringReferencesDir: (() => {
+      const refs = join(dir, 'mastering-references');
+      mkdirSync(refs, { recursive: true });
+      for (const name of ['your-love-is-my-drug', 'heart-to-break', 'i-dont-wanna-wait']) writeFileSync(join(refs, `${name}.json`), '{}');
+      return refs;
+    })(),
     ...(opts.vocalTakesDir ? { vocalTakesDir: opts.vocalTakesDir } : {}),
     // In a git repo with a remote, as the engine repo is: approvals commit and push it.
     mixConfigPath: (() => {

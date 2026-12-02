@@ -11,7 +11,7 @@
 // shift any other generator's output.
 
 import { createRng, type Rng } from '@casperaki/music-theory';
-import { genreRecipe, type GenreRecipe } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, generationRecipe, type GenreRecipe } from '@casperaki/song-schema';
 
 export interface GenerateParams {
   /** Genre key. Generators validate against the canonical brain
@@ -43,7 +43,7 @@ export interface GeneratorContext {
 
 /** The context a song's params are generated in: a derived genre runs as its base genre, with its recipe at hand. */
 export function generatorContext(params: GenerateParams): GeneratorContext {
-  const recipe = genreRecipe(params.genre);
+  const recipe = generationRecipe(params.genre, params.params);
   return recipe
     ? { params: { ...params, genre: recipe.base }, rng: createRng(params.seed), recipe, recipeGenre: params.genre }
     : { params, rng: createRng(params.seed) };
@@ -51,3 +51,11 @@ export function generatorContext(params: GenerateParams): GeneratorContext {
 
 /** Marker for values that depend on the seeded RNG — purely documentary today. */
 export type Seeded<T> = T;
+
+/** A fresh song's params: a genre with its own base recipe (EDM's club rules) gets it, recorded in the params so the
+ *  song regenerates the same way later (BASE_RECIPE_PARAM). Songs made before the recipe lack the mark and keep the
+ *  rules they were made with. */
+export function freshGenerateParams(params: GenerateParams): GenerateParams {
+  if (!Object.prototype.hasOwnProperty.call(BASE_GENRE_RECIPES, params.genre)) return params;
+  return { ...params, params: { ...(params.params ?? {}), [BASE_RECIPE_PARAM]: true } };
+}

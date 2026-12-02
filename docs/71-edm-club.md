@@ -54,6 +54,25 @@ replacing it, and EDM has its own instrument picker.
 - **Vocal effects**: EDM, Casperaki Pop and Bubblegum take twice the standard vocal-effect limits (`vocalFx` in the
   recipe: 20 suggested, 6 of one effect, 12 ticked, 4 of one; owner: "a fair amount of vocal fx, no need to hold back").
 
+## Drop effects, run-up and vocal chops (2026-12-02, later)
+
+Owner: "is there anything on special FX to be added on the instrumental tracks ... ?", then "please go ahead" and "the
+vocal chops track should be visible in the app, too".
+
+- **The drop** (recipe `drop: { sectionType: 'bridge' }`, EDM and Bubblegum): none of the bridge's transitions or its
+  filtered drums; a crash and a low impact (the sub drop) on its first beat (`transitions.ts dropTransitions`).
+- **The run-up** (the section before the drop): a noise riser, an uplifter and a snare roll at its end; a low-pass filter
+  opening on its synths, pad and keys from 300 Hz to open when it has no drums (EDM's sung chorus); the last half beat
+  silent but for the voice (`arrangement-polish/drop.ts`).
+- **Vocal chops** (`apps/brain/src/sing/dropChops.ts`): the drop is no longer sung; after Sing, up to three held
+  syllables of the sung chorus (title words first) are cut from its take, each re-pitched to the chord under it by
+  playing it faster or slower, and laid out in a club rhythm (one of four per song) over every drop, every fourth bar
+  breathing. One clip on a "Vocal chops" track (an uploaded-track artifact, group Vocals): the app shows, mutes, moves
+  and mixes it. Sing makes it again each time.
+- **Songs made before**: fresh EDM songs carry `baseRecipe: true` in their generator params (brain `generateProject`,
+  `freshGenerateParams`); only they get the club rules, so EDM songs made before regenerate as they were and can still
+  be sung. Mastering and the vocal-effect limits apply to every EDM song.
+
 ## Engine fix, same day
 
 The end-of-section drum fill played in the section's second-last bar in both the legacy native engine

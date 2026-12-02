@@ -283,6 +283,5 @@ export class SongFills {
 
 /** The fill family of a base genre. */
 export function fillFamily(genre: string): FillFamily {
-  if (genre === 'edm') return 'club';
-  return genre === 'brightPop' || genre === 'schlager' ? 'electronic' : 'live';
+  return genre === 'edm' || genre === 'brightPop' || genre === 'schlager' ? 'electronic' : 'live';
 }

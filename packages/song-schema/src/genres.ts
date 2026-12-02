@@ -91,6 +91,11 @@ export interface GenreRecipe {
    *  limits (brain vocalFx/moments.ts): suggestions in all, suggestions of one effect, ticked in all, ticked of one
    *  effect. */
   readonly vocalFx?: VocalFxLimits;
+  /** The section type that is the song's drop (EDM and Bubblegum: the bridge). The drop hits fully open, with a crash
+   *  and a low impact on its first beat; the section before it runs up to it with a riser, an uplifter and a snare roll,
+   *  a filter opening on its synths when it has no drums, and a breath (everything but the voice silent) on its last
+   *  half beat (arrangement arrangement-polish/drop.ts). */
+  readonly drop?: { readonly sectionType: SongSectionType };
   /** 'club': EDM's own instrument picker (arrangement selection/club-parts.ts): its roster and which parts play in each
    *  section, in place of the legacy rules and `sectionParts`. */
   readonly partsPlan?: 'club';
@@ -222,6 +227,7 @@ export const GENRE_RECIPES = {
     chordLoop: { default: ['IV', 'V', 'I', 'vi'], verse: ['I'] },
     pushedBass: { sectionTypes: ['intro', 'verse', 'preChorus', 'chorus', 'bridge', 'outro'] },
     sidechainPump: { bassDb: 12, synthsDb: 6 },
+    drop: { sectionType: 'bridge' },
     // The voice rests at the end of every 4 bars (measured, as in "Would You").
     vocalSpace: { restBeats: 4, shortLineMaxSyllables: 7 },
     vocalFx: GENEROUS_VOCAL_FX,
@@ -302,6 +308,7 @@ export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> =
     },
     // The bass pumps hard (measured 16 dB, its offbeat line already leaves the beat) and the chords a little (3 dB).
     sidechainPump: { bassDb: 8, synthsDb: 4 },
+    drop: { sectionType: 'bridge' },
     vocalFx: GENEROUS_VOCAL_FX,
     chorusStop: true,
     noGuitars: true,
@@ -319,8 +326,22 @@ for (const [genre, recipe] of Object.entries(GENRE_RECIPES) as [RecipeGenre, Gen
 export const SongGenreSchema = z.enum([...GenreSchema.options, ...(Object.keys(GENRE_RECIPES) as RecipeGenre[])] as [Genre | RecipeGenre, ...(Genre | RecipeGenre)[]]);
 export type SongGenre = z.infer<typeof SongGenreSchema>;
 
-/** The recipe of a derived genre, or a base genre's own recipe (BASE_GENRE_RECIPES), else undefined. Throws for an
- *  unknown genre. */
+/** The generator param that marks a song generated under its base genre's recipe (EDM's club rules, 2026-12-02): set
+ *  on every fresh song of such a genre (the brain's generateProject, freshGenerateParams), absent on songs made before,
+ *  which regenerate (edits, Sing's checks) exactly as they were made. */
+export const BASE_RECIPE_PARAM = 'baseRecipe';
+
+/** The recipe a song is generated with: a derived genre's always; a base genre's own only when the song's generator
+ *  params carry BASE_RECIPE_PARAM. Throws for an unknown genre. */
+export function generationRecipe(genre: string, params: Readonly<Record<string, unknown>> | undefined): GenreRecipe | undefined {
+  if (Object.prototype.hasOwnProperty.call(GENRE_RECIPES, genre)) return GENRE_RECIPES[genre as RecipeGenre];
+  if (!GenreSchema.safeParse(genre).success) throw new Error(`unknown genre "${genre}" (genres: ${SongGenreSchema.options.join(', ')})`);
+  return params?.[BASE_RECIPE_PARAM] === true ? BASE_GENRE_RECIPES[genre as Genre] : undefined;
+}
+
+/** The recipe of a derived genre, or a base genre's own recipe (BASE_GENRE_RECIPES), else undefined: what every song of
+ *  the genre shares (mastering, mix, vocal-effect limits). What a song is generated with is generationRecipe. Throws
+ *  for an unknown genre. */
 export function genreRecipe(genre: string): GenreRecipe | undefined {
   if (Object.prototype.hasOwnProperty.call(GENRE_RECIPES, genre)) return GENRE_RECIPES[genre as RecipeGenre];
   if (GenreSchema.safeParse(genre).success) return BASE_GENRE_RECIPES[genre as Genre];

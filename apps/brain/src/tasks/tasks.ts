@@ -15,6 +15,7 @@
 // song, so it has nothing to apply: it is done when the singer is stored), vocalFx (src/vocalFx/vocalFxTask.ts: Add vocal
 // FX, effect patches on the sung lead; applied only while the takes they were made from are the song's).
 
+import { withDropChops } from '../sing/dropChops.js';
 import { randomInt, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -1783,8 +1784,9 @@ function resultInto(task: TaskRow, song: Song): Song {
   if (task.kind === 'sing') {
     const result = SingResultSchema.parse(task.result);
     checkUnchanged(parseSong(JSON.parse(task.input)), song, result);
-    // Sing covers the sections it sang: the other sections keep their takes.
-    return applySungVocals(song, result, { partial: true });
+    // Sing covers the sections it sang: the other sections keep their takes; its drop chops replace the song's.
+    const sung = applySungVocals(song, result, { partial: true });
+    return result.chops ? withDropChops(sung, result.chops) : sung;
   }
   if (task.kind === 'writeRapLyrics') return applyRapLyrics(song, WriteRapLyricsResultSchema.parse(task.result).rapLyrics);
   if (task.kind === 'transcribe') {

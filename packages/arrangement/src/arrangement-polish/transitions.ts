@@ -151,6 +151,7 @@ export function generateTransitions(
   // safe and matches the legacy per-segment injection.
   injectNoiseRiseBeforeChorus(structure, genre, bySegment);
   injectCrashAfterFxReverse(structure, bySegment, sounds);
+  if (ctx.recipe?.drop) dropTransitions(structure, ctx.recipe.drop.sectionType, bySegment, sounds, ctx.rng.fork('transitions/drop'));
 
   return { bySegment };
 }
@@ -327,6 +328,40 @@ function pickBridgeTransitions(
     picks.push({ type: PERCUSSION_BUILDUPS, placement: 'midSegment' });
   }
   return picks;
+}
+
+const FX_UPLIFTER = 'fxUplifter';
+const FX_LOW_IMPACT = 'fxLowImpact';
+
+/** A recipe's drop (EDM, Bubblegum; owner 2026-12-02 "go ahead": the drop's effects were the bridge's, a filtered drum
+ *  and a riser at its start): the drop keeps none of the bridge's transitions and starts with a crash and a low impact
+ *  (the sub drop); the section before it ends with a noise riser, an uplifter and a snare roll. Deterministic sounds
+ *  (pickSound); the roll from its own stream. */
+function dropTransitions(
+  structure: SongStructure,
+  dropType: string,
+  bySegment: Record<string, Record<string, TransitionEntry>>,
+  sounds: SoundPicker,
+  rng: Rng,
+): void {
+  structure.forEach((segment, i) => {
+    if (segmentType(segment.name) !== dropType) return;
+    const hit: Record<string, TransitionEntry> = {};
+    for (const tag of [CYMBALS_CRASH_HIT, FX_LOW_IMPACT]) {
+      const soundId = pickSound(sounds, tag, segment);
+      if (soundId) hit[tag] = { type: tag, placement: 'beginningOfSegment', soundId } as unknown as TransitionEntry;
+    }
+    bySegment[segment.name] = hit;
+    const before = structure[i - 1];
+    if (!before) return;
+    const runUp: Record<string, TransitionEntry> = { ...(bySegment[before.name] ?? {}) };
+    runUp[FX_NOISE_RISE] = { type: FX_NOISE_RISE, placement: 'endOfSegment' } as unknown as TransitionEntry;
+    const lifter = pickSound(sounds, FX_UPLIFTER, before);
+    if (lifter) runUp[FX_UPLIFTER] = { type: FX_UPLIFTER, placement: 'endOfSegment', soundId: lifter } as unknown as TransitionEntry;
+    const roll = buildEdmSnareRollPattern(rng.fork(before.name), Math.min(before.bars.length, EDM_SNARE_ROLL_MAX_BARS));
+    runUp[EDM_SNARE_DRUM_ROLL] = { type: EDM_SNARE_DRUM_ROLL, placement: 'endOfSegment', pattern: roll.pattern, lengthInBars: roll.lengthInBars } as unknown as TransitionEntry;
+    bySegment[before.name] = runUp;
+  });
 }
 
 /** docs/62 B4a — inject fxNoiseRise into every segment immediately before a
