@@ -281,6 +281,17 @@ export class SongFills {
   }
 }
 
+/** One fill of the named figure over the last `beats` beats of the bar (a section's own fill, SECTION_FILLS_PARAM). */
+export function figureFill(rng: Rng, family: FillFamily, figure: string, beats: number): Record<string, string> {
+  const make = FIGURES[figure];
+  if (!make) throw new Error(`fill vocabulary: no figure "${figure}" (${Object.keys(FIGURES).join(', ')})`);
+  if (!(beats > 0 && beats <= 4 && Number.isInteger(beats * 2))) throw new Error(`fill vocabulary: ${beats} beats is not a fill window (half beats, up to 4)`);
+  const start = SLOTS_PER_BAR - beats * SLOTS_PER_BEAT;
+  const grid = new FillGrid(start);
+  make({ rng, grid, start, family });
+  return grid.toGrids();
+}
+
 /** The fill family of a base genre. */
 export function fillFamily(genre: string): FillFamily {
   return genre === 'edm' || genre === 'brightPop' || genre === 'schlager' ? 'electronic' : 'live';

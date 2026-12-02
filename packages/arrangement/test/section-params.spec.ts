@@ -30,6 +30,18 @@ describe('per-section generator settings', () => {
     });
   });
 
+  it('sectionFills sets or removes a section\'s fill, the other fills stay', () => {
+    const chorus = plain.songStructure.find((s) => s.name.startsWith('chorus'))!.name;
+    const song = orchestrate({ ...base, params: { sectionFills: { [chorus]: { patternMiddleOfSegment: { figure: 'roll', beats: 2, take: 3 } }, [verse]: { patternMiddleOfSegment: null } } } });
+    const mid = song.arrangement[chorus]!.fills?.Drums?.patterns?.patternMiddleOfSegment as Record<string, string>;
+    expect(Object.values(mid).some((g) => g.slice(0, 16) === '-'.repeat(16) && g.includes('x'))).toBe(true);
+    expect(song.arrangement[verse]!.fills?.Drums?.patterns?.patternMiddleOfSegment).toBeUndefined();
+    for (const s of plain.songStructure) {
+      if (s.name !== chorus && s.name !== verse) expect(JSON.stringify(song.arrangement[s.name]!.fills)).toEqual(JSON.stringify(plain.arrangement[s.name]!.fills));
+    }
+    expect(() => orchestrate({ ...base, params: { sectionFills: { [chorus]: { patternMiddleOfSegment: { figure: 'cowbell', beats: 2 } } } } })).toThrow(/no figure "cowbell"/);
+  });
+
   it('refuses malformed values', () => {
     expect(() => orchestrate({ ...base, params: { bass808Sections: 'bridge1' } })).toThrow(/list of section names/);
     expect(() => orchestrate({ ...base, params: { sectionDrumStyles: { [verse]: [] } } })).toThrow(/drum style names/);

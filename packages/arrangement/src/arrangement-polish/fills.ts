@@ -29,7 +29,30 @@ import {
   type FillVariant,
 } from './data.js';
 import { segmentType } from './segment-type.js';
-import { fillFamily, SongFills, type FillSize } from './fill-vocabulary.js';
+import { figureFill, fillFamily, SongFills, type FillFamily, type FillSize } from './fill-vocabulary.js';
+
+/** The generator param giving named sections their own fills (owner 2026-12-02 on Casper Pop: "the fill mid-chorus is
+ *  a tad too boring", and the clap roll in the rap verse): section name -> fill slot -> a figure of the fill vocabulary
+ *  and its length in beats, or null for no fill there. Drawn from their own stream: the other fills stay as they were. */
+export const SECTION_FILLS_PARAM = 'sectionFills';
+/** `take` draws another fill of the same figure (another rhythm, other sounds). */
+type SectionFill = { readonly figure: string; readonly beats: number; readonly take?: number } | null;
+
+function sectionFillsOf(ctx: GeneratorContext, section: string): Partial<Record<FillSlot, SectionFill>> | undefined {
+  const raw = ctx.params.params?.[SECTION_FILLS_PARAM];
+  if (raw === undefined) return undefined;
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error(`params.${SECTION_FILLS_PARAM} must map section names to their fills`);
+  const own = (raw as Record<string, unknown>)[section];
+  if (own === undefined) return undefined;
+  if (typeof own !== 'object' || own === null) throw new Error(`params.${SECTION_FILLS_PARAM}.${section} must map fill slots to fills`);
+  for (const [slot, fill] of Object.entries(own)) {
+    if (!(FILL_SLOTS as readonly string[]).includes(slot)) throw new Error(`params.${SECTION_FILLS_PARAM}.${section}: no fill slot "${slot}" (${FILL_SLOTS.join(', ')})`);
+    if (fill !== null && (typeof fill !== 'object' || typeof (fill as { figure?: unknown }).figure !== 'string' || typeof (fill as { beats?: unknown }).beats !== 'number')) {
+      throw new Error(`params.${SECTION_FILLS_PARAM}.${section}.${slot}: { figure, beats } or null expected`);
+    }
+  }
+  return own as Partial<Record<FillSlot, SectionFill>>;
+}
 
 // Legacy `[ 'edm','brightPop','schlager' ].includes(parameters.style)` — these
 // genres use the clap-based EDM fill GRID branch; everything else uses `default`.
@@ -115,22 +138,40 @@ export function generateFills(
     const nextSegment: Segment | undefined = structure[i + 1];
     const nextType = nextSegment ? segmentType(nextSegment.name) : undefined;
 
-    const block = buildFillBlockForSegment(
-      rng,
-      segment,
-      rule,
-      bank,
-      nextType,
-      styleBranch,
-      type,
-      ctx.params.genre,
-      isRich,
-      songFills,
+    const block = withSectionFills(
+      buildFillBlockForSegment(rng, segment, rule, bank, nextType, styleBranch, type, ctx.params.genre, isRich, songFills),
+      sectionFillsOf(ctx, segment.name),
+      (slot, take) => ctx.rng.fork(`fills/section/${segment.name}/${slot}/${take}`),
+      family,
+      segment.bars.length,
     );
     if (block) bySegment[segment.name] = { [DRUMS_DISPLAY_NAME]: block };
   }
 
   return { bySegment };
+}
+
+/** A section's own fills (SECTION_FILLS_PARAM) in place of the drawn ones. */
+function withSectionFills(
+  block: FillBlock | undefined,
+  own: Partial<Record<FillSlot, SectionFill>> | undefined,
+  rngFor: (slot: FillSlot, take: number) => Rng,
+  family: FillFamily,
+  barCount: number,
+): FillBlock | undefined {
+  if (!own) return block;
+  const patterns: Record<string, Record<string, string>> = { ...(block?.patterns as Record<string, Record<string, string>> | undefined) };
+  for (const slot of FILL_SLOTS) {
+    if (!(slot in own)) continue;
+    const fill = own[slot]!;
+    if (fill === null) {
+      delete patterns[slot];
+      continue;
+    }
+    if (!slotApplies(slot, barCount)) throw new Error(`params.${SECTION_FILLS_PARAM}: a ${barCount}-bar section has no ${slot}`);
+    patterns[slot] = figureFill(rngFor(slot, fill.take ?? 1), family, fill.figure, fill.beats);
+  }
+  return Object.keys(patterns).length > 0 ? { reset: block?.reset ?? false, patterns } : undefined;
 }
 
 function buildFillBlockForSegment(
