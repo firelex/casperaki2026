@@ -563,9 +563,17 @@ private:
         for (const auto& seg : segments_) {
             if (!isInstrumentInSegment(seg.name, inst.name)) continue;
             const int barsCount = seg.numBars;
-            const int numSteps = 32 * barsCount;
             const double startSec = seg.startBeat * secPerBeat_;
             const double endSec = startSec + barsCount * BEATS_PER_BAR * secPerBeat_;
+
+            // The section's step grid: the fine grid when its own (reset) pattern asks for it, else 32nds. Base
+            // patterns and fills (always 32 steps a bar) are spread onto it.
+            const json* override = arrangementData(seg.name, "overrides", inst.name);
+            const bool resetTrue = override && override->is_object() &&
+                override->contains("reset") && override->at("reset").is_boolean() &&
+                override->at("reset").get<bool>();
+            const int segSpb = resetTrue ? drumPatternStepsPerBar(*override) : kDrumStepsPerBar;
+            const int numSteps = segSpb * barsCount;
 
             // Final note state per group, keyed (localChannel, absStep) -> velocity.
             std::array<std::map<std::pair<int, int>, int>, 4> hitMaps;
@@ -581,6 +589,11 @@ private:
                 const json& pp = patternObj.at("pattern");
                 int pbc = drumPatternBarsCount(patternObj);
                 if (pbc <= 0) return;
+                const int patSpb = drumPatternStepsPerBar(patternObj);
+                if (segSpb % patSpb != 0)
+                    throw std::runtime_error("drum pattern of " + std::to_string(patSpb) +
+                        " steps a bar cannot go on a section grid of " + std::to_string(segSpb));
+                const int scale = segSpb / patSpb;
                 for (auto it = pp.begin(); it != pp.end(); ++it) {
                     const std::string name = it.key();
                     if (!drumOverridePasses(ot, name)) continue;
@@ -593,9 +606,9 @@ private:
                     const std::string s = retainStepChars(asStr(it.value()));
                     for (int currentBar = startBar; currentBar < endBar; currentBar += pbc) {
                         for (int i = 0; i < (int)s.size(); ++i) {
-                            const int step = currentBar * 32 + i;
+                            const int step = currentBar * segSpb + i * scale;
                             if (step < 0 || step >= numSteps) continue;
-                            if (s[i] == 'x')      hitMaps[g][{ch, step}] = legacyDrumVelocity(step, hipHopDrums);
+                            if (s[i] == 'x')      hitMaps[g][{ch, step}] = drumVelocity(step, segSpb, hipHopDrums);
                             else if (s[i] == '0') hitMaps[g].erase({ch, step});
                         }
                     }
@@ -615,10 +628,6 @@ private:
             };
 
             // Drums.h::createSegmentClip:329-353 — base/override pattern, then fills.
-            const json* override = arrangementData(seg.name, "overrides", inst.name);
-            const bool resetTrue = override && override->is_object() &&
-                override->contains("reset") && override->at("reset").is_boolean() &&
-                override->at("reset").get<bool>();
             if (resetTrue) {
                 applyDrumPattern(*override, 0, barsCount, doAll);
             } else {

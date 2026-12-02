@@ -1,5 +1,6 @@
 // Genre recipes in the generator (docs/superpowers/specs/2026-11-28-genre-recipes-design.md): Casperaki Pop is
-// generated as Bright Pop with Dr. Luke drums, an electric guitar in every section and hip-hop drums in the verses.
+// generated as Bright Pop with Dr. Luke drums, an electric guitar in every section and its own measured drum
+// patterns (trap verses, pop elsewhere; docs/69-casperaki-pop-drums.md).
 import { describe, expect, it } from 'vitest';
 import { GENRE_RECIPES } from '@casperaki/song-schema';
 
@@ -34,12 +35,13 @@ describe('Casperaki Pop', () => {
     expect(kit.find((s) => s.role === 'hiHatClosed1')!.entry!.id).toBe(bright.find((s) => s.role === 'hiHatClosed1')!.entry!.id);
   });
 
-  it('its verses take the hip-hop drum styles, its other sections Bright Pop\'s', () => {
-    const styles = GENRE_RECIPES.casperakiPop.drumStyles.verse;
-    expect(drumStylesFor({ recipe: GENRE_RECIPES.casperakiPop }, 'verse2')).toEqual(styles);
-    expect(drumStylesFor({ recipe: GENRE_RECIPES.casperakiPop }, 'chorus1')).toBeUndefined();
+  it('its verses take the trap-flavour generator, its pre-chorus, chorus and bridge the pop flavour; intros, outros and breaks Bright Pop\'s own (owner 2026-12-02)', () => {
+    const r = { recipe: GENRE_RECIPES.casperakiPop };
+    expect(drumStylesFor(r, 'verse2')).toEqual(['casperaki-pop-verse']);
+    for (const s of ['preChorus1', 'chorus1', 'chorus2', 'bridge1']) expect(drumStylesFor(r, s), s).toEqual(['casperaki-pop-section']);
+    for (const s of ['intro', 'outro', 'break1']) expect(drumStylesFor(r, s), s).toBeUndefined();
     expect(drumStylesFor({}, 'verse1')).toBeUndefined();
-    for (let i = 0; i < 20; i++) expect(styles).toContain(selectDrumBlueprint(createRng(`v${i}`), 'brightPop', styles).styleName);
+    expect(selectDrumBlueprint(createRng('v'), 'brightPop', ['casperaki-pop-verse']).blueprintBars).toBe(4);
     expect(() => selectDrumBlueprint(createRng('x'), 'brightPop', ['nope'])).toThrow(/nope/u);
   });
 
@@ -79,49 +81,10 @@ describe('Casperaki Pop', () => {
     }
   });
 
-  it('the verses take the hip-hop generator\'s hi-hats over their own kick and snare; the other sections keep their own hats (owner 2026-11-28: "we can\'t have it in all segments")', () => {
-    const recipe = GENRE_RECIPES.casperakiPop;
-    const mk = () => ({ params: { genre: 'brightPop', key: 'C', bpm: 110, seed: 'hats' }, rng: createRng('hats'), recipe });
-    const plain = () => ({ params: { genre: 'brightPop', key: 'C', bpm: 110, seed: 'hats' }, rng: createRng('hats') });
-    const hip = selectDrumBlueprint(createRng('hats').fork('patterns/drums/hiHats'), 'brightPop', [recipe.hiHats.style]);
-    const hatsOf = (bars: { notes?: Record<string, { note: number }[]> }[]) =>
-      bars.flatMap((b, i) => Object.entries(b.notes ?? {}).flatMap(([beat, evs]) => evs.filter((e) => e.note === 42).map(() => i * 4 + Number(beat)))).sort((a, b) => a - b);
-    const seg = (name: string) => ({ name, bars: Array.from({ length: 4 }, () => ({ chords: ['C', 'C', 'C', 'C'] })) }) as never;
-    const want = (hip.blueprint as Record<string, number[]>).hiHatClosed1!.filter((t) => t < 8).sort((a, b) => a - b);
-    const verse = generateDrumPattern(mk() as never, seg('verse1'), ['drums'])!;
-    expect(hatsOf(verse.bars as never).filter((t) => t < 8)).toEqual(want);
-    expect(verse.bars.some((b) => Object.values(b.notes ?? {}).some((evs) => (evs as { note: number }[]).some((e) => e.note === 36)))).toBe(true);
-    // a chorus plays its own (Bright Pop) hats, exactly as without the recipe's hats
-    const chorus = generateDrumPattern(mk() as never, seg('chorus1'), ['drums'])!;
-    const own = generateDrumPattern({ ...plain(), recipe: { ...recipe, hiHats: undefined } } as never, seg('chorus1'), ['drums'])!;
-    expect(hatsOf(chorus.bars as never)).toEqual(hatsOf(own.bars as never));
-  });
-
-  // Owner 2026-11-28: "it can go up to 120 and that makes the bass drum patterns too busy" -> half time (the hip-hop
-  // styles are written for Urban's 60-100 bpm).
-  it('above 100 bpm the verses play their hip-hop kick and snare in half time; their hats and the other sections do not change', () => {
-    const recipe = GENRE_RECIPES.casperakiPop;
-    expect(recipe.drumHalfTime).toEqual({ sectionTypes: ['verse'], aboveBpm: 100 });
-    const ctx = (bpm: number) => ({ params: { genre: 'brightPop', key: 'C', bpm, seed: 'ht' }, rng: createRng('ht'), recipe }) as never;
-    const seg = (name: string) => ({ name, bars: Array.from({ length: 8 }, () => ({ chords: ['C', 'C', 'C', 'C'] })) }) as never;
-    const hits = (bars: { notes?: Record<string, { note: number }[]> }[], notes: number[]) =>
-      bars.flatMap((b, i) => Object.entries(b.notes ?? {}).flatMap(([beat, evs]) => evs.filter((e) => notes.includes(e.note)).map((e) => `${e.note}@${i * 4 + Number(beat)}`))).sort();
-    const KICK_SNARE = [36, 38];
-    for (const seed of ['a', 'b', 'c', 'd']) {
-      const c = (bpm: number) => ({ ...(ctx(bpm) as object), rng: createRng(seed) }) as never;
-      const full = generateDrumPattern(c(100), seg('verse1'), ['drums'])!;
-      const half = generateDrumPattern(c(120), seg('verse1'), ['drums'])!;
-      // every kick and snare at 120 is one at 100 (in its first 4 bars) at twice the time
-      const fullAt = new Set(hits(full.bars as never, KICK_SNARE).map((h) => { const [n, t] = h.split('@'); return `${n}@${Number(t) * 2}`; }));
-      const halfHits = hits(half.bars as never, KICK_SNARE);
-      expect(halfHits.length).toBeGreaterThan(0);
-      for (const h of halfHits) expect(fullAt.has(h), `${seed}: ${h}`).toBe(true);
-      expect(halfHits.length).toBeLessThan(hits(full.bars as never, KICK_SNARE).length);
-      // the hats keep their pace
-      expect(hits(half.bars as never, [42])).toEqual(hits(full.bars as never, [42]));
-      // a chorus is the same at both tempos
-      expect(hits(generateDrumPattern(c(120), seg('chorus1'), ['drums'])!.bars as never, [36, 38, 42])).toEqual(hits(generateDrumPattern(c(100), seg('chorus1'), ['drums'])!.bars as never, [36, 38, 42]));
-    }
+  it('has no recipe hi-hats or half-time verses any more: the verse generator writes its own hats and is half time already', () => {
+    const recipe = GENRE_RECIPES.casperakiPop as { hiHats?: unknown; drumHalfTime?: unknown };
+    expect(recipe.hiHats).toBeUndefined();
+    expect(recipe.drumHalfTime).toBeUndefined();
   });
 
   it('the legacy section variety never takes the verses\' hip-hop groove or their hi-hats (owner 2026-11-28: "not sure it always gets that hip hop rhythm in the verse")', () => {

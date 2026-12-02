@@ -69,8 +69,118 @@ function trapHats(rng: Rng): DrumBlueprint {
   return gridToBlueprint(grid);
 }
 
+// ---- Casperaki Pop (owner 2026-12-02) ----
+//
+// Measured from two reference songs the owner picked (drums separated with Demucs, beats found with Beat This!,
+// every hit placed on a 1/24-beat grid; the analysis is summarised in docs/69-casperaki-pop-drums.md):
+//   - "pop" flavour, after Kim Petras' "Need For Speed" (121 bpm): kick on 1, 2& and 3& with the 1 left out every
+//     other bar, snare and clap on 2 and 4 with a ghost snare just before 4, straight 8th hats with a 16th on 3a,
+//     and a roll of straight 32nds from 4& into the downbeat at the end of every 4-bar phrase.
+//   - "trap" flavour, after TAEYANG's "Would You" (140 bpm, trap half time): a lone kick on 1, snare and clap on 3,
+//     pushed to 4 in the second bar; hats in a 3+3+2 sixteenth cell (1, 1a, 2&) instead of straight 16ths, a 32nd
+//     double on 4, and every second bar a roll after 4& that speeds up from 32nd triplets to 64ths.
+// These patterns are written off the 32nd grid (thirds and sixteenths of a beat), so they need the engines' fine
+// drum grid (192 steps a bar, engine-adapter drum lowering). Positions are beats in a 4-bar (16-beat) cycle.
+
+type Lanes = Record<string, number[]>;
+
+function hit(lanes: Lanes, lane: string, beat: number): void {
+  (lanes[lane] ??= []).push(beat);
+}
+
+function finish(lanes: Lanes): DrumBlueprint {
+  const out: Record<string, number[]> = {};
+  for (const [lane, beats] of Object.entries(lanes)) {
+    // Round to the fine grid (48 steps a beat) so floating-point sums like 3.5 + 1/12 stay exact keys.
+    out[lane] = [...new Set(beats.map((b) => Math.round(b * 48) / 48))].sort((a, b) => a - b);
+  }
+  return out;
+}
+
+/** Need For Speed: the pop flavour. */
+function casperakiPopPop(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  // The kick's two off-beats, mostly the measured 2& and 3&.
+  const offbeats = rng.pick([[1.5, 2.5], [1.5, 2.5], [1.5, 2.5], [1.5, 2.75], [1.75, 2.5]]);
+  const dropAlternateDownbeat = rng.next() < 0.7;
+  const roll = rng.pick([
+    [3.5, 3.625, 3.75, 3.875], // measured: 32nds from 4&
+    [3.5, 3.625, 3.75, 3.875],
+    [3, 3.125, 3.25, 3.375, 3.5, 3.625, 3.75, 3.875], // a whole beat of 32nds
+  ]);
+  const shortRollInBar2 = rng.next() < 0.3;
+  for (let bar = 0; bar < 4; bar++) {
+    const o = bar * 4;
+    if (!(dropAlternateDownbeat && bar % 2 === 1)) hit(lanes, 'bassDrum1', o);
+    for (const b of offbeats) hit(lanes, 'bassDrum1', o + b);
+    for (const b of [1, 3]) {
+      hit(lanes, 'snareDrum1', o + b);
+      hit(lanes, 'clap', o + b);
+    }
+    // Ghost snares: just before 4 in the first bar of each pair (measured 67%), on 1& in the second (48%).
+    if (bar % 2 === 0 && rng.next() < 0.7) hit(lanes, 'snareDrum1', o + 2.75);
+    if (bar % 2 === 1 && rng.next() < 0.5) hit(lanes, 'snareDrum1', o + 0.5);
+    for (let b = 0; b < 4; b += 0.5) hit(lanes, 'hiHatClosed1', o + b);
+    if (bar % 2 === 0 && rng.next() < 0.75) hit(lanes, 'hiHatClosed1', o + 2.75);
+    if (bar % 2 === 1 && rng.next() < 0.5) hit(lanes, 'hiHatClosed1', o + 1.75);
+    if (bar === 3) for (const b of roll) hit(lanes, 'hiHatClosed1', o + b);
+    if (bar === 1 && shortRollInBar2) for (const b of [3.75, 3.875]) hit(lanes, 'hiHatClosed1', o + b);
+  }
+  return finish(lanes);
+}
+
+/** The trap rolls after 4& (half a beat), as measured and in the variations a producer would use. */
+const TRAP_ROLLS: readonly (readonly number[])[] = [
+  [0, 1 / 12, 2 / 12, 3 / 12, 3 / 8, 7 / 16], // measured: 32nd triplets, a gap, then 64ths
+  [0, 1 / 12, 2 / 12, 3 / 12, 3 / 8, 7 / 16],
+  [0, 1 / 16, 2 / 16, 3 / 16, 4 / 16, 5 / 16, 6 / 16, 7 / 16], // 64ths throughout (measured once)
+  [0, 1 / 12, 2 / 12, 3 / 12, 4 / 12, 5 / 12], // 32nd triplets throughout
+  [0, 1 / 8, 2 / 8, 5 / 16, 6 / 16, 7 / 16], // 32nds speeding up to 64ths
+];
+
+/** Would You: the trap flavour. */
+function casperakiPopTrap(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  const secondSnareOn4 = rng.next() < 0.8; // measured 100%; sometimes plain half time
+  const kickInBar2 = rng.next() < 0.5; // measured 38%
+  const kickBounce = rng.next() < 0.3 ? rng.pick([0.75, 3.5]) : undefined; // an 808 pickup now and then
+  const rolls = [rng.pick(TRAP_ROLLS), rng.pick(TRAP_ROLLS)];
+  for (let bar = 0; bar < 4; bar++) {
+    const o = bar * 4;
+    const second = bar % 2 === 1;
+    if (!second) {
+      hit(lanes, 'bassDrum1', o);
+      if (kickBounce !== undefined) hit(lanes, 'bassDrum1', o + kickBounce);
+    } else if (kickInBar2) hit(lanes, 'bassDrum1', o + 2);
+    const snare = second && secondSnareOn4 ? 3 : 2;
+    hit(lanes, 'snareDrum1', o + snare);
+    hit(lanes, 'clap', o + snare);
+    // The 3+3+2 cell, then 3&; bar 1 adds 4 with its 32nd double and 4&; bar 2 adds 3a, 4& and the roll.
+    for (const b of [0, 0.75, 1.5, 2.5]) hit(lanes, 'hiHatClosed1', o + b);
+    if (!second) {
+      for (const b of [3, 3.125, 3.5]) hit(lanes, 'hiHatClosed1', o + b);
+    } else {
+      hit(lanes, 'hiHatClosed1', o + 2.75);
+      for (const r of rolls[bar >> 1]!) hit(lanes, 'hiHatClosed1', o + 3.5 + r);
+    }
+  }
+  return finish(lanes);
+}
+
+/** Casperaki Pop's verses: the trap flavour, now and then the pop flavour (owner: "we can also randomize it a bit"). */
+function casperakiPopVerse(rng: Rng): DrumBlueprint {
+  return rng.next() < 0.75 ? casperakiPopTrap(rng) : casperakiPopPop(rng);
+}
+
+/** Casperaki Pop's other full sections (pre-chorus, chorus, bridge): the pop flavour. */
+function casperakiPopSection(rng: Rng): DrumBlueprint {
+  return casperakiPopPop(rng);
+}
+
 /** Generators by name, referenced from proposals and (once approved) from
  *  bank-index.json `{ "authoredAlgo": "<name>" }`. */
 export const AUTHORED_DRUM_ALGOS: Readonly<Record<string, AuthoredDrumGenerator>> = {
   trapHats,
+  casperakiPopVerse,
+  casperakiPopSection,
 };

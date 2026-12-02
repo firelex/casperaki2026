@@ -27,6 +27,7 @@
 
 #include <cctype>
 #include <cmath>
+#include <stdexcept>
 #include <string>
 
 namespace casperaki {
@@ -114,14 +115,27 @@ inline std::string retainPatternStepChars(const std::string& s) {
     return out;
 }
 
-// Drums.h:363-372 — bars in a pattern = ceil(firstChannelString.len / 32).
-// `patternObj` is the {pattern:{<sub>:<grid>}} wrapper.
+// The steps a bar of a drum pattern object: 32 (32nd notes, the legacy format) unless it says "stepsPerBar". The fine
+// grid, 192 (48 a beat: 32nds, 64ths, 16th and 32nd triplets), is what the engine adapter writes for patterns with
+// triplets or 64ths (owner 2026-12-02, Casperaki Pop's measured drums). Anything else is refused.
+constexpr int kDrumStepsPerBar = 32;
+constexpr int kDrumFineStepsPerBar = 192;
+inline int drumPatternStepsPerBar(const json& patternObj) {
+    if (!patternObj.contains("stepsPerBar")) return kDrumStepsPerBar;
+    const int spb = patternObj.at("stepsPerBar").get<int>();
+    if (spb != kDrumStepsPerBar && spb != kDrumFineStepsPerBar)
+        throw std::runtime_error("drum pattern stepsPerBar must be 32 or 192, got " + std::to_string(spb));
+    return spb;
+}
+
+// Drums.h:363-372 — bars in a pattern = ceil(firstChannelString.len / stepsPerBar).
+// `patternObj` is the {pattern:{<sub>:<grid>}, stepsPerBar?} wrapper.
 inline int drumPatternBarsCount(const json& patternObj) {
     if (!patternObj.contains("pattern") || !patternObj.at("pattern").is_object()) return 0;
     const json& pp = patternObj.at("pattern");
     if (pp.empty()) return 0;
     const std::string first = retainStepChars(asStr(pp.begin().value()));
-    return (int)std::ceil(first.size() / 32.0);
+    return (int)std::ceil(first.size() / (double)drumPatternStepsPerBar(patternObj));
 }
 
 // A drum hit's velocity by its place in the bar, as the legacy app played it (casperaki2-engine-js
@@ -136,6 +150,14 @@ inline int legacyDrumVelocity(int stepInSegment, bool hipHop) {
     else if (s % 8 == 0) legacy = hipHop ? 80 : 75;
     else legacy = hipHop ? 70 : 50;
     return (int)std::lround(127.0 * legacy / 100.0);
+}
+
+// The same rule on a grid of `stepsPerBar` steps: a step that falls on a 32nd keeps that 32nd's velocity; a step
+// between 32nds (a triplet or a 64th) is between the beats.
+inline int drumVelocity(int stepInSegment, int stepsPerBar, bool hipHop) {
+    const int per32nd = stepsPerBar / kDrumStepsPerBar;
+    if (stepInSegment % per32nd == 0) return legacyDrumVelocity(stepInSegment / per32nd, hipHop);
+    return legacyDrumVelocity(1, hipHop);
 }
 
 } // namespace casperaki

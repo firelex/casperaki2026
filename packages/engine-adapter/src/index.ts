@@ -609,7 +609,10 @@ interface EngineTonalBar {
 interface EngineDrumsOverride {
   type: string;
   reset: true;
+  /** Lane → one character a step ('x' hit, '0' rest) for every bar of the section, `stepsPerBar` steps a bar. */
   pattern: Record<string, string>;
+  /** Absent: 32 steps a bar (32nd notes). DRUM_FINE_STEPS_PER_BAR: 48 a beat, for triplets and 64ths. */
+  stepsPerBar?: number;
 }
 interface EngineBassOverride {
   type: string;
@@ -1186,9 +1189,12 @@ export function toEngineFixture(
       // Emit a grid for every kit lane the brain bars actually hit. An
       // all-zero lane is omitted so the engine never opens a silent channel
       // for it (docs/58 widened-kit lowering).
+      // Every bar of the section, not only its first: 2- and 4-bar patterns (and a roll every 4th bar) play as written.
+      // A section with a hit off the 32nd grid (triplets, 64ths) goes on the engines' fine grid.
+      const stepsPerBar = drumStepsPerBar(drumsBars);
       const pattern: Record<string, string> = {};
       for (const [lane, midi] of Object.entries(DRUM_MIDI)) {
-        const grid = gridFromBrainBars(drumsBars, midi);
+        const grid = gridFromBrainBars(drumsBars, midi, stepsPerBar);
         if (grid.includes('x')) pattern[lane] = grid;
       }
       // reset: the segment's pattern REPLACES the kit's base pattern. Without
@@ -1199,6 +1205,7 @@ export function toEngineFixture(
         type: 'brainRoundtrip',
         reset: true,
         pattern,
+        ...(stepsPerBar === DRUM_STEPS_PER_BAR ? {} : { stepsPerBar }),
       };
     }
 
@@ -2244,32 +2251,52 @@ function tonalBarsFromBrainBars(
   });
 }
 
-/**
- * Build a 32-step 32nd-note ASCII grid for `midi`, scanning brain drum bars
- * for the first bar that contains an event at that MIDI value. The brain
- * emits a single-bar repeating pattern per segment today; the engine repeats
- * the grid across the segment's bar count.
- */
-function gridFromBrainBars(drumBars: BrainBar[], midi: number): string {
+/** The engines' drum grid: 32 steps a bar (32nd notes), the legacy format. */
+export const DRUM_STEPS_PER_BAR = 32;
+/** The engines' fine drum grid: 48 steps a beat, which holds 32nds, 64ths, 16th and 32nd triplets exactly. */
+export const DRUM_FINE_STEPS_PER_BAR = 192;
+
+function drumBeats(drumBars: BrainBar[]): number[] {
+  const beats: number[] = [];
   for (const bar of drumBars) {
-    const grid = new Array(32).fill('0');
-    let hit = false;
+    for (const [beatKey, events] of Object.entries(bar.notes ?? {})) {
+      if (!(events ?? []).some((ev) => ev?.type === 'note')) continue;
+      const beat = Number.parseFloat(beatKey);
+      if (!Number.isFinite(beat)) throw new Error(`drum bar has a non-numeric beat key "${beatKey}"`);
+      beats.push(beat);
+    }
+  }
+  return beats;
+}
+
+/** The grid a section's drums need: the fine grid when a hit sits exactly on it but off the 32nd grid (the Casperaki
+ *  Pop generators write such triplets and 64ths). Older library patterns write triplets as rounded decimals (1.667);
+ *  those keep playing rounded to the nearest 32nd, as they always have. */
+export function drumStepsPerBar(drumBars: BrainBar[]): number {
+  const on = (beat: number, perBeat: number) => Math.abs(beat * perBeat - Math.round(beat * perBeat)) < 1e-6;
+  const fine = drumBeats(drumBars).some((b) => on(b, DRUM_FINE_STEPS_PER_BAR / 4) && !on(b, DRUM_STEPS_PER_BAR / 4));
+  return fine ? DRUM_FINE_STEPS_PER_BAR : DRUM_STEPS_PER_BAR;
+}
+
+/**
+ * The step grid of `midi` over every bar of the section: `stepsPerBar` characters a bar, 'x' for a hit. The engine
+ * plays the string once across the section (its length is the section's bars).
+ */
+function gridFromBrainBars(drumBars: BrainBar[], midi: number, stepsPerBar: number): string {
+  const grid = new Array(drumBars.length * stepsPerBar).fill('0');
+  drumBars.forEach((bar, barIdx) => {
     for (const [beatKey, events] of Object.entries(bar.notes ?? {})) {
       const beat = Number.parseFloat(beatKey);
       if (!Number.isFinite(beat)) continue;
       for (const ev of events) {
         if (ev?.type === 'note' && ev.note === midi) {
-          const idx = Math.round(beat * 8);
-          if (idx >= 0 && idx < 32) {
-            grid[idx] = 'x';
-            hit = true;
-          }
+          const idx = Math.round((beat * stepsPerBar) / 4);
+          if (idx >= 0 && idx < stepsPerBar) grid[barIdx * stepsPerBar + idx] = 'x';
         }
       }
     }
-    if (hit) return grid.join('');
-  }
-  return new Array(32).fill('0').join('');
+  });
+  return grid.join('');
 }
 
 const NOTE_NAMES = [

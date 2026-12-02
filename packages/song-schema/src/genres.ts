@@ -79,8 +79,15 @@ export const GENRE_RECIPES = {
     blurb: 'Bright pop with hard-hitting drums, funky guitar and hip-hop verses',
     base: 'brightPop',
     drumLibrary: { library: 'drLuke', families: ['kickDrums', 'snareDrums', 'clapsSnaps'] },
+    // Owner 2026-12-02: drums measured from two reference songs (docs/69-casperaki-pop-drums.md): the trap flavour
+    // ("Would You") in the verses, now and then the pop flavour; the pop flavour ("Need For Speed") in the other full
+    // sections. Intros, outros and breaks keep Bright Pop's drums. This replaces the hip-hop verse styles, the verse
+    // hip-hop hats and the half-time verses of 2026-11-28 (the trap flavour is half time already, and its hats are its own).
     drumStyles: {
-      verse: ['urban', 'authored-urban-boom-bap', 'authored-urban-trap-hats', 'authored-gmd-urban-boom-bap', 'authored-gmd-urban-soul-funk-pocket'],
+      verse: ['casperaki-pop-verse'],
+      preChorus: ['casperaki-pop-section'],
+      chorus: ['casperaki-pop-section'],
+      bridge: ['casperaki-pop-section'],
     },
     // Owner 2026-11-28: "make sure the casperaki pop always gets guitar and a bouncy synth" (the plucked synth).
     alwaysPlays: ['electricGuitarClean', 'synthsPlucked'],
@@ -89,13 +96,6 @@ export const GENRE_RECIPES = {
     // Then "short, choppy guitars, the latest song sounds almost like a rock pattern": 70% or more short strums, and
     // not the Country patterns (written for 160 bpm).
     guitarPatterns: { strummed: true, minShortShare: 0.7, notFamilies: ['Country'] },
-    // The hip-hop generator's hats (8ths with 16th doubles and rolls; owner 2026-11-28: the trap hi-hat is "not always
-    // on every sixteenth note - we have it in hip hop"), not the authored trap-hats line of straight 16ths.
-    // Verses only (owner 2026-11-28: "we can't have it in all segments"); the other sections keep Bright Pop's hats.
-    hiHats: { style: 'urban', sectionTypes: ['verse'] },
-    // Owner 2026-11-28: "it can go up to 120 and that makes the bass drum patterns too busy": the hip-hop styles are
-    // written for Urban's 60-100 bpm, so faster verses play them in half time ("Half time": hats at the song's pace).
-    drumHalfTime: { sectionTypes: ['verse'], aboveBpm: 100 },
     // Owner 2026-11-28: Dr. Luke drums "hit much harder". Of four A/B masters (standard or harder drums, Atemlos or "Your
     // Love Is My Drug" as the mastering reference) he chose harder drums mastered towards "Your Love Is My Drug"
     // ("let's go for harder ylimd for Casperaki pop"). The mix: the drums +4 dB, the pad and synths -2 dB, keys -1 dB, the

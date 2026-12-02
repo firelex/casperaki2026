@@ -65,15 +65,19 @@ describe('pattern proposals', () => {
   });
 
   it('authored generators are deterministic and stay on the grid', () => {
+    // The Casperaki Pop generators write a 4-bar cycle on the fine grid (48 steps a beat; casperaki-pop-drums.spec.ts);
+    // the others two bars of 32nds.
+    const fine = new Set(['casperakiPopVerse', 'casperakiPopSection']);
     for (const [name, gen] of Object.entries(AUTHORED_DRUM_ALGOS)) {
       const pick = () => ({});
       const a = gen(createRng(`${name}-1`), pick);
       expect(gen(createRng(`${name}-1`), pick)).toEqual(a);
+      const [beats, perBeat] = fine.has(name) ? [16, 48] : [8, 8];
       for (const positions of Object.values(a)) {
         for (const pos of positions) {
           expect(pos).toBeGreaterThanOrEqual(0);
-          expect(pos).toBeLessThan(8);
-          expect(Number.isInteger(pos * 8)).toBe(true);
+          expect(pos).toBeLessThan(beats);
+          expect(Math.abs(pos * perBeat - Math.round(pos * perBeat))).toBeLessThan(1e-9);
         }
       }
     }

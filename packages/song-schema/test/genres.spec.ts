@@ -16,7 +16,7 @@ describe('genre recipes', () => {
     expect(() => baseGenre('polka')).toThrow(/polka/u);
     expect(genreRecipe('brightPop')).toBeUndefined();
     expect(genreRecipe('casperakiPop')).toMatchObject({ base: 'brightPop', drumLibrary: { library: 'drLuke' }, alwaysPlays: ['electricGuitarClean', 'synthsPlucked'] });
-    expect(genreRecipe('casperakiPop')!.drumStyles.verse).toContain('authored-urban-boom-bap');
+    expect(genreRecipe('casperakiPop')!.drumStyles.verse).toEqual(['casperaki-pop-verse']);
   });
 
   it('every song genre has a label and a blurb; EDM is shown as Dance (owner 2026-11-28)', () => {

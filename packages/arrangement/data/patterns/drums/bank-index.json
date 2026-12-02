@@ -102,6 +102,12 @@
     "authored-urban-trap-hats": {
       "authoredAlgo": "trapHats"
     },
+    "casperaki-pop-verse": {
+      "authoredAlgo": "casperakiPopVerse"
+    },
+    "casperaki-pop-section": {
+      "authoredAlgo": "casperakiPopSection"
+    },
     "authored-gmd-latin-baiao-bomba": {
       "file": "authored/gmd-latin-baiao-bomba.json"
     },
