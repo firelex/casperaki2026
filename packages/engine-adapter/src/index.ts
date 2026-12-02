@@ -1055,6 +1055,8 @@ export function toEngineFixture(
   envelope.key = song.key;
   // A derived genre (genre recipe) goes as its base genre: the engine's mix tables know only those.
   if (song.genre !== undefined) envelope.genre = engineGenre(song.genre);
+  // A song's kept random seeds (it renders as approved); absent, the engine seeds per instrument and section.
+  if (song.renderSeeds !== undefined) envelope.renderSeeds = { ...song.renderSeeds };
   envelope.brainProvenance = {
     generator: options.generatorName ?? DEFAULT_GENERATOR_NAME,
     hash: options.brainHash,

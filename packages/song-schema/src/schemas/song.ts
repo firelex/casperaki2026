@@ -42,6 +42,19 @@ export const SongSchema = z
     trackOrder: z.array(z.string().min(1)).optional(),
 
     generator: GeneratorBlockSchema.optional(),
+
+    /** The engine's random seeds for this song (velocity and timing variation), kept so it renders as approved
+     *  (owner 2026-12-02: "I'd like to be able to render this song as rendered"). With them the engine draws its
+     *  variation as the engine of that render did, from one song-wide stream each; without them it seeds each
+     *  instrument's section on its own. Values are the engine's 48-bit seeds. */
+    renderSeeds: z
+      .object({
+        main: z.number().int().min(1).max(2 ** 48 - 1),
+        velocity: z.number().int().min(1).max(2 ** 48 - 1),
+        timing: z.number().int().min(1).max(2 ** 48 - 1),
+      })
+      .strict()
+      .optional(),
   })
   // Canonical Song is strict. Adapters absorb unknown fields and report them
   // via diagnostics rather than letting them slip through.

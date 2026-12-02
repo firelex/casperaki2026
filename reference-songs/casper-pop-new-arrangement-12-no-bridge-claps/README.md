@@ -1,7 +1,9 @@
 # Casper Pop – new arrangement (version 12, bridge claps removed)
 
-The owner's approved version of "Casper Pop – new arrangement" (2026-12-02: "Perfect."). In the app it is song
-`88414f62950bc034` (owner `demo-user`).
+The owner's approved version of "Casper Pop – new arrangement" (2026-12-02: "Perfect."). `song.json` is song
+`41f164512e85dc5b`: the approved song plus its kept random seeds (`renderSeeds`). In the app the project points at
+the same song without the seeds (`88414f62950bc034`) until the app runs the engine that reads them; then point it at
+`41f164512e85dc5b`.
 
 How it was made: the original "Casper Pop" (song `2f3349f897cce087`) arranged again under the Casperaki Pop rules of
 2026-12-02, with its chords, vocal tracks, sung takes and rap kept (`params.chords`). On top of that:
@@ -15,7 +17,7 @@ How it was made: the original "Casper Pop" (song `2f3349f897cce087`) arranged ag
 
 | File | What it is |
 |---|---|
-| `song.json` | The song as the app stores it (canonical brain song). |
+| `song.json` | The song (canonical brain song), with `renderSeeds`: the engine's seeds of the approved render. |
 | `song-with-bridge-claps.json` | Version 12 before the bridge claps were removed (song `76ccfe971f3a4701`). |
 | `casper-pop-new-arrangement-12-no-bridge-claps.mp3` | The approved render (mastered). |
 | `seed-song.json` | The engine's song.json of version 12: its text seeds the engine's random variation. |
@@ -26,6 +28,24 @@ How it was made: the original "Casper Pop" (song `2f3349f897cce087`) arranged ag
 | `mastering-reference.json` | The mastering target (Casperaki Pop: "Your Love Is My Drug"). |
 | `unmastered.sha256`, `mastered.sha256` | Checksums of the unmastered and mastered renders (24-bit WAV), to check an exact re-render. |
 
+## Render it (current engine)
+
+`song.json` carries the approved render's random seeds (`renderSeeds`), so the engine from commit `b56789d`'s
+successor on renders it exactly as approved, in the app too (after a deploy) and by hand:
+
+```sh
+R=reference-songs/casper-pop-new-arrangement-12-no-bridge-claps; D=/tmp/casper-pop-ref; mkdir -p $D
+export CASPERAKI_SAMPLE_LIBRARY_ROOT="/mnt/d/Scissero Dropbox/Mathias Strasser/datigator-instruments/instruments"
+BRAIN_SONG_FILE=$R/song.json OUT_DIR=$D CASPERAKI_VOCAL_TAKES_DIR=~/casperaki-data/vocal-takes \
+  node apps/engine-spike/scripts/emit-brain-roundtrip.mjs
+CASPERAKI_BITS=24 CASPERAKI_MIX=1 CASPERAKI_MIX_CONFIG=$R/mix-config.json \
+  apps/web/wasm/engine/build/casperaki_render $D $D/out-unmastered.wav apps/engine-spike/samples "$CASPERAKI_SAMPLE_LIBRARY_ROOT"
+sha256sum $D/out-unmastered.wav   # = unmastered.sha256 (verified 2026-12-02)
+```
+
+A later change to the engine's sound (mixing, effects, samplers) changes this render like any other; the old-engine
+procedure below stays exact regardless.
+
 ## Why a seed file
 
 The engine at the time (commit `31480ad^`) seeded its random variation (note velocities, ±10 ms humanized timing) from
@@ -35,7 +55,7 @@ numbers, so only the claps changed. From commit `31480ad` the engine seeds each 
 edits no longer move other parts, but that engine draws different variation than this render: re-render exactly with
 the old engine as below.
 
-## Re-render exactly
+## Re-render exactly with the engine of the time
 
 Built binaries of the engine below are kept on datigator in
 `~/casperaki-data/songs-saved/engine-2026-12-02-seed-option/` (casperaki_render, casperaki_master); with them, skip the

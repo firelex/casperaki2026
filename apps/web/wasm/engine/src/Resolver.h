@@ -81,6 +81,15 @@ public:
         velocityRng_.setSeed(Random::seedFromString(songJson + "velocity by position"));
         timingRng_.setSeed(Random::seedFromString(songJson + "humanized timing"));
         songSalt_ = song_.value("genre", std::string()) + "|" + song_.value("key", std::string());
+        // A song's kept seeds (renderSeeds: it renders as approved): one song-wide stream each, as the engine before
+        // per-section seeding drew them; reseed leaves them alone.
+        keptSeeds_ = song_.contains("renderSeeds");
+        if (keptSeeds_) {
+            const auto& k = song_.at("renderSeeds");
+            rng_.setSeed(k.at("main").get<int64_t>());
+            velocityRng_.setSeed(k.at("velocity").get<int64_t>());
+            timingRng_.setSeed(k.at("timing").get<int64_t>());
+        }
 
         // --- Structure/timeline math (Sequencer.cpp:386,436-442) -------------
         // 4/4 throughout, a single tempo inserted at beat 0; segments are laid
@@ -152,7 +161,9 @@ private:
     std::string songSalt_;  // what an instrument's section seed shares across the song's versions
     // Each instrument's section draws from its own seeds: the same part plays with the same variation in every
     // version of the song (velocities, humanized timing, randomised velocities).
+    bool keptSeeds_ = false;
     void reseed(const std::string& instName, const std::string& segName) {
+        if (keptSeeds_) return;
         const std::string key = songSalt_ + "|" + instName + "|" + segName + "|";
         rng_.setSeed(Random::seedFromString(key));
         velocityRng_.setSeed(Random::seedFromString(key + "velocity by position"));

@@ -64332,6 +64332,11 @@
     }
   ],
   "key": "E",
+  "renderSeeds": {
+    "main": 49104627358411,
+    "timing": 99981824748568,
+    "velocity": 141962970762848
+  },
   "schemaVersion": "1",
   "songStructure": [
     {
