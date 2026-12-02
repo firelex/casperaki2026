@@ -77,7 +77,7 @@ const HEADERS = [
   ON_DISK_HEADER, // 'yes' | 'no'
   'catalog id', // entry.id — anchors the row + integrity check
   SOUND_IDENTITY_HEADER, // style-free identity the public name is keyed on (derived)
-  'source', // 'xlsx' | 'disk' (union provenance) — '' when absent
+  'source', // 'xlsx' | 'disk' (union provenance) | 'import' (packs imported later, docs/74) — '' when absent
   'source row', // entry.sourceRow — needed to reproduce contentHash
 ] as const;
 
@@ -334,7 +334,7 @@ export function workbookToCatalog(wb: WorkbookModel): WorkbookToCatalogResult {
         legacyReplacement: cellToStr(row[cLegacy]),
         sourceSheet: family,
         sourceRow,
-        ...(source === 'xlsx' || source === 'disk' ? { source } : {}),
+        ...(source === 'xlsx' || source === 'disk' || source === 'import' ? { source } : {}),
       };
       entries.push(entry);
 

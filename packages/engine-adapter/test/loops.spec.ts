@@ -262,3 +262,14 @@ describe('segmentHasLoopActive', () => {
     expect(segmentHasLoopActive(song, 'unknown', 'Loop')).toBe(false);
   });
 });
+
+describe('normalizeLoopLowLevelType — tonal loops (docs/74)', () => {
+  it('mixes a tonal loop as the instrument it stands in for', () => {
+    expect(normalizeLoopLowLevelType('tonalLoopsChord')).toBe('synthsPlucked');
+    expect(normalizeLoopLowLevelType('tonalLoopsDrone')).toBe('synthsSoftPad');
+    expect(normalizeLoopLowLevelType('tonalLoopsBass')).toBe('bassesSynthSub');
+  });
+  it('throws for a tonal loop folder it has no type for', () => {
+    expect(() => normalizeLoopLowLevelType('tonalLoopsKazoo')).toThrow(/no engine instrument type/);
+  });
+});

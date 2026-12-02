@@ -36,6 +36,9 @@ export const InstrumentSheetFamilySchema = z.enum([
   'acousticGuitars',
   'electricGuitars',
   'vocals',
+  // Keyed tonal loops (chord, synth, bass, pad, drone, atmosphere, fx, texture), one file per bpm and key, imported
+  // after the workbook (docs/74).
+  'tonalLoops',
 ]);
 export type InstrumentSheetFamily = z.infer<typeof InstrumentSheetFamilySchema>;
 
@@ -49,6 +52,7 @@ export const MainStyleSchema = z.enum([
   'latin',
   'rock',
   'schlager',
+  'techno',
   'urban',
 ]);
 export type MainStyle = z.infer<typeof MainStyleSchema>;
@@ -92,7 +96,8 @@ export const InstrumentEntrySchema = z
      *  recovered from sample-library files absent from the xlsx
      *  (docs/58h union catalog). Optional so the base snapshot validates
      *  unchanged. */
-    source: z.enum(['xlsx', 'disk']).optional(),
+    // 'import': rows added by scripts/add-library-sounds.mjs for sample packs imported after the workbook (docs/74).
+    source: z.enum(['xlsx', 'disk', 'import']).optional(),
   })
   .strict();
 export type InstrumentEntry = z.infer<typeof InstrumentEntrySchema>;

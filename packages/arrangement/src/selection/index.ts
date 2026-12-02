@@ -40,10 +40,12 @@
 
 import type { AlwaysPlayingLane, SongStructure } from '@casperaki/song-schema';
 
-import type { Rng } from '@casperaki/music-theory';
+import { parseKey, type Rng } from '@casperaki/music-theory';
 import type { GeneratorContext } from '../context.js';
 import { clubParts, type ClubLanes } from './club-parts.js';
 import { popParts, type PopLanes } from './pop-parts.js';
+import { technoParts, type TechnoLanes } from './techno-parts.js';
+import { isGeneralSound } from '../catalog/pack-styles.js';
 import { authoredStylesFor } from '../patterns/authored-bank.js';
 import {
   loadValidatedCatalog,
@@ -543,6 +545,8 @@ function candidatesFor(
   entries: readonly ValidatedCatalogEntry[],
   cfg: RoleConfig,
   genre: string,
+  /** A recipe's sound style (docs/74): its sounds come first, when the family has any. */
+  soundStyle?: string,
 ): CandidatePool {
   const allowedFamilies = cfg.families ?? (cfg.family ? [cfg.family] : []);
   if (allowedFamilies.length === 0) {
@@ -557,6 +561,14 @@ function candidatesFor(
     return true;
   });
 
+  if (soundStyle !== undefined) {
+    // Chord stabs sound a whole chord on every note: only the pluck takes them, whose stabs then play the chord's root
+    // alone (club-lines.ts); the other tonal lanes' chord voicings would stack chords.
+    const pluckOnly = cfg.lowLevels?.length === 1 && cfg.lowLevels[0] === 'synthsPlucked';
+    const own = inFamily.filter((e) => e.mainStyle === (soundStyle as MainStyle) && (pluckOnly || !(e.info ?? '').startsWith('chord stab')));
+    if (own.length > 0) return { candidates: sortById(own), pickSource: 'genre' };
+  }
+
   // Style filter: mainStyle → addStyles → any-genre fallback (legacy default).
   const primary = inFamily.filter((e) => e.mainStyle === (genre as MainStyle));
   if (primary.length > 0) return { candidates: sortById(primary), pickSource: 'genre' };
@@ -564,8 +576,10 @@ function candidatesFor(
   const addFallback = inFamily.filter((e) => e.addStyles.includes(genre as AddStyle));
   if (addFallback.length > 0) return { candidates: sortById(addFallback), pickSource: 'genre' };
 
-  if (cfg.fallbackToAnyGenre !== false && inFamily.length > 0) {
-    return { candidates: sortById(inFamily), pickSource: 'fallback' };
+  // Any style, but never a pack's own sounds (pack-styles.ts) unless the recipe asked for them.
+  const anyStyle = inFamily.filter((e) => isGeneralSound(e) || e.mainStyle === soundStyle);
+  if (cfg.fallbackToAnyGenre !== false && anyStyle.length > 0) {
+    return { candidates: sortById(anyStyle), pickSource: 'fallback' };
   }
 
   return { candidates: [], pickSource: 'genre' };
@@ -595,6 +609,8 @@ class RosterBuilder {
     private readonly rng: Rng,
     /** Lanes this song may not have (a genre recipe's: Casperaki Pop takes no acoustic or distorted guitar). */
     private readonly refuses: (spec: LaneSpec) => boolean = () => false,
+    /** A recipe's sound style, whose sounds the lanes take first (docs/74). */
+    private readonly soundStyle?: string,
   ) {}
 
   /** Resolve a spec to a fresh lane and append it. Returns the lane name, or
@@ -603,7 +619,7 @@ class RosterBuilder {
   add(spec: LaneSpec, essential: boolean, perSegment = false): string | undefined {
     if (this.refuses(spec)) return undefined;
     if (!laneSupportedForGenre(spec.familyClass, this.genre)) return undefined;
-    const pool = candidatesFor(this.entries, spec.cfg, soundGenre(spec.familyClass, this.genre));
+    const pool = candidatesFor(this.entries, spec.cfg, soundGenre(spec.familyClass, this.genre), this.soundStyle);
     if (pool.candidates.length === 0) return undefined;
     const entry = this.pickDistinct(pool.candidates);
     const lane = this.assignName(spec.familyClass);
@@ -626,7 +642,7 @@ class RosterBuilder {
   ensure(spec: LaneSpec): string | undefined {
     if (this.refuses(spec)) return undefined;
     if (!laneSupportedForGenre(spec.familyClass, this.genre)) return undefined;
-    const pool = candidatesFor(this.entries, spec.cfg, soundGenre(spec.familyClass, this.genre));
+    const pool = candidatesFor(this.entries, spec.cfg, soundGenre(spec.familyClass, this.genre), this.soundStyle);
     if (pool.candidates.length === 0) return undefined;
     // Probe a candidate's lowLevel for the reuse key (deterministic: first by
     // id). If a lane with that family+lowLevel already exists, reuse it.
@@ -749,7 +765,14 @@ export function selectInstruments(
 
   // --- Roster roll (Phase 1) ---
   const plan = ctx.recipe?.partsPlan;
-  const roll = plan === 'pop' ? rollPopRoster(rng.fork('roster')) : plan !== undefined ? rollClubRoster(rng.fork('roster')) : rollRoster(rng.fork('roster'), genre);
+  const roll =
+    plan === 'pop'
+      ? rollPopRoster(rng.fork('roster'))
+      : plan === 'techno'
+        ? rollTechnoRoster(rng.fork('roster'))
+        : plan !== undefined
+          ? rollClubRoster(rng.fork('roster'))
+          : rollRoster(rng.fork('roster'), genre);
   // A recipe that always plays a guitar takes no other kind of guitar (Casperaki Pop: clean electric only; owner
   // 2026-11-28 "syncopated electric guitars - ideally not distorted"). A second one is a clean electric too.
   const alwaysGuitars = (ctx.recipe?.alwaysPlays ?? []).map((lane) => ALWAYS_PLAYING_SPECS[lane]).filter((s) => s.familyClass === 'guitar');
@@ -757,7 +780,7 @@ export function selectInstruments(
   const refuses = (spec: LaneSpec) =>
     (ctx.recipe?.refuseFamilies ?? []).includes(spec.familyClass) ||
     (spec.familyClass === 'guitar' && (ctx.recipe?.noGuitars === true || (alwaysGuitars.length > 0 && !alwaysGuitars.includes(spec))));
-  const builder = new RosterBuilder(catalog.entries, genre, rng.fork('resolve'), refuses);
+  const builder = new RosterBuilder(catalog.entries, genre, rng.fork('resolve'), refuses, ctx.recipe?.soundStyle);
 
   // Essentials first (stable lane names): Drums, Bass, the mandatory pad.
   const essentialLaneNames: string[] = [];
@@ -798,7 +821,11 @@ export function selectInstruments(
   }
 
   // --- Loop pick (orthogonal sample lane) ---
-  const loop = selectLoop(rng.fork('loop'), catalog.entries, genre, ctx.params.bpm);
+  // A recipe's own loops (Casperaki Techno: a drum loop and a tonal loop from its sample pack, docs/74), else the legacy
+  // percussion loop.
+  const recipeLoops = ctx.recipe?.loops ? selectRecipeLoops(rng.fork('recipe/loops'), catalog.entries, ctx) : undefined;
+  const loop = recipeLoops ? recipeLoops.loop : selectLoop(rng.fork('loop'), catalog.entries, genre, ctx.params.bpm);
+  const tonalLoop = recipeLoops?.tonalLoop;
 
   // --- Per-segment activation (Phase 2), computed once per segment TYPE ---
   const actRng = rng.fork('activate');
@@ -831,6 +858,8 @@ export function selectInstruments(
   const planned =
     plan === 'pop'
       ? popParts(rng.fork('recipe/pop-parts'), segments, popLanes(instruments, essentialLaneNames, baseNonEssential))
+      : plan === 'techno'
+        ? technoParts(rng.fork('recipe/techno-parts'), segments, technoLanes(essentialLaneNames, alwaysNames), loop !== undefined, tonalLoop !== undefined)
       : plan !== undefined
         ? clubParts(rng.fork('recipe/club-parts'), segments, clubLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential), plan === 'clubExtended')
         : segments;
@@ -846,7 +875,7 @@ export function selectInstruments(
       recipeSegments[last] = { ...recipeSegments[last]!, activeLanes: [...recipeSegments[last]!.activeLanes, layer] };
     }
   }
-  return loop ? { instruments, segments: recipeSegments, loop } : { instruments, segments: recipeSegments };
+  return { instruments, segments: recipeSegments, ...(loop ? { loop } : {}), ...(tonalLoop ? { tonalLoop } : {}) };
 }
 
 /** EDM's roster under the club rules (club-parts.ts): the pad (soft or bright), keys in 60% of songs (house piano or
@@ -858,6 +887,26 @@ function rollClubRoster(rng: Rng): RosterRoll {
   if (rng.next() < 0.6) nonEssential.push(rng.pick([PIANO_ACOUSTIC, PIANO_ELECTRONIC]));
   if (rng.next() < 0.4) nonEssential.push(rng.pick([LEAD_ANALOG, LEAD_SOFT]));
   return { padSpec, nonEssential };
+}
+
+/** Casperaki Techno's roster (techno-parts.ts, docs/74): a pad, soft or bright; the stab is the recipe's always-playing
+ *  pluck; no keys, leads, strings or guitars (the loops carry the rest). */
+function rollTechnoRoster(rng: Rng): RosterRoll {
+  return { padSpec: rng.pick([SOFT_PAD, BRIGHT_PAD]), nonEssential: [] };
+}
+
+/** The lanes the techno rules work with. */
+function technoLanes(essentialLaneNames: readonly string[], alwaysNames: ReadonlyMap<AlwaysPlayingLane, string>): TechnoLanes {
+  const need = (name: string | undefined, what: string): string => {
+    if (!name) throw new Error(`selectInstruments: the techno rules need a ${what} track`);
+    return name;
+  };
+  return {
+    drums: need(essentialLaneNames[0], 'drum'),
+    bass: need(essentialLaneNames[1], 'bass'),
+    pad: need(essentialLaneNames[2], 'pad'),
+    pluck: need(alwaysNames.get('synthsPlucked'), 'plucked synth (stab)'),
+  };
 }
 
 /** Bright Pop's roster under the pop rules (pop-parts.ts): a bright or soft pad; a harmony instrument, a guitar (clean
@@ -991,6 +1040,7 @@ function selectLoop(
   const inFamily = entries.filter(
     (e) =>
       e.family === 'percussionLoops' &&
+      isGeneralSound(e) &&
       (e.lowLevel.startsWith('percussionLoopsAcoustic') ||
         e.lowLevel.startsWith('percussionLoopsElectronic')) &&
       e.bpm === bpm,
@@ -1011,7 +1061,56 @@ function selectLoop(
   };
 }
 
-export { LOOP_GENRES, LOOP_DISPLAY_NAME };
+/** The display name of a recipe's tonal loop (its track). */
+const TONAL_LOOP_DISPLAY_NAME = 'Tonal Loop';
+
+const PITCH_CLASS: Readonly<Record<string, number>> = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+const NUMERAL_DEGREE: Readonly<Record<string, number>> = { i: 0, ii: 2, iii: 4, iv: 5, v: 7, vi: 9, vii: 11 };
+
+/** The root (pitch class) and mode of the first chord of a recipe's chord loop: numerals read in the major key (a minor
+ *  song reads its relative major's), lower case minor. */
+function chordLoopTonic(ctx: GeneratorContext): { pc: number; mode: 'minor' | 'major' } {
+  const numeral = ctx.recipe?.chordLoop?.default[0];
+  if (numeral === undefined) throw new Error(`selectInstruments: the ${ctx.params.genre} loops need a chord loop to take their key from`);
+  const degree = NUMERAL_DEGREE[numeral.toLowerCase()];
+  if (degree === undefined) throw new Error(`selectInstruments: cannot read the chord numeral "${numeral}"`);
+  const key = parseKey(ctx.params.key);
+  const majorTonic = key.mode === 'minor' ? (key.tonic + 3) % 12 : key.tonic;
+  return { pc: (majorTonic + degree) % 12, mode: numeral === numeral.toLowerCase() ? 'minor' : 'major' };
+}
+
+/** A recipe's loops (docs/74): the drum loop (a row of the recipe's library at the song's tempo whose `info` names one
+ *  of its kinds) and the tonal loop (a row of its `tonalLoops<Kind>` folders at the song's tempo, in the key and mode of
+ *  the chord loop's chord). Throws when the library has none: the genre is built on them. */
+function selectRecipeLoops(
+  rng: Rng,
+  entries: readonly ValidatedCatalogEntry[],
+  ctx: GeneratorContext,
+): { loop: SelectedLoop; tonalLoop: SelectedLoop } {
+  const spec = ctx.recipe!.loops!;
+  const bpm = ctx.params.bpm;
+  const kindOf = (e: ValidatedCatalogEntry) => (e.info ?? '').split(';')[0]!.trim();
+  const drums = entries.filter(
+    (e) => e.family === 'percussionLoops' && e.library === spec.library && e.bpm === bpm && spec.percussionKinds.includes(kindOf(e)),
+  );
+  if (drums.length === 0) throw new Error(`selectInstruments: the "${spec.library}" library has no drum loop (${spec.percussionKinds.join(', ')}) at ${bpm} bpm`);
+  const tonic = chordLoopTonic(ctx);
+  const lows = spec.tonalKinds.map((k) => `tonalLoops${k}`);
+  const tonal = entries.filter(
+    (e) =>
+      e.family === 'tonalLoops' && e.library === spec.library && e.bpm === bpm && lows.includes(e.lowLevel) &&
+      e.key !== null && PITCH_CLASS[e.key] === tonic.pc && kindOf(e) === tonic.mode,
+  );
+  if (tonal.length === 0) {
+    throw new Error(`selectInstruments: the "${spec.library}" library has no ${tonic.mode} tonal loop (${spec.tonalKinds.join(', ')}) at ${bpm} bpm in pitch class ${tonic.pc}`);
+  }
+  return {
+    loop: { displayName: LOOP_DISPLAY_NAME, entry: rng.fork('drums').pick(sortById(drums)), pickSource: 'genre' },
+    tonalLoop: { displayName: TONAL_LOOP_DISPLAY_NAME, entry: rng.fork('tonal').pick(sortById(tonal)), pickSource: 'genre' },
+  };
+}
+
+export { LOOP_GENRES, LOOP_DISPLAY_NAME, TONAL_LOOP_DISPLAY_NAME };
 
 function segmentType(name: string): string {
   // Step-4 emits lowercase camelCase: intro, verse[N], preChorus[N],

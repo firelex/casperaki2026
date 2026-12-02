@@ -12,6 +12,7 @@
 import { genreRecipe, SongGenreSchema } from '@casperaki/song-schema';
 
 import { loadValidatedCatalog, type ValidatedCatalogEntry } from '../catalog/validated-catalog.js';
+import { isGeneralSound } from '../catalog/pack-styles.js';
 
 /** Engine drum role → the catalog family its sound comes from (engine order). */
 export const DRUM_ROLE_FAMILIES = {
@@ -77,7 +78,8 @@ export function defaultDrumEntry(family: string, songGenre: string): ValidatedCa
   const genre = recipe?.base ?? songGenre;
   const all = loadValidatedCatalog().entries.filter((e) => e.family === family);
   const lib = recipe?.drumLibrary?.families.includes(family) ? recipe.drumLibrary.library : undefined;
-  const candidates = lib === undefined ? all : all.filter((e) => e.library === lib);
+  // Without a library of its own, a genre never draws a pack's sounds (catalog/pack-styles.ts).
+  const candidates = lib === undefined ? all.filter(isGeneralSound) : all.filter((e) => e.library === lib);
   if (lib !== undefined && candidates.length === 0) throw new Error(`the ${songGenre} drums take ${family} from the "${lib}" library, which has none`);
   if (candidates.length === 0) return undefined;
   const primary = candidates.filter((e) => e.mainStyle === genre);

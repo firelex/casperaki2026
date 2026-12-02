@@ -1,0 +1,73 @@
+# 74 — Casperaki Techno and imported sample packs
+
+Owner, 2026-12-02: "We started to work on a new casperaki techno genre. I uploaded some sounds ... Can you give them
+the usual treatment as per the legacy app (time-stretch, pitch-shift as needed), annotate sounds, put them in the DB,
+etc. And then see if we can do a song with it?" The pack: "FREE Riemann Techno Starter Sample Pack 2026"
+(Riemann Kollektion; cleared for commercial use, see the pack's `Info - please read.txt`). Owner's choices: tonal loops
+get their own loop lane (techno tempo range, every key); chord one-shots become a chord-stab instrument.
+
+## The treatment (as the legacy library was built)
+
+The legacy library holds pre-rendered variants: loops time-stretched to every bpm, keyed loops also pitch-shifted to
+all 12 keys, with Rubber Band (`datigator-instruments/loopStretcher/loopStretcher.js`, `fxAtmosphereStretcher.js`:
+`rubberband --tempo <from>:<to> [--pitch <semitones>] --fine --formant`, shifts within -6..+5 semitones). The brain
+picks the copy made for the song's tempo (and key); the engine never stretches. The new scripts do the same, with the
+Windows `rubberband-r3.exe` (3.1.2) that sits in `loopStretcher/rubberband/`, run from WSL:
+
+| Script (`packages/arrangement/scripts/techno-sounds/`) | What | Out |
+|---|---|---|
+| `import-loops.py` | drum loops (beat, groove, kick, clap, snare, hats, ride, percussion, top): cut to whole bars, stretched to 120-150 bpm, -24 LUFS | `percussionLoops/percussionLoopsElectronic_120-160bpm/` (84 loops × 31 tempos) |
+| `import-tonal-loops.py` | chord, synth, bass, pad, drone and atmosphere loops: every key × 125-145 bpm; fx and texture loops: tempos only | `tonalLoops/tonalLoops<Kind>/` (48 keyed loops × 12 × 21 + 11 × 21) |
+| `import-oneshots.py` | drums (peak -1 dBFS, as the library's), fx impacts (-24 LUFS, duration and climax into `fxMetadata.json`), basses and synth/chord stabs played across the library's note grids (`bassNotes.json`, `padAndSynthNotes.json`) by Rubber Band pitch shifts, -24 LUFS | the families' folders |
+
+All files are 256 kb/s MP3, named as the library's: `{family} - {lowLevel} - techno - riemann - {preset}[ - {key}].mp3`.
+Each script writes a manifest (catalog fields + disk path) for the catalog import.
+
+Annotation (`info`, first word is what the selection reads):
+- drum loops: `top`, `hats`, `percussion`, `ride`, `kick`, `clap`, `snare`, `full beat`; bars; source file;
+- tonal loops: `minor`, `major`, `unsure` or `unpitched`; bars; the recorded key and where it came from (the pack's
+  file-name label, else a chroma key estimate); the shift; source file;
+- one-shots: what it is (kick, closed/open hat by length, percussion high/low by brightness, pluck bass, synth stab,
+  `chord stab, minor|major`), the recorded MIDI note for tonal ones; source file.
+
+Corrections found while measuring: `FMSS_Bass_01` is labelled A but sounds A#; `FMSS_Chord_11` is labelled Eb but is
+a C minor chord; `MG2_Clap_Loop_11` is labelled 142 bpm but is 4 bars at 140. Not imported: `BT10_Noise_04` (a noise
+texture with two swells) and `BT10_Noise_13` (steady noise): neither is a riser nor a reverse with one climax.
+
+## The catalog (the "DB")
+
+- New family `tonalLoops`, new style `techno` (`catalog/types.ts`, `build-snapshot.ts`), new `source: 'import'`.
+- `scripts/add-library-sounds.mjs <manifest...>` adds a manifest's rows to `data/instrument-catalog.union.json`
+  (`catalog/add-imports.ts`: same ids as the workbook rows, synthetic source rows from 2,000,000, every row must
+  reproduce its file's path under the audit's naming rule; applying a manifest twice adds nothing). Then
+  `node scripts/audit-sample-library.mjs`: the brain uses audited rows only, and refuses a stale audit.
+- The xlsx round-trip carries `source: 'import'`.
+
+## Casperaki Techno (`casperakiTechno`, packages/song-schema/src/genres.ts)
+
+Base EDM. 125-145 bpm (a recipe may now have its own `tempoRange`), one minor chord (`chordLoop ['vi']`, read in the
+major key) through every section, EDM's club drum styles, fitted rolling/offbeat bass, stabs, drop, sidechain pump.
+
+New recipe hooks:
+- `soundStyle: 'techno'`: tonal lanes take the pack's sounds first (pluck basses, synth and chord stabs), else EDM's.
+  Chord stabs only for the pluck; their stabs play the chord's root alone (`club-lines.ts`), as the sample holds the
+  chord.
+- `drumLibrary: riemann` for kick, snare, clap and hats (not cymbals: crashes share that family).
+- `loops`: a drum loop (`top`, `hats`, `percussion` or `ride`: never one with a kick) and a tonal loop (chord, synth,
+  drone, pad or atmosphere) in the key and mode of the song's chord, both at the song's tempo
+  (`selection/index.ts selectRecipeLoops`; throws when the library has none).
+- `partsPlan: 'techno'` (`selection/techno-parts.ts`): DJ intro and outro = beat + drum loop; groove = beat, bass, both
+  loops; build = beat, bass, stab, tonal loop; drop = everything (pad in half the songs); breakdown = tonal loop and
+  pad, no kick, no bass.
+
+The tonal loop is a second engine loop lane ("Tonal Loop"); the engine adapter mixes it as the instrument it stands in
+for (`engine-adapter/src/loops.ts`: chord/synth → `synthsPlucked`, pad/drone/atmosphere → `synthsSoftPad`,
+bass → `bassesSynthSub`), so the engine's volume tables and FX groups apply unchanged.
+
+## Open
+
+- The drum kit is the first Riemann sound by id for each role in every song (as Dr. Luke's is for Casperaki Pop); a
+  per-song draw among the 16 kicks would add variety.
+- No techno mastering reference yet (uses "I Don't Wanna Wait").
+- More packs (Loopmasters Deep Trance Techno, Trance Fragments, Techno Intoxication, Psy Trance v1/v2) to import the
+  same way.

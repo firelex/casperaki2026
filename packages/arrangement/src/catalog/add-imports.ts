@@ -1,0 +1,93 @@
+// Adds rows for sample packs imported after the workbook (docs/74) to the effective catalog
+// (data/instrument-catalog.union.json, the catalog "DB"). Each row comes from an import manifest written by the
+// pack's import script (scripts/techno-sounds/import-*.py). Pure: same catalog + rows → same output.
+//
+// A row's id is the same deriveId the workbook and the union builder use; its sourceRow is synthetic, offset by
+// IMPORT_SOURCE_ROW_BASE, so on a sort tie imported rows order after workbook and disk rows. Every row must
+// reproduce its own file path under the audit's naming rule, so the audit can match it to the file on disk.
+
+import { deriveId, buildVocabulary, recomputeContentHash, sortCatalogEntries } from './build-snapshot.js';
+import { preferredExpectedPath } from './audit-sample-library.js';
+import {
+  InstrumentEntrySchema,
+  InstrumentSheetFamilySchema,
+  MainStyleSchema,
+  type InstrumentCatalogSnapshot,
+  type InstrumentEntry,
+} from './types.js';
+
+export const IMPORT_SOURCE_ROW_BASE = 2_000_000;
+
+/** One sound from an import manifest. `catalogPath` is the file's library-relative path as the catalog names it
+ *  (the audit's preferred path; it may differ from the folder on disk by a known alias, e.g. loop bpm bins). */
+export interface ImportedSound {
+  readonly family: string;
+  readonly lowLevel: string;
+  readonly mainStyle: string;
+  readonly library: string;
+  readonly preset: string;
+  readonly bpm: number | null;
+  readonly key: string | null;
+  readonly info: string | null;
+  readonly normalisation: string | null;
+  readonly catalogPath: string;
+}
+
+export interface AddImportsResult {
+  readonly snapshot: InstrumentCatalogSnapshot;
+  readonly added: number;
+  /** Rows already in the catalog (same id): an import run twice adds nothing twice. */
+  readonly alreadyPresent: number;
+}
+
+export function addImportedSounds(catalog: InstrumentCatalogSnapshot, sounds: readonly ImportedSound[]): AddImportsResult {
+  const entries = [...catalog.entries];
+  const ids = new Set(entries.map((e) => e.id));
+  let nextRow = Math.max(IMPORT_SOURCE_ROW_BASE, ...entries.filter((e) => e.source === 'import').map((e) => e.sourceRow + 1));
+  let added = 0;
+  let alreadyPresent = 0;
+  for (const s of sounds) {
+    const family = InstrumentSheetFamilySchema.parse(s.family);
+    const mainStyle = MainStyleSchema.parse(s.mainStyle);
+    const id = deriveId(s.family, s.lowLevel, s.library, s.preset, s.key, s.bpm, s.mainStyle, []);
+    if (ids.has(id)) {
+      alreadyPresent++;
+      continue;
+    }
+    const entry = InstrumentEntrySchema.parse({
+      id,
+      family,
+      lowLevel: s.lowLevel,
+      mainStyle,
+      addStyles: [],
+      library: s.library,
+      preset: s.preset,
+      info: s.info,
+      addPlugins: null,
+      bpm: s.bpm,
+      key: s.key,
+      normalisation: s.normalisation,
+      status: null,
+      legacyReplacement: null,
+      sourceSheet: family,
+      sourceRow: nextRow++,
+      source: 'import',
+    } satisfies InstrumentEntry);
+    const path = preferredExpectedPath(entry);
+    if (path !== s.catalogPath) {
+      throw new Error(`imported sound ${s.preset}: the catalog would look for "${path}", but the import wrote "${s.catalogPath}"`);
+    }
+    ids.add(id);
+    entries.push(entry);
+    added++;
+  }
+  sortCatalogEntries(entries);
+  const snapshot: InstrumentCatalogSnapshot = {
+    ...catalog,
+    LEGACY_PROVENANCE: { ...catalog.LEGACY_PROVENANCE, rowsImported: entries.length },
+    contentHash: recomputeContentHash(entries),
+    vocabulary: buildVocabulary(entries),
+    entries,
+  };
+  return { snapshot, added, alreadyPresent };
+}

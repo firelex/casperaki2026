@@ -313,6 +313,9 @@ export function lowerToSong(inputs: LowerInputs): Song {
   const loopActiveByName = new Map(
     selection.segments.map((s) => [s.segmentName, s.loopActive]),
   );
+  const tonalLoopActiveByName = new Map(
+    selection.segments.map((s) => [s.segmentName, s.tonalLoopActive]),
+  );
 
   // docs/58i — ordered list of the LANES the brain selected (roster order).
   // The per-segment instruments map declares exactly these (true/false) so it
@@ -337,8 +340,10 @@ export function lowerToSong(inputs: LowerInputs): Song {
       mutes?.bySegment[segment.name],
       transitions?.bySegment[segment.name],
       signalProcessors?.bySegment[segment.name],
-      selection.loop ? loopActiveByName.get(segment.name) ?? false : undefined,
-      selection.loop?.displayName,
+      [
+        ...(selection.loop ? [{ name: selection.loop.displayName, active: loopActiveByName.get(segment.name) ?? false }] : []),
+        ...(selection.tonalLoop ? [{ name: selection.tonalLoop.displayName, active: tonalLoopActiveByName.get(segment.name) ?? false }] : []),
+      ],
       orderedLanes,
     );
   }
@@ -387,8 +392,8 @@ function buildSegmentPayload(
   mutesForSegment: Readonly<Record<string, MuteEntry>> | undefined,
   transitionsForSegment: Readonly<Record<string, TransitionEntry>> | undefined,
   signalProcessorsForSegment: Readonly<Record<string, SignalProcessorBlock>> | undefined,
-  loopActive: boolean | undefined,
-  loopDisplayName: string | undefined,
+  /** The song's loops (the percussion loop, a recipe's tonal loop) and whether each plays in this segment. */
+  loops: readonly { readonly name: string; readonly active: boolean }[],
   orderedLanes: readonly string[],
 ): SegmentPayload {
   const activeSet = new Set(activeLanes);
@@ -411,9 +416,7 @@ function buildSegmentPayload(
   // on missing) sees an explicit false on non-active segments. Omit the
   // key entirely when no loop was chosen — keeps the canonical Song
   // shape unchanged for non-percussion genres.
-  if (loopDisplayName && loopActive !== undefined) {
-    instruments[loopDisplayName] = loopActive;
-  }
+  for (const loop of loops) instruments[loop.name] = loop.active;
 
   // Overrides flow through parseSong (= Zod + semantic) at the end, so we
   // pass them as opaque-typed records here and let the schema brand
@@ -485,6 +488,9 @@ function buildInstrumentDefinitions(
   if (selection.loop) {
     definitions.push(loopInstrumentDefinition(selection.loop));
   }
+  if (selection.tonalLoop) {
+    definitions.push(loopInstrumentDefinition(selection.tonalLoop));
+  }
   return definitions;
 }
 
@@ -496,6 +502,7 @@ function buildInstrumentDefinitions(
  *  the engine adapter (or its CLI) probes the staged sample and adds
  *  it before the engine consumes the inst-N.json. (docs/54r) */
 function loopInstrumentDefinition(loop: SelectionResult['loop']): InstrumentDefinition {
+  // A tonal loop (docs/74) plays as the engine's loop lane too; its group follows its family.
   if (!loop) throw new Error('loopInstrumentDefinition: called without loop');
   const e = loop.entry;
   const shortName =
@@ -508,7 +515,7 @@ function loopInstrumentDefinition(loop: SelectionResult['loop']): InstrumentDefi
     shortName,
     type: 'percussionLoops',
     lowLevelType: e.lowLevel,
-    instrumentGroup: 'percussion',
+    instrumentGroup: e.family === 'tonalLoops' ? 'tonalLoops' : 'percussion',
     isSample: true,
     isVst: false,
     details: { bpm: e.bpm ?? null },

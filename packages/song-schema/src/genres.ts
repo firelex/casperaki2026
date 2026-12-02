@@ -98,8 +98,9 @@ export interface GenreRecipe {
   readonly drop?: { readonly sectionType: SongSectionType };
   /** 'club': EDM's own instrument picker (arrangement selection/club-parts.ts): its roster and which parts play in each
    *  section, in place of the legacy rules and `sectionParts`; 'clubExtended': the same, with DJ intros and outros
-   *  (drums and bass, no chords). */
-  readonly partsPlan?: 'club' | 'clubExtended' | 'pop';
+   *  (drums and bass, no chords); 'techno': Casperaki Techno's picker (selection/techno-parts.ts), which also decides
+   *  where the loops play. */
+  readonly partsPlan?: 'club' | 'clubExtended' | 'pop' | 'techno';
   /** Drum styles per section type, as `drumStyles`, in sets drawn once per song (one groove family for the whole
    *  song: Bright Pop's library grooves, the Casperaki Pop grooves or the Bubblegum ones). Takes `drumStyles`' place. */
   readonly drumStyleChoices?: readonly Readonly<Record<string, readonly string[]>>[];
@@ -123,6 +124,22 @@ export interface GenreRecipe {
    *  'library' (its own library pattern). In the drop the lead doubles the stabs an octave up, or plays its own sparser
    *  stabs (club-lines.ts). */
   readonly stabs?: Readonly<Partial<Record<SongSectionType, readonly StabRhythm[]>>>;
+  /** The tonal tracks (bass, pluck, pad, keys, leads) take the catalogue's sounds of this style first (a sample pack
+   *  made for the genre, docs/74), else the base genre's. */
+  readonly soundStyle?: string;
+  /** Loops from one sample library: a drum loop and a tonal loop (RecipeLoops). */
+  readonly loops?: RecipeLoops;
+  /** The genre's tempo range instead of its base genre's (Casperaki Techno: the tempos its loops were made for). */
+  readonly tempoRange?: GenreTempoRange;
+}
+
+/** Loops a recipe plays from one sample library (docs/74): a drum loop of these kinds (the catalogue `info`'s first
+ *  word: 'top', 'hats', 'percussion', 'ride', ...) and a tonal loop of these kinds (the `tonalLoops<Kind>` folders),
+ *  each at the song's tempo, the tonal one in the key of the song's chord. */
+export interface RecipeLoops {
+  readonly library: string;
+  readonly percussionKinds: readonly string[];
+  readonly tonalKinds: readonly string[];
 }
 
 export interface VocalFxLimits {
@@ -323,6 +340,60 @@ export const GENRE_RECIPES = {
   // form/structure style conventions there" -> "Do Dance Extended". The club mix of EDM's club rules (docs/72): DJ
   // intros and outros of drums and bass to mix in and out of, 8/16/32-bar phrases, a long breakdown, a second drop of
   // 32 bars; 7-8 minutes. Everything else as EDM (drums, fitted bass, instrument picker, stabs, drop run-up, chops).
+  // Owner 2026-12-02: "We started to work on a new casperaki techno genre", with the Riemann Techno Starter pack in the
+  // library (docs/74): its drums, its basses and synth stabs, its drum loops and its tonal loops (chord, synth, drone,
+  // pad, atmosphere; rendered in every key at 125-145 bpm). One minor chord the whole song (the loops hold the
+  // harmony), four on the floor, long phrases; EDM's club pieces (drum styles, fitted bass, stabs, drop) otherwise.
+  casperakiTechno: {
+    label: 'Casperaki Techno',
+    blurb: 'Driving four-on-the-floor techno built on loops',
+    base: 'edm',
+    tempoRange: { min: 125, max: 145, defaultBpm: 132, legacyStyle: 'edm' },
+    structureChoices: [
+      [['intro1', 16], ['verse1', 16], ['preChorus1', 8], ['bridge1', 32], ['break1', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 16]],
+      [['intro1', 32], ['verse1', 16], ['preChorus1', 8], ['bridge1', 32], ['break1', 16], ['verse2', 16], ['preChorus2', 8], ['bridge2', 32], ['outro1', 16]],
+      [['intro1', 16], ['verse1', 16], ['break1', 16], ['preChorus1', 8], ['bridge1', 32], ['outro1', 16]],
+    ],
+    // One chord (vi read in the major key: the minor tonic) through every section; the tonal loop carries the movement.
+    chordLoop: { default: ['vi'] },
+    // Not cymbals: the family holds the crashes too, and the pack has rides only.
+    drumLibrary: { library: 'riemann', families: ['kickDrums', 'snareDrums', 'clapsSnaps', 'hiHatsClosed', 'hiHatsOpen'] },
+    drumStyles: {
+      intro: ['club-drop', 'club-verse'],
+      verse: ['club-drop', 'club-verse'],
+      preChorus: ['club-build'],
+      bridge: ['club-drop'],
+      break: ['club-verse'],
+      outro: ['club-drop', 'club-verse'],
+    },
+    bassLines: {
+      intro: ['rolling', 'offbeat'],
+      verse: ['rolling', 'offbeat', 'gaps'],
+      preChorus: ['rolling', 'offbeat'],
+      bridge: ['rolling', 'offbeat', 'gaps'],
+      break: ['held'],
+      outro: ['rolling', 'offbeat'],
+    },
+    stabs: {
+      verse: ['offbeat', 'threeThreeTwo'],
+      preChorus: ['eighths', 'offbeat'],
+      bridge: ['offbeat', 'threeThreeTwo', 'eAnd'],
+      break: ['offbeat'],
+    },
+    sidechainPump: { bassDb: 6, synthsDb: 4 },
+    drop: { sectionType: 'bridge' },
+    vocalFx: GENEROUS_VOCAL_FX,
+    noGuitars: true,
+    refuseFamilies: ['popStrings', 'popBrass'],
+    alwaysPlays: ['synthsPlucked'],
+    partsPlan: 'techno',
+    soundStyle: 'techno',
+    // The tonal loop is the hook: measured 18 dB under the mix in the groove and the drop at the engine's pluck/pad
+    // level (a first render, 2026-12-02); +12 dB puts it about 6 dB under the drums and fills the breakdown.
+    mix: { lanes: { 'Tonal Loop': { volumeDb: 12 } }, buses: {} },
+    loops: { library: 'riemann', percussionKinds: ['top', 'hats', 'percussion', 'ride'], tonalKinds: ['Chord', 'Synth', 'Drone', 'Pad', 'Atmo'] },
+    masteringReference: 'i-dont-wanna-wait',
+  },
   casperakiDanceExtended: {
     ...EDM_CLUB,
     label: 'Casperaki Dance – Extended',
@@ -388,7 +459,7 @@ export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> =
   },
 };
 
-for (const [genre, recipe] of Object.entries(GENRE_RECIPES) as [RecipeGenre, GenreRecipe][]) registerDerivedGenre(genre, recipe.base);
+for (const [genre, recipe] of Object.entries(GENRE_RECIPES) as [RecipeGenre, GenreRecipe][]) registerDerivedGenre(genre, recipe.base, recipe.tempoRange);
 
 /** Every genre a song can have: the base genres, then the recipes. */
 export const SongGenreSchema = z.enum([...GenreSchema.options, ...(Object.keys(GENRE_RECIPES) as RecipeGenre[])] as [Genre | RecipeGenre, ...(Genre | RecipeGenre)[]]);
@@ -483,7 +554,8 @@ export function genreLabel(genre: string): string {
   return label;
 }
 
-/** The tempo range of a genre (a recipe's is its base genre's). */
+/** The tempo range of a genre (a recipe's own tempoRange, else its base genre's). */
 export function genreTempoRange(genre: string): GenreTempoRange {
-  return GENRE_TEMPO_RANGES[baseGenre(genre)];
+  const own = Object.prototype.hasOwnProperty.call(GENRE_RECIPES, genre) ? (GENRE_RECIPES[genre as RecipeGenre] as GenreRecipe).tempoRange : undefined;
+  return own ?? GENRE_TEMPO_RANGES[baseGenre(genre)];
 }

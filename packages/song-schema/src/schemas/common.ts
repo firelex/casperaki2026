@@ -96,12 +96,17 @@ export const DEFAULT_BPM_BY_GENRE = Object.fromEntries(
 /** Derived genres (genre recipes, ../genres.ts) → their base genre: registered by genres.ts as it loads (it imports this
  *  module, so it cannot be imported from here), so a recipe's tempo range is its base genre's. */
 const DERIVED_GENRE_BASES = new Map<string, Genre>();
-export function registerDerivedGenre(genre: string, base: Genre): void {
+/** Derived genres with a tempo range of their own (a recipe's tempoRange). */
+const DERIVED_GENRE_TEMPOS = new Map<string, GenreTempoRange>();
+export function registerDerivedGenre(genre: string, base: Genre, tempoRange?: GenreTempoRange): void {
   if (GenreSchema.safeParse(genre).success) throw new Error(`registerDerivedGenre: "${genre}" is a base genre`);
   DERIVED_GENRE_BASES.set(genre, base);
+  if (tempoRange) DERIVED_GENRE_TEMPOS.set(genre, tempoRange);
 }
 
 export function tempoRangeForGenre(genre: string): GenreTempoRange | undefined {
+  const own = DERIVED_GENRE_TEMPOS.get(genre);
+  if (own) return own;
   const ranges = GENRE_TEMPO_RANGES as Readonly<Record<string, GenreTempoRange>>;
   const base = DERIVED_GENRE_BASES.get(genre);
   return base ? ranges[base] : ranges[genre];

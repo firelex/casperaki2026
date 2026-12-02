@@ -104,8 +104,25 @@ export interface BuiltLoopInst {
 const LOOP_BPM_SUFFIX = /_\d+-\d+bpm$/;
 
 export function normalizeLoopLowLevelType(raw: string): string {
+  const tonal = TONAL_LOOP_ENGINE_TYPES[raw];
+  if (tonal) return tonal;
+  if (raw.startsWith('tonalLoops')) throw new Error(`no engine instrument type for the tonal loop folder "${raw}"`);
   return raw.replace(LOOP_BPM_SUFFIX, '');
 }
+
+/** A recipe's tonal loops (docs/74) mix as the tonal instrument they stand in for: the engine's volume table and FX
+ *  group routing know only these types. A bass loop as a sub bass; chord and synth figures as the pluck; pads, drones,
+ *  atmospheres and textures as the soft pad. */
+const TONAL_LOOP_ENGINE_TYPES: Readonly<Record<string, string>> = {
+  tonalLoopsBass: 'bassesSynthSub',
+  tonalLoopsChord: 'synthsPlucked',
+  tonalLoopsSynth: 'synthsPlucked',
+  tonalLoopsPad: 'synthsSoftPad',
+  tonalLoopsDrone: 'synthsSoftPad',
+  tonalLoopsAtmo: 'synthsSoftPad',
+  tonalLoopsFx: 'synthsSoftPad',
+  tonalLoopsTexture: 'synthsSoftPad',
+};
 
 /** Build the inst-N.json payload for a single Loop instrument. */
 export function buildLoopInst(input: BuildLoopInstInput): BuiltLoopInst {

@@ -77,6 +77,8 @@ export const SegmentActivitySchema = z
     segmentName: z.string().min(1),
     activeLanes: z.array(z.string().min(1)),
     loopActive: z.boolean().default(false),
+    /** A recipe's tonal loop plays here (docs/74; only Casperaki Techno's picker sets it, absent elsewhere). */
+    tonalLoopActive: z.boolean().optional(),
   })
   .strict();
 export type SegmentActivity = z.infer<typeof SegmentActivitySchema>;
@@ -111,6 +113,8 @@ export const SelectionResultSchema = z
      *  legacy allow-list, (b) no validated catalog row matches the
      *  song bpm, or (c) the validated catalog isn't loaded at all. */
     loop: SelectedLoopSchema.optional(),
+    /** A recipe's tonal loop (docs/74): a keyed loop in the key of the song's chord, at the song's tempo. */
+    tonalLoop: SelectedLoopSchema.optional(),
   })
   .strict();
 export type SelectionResult = z.infer<typeof SelectionResultSchema>;

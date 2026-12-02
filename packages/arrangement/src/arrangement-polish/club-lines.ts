@@ -41,14 +41,18 @@ const ANSWER: Readonly<Record<Stab, Stab>> = {
   threeThreeTwo: 'offbeat',
 };
 
-function stabBars(segment: Segment, rhythm: Stab, lift: number): BarPattern[] {
+/** A chord-stab sound (catalogue `info` "chord stab, ...", docs/74) sounds its whole chord on every note: it plays the
+ *  chord's root alone. */
+const isChordStab = (info: string | null | undefined) => (info ?? '').startsWith('chord stab');
+
+function stabBars(segment: Segment, rhythm: Stab, lift: number, rootOnly = false): BarPattern[] {
   return segment.bars.map((bar, b) => {
     const out = emptyBarPattern();
     for (const beat of STAB_STARTS[rhythm]) {
       const symbol = bar.chords[Math.min(bar.chords.length - 1, Math.floor(beat))];
       if (!symbol) throw new Error(`club lines: segment "${segment.name}" bar ${b} has no chord`);
       const chord = parseChord(symbol);
-      const pcs = [...new Set(chord.intervals.map((iv) => mod12(chord.root + iv)))];
+      const pcs = rootOnly ? [mod12(chord.root)] : [...new Set(chord.intervals.map((iv) => mod12(chord.root + iv)))];
       for (const pc of pcs) addNoteEvent(out, beat, { type: 'note', note: MidiNoteSchema.parse(STAB_LOW + lift + pc), duration: STAB_LENGTH });
     }
     return out;
@@ -66,6 +70,7 @@ export function applyClubLines(ctx: GeneratorContext, structure: SongStructure, 
   if (!stabs) return patterns;
   const rng = ctx.rng.fork('recipe/club-lines');
   const familyOf = new Map(selection.instruments.map((s) => [s.lane, s.family]));
+  const chordStab = new Set(selection.instruments.filter((s) => isChordStab(s.entry.info)).map((s) => s.lane));
   const byName = new Map(structure.map((s) => [s.name, s]));
   const plans = new Map<string, Plan>();
   const planFor = (type: string, r: Rng): Plan => {
@@ -84,15 +89,19 @@ export function applyClubLines(ctx: GeneratorContext, structure: SongStructure, 
       if (!segment) throw new Error(`club lines: no section "${seg.segmentName}" in the structure`);
       const type = segmentType(seg.segmentName);
       const { rhythm, leadDoubles } = planFor(type, rng);
-      if (!rhythm || rhythm === 'library') return seg;
       const lanes = Object.keys(seg.lanes);
+      if (!rhythm || rhythm === 'library') {
+        const stabbed = lanes.find((l) => chordStab.has(l));
+        if (stabbed) throw new Error(`club lines: the chord stab "${stabbed}" plays in "${seg.segmentName}", which has no stab rhythm (its library pattern would stack chords)`);
+        return seg;
+      }
       const ofFamily = (f: string) => lanes.filter((l) => familyOf.get(l) === f);
       const rhythmPart = ofFamily('pluckedSynths')[0] ?? ofFamily('keys')[0];
       const leads = type === 'bridge' ? ofFamily('synths') : [];
       const out: Record<string, { bars: BarPattern[] }> = {};
-      if (rhythmPart) out[rhythmPart] = { bars: stabBars(segment, rhythm, 0) };
+      if (rhythmPart) out[rhythmPart] = { bars: stabBars(segment, rhythm, 0, chordStab.has(rhythmPart)) };
       // Further plucks layer the rhythm part in unison.
-      for (const l of ofFamily('pluckedSynths').slice(1)) out[l] = { bars: stabBars(segment, rhythm, 0) };
+      for (const l of ofFamily('pluckedSynths').slice(1)) out[l] = { bars: stabBars(segment, rhythm, 0, chordStab.has(l)) };
       const leadRhythm = leadDoubles || !rhythmPart ? rhythm : ANSWER[rhythm];
       for (const l of leads) out[l] = { bars: stabBars(segment, leadRhythm, OCTAVE) };
       return { ...seg, lanes: { ...seg.lanes, ...out } };

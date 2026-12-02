@@ -105,6 +105,7 @@ const FAMILY_CLASS: Record<InstrumentSheetFamily, string> = {
   acousticGuitars: 'Guitar',
   electricGuitars: 'Guitar',
   vocals: 'Voice',
+  tonalLoops: 'Loop',
 };
 
 /** Public class word for a family (the role, never the plugin). */
@@ -389,6 +390,7 @@ const FAMILY_POOL: Record<InstrumentSheetFamily, Pool> = {
   acousticGuitars: GUITAR,
   electricGuitars: GUITAR,
   vocals: VOCAL,
+  tonalLoops: SYNTH,
 };
 
 /** The themed word pool a family draws its name from. */

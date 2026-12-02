@@ -21,6 +21,7 @@
 //     have no soundId: they are not swappable.
 
 import type { ValidatedCatalog, ValidatedCatalogEntry } from '../catalog/validated-catalog.js';
+import { isGeneralSound } from '../catalog/pack-styles.js';
 
 export interface TransitionSoundLane {
   readonly family: string;
@@ -162,7 +163,8 @@ export function pickTransitionSound(
   segmentName: string,
 ): PickedTransitionSound | null {
   const lane = laneOf(tag);
-  let all = laneRows(catalog, tag);
+  // A pack's own sounds (catalog/pack-styles.ts) only for the genre whose recipe asked for them.
+  let all = laneRows(catalog, tag).filter((e) => isGeneralSound(e) || e.mainStyle === ctx.genre);
   if (all.length === 0) return null;
   if (lane.tonal) {
     const want = pitchClassOf(ctx.finalChordRoot);
