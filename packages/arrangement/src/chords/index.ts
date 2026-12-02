@@ -143,7 +143,38 @@ export function generateChords(
   // A recipe's chord loop replaces the bank's chords (after every draw, so the stream stays as it was).
   const choices = ctx.recipe?.chordLoopChoices;
   const loop = ctx.recipe?.chordLoop ?? (choices ? ctx.rng.fork('chords/recipe-loop').pick(choices) : undefined);
-  return loop ? out.map((segment) => withChordLoop(segment, (loop as Readonly<Record<string, readonly string[] | undefined>>)[baseType(segment.name)] ?? loop.default, vocab, key, beats)) : out;
+  const looped = loop ? out.map((segment) => withChordLoop(segment, (loop as Readonly<Record<string, readonly string[] | undefined>>)[baseType(segment.name)] ?? loop.default, vocab, key, beats)) : out;
+  return withExplicitChords(ctx, looped);
+}
+
+/** The generator param holding chords given for sections (a song's chords kept while its arrangement is made again,
+ *  owner 2026-12-02: "Leave melody just copy it and redo with a casperaki pop vibe"): section name -> one chord list
+ *  per bar (a chord per beat). Applied last, after every draw, so the rest of the song is drawn as without it. */
+export const CHORDS_PARAM = 'chords';
+
+function withExplicitChords(ctx: GeneratorContext, structure: SongStructure): SongStructure {
+  const raw = ctx.params.params?.[CHORDS_PARAM];
+  if (raw === undefined) return structure;
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('params.chords must map section names to their bars\' chords');
+  const given = raw as Record<string, unknown>;
+  for (const name of Object.keys(given)) {
+    if (!structure.some((s) => s.name === name)) throw new Error(`params.chords: the song has no section "${name}"`);
+  }
+  return structure.map((segment) => {
+    const bars = given[segment.name];
+    if (bars === undefined) return segment;
+    if (!Array.isArray(bars) || bars.length !== segment.bars.length) {
+      throw new Error(`params.chords.${segment.name}: ${segment.bars.length} bars of chords expected`);
+    }
+    return {
+      ...segment,
+      bars: segment.bars.map((bar, i) => {
+        const chords = bars[i] as unknown;
+        if (!Array.isArray(chords) || chords.length === 0) throw new Error(`params.chords.${segment.name}[${i}]: a list of chord symbols expected`);
+        return { ...bar, chords: chords.map((c) => ChordSymbolSchema.parse(c)) };
+      }),
+    };
+  });
 }
 
 const MAJOR_SCALE_STEPS: readonly number[] = [0, 2, 4, 5, 7, 9, 11];

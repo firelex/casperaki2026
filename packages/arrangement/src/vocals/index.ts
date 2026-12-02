@@ -6,6 +6,7 @@
 //
 // Determinism: ONE rng fork (`ctx.rng.fork('vocals')`), used by the precedent dispatcher only.
 
+import { CHORDS_PARAM } from '../chords/index.js';
 import { ChordSymbolSchema, type SongStructure } from '@casperaki/song-schema';
 import { parseChord } from '@casperaki/music-theory';
 
@@ -105,9 +106,11 @@ export function writeVocals(
   // Sung sections take the borrowed melody's chords, moved into the key; a recipe's chord loop keeps its own chords
   // (the melody is fitted to them instead).
   const onChordLoop = ctx.recipe?.chordLoop !== undefined || ctx.recipe?.chordLoopChoices !== undefined;
+  // Chords given for a section (the CHORDS_PARAM, a song's chords kept while its arrangement is made again) stay.
+  const given = ctx.params.params?.[CHORDS_PARAM] as Record<string, unknown> | undefined;
   const sungStructure: SongStructure = structure.map((segment) => {
     const s = sung.get(segment.name);
-    if (!s || onChordLoop) return segment;
+    if (!s || onChordLoop || given?.[segment.name] !== undefined) return segment;
     const chordBars = mergedChordBars(s.merged, segment.bars.length);
     return {
       ...segment,
