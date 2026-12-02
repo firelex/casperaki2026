@@ -33,3 +33,10 @@ generator params, as EDM's). Songs made before keep the legacy rules.
   chosen in the library grooves).
 - **Rhythm part**: the pluck (or the piano without one) plays its library patterns, now and then offbeat, 8th or
   3+3+2 stabs.
+
+## Breaks keep a low end (later 2026-12-02)
+
+Owner, on a Bright Pop song's break under its risers: "there's nice FX but a thin base sound". The picker gave a break
+one part, the pad or one harmony instrument: in that song the bright pad alone, -43 dB under the FX, nothing below
+200 Hz. Bright Pop's breaks (`fullBreaks`) now play the pad and the bass (on held notes, the recipe's break bass line),
+in half the songs a harmony instrument too: that break now -18 dB with the bass under it. Organic Vibes keeps its breaks.

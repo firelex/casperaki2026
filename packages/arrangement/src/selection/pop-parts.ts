@@ -31,6 +31,8 @@ export interface PopLanes {
   readonly brass?: string;
   /** The guitar, when the pad plays wherever it does (a recipe's padUnderGuitar). */
   readonly padUnder?: string;
+  /** Breaks keep a low end (a recipe's fullBreaks): the pad and the bass, sometimes a harmony instrument. */
+  readonly fullBreaks?: boolean;
 }
 
 /** The chorus carries at most this many melodic parts (everything but drums, bass and voice). */
@@ -72,7 +74,13 @@ function partsFor(rng: Rng, type: string, l: PopLanes): string[] {
       if (chance(rng, 0.3)) add(l.lead);
       break;
     case 'break':
-      add(chance(rng, 0.5) ? l.pad : oneHarmony());
+      if (l.fullBreaks) {
+        // (owner 2026-12-02, a Bright Pop break of the pad alone under its risers: "a thin base sound")
+        add(l.pad, l.bass);
+        if (chance(rng, 0.5)) add(oneHarmony());
+      } else {
+        add(chance(rng, 0.5) ? l.pad : oneHarmony());
+      }
       break;
     case 'outro':
       add(oneHarmony(), l.pad);

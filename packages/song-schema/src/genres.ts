@@ -130,6 +130,9 @@ export interface GenreRecipe {
   /** Wherever the guitar plays, the pad plays too (Organic Vibes, owner 2026-12-02: "if we have a finger picked guitar,
    *  we always need a bit more - like a pad"). Under the pop rules only. */
   readonly padUnderGuitar?: boolean;
+  /** Breaks keep a low end: the pad and the bass, sometimes a harmony instrument (Bright Pop, owner 2026-12-02: a break
+   *  of the pad alone under the risers was "a thin base sound"). Under the pop rules only. */
+  readonly fullBreaks?: boolean;
   /** The bass takes only sounds of these kinds (catalogue lowLevels): Organic Vibes, which has no basses of its own,
    *  would otherwise draw from every style (808s, wobbles, distorted basses). */
   readonly bassSounds?: readonly string[];
@@ -487,6 +490,7 @@ export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> =
     },
     alwaysPlays: [],
     partsPlan: 'pop',
+    fullBreaks: true,
     refuseFamilies: ['popBrass'],
   },
   // Owner 2026-12-02: "fix organic vibes in the same way as we fixed bright pop" (docs/75). Measured on 40 legacy songs:

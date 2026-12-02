@@ -869,7 +869,7 @@ export function selectInstruments(
   // EDM's own instrument picker: which parts play in each section (club-parts.ts).
   const planned =
     plan === 'pop'
-      ? popParts(rng.fork('recipe/pop-parts'), segments, popLanes(instruments, essentialLaneNames, baseNonEssential, ctx.recipe?.padUnderGuitar === true))
+      ? popParts(rng.fork('recipe/pop-parts'), segments, popLanes(instruments, essentialLaneNames, baseNonEssential, ctx.recipe?.padUnderGuitar === true, ctx.recipe?.fullBreaks === true))
       : plan === 'techno'
         ? technoParts(rng.fork('recipe/techno-parts'), segments, technoLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential), loop !== undefined, tonalLoop !== undefined)
       : plan !== undefined
@@ -961,7 +961,7 @@ function rollOrganicRoster(rng: Rng): RosterRoll {
 }
 
 /** The lanes the pop rules work with, by family. */
-function popLanes(instruments: readonly { lane: string; family: string }[], essentialLaneNames: readonly string[], baseNonEssential: readonly string[], padUnderGuitar = false): PopLanes {
+function popLanes(instruments: readonly { lane: string; family: string }[], essentialLaneNames: readonly string[], baseNonEssential: readonly string[], padUnderGuitar = false, fullBreaks = false): PopLanes {
   const familyOf = new Map(instruments.map((i) => [i.lane, i.family]));
   const of = (f: string) => baseNonEssential.find((l) => familyOf.get(l) === f);
   const need = (name: string | undefined, what: string): string => {
@@ -983,6 +983,7 @@ function popLanes(instruments: readonly { lane: string; family: string }[], esse
     ...(strings ? { strings } : {}),
     ...(brass ? { brass } : {}),
     ...(padUnderGuitar && of('guitar') ? { padUnder: of('guitar')! } : {}),
+    ...(fullBreaks ? { fullBreaks: true } : {}),
   };
 }
 
