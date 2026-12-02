@@ -101,7 +101,7 @@ export function writeVocals(
 
   // Sung sections take the borrowed melody's chords, moved into the key; a recipe's chord loop keeps its own chords
   // (the melody is fitted to them instead).
-  const onChordLoop = ctx.recipe?.chordLoop !== undefined;
+  const onChordLoop = ctx.recipe?.chordLoop !== undefined || ctx.recipe?.chordLoopChoices !== undefined;
   const sungStructure: SongStructure = structure.map((segment) => {
     const s = sung.get(segment.name);
     if (!s || onChordLoop) return segment;

@@ -120,6 +120,15 @@
     "bubblegum-drop": {
       "authoredAlgo": "bubblegumDrop"
     },
+    "club-verse": {
+      "authoredAlgo": "clubVerse"
+    },
+    "club-build": {
+      "authoredAlgo": "clubBuild"
+    },
+    "club-drop": {
+      "authoredAlgo": "clubDrop"
+    },
     "authored-gmd-latin-baiao-bomba": {
       "file": "authored/gmd-latin-baiao-bomba.json"
     },

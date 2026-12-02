@@ -141,7 +141,8 @@ export function generateChords(
   }
 
   // A recipe's chord loop replaces the bank's chords (after every draw, so the stream stays as it was).
-  const loop = ctx.recipe?.chordLoop;
+  const choices = ctx.recipe?.chordLoopChoices;
+  const loop = ctx.recipe?.chordLoop ?? (choices ? ctx.rng.fork('chords/recipe-loop').pick(choices) : undefined);
   return loop ? out.map((segment) => withChordLoop(segment, (loop as Readonly<Record<string, readonly string[] | undefined>>)[baseType(segment.name)] ?? loop.default, vocab, key, beats)) : out;
 }
 

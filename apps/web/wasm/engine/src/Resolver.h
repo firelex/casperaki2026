@@ -623,7 +623,10 @@ private:
                 if      (ft == dfFourthBar)   { if (barsCount < 16) return; startBar = 3; }
                 else if (ft == dfTwelfthBar)  { if (barsCount < 16) return; startBar = 11; }
                 else if (ft == dfMiddle)      { if (barsCount < 8)  return; startBar = barsCount / 2 - 1; }
-                else if (ft == dfEndOfSegment) { startBar = barsCount - pbc - 1; }
+                // The end fill plays in the section's last bar(s), leading into the next section. The legacy engines
+                // (Drums.h:153, casperaki_engine) put it one bar early (barsCount - pbc - 1), so it ended a bar before
+                // the next section; owner 2026-12-02: fix it.
+                else if (ft == dfEndOfSegment) { startBar = barsCount - pbc; }
                 applyDrumPattern(fillObj, startBar, startBar + pbc, doAll);
             };
 

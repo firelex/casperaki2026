@@ -11,7 +11,7 @@ import type { MixOverrides } from './schemas/mix-overrides.js';
 import { isSongSectionType, type SongSectionType } from './section-types.js';
 
 /** Lanes a recipe can make play in every section (selection/index.ts maps them to its lane specs). */
-export const ALWAYS_PLAYING_LANES = ['electricGuitarClean', 'synthsPlucked'] as const;
+export const ALWAYS_PLAYING_LANES = ['electricGuitarClean', 'synthsPlucked', 'leadSynthsBright'] as const;
 export type AlwaysPlayingLane = (typeof ALWAYS_PLAYING_LANES)[number];
 
 /** Which Virtual Guitarist patterns a recipe's guitar plays. */
@@ -87,7 +87,23 @@ export interface GenreRecipe {
   readonly sidechainPump?: { readonly bassDb: number; readonly synthsDb: number };
   /** No guitar of any kind. */
   readonly noGuitars?: boolean;
+  /** Instrument families the genre never takes (EDM: 'popStrings', 'popBrass'). */
+  readonly refuseFamilies?: readonly string[];
+  /** Song structures to draw one from per song (instead of `structure` or the legacy pool). */
+  readonly structureChoices?: readonly (readonly (readonly [string, number])[])[];
+  /** Chord loops to draw one from per song (instead of `chordLoop`); each as `chordLoop`. */
+  readonly chordLoopChoices?: readonly ({ readonly default: readonly string[] } & Readonly<Partial<Record<SongSectionType, readonly string[]>>>)[];
+  /** The bass of these section types plays a club line, one drawn per song and section type from the list: 'offbeat'
+   *  (a note on every &, silent on the beat), 'rolling' (16ths on the e, & and a), 'octaves' (the offbeat jumping an
+   *  octave on every second &), 'held' (one note a bar, held). */
+  readonly bassLines?: Readonly<Partial<Record<SongSectionType, readonly ClubBassLine[]>>>;
+  /** The lead and plucked synths of these section types play chord stabs, one rhythm drawn per song and section type:
+   *  'offbeat' (every &), 'eighths' (every 8th), 'eAnd' (the e and & of every beat), 'threeThreeTwo' (3+3+2 sixteenths). */
+  readonly stabs?: Readonly<Partial<Record<SongSectionType, readonly StabRhythm[]>>>;
 }
+
+export type ClubBassLine = 'offbeat' | 'rolling' | 'octaves' | 'held';
+export type StabRhythm = 'offbeat' | 'eighths' | 'eAnd' | 'threeThreeTwo';
 
 /** dB added to a sung vocal's reverb and delay sends. */
 export interface VocalSendLift {
@@ -208,16 +224,77 @@ export const GENRE_RECIPES = {
 
 export type RecipeGenre = keyof typeof GENRE_RECIPES;
 
+/** A base genre's own recipe: generated as itself, with the recipe's differences (no new genre). Owner 2026-12-02,
+ *  "make EDM more varied, more club-like both from a fills perspective and from a patterns/instrumental perspective",
+ *  with David Guetta & OneRepublic's "I Don't Wanna Wait" for inspiration (docs/71-edm-club.md). */
+export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> = {
+  edm: {
+    label: 'Dance',
+    blurb: 'Club drops and synth leads',
+    base: 'edm',
+    // Measured: a sung intro over chords with no drums; a verse of kick, clap and offbeat bass under chord stabs; a
+    // build whose hats speed up and stop; the sung chorus over chords alone (no drums); the drop (as the bridge) with
+    // the drums, rolling bass and lead stabs; an outro without drums. Three forms, one drawn per song.
+    structureChoices: [
+      [['intro1', 8], ['verse1', 8], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 8], ['verse2', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 8]],
+      [['intro1', 8], ['verse1', 16], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 16], ['break1', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 8]],
+      [['intro1', 4], ['verse1', 8], ['preChorus1', 8], ['chorus1', 8], ['bridge1', 8], ['verse2', 8], ['preChorus2', 8], ['chorus2', 8], ['bridge2', 16], ['outro1', 4]],
+    ],
+    // vi–V–I–IV as measured, or another four-chord club loop.
+    chordLoopChoices: [
+      { default: ['vi', 'V', 'I', 'IV'] },
+      { default: ['vi', 'IV', 'I', 'V'] },
+      { default: ['I', 'V', 'vi', 'IV'] },
+      { default: ['IV', 'V', 'vi', 'I'] },
+      { default: ['vi', 'IV', 'V', 'I'] },
+    ],
+    drumStyles: {
+      verse: ['club-verse'],
+      preChorus: ['club-build'],
+      bridge: ['club-drop'],
+      break: ['club-verse'],
+    },
+    bassLines: {
+      verse: ['offbeat', 'offbeat', 'octaves'],
+      preChorus: ['offbeat', 'rolling'],
+      chorus: ['held'],
+      bridge: ['rolling', 'rolling', 'offbeat', 'octaves'],
+    },
+    stabs: {
+      verse: ['offbeat', 'eighths'],
+      preChorus: ['eighths', 'offbeat'],
+      bridge: ['eAnd', 'eAnd', 'threeThreeTwo', 'offbeat'],
+    },
+    // The bass pumps hard (measured 16 dB, its offbeat line already leaves the beat) and the chords a little (3 dB).
+    sidechainPump: { bassDb: 8, synthsDb: 4 },
+    chorusStop: true,
+    noGuitars: true,
+    refuseFamilies: ['popStrings', 'popBrass'],
+    alwaysPlays: ['synthsPlucked', 'leadSynthsBright'],
+    sectionParts: {
+      intro: { keep: ['pad'], plusOne: false },
+      verse: { keep: ['drums', 'bass', 'synthsPlucked'], plusOne: false },
+      preChorus: { keep: ['drums', 'bass', 'synthsPlucked', 'pad'], plusOne: true },
+      chorus: { keep: ['pad', 'bass'], plusOne: true },
+      bridge: { keep: ['drums', 'bass', 'leadSynthsBright', 'synthsPlucked'], plusOne: true },
+      break: { keep: ['pad'], plusOne: false },
+      outro: { keep: ['pad'], plusOne: true },
+    },
+    masteringReference: 'i-dont-wanna-wait',
+  },
+};
+
 for (const [genre, recipe] of Object.entries(GENRE_RECIPES) as [RecipeGenre, GenreRecipe][]) registerDerivedGenre(genre, recipe.base);
 
 /** Every genre a song can have: the base genres, then the recipes. */
 export const SongGenreSchema = z.enum([...GenreSchema.options, ...(Object.keys(GENRE_RECIPES) as RecipeGenre[])] as [Genre | RecipeGenre, ...(Genre | RecipeGenre)[]]);
 export type SongGenre = z.infer<typeof SongGenreSchema>;
 
-/** The recipe of a derived genre, or undefined for a base genre. Throws for an unknown genre. */
+/** The recipe of a derived genre, or a base genre's own recipe (BASE_GENRE_RECIPES), else undefined. Throws for an
+ *  unknown genre. */
 export function genreRecipe(genre: string): GenreRecipe | undefined {
   if (Object.prototype.hasOwnProperty.call(GENRE_RECIPES, genre)) return GENRE_RECIPES[genre as RecipeGenre];
-  if (GenreSchema.safeParse(genre).success) return undefined;
+  if (GenreSchema.safeParse(genre).success) return BASE_GENRE_RECIPES[genre as Genre];
   throw new Error(`unknown genre "${genre}" (genres: ${SongGenreSchema.options.join(', ')})`);
 }
 

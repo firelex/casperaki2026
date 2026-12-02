@@ -17,7 +17,7 @@ const SLOTS_PER_BEAT = 8;
 const SIXTEENTH = 2;
 
 /** Electronic kits (Dance, Bright Pop, Schlager and the recipes on them) or played kits (the rest). */
-export type FillFamily = 'electronic' | 'live';
+export type FillFamily = 'electronic' | 'club' | 'live';
 export type FillSize = 'small' | 'medium' | 'big';
 
 type Cell = 'x' | '0' | '-';
@@ -206,15 +206,20 @@ const FIGURES: Readonly<Record<string, Figure>> = { roll, stutter, push, gap, op
 const FAMILY_WEIGHTS: Readonly<Record<FillFamily, Readonly<Record<string, number>>>> = {
   electronic: { roll: 4, stutter: 4, push: 3, gap: 3, openLift: 3, kickRun: 3, callResponse: 2, dotted: 2, tomRun: 1, flams: 1 },
   live: { tomRun: 5, roll: 3, flams: 3, push: 2, callResponse: 3, dotted: 2, gap: 2, openLift: 1, stutter: 1 },
+  // EDM (owner 2026-12-02, "more club-like"): what a dance track does at a phrase end; no drummer's figures (toms,
+  // flams, trading hits).
+  club: { gap: 5, stutter: 4, openLift: 4, kickRun: 3, roll: 3, push: 1 },
 };
 
-const CORE_FIGURE: Readonly<Record<FillFamily, string>> = { electronic: 'roll', live: 'tomRun' };
+const CORE_FIGURE: Readonly<Record<FillFamily, string>> = { electronic: 'roll', club: 'gap', live: 'tomRun' };
 
 /** Window lengths (beats) by fill size. */
 const WINDOW_BEATS: Readonly<Record<FillFamily, Readonly<Record<FillSize, readonly number[]>>>> = {
   // Electronic fills stay short: a whole bar of fill stops a dance groove for too long.
   electronic: { small: [0.5, 1, 1], medium: [1, 1.5, 2], big: [1.5, 2, 2, 3] },
   live: { small: [0.5, 1, 1], medium: [1, 1.5, 2], big: [2, 2, 3, 4] },
+  // Club fills are short: the groove carries a dance track, risers and the build's snare roll do the lifting.
+  club: { small: [0.5, 0.5, 1], medium: [0.5, 1, 1], big: [1, 1, 2] },
 };
 
 function weightedPick(rng: Rng, weights: Readonly<Record<string, number>>, exclude: ReadonlySet<string> = new Set()): string {
@@ -278,5 +283,6 @@ export class SongFills {
 
 /** The fill family of a base genre. */
 export function fillFamily(genre: string): FillFamily {
-  return genre === 'edm' || genre === 'brightPop' || genre === 'schlager' ? 'electronic' : 'live';
+  if (genre === 'edm') return 'club';
+  return genre === 'brightPop' || genre === 'schlager' ? 'electronic' : 'live';
 }

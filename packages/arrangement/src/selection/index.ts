@@ -321,6 +321,7 @@ const BREAK_ADD_ONE_SPECS: Readonly<Record<string, readonly LaneSpec[]>> = {
 const ALWAYS_PLAYING_SPECS: Readonly<Record<AlwaysPlayingLane, LaneSpec>> = {
   electricGuitarClean: ELECTRIC_GUITAR_CLEAN,
   synthsPlucked: PLUCKED,
+  leadSynthsBright: LEAD_BRIGHT,
 };
 
 interface RosterRoll {
@@ -751,7 +752,8 @@ export function selectInstruments(
   const alwaysGuitars = (ctx.recipe?.alwaysPlays ?? []).map((lane) => ALWAYS_PLAYING_SPECS[lane]).filter((s) => s.familyClass === 'guitar');
   // A recipe without guitars (Casperaki Pop – Bubblegum: synths only, as in "Heart to Break") takes none at all.
   const refuses = (spec: LaneSpec) =>
-    spec.familyClass === 'guitar' && (ctx.recipe?.noGuitars === true || (alwaysGuitars.length > 0 && !alwaysGuitars.includes(spec)));
+    (ctx.recipe?.refuseFamilies ?? []).includes(spec.familyClass) ||
+    (spec.familyClass === 'guitar' && (ctx.recipe?.noGuitars === true || (alwaysGuitars.length > 0 && !alwaysGuitars.includes(spec))));
   const builder = new RosterBuilder(catalog.entries, genre, rng.fork('resolve'), refuses);
 
   // Essentials first (stable lane names): Drums, Bass, the mandatory pad.
@@ -853,7 +855,9 @@ function recipeSectionParts(
   const fixedByType = new Map<string, string[]>();
   for (const [type, rule] of Object.entries(parts)) {
     const keep = rule.keep.map(nameOf);
-    const others = allLanes.filter((l) => !keep.includes(l) && ![...alwaysNames.values()].includes(l));
+    // The extra part is never the drums or the bass: a section without them leaves them out on purpose (EDM's sung
+    // chorus has no drums).
+    const others = allLanes.filter((l) => !keep.includes(l) && ![...alwaysNames.values()].includes(l) && l !== essentialLaneNames[0] && l !== essentialLaneNames[1]);
     const extra = rule.plusOne && others.length > 0 ? rng.fork(type).pick(others) : undefined;
     fixedByType.set(type, extra ? [...keep, extra] : keep);
   }

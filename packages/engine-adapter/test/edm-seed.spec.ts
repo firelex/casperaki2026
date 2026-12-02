@@ -84,7 +84,7 @@ describe('toEngineFixture — EDM seed (docs/56b + docs/58 lane model)', () => {
     }
   });
 
-  it('duplicate leadSynths lane (Synths 2) fires on a different segment set than Synths', () => {
+  it('the always-playing lead synth (Synths) plays in every drop (club form, docs/71)', () => {
     const song = orchestrate(EDM_PARAMS);
     const fixture = toEngineFixture(song, {
       brainHash: 'fake-hash',
@@ -93,20 +93,13 @@ describe('toEngineFixture — EDM seed (docs/56b + docs/58 lane model)', () => {
     const envelope = fixture.songJson as {
       arrangement: Record<string, { instruments: Record<string, boolean> }>;
     };
-    const activeSegs = (lane: string) =>
-      Object.entries(envelope.arrangement)
-        .filter(([, v]) => v.instruments[lane] === true)
-        .map(([k]) => k);
-    const synths = activeSegs('Synths');
-    const synths2 = activeSegs('Synths 2');
-    expect(synths.length).toBeGreaterThan(0);
-    expect(synths2.length).toBeGreaterThan(0);
-    // The two duplicate-family lanes are independently activated — they are
-    // not forced onto the same segments (the lane model's whole point).
-    expect(synths.join(',')).not.toBe(synths2.join(','));
+    const drops = Object.keys(envelope.arrangement).filter((k) => k.startsWith('bridge'));
+    expect(drops.length).toBeGreaterThan(0);
+    for (const d of drops) expect(envelope.arrangement[d]!.instruments['Synths'], d).toBe(true);
   });
 
-  it('PluckedSynths override carries noteRelative events on active segments', () => {
+  // Club form (docs/71): the plucked synth plays chord stabs as fixed-pitch notes, noteAbsolute (it played the legacy bank's noteRelative events).
+  it('PluckedSynths override carries notes on active segments', () => {
     const song = orchestrate(EDM_PARAMS);
     const fixture = toEngineFixture(song, {
       brainHash: 'fake-hash',
@@ -124,7 +117,7 @@ describe('toEngineFixture — EDM seed (docs/56b + docs/58 lane model)', () => {
       const ov = seg.overrides.PluckedSynths;
       for (const bar of ov?.bars ?? []) {
         for (const events of Object.values(bar.notes ?? {})) {
-          for (const ev of events) if (ev.type === 'noteRelative') totalNoteRelative++;
+          for (const ev of events) if (ev.type === 'noteRelative' || ev.type === 'noteAbsolute') totalNoteRelative++;
         }
       }
     }

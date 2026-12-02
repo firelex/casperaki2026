@@ -244,6 +244,68 @@ function bubblegumDrop(rng: Rng): DrumBlueprint {
   return finish(lanes);
 }
 
+// ---- EDM, club (owner 2026-12-02) ----
+// After David Guetta & OneRepublic's "I Don't Wanna Wait" (130 bpm; docs/71-edm-club.md): a kick on every beat and
+// the clap on 2 and 4 throughout. The verse leaves the hats out (now and then an offbeat closed hat); the build speeds
+// its hats up from 8ths to 16ths and rolls the snare in 8ths into its last bar; the drop puts an open hat on every &,
+// the odd 16th closed hat on the "a", and drops the kick and hats on the last beat of its phrase.
+
+function clubBackbeat(lanes: Lanes, bars = 4): void {
+  for (let bar = 0; bar < bars; bar++) {
+    const o = bar * 4;
+    for (let b = 0; b < 4; b++) hit(lanes, 'bassDrum1', o + b);
+    for (const b of [1, 3]) hit(lanes, 'clap', o + b);
+  }
+}
+
+/** The club verse: kick and clap, and in some songs an offbeat closed hat or a shaker in 16ths. */
+function clubVerse(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  clubBackbeat(lanes);
+  const extra = rng.pick(['none', 'none', 'offbeatHat', 'shaker']);
+  for (let beat = 0; beat < 16; beat++) {
+    if (extra === 'offbeatHat') hit(lanes, 'hiHatClosed1', beat + 0.5);
+    if (extra === 'shaker') for (const s of [0, 0.25, 0.5, 0.75]) hit(lanes, 'shaker', beat + s);
+  }
+  if (rng.next() < 0.5) hit(lanes, 'snareDrum1', 15.5);
+  return finish(lanes);
+}
+
+/** The club build: 8th hats for two bars, then 16ths, the snare rolling in 8ths (or 16ths) through the last bar. */
+function clubBuild(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  clubBackbeat(lanes);
+  for (let beat = 0; beat < 16; beat++) {
+    const step = beat < 8 ? 0.5 : 0.25;
+    for (let s = 0; s < 1; s += step) hit(lanes, 'hiHatClosed1', beat + s);
+  }
+  const roll = rng.pick([0.5, 0.5, 0.25]);
+  for (let b = 12; b < 16; b += roll) hit(lanes, 'snareDrum1', b);
+  return finish(lanes);
+}
+
+/** The club drop: open hats on every &, closed 16ths on some "a"s, the snare doubling the clap now and then, and the
+ *  kick and hats dropped on the phrase's last beat (or half beat). */
+function clubDrop(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  const gapFrom = rng.pick([15, 15, 15.5]);
+  const aShare = rng.pick([0.25, 0.33, 0.5]);
+  const snareWithClap = rng.next() < 0.5;
+  for (let bar = 0; bar < 4; bar++) {
+    const o = bar * 4;
+    for (let b = 0; b < 4; b++) if (o + b < gapFrom) hit(lanes, 'bassDrum1', o + b);
+    for (const b of [1, 3]) {
+      hit(lanes, 'clap', o + b);
+      if (snareWithClap) hit(lanes, 'snareDrum1', o + b);
+    }
+    for (let b = 0; b < 4; b++) {
+      if (o + b + 0.5 < gapFrom) hit(lanes, 'hiHatOpen', o + b + 0.5);
+      if (o + b + 0.75 < gapFrom && rng.next() < aShare) hit(lanes, 'hiHatClosed1', o + b + 0.75);
+    }
+  }
+  return finish(lanes);
+}
+
 /** Generators by name, referenced from proposals and (once approved) from
  *  bank-index.json `{ "authoredAlgo": "<name>" }`. */
 export const AUTHORED_DRUM_ALGOS: Readonly<Record<string, AuthoredDrumGenerator>> = {
@@ -254,4 +316,7 @@ export const AUTHORED_DRUM_ALGOS: Readonly<Record<string, AuthoredDrumGenerator>
   bubblegumVerse,
   bubblegumChorus,
   bubblegumDrop,
+  clubVerse,
+  clubBuild,
+  clubDrop,
 };

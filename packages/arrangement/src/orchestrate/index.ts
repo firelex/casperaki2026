@@ -16,6 +16,7 @@
 //     so we can assert non-mutation of intermediates explicitly.
 
 import { applySidechainPump } from '../arrangement-polish/sidechain-pump.js';
+import { applyClubLines } from '../arrangement-polish/club-lines.js';
 import { createRng } from '@casperaki/music-theory';
 import {
   parseSong,
@@ -256,7 +257,7 @@ export function arrangeParts(
       ? partners.patterns
       : withEditedTracks(partners.patterns, written(selection, edited.laneVariants, partners.laneForks), editedTracks);
   // A recipe's stop bar before each chorus, last: no later step brings the kick or the bass back.
-  return { selection, patterns: applyChorusStops(ctx, structureWithChords, selection, patterns), drumDecisions, thinPartners: partners.added };
+  return { selection, patterns: applyChorusStops(ctx, structureWithChords, selection, applyClubLines(ctx, structureWithChords, selection, patterns)), drumDecisions, thinPartners: partners.added };
 }
 
 /** The song's patterns: the edited tracks as written with their edits, every other lane as resolved without them. */

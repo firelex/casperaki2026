@@ -60,7 +60,7 @@ export function generateSongStructure(ctx: GeneratorContext): SongStructure {
   const explicit = explicitStructure(ctx);
   if (explicit) return explicit;
   // A recipe's own structure (Casperaki Pop – Bubblegum: the reference song's sections and lengths, docs/70).
-  const own = ctx.recipe?.structure;
+  const own = ctx.recipe?.structure ?? (ctx.recipe?.structureChoices ? ctx.rng.fork('structure/recipe').pick(ctx.recipe.structureChoices) : undefined);
   if (own) return own.map(([name, bars]) => buildSegment(name, bars));
   const genre = parseGenre(ctx.params.genre);
   const rng = ctx.rng.fork('structure');

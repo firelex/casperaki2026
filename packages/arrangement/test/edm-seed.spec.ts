@@ -42,14 +42,12 @@ describe('orchestrate (edm vertical slice)', () => {
     expect(parsed.semantic.warnings).toEqual([]);
   });
 
-  it('produces 9 segments at 128bpm (intro/verse/chorus/break/bridge/outro shape)', () => {
+  it('takes one of the club forms (owner 2026-12-02, docs/71): intro, verse, build, sung chorus, drop (bridge) ... outro', () => {
     const song = orchestrate(EDM_PARAMS);
-    expect(song.songStructure.length).toBe(9);
     const names = song.songStructure.map((s) => s.name);
-    expect(names[0]).toBe('intro');
-    expect(names).toContain('break1');
-    expect(names).toContain('bridge1');
-    expect(names[names.length - 1]).toBe('outro');
+    expect(names[0]).toBe('intro1');
+    expect(names.slice(1, 5)).toEqual(['verse1', 'preChorus1', 'chorus1', 'bridge1']);
+    expect(names[names.length - 1]).toBe('outro1');
   });
 
   it('is reproducible: same seed twice → byte-identical canonical Song', () => {
@@ -81,16 +79,12 @@ describe('orchestrate (edm vertical slice)', () => {
     expect(plucked?.lowLevelType).toBe('synthsPlucked');
   });
 
-  it('per-segment activation follows the lane model (essentials everywhere; choruses agree)', () => {
-    // docs/58i — Drums + Bass + Pad are essential lanes, active in EVERY
-    // segment (legacy non-chorus mandatory set). Chorus segments share a
-    // single per-type activation (chorus1 === chorus2 === …).
+  it('per-segment activation follows the club form (drums only in verse, build and drop; choruses agree)', () => {
+    // Owner 2026-12-02 (docs/71): the intro, the sung chorus and the outro have no drums; the verse, build and drop do.
     const song = orchestrate(EDM_PARAMS);
     for (const [segName, payload] of Object.entries(song.arrangement)) {
       const inst = payload.instruments;
-      expect(inst.Drums, `${segName} Drums`).toBe(true);
-      expect(inst.Bass, `${segName} Bass`).toBe(true);
-      expect(inst.Pad, `${segName} Pad`).toBe(true);
+      expect(inst.Drums === true, `${segName} Drums`).toBe(/^(verse|preChorus|bridge)/.test(segName));
     }
     const choruses = Object.entries(song.arrangement).filter(([n]) => n.startsWith('chorus'));
     const sig = (p: (typeof choruses)[number][1]) =>
@@ -98,19 +92,12 @@ describe('orchestrate (edm vertical slice)', () => {
     for (const [, p] of choruses) expect(sig(p)).toBe(sig(choruses[0]![1]));
   });
 
-  it('emits noteRelative events for PluckedSynths from the edmSynthsPluckedLibrary bank', () => {
+  it('the plucked synth plays chord stabs (club lines, docs/71) in the verse', () => {
     const song = orchestrate(EDM_PARAMS);
-    let totalNoteRelative = 0;
-    for (const [, payload] of Object.entries(song.arrangement)) {
-      const ov = (payload.overrides as Record<string, { bars?: Array<{ notes?: Record<string, Array<{ type: string }>> }> }> | undefined)?.PluckedSynths;
-      if (!ov?.bars) continue;
-      for (const bar of ov.bars) {
-        for (const events of Object.values(bar.notes ?? {})) {
-          for (const ev of events) if (ev.type === 'noteRelative') totalNoteRelative++;
-        }
-      }
-    }
-    expect(totalNoteRelative).toBeGreaterThan(0);
+    const ov = (song.arrangement['verse1']!.overrides as Record<string, { bars?: Array<{ notes?: Record<string, Array<{ type: string }>> }> }>).PluckedSynths;
+    const events = (ov?.bars ?? []).flatMap((bar) => Object.values(bar.notes ?? {}).flat());
+    expect(events.length).toBeGreaterThan(0);
+    expect(events.every((e) => e.type === 'note')).toBe(true);
   });
 
   it('matches committed golden Song fixture (edm / edm-vertical-slice)', async () => {
