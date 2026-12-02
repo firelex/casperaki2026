@@ -252,6 +252,9 @@ def render_one_shots(plan, out_dir, rb, ffmpeg):
 
 def main(plan_path, out_dir, rb, ffmpeg, workers='16'):
     plan = json.loads(Path(plan_path).read_text())
+    if plan.get('renderLater'):
+        # owner 2026-12-02: the trance packs are catalogued now, rendered once their genre is designed
+        raise SystemExit(f"plan {plan['name']} is marked renderLater: remove the mark once its genre's tempos and rules are set")
     out_dir = Path(out_dir)
     tmp = out_dir / f"tmp-{plan['name']}"
     tmp.mkdir(parents=True, exist_ok=True)
