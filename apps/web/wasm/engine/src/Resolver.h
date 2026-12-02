@@ -74,10 +74,13 @@ public:
         // Deterministic humanization seed from the canonical song bytes
         // (docs/61 §2 preferred path). Owned per-resolve so the velocity grid is
         // reproducible run-to-run for a given song.
+        // Seeded per instrument and section (reseed, below), not from the whole song: an edit to one part changes
+        // only that part's random variation (owner 2026-12-02: removing one fill had changed the feel of the rap).
+        // The song-wide seeds stay for any draw made outside an instrument's section.
         rng_.setSeed(Random::seedFromString(songJson));
-        // Its own stream, so the velocities by position move no other random draw.
         velocityRng_.setSeed(Random::seedFromString(songJson + "velocity by position"));
         timingRng_.setSeed(Random::seedFromString(songJson + "humanized timing"));
+        songSalt_ = song_.value("genre", std::string()) + "|" + song_.value("key", std::string());
 
         // --- Structure/timeline math (Sequencer.cpp:386,436-442) -------------
         // 4/4 throughout, a single tempo inserted at beat 0; segments are laid
@@ -146,6 +149,15 @@ private:
     std::unique_ptr<nlohmann::ordered_json> songOrdered_;
     Random rng_;
     Random velocityRng_;  // legacyTonalVelocity (tonal notes, Virtual Guitarist strums)
+    std::string songSalt_;  // what an instrument's section seed shares across the song's versions
+    // Each instrument's section draws from its own seeds: the same part plays with the same variation in every
+    // version of the song (velocities, humanized timing, randomised velocities).
+    void reseed(const std::string& instName, const std::string& segName) {
+        const std::string key = songSalt_ + "|" + instName + "|" + segName + "|";
+        rng_.setSeed(Random::seedFromString(key));
+        velocityRng_.setSeed(Random::seedFromString(key + "velocity by position"));
+        timingRng_.setSeed(Random::seedFromString(key + "humanized timing"));
+    }
     Random timingRng_;    // humanized note starts (synths and keys), its own stream so velocities are unchanged
     double secPerBeat_ = 0.5;
     std::vector<Segment> segments_;
@@ -346,6 +358,7 @@ private:
         for (const auto& seg : segments_) {
             if (!seg.bars) continue;
             if (!isInstrumentInSegment(seg.name, inst.name)) continue;
+            reseed(inst.name, seg.name);
 
             // Override (if present) replaces the pattern for this segment.
             const json* overrideData = arrangementData(seg.name, "overrides", inst.name);
@@ -420,6 +433,7 @@ private:
         for (const auto& seg : segments_) {
             if (!seg.bars) continue;
             if (!isInstrumentInSegment(seg.name, inst.name)) continue;
+            reseed(inst.name, seg.name);
 
             const json* overrideData = arrangementData(seg.name, "overrides", inst.name);
             const json& effective = (overrideData && overrideData->is_object()) ? *overrideData : *pattern;
@@ -564,6 +578,7 @@ private:
 
         for (const auto& seg : segments_) {
             if (!isInstrumentInSegment(seg.name, inst.name)) continue;
+            reseed(inst.name, seg.name);
             const int barsCount = seg.numBars;
             const double startSec = seg.startBeat * secPerBeat_;
             const double endSec = startSec + barsCount * BEATS_PER_BAR * secPerBeat_;
@@ -678,6 +693,7 @@ private:
         Track track; track.name = inst.name;
         for (const auto& seg : segments_) {
             if (!isInstrumentInSegment(seg.name, inst.name)) continue;
+            reseed(inst.name, seg.name);
             Clip c; c.name = seg.name; c.type = "wave";
             c.startSec = seg.startBeat * secPerBeat_;
             c.endSec = c.startSec + seg.numBars * BEATS_PER_BAR * secPerBeat_;
@@ -742,6 +758,7 @@ private:
             for (const auto& inst : insts) {
                 if (inst.type != "transitionSample") continue;
                 if (!isInstrumentInSegment(seg.name, inst.name)) continue;
+            reseed(inst.name, seg.name);
                 const json* td = getTransitionData(seg.name, inst.id);
                 if (!td) continue;
                 double duration = 0.0;
@@ -800,6 +817,7 @@ private:
         track.name = inst.name;
         for (const auto& seg : segments_) {
             if (!isInstrumentInSegment(seg.name, inst.name)) continue;
+            reseed(inst.name, seg.name);
             std::string key;
             const json* td = getTransitionData(seg.name, inst.id, &key);
             if (!td) continue;
