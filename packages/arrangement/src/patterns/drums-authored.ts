@@ -88,6 +88,11 @@ function hit(lanes: Lanes, lane: string, beat: number): void {
   (lanes[lane] ??= []).push(beat);
 }
 
+/** Takes a lane's hits at or after `from` out (the phrase's last half beat left open). */
+function dropFrom(lanes: Lanes, lane: string, from: number): void {
+  if (lanes[lane]) lanes[lane] = lanes[lane]!.filter((b) => b < from);
+}
+
 function finish(lanes: Lanes): DrumBlueprint {
   const out: Record<string, number[]> = {};
   for (const [lane, beats] of Object.entries(lanes)) {
@@ -306,6 +311,76 @@ function clubDrop(rng: Rng): DrumBlueprint {
   return finish(lanes);
 }
 
+// ---- Casperaki Techno (owner 2026-12-02: "I seem to also recall techno songs with busier drums - ours is very synth
+// heavy and just bass and a very soft loop sometimes") ----
+// Techno's drums drive the track: a kick on every beat, the clap on 2 and 4, closed hats in 16ths, an open hat on every
+// &, a shaker or percussion working the 16ths in between; the drop adds a ride on the 8ths and a 3+3+2 percussion
+// figure; the build rolls the snare from 8ths to 16ths to 32nds. Each a 4-bar phrase, its last bar varied.
+
+function technoCore(lanes: Lanes, rng: Rng, opts: { readonly clap: boolean; readonly openHats: boolean }): void {
+  const snareWithClap = rng.next() < 0.3;
+  for (let bar = 0; bar < 4; bar++) {
+    const o = bar * 4;
+    for (let b = 0; b < 4; b++) hit(lanes, 'bassDrum1', o + b);
+    if (opts.clap) for (const b of [1, 3]) {
+      hit(lanes, 'clap', o + b);
+      if (snareWithClap) hit(lanes, 'snareDrum1', o + b);
+    }
+    for (let b = 0; b < 4; b++) {
+      for (const s of [0, 0.25, 0.5, 0.75]) if (!(opts.openHats && s === 0.5)) hit(lanes, 'hiHatClosed1', o + b + s);
+      if (opts.openHats) hit(lanes, 'hiHatOpen', o + b + 0.5);
+    }
+  }
+}
+
+/** A shaker or percussion line between the hats: every 16th "e" and "a", or a 3+3+2 figure in 16ths. */
+function technoPerc(lanes: Lanes, rng: Rng, kind: 'offs' | 'threeThreeTwo'): void {
+  for (let bar = 0; bar < 4; bar++) {
+    const o = bar * 4;
+    if (kind === 'offs') for (let b = 0; b < 4; b++) for (const s of [0.25, 0.75]) hit(lanes, 'shaker', o + b + s);
+    else for (const s of [0, 0.75, 1.5, 2, 2.75, 3.5]) hit(lanes, 'tom1', o + s + (rng.next() < 0.5 ? 0 : 0.25));
+  }
+}
+
+/** The DJ intro: kick, 16th closed hats, the open hat on every &; no clap yet. */
+function technoIntro(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  technoCore(lanes, rng, { clap: false, openHats: true });
+  return finish(lanes);
+}
+
+/** The groove: kick, clap on 2 and 4, 16th hats with the open hat on every &, a shaker on the 16ths in between, and a
+ *  clap pickup at the end of the phrase. */
+function technoGroove(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  technoCore(lanes, rng, { clap: true, openHats: true });
+  technoPerc(lanes, rng, 'offs');
+  if (rng.next() < 0.6) for (const b of [15.5, 15.75]) hit(lanes, 'clap', b);
+  return finish(lanes);
+}
+
+/** The build: kick and clap, 16th hats, the snare rolling in 8ths through bars 3, 16ths and 32nds into the drop. */
+function technoBuild(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  technoCore(lanes, rng, { clap: true, openHats: false });
+  for (let b = 8; b < 12; b += 0.5) hit(lanes, 'snareDrum1', b);
+  for (let b = 12; b < 14; b += 0.25) hit(lanes, 'snareDrum1', b);
+  for (let b = 14; b < 16; b += 0.125) hit(lanes, 'snareDrum1', b);
+  return finish(lanes);
+}
+
+/** The drop: the groove with a ride on the 8ths and a 3+3+2 percussion figure; the kick and hats drop out on the
+ *  phrase's last half beat now and then. */
+function technoDrop(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  technoCore(lanes, rng, { clap: true, openHats: true });
+  technoPerc(lanes, rng, 'offs');
+  technoPerc(lanes, rng, 'threeThreeTwo');
+  for (let b = 0; b < 16; b += 0.5) hit(lanes, 'ride', b);
+  if (rng.next() < 0.4) for (const lane of ['bassDrum1', 'hiHatClosed1', 'hiHatOpen'] as const) dropFrom(lanes, lane, 15.5);
+  return finish(lanes);
+}
+
 /** Generators by name, referenced from proposals and (once approved) from
  *  bank-index.json `{ "authoredAlgo": "<name>" }`. */
 export const AUTHORED_DRUM_ALGOS: Readonly<Record<string, AuthoredDrumGenerator>> = {
@@ -319,4 +394,8 @@ export const AUTHORED_DRUM_ALGOS: Readonly<Record<string, AuthoredDrumGenerator>
   clubVerse,
   clubBuild,
   clubDrop,
+  technoIntro,
+  technoGroove,
+  technoBuild,
+  technoDrop,
 };

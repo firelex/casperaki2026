@@ -70,17 +70,28 @@ export function drumRolesForFamily(family: string): DrumRole[] {
   return DRUM_ROLES.filter((r) => DRUM_ROLE_FAMILIES[r] === family);
 }
 
+/** Roles that share a family but need their own kind of sound (owner 2026-12-02, techno's ride on the 8ths played a
+ *  reverse cymbal): crashes from crash hits, the ride from rides. Every genre's crash and ride had been the family's
+ *  first sound: an ambient swell (ballad), a reverse cymbal (EDM), a ride as the crash (pop, rock, latin, schlager). */
+const ROLE_KINDS: Readonly<Partial<Record<DrumRole, readonly string[]>>> = {
+  crash1: ['cymbalsCrashHit'],
+  crash2: ['cymbalsCrashHit'],
+  ride: ['cymbalsRideRim', 'cymbalsRideBell'],
+};
+
 /** The genre's default sound for a family (the deterministic pick), or undefined when the family has no rows. A
  *  derived genre (genre recipe) picks as its base genre, from its own sample library for the families it names
  *  (Casperaki Pop: kick, snare and clap from drLuke). */
-export function defaultDrumEntry(family: string, songGenre: string): ValidatedCatalogEntry | undefined {
+export function defaultDrumEntry(family: string, songGenre: string, role?: DrumRole): ValidatedCatalogEntry | undefined {
   const recipe = SongGenreSchema.safeParse(songGenre).success ? genreRecipe(songGenre) : undefined;
   const genre = recipe?.base ?? songGenre;
   const all = loadValidatedCatalog().entries.filter((e) => e.family === family);
   const own = recipe?.drumLibrary?.families.includes(family) ? recipe.drumLibrary : undefined;
   // Without a library of its own, a genre never draws a pack's sounds (catalog/pack-styles.ts).
+  const kinds = role !== undefined ? ROLE_KINDS[role] : undefined;
+  const ofKind = kinds === undefined ? all : all.filter((e) => kinds.includes(e.lowLevel));
   const candidates =
-    own === undefined ? all.filter(isGeneralSound) : own.library !== undefined ? all.filter((e) => e.library === own.library) : all.filter((e) => e.mainStyle === own.style);
+    own === undefined ? ofKind.filter(isGeneralSound) : own.library !== undefined ? ofKind.filter((e) => e.library === own.library) : ofKind.filter((e) => e.mainStyle === own.style);
   if (own !== undefined && candidates.length === 0) throw new Error(`the ${songGenre} drums take ${family} from "${own.library ?? own.style}", which has none`);
   if (candidates.length === 0) return undefined;
   const primary = candidates.filter((e) => e.mainStyle === genre);
@@ -115,7 +126,7 @@ export function drumKit(genre: string, overrides: Readonly<Record<string, string
     const id = overrides[role];
     return id !== undefined
       ? { role, family, entry: drumSoundEntry(role, id), overridden: true }
-      : { role, family, entry: defaultDrumEntry(family, genre), overridden: false };
+      : { role, family, entry: defaultDrumEntry(family, genre, role), overridden: false };
   });
 }
 

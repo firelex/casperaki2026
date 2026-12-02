@@ -2,9 +2,9 @@
   "$schemaVersion": 1,
   "$description": "Catalog-vs-disk audit. Compares each entry in the frozen instrument catalog snapshot against an observed sample-library disk index, classifying matched / missing / ambiguous rows + duplicate-claim and unmatched-file diagnostics. `contentHash` is a SHA-256 over the canonical bytes of summary + matched + missing + ambiguous + duplicateCandidates + unmatchedDiskFiles; auditedAt and sampleRoot are outside the hashed region so the audit identity depends only on (catalog state, disk state).",
   "LEGACY_PROVENANCE": {
-    "catalogContentHash": "bf4c6141918a9c8d743bd0ba0abdeb27f54e2898875874748dbf8eddd0f54f36",
+    "catalogContentHash": "5d99de6309f1b2697fd95ac80f2e980c37964b2ff885e19d35f79f14a1e5ddf2",
     "sampleRoot": "/mnt/d/Scissero Dropbox/Mathias Strasser/datigator-instruments/instruments",
-    "auditedAt": "2026-12-02T20:54:12.294Z",
+    "auditedAt": "2026-12-02T21:10:56.829Z",
     "auditor": "packages/arrangement/scripts/audit-sample-library.mjs",
     "rules": "Each catalog row is resolved against an ordered list of candidate relative paths produced by named join rules. The first rule whose path exists on disk wins; if none match, the row is reported missing with every candidate listed. Rules in order: [simple] {family} - {lowLevel} - {mainStyle} - [{library} - ]{preset}[ - {key}].mp3 — nulls skipped; key appended only when present.  |  [fx-key-bpm] fx rows where the catalog preset ends with \" - {bpm}\": strip that suffix and format the file as \"{prefix} - {presetStem} - {key} {bpm}bpm.mp3\".  |  [simple-enharmonic] Simple rule with enharmonic-sharp key spelling (catalog flat → disk sharp: Eb→D#, Bb→A#, Db→C#, Gb→F#, Ab→G#). Only emits a candidate when the catalog key is flat-spelled.  |  [fx-key-bpm-enharmonic] fx-key-bpm rule with enharmonic-sharp key spelling. Only fires when the catalog key is flat-spelled.",
     "aliasesApplied": [
@@ -40,7 +40,7 @@
       }
     ]
   },
-  "contentHash": "2a7287aea598025b89ad8f9193007703b29f631c1e422a084eb7d0275be52ac4",
+  "contentHash": "9ce20cc30144260349ab8e1503b74102e2f283eb04bef4d9061624c8080b68eb",
   "summary": {
     "catalogRowsChecked": 25033,
     "matched": 25016,
@@ -2540,11 +2540,6 @@
     {
       "catalogId": "04bbaf56355730b9",
       "matchedPath": "percussionLoops/percussionLoopsAcoustic_120-150bpm/percussionLoops - percussionLoopsAcoustic_120-150bpm - latin - FLP_CONGAS_122bpm_32_modified.mp3",
-      "matchedRule": "simple"
-    },
-    {
-      "catalogId": "04bc592d8c4204b8",
-      "matchedPath": "cymbals/cymbalsCrashHit/cymbals - cymbalsCrashHit - techno - loopmasters - DT_CR_intenserev.mp3",
       "matchedRule": "simple"
     },
     {
@@ -9418,6 +9413,11 @@
       "matchedRule": "simple"
     },
     {
+      "catalogId": "12f1279a4fd51e8f",
+      "matchedPath": "cymbals/cymbalsReverse/cymbals - cymbalsReverse - techno - loopmasters - DT_CR_intenserev.mp3",
+      "matchedRule": "simple"
+    },
+    {
       "catalogId": "12f14334aa18bd55",
       "matchedPath": "percussionBreaks/percussionBreaksFills/percussionBreaks - percussionBreaksFills - latin - FLP_TIMBALE_120bpm_07_modified.mp3",
       "matchedRule": "simple"
@@ -11495,6 +11495,11 @@
     {
       "catalogId": "1717e1e474640b36",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_90-119bpm/percussionLoops - percussionLoopsElectronic_90-119bpm - urban - oversampled - UFBT_top_loop_19_91bpm_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "171a8593d8f88913",
+      "matchedPath": "cymbals/cymbalsReverse/cymbals - cymbalsReverse - techno - loopmasters - DT_CR_reverse2.mp3",
       "matchedRule": "simple"
     },
     {
@@ -14810,6 +14815,11 @@
     {
       "catalogId": "1e226d1125dfc1ed",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - edm - bigZ - Layer Loop 2 (131bpm)_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "1e2896fac0897ca9",
+      "matchedPath": "cymbals/cymbalsReverse/cymbals - cymbalsReverse - techno - loopmasters - DT_CR_reverse.mp3",
       "matchedRule": "simple"
     },
     {
@@ -18595,6 +18605,11 @@
     {
       "catalogId": "261b2797e1402a60",
       "matchedPath": "percussionBreaks/percussionBreaksBuildups/percussionBreaks - percussionBreaksBuildups - edm - oversampled - UFBT_build_loop_41_144bpm_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "261cb5d74f9f6b9d",
+      "matchedPath": "cymbals/cymbalsReverse/cymbals - cymbalsReverse - techno - loopmasters - DT_CR_longreverse.mp3",
       "matchedRule": "simple"
     },
     {
@@ -24278,11 +24293,6 @@
       "matchedRule": "simple"
     },
     {
-      "catalogId": "30e97117703c1bce",
-      "matchedPath": "cymbals/cymbalsCrashHit/cymbals - cymbalsCrashHit - techno - loopmasters - DT_CR_reverse3.mp3",
-      "matchedRule": "simple"
-    },
-    {
       "catalogId": "30e973e0ecd83be2",
       "matchedPath": "fx/fxTonalReverse/fx - fxTonalReverse - edm - bigZ - Reverses_1 - D#.mp3",
       "matchedRule": "simple"
@@ -27485,11 +27495,6 @@
     {
       "catalogId": "378583caa25f2093",
       "matchedPath": "percussionLoops/percussionLoopsAcoustic_90-119bpm/percussionLoops - percussionLoopsAcoustic_90-119bpm - latin - FLP_DJEMBE_117bpm_24_modified.mp3",
-      "matchedRule": "simple"
-    },
-    {
-      "catalogId": "3787c7531fbfa239",
-      "matchedPath": "cymbals/cymbalsCrashHit/cymbals - cymbalsCrashHit - techno - loopmasters - DT_CR_revtrance.mp3",
       "matchedRule": "simple"
     },
     {
@@ -32698,6 +32703,11 @@
       "matchedRule": "simple"
     },
     {
+      "catalogId": "41f456a97815ba59",
+      "matchedPath": "cymbals/cymbalsReverse/cymbals - cymbalsReverse - techno - loopmasters - DT_CR_reverecho.mp3",
+      "matchedRule": "simple"
+    },
+    {
       "catalogId": "41f55c2796b93f7f",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - loopmasters - DT_Drmlp_tripletdrop_150bpm_modified.mp3",
       "matchedRule": "simple"
@@ -36898,11 +36908,6 @@
       "matchedRule": "simple"
     },
     {
-      "catalogId": "4a32c7b336f28b27",
-      "matchedPath": "cymbals/cymbalsCrashHit/cymbals - cymbalsCrashHit - techno - loopmasters - DT_CR_longreverse.mp3",
-      "matchedRule": "simple"
-    },
-    {
       "catalogId": "4a3703b8b6f4423e",
       "matchedPath": "tonalLoops/tonalLoopsAtmo/tonalLoops - tonalLoopsAtmo - techno - riemann - BT10_Atmospheric_loop_10_131bpm_modified - C#.mp3",
       "matchedRule": "simple"
@@ -37250,11 +37255,6 @@
     {
       "catalogId": "4ae7bc6883f47e43",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - loopmasters - DT_Drmlp_bigdeep_146bpm_modified.mp3",
-      "matchedRule": "simple"
-    },
-    {
-      "catalogId": "4ae989ecf90540ae",
-      "matchedPath": "cymbals/cymbalsCrashHit/cymbals - cymbalsCrashHit - techno - loopmasters - DT_CR_reverse2.mp3",
       "matchedRule": "simple"
     },
     {
@@ -47333,11 +47333,6 @@
       "matchedRule": "simple"
     },
     {
-      "catalogId": "5faf4e616ba735eb",
-      "matchedPath": "cymbals/cymbalsCrashHit/cymbals - cymbalsCrashHit - techno - loopmasters - DT_CR_reverse.mp3",
-      "matchedRule": "simple"
-    },
-    {
       "catalogId": "5fb050019390da3f",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - loopmasters - DT_Drmlp_bishbash_02_138bpm_modified.mp3",
       "matchedRule": "simple"
@@ -51033,6 +51028,11 @@
       "matchedRule": "simple"
     },
     {
+      "catalogId": "66bbafac2b464fec",
+      "matchedPath": "cymbals/cymbalsReverse/cymbals - cymbalsReverse - techno - loopmasters - DT_CR_reverse3.mp3",
+      "matchedRule": "simple"
+    },
+    {
       "catalogId": "66c0193b8f322eef",
       "matchedPath": "percussionLoops/percussionLoopsElectronic_120-150bpm/percussionLoops - percussionLoopsElectronic_120-150bpm - techno - loopmasters - DT_Drmlp_addpercussion_129bpm_modified.mp3",
       "matchedRule": "simple"
@@ -54205,6 +54205,11 @@
     {
       "catalogId": "6da3edae97a3a1c0",
       "matchedPath": "percussionLoops/percussionLoopsAcoustic_90-119bpm/percussionLoops - percussionLoopsAcoustic_90-119bpm - latin - FLP_CONGAS_119bpm_35_modified.mp3",
+      "matchedRule": "simple"
+    },
+    {
+      "catalogId": "6da4b988f8b2fd02",
+      "matchedPath": "cymbals/cymbalsReverse/cymbals - cymbalsReverse - techno - loopmasters - DT_CR_revtrance.mp3",
       "matchedRule": "simple"
     },
     {
@@ -122955,11 +122960,6 @@
     {
       "catalogId": "fb644a05c9b8884a",
       "matchedPath": "percussionBreaks/percussionBreaksBuildups/percussionBreaks - percussionBreaksBuildups - edm - oversampled - UFBT_build_loop_13_147bpm_modified.mp3",
-      "matchedRule": "simple"
-    },
-    {
-      "catalogId": "fb675ca3b3b2ddaf",
-      "matchedPath": "cymbals/cymbalsCrashHit/cymbals - cymbalsCrashHit - techno - loopmasters - DT_CR_reverecho.mp3",
       "matchedRule": "simple"
     },
     {

@@ -381,15 +381,16 @@ export const GENRE_RECIPES = {
       { default: ['vi', 'IV', 'vi', 'V'] },
       { default: ['vi', 'vi', 'ii', 'ii'] },
     ],
-    // The techno packs' drums (Riemann, Loopmasters Deep Trance Techno). Not cymbals: that family holds the crashes too.
-    drumLibrary: { style: 'techno', families: ['kickDrums', 'snareDrums', 'clapsSnaps', 'hiHatsClosed', 'hiHatsOpen'] },
+    // The techno packs' drums (Riemann, Loopmasters Deep Trance Techno), their crashes and rides too (picked by role).
+    drumLibrary: { style: 'techno', families: ['kickDrums', 'snareDrums', 'clapsSnaps', 'hiHatsClosed', 'hiHatsOpen', 'cymbals'] },
+    // Techno's own drums (drums-authored.ts technoIntro/Groove/Build/Drop; owner 2026-12-02: "busier drums").
     drumStyles: {
-      intro: ['club-drop', 'club-verse'],
-      verse: ['club-drop', 'club-verse'],
-      preChorus: ['club-build'],
-      bridge: ['club-drop'],
-      break: ['club-verse'],
-      outro: ['club-drop', 'club-verse'],
+      intro: ['techno-intro'],
+      verse: ['techno-groove'],
+      preChorus: ['techno-build'],
+      bridge: ['techno-drop'],
+      break: ['techno-groove'],
+      outro: ['techno-groove', 'techno-intro'],
     },
     bassLines: {
       intro: ['rolling', 'offbeat'],
@@ -415,9 +416,9 @@ export const GENRE_RECIPES = {
     soundStyle: 'techno',
     // The texture loop (a drone or atmosphere) sits under the parts: +6 dB over the engine's soft-pad level (the chord
     // loops it replaced needed +12, measured 18 dB under the mix on 2026-12-02).
-    // The sequence drives the track: +10 dB over the engine's pluck level (measured 20 dB under the mix in the drop at
-    // the standard level, 2026-12-02; +10 gives about +5: the master chain holds the drum sections at -9.4 dB RMS).
-    mix: { lanes: { 'Tonal Loop': { volumeDb: 6 }, Synths: { volumeDb: 10 } }, buses: {} },
+    // Drum-led (owner 2026-12-02: "ours is very synth heavy and just bass and a very soft loop"): the drum loop +6 dB,
+    // the sequence +4 dB over the engine's pluck level (it measured 20 dB under the mix in the drop at 0), the pad -4.
+    mix: { lanes: { 'Tonal Loop': { volumeDb: 6 }, Synths: { volumeDb: 4 }, Loop: { volumeDb: 6 }, Pad: { volumeDb: -4 } }, buses: {} },
     // The texture loop: a drone or an atmosphere in the song's key (the chord, synth, bass and pad loops were taken out,
     // owner 2026-12-02: "Take out the tonal parts then and build a pattern generator"; techno-lines.ts writes the
     // sequence).

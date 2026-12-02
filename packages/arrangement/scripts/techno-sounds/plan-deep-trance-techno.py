@@ -104,7 +104,10 @@ def hits(folder):
     for sub in sorted(p for p in folder.iterdir() if p.is_dir()):
         for p in sorted(sub.glob('*.[wW][aA][vV]')):
             sh = shape(str(p))
-            if sub.name in HIT_FOLDERS:
+            if sub.name == 'Crashes' and sh['peakFrac'] > 0.3:
+                # a reversed crash (loudest late) is not a crash hit
+                family, low, what = 'cymbals', 'cymbalsReverse', f"reverse crash (loudest at {sh['peakFrac']:.0%} of its length)"
+            elif sub.name in HIT_FOLDERS:
                 family, low, what = HIT_FOLDERS[sub.name]
             elif sub.name == 'Hats':
                 family, low, what = ('hiHatsOpen', 'hiHatsOpenElectronic', 'open hat') if sh['dur'] > 0.3 else ('hiHatsClosed', 'hiHatsClosedElectronic', 'closed hat')

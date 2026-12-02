@@ -93,3 +93,17 @@ re-creatable from `~/casperaki-incoming`) and from the catalog (`scripts/remove-
   ones were refiled as pads and a chord stab with a 513 ms attack removed.
 
 Next: a filter envelope per note in the sampler, for an acid line.
+
+## Drum-led (later 2026-12-02)
+
+Owner: "I seem to also recall techno songs with busier drums - ours is very synth heavy and just bass and a very soft
+loop sometimes". Techno now has its own drums (`drums-authored.ts` technoIntro / technoGroove / technoBuild /
+technoDrop, styles `techno-*` in bank-index.json): a kick on every beat, the clap on 2 and 4, closed hats in 16ths and
+an open hat on every &, a shaker on the 16ths between; the drop adds a ride on the 8ths and a 3+3+2 percussion figure;
+the build rolls the snare from 8ths to 16ths to 32nds. The starting mix: drum loop +6 dB, sequence +4, pad -4. With the
+drums muted, the rest measures about 10 dB under the full mix.
+
+Cymbals by role (`drums/kit.ts ROLE_KINDS`, every genre): crashes from crash hits, the ride from rides. Every genre's
+crash and ride had been one sound, the family's first: an ambient swell (ballad), a reverse cymbal (EDM, techno), a ride
+as the crash (pop, rock, latin, schlager). Techno takes its cymbals from its packs; seven reversed crashes of Deep
+Trance Techno were refiled as reverse cymbals (the plan now files a crash loudest late as one).

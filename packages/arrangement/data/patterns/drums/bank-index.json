@@ -197,6 +197,18 @@
     },
     "authored-d2-brightpop-clap-snap": {
       "file": "authored/d2-brightpop-clap-snap.json"
+    },
+    "techno-intro": {
+      "authoredAlgo": "technoIntro"
+    },
+    "techno-groove": {
+      "authoredAlgo": "technoGroove"
+    },
+    "techno-build": {
+      "authoredAlgo": "technoBuild"
+    },
+    "techno-drop": {
+      "authoredAlgo": "technoDrop"
     }
   },
   "genreStyles": {
