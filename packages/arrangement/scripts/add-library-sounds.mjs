@@ -22,7 +22,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const CATALOG = resolve(HERE, '../data/instrument-catalog.union.json');
 const AUDIT = resolve(HERE, '../data/sample-library.audit.json');
 
-const manifests = process.argv.slice(2);
+// --update-info: rows already present take the manifest's info (a pack re-annotated after measuring).
+const updateInfo = process.argv.includes('--update-info');
+const manifests = process.argv.slice(2).filter((a) => a !== '--update-info');
 if (manifests.length === 0) {
   process.stderr.write('usage: node scripts/add-library-sounds.mjs <manifest.json> [...]\n');
   process.exit(2);
@@ -51,10 +53,10 @@ const sounds = manifests.flatMap((m) =>
 );
 
 const catalog = InstrumentCatalogSnapshotSchema.parse(JSON.parse(readFileSync(CATALOG, 'utf8')));
-const { snapshot, added, alreadyPresent } = addImportedSounds(catalog, sounds);
+const { snapshot, added, alreadyPresent, infoUpdated } = addImportedSounds(catalog, sounds, { updateInfo });
 writeFileSync(CATALOG, JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
 process.stderr.write(
-  `[add-library-sounds] ${added} rows added, ${alreadyPresent} already present; ` +
+  `[add-library-sounds] ${added} rows added, ${alreadyPresent} already present (${infoUpdated} with new info); ` +
   `${snapshot.entries.length} rows, contentHash ${snapshot.contentHash.slice(0, 12)}…\n` +
   `[add-library-sounds] now re-run: node scripts/audit-sample-library.mjs\n`,
 );

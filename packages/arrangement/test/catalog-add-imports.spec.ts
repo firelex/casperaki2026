@@ -53,3 +53,15 @@ describe('addImportedSounds', () => {
     expect(() => addImportedSounds(base, [{ ...kick, mainStyle: 'nope' }])).toThrow();
   });
 });
+
+describe('addImportedSounds — updateInfo', () => {
+  it('replaces the info of an imported row already present, and only with the option', () => {
+    const once = addImportedSounds(base, [kick]).snapshot;
+    const relabelled = { ...kick, info: 'kick, measured; from RK_TEST_Kick_01.wav' };
+    expect(addImportedSounds(once, [relabelled]).infoUpdated).toBe(0);
+    const r = addImportedSounds(once, [relabelled], { updateInfo: true });
+    expect(r.infoUpdated).toBe(1);
+    expect(r.snapshot.entries.find((e) => e.preset === 'TEST_Kick_01')!.info).toBe(relabelled.info);
+    expect(r.snapshot.contentHash).not.toBe(once.contentHash);
+  });
+});

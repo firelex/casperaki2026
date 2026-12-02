@@ -1079,7 +1079,7 @@ function chordLoopTonic(ctx: GeneratorContext): { pc: number; mode: 'minor' | 'm
   return { pc: (majorTonic + degree) % 12, mode: numeral === numeral.toLowerCase() ? 'minor' : 'major' };
 }
 
-/** A recipe's loops (docs/74): the drum loop (a row of the recipe's library at the song's tempo whose `info` names one
+/** A recipe's loops (docs/74): the drum loop (a row of the recipe's style at the song's tempo whose `info` names one
  *  of its kinds) and the tonal loop (a row of its `tonalLoops<Kind>` folders at the song's tempo, in the key and mode of
  *  the chord loop's chord). Throws when the library has none: the genre is built on them. */
 function selectRecipeLoops(
@@ -1091,18 +1091,18 @@ function selectRecipeLoops(
   const bpm = ctx.params.bpm;
   const kindOf = (e: ValidatedCatalogEntry) => (e.info ?? '').split(';')[0]!.trim();
   const drums = entries.filter(
-    (e) => e.family === 'percussionLoops' && e.library === spec.library && e.bpm === bpm && spec.percussionKinds.includes(kindOf(e)),
+    (e) => e.family === 'percussionLoops' && e.mainStyle === spec.style && e.bpm === bpm && spec.percussionKinds.includes(kindOf(e)),
   );
-  if (drums.length === 0) throw new Error(`selectInstruments: the "${spec.library}" library has no drum loop (${spec.percussionKinds.join(', ')}) at ${bpm} bpm`);
+  if (drums.length === 0) throw new Error(`selectInstruments: the "${spec.style}" packs have no drum loop (${spec.percussionKinds.join(', ')}) at ${bpm} bpm`);
   const tonic = chordLoopTonic(ctx);
   const lows = spec.tonalKinds.map((k) => `tonalLoops${k}`);
   const tonal = entries.filter(
     (e) =>
-      e.family === 'tonalLoops' && e.library === spec.library && e.bpm === bpm && lows.includes(e.lowLevel) &&
+      e.family === 'tonalLoops' && e.mainStyle === spec.style && e.bpm === bpm && lows.includes(e.lowLevel) &&
       e.key !== null && PITCH_CLASS[e.key] === tonic.pc && kindOf(e) === tonic.mode,
   );
   if (tonal.length === 0) {
-    throw new Error(`selectInstruments: the "${spec.library}" library has no ${tonic.mode} tonal loop (${spec.tonalKinds.join(', ')}) at ${bpm} bpm in pitch class ${tonic.pc}`);
+    throw new Error(`selectInstruments: the "${spec.style}" packs have no ${tonic.mode} tonal loop (${spec.tonalKinds.join(', ')}) at ${bpm} bpm in pitch class ${tonic.pc}`);
   }
   return {
     loop: { displayName: LOOP_DISPLAY_NAME, entry: rng.fork('drums').pick(sortById(drums)), pickSource: 'genre' },

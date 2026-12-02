@@ -48,6 +48,26 @@ KINDS = {
 TEMPO_FIX = {'RK_MG2_Clap_Loop_11_142bpm.wav': 140}
 
 
+# A loop whose energy below 110 Hz is at least this share of the whole has a kick or a low drum in it (measured on the
+# pack's labelled loops: every beat, groove and kick loop 0.73 or more, every hat, clap, ride and snare loop 0.18 or
+# less). Such a loop is filed as 'low percussion', whatever its folder says, so no recipe lays it over its own kick.
+LOW_END_SHARE = 0.3
+
+
+def low_end_share(audio, sr):
+    from scipy.signal import butter, sosfilt
+    m = audio.mean(axis=1)
+    lo = sosfilt(butter(4, 110, 'low', fs=sr, output='sos'), m)
+    return float(np.sqrt(np.mean(lo ** 2)) / (np.sqrt(np.mean(m ** 2)) + 1e-12))
+
+
+def kind_of(folder, audio, sr):
+    kind = KINDS[folder]
+    if kind not in ('full beat', 'kick') and low_end_share(audio, sr) >= LOW_END_SHARE:
+        return 'low percussion'
+    return kind
+
+
 def tempo_of(name):
     m = re.search(r'_(\d{3})bpm', name) or re.search(r'_(1[2-4]\d)_', name)
     if not m:
@@ -120,6 +140,7 @@ def main(pack_dir, out_dir, rubberband, ffmpeg, workers='8'):
         if abs(len(audio) - n) > 0.05 * bar:
             raise RuntimeError(f'{src.name}: {len(audio) / sr:.3f} s is not whole bars at {bpm} bpm')
         audio = audio[:n] if len(audio) >= n else np.concatenate([audio, np.zeros((n - len(audio), audio.shape[1]))])
+        kind = kind_of(src.parent.name, audio, sr)
         cut = tmpdir / 'cut' / f'{stem}.wav'
         sf.write(cut, audio, sr, subtype='FLOAT')
         for to in BPMS:
@@ -127,7 +148,7 @@ def main(pack_dir, out_dir, rubberband, ffmpeg, workers='8'):
             name = f'percussionLoops - {DISK_LOW} - techno - riemann - {preset}.mp3'
             manifest.append({
                 'family': 'percussionLoops', 'lowLevel': CATALOG_LOW, 'mainStyle': 'techno', 'library': 'riemann',
-                'preset': preset, 'bpm': to, 'key': None, 'info': f'{KINDS[src.parent.name]}; {bars} bars; from {src.name}',
+                'preset': preset, 'bpm': to, 'key': None, 'info': f'{kind}; {bars} bars; from {src.name}',
                 'normalisation': '-24LUFS', 'diskPath': f'percussionLoops/{DISK_LOW}/{name}',
             })
             if not (out / name).exists():  # an interrupted run's files are kept

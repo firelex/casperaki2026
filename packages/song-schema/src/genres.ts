@@ -32,8 +32,11 @@ export interface GenreRecipe {
   readonly blurb: string;
   /** The genre it is generated as. */
   readonly base: Genre;
-  /** Drum sounds of these catalogue families come from one sample library (the catalogue's `library` field). */
-  readonly drumLibrary?: { readonly library: string; readonly families: readonly string[] };
+  /** Drum sounds of these catalogue families come from one sample library (the catalogue's `library` field), or from
+   *  every pack of one style (the catalogue's `mainStyle`: Casperaki Techno's packs, docs/74). */
+  readonly drumLibrary?: ({ readonly library: string; readonly style?: undefined } | { readonly style: string; readonly library?: undefined }) & {
+    readonly families: readonly string[];
+  };
   /** Drum styles (drums bank-index.json style names) per section type, instead of the base genre's. */
   readonly drumStyles: Readonly<Record<string, readonly string[]>>;
   /** Lanes that play in every section. */
@@ -133,11 +136,11 @@ export interface GenreRecipe {
   readonly tempoRange?: GenreTempoRange;
 }
 
-/** Loops a recipe plays from one sample library (docs/74): a drum loop of these kinds (the catalogue `info`'s first
+/** Loops a recipe plays from the packs of one style (docs/74): a drum loop of these kinds (the catalogue `info`'s first
  *  word: 'top', 'hats', 'percussion', 'ride', ...) and a tonal loop of these kinds (the `tonalLoops<Kind>` folders),
  *  each at the song's tempo, the tonal one in the key of the song's chord. */
 export interface RecipeLoops {
-  readonly library: string;
+  readonly style: string;
   readonly percussionKinds: readonly string[];
   readonly tonalKinds: readonly string[];
 }
@@ -356,8 +359,8 @@ export const GENRE_RECIPES = {
     ],
     // One chord (vi read in the major key: the minor tonic) through every section; the tonal loop carries the movement.
     chordLoop: { default: ['vi'] },
-    // Not cymbals: the family holds the crashes too, and the pack has rides only.
-    drumLibrary: { library: 'riemann', families: ['kickDrums', 'snareDrums', 'clapsSnaps', 'hiHatsClosed', 'hiHatsOpen'] },
+    // The techno packs' drums (Riemann, Loopmasters Deep Trance Techno). Not cymbals: that family holds the crashes too.
+    drumLibrary: { style: 'techno', families: ['kickDrums', 'snareDrums', 'clapsSnaps', 'hiHatsClosed', 'hiHatsOpen'] },
     drumStyles: {
       intro: ['club-drop', 'club-verse'],
       verse: ['club-drop', 'club-verse'],
@@ -391,7 +394,7 @@ export const GENRE_RECIPES = {
     // The tonal loop is the hook: measured 18 dB under the mix in the groove and the drop at the engine's pluck/pad
     // level (a first render, 2026-12-02); +12 dB puts it about 6 dB under the drums and fills the breakdown.
     mix: { lanes: { 'Tonal Loop': { volumeDb: 12 } }, buses: {} },
-    loops: { library: 'riemann', percussionKinds: ['top', 'hats', 'percussion', 'ride'], tonalKinds: ['Chord', 'Synth', 'Drone', 'Pad', 'Atmo'] },
+    loops: { style: 'techno', percussionKinds: ['top', 'hats', 'percussion', 'ride'], tonalKinds: ['Chord', 'Synth', 'Drone', 'Pad', 'Atmo'] },
     masteringReference: 'i-dont-wanna-wait',
   },
   casperakiDanceExtended: {

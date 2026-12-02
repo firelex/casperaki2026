@@ -38,10 +38,19 @@ export interface AddImportsResult {
   readonly added: number;
   /** Rows already in the catalog (same id): an import run twice adds nothing twice. */
   readonly alreadyPresent: number;
+  /** Rows already present whose `info` was replaced (with `updateInfo`). */
+  readonly infoUpdated: number;
 }
 
-export function addImportedSounds(catalog: InstrumentCatalogSnapshot, sounds: readonly ImportedSound[]): AddImportsResult {
+/** `updateInfo`: a row already present takes the manifest's `info` (a pack re-annotated after measuring, docs/74). */
+export function addImportedSounds(
+  catalog: InstrumentCatalogSnapshot,
+  sounds: readonly ImportedSound[],
+  options: { readonly updateInfo?: boolean } = {},
+): AddImportsResult {
   const entries = [...catalog.entries];
+  const indexById = new Map(entries.map((e, i) => [e.id, i]));
+  let infoUpdated = 0;
   const ids = new Set(entries.map((e) => e.id));
   let nextRow = Math.max(IMPORT_SOURCE_ROW_BASE, ...entries.filter((e) => e.source === 'import').map((e) => e.sourceRow + 1));
   let added = 0;
@@ -52,6 +61,12 @@ export function addImportedSounds(catalog: InstrumentCatalogSnapshot, sounds: re
     const id = deriveId(s.family, s.lowLevel, s.library, s.preset, s.key, s.bpm, s.mainStyle, []);
     if (ids.has(id)) {
       alreadyPresent++;
+      const i = indexById.get(id);
+      if (options.updateInfo && i !== undefined && entries[i]!.info !== s.info) {
+        if (entries[i]!.source !== 'import') throw new Error(`imported sound ${s.preset}: row ${id} is not an imported row; its info is not the import's to change`);
+        entries[i] = { ...entries[i]!, info: s.info };
+        infoUpdated++;
+      }
       continue;
     }
     const entry = InstrumentEntrySchema.parse({
@@ -89,5 +104,5 @@ export function addImportedSounds(catalog: InstrumentCatalogSnapshot, sounds: re
     vocabulary: buildVocabulary(entries),
     entries,
   };
-  return { snapshot, added, alreadyPresent };
+  return { snapshot, added, alreadyPresent, infoUpdated };
 }

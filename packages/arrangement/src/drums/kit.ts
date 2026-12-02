@@ -77,10 +77,11 @@ export function defaultDrumEntry(family: string, songGenre: string): ValidatedCa
   const recipe = SongGenreSchema.safeParse(songGenre).success ? genreRecipe(songGenre) : undefined;
   const genre = recipe?.base ?? songGenre;
   const all = loadValidatedCatalog().entries.filter((e) => e.family === family);
-  const lib = recipe?.drumLibrary?.families.includes(family) ? recipe.drumLibrary.library : undefined;
+  const own = recipe?.drumLibrary?.families.includes(family) ? recipe.drumLibrary : undefined;
   // Without a library of its own, a genre never draws a pack's sounds (catalog/pack-styles.ts).
-  const candidates = lib === undefined ? all.filter(isGeneralSound) : all.filter((e) => e.library === lib);
-  if (lib !== undefined && candidates.length === 0) throw new Error(`the ${songGenre} drums take ${family} from the "${lib}" library, which has none`);
+  const candidates =
+    own === undefined ? all.filter(isGeneralSound) : own.library !== undefined ? all.filter((e) => e.library === own.library) : all.filter((e) => e.mainStyle === own.style);
+  if (own !== undefined && candidates.length === 0) throw new Error(`the ${songGenre} drums take ${family} from "${own.library ?? own.style}", which has none`);
   if (candidates.length === 0) return undefined;
   const primary = candidates.filter((e) => e.mainStyle === genre);
   const secondary = candidates.filter((e) => e.addStyles.includes(genre as never));

@@ -52,8 +52,8 @@ New recipe hooks:
 - `soundStyle: 'techno'`: tonal lanes take the pack's sounds first (pluck basses, synth and chord stabs), else EDM's.
   Chord stabs only for the pluck; their stabs play the chord's root alone (`club-lines.ts`), as the sample holds the
   chord.
-- `drumLibrary: riemann` for kick, snare, clap and hats (not cymbals: crashes share that family).
-- `loops`: a drum loop (`top`, `hats`, `percussion` or `ride`: never one with a kick) and a tonal loop (chord, synth,
+- `drumLibrary: { style: 'techno' }` (every techno pack) for kick, snare, clap and hats (not cymbals: crashes share that family).
+- `loops` (by style, so every techno pack): a drum loop (`top`, `hats`, `percussion` or `ride`: never one with a kick or other low end) and a tonal loop (chord, synth,
   drone, pad or atmosphere) in the key and mode of the song's chord, both at the song's tempo
   (`selection/index.ts selectRecipeLoops`; throws when the library has none).
 - `partsPlan: 'techno'` (`selection/techno-parts.ts`): DJ intro and outro = beat + drum loop; groove = beat, bass, both
