@@ -48,8 +48,13 @@ const PHRASE_SEGMENT_PREFIXES = ['chorus', 'preChorus', 'bridge', 'verse'] as co
  *  from the chorus, brain sing/dropChops.ts; owner 2026-12-02, as in both reference songs). */
 function isSungSegment(ctx: GeneratorContext, name: string): boolean {
   if (ctx.recipe?.drop && baseType(name) === ctx.recipe.drop.sectionType) return false;
+  // A recipe lesson's sung break (EDM: the sung bridge before the last chorus).
+  if (baseType(name) === 'break' && recipeLessons(ctx)?.sungBreak) return true;
   return PHRASE_SEGMENT_PREFIXES.some((p) => name.startsWith(p));
 }
+
+/** The section type whose melodies a sung section takes: a sung break is sung as a bridge. */
+const melodyType = (type: string): string => (type === 'break' ? 'bridge' : type);
 
 function baseType(name: string): string {
   const m = /^[A-Za-z]+/u.exec(name);
@@ -266,7 +271,7 @@ export function sectionMelodies(ctx: GeneratorContext, structure: SongStructure,
       const select = (from: typeof rng) =>
         selectMergedPrecedent({
           desiredPatternLength: segment.bars.length,
-          segmentType,
+          segmentType: melodyType(segmentType),
           genre: ctx.params.genre,
           tempo: ctx.params.bpm,
           rng: from,

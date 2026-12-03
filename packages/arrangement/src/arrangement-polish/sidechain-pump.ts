@@ -115,6 +115,19 @@ export function applyQuieterParts(
   return { bySegment };
 }
 
+/** The gentle intro sweep: [share of the section, cutoff Hz]. */
+const GENTLE_SWEEP: readonly (readonly [number, number])[] = [
+  [0, 1500],
+  [0.5, 3000],
+  [0.85, 7000],
+  [1, 20000],
+];
+
+function gentleSweep(bars: number, bpm: number): AutomationPoint[] {
+  const beats = bars * BEATS_PER_BAR;
+  return GENTLE_SWEEP.map(([share, hz]) => ({ pointIn32ndNotes: share * beats * 8, pointInSeconds: (share * beats * 60) / bpm, value: hz }));
+}
+
 /** A recipe lesson's simmering pluck (EDM): its filter opens across the intro and closes across the outro, so the song
  *  fades in from a muffled arpeggio and back out to one. Unchanged without the lesson. */
 export function applySimmerFilter(
@@ -135,7 +148,11 @@ export function applySimmerFilter(
     if ((type !== 'intro' && type !== 'outro') || !simmer.includes(type)) continue;
     const active = activeBySegment.get(segment.name);
     if (!active) throw new Error(`applySimmerFilter: no selection for section "${segment.name}"`);
-    const opening = sweepPoints(segment.bars.length, ctx.params.bpm);
+    // With the intro riser lesson the intro opens gently (owner 2026-12-03: "make the swelling more subdued"): half open
+    // from the start, rising evenly; the drop's sweep, from nearly closed and opening fast at the end, was a big swell.
+    const opening = type === 'intro' && recipeLessons(ctx)?.introRiser === true
+      ? gentleSweep(segment.bars.length, ctx.params.bpm)
+      : sweepPoints(segment.bars.length, ctx.params.bpm);
     const sweep = type === 'intro' ? opening : opening.map((p, i) => ({ ...p, value: opening[opening.length - 1 - i]!.value }));
     // With the intro riser lesson the pad opens with the pluck in the intro (owner 2026-12-03: "more FX ... to the pads in
     // the beginning").

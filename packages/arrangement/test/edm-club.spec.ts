@@ -328,3 +328,20 @@ describe('EDM lessons after "more like Guetta" (owner 2026-12-03)', () => {
     expect(drop[first]![0]!.note).toBe(chorus[first]![0]!.note! + 12);
   });
 });
+
+describe('EDM: an extended form with a sung bridge (owner 2026-12-03, "Extend the form")', () => {
+  it('added sections are recorded, the existing ones regenerate unchanged, and the break is sung', async () => {
+    const { addSection, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate: make, writeMelody } = await import('../src/index.js');
+    let song = writeMelody(make(freshGenerateParams({ genre: 'edm', key: 'Am', bpm: 126, seed: 'extend-1' })));
+    const orig = song;
+    const at = (n: string) => song.songStructure.findIndex((s) => s.name === n);
+    song = addSection(song, 'break', at('bridge2') + 1, 8).song;
+    song = addSection(song, 'chorus', at('break1') + 1, 8).song;
+    const regen = make(generatorParams(song));
+    for (const s of orig.songStructure) {
+      expect((regen.arrangement[s.name]!.overrides as Record<string, unknown>).Vocal, s.name).toEqual((orig.arrangement[s.name]!.overrides as Record<string, unknown>).Vocal);
+    }
+    expect(Object.keys(song.arrangement['break1']!.overrides)).toContain('Vocal');
+    expect(lyricsFirstParts(generatorParams(song)).map((p) => p.part)).toContain('break');
+  });
+});

@@ -73,6 +73,10 @@ export function addSection(working: Song, type: string, index: number, bars?: nu
 
   const songStructure = [...working.songStructure];
   songStructure.splice(index, 0, seg);
-  const song = parseSong({ ...working, songStructure, arrangement: { ...working.arrangement, [name]: filtered } });
+  // The sections are recorded in the generator params, so what regenerates the song (lyrics first, a new melody, Sing's
+  // checks) knows the new section; a song with renamed sections keeps its params (the generator cannot name them).
+  const named = structure.every((s, i) => i === index || s.name === working.songStructure[i < index ? i : i - 1]!.name);
+  const generator = named ? { ...working.generator, params: { ...params, params: { ...(params.params ?? {}), structure } } } : working.generator;
+  const song = parseSong({ ...working, generator, songStructure, arrangement: { ...working.arrangement, [name]: filtered } });
   return { song, name };
 }

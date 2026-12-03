@@ -111,6 +111,9 @@ export interface GenreRecipe {
     readonly simmer?: readonly SongSectionType[];
     /** The intro builds: the pad's filter opens with the plucked synth's, and the intro ends with a riser (an uplifter). */
     readonly introRiser?: boolean;
+    /** Breaks are sung (a quiet sung bridge before the last chorus, where the recipe's bridge is its drop), to a melody
+     *  chosen as for a bridge. */
+    readonly sungBreak?: boolean;
     /** The highest note (the melody banks' note numbers: MIDI - 12) the sung melody of these section types is placed and
      *  fitted under (the melody is still chosen as usual). */
     readonly melodyMaxNote?: Readonly<Partial<Record<SongSectionType, number>>>;
@@ -305,6 +308,9 @@ const EDM_CLUB: GenreRecipe = {
       // chorus lyrics as a chant (lyricBrief). (A lower verse ceiling, D4, flattened the verse melodies: 4 pitches, long
       // repeated-note runs; not kept.)
       introRiser: true,
+      // Owner 2026-12-03: "Extend the form" with a sung bridge, a longer final chorus and a sung outro: a break can be
+      // sung (the bridge is the drop here).
+      sungBreak: true,
       melodyMaxNote: { preChorus: 59, chorus: 59 },
       pulsingPad: { verse: 10 },
     },

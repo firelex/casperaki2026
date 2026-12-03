@@ -17,7 +17,7 @@ import type { SongsStore } from '../store.js';
 export const LyricsFirstResultSchema = z.object({ lyricsFirst: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)) }).strict();
 
 /** The section types' names for the lyric writer. */
-export const TYPE_LABELS: Readonly<Record<string, string>> = { verse: 'Verse', preChorus: 'Pre-chorus', chorus: 'Chorus', bridge: 'Bridge' };
+export const TYPE_LABELS: Readonly<Record<string, string>> = { verse: 'Verse', preChorus: 'Pre-chorus', chorus: 'Chorus', bridge: 'Bridge', break: 'Bridge' };
 
 /** How many of the owner's songs, most recently changed first, the new song's opening must not start like. */
 export const RECENT_SONGS = 50;
