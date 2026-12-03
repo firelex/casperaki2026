@@ -299,8 +299,9 @@ const EDM_CLUB: GenreRecipe = {
       melodyMaxNote: { preChorus: 59, chorus: 59 },
       pulsingPad: { verse: 10 },
     },
-    // Short lyric lines, so the words do not make the simple hooks busy again (the rhythm is bent to the words).
-    lyricLineMaxSyllables: 6,
+    // (A 6-syllable line limit, 2026-12-03, was taken out the same day: owner, "writing lyrics for the genre is key.
+    // We're doing it well for bright pop": Dance lyrics are written as Bright Pop's, and the words' rhythm, bent onto
+    // the melody, makes the verse rhythmic as in "I Don't Wanna Wait".)
     refuseFamilies: ['popStrings', 'popBrass'],
     // Every song has a pluck and a bright lead; which parts play where is EDM's own picker (club-parts.ts).
     alwaysPlays: ['synthsPlucked', 'leadSynthsBright'],
