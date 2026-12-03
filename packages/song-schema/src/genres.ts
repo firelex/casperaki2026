@@ -294,13 +294,14 @@ export const GENRE_RECIPES = {
     // Owner 2026-12-02/03 on "Casper Pop – new arrangement" (reference-songs/casper-pop-new-arrangement-12-no-bridge-claps,
     // "Perfect."), as small random nudges: "long bass notes in the bridge"; "The syncopated bass drum in the bridge
     // isn't ideal" (that bridge was four on the floor, hats on every beat); "Remove the clap pattern at 2:24" (the
-    // bridge's clap fills); one chorus's fill "in all choruses"; in the rap "a trap hi-hat ... the one from the verse"
+    // bridge's clap fills); one chorus's fill "in all choruses" (owner 2026-12-03: "Make the choruses consistent": every
+    // chorus plays the first chorus's fills, which are drawn at random as before); in the rap "a trap hi-hat ... the one from the verse"
     // and a lighter fill ("Is the clap fill in the rap too busy?", "a very slight stutter for the rap fill").
     lessons: {
       bassHeld: { sectionTypes: ['bridge'], share: 0.5 },
       drumStyles: { bridge: ['casperaki-pop-bridge', 'casperaki-pop-bridge-plain'] },
       lighterFills: { sectionTypes: ['bridge'], share: 0.5 },
-      repeatFills: { sectionTypes: ['chorus'], share: 0.4 },
+      repeatFills: { sectionTypes: ['chorus'], share: 1 },
       rap: { drumStyles: ['casperaki-pop-rap', 'authored-urban-trap-hats'], share: 0.6, fill: { figure: 'stutter', beats: 1 }, fillShare: 0.5 },
     },
     // Owner 2026-11-28: "make sure the casperaki pop always gets guitar and a bouncy synth" (the plucked synth).

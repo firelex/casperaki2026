@@ -46,15 +46,14 @@ describe('Casperaki Pop lessons in fresh songs: nudges, not rules', () => {
     expect(counts.some((n) => n > 0)).toBe(true);
   });
 
-  it('a chorus repeats the first chorus\'s fill now and then, not always', () => {
-    let same = 0;
-    let other = 0;
+  it('every chorus plays the first chorus\'s fills; songs draw different ones', () => {
+    const firsts = new Set<string>();
     for (const song of songs) {
-      const [first, ...rest] = named(song, 'chorus').map((c) => fillsOf(song, c).patternMiddleOfSegment);
-      for (const r of rest) if (first && r) JSON.stringify(r) === JSON.stringify(first) ? same++ : other++;
+      const [first, ...rest] = named(song, 'chorus').map((c) => fillsOf(song, c));
+      if (first?.patternMiddleOfSegment) firsts.add(JSON.stringify(first.patternMiddleOfSegment));
+      for (const r of rest) for (const [slot, grids] of Object.entries(r)) if (first?.[slot]) expect(grids).toEqual(first[slot]);
     }
-    expect(same).toBeGreaterThan(0);
-    expect(other).toBeGreaterThan(0);
+    expect(firsts.size).toBeGreaterThan(3);
   });
 
   it('songs made before (no mark) regenerate as they were', () => {

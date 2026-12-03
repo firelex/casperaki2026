@@ -128,8 +128,8 @@ stream, so the rest of a song comes out as before.
   - the bridge draws its drums from the stripped-back bridge or a plain one, a kick on every beat and hats on every
     beat (`casperaki-pop-bridge-plain`: "The syncopated bass drum in the bridge isn't ideal");
   - each bridge fill but the last is left out half the time ("Remove the clap pattern at 2:24");
-  - a later chorus repeats the first chorus's fill in a slot 40% of the time (the owner chose one chorus fill "in all
-    choruses");
+  - every chorus plays the first chorus's fills, drawn at random per song as before (the owner chose one chorus fill
+    "in all choruses"; 2026-12-03: "Make the choruses consistent");
   - a section getting rap words for the first time gets, by chance, trap drums (`casperaki-pop-rap`, the verse's trap
     flavour, or `authored-urban-trap-hats`; 60%) and a light one-beat stutter as its mid fill (50%): "a trap hi-hat ...
     the one from the verse", "Is the clap fill in the rap too busy?". Only that section's drums and bass change, when
