@@ -25,6 +25,12 @@ export type GuitarPatternChoice =
       readonly notFamilies?: readonly string[];
     };
 
+/** A recipe's drum fill in one slot (GenreRecipe.lessons.fills). */
+export type RecipeFill =
+  | { readonly figure: string; readonly beats: number }
+  | { readonly grids: Readonly<Record<string, string>> }
+  | null;
+
 export interface GenreRecipe {
   /** What users see. */
   readonly label: string;
@@ -74,6 +80,17 @@ export interface GenreRecipe {
   readonly chorusStop?: boolean | 'last';
   /** The bass of these section types holds each note from one kick to the next (an 808 line, the hip-hop bass). */
   readonly bass808?: { readonly sectionTypes: readonly string[] };
+  /** Lessons from the owner's feedback on songs of the genre (owner 2026-12-03: "anything else learned from
+   *  feedback"). Only songs made since carry the mark that applies them (the arrangement's RECIPE_LESSONS_PARAM);
+   *  songs made before regenerate as they were made. */
+  readonly lessons?: {
+    /** The bass of these section types holds each bar's root the whole bar (long notes). */
+    readonly bassHeld?: { readonly sectionTypes: readonly string[] };
+    /** Drum fills per section type and fill slot (patternFourthBar, patternTwelfthBar, patternMiddleOfSegment,
+     *  patternEndOfSegment): a figure of the fill vocabulary and its length in beats, a fill given as is (lane -> one
+     *  bar of the 32nd-note grid), or null for no fill there. A section's own fills (sectionFills) win. */
+    readonly fills?: Readonly<Record<string, Readonly<Record<string, RecipeFill>>>>;
+  };
   /** The song's last chorus gets one more part than the other choruses (a lead synth layer). */
   readonly lastChorusLayer?: boolean;
   /** The song's sections, in order: [name, bars] (instead of a structure drawn from the legacy pool). */
@@ -273,6 +290,18 @@ export const GENRE_RECIPES = {
     chorusStop: true,
     bass808: { sectionTypes: ['verse'] },
     lastChorusLayer: true,
+    // Owner 2026-12-02/03 on "Casper Pop – new arrangement" (reference-songs/casper-pop-new-arrangement-12-no-bridge-claps,
+    // "Perfect."): "long bass notes in the bridge"; the chorus's mid fill "syncopated ... like the syncopated snare beat
+    // at the end of the intro" and "without the entire clap sequence after the fill" (the clap drops out for the last
+    // two beats, one snare on the "e" of 3: the fill vocabulary's ghostPush); "Remove the clap pattern at 2:24" (the
+    // bridge's clap fills).
+    lessons: {
+      bassHeld: { sectionTypes: ['bridge'] },
+      fills: {
+        chorus: { patternMiddleOfSegment: { grids: { clap: '----------------0000000000000000', snareDrum2: '----------------00x0000000000000' } } },
+        bridge: { patternFourthBar: null, patternTwelfthBar: null, patternMiddleOfSegment: null },
+      },
+    },
     // Owner 2026-11-28: "make sure the casperaki pop always gets guitar and a bouncy synth" (the plucked synth).
     alwaysPlays: ['electricGuitarClean', 'synthsPlucked'],
     // Owner 2026-11-28: "make sure the guitar is syncopated", then "I wasn't able to get proper strummed guitars": the

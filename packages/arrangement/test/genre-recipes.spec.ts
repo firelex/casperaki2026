@@ -36,12 +36,13 @@ describe('Casperaki Pop', () => {
   });
 
   it('its verses take the trap-flavour generator, its pre-chorus, chorus and bridge the pop flavour; intros, outros and breaks Bright Pop\'s own (owner 2026-12-02)', () => {
-    const r = { recipe: GENRE_RECIPES.casperakiPop };
+    const params = { genre: 'brightPop', key: 'C', bpm: 120, seed: 's' };
+    const r = { recipe: GENRE_RECIPES.casperakiPop, params };
     expect(drumStylesFor(r, 'verse2')).toEqual(['casperaki-pop-verse']);
     for (const s of ['preChorus1', 'chorus1', 'chorus2']) expect(drumStylesFor(r, s), s).toEqual(['casperaki-pop-section']);
     expect(drumStylesFor(r, 'bridge1')).toEqual(['casperaki-pop-bridge']);
     for (const s of ['intro', 'outro', 'break1']) expect(drumStylesFor(r, s), s).toBeUndefined();
-    expect(drumStylesFor({}, 'verse1')).toBeUndefined();
+    expect(drumStylesFor({ params }, 'verse1')).toBeUndefined();
     expect(selectDrumBlueprint(createRng('v'), 'brightPop', ['casperaki-pop-verse']).blueprintBars).toBe(4);
     expect(() => selectDrumBlueprint(createRng('x'), 'brightPop', ['nope'])).toThrow(/nope/u);
   });

@@ -14,7 +14,7 @@
 
 import type { Segment, SongStructure, FillBlock } from '@casperaki/song-schema';
 
-import type { GeneratorContext } from '../context.js';
+import { recipeLessons, withLessons, type GeneratorContext } from '../context.js';
 import type { Rng } from '@casperaki/music-theory';
 import type { SelectionResult } from '../selection/types.js';
 import {
@@ -135,7 +135,8 @@ export function generateFills(
   // draws stay as they were.
   // EDM's club fills come with its club rules (songs made before them keep the electronic set).
   const family = ctx.recipe?.partsPlan === 'club' || ctx.recipe?.partsPlan === 'clubExtended' ? 'club' : fillFamily(ctx.params.genre);
-  const songFills = new SongFills(ctx.rng.fork('fills/vocabulary'), family);
+  const songFills = new SongFills(ctx.rng.fork('fills/vocabulary'), family, withLessons(ctx));
+  const lessonFills = recipeLessons(ctx)?.fills;
   const isRich = RICH_FILL_GENRES.has(ctx.params.genre);
 
   const bySegment: Record<string, Record<string, FillBlock>> = {};
@@ -154,7 +155,7 @@ export function generateFills(
 
     const block = withSectionFills(
       buildFillBlockForSegment(rng, segment, rule, bank, nextType, styleBranch, type, ctx.params.genre, isRich, songFills),
-      sectionFillsOf(ctx, segment.name),
+      ownFills(lessonFills?.[type] as Partial<Record<FillSlot, SectionFill>> | undefined, sectionFillsOf(ctx, segment.name)),
       (slot, take) => ctx.rng.fork(`fills/section/${segment.name}/${slot}/${take}`),
       family,
       segment.bars.length,
@@ -163,6 +164,15 @@ export function generateFills(
   }
 
   return { bySegment };
+}
+
+/** A section's fills: the recipe's lessons for its type, its own (SECTION_FILLS_PARAM) over them. */
+function ownFills(
+  recipe: Partial<Record<FillSlot, SectionFill>> | undefined,
+  own: Partial<Record<FillSlot, SectionFill>> | undefined,
+): Partial<Record<FillSlot, SectionFill>> | undefined {
+  if (recipe) for (const slot of Object.keys(recipe)) if (!(FILL_SLOTS as readonly string[]).includes(slot)) throw new Error(`recipe lessons: no fill slot "${slot}" (${FILL_SLOTS.join(', ')})`);
+  return recipe || own ? { ...recipe, ...own } : undefined;
 }
 
 /** `figure` over `drawn`: the figure's cells where it plays (its window), the drawn fill's elsewhere. */

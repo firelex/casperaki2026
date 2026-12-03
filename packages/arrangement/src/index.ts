@@ -4,7 +4,7 @@
 // subsequent steps (structure, chords, patterns, vocals, orchestrate).
 
 export type { GenerateParams, GeneratorContext, Seeded } from './context.js';
-export { freshGenerateParams } from './context.js';
+export { freshGenerateParams, RECIPE_LESSONS_PARAM } from './context.js';
 export { DataAssetError } from './data/loader.js';
 export type { DataAssetMeta } from './data/loader.js';
 export { generateSongStructure, SECTION_TYPES } from './structure/index.js';

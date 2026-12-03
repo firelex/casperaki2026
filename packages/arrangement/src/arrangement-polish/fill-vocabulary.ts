@@ -201,14 +201,32 @@ const dotted: Figure = ({ rng, grid, start, family }) => {
   maybeDropHats(rng, grid, start, 0.5);
 };
 
+/** A ghost push (owner 2026-12-02/03, the chorus fill of "Casper Pop – new arrangement": "something syncopated in the
+ *  middle of the chorus", "like the syncopated snare beat at the end of the intro", "without the entire clap sequence
+ *  after the fill"): the clap drops out for the window and one snare lands on an off 16th, mostly the "e" after the
+ *  window's first beat (the approved fill: 2 beats, the snare on the "e" of 3), now and then its "a". The backbeat snare
+ *  plays on. */
+const ghostPush: Figure = ({ rng, grid, start }) => {
+  grid.own('clap', start);
+  grid.hit('snareDrum2', start + rng.pick([2, 2, 2, 6].filter((d) => start + d < SLOTS_PER_BAR)));
+};
+
 /** The figures by name, and how often each family reaches for them. */
-const FIGURES: Readonly<Record<string, Figure>> = { roll, stutter, push, gap, openLift, kickRun, callResponse, tomRun, flams, dotted };
+const FIGURES: Readonly<Record<string, Figure>> = { roll, stutter, push, gap, openLift, kickRun, callResponse, tomRun, flams, dotted, ghostPush };
 const FAMILY_WEIGHTS: Readonly<Record<FillFamily, Readonly<Record<string, number>>>> = {
   electronic: { roll: 4, stutter: 4, push: 3, gap: 3, openLift: 3, kickRun: 3, callResponse: 2, dotted: 2, tomRun: 1, flams: 1 },
   live: { tomRun: 5, roll: 3, flams: 3, push: 2, callResponse: 3, dotted: 2, gap: 2, openLift: 1, stutter: 1 },
   // EDM (owner 2026-12-02, "more club-like"): what a dance track does at a phrase end; no drummer's figures (toms,
   // flams, trading hits).
   club: { gap: 5, stutter: 4, openLift: 4, kickRun: 3, roll: 3, push: 1 },
+};
+
+/** Figures learned from feedback, drawn only in songs made since (RECIPE_LESSONS_PARAM): the palettes of songs made
+ *  before stay as they were. */
+const LESSON_WEIGHTS: Readonly<Record<FillFamily, Readonly<Record<string, number>>>> = {
+  electronic: { ghostPush: 3 },
+  club: {},
+  live: {},
 };
 
 const CORE_FIGURE: Readonly<Record<FillFamily, string>> = { electronic: 'roll', club: 'gap', live: 'tomRun' };
@@ -239,13 +257,15 @@ export class SongFills {
   constructor(
     private readonly rng: Rng,
     private readonly family: FillFamily,
+    /** The song is made with the figures learned from feedback (LESSON_WEIGHTS). */
+    lessons = false,
   ) {
-    const weights = FAMILY_WEIGHTS[family];
+    const weights = lessons ? { ...FAMILY_WEIGHTS[family], ...LESSON_WEIGHTS[family] } : FAMILY_WEIGHTS[family];
     const size = rng.pick([4, 5, 6]);
     // Every song keeps its family's signature figure: tom runs on a played kit, a roll on an electronic one.
     const chosen = new Set<string>([CORE_FIGURE[family]]);
     while (chosen.size < size) chosen.add(weightedPick(rng, weights, chosen));
-    this.palette = Object.fromEntries([...chosen].map((k) => [k, weights[k]!]));
+    this.palette = Object.fromEntries([...chosen].map((k) => [k, (weights as Readonly<Record<string, number>>)[k]!]));
   }
 
   /** True with this probability, from the song's fill stream. */

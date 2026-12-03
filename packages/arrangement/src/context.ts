@@ -15,6 +15,16 @@ import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, generationRecipe, type GenreReci
 
 import { STRUCTURE_PARAM } from './structure/genre-forms.js';
 
+/** The generator param marking a song made with its recipe's lessons (GenreRecipe.lessons) and the fill vocabulary's
+ *  figures learned from feedback (ghostPush): set on every fresh song; songs made before regenerate as they were made. */
+export const RECIPE_LESSONS_PARAM = 'recipeLessons';
+
+/** Whether this song is generated with its recipe's lessons. */
+export const withLessons = (ctx: Pick<GeneratorContext, 'params'>): boolean => ctx.params.params?.[RECIPE_LESSONS_PARAM] === true;
+
+/** The recipe's lessons, for a song made with them. */
+export const recipeLessons = (ctx: Pick<GeneratorContext, 'params' | 'recipe'>) => (withLessons(ctx) ? ctx.recipe?.lessons : undefined);
+
 export interface GenerateParams {
   /** Genre key. Generators validate against the canonical brain
    *  vocabulary (`GenreSchema` in @casperaki/song-schema:
@@ -59,7 +69,7 @@ export type Seeded<T> = T;
  *  rules they were made with. */
 export function freshGenerateParams(params: GenerateParams): GenerateParams {
   // Every fresh song: genre-typical forms of a length that suits the genre (structure/genre-forms.ts).
-  const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: true } };
+  const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: true, [RECIPE_LESSONS_PARAM]: true } };
   if (!Object.prototype.hasOwnProperty.call(BASE_GENRE_RECIPES, params.genre)) return withForms;
   return { ...withForms, params: { ...withForms.params, [BASE_RECIPE_PARAM]: true } };
 }
