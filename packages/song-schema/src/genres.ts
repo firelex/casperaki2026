@@ -419,7 +419,9 @@ export const GENRE_RECIPES = {
     chordLoopChoices: [{ default: ['vi', 'V'] }, { default: ['vi', 'vi', 'V', 'V'] }],
     vocalSpace: { restBeats: 4, shortLineMaxSyllables: 7 },
     vocalFx: GENEROUS_VOCAL_FX,
-    chorusStop: 'last',
+    // Owner 2026-12-03, "not sure there's enough of a liftup to the chorus": a stop bar (no kick, no bass) before every
+    // chorus, as Casperaki Pop has, instead of the reference's one before the last chorus only.
+    chorusStop: true,
     lastChorusLayer: true,
     // The bass: an 808 or sub, held a bar (sometimes) under the choruses and pre-choruses; nothing in the verses.
     bassSounds: ['bassesSynth808', 'bassesSynthSub'],
