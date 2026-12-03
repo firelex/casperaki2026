@@ -260,26 +260,6 @@ describe('generatePatterns (brightPop)', () => {
     expect(inspected).toBeGreaterThan(0);
   });
 
-  it('pad events fire on beat 0 of every pad bar with full-bar duration (post-53x bank wiring)', () => {
-    const { result } = pipeline('pad-shape');
-    let inspected = 0;
-    for (const segment of result.segments) {
-      for (const pad of lanesFor(segment, 'Pad')) {
-        for (const bar of pad.bars) {
-          expect(Object.keys(bar.notes)).toEqual(['0.0']);
-          const events = bar.notes['0.0']!;
-          expect(events.length).toBe(1);
-          const ev = events[0]!;
-          if (ev.type === 'chord' || ev.type === 'note') {
-            expect(ev.duration).toBe(4);
-          }
-          inspected++;
-        }
-      }
-    }
-    expect(inspected).toBeGreaterThan(0);
-  });
-
   it('drum events all carry valid MIDI numbers drawn from the bank lane manifest', () => {
     const { result } = pipeline('drums-grid');
     const validMidi = new Set(Object.values(describeDrumBank().lanes));

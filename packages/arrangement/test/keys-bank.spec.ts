@@ -369,10 +369,12 @@ describe('cross-family fork-salt independence (drums/bass goldens stay byte-stab
     const chorus = patterns.segments.find((s) => s.segmentName === 'chorus1');
     expect(chorus, 'chorus1 segment missing').toBeDefined();
 
-    // Drums — popTight algo invariant (docs/58): bassDrum1 (36) on
-    // beats 1 & 3 (0.0, 2.0), snareDrum1 (38) on beats 2 & 4 (1.0,
-    // 3.0), clap (39) on the & of beat 4 (3.5), closed-hat (42) on
-    // the offbeats.
+    // Frozen invariant: Bright Pop draws among its drum styles (the legacy
+    // popTight generator plus the pattern-lab styles approved in 6221abf).
+    // This seed's chorus draws authored-latin-tresillo-pop: bassDrum1 (36)
+    // on the tresillo 0.0, 1.5, 3.0 (not on beat 3), snareDrum1 (38) on
+    // beats 2 & 4 (1.0, 3.0), clap (39) with the snare on beat 4,
+    // closed hat (42) on the eighths, open hat (46) on the & of beat 4.
     const drums = chorus!.lanes.Drums!;
     expect(drums).toBeDefined();
     const bar0 = drums.bars[0]!;
@@ -381,11 +383,14 @@ describe('cross-family fork-salt independence (drums/bass goldens stay byte-stab
         .filter((e) => e.type === 'note')
         .map((e) => (e.type === 'note' ? (e.note as number) : -1));
     expect(at('0.0')).toContain(36);
-    expect(at('2.0')).toContain(36);
+    expect(at('1.5')).toContain(36);
+    expect(at('3.0')).toContain(36);
+    expect(at('2.0')).not.toContain(36);
     expect(at('1.0')).toContain(38);
     expect(at('3.0')).toContain(38);
-    expect(at('3.5')).toContain(39);
+    expect(at('3.0')).toContain(39);
     expect(at('0.5')).toContain(42);
+    expect(at('3.5')).toContain(46);
 
     // Bass — relationship invariant: every bass pitch within ±2
     // octaves of the chord root in bass octave 2.

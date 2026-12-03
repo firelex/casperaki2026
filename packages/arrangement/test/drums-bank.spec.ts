@@ -114,11 +114,14 @@ describe('selectDrumBlueprint determinism', () => {
   });
 
   it('algo styles report blueprintIndex -1 and produce varied content across seeds', () => {
-    // docs/58 — brightPop resolves to the algorithmic `popTight` generator.
+    // docs/58 — `popTightAlgo` is the algorithmic generator among Bright
+    // Pop's drum styles (it also draws approved pattern-lab library styles,
+    // which do have an index, so the algo style is named here).
     // Algo styles have no library index (so blueprintIndex is -1), but the
     // generated blueprint must still vary across seeds.
     const seeds = Array.from({ length: 16 }, (_, i) => `algo-seed-${i}`);
-    const sels = seeds.map((s) => selectDrumBlueprint(freshDrumRng(s), 'brightPop'));
+    const sels = seeds.map((s) => selectDrumBlueprint(freshDrumRng(s), 'brightPop', ['popTightAlgo']));
+    for (const sel of sels) expect(sel.styleName).toBe('popTightAlgo');
     for (const sel of sels) expect(sel.blueprintIndex).toBe(-1);
     const contents = new Set(sels.map((s) => JSON.stringify(s.blueprint)));
     expect(contents.size).toBeGreaterThan(1);

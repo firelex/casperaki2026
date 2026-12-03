@@ -138,7 +138,7 @@ function addSingerScript(params: Record<string, unknown>) {
  *  fx.json places each patch at its word's start less the onset lead (0.03 s). */
 function fxScript(params: Record<string, unknown>) {
   const sections = params['sections'] as { segment: string; moments: { id: string; effect: string; word_start_s: number; word_end_s: number }[] }[];
-  const add = (effect: string) => ['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw'].includes(effect);
+  const add = (effect: string) => ['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw', 'syllable_delay', 'reverb_bloom'].includes(effect);
   const patches = sections.flatMap((s) =>
     s.moments.map((m) => ({
       id: m.id,

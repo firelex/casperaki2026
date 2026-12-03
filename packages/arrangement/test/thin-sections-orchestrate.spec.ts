@@ -50,7 +50,9 @@ describe('thin sections in orchestrate', () => {
 describe('partner tracks are recorded with the song and replayed', () => {
   it('a new song records its partner tracks (none recorded as none) in the generator params', () => {
     const params = orchestrate(SUNLIT).generator!.params as { params?: { thinPartners?: { lane: string }[] } };
-    expect([...new Set(params.params?.thinPartners?.map((p) => p.lane))].sort()).toEqual(['Pad 2', 'Synths 2']);
+    // Since Bright Pop's own picker (3394a0a) this seed's roster differs: its partners are now Pad 2 (verses), Pad 3
+    // (bridge) and the song's Guitar 2 carried into the verses and intro.
+    expect([...new Set(params.params?.thinPartners?.map((p) => p.lane))].sort()).toEqual(['Guitar 2', 'Pad 2', 'Pad 3']);
   });
 
   it('recorded partners are replayed, not measured again: recorded none adds none', () => {
@@ -65,11 +67,16 @@ describe('partner tracks are recorded with the song and replayed', () => {
     expect(replayed).toEqual(song);
   });
 
-  it('adding a section keeps the partner tracks, even with an edit on one of them (latin stab-3, Keys 2)', () => {
-    const song = orchestrate({ genre: 'latin', key: 'C', bpm: 120, seed: 'stab-3' });
-    expect(roster(song)).toContain('Keys 2');
-    const edited = editTrack(song, { kind: 'newPattern', track: 'Keys 2' }).song;
-    const { song: grown } = addSection(edited, 'bridge', 1);
-    expect(roster(grown)).toContain('Keys 2');
+  it('adding a section keeps the partner tracks, even with an edit on one of them (latin stab-31, Synths 2)', () => {
+    const params: GenerateParams = { genre: 'latin', key: 'C', bpm: 120, seed: 'stab-31' };
+    const song = orchestrate(params);
+    // Synths 2 is a partner track the thin-section pass added to the verses, not part of the song's own roster.
+    expect(roster(song)).toContain('Synths 2');
+    expect(roster(orchestrate({ ...params, params: { thinPartners: [] } }))).not.toContain('Synths 2');
+    const edited = editTrack(song, { kind: 'newPattern', track: 'Synths 2' }).song;
+    const { song: grown, name } = addSection(edited, 'verse', 2);
+    expect(roster(grown)).toContain('Synths 2');
+    // The recorded partner is replayed in the new verse too.
+    expect(grown.arrangement[name]!.instruments['Synths 2']).toBe(true);
   });
 });

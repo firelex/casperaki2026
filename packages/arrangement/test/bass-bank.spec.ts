@@ -317,7 +317,7 @@ describe('cross-family fork-salt independence (drums golden invariance)', () => 
   // `patterns/drums`. Because Rng.fork creates a derived stream without
   // advancing the parent (music-theory/rng.ts), the drum bytes for the
   // canonical seed must be byte-identical to step 10's output.
-  it('step-10 drum invariant for the canonical seed still holds (popTight tight backbeat)', () => {
+  it('step-10 drum invariant for the canonical seed still holds (tresillo-pop backbeat)', () => {
     const ctx = makeCtx('brightPop-vertical-slice');
     const structure = generateChords(ctx, generateSongStructure(ctx));
     const selection = selectInstruments(ctx, structure);
@@ -331,16 +331,20 @@ describe('cross-family fork-salt independence (drums golden invariance)', () => 
       (bar0.notes[k] ?? [])
         .filter((e) => e.type === 'note')
         .map((e) => (e.type === 'note' ? (e.note as number) : -1));
-    // Frozen invariant — brightPop now resolves to the popTight algo
-    // generator (docs/58). For this seed it lands a tight backbeat:
-    // bassDrum1 (36) on beats 1 & 3 (0.0, 2.0), snareDrum1 (38) on
-    // beats 2 & 4 (1.0, 3.0), clap (39) on the & of beat 4 (3.5), and
-    // closed-hat (42) on the offbeats.
+    // Frozen invariant: Bright Pop draws among its drum styles (the legacy
+    // popTight generator plus the pattern-lab styles approved in 6221abf).
+    // This seed's chorus draws authored-latin-tresillo-pop: bassDrum1 (36)
+    // on the tresillo 0.0, 1.5, 3.0 (not on beat 3), snareDrum1 (38) on
+    // beats 2 & 4 (1.0, 3.0), clap (39) with the snare on beat 4,
+    // closed hat (42) on the eighths, open hat (46) on the & of beat 4.
     expect(at('0.0')).toContain(36);
-    expect(at('2.0')).toContain(36);
+    expect(at('1.5')).toContain(36);
+    expect(at('3.0')).toContain(36);
+    expect(at('2.0')).not.toContain(36);
     expect(at('1.0')).toContain(38);
     expect(at('3.0')).toContain(38);
-    expect(at('3.5')).toContain(39);
+    expect(at('3.0')).toContain(39);
     expect(at('0.5')).toContain(42);
+    expect(at('3.5')).toContain(46);
   });
 });

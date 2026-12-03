@@ -153,22 +153,22 @@ describe('generatePadPattern × per-genre coverage', () => {
     const structure = generateChords(ctx, generateSongStructure(ctx));
     const selection = selectInstruments(ctx, structure);
     const patterns = generatePatterns(ctx, structure, selection);
+    // The song's Pad lane plays the legacy bank (one hit per bar, pinned
+    // below on generatePadPattern itself) or, two songs in three, one of
+    // Bright Pop's approved pattern-lab pad styles (6221abf), which may hit
+    // several times a bar. Either way every pad-active segment sounds.
     let padActive = 0;
-    let padEvents = 0;
     for (const segment of patterns.segments) {
       const pad = segment.lanes.Pad;
       if (!pad) continue;
       padActive++;
+      let padEvents = 0;
       for (const bar of pad.bars) {
         for (const evs of Object.values(bar.notes)) padEvents += evs.length;
       }
+      expect(padEvents, `segment ${segment.segmentName} has a silent Pad lane`).toBeGreaterThan(0);
     }
     expect(padActive).toBeGreaterThan(0);
-    expect(padEvents).toBe(padActive *
-      patterns.segments.reduce((n, s) => {
-        const pad = s.lanes.Pad;
-        return pad ? n + pad.bars.length : n;
-      }, 0) / padActive);
   });
 });
 
@@ -184,13 +184,16 @@ describe('generatePadPattern invariants', () => {
     return { structure, patterns };
   }
 
+  // The legacy pad generator itself (a song's Pad lane may instead play an
+  // approved pattern-lab style, see the end-to-end test above).
   it('every pad bar emits exactly one hit, at beat 0, with full-bar duration', () => {
-    const { patterns } = padFor('pad-shape');
+    const ctx = makeCtx('pad-shape');
+    const structure = generateChords(ctx, generateSongStructure(ctx));
     let bars = 0;
-    for (const segment of patterns.segments) {
-      const pad = segment.lanes.Pad;
-      if (!pad) continue;
-      for (const bar of pad.bars) {
+    for (const segment of structure) {
+      const pad = generatePadPattern(ctx, segment, ['pad']);
+      expect(pad).toBeDefined();
+      for (const bar of pad!.bars) {
         const keys = Object.keys(bar.notes);
         expect(keys).toEqual(['0.0']);
         const events = bar.notes['0.0']!;
@@ -366,14 +369,20 @@ describe('cross-family fork-salt independence (drums/bass goldens stay byte-stab
       (bar0.notes[k] ?? [])
         .filter((e) => e.type === 'note')
         .map((e) => (e.type === 'note' ? (e.note as number) : -1));
-    // popTight algo invariant (docs/58): bassDrum1 (36) on beats 1 & 3
-    // (0.0, 2.0), snareDrum1 (38) on beats 2 & 4 (1.0, 3.0), clap (39)
-    // on the & of beat 4 (3.5), closed-hat (42) on the offbeats.
+    // Frozen invariant: Bright Pop draws among its drum styles (the legacy
+    // popTight generator plus the pattern-lab styles approved in 6221abf).
+    // This seed's chorus draws authored-latin-tresillo-pop: bassDrum1 (36)
+    // on the tresillo 0.0, 1.5, 3.0 (not on beat 3), snareDrum1 (38) on
+    // beats 2 & 4 (1.0, 3.0), clap (39) with the snare on beat 4,
+    // closed hat (42) on the eighths, open hat (46) on the & of beat 4.
     expect(at('0.0')).toContain(36);
-    expect(at('2.0')).toContain(36);
+    expect(at('1.5')).toContain(36);
+    expect(at('3.0')).toContain(36);
+    expect(at('2.0')).not.toContain(36);
     expect(at('1.0')).toContain(38);
     expect(at('3.0')).toContain(38);
-    expect(at('3.5')).toContain(39);
+    expect(at('3.0')).toContain(39);
     expect(at('0.5')).toContain(42);
+    expect(at('3.5')).toContain(46);
   });
 });

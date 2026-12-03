@@ -1,7 +1,7 @@
 // Pattern lab styles for the pitched families and guitar (chord-tones.ts,
 // authored-bank.ts, the patterns/index.ts hook).
 
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import type { Song } from '@casperaki/song-schema';
 
 import { orchestrate } from '../src/index.js';
 import { generatorContext } from '../src/context.js';
-import { authoredStylesFor, authoredStylesForSong } from '../src/patterns/authored-bank.js';
+import { AUTHORED_BANK_DIR, authoredStylesFor, authoredStylesForSong } from '../src/patterns/authored-bank.js';
 import { resolveChordTone, sectionEnergy } from '../src/patterns/chord-tones.js';
 import { loadPatternProposals, previewParamsFor } from '../src/patterns/proposals.js';
 
@@ -112,8 +112,26 @@ describe('chord-tone patterns', () => {
     expect(() => previewParamsFor(p, p.patterns.length)).toThrow(/no pattern/);
   });
 
-  it('songs are unchanged while no style is approved', () => {
-    expect(authoredStylesFor('keys', 'ballad')).toEqual([]);
+  // A lane only draws the styles approved for its family and genre; with none it draws nothing, so its songs stay as
+  // they were (patterns/index.ts authoredPattern). The real bank now has approved ballad keys styles, so the "none"
+  // side is checked on a bank written here.
+  it('a lane takes only the styles approved for its family and genre; with none approved it takes none', () => {
+    const real = authoredStylesFor('keys', 'ballad');
+    expect(real.length).toBeGreaterThan(0);
+    for (const style of real) {
+      expect(style.family).toBe('keys');
+      expect(style.genres).toContain('ballad');
+      expect(style.patterns.kind).toBe('chordTones');
+    }
+    const dir = mkdtempSync(join(tmpdir(), 'authored-'));
+    writeFileSync(join(dir, 'k.json'), readFileSync(join(AUTHORED_BANK_DIR, 'styles', 'keys-hymn-chords.json')));
+    writeFileSync(
+      join(dir, 'index.json'),
+      JSON.stringify({ $schemaVersion: 1, styles: { 'authored-k': { family: 'keys', kind: 'chordTones', genres: ['ballad'], file: 'k.json' } } }),
+    );
+    expect(authoredStylesFor('keys', 'ballad', dir).map((x) => x.styleName)).toEqual(['authored-k']);
+    expect(authoredStylesFor('keys', 'edm', dir)).toEqual([]);
+    expect(authoredStylesFor('pad', 'ballad', dir)).toEqual([]);
   });
 
   // Owner 2026-11-28: our own short, choppy patterns for Casperaki Pop, proposed and approved in the pattern lab.

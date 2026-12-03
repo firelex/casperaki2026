@@ -59,8 +59,14 @@ describe('guitar in more genres', () => {
     expect(withGuitar).toBeLessThan(32);
   });
 
-  it('EDM gets no guitar while it has no approved guitar style', () => {
-    for (let seed = 1; seed <= 20; seed++) expect(guitarDefs(orchestrate({ genre: 'edm', key: 'C', bpm: 124, seed }))).toHaveLength(0);
+  // EDM has had approved guitar styles since 4b21085 (the gs-edm strums), so it gets the extra guitar like urban.
+  it('EDM songs (approved guitar styles) get a guitar about one time in three', () => {
+    let withGuitar = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      if (guitarDefs(orchestrate({ genre: 'edm', key: 'C', bpm: 124, seed })).length > 0) withGuitar++;
+    }
+    expect(withGuitar).toBeGreaterThan(10);
+    expect(withGuitar).toBeLessThan(32);
   });
 
   it('the legacy bank has patterns for rock and none for urban', () => {

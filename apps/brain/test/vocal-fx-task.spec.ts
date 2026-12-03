@@ -82,8 +82,10 @@ async function songWithLyrics(h: Harness, seed: string): Promise<{ id: string; s
   return { id, song: (await send('GET', `${h.url}/api/songs/${id}`)).body.song as Song };
 }
 
-/** A saved project whose song is sung (every sung section has its lead take). */
-async function sungSong(h: Harness, seed = 'vocal-fx'): Promise<{ id: string; song: Song }> {
+/** A saved project whose song is sung (every sung section has its lead take). The default seed was 'vocal-fx' until
+ *  the generated song under it changed so that its Backing vocals 1 in chorus1 spans E2-C4, which Sing refuses (no
+ *  octave puts it in F3-A5); 'vocal-fx-key' still makes a song that can be sung. */
+async function sungSong(h: Harness, seed = 'vocal-fx-key'): Promise<{ id: string; song: Song }> {
   const { id, song } = await songWithLyrics(h, seed);
   const r = await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: id, song, singerId: 'yue2_female_dry2' });
   expect(r.status).toBe(201);
@@ -209,7 +211,10 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
   it('renders the chosen moments, stores two patches as takes and names the dropped ones', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
-    const { client, submitted, fxJson } = fakeClient();
+    // The service renders the top-ranked effects of the first two chosen moments (ids m0 and m1, the order of `chosen`
+    // below). Since the alternatives (d6130b7) a section's moments are sent with the alternatives of each position, so
+    // the first two ids sent may be one position's effect and its alternative.
+    const { client, submitted, fxJson } = fakeClient((ids) => ids.filter((id) => id === 'm0' || id === 'm1'));
     const run = ctxOf(song, client);
     const result = await runVocalFx(run.ctx);
 

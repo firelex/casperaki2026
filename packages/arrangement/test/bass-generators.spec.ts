@@ -7,7 +7,9 @@
 //     template and the engine moves it to the root the nearest way, so
 //     roots C..F# sit at MIDI 36..42 and G..B at 31..35 (MIDI 31..42),
 //     i.e. semitone offset 0;
-//   - ballad routes through SimpleBass end-to-end (busyness forced to 1).
+//   - ballad routes through SimpleBass (busyness forced to 1); end to end a
+//     song may instead play an approved pattern-lab bass style, so the
+//     end-to-end checks only hold the bass register (MIDI 28..59).
 
 import { describe, expect, it } from 'vitest';
 
@@ -187,7 +189,11 @@ describe('HipHopBass (urban) — derived from drum kicks', () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
 
-  it('urban bass derives from drums end-to-end (roots around C2: MIDI 31..42)', () => {
+  // End to end, a song's Bass lane may play HipHopBass or one of the genre's approved pattern-lab bass styles
+  // (6221abf: urban-808-bass, urban-rnb-bass; they take n in n + 1 of the songs), and since 84b8afe a line is lifted
+  // whole when too much of it falls below E1. So the old roots-around-C2 range (MIDI 31..42) no longer holds end to
+  // end; every note sits from E1 (MIDI 28, a bass's lowest string) to below middle C (MIDI 60).
+  it('urban bass end to end stays in the bass register (E1 to below middle C: MIDI 28..59)', () => {
     let sawBass = false;
     for (let seed = 0; seed < 12; seed++) {
       const song = orchestrate({ genre: 'urban', key: 'C', bpm: 95, seed });
@@ -200,8 +206,8 @@ describe('HipHopBass (urban) — derived from drum kicks', () => {
             for (const e of evs) {
               if (typeof e.note === 'number') {
                 sawBass = true;
-                expect(e.note).toBeGreaterThanOrEqual(31);
-                expect(e.note).toBeLessThanOrEqual(42);
+                expect(e.note).toBeGreaterThanOrEqual(28);
+                expect(e.note).toBeLessThanOrEqual(59);
               }
             }
           }
@@ -213,7 +219,9 @@ describe('HipHopBass (urban) — derived from drum kicks', () => {
 });
 
 describe('ballad bass routes through SimpleBass end-to-end', () => {
-  it('every ballad bass note is a chord root around C2 (MIDI 31..42)', () => {
+  // As for urban: ballad songs also draw the approved ballad bass styles (root-fifth and sustained lines, 6221abf),
+  // so not every note is a chord root; every note still sits from E1 (MIDI 28) to below middle C (MIDI 60).
+  it('every ballad bass note stays in the bass register (E1 to below middle C: MIDI 28..59)', () => {
     let sawBass = false;
     for (let seed = 0; seed < 12; seed++) {
       const song = orchestrate({ genre: 'ballad', key: 'C', bpm: 90, seed });
@@ -226,8 +234,8 @@ describe('ballad bass routes through SimpleBass end-to-end', () => {
             for (const e of evs) {
               if (typeof e.note === 'number') {
                 sawBass = true;
-                expect(e.note).toBeGreaterThanOrEqual(31);
-                expect(e.note).toBeLessThanOrEqual(42);
+                expect(e.note).toBeGreaterThanOrEqual(28);
+                expect(e.note).toBeLessThanOrEqual(59);
               }
             }
           }
