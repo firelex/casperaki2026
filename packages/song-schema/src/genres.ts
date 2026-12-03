@@ -72,6 +72,8 @@ export interface GenreRecipe {
   /** The most syllables a lyric line (two bars) may have, instead of the standard 11: short lines keep a simple melody
    *  simple when the rhythm is bent to the words. */
   readonly lyricLineMaxSyllables?: number;
+  /** Extra instructions for the lyric writer about how the genre's songs are written (plain English, one per line). */
+  readonly lyricBrief?: readonly string[];
   /** The last bar of every section before a chorus stops: no kick and no bass (the riser before the chorus plays on);
    *  'last': only the section before the last chorus. */
   readonly chorusStop?: boolean | 'last';
@@ -107,6 +109,8 @@ export interface GenreRecipe {
     /** These section types always have the plucked synth, playing a 16th arpeggio of the chords (instead of stabs); in
      *  the intro and outro its filter opens across the section. */
     readonly simmer?: readonly SongSectionType[];
+    /** The intro builds: the pad's filter opens with the plucked synth's, and the intro ends with a riser (an uplifter). */
+    readonly introRiser?: boolean;
     /** The highest note (the melody banks' note numbers: MIDI - 12) the sung melody of these section types is placed and
      *  fitted under (the melody is still chosen as usual). */
     readonly melodyMaxNote?: Readonly<Partial<Record<SongSectionType, number>>>;
@@ -296,9 +300,20 @@ const EDM_CLUB: GenreRecipe = {
       melodyBanks: { chorus: ['schlager', 'hooks@schlager', 'hooks'] },
       dropHook: true,
       simmer: ['intro', 'verse', 'chorus', 'break', 'outro'],
+      // Owner 2026-12-03 on v9 ("the best so far"): "Are there more FX to be added to the pads in the beginning?"; "Pre-chorus
+      // and particularly the chorus could be catchier": the intro builds into the verse (pad filter and a riser); the
+      // chorus lyrics as a chant (lyricBrief). (A lower verse ceiling, D4, flattened the verse melodies: 4 pitches, long
+      // repeated-note runs; not kept.)
+      introRiser: true,
       melodyMaxNote: { preChorus: 59, chorus: 59 },
       pulsingPad: { verse: 10 },
     },
+    // Owner 2026-12-03: "Pre-chorus and particularly the chorus could be catchier. Maybe change the lyrics?"
+    lyricBrief: [
+      'This is a dance song: the chorus is a chant. Its hook phrase (the title) makes up most of the chorus: sing it in at least three of the four lines, as the whole line or the start of it, and answer it with one short line. No story in the chorus, just the feeling.',
+      'Chorus words are short and easy to shout along to, with open vowel sounds at the ends of lines (like "go", "night", "high", "know").',
+      'The pre-chorus builds up to the chorus: short phrases that repeat or nearly repeat, each a little more urgent, the last one leading straight into the hook.',
+    ],
     // (A 6-syllable line limit, 2026-12-03, was taken out the same day: owner, "writing lyrics for the genre is key.
     // We're doing it well for bright pop": Dance lyrics are written as Bright Pop's, and the words' rhythm, bent onto
     // the melody, makes the verse rhythmic as in "I Don't Wanna Wait".)

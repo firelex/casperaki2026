@@ -126,6 +126,7 @@ export function applySimmerFilter(
   const simmer = recipeLessons(ctx)?.simmer;
   if (!simmer) return processors;
   const plucks = new Set(selection.instruments.filter((s) => s.family === 'pluckedSynths').map((s) => s.lane));
+  const pads = new Set(selection.instruments.filter((s) => s.family === 'pad').map((s) => s.lane));
   const activeBySegment = new Map(selection.segments.map((s) => [s.segmentName, s.activeLanes]));
   const bySegment: Record<string, Record<string, SignalProcessorBlock>> = {};
   for (const [name, blocks] of Object.entries(processors.bySegment)) bySegment[name] = { ...blocks };
@@ -136,8 +137,11 @@ export function applySimmerFilter(
     if (!active) throw new Error(`applySimmerFilter: no selection for section "${segment.name}"`);
     const opening = sweepPoints(segment.bars.length, ctx.params.bpm);
     const sweep = type === 'intro' ? opening : opening.map((p, i) => ({ ...p, value: opening[opening.length - 1 - i]!.value }));
+    // With the intro riser lesson the pad opens with the pluck in the intro (owner 2026-12-03: "more FX ... to the pads in
+    // the beginning").
+    const padsToo = type === 'intro' && recipeLessons(ctx)?.introRiser === true;
     for (const lane of active) {
-      if (!plucks.has(lane)) continue;
+      if (!plucks.has(lane) && !(padsToo && pads.has(lane))) continue;
       const target = (bySegment[segment.name] ??= {});
       target[lane] = { ...(target[lane] ?? {}), lowPassFilter: sweep } as SignalProcessorBlock;
     }

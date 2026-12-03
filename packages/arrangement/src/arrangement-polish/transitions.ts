@@ -32,7 +32,7 @@
 
 import type { SongStructure, TransitionEntry } from '@casperaki/song-schema';
 
-import type { GeneratorContext } from '../context.js';
+import { recipeLessons, type GeneratorContext } from '../context.js';
 import type { Rng } from '@casperaki/music-theory';
 import {
   loadArrangementRules,
@@ -152,6 +152,14 @@ export function generateTransitions(
   injectNoiseRiseBeforeChorus(structure, genre, bySegment);
   injectCrashAfterFxReverse(structure, bySegment, sounds);
   if (ctx.recipe?.drop) dropTransitions(structure, ctx.recipe.drop.sectionType, bySegment, sounds, ctx.rng.fork('transitions/drop'));
+  // A recipe lesson's building intro (EDM): the intro ends with an uplifter into the first verse.
+  if (recipeLessons(ctx)?.introRiser) {
+    for (const segment of structure.filter((x) => segmentType(x.name) === 'intro')) {
+      const lifter = pickSound(sounds, FX_UPLIFTER, segment);
+      if (!lifter) throw new Error(`transitions: no uplifter sound for the intro "${segment.name}"`);
+      (bySegment[segment.name] ??= {})[FX_UPLIFTER] = { type: FX_UPLIFTER, placement: 'endOfSegment', soundId: lifter } as unknown as TransitionEntry;
+    }
+  }
 
   return { bySegment };
 }

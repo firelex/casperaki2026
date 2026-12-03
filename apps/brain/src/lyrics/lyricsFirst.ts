@@ -108,6 +108,7 @@ function brief(r: LyricsFirstRequest): string {
       ? `- Short, punchy lines: every line has ${MIN_LINE_SYLLABLES} to ${MAX_LINE_SYLLABLES} syllables, most of them 5 to 9.`
       : `- Very short lines, because the melody is simple, with few long notes: every line has ${MIN_LINE_SYLLABLES} to ${lineMax(r)} syllables, most of them ${MIN_LINE_SYLLABLES} or ${MIN_LINE_SYLLABLES + 1}.`,
     ...shortLines(r),
+    ...(genreRecipe(r.genre)?.lyricBrief ?? []).map((line) => `- ${line}`),
     '- The chorus is the hook: it is built on the title (or a short phrase from it), sung at least twice in the chorus. Repeating a line, or a line with one word changed, is good. It should be easy to sing along to after one listen.',
     '- Verses tell a simple, relatable situation with one or two specific details (a place, a thing, a moment), not a list of images.',
     '- Direct emotion and attitude: confident, cheeky, hurt, defiant, giddy or in love. Say what you feel.',
