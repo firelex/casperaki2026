@@ -10,7 +10,8 @@
 import { parseChord, type Rng } from '@casperaki/music-theory';
 import { MidiNoteSchema, type Segment, type SongStructure, type StabRhythm } from '@casperaki/song-schema';
 
-import type { GeneratorContext } from '../context.js';
+import { recipeLessons, type GeneratorContext } from '../context.js';
+import type { VocalResult } from '../vocals/types.js';
 import type { SelectionResult } from '../selection/types.js';
 import { addNoteEvent, emptyBarPattern } from '../patterns/shared.js';
 import type { BarPattern, PatternResult } from '../patterns/types.js';
@@ -59,13 +60,47 @@ function stabBars(segment: Segment, rhythm: Stab, lift: number, rootOnly = false
   });
 }
 
+/** The simmering arpeggio: every 16th a note of the bar's chord, up through two octaves and down again (a chord-stab
+ *  sound, which sounds its whole chord on every note, pulses the root in two octaves). */
+function arpBars(segment: Segment, rootOnly = false): BarPattern[] {
+  return segment.bars.map((bar, b) => {
+    const out = emptyBarPattern();
+    for (let step = 0; step < 16; step++) {
+      const beat = step / 4;
+      const symbol = bar.chords[Math.min(bar.chords.length - 1, Math.floor(beat))];
+      if (!symbol) throw new Error(`club lines: segment "${segment.name}" bar ${b} has no chord`);
+      const chord = parseChord(symbol);
+      const pcs = rootOnly ? [mod12(chord.root)] : [...new Set(chord.intervals.map((iv) => mod12(chord.root + iv)))].sort((x, y) => x - y);
+      const ladder = [...pcs.map((pc) => STAB_LOW + pc), ...pcs.map((pc) => STAB_LOW + OCTAVE + pc)];
+      const up = ladder.length > 2 ? [...ladder, ...ladder.slice(1, -1).reverse()] : ladder;
+      addNoteEvent(out, beat, { type: 'note', note: MidiNoteSchema.parse(up[step % up.length]!), duration: 0.25 });
+    }
+    return out;
+  });
+}
+
+/** The drop's lead playing the chorus's sung melody an octave up, looped over the drop's bars. */
+function hookBars(segment: Segment, chorus: VocalResult['segments'][number]): BarPattern[] {
+  if (chorus.bars.length === 0) throw new Error(`club lines: the chorus "${chorus.segmentName}" has no sung bars`);
+  return segment.bars.map((_, b) => {
+    const out = emptyBarPattern();
+    for (const [beat, events] of Object.entries(chorus.bars[b % chorus.bars.length]!.notes)) {
+      for (const e of events ?? []) {
+        if (typeof e.note !== 'number') continue;
+        addNoteEvent(out, Number(beat), { type: 'note', note: MidiNoteSchema.parse(e.note + OCTAVE), duration: e.duration });
+      }
+    }
+    return out;
+  });
+}
+
 interface Plan {
   readonly rhythm: StabRhythm | undefined;
   readonly leadDoubles: boolean;
 }
 
 /** The patterns with the recipe's stabs laid out by role. Unchanged without a recipe that asks for them. */
-export function applyClubLines(ctx: GeneratorContext, structure: SongStructure, selection: SelectionResult, patterns: PatternResult): PatternResult {
+export function applyClubLines(ctx: GeneratorContext, structure: SongStructure, selection: SelectionResult, patterns: PatternResult, vocals?: VocalResult): PatternResult {
   const stabs = ctx.recipe?.stabs;
   if (!stabs) return patterns;
   const rng = ctx.rng.fork('recipe/club-lines');
@@ -89,11 +124,18 @@ export function applyClubLines(ctx: GeneratorContext, structure: SongStructure, 
       if (!segment) throw new Error(`club lines: no section "${seg.segmentName}" in the structure`);
       const type = segmentType(seg.segmentName);
       const { rhythm, leadDoubles } = planFor(type, rng);
+      const lessons = recipeLessons(ctx);
+      const simmering = lessons?.simmer?.includes(type as NonNullable<typeof lessons.simmer>[number]) ?? false;
+      const firstChorus = lessons?.dropHook ? vocals?.segments.find((v) => segmentType(v.segmentName) === 'chorus') : undefined;
       const lanes = Object.keys(seg.lanes);
       if (!rhythm || rhythm === 'library') {
-        const stabbed = lanes.find((l) => chordStab.has(l));
+        // The lesson's arpeggio and drop hook replace the library patterns of those lanes.
+        const own: Record<string, { bars: BarPattern[] }> = {};
+        if (simmering) for (const l of lanes.filter((x) => familyOf.get(x) === 'pluckedSynths')) own[l] = { bars: arpBars(segment, chordStab.has(l)) };
+        if (firstChorus && type === 'bridge') for (const l of lanes.filter((x) => familyOf.get(x) === 'synths')) own[l] = { bars: hookBars(segment, firstChorus) };
+        const stabbed = lanes.find((l) => chordStab.has(l) && !(l in own));
         if (stabbed) throw new Error(`club lines: the chord stab "${stabbed}" plays in "${seg.segmentName}", which has no stab rhythm (its library pattern would stack chords)`);
-        return seg;
+        return { ...seg, lanes: { ...seg.lanes, ...own } };
       }
       const ofFamily = (f: string) => lanes.filter((l) => familyOf.get(l) === f);
       const rhythmPart = ofFamily('pluckedSynths')[0] ?? ofFamily('keys')[0];
@@ -103,7 +145,8 @@ export function applyClubLines(ctx: GeneratorContext, structure: SongStructure, 
       // Further plucks layer the rhythm part in unison.
       for (const l of ofFamily('pluckedSynths').slice(1)) out[l] = { bars: stabBars(segment, rhythm, 0, chordStab.has(l)) };
       const leadRhythm = leadDoubles || !rhythmPart ? rhythm : ANSWER[rhythm];
-      for (const l of leads) out[l] = { bars: stabBars(segment, leadRhythm, OCTAVE) };
+      for (const l of leads) out[l] = { bars: firstChorus ? hookBars(segment, firstChorus) : stabBars(segment, leadRhythm, OCTAVE) };
+      if (simmering) for (const l of ofFamily('pluckedSynths')) out[l] = { bars: arpBars(segment, chordStab.has(l)) };
       return { ...seg, lanes: { ...seg.lanes, ...out } };
     }),
   };

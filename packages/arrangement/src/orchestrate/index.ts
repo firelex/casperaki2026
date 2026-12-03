@@ -15,7 +15,7 @@
 //   - lowerToSong(...): the pure projection step; testable in isolation
 //     so we can assert non-mutation of intermediates explicitly.
 
-import { applyQuieterParts, applySidechainPump } from '../arrangement-polish/sidechain-pump.js';
+import { applyQuieterParts, applySidechainPump, applySimmerFilter } from '../arrangement-polish/sidechain-pump.js';
 import { applyClubLines } from '../arrangement-polish/club-lines.js';
 import { applyBassRegister, applyTechnoLines } from '../arrangement-polish/techno-lines.js';
 import { applyDropBreath, applyDropSignals } from '../arrangement-polish/drop.js';
@@ -178,11 +178,11 @@ export function orchestrate(params: GenerateParams): Song {
   // The vocals come first: sung sections take the chords of the melody they
   // borrow (in the song's key), and every other part is written over those.
   const { vocals, structure: structureWithChords } = writeVocals(ctx, generateChords(ctx, structure));
-  const { selection, patterns, drumDecisions, thinPartners } = arrangeParts(ctx, structureWithChords);
+  const { selection, patterns, drumDecisions, thinPartners } = arrangeParts(ctx, structureWithChords, vocals);
   const fills = generateFills(ctx, structureWithChords, selection);
   const mutes = generateMutes(ctx, structureWithChords, selection);
   const transitions = generateTransitions(ctx, structureWithChords, drumDecisions);
-  const signalProcessors = applyDropSignals(ctx, structureWithChords, selection, applyQuieterParts(ctx, structureWithChords, selection, applySidechainPump(ctx, structureWithChords, selection, generateSignalProcessors(ctx, structureWithChords, selection))));
+  const signalProcessors = applyDropSignals(ctx, structureWithChords, selection, applySimmerFilter(ctx, structureWithChords, selection, applyQuieterParts(ctx, structureWithChords, selection, applySidechainPump(ctx, structureWithChords, selection, generateSignalProcessors(ctx, structureWithChords, selection)))));
   return lowerToSong({
     // The song records its partner tracks, so regenerating it (edits, new sections) keeps them.
     params: { ...params, params: { ...(params.params ?? {}), [THIN_PARTNERS_PARAM]: thinPartners } },
@@ -205,6 +205,8 @@ export function orchestrate(params: GenerateParams): Song {
 export function arrangeParts(
   ctx: GeneratorContext,
   structureWithChords: SongStructure,
+  /** The song's vocals (a recipe's drop hook plays the chorus melody). */
+  vocals?: VocalResult,
 ): {
   selection: SelectionResult;
   patterns: PatternResult;
@@ -259,7 +261,7 @@ export function arrangeParts(
       ? partners.patterns
       : withEditedTracks(partners.patterns, written(selection, edited.laneVariants, partners.laneForks), editedTracks);
   // A recipe's stop bar before each chorus, last: no later step brings the kick or the bass back.
-  return { selection, patterns: applyDropBreath(ctx, structureWithChords, applyChorusStops(ctx, structureWithChords, selection, applyBassRegister(ctx, selection, applyTechnoLines(ctx, structureWithChords, selection, applyClubLines(ctx, structureWithChords, selection, patterns))))), drumDecisions, thinPartners: partners.added };
+  return { selection, patterns: applyDropBreath(ctx, structureWithChords, applyChorusStops(ctx, structureWithChords, selection, applyBassRegister(ctx, selection, applyTechnoLines(ctx, structureWithChords, selection, applyClubLines(ctx, structureWithChords, selection, patterns, vocals))))), drumDecisions, thinPartners: partners.added };
 }
 
 /** The song's patterns: the edited tracks as written with their edits, every other lane as resolved without them. */

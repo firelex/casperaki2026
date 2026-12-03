@@ -9,6 +9,7 @@ import type { AutomationPoint, SignalProcessorBlock, SongStructure } from '@casp
 import { recipeLessons, type GeneratorContext } from '../context.js';
 import type { InstrumentFamily, SelectionResult } from '../selection/types.js';
 import { segmentType } from './segment-type.js';
+import { sweepPoints } from './drop.js';
 import type { ArrangementSignalProcessors } from './signal-processors.js';
 
 const BEATS_PER_BAR = 4;
@@ -109,6 +110,36 @@ export function applyQuieterParts(
         ? own.map((p) => ({ ...p, value: p.value - db }))
         : [0, beats].map((at) => ({ pointIn32ndNotes: at * 8, pointInSeconds: (at * 60) / ctx.params.bpm, value: -db }));
       target[lane] = { ...(target[lane] ?? {}), volume } as SignalProcessorBlock;
+    }
+  }
+  return { bySegment };
+}
+
+/** A recipe lesson's simmering pluck (EDM): its filter opens across the intro and closes across the outro, so the song
+ *  fades in from a muffled arpeggio and back out to one. Unchanged without the lesson. */
+export function applySimmerFilter(
+  ctx: GeneratorContext,
+  structure: SongStructure,
+  selection: SelectionResult,
+  processors: ArrangementSignalProcessors,
+): ArrangementSignalProcessors {
+  const simmer = recipeLessons(ctx)?.simmer;
+  if (!simmer) return processors;
+  const plucks = new Set(selection.instruments.filter((s) => s.family === 'pluckedSynths').map((s) => s.lane));
+  const activeBySegment = new Map(selection.segments.map((s) => [s.segmentName, s.activeLanes]));
+  const bySegment: Record<string, Record<string, SignalProcessorBlock>> = {};
+  for (const [name, blocks] of Object.entries(processors.bySegment)) bySegment[name] = { ...blocks };
+  for (const segment of structure) {
+    const type = segmentType(segment.name);
+    if ((type !== 'intro' && type !== 'outro') || !simmer.includes(type)) continue;
+    const active = activeBySegment.get(segment.name);
+    if (!active) throw new Error(`applySimmerFilter: no selection for section "${segment.name}"`);
+    const opening = sweepPoints(segment.bars.length, ctx.params.bpm);
+    const sweep = type === 'intro' ? opening : opening.map((p, i) => ({ ...p, value: opening[opening.length - 1 - i]!.value }));
+    for (const lane of active) {
+      if (!plucks.has(lane)) continue;
+      const target = (bySegment[segment.name] ??= {});
+      target[lane] = { ...(target[lane] ?? {}), lowPassFilter: sweep } as SignalProcessorBlock;
     }
   }
   return { bySegment };

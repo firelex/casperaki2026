@@ -819,8 +819,9 @@ export interface MergeInputs {
   readonly rng: Rng;
   /** Only simple hooks, sung whole: those of this style with at most this many notes a bar (a recipe lesson). */
   readonly simpleHooks?: { readonly style: string; readonly maxNotesPerBar: number };
-  /** The melody from this bank instead (a recipe lesson: EDM's chorus from the Schlager bank), sung whole where one fits. */
-  readonly melodyBank?: string;
+  /** The melody sung whole from the first of these banks with one that fits (a recipe lesson: EDM's chorus from the
+   *  Schlager bank, else a chorus hook). */
+  readonly melodyBanks?: readonly string[];
   /** The highest note the melody may reach, instead of the bank's or the rule's (a recipe lesson). */
   readonly maxNote?: number;
 }
@@ -861,13 +862,20 @@ const MAX_MERGE_RETRIES = 6; // legacy: `if (safety++ > 5) throw`
 export function selectMergedPrecedent(inputs: MergeInputs): MergedPrecedent | undefined {
   const rule = lookupRule(inputs);
   if (!rule) return undefined;
-  if (inputs.melodyBank) {
-    // Sung whole where an entry fits (the bank's own melody at its best), else its legacy merge on the style's rhythm.
-    const ruled = inputs.maxNote !== undefined ? { ...rule, maxNote: inputs.maxNote } : rule;
-    const plan = planBank(ruled, inputs.melodyBank, inputs);
-    if (plan.whole.length > 0) return mergeWhole(inputs.rng.pick(plan.whole), plan, inputs);
-    if (!plan.remix) throw new Error(`vocals/precedents: no melody from the bank "${inputs.melodyBank}" for ${where(inputs)}: ${plan.why}`);
-    return remixInBank(plan, inputs);
+  if (inputs.melodyBanks) {
+    const tried: string[] = [];
+    for (const choice of inputs.melodyBanks) {
+      // "hooks@schlager": the hooks bank's hooks written in that style only.
+      const [bankId, style] = choice.split('@') as [string, string | undefined];
+      const plan = planBank(rule, bankId, inputs);
+      const whole = plan.whole.filter((c) => {
+        const p = c.entry.properties as { substyle?: string; style?: string };
+        return p.substyle !== SIMPLE_HOOKS_SUBSTYLE && (style === undefined || p.style === style);
+      });
+      if (whole.length > 0) return mergeWhole(inputs.rng.pick(whole), plan, inputs);
+      tried.push(plan.why);
+    }
+    throw new Error(`vocals/precedents: no melody to sing whole for ${where(inputs)} in ${inputs.melodyBanks.join(', ')}: ${tried.join('; ')}`);
   }
   if (inputs.simpleHooks) return selectSimpleHook(rule, inputs.simpleHooks, inputs);
   const recipe = loadBankIndex().recipes?.[inputs.segmentType];

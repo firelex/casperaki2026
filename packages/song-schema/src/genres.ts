@@ -99,8 +99,14 @@ export interface GenreRecipe {
     readonly quieterParts?: Readonly<Partial<Record<SongSectionType, number>>>;
     /** The sung melody: a hook sung whole, only hooks of this style with at most this many notes a bar. */
     readonly simpleHooks?: { readonly style: string; readonly maxNotesPerBar: number };
-    /** Section types whose sung melody comes from this melody bank instead (sung whole where one fits). */
-    readonly melodyBanks?: Readonly<Partial<Record<SongSectionType, string>>>;
+    /** Section types whose sung melody is sung whole from the first of these melody banks that has one fitting the
+     *  section (never remixed onto another rhythm); "hooks@schlager" is the hooks bank's hooks of that style. */
+    readonly melodyBanks?: Readonly<Partial<Record<SongSectionType, readonly string[]>>>;
+    /** The drop's lead synths play the chorus's sung melody an octave up (instead of their stabs). */
+    readonly dropHook?: boolean;
+    /** These section types always have the plucked synth, playing a 16th arpeggio of the chords (instead of stabs); in
+     *  the intro and outro its filter opens across the section. */
+    readonly simmer?: readonly SongSectionType[];
     /** The highest note (the melody banks' note numbers: MIDI - 12) the sung melody of these section types is placed and
      *  fitted under (the melody is still chosen as usual). */
     readonly melodyMaxNote?: Readonly<Partial<Record<SongSectionType, number>>>;
@@ -276,6 +282,10 @@ const EDM_CLUB: GenreRecipe = {
     // under the voice, quieter in the verse than in the pre-chorus and chorus; the drop keeps its full level.
     // Owner 2026-12-03: "We need to work on the melodies for EDM. They need to be much simpler - more like the things
     // you created as additional melodies" (the hand-written hooks): the long-note dance hooks, sung whole.
+    // Then (owner 2026-12-03 on v7: "We need to make it more like Guetta. There need to be more simmering synths. The
+    // intro is very empty. The chorus is not catchy."): a 16th pluck arpeggio under every sung section, the intro and
+    // outro (its filter opening there); the chorus sung whole (Schlager, else a chorus hook), never re-cut onto another
+    // rhythm; the drop's lead plays the chorus melody.
     // Then: "in the verse we need more pulsating pads. And in the pre-chorus and chorus, I'd like the voice not to go so
     // high", and "in the chorus in particular try to use a Schlager precedent for maximum cheese": the pad in every verse,
     // pumping 10 dB a beat; the chorus from the Schlager bank; pre-chorus and chorus up to B4 (59), the hooks' E5 (64)
@@ -283,7 +293,9 @@ const EDM_CLUB: GenreRecipe = {
     lessons: {
       quieterParts: { verse: 6, preChorus: 3, chorus: 3 },
       simpleHooks: { style: 'edm', maxNotesPerBar: 2.5 },
-      melodyBanks: { chorus: 'schlager' },
+      melodyBanks: { chorus: ['schlager', 'hooks@schlager', 'hooks'] },
+      dropHook: true,
+      simmer: ['intro', 'verse', 'chorus', 'break', 'outro'],
       melodyMaxNote: { preChorus: 59, chorus: 59 },
       pulsingPad: { verse: 10 },
     },

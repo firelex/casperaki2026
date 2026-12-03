@@ -94,7 +94,13 @@ describe('EDM, club form', () => {
   it('doubling is deliberate: a lead in the drop stabs the same chords an octave above the rhythm part, or answers it', () => {
     let doubled = 0;
     let answered = 0;
-    for (const song of songs) {
+    // Songs made before the lessons (since 2026-12-03 the drop lead plays the chorus melody: the lessons' test below).
+    const before = Array.from({ length: 24 }, (_, i) => {
+      const p = freshGenerateParams({ genre: 'edm', key: i % 3 === 0 ? 'Am' : 'A', bpm: 126 + (i % 4), seed: `club-${i}` });
+      const { recipeLessons: _mark, ...rest } = p.params as Record<string, unknown>;
+      return orchestrate({ ...p, params: rest });
+    });
+    for (const song of before) {
       const s = song.songStructure.find((x) => x.name === 'bridge1')!;
       const p = parts(song, 'bridge1');
       const pluck = p.find((l) => typeOf(song, l) === 'synthsPlucked');
@@ -301,5 +307,24 @@ describe('EDM lessons: pulsing verse pad, lower pre-chorus and chorus (owner 202
         }
       }
     }
+  });
+});
+
+describe('EDM lessons after "more like Guetta" (owner 2026-12-03)', () => {
+  it('an arpeggio simmers in the intro, verse and chorus; the drop lead plays the chorus melody', async () => {
+    const { freshGenerateParams, orchestrate: make } = await import('../src/index.js');
+    const song = make(freshGenerateParams({ genre: 'edm', key: 'Am', bpm: 126, seed: 'guetta-1' }));
+    type Lane = { bars: { notes: Record<string, { note?: number; duration?: number }[]> }[] };
+    const lane = (sec: string, l: string) => (song.arrangement[sec]!.overrides as Record<string, Lane | undefined>)[l];
+    for (const sec of ['intro1', 'verse1', 'chorus1']) {
+      const pluck = lane(sec, 'PluckedSynths');
+      expect(pluck, sec).toBeDefined();
+      expect(Object.keys(pluck!.bars[0]!.notes)).toHaveLength(16);
+    }
+    const chorus = lane('chorus1', 'Vocal')!.bars[0]!.notes;
+    const drop = lane('bridge1', 'Synths')!.bars[0]!.notes;
+    expect(Object.keys(drop).sort()).toEqual(Object.keys(chorus).sort());
+    const first = Object.keys(chorus).sort((a, b) => +a - +b)[0]!;
+    expect(drop[first]![0]!.note).toBe(chorus[first]![0]!.note! + 12);
   });
 });

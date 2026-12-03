@@ -881,7 +881,23 @@ export function selectInstruments(
   const withPads = pulsing
     ? planned.map((seg) => (segmentType(seg.segmentName) in pulsing && !seg.activeLanes.includes(essentialLaneNames[2]!) ? { ...seg, activeLanes: [...seg.activeLanes, essentialLaneNames[2]!] } : seg))
     : planned;
-  const recipeSegments = recipeSectionParts(ctx, withPads, instruments.map((l) => l.lane), essentialLaneNames, alwaysNames, rng.fork('recipe/sections'));
+  // A recipe lesson's simmering pluck (EDM, owner 2026-12-03: "more simmering synths ... The intro is very empty"):
+  // the plucked synth joins those section types (club-lines.ts gives it the arpeggio).
+  const simmer = recipeLessons(ctx)?.simmer;
+  const pluckLane = alwaysNames.get('synthsPlucked');
+  if (simmer && !pluckLane) throw new Error('selectInstruments: the recipe simmers a plucked synth but the song has none');
+  // Never the pad and the keys holding chords together under the pluck (three chord parts muddy the mids): the keys
+  // leave where the pad holds the chords.
+  const familyByLane = new Map(instruments.map((l) => [l.lane, l.family]));
+  const withPlucks = simmer
+    ? withPads.map((seg) => {
+        if (!simmer.includes(segmentType(seg.segmentName) as (typeof simmer)[number])) return seg;
+        const lanes = seg.activeLanes.includes(pluckLane!) ? [...seg.activeLanes] : [...seg.activeLanes, pluckLane!];
+        const hasPad = lanes.includes(essentialLaneNames[2]!);
+        return { ...seg, activeLanes: hasPad ? lanes.filter((l) => familyByLane.get(l) !== 'keys') : lanes };
+      })
+    : withPads;
+  const recipeSegments = recipeSectionParts(ctx, withPlucks, instruments.map((l) => l.lane), essentialLaneNames, alwaysNames, rng.fork('recipe/sections'));
   // A recipe's bigger last chorus (owner 2026-12-02, "Need For Speed": the last chorus's synths 4-5 dB louder than the
   // earlier ones): a bright lead synth that plays in the last chorus only. Added last, so every other lane and draw
   // stays as it was.

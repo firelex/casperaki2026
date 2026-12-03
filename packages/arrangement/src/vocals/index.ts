@@ -271,7 +271,7 @@ export function sectionMelodies(ctx: GeneratorContext, structure: SongStructure,
           tempo: ctx.params.bpm,
           rng: from,
           ...(simpleHooks ? { simpleHooks } : {}),
-          ...(melodyBanks?.[segmentType as keyof typeof melodyBanks] ? { melodyBank: melodyBanks[segmentType as keyof typeof melodyBanks] } : {}),
+          ...(melodyBanks?.[segmentType as keyof typeof melodyBanks] ? { melodyBanks: melodyBanks[segmentType as keyof typeof melodyBanks] } : {}),
         });
       merged = select(rng);
       // A new melody (Change melody): the type's own stream picks it; the shared draw above still happens, so no
