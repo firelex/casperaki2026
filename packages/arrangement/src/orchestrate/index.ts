@@ -15,7 +15,7 @@
 //   - lowerToSong(...): the pure projection step; testable in isolation
 //     so we can assert non-mutation of intermediates explicitly.
 
-import { applySidechainPump } from '../arrangement-polish/sidechain-pump.js';
+import { applyQuieterParts, applySidechainPump } from '../arrangement-polish/sidechain-pump.js';
 import { applyClubLines } from '../arrangement-polish/club-lines.js';
 import { applyBassRegister, applyTechnoLines } from '../arrangement-polish/techno-lines.js';
 import { applyDropBreath, applyDropSignals } from '../arrangement-polish/drop.js';
@@ -182,7 +182,7 @@ export function orchestrate(params: GenerateParams): Song {
   const fills = generateFills(ctx, structureWithChords, selection);
   const mutes = generateMutes(ctx, structureWithChords, selection);
   const transitions = generateTransitions(ctx, structureWithChords, drumDecisions);
-  const signalProcessors = applyDropSignals(ctx, structureWithChords, selection, applySidechainPump(ctx, structureWithChords, selection, generateSignalProcessors(ctx, structureWithChords, selection)));
+  const signalProcessors = applyDropSignals(ctx, structureWithChords, selection, applyQuieterParts(ctx, structureWithChords, selection, applySidechainPump(ctx, structureWithChords, selection, generateSignalProcessors(ctx, structureWithChords, selection))));
   return lowerToSong({
     // The song records its partner tracks, so regenerating it (edits, new sections) keeps them.
     params: { ...params, params: { ...(params.params ?? {}), [THIN_PARTNERS_PARAM]: thinPartners } },

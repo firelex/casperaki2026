@@ -91,6 +91,9 @@ export interface GenreRecipe {
     /** When a section gets rap words: with `share` its drums are drawn again from these styles, and with `fillShare`
      *  its mid fill is this figure of the fill vocabulary (a light one). */
     readonly rap?: { readonly drumStyles: readonly string[]; readonly share: number; readonly fill: { readonly figure: string; readonly beats: number }; readonly fillShare: number };
+    /** The melodic parts (keys, plucked synths, synths) of these section types this many dB quieter, under the voice
+     *  (volume automation on their tracks, beside the sidechain pump). */
+    readonly quieterParts?: Readonly<Partial<Record<SongSectionType, number>>>;
   };
   /** The song's last chorus gets one more part than the other choruses (a lead synth layer). */
   readonly lastChorusLayer?: boolean;
@@ -257,6 +260,9 @@ const EDM_CLUB: GenreRecipe = {
     vocalFx: GENEROUS_VOCAL_FX,
     chorusStop: true,
     noGuitars: true,
+    // Owner 2026-12-03: "The EDM songs need quieter melodies, particularly in the verse": the keys, pluck and synths
+    // under the voice, quieter in the verse than in the pre-chorus and chorus; the drop keeps its full level.
+    lessons: { quieterParts: { verse: 6, preChorus: 3, chorus: 3 } },
     refuseFamilies: ['popStrings', 'popBrass'],
     // Every song has a pluck and a bright lead; which parts play where is EDM's own picker (club-parts.ts).
     alwaysPlays: ['synthsPlucked', 'leadSynthsBright'],

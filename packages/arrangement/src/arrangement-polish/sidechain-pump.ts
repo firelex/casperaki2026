@@ -6,8 +6,9 @@
 
 import type { AutomationPoint, SignalProcessorBlock, SongStructure } from '@casperaki/song-schema';
 
-import type { GeneratorContext } from '../context.js';
+import { recipeLessons, type GeneratorContext } from '../context.js';
 import type { InstrumentFamily, SelectionResult } from '../selection/types.js';
+import { segmentType } from './segment-type.js';
 import type { ArrangementSignalProcessors } from './signal-processors.js';
 
 const BEATS_PER_BAR = 4;
@@ -71,6 +72,41 @@ export function applySidechainPump(
       if (depth === undefined) continue;
       const target = (bySegment[segment.name] ??= {});
       target[lane] = { ...(target[lane] ?? {}), volume: pumpPoints(segment.bars.length, ctx.params.bpm, depth) } as SignalProcessorBlock;
+    }
+  }
+  return { bySegment };
+}
+
+/** The melodic tracks a recipe's lesson makes quieter in some section types (EDM, owner 2026-12-03: "quieter melodies,
+ *  particularly in the verse"): their volume automation in those sections moved down by the lesson's dB (the pump's
+ *  ducks kept), or held there for a track without automation. Unchanged without the lesson or for songs made before it. */
+export function applyQuieterParts(
+  ctx: GeneratorContext,
+  structure: SongStructure,
+  selection: SelectionResult,
+  processors: ArrangementSignalProcessors,
+): ArrangementSignalProcessors {
+  const quieter = recipeLessons(ctx)?.quieterParts;
+  if (!quieter) return processors;
+  const familyOf = new Map(selection.instruments.map((s) => [s.lane, s.family]));
+  const activeBySegment = new Map(selection.segments.map((s) => [s.segmentName, s.activeLanes]));
+  const bySegment: Record<string, Record<string, SignalProcessorBlock>> = {};
+  for (const [name, blocks] of Object.entries(processors.bySegment)) bySegment[name] = { ...blocks };
+  for (const segment of structure) {
+    const db = quieter[segmentType(segment.name) as keyof typeof quieter];
+    if (db === undefined) continue;
+    const active = activeBySegment.get(segment.name);
+    if (!active) throw new Error(`applyQuieterParts: no selection for section "${segment.name}"`);
+    const beats = segment.bars.length * BEATS_PER_BAR;
+    for (const lane of active) {
+      const family = familyOf.get(lane);
+      if (family !== 'keys' && family !== 'pluckedSynths' && family !== 'synths') continue;
+      const target = (bySegment[segment.name] ??= {});
+      const own = (target[lane] as { volume?: AutomationPoint[] } | undefined)?.volume;
+      const volume = own
+        ? own.map((p) => ({ ...p, value: p.value - db }))
+        : [0, beats].map((at) => ({ pointIn32ndNotes: at * 8, pointInSeconds: (at * 60) / ctx.params.bpm, value: -db }));
+      target[lane] = { ...(target[lane] ?? {}), volume } as SignalProcessorBlock;
     }
   }
   return { bySegment };

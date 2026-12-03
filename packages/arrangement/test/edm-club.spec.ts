@@ -251,3 +251,19 @@ describe('Casperaki Dance – Extended', () => {
     }
   });
 });
+
+describe('EDM lesson: quieter melodic parts under the voice (owner 2026-12-03)', () => {
+  it('keys, pluck and synths are 6 dB down in the verse, 3 in the chorus; the drop and older songs unchanged', async () => {
+    const { freshGenerateParams, orchestrate: make } = await import('../src/index.js');
+    const p = freshGenerateParams({ genre: 'edm', key: 'Am', bpm: 128, seed: 'q-1' });
+    const { recipeLessons: _mark, ...before } = p.params as Record<string, unknown>;
+    const now = make(p);
+    const old = make({ ...p, params: before });
+    const vol = (song: ReturnType<typeof make>, sec: string, lane: string) =>
+      ((song.arrangement[sec] as { signalProcessors?: Record<string, { volume?: { value: number }[] }> }).signalProcessors?.[lane]?.volume ?? []).map((x) => x.value);
+    expect(Math.max(...vol(now, 'verse1', 'PluckedSynths'))).toBe(Math.max(...vol(old, 'verse1', 'PluckedSynths')) - 6);
+    expect(vol(now, 'chorus1', 'PluckedSynths')).toEqual([-3, -3]);
+    expect(vol(now, 'bridge1', 'PluckedSynths')).toEqual(vol(old, 'bridge1', 'PluckedSynths'));
+    expect(vol(now, 'verse1', 'Bass')).toEqual(vol(old, 'verse1', 'Bass'));
+  });
+});
