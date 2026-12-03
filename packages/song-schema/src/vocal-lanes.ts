@@ -49,6 +49,27 @@ export function isVocalTrackLane(lane: string, track: string): boolean {
 export interface SongForVocalLanes {
   readonly genre?: string | undefined;
   readonly songStructure: readonly { readonly name: string; readonly type?: string | undefined }[];
+  /** The generator block: its params may carry the song's own lifts (VOCAL_SEND_LIFTS_PARAM). */
+  readonly generator?: { readonly params?: unknown } | undefined;
+}
+
+/** The generator param giving one song its own lift of the sung vocals' sends per section type, over its genre's
+ *  (owner 2026-12-03 on "Hold Me Now 2": "we could try to add more reverb to the vocals on the chorus"): section type
+ *  -> { reverb, delay } in dB. */
+export const VOCAL_SEND_LIFTS_PARAM = 'vocalSendLifts';
+
+function songLift(song: SongForVocalLanes, type: SongSectionType): VocalSendLift | undefined {
+  const inner = (song.generator?.params as { params?: Record<string, unknown> } | undefined)?.params;
+  const raw = inner?.[VOCAL_SEND_LIFTS_PARAM];
+  if (raw === undefined) return undefined;
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error(`params.${VOCAL_SEND_LIFTS_PARAM}: section type -> { reverb, delay } expected`);
+  for (const [t, v] of Object.entries(raw)) {
+    const lift = v as { reverb?: unknown; delay?: unknown };
+    if (!isSongSectionType(t) || typeof lift !== 'object' || lift === null || typeof lift.reverb !== 'number' || typeof lift.delay !== 'number') {
+      throw new Error(`params.${VOCAL_SEND_LIFTS_PARAM}.${t}: a section type -> { reverb, delay } (dB) expected`);
+    }
+  }
+  return (raw as Record<string, VocalSendLift>)[type];
 }
 
 const NO_LIFT: VocalSendLift = { reverb: 0, delay: 0 };
@@ -60,7 +81,7 @@ const NO_LIFT: VocalSendLift = { reverb: 0, delay: 0 };
 export function wetLaneOfSection(song: SongForVocalLanes, track: string, segment: string): { lane: string; liftDb: VocalSendLift } {
   const type = sectionTypeOfSegment(song, segment);
   if (song.genre === undefined || type === undefined) return { lane: wetLane(track), liftDb: NO_LIFT };
-  const liftDb = vocalSendLiftDb(song.genre, type);
+  const liftDb = songLift(song, type) ?? vocalSendLiftDb(song.genre, type);
   return { lane: liftDb.reverb === 0 && liftDb.delay === 0 ? wetLane(track) : liftedWetLane(track, type), liftDb };
 }
 

@@ -316,3 +316,17 @@ describe('alternatives groups (docs/superpowers/plans/2026-11-30-vocal-fx-altern
     expect(vocalFxOf(kept).map((a) => a.id)).toEqual([x, y]);
   });
 });
+
+describe('the bigger chorus reverb (owner 2026-12-03: "a randomly selected FX vocal effect setting")', () => {
+  const lifts = (song: typeof sung) => (generatorParams(song).params as Record<string, unknown> | undefined)?.vocalSendLifts;
+  it('a result that draws it lifts the choruses\' reverb; one that does not leaves the song as it was', () => {
+    expect(lifts(applyVocalFx(sung, { ...result(), chorusReverb: true }))).toEqual({ chorus: { reverb: 4, delay: 0 } });
+    expect(lifts(applyVocalFx(sung, result()))).toBeUndefined();
+  });
+  it('a chorus lift the song has already stays as it is', () => {
+    const own = applyVocalFx(sung, { ...result(), chorusReverb: true });
+    const g = own.generator!.params as Record<string, unknown>;
+    const set = { ...own, generator: { ...own.generator!, params: { ...g, params: { ...(g.params as object), vocalSendLifts: { chorus: { reverb: 2, delay: 1 } } } } } };
+    expect(lifts(applyVocalFx(set, { ...result(), chorusReverb: true }))).toEqual({ chorus: { reverb: 2, delay: 1 } });
+  });
+});

@@ -409,7 +409,7 @@ export { applySungVocals, applySungVocalsOver, applyWrittenLyrics, editLyricSyll
 export { VOCAL_MELODY_PARAM } from './vocals/vocal-melody.js';
 export { HOLD_BEATS } from './vocals/written-lyrics.js';
 export { ACE_MODEL_ID, AceLayerResultSchema, applyAceLayer, type AceLayerResult } from './edits/ace-layer.js';
-export { addedVocalFx, applyVocalFx, approveVocalFx, rejectVocalFx, unapproveVocalFx, sameRejection, setVocalFxOn, suggestedVocalFx, VOCAL_FX_MODEL_ID, VOCAL_FX_REJECTED_PARAM, VocalFxPatchSchema, VocalFxRejectedSchema, VocalFxRejectionSchema, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxRejection, type VocalFxResult } from './edits/vocal-fx.js';
+export { addedVocalFx, applyVocalFx, CHORUS_REVERB_LIFT, hasChorusLift, approveVocalFx, rejectVocalFx, unapproveVocalFx, sameRejection, setVocalFxOn, suggestedVocalFx, VOCAL_FX_MODEL_ID, VOCAL_FX_REJECTED_PARAM, VocalFxPatchSchema, VocalFxRejectedSchema, VocalFxRejectionSchema, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxRejection, type VocalFxResult } from './edits/vocal-fx.js';
 export {
   addUserAudioTrack,
   deleteUserAudioTrack,

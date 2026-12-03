@@ -15,7 +15,7 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
-import { applyVocalFx, generatorParams, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
+import { applyVocalFx, generatorParams, hasChorusLift, vocalFxRejectedOf, VocalFxResultSchema, type VocalFxPatch, type VocalFxResult } from '@casperaki/arrangement';
 import { FX_XFADE_SEC, isOldStutter, isTakeFresh, sectionStartSec, vocalFxTakeOf, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_MODE, vocalFxAlternativesOf, vocalFxOf, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 import { sectionLabel } from '../ace/aceLayerTask.js';
@@ -517,7 +517,21 @@ async function storePatch(ctx: VocalFxContext, src: string, name: string): Promi
 }
 
 /** Runs Add vocal FX on the song: the patches, and the moments left out. */
+/** The share of Add vocal FX runs that switch on the bigger chorus reverb (owner 2026-12-03: "a randomly selected FX
+ *  vocal effect setting"). */
+export const CHORUS_REVERB_SHARE = 0.5;
+
+/** Whether this run switches on the bigger chorus reverb: a coin from the run's own files folder (the same when a run
+ *  resumes), for a run choosing its own moments on a song whose choruses have no lift yet. A run never switches it
+ *  off: like an approved effect, it stays. */
+export function drawsChorusReverb(song: Song, filesDir: string, placed: boolean): boolean {
+  if (placed || song.generator === undefined || hasChorusLift(song)) return false;
+  return createHash('sha256').update(`chorus-reverb:${filesDir}`).digest()[0]! / 256 < CHORUS_REVERB_SHARE;
+}
+
 export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
+  const chorusReverb = drawsChorusReverb(ctx.input, ctx.filesDir, ctx.options?.place !== undefined) ? ({ chorusReverb: true } as const) : {};
+  const reverbText = 'chorusReverb' in chorusReverb ? '; the bigger chorus reverb switched on' : '';
   const brain = new Map<StepId, TaskStep>((Object.keys(LABELS) as StepId[]).map((id) => [id, { id, label: LABELS[id], state: 'waiting' }]));
   let service: TaskStep[] = [];
   const publish = () => ctx.setSteps([brain.get('moments')!, ...service, brain.get('store')!]);
@@ -557,7 +571,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     if (plan.moments.length === 0) {
       // nothing new to render: the result only keeps the kept effects
       const kept = keptIds(plan);
-      return run('store', async () => ({ value: VocalFxResultSchema.parse({ patches: [], dropped: plan.dropped, kept }), text: 'nothing new to store' }));
+      return run('store', async () => ({ value: VocalFxResultSchema.parse({ patches: [], dropped: plan.dropped, kept, ...chorusReverb }), text: `nothing new to store${reverbText}` }));
     }
     const segments = [...new Set(plan.moments.map((m) => m.segment))];
     /** A section's lead take decoded for the service (stereo 44.1 kHz WAV, base64). */
@@ -750,8 +764,8 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
         if (m.displaces !== undefined) p.displaces = [...m.displaces];
       });
     }
-    const value = VocalFxResultSchema.parse(plan.place ? { patches, dropped, added: true } : { patches, dropped, kept: keptIds(plan) });
-    return { value, text: [`${patches.length} effects stored`, ...farTexts].join('; ') };
+    const value = VocalFxResultSchema.parse(plan.place ? { patches, dropped, added: true } : { patches, dropped, kept: keptIds(plan), ...chorusReverb });
+    return { value, text: [`${patches.length} effects stored`, ...farTexts].join('; ') + reverbText };
   });
 }
 

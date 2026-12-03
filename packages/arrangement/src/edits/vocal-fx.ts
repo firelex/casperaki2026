@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { parseSong, Sha256Schema, VOCAL_FX_EFFECTS, VOCAL_FX_KIND, VocalFxSchema, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { vocalFxRejectedOf, VOCAL_FX_REJECTED_PARAM, type VocalFxRejection } from '@casperaki/song-schema/vocal-fx-rejected';
+import { VOCAL_SEND_LIFTS_PARAM } from '@casperaki/song-schema';
 
 import { generatorParams } from './track-edits.js';
 
@@ -47,6 +48,9 @@ export const VocalFxResultSchema = z
     /** A run on moments the person placed (owner 2026-11-29: the piano roll's Add vocal effect, Approve in every
      *  Chorus): its patches are ADDED beside every effect the song has, which all stay as they are. */
     added: z.literal(true).optional(),
+    /** The run drew the bigger chorus reverb (owner 2026-12-03 on "Hold Me Now 2": "The bigger reverb works. Make it a
+     *  randomly selected FX vocal effect setting"): the song's choruses get CHORUS_REVERB_LIFT. */
+    chorusReverb: z.literal(true).optional(),
   })
   .strict()
   .refine((r) => r.added === undefined || r.kept === undefined, 'a result that adds its patches (added) keeps every effect, so it has no kept list')
@@ -61,8 +65,34 @@ export type VocalFxResult = z.infer<typeof VocalFxResultSchema>;
  *  overlap one approved meanwhile (left out); every other earlier one removed. A kept one the song no longer has
  *  (rejected, or undone, while the task ran) stays gone: the person's later edit stands. Errors name a kept id that is
  *  not a vocal-fx artifact, and a new patch whose id a kept one already has. */
+/** The bigger chorus reverb: the sung vocals' reverb send in the choruses raised by this much (dB) over the wet lane's. */
+export const CHORUS_REVERB_LIFT = { reverb: 4, delay: 0 } as const;
+
+/** Whether the song's choruses have a lift of their own already (the bigger chorus reverb, or one set by hand). */
+export function hasChorusLift(song: Song): boolean {
+  const inner = (song.generator?.params as { params?: Record<string, unknown> } | undefined)?.params;
+  return (inner?.[VOCAL_SEND_LIFTS_PARAM] as Record<string, unknown> | undefined)?.chorus !== undefined;
+}
+
+/** The song with the bigger chorus reverb on (a lift the choruses have already stays). */
+function withChorusReverb(song: Song): Song {
+  if (hasChorusLift(song)) return song;
+  const block = generatorParams(song);
+  const inner = { ...(block.params ?? {}) };
+  const lifts = { ...(inner[VOCAL_SEND_LIFTS_PARAM] as Record<string, unknown> | undefined), chorus: { ...CHORUS_REVERB_LIFT } };
+  return parseSong({
+    ...song,
+    generator: { ...song.generator!, params: { ...(song.generator!.params as Record<string, unknown>), params: { ...inner, [VOCAL_SEND_LIFTS_PARAM]: lifts } } },
+  });
+}
+
 export function applyVocalFx(song: Song, result: VocalFxResult): Song {
   const r = VocalFxResultSchema.parse(result);
+  const out = applyVocalFxPatches(song, r);
+  return r.chorusReverb ? withChorusReverb(out) : out;
+}
+
+function applyVocalFxPatches(song: Song, r: VocalFxResult): Song {
   for (const p of r.patches) {
     if (!song.songStructure.some((s) => s.name === p.segment)) throw new Error(`applyVocalFx: the song has no section "${p.segment}"`);
   }

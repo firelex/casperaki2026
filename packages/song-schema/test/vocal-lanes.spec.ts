@@ -92,3 +92,16 @@ describe('the lanes of a vocal track', () => {
     expect(userAudioNameProblem('Keys wet+lots')).toBeUndefined();
   });
 });
+
+describe('a song\'s own vocal send lifts (vocalSendLifts)', () => {
+  const song = (lifts: unknown) => ({ genre: 'casperakiPop', songStructure: [{ name: 'verse1' }, { name: 'chorus1' }], generator: { params: { params: { vocalSendLifts: lifts } } } });
+  it('lifts only the named section types, over the genre\'s', () => {
+    const s = song({ chorus: { reverb: 4, delay: 0 } });
+    expect(wetLaneOfSection(s, 'Vocal', 'chorus1')).toEqual({ lane: 'Vocal wet+chorus', liftDb: { reverb: 4, delay: 0 } });
+    expect(wetLaneOfSection(s, 'Vocal', 'verse1')).toEqual({ lane: 'Vocal wet', liftDb: { reverb: 0, delay: 0 } });
+  });
+  it('refuses a malformed value', () => {
+    expect(() => wetLaneOfSection(song({ hook: { reverb: 4, delay: 0 } }), 'Vocal', 'chorus1')).toThrow(/vocalSendLifts\.hook/);
+    expect(() => wetLaneOfSection(song({ chorus: { reverb: 4 } }), 'Vocal', 'chorus1')).toThrow(/vocalSendLifts\.chorus/);
+  });
+});
