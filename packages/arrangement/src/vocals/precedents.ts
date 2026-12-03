@@ -817,6 +817,8 @@ export interface MergeInputs {
   readonly genre: string;
   readonly tempo: number;
   readonly rng: Rng;
+  /** Only simple hooks, sung whole: those of this style with at most this many notes a bar (a recipe lesson). */
+  readonly simpleHooks?: { readonly style: string; readonly maxNotesPerBar: number };
 }
 
 export interface MergedPrecedent {
@@ -855,6 +857,7 @@ const MAX_MERGE_RETRIES = 6; // legacy: `if (safety++ > 5) throw`
 export function selectMergedPrecedent(inputs: MergeInputs): MergedPrecedent | undefined {
   const rule = lookupRule(inputs);
   if (!rule) return undefined;
+  if (inputs.simpleHooks) return selectSimpleHook(rule, inputs.simpleHooks, inputs);
   const recipe = loadBankIndex().recipes?.[inputs.segmentType];
   if (recipe && typeof rule.melodic !== 'string') return selectByRecipe(rule, rule.melodic, recipe, inputs);
   const bankIds = typeof rule.melodic === 'string' ? [rule.melodic] : rule.melodic;
@@ -1199,6 +1202,23 @@ function selectByRecipe(rule: GenreSegmentRule, bankIds: readonly string[], weig
       return made(drapePair(melodies, hooks, plan.rule.maxNote ?? DEFAULT_MAX_NOTE, inputs, `a ${plan.bankId} melody on a hook rhythm`));
     }
   }
+}
+
+/** A simple hook sung whole (EDM, owner 2026-12-03: "much simpler - more like the things you created as additional
+ *  melodies"): one of the hooks of the style and section type that fit the tempo and the range, with few notes a bar. */
+function selectSimpleHook(rule: GenreSegmentRule, simple: { readonly style: string; readonly maxNotesPerBar: number }, inputs: MergeInputs): MergedPrecedent {
+  const index = loadBankIndex();
+  if (!index.hooks) throw new Error('vocals/precedents: simple hooks asked for, but the bank index has no hooks bank');
+  const plan = planBank(rule, index.hooks.bank, inputs);
+  const fits = plan.whole.filter((c) => {
+    const busy = c.entry.properties.busyness;
+    if (busy === undefined) throw new Error(`vocals/precedents: hook "${c.entry.id}" has no busyness`);
+    return (c.entry.properties as { style?: string }).style === simple.style && busy <= simple.maxNotesPerBar;
+  });
+  if (fits.length === 0) {
+    throw new Error(`vocals/precedents: no ${simple.style} hook with at most ${simple.maxNotesPerBar} notes a bar for ${where(inputs)} (${plan.why})`);
+  }
+  return { ...mergeWhole(inputs.rng.pick(fits), plan, inputs), recipe: 'hookWhole' };
 }
 
 /** The hooks of the section and tempo flagged useRemix (the pool for mixing, as melody or as rhythm). */

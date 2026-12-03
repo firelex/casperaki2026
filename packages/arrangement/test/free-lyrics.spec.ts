@@ -85,3 +85,11 @@ describe('short lines (a genre recipe\'s vocal space, Casperaki Pop 2026-12-02)'
     expect(p[0]!.message).toMatch(/at most 7 syllables/u);
   });
 });
+
+describe('a genre\'s shorter lines (recipe lyricLineMaxSyllables)', () => {
+  it('a line over the genre\'s maximum is a problem that names it', () => {
+    const lines = { chorus: ['nobody knows what we did last night', 'nobody knows'] };
+    expect(checkFreeLyrics(lines, { chorus: 2 }, 'Nobody Knows', [], undefined, 6).some((p) => p.line === 0 && /4 to 6/.test(p.message))).toBe(true);
+    expect(checkFreeLyrics(lines, { chorus: 2 }, 'Nobody Knows', []).some((p) => p.line === 0 && /syllables/.test(p.message))).toBe(false);
+  });
+});

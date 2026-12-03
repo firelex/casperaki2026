@@ -267,3 +267,17 @@ describe('EDM lesson: quieter melodic parts under the voice (owner 2026-12-03)',
     expect(vol(now, 'verse1', 'Bass')).toEqual(vol(old, 'verse1', 'Bass'));
   });
 });
+
+describe('EDM lesson: simple hooks sung whole (owner 2026-12-03: "much simpler" melodies)', () => {
+  it('a fresh song sings few notes a bar; an older song keeps its melody', async () => {
+    const { freshGenerateParams, orchestrate: make } = await import('../src/index.js');
+    const p = freshGenerateParams({ genre: 'edm', key: 'Am', bpm: 128, seed: 'simple-1' });
+    const { recipeLessons: _mark, ...before } = p.params as Record<string, unknown>;
+    const perBar = (song: ReturnType<typeof make>) => {
+      const bars = song.songStructure.flatMap((s) => ((song.arrangement[s.name]!.overrides as { Vocal?: { bars: { notes: object }[] } }).Vocal?.bars ?? []));
+      return bars.reduce((a, b) => a + Object.keys(b.notes).length, 0) / bars.length;
+    };
+    expect(perBar(make(p))).toBeLessThanOrEqual(2.5);
+    expect(perBar(make({ ...p, params: before }))).toBeGreaterThan(2.5);
+  });
+});

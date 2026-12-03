@@ -69,6 +69,9 @@ export interface GenreRecipe {
    *  the end of every 4 bars, and those lines have at most `shortLineMaxSyllables` syllables. Applies to lyrics written
    *  first (the recut) and to the lyric writer's brief. */
   readonly vocalSpace?: { readonly restBeats: number; readonly shortLineMaxSyllables: number };
+  /** The most syllables a lyric line (two bars) may have, instead of the standard 11: short lines keep a simple melody
+   *  simple when the rhythm is bent to the words. */
+  readonly lyricLineMaxSyllables?: number;
   /** The last bar of every section before a chorus stops: no kick and no bass (the riser before the chorus plays on);
    *  'last': only the section before the last chorus. */
   readonly chorusStop?: boolean | 'last';
@@ -94,6 +97,8 @@ export interface GenreRecipe {
     /** The melodic parts (keys, plucked synths, synths) of these section types this many dB quieter, under the voice
      *  (volume automation on their tracks, beside the sidechain pump). */
     readonly quieterParts?: Readonly<Partial<Record<SongSectionType, number>>>;
+    /** The sung melody: a hook sung whole, only hooks of this style with at most this many notes a bar. */
+    readonly simpleHooks?: { readonly style: string; readonly maxNotesPerBar: number };
   };
   /** The song's last chorus gets one more part than the other choruses (a lead synth layer). */
   readonly lastChorusLayer?: boolean;
@@ -262,7 +267,11 @@ const EDM_CLUB: GenreRecipe = {
     noGuitars: true,
     // Owner 2026-12-03: "The EDM songs need quieter melodies, particularly in the verse": the keys, pluck and synths
     // under the voice, quieter in the verse than in the pre-chorus and chorus; the drop keeps its full level.
-    lessons: { quieterParts: { verse: 6, preChorus: 3, chorus: 3 } },
+    // Owner 2026-12-03: "We need to work on the melodies for EDM. They need to be much simpler - more like the things
+    // you created as additional melodies" (the hand-written hooks): the long-note dance hooks, sung whole.
+    lessons: { quieterParts: { verse: 6, preChorus: 3, chorus: 3 }, simpleHooks: { style: 'edm', maxNotesPerBar: 2.5 } },
+    // Short lyric lines, so the words do not make the simple hooks busy again (the rhythm is bent to the words).
+    lyricLineMaxSyllables: 6,
     refuseFamilies: ['popStrings', 'popBrass'],
     // Every song has a pluck and a bright lead; which parts play where is EDM's own picker (club-parts.ts).
     alwaysPlays: ['synthsPlucked', 'leadSynthsBright'],

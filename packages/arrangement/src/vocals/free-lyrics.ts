@@ -42,7 +42,10 @@ export function checkFreeLyrics(
   recentOpenings: readonly string[],
   /** A genre's vocal space (recipe vocalSpace): every second line ends early, so it has at most this many syllables. */
   shortLineMaxSyllables?: number,
+  /** The most syllables a line may have (a recipe's lyricLineMaxSyllables), instead of MAX_LINE_SYLLABLES. */
+  maxLineSyllables: number = MAX_LINE_SYLLABLES,
 ): FreeLyricsProblem[] {
+  if (maxLineSyllables < MIN_LINE_SYLLABLES) throw new Error(`checkFreeLyrics: a line maximum of ${maxLineSyllables} syllables is under the minimum ${MIN_LINE_SYLLABLES}`);
   const problems: FreeLyricsProblem[] = [];
   const titleWords = new Set(wordsOf(title).map(norm));
   for (const [type, count] of Object.entries(lineCounts)) {
@@ -60,11 +63,11 @@ export function checkFreeLyrics(
         return;
       }
       const n = words.reduce((a, w) => a + pronounce(w)!.phones.length, 0);
-      if (n < MIN_LINE_SYLLABLES || n > MAX_LINE_SYLLABLES) {
+      if (n < MIN_LINE_SYLLABLES || n > maxLineSyllables) {
         // Spelled out as sung (the model miscounts otherwise), with how far off it is.
         const spelled = words.map((w) => pronounce(w)!.syllables.join('-').toLowerCase()).join(' ');
-        const fix = n > MAX_LINE_SYLLABLES ? `remove at least ${n - MAX_LINE_SYLLABLES} syllable${n - MAX_LINE_SYLLABLES === 1 ? '' : 's'}` : `add at least ${MIN_LINE_SYLLABLES - n}`;
-        problems.push({ type, line: i, message: `It has ${n} syllables (${spelled}); every line must have ${MIN_LINE_SYLLABLES} to ${MAX_LINE_SYLLABLES}: ${fix}.` });
+        const fix = n > maxLineSyllables ? `remove at least ${n - maxLineSyllables} syllable${n - maxLineSyllables === 1 ? '' : 's'}` : `add at least ${MIN_LINE_SYLLABLES - n}`;
+        problems.push({ type, line: i, message: `It has ${n} syllables (${spelled}); every line must have ${MIN_LINE_SYLLABLES} to ${maxLineSyllables}: ${fix}.` });
         return;
       }
       if (shortLineMaxSyllables !== undefined && i % 2 === 1 && n > shortLineMaxSyllables) {

@@ -10,7 +10,7 @@ import { CHORDS_PARAM } from '../chords/index.js';
 import { ChordSymbolSchema, type SongStructure } from '@casperaki/song-schema';
 import { parseChord } from '@casperaki/music-theory';
 
-import type { GeneratorContext } from '../context.js';
+import { recipeLessons, type GeneratorContext } from '../context.js';
 import {
   BACKING_OFFSET_1,
   BACKING_OFFSET_2,
@@ -240,6 +240,7 @@ export function sectionMelodies(ctx: GeneratorContext, structure: SongStructure,
   const cachedBySegmentType = new Map<string, MergedPrecedent | undefined>();
   const userChorus = userChorusOf(ctx.params.params);
   const melodyVariants = melodyVariantsOf(ctx.params.params);
+  const simpleHooks = recipeLessons(ctx)?.simpleHooks;
   if (userChorus) cachedBySegmentType.set('chorus', userChorusPrecedent(userChorus, ctx.params.key));
   for (const segment of structure) {
     if (!isSungSegment(ctx, segment.name)) continue;
@@ -254,6 +255,7 @@ export function sectionMelodies(ctx: GeneratorContext, structure: SongStructure,
           genre: ctx.params.genre,
           tempo: ctx.params.bpm,
           rng: from,
+          ...(simpleHooks ? { simpleHooks } : {}),
         });
       merged = select(rng);
       // A new melody (Change melody): the type's own stream picks it; the shared draw above still happens, so no
