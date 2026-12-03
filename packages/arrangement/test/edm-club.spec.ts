@@ -274,10 +274,32 @@ describe('EDM lesson: simple hooks sung whole (owner 2026-12-03: "much simpler" 
     const p = freshGenerateParams({ genre: 'edm', key: 'Am', bpm: 128, seed: 'simple-1' });
     const { recipeLessons: _mark, ...before } = p.params as Record<string, unknown>;
     const perBar = (song: ReturnType<typeof make>) => {
-      const bars = song.songStructure.flatMap((s) => ((song.arrangement[s.name]!.overrides as { Vocal?: { bars: { notes: object }[] } }).Vocal?.bars ?? []));
+      // The verse and pre-chorus: the chorus comes from the Schlager bank (a later lesson).
+      const bars = song.songStructure.filter((s) => /^(verse|preChorus)/.test(s.name)).flatMap((s) => ((song.arrangement[s.name]!.overrides as { Vocal?: { bars: { notes: object }[] } }).Vocal?.bars ?? []));
       return bars.reduce((a, b) => a + Object.keys(b.notes).length, 0) / bars.length;
     };
     expect(perBar(make(p))).toBeLessThanOrEqual(2.5);
     expect(perBar(make({ ...p, params: before }))).toBeGreaterThan(2.5);
+  });
+});
+
+describe('EDM lessons: pulsing verse pad, lower pre-chorus and chorus (owner 2026-12-03)', () => {
+  it('every verse has the pad, pumping 10 dB; pre-chorus and chorus sing no higher than B4', async () => {
+    const { freshGenerateParams, orchestrate: make } = await import('../src/index.js');
+    for (const [i, key] of ['Am', 'F', 'C#m', 'G'].entries()) {
+      const song = make(freshGenerateParams({ genre: 'edm', key, bpm: 120 + i * 7, seed: `lower-${i}` }));
+      for (const s of song.songStructure) {
+        const type = s.name.replace(/\d+$/, '');
+        const sec = song.arrangement[s.name] as { overrides: Record<string, { bars?: { notes: Record<string, { note?: number }[]> }[] }>; signalProcessors?: Record<string, { volume?: { value: number }[] }> };
+        if (type === 'verse') {
+          expect(sec.overrides.Pad).toBeDefined();
+          expect(Math.min(...(sec.signalProcessors?.Pad?.volume ?? []).map((p) => p.value))).toBe(-10);
+        }
+        if (type === 'preChorus' || type === 'chorus') {
+          const notes = (sec.overrides.Vocal?.bars ?? []).flatMap((b) => Object.values(b.notes).flat().map((e) => e.note ?? 0));
+          expect(Math.max(...notes)).toBeLessThanOrEqual(71);
+        }
+      }
+    }
   });
 });

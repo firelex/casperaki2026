@@ -41,7 +41,7 @@
 import type { AlwaysPlayingLane, SongStructure } from '@casperaki/song-schema';
 
 import { parseKey, type Rng } from '@casperaki/music-theory';
-import type { GeneratorContext } from '../context.js';
+import { recipeLessons, type GeneratorContext } from '../context.js';
 import { clubParts, type ClubLanes } from './club-parts.js';
 import { popParts, type PopLanes } from './pop-parts.js';
 import { technoParts, type TechnoLanes } from './techno-parts.js';
@@ -875,7 +875,13 @@ export function selectInstruments(
       : plan !== undefined
         ? clubParts(rng.fork('recipe/club-parts'), segments, clubLanes(instruments, essentialLaneNames, alwaysNames, baseNonEssential), plan === 'clubExtended')
         : segments;
-  const recipeSegments = recipeSectionParts(ctx, planned, instruments.map((l) => l.lane), essentialLaneNames, alwaysNames, rng.fork('recipe/sections'));
+  // A recipe lesson's pulsing pad (EDM, owner 2026-12-03: "in the verse we need more pulsating pads"): the pad joins
+  // those section types; added after the picker, so its draws stay as they were.
+  const pulsing = recipeLessons(ctx)?.pulsingPad;
+  const withPads = pulsing
+    ? planned.map((seg) => (segmentType(seg.segmentName) in pulsing && !seg.activeLanes.includes(essentialLaneNames[2]!) ? { ...seg, activeLanes: [...seg.activeLanes, essentialLaneNames[2]!] } : seg))
+    : planned;
+  const recipeSegments = recipeSectionParts(ctx, withPads, instruments.map((l) => l.lane), essentialLaneNames, alwaysNames, rng.fork('recipe/sections'));
   // A recipe's bigger last chorus (owner 2026-12-02, "Need For Speed": the last chorus's synths 4-5 dB louder than the
   // earlier ones): a bright lead synth that plays in the last chorus only. Added last, so every other lane and draw
   // stays as it was.

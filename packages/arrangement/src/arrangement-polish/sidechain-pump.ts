@@ -68,7 +68,9 @@ export function applySidechainPump(
     for (const lane of active) {
       const family = familyOf.get(lane);
       if (!family) throw new Error(`applySidechainPump: lane "${lane}" is not in the selection`);
-      const depth = pumpDepthDb(family, pump);
+      // A recipe lesson's pulsing pad pumps deeper in its section types (EDM verses).
+      const padDepth = family === 'pad' ? recipeLessons(ctx)?.pulsingPad?.[segmentType(segment.name) as keyof NonNullable<NonNullable<GeneratorContext['recipe']>['lessons']>['pulsingPad']] : undefined;
+      const depth = padDepth ?? pumpDepthDb(family, pump);
       if (depth === undefined) continue;
       const target = (bySegment[segment.name] ??= {});
       target[lane] = { ...(target[lane] ?? {}), volume: pumpPoints(segment.bars.length, ctx.params.bpm, depth) } as SignalProcessorBlock;

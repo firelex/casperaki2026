@@ -1,0 +1,329 @@
+# EDM / dance pop, simple long-note toplines (at most 2.25 notes per bar) to fill the thin spots of 25-fast-edm:
+# 8 verses, 10 pre-choruses, 8 choruses, 6 bridges, weighted to 115-130 and 135-150 bpm. Key of C major / A minor,
+# sung pitch (C4 = middle C).
+
+hook: Low Tide Static
+type: Verse
+tempo: 115-130
+feel: restless
+style: edm
+substyle: simple-dance
+chords: Am | F | C | G | Am | F | G | G
+melody: r:1 c4:1 e4:2- | e4:2 r:1 c4:1 | g4:1.5 e4:2.5 | d4:3 r:1 |
+        r:1 c4:1 e4:2- | e4:2 r:1 a3:1 | b3:1.5 d4:2.5- | d4:3 r:1
+
+hook: Satin Undertow
+type: Verse
+tempo: 115-128
+feel: wistful
+style: edm
+substyle: simple-dance
+chords: C | Em | F | G | C | Em | Am | G
+melody: e4:2 g4:2 | g4:1 e4:1 b3:2 | c4:3 a3:1- | a3:2 r:2 |
+        e4:2 g4:2 | g4:1 b3:1 e4:2 | e4:1.5 c4:2.5 | d4:2 r:2
+
+hook: Glassline Whisper
+type: Verse
+tempo: 118-132
+feel: hushed
+style: edm
+substyle: simple-dance
+chords: Am | G | F | C | Am | G | F | G
+melody: a3:3 c4:1 | b3:2 d4:2- | d4:1 c4:3 | r:2 e4:1 g4:1- |
+        g4:2 e4:1 c4:1 | d4:3 b3:1 | c4:2 a3:1.5 c4:0.5- | c4:1 d4:3
+
+hook: Midnight Margin
+type: Verse
+tempo: 125-140
+feel: moody
+style: edm
+substyle: simple-dance
+chords: Dm | Am | F | G | Dm | Am | Em | Am
+melody: r:1 f4:1 d4:2 | e4:3 c4:1 | a3:2 c4:2 | d4:4 |
+        r:1 f4:1 d4:2 | e4:2 g4:2 | g4:1.5 e4:0.5 b3:2 | c4:4
+
+hook: Concrete Lullaby
+type: Verse
+tempo: 126-142
+feel: cool
+style: edm
+substyle: simple-dance
+chords: C | C | Am | Am | F | F | G | G
+melody: g4:4- | g4:1 e4:1 d4:2 | c4:4 | r:1 a3:1 c4:1.5 e4:0.5- |
+        e4:4 | r:1 e4:1 c4:2 | d4:4- | d4:2 r:2
+
+hook: Shoreline Code
+type: Verse
+tempo: 135-150
+feel: driving
+style: edm
+substyle: simple-dance
+chords: F | C | G | Am | F | C | Dm | G
+melody: c4:1.5 a3:2.5 | c4:2 e4:2 | d4:3 b3:1 | a3:3 r:1 |
+        f4:1.5 c4:2.5 | e4:2 g4:2- | g4:1 f4:1 d4:2 | d4:3 r:1
+
+hook: Ash and Neon
+type: Verse
+tempo: 136-150
+feel: brooding
+style: edm
+substyle: simple-dance
+leadin: yes
+chords: G | Am | Am | F | G | Am | Am | F | G
+melody: r:3 e4:1 |
+        e4:2 c4:2 | a3:4 | r:1 c4:1 f4:1.5 e4:0.5- | e4:2 d4:2 |
+        r:1 e4:1 e4:1 c4:1 | a3:2 c4:2 | f4:3 e4:1 | d4:4
+
+hook: Hourglass Avenue
+type: Verse
+tempo: 138-150
+feel: spoken
+style: edm
+substyle: simple-dance
+chords: C | G | F | F | C | G | Am | Am
+melody: r:2 g4:2 | g4:1 d4:3 | c4:4- | c4:2 r:1 a3:1 |
+        c4:2 e4:2 | d4:2 b3:2 | c4:3 e4:1- | e4:3 r:1
+
+hook: Stepping Into Daylight
+type: Pre-chorus
+tempo: 115-130
+feel: building
+style: edm
+substyle: simple-dance
+chords: F | G | Am | Am | F | G | Am | G
+melody: a3:4 | b3:4 | c4:3 e4:1- | e4:4 |
+        f4:2 a4:2 | g4:2 b4:2 | c5:1.5 c5:1.5 e5:1- | e5:2 d5:2
+
+hook: Pressure Lights
+type: Pre-chorus
+tempo: 115-128
+feel: tense
+style: edm
+substyle: simple-dance
+chords: Dm | Dm | F | F | Am | Am | G | Gsus4
+melody: r:2 d4:1.5 f4:0.5- | f4:4 | r:2 f4:1.5 a4:0.5- | a4:4 |
+        r:2 a4:1.5 c5:0.5- | c5:4 | r:1 b4:1 d5:1 b4:1 | c5:4
+
+hook: Countdown Bloom
+type: Pre-chorus
+tempo: 116-130
+feel: anticipating
+style: edm
+substyle: simple-dance
+chords: C | Em | F | G | C | Em | F | G
+melody: e4:2 g4:2 | g4:3 b4:1 | a4:2 c5:2 | b4:2 g4:2 |
+        e4:1 g4:1 c5:2 | b4:2 e5:2 | c5:1 c5:1 a4:1 c5:1- | c5:1 d5:3
+
+hook: Silver Ladder
+type: Pre-chorus
+tempo: 118-132
+feel: rising
+style: edm
+substyle: simple-dance
+leadin: yes
+chords: G | Am | G | F | G | Am | C | Dm | G
+melody: r:3 e4:1 |
+        a4:3 e4:1 | g4:2 d4:2 | f4:2 a4:2 | g4:4 |
+        a4:2 c5:2 | e5:3 c5:1 | d5:2 a4:2 | b4:4
+
+hook: Velocity Dawn
+type: Pre-chorus
+tempo: 125-140
+feel: urgent
+style: edm
+substyle: simple-dance
+chords: Am | F | C | G | Am | F | G | G
+melody: e4:4 | f4:4 | g4:2 e4:2 | d4:3 g4:1 |
+        a4:2 c5:2 | c5:1.5 a4:2.5 | b4:2 d5:2- | d5:2 r:1 d5:1
+
+hook: Undertone Rise
+type: Pre-chorus
+tempo: 126-141
+feel: building
+style: edm
+substyle: simple-dance
+chords: F | F | G | G | Am | Am | Fmaj7 | G
+melody: r:1 a3:1 c4:2 | f4:3 r:1 | r:1 b3:1 d4:2 | g4:3 r:1 |
+        r:1 c4:1 e4:2 | a4:2 c5:2 | e5:2 c5:1 a4:1 | b4:2 d5:2
+
+hook: Breaking Surface
+type: Pre-chorus
+tempo: 135-150
+feel: yearning
+style: edm
+substyle: simple-dance
+chords: Am | Em | F | C | Dm | Em | F | G
+melody: c4:3 e4:1- | e4:2 b3:2 | c4:2 f4:2 | e4:4 |
+        f4:2 a4:2 | g4:2 b4:2 | a4:1.5 c5:2.5 | d5:4
+
+hook: Edge of Ignition
+type: Pre-chorus
+tempo: 135-150
+feel: rising
+style: edm
+substyle: simple-dance
+chords: C | C | Dm | Dm | Em | Em | F | G
+melody: e4:2 r:1 g4:1- | g4:4 | f4:2 r:1 a4:1- | a4:4 |
+        g4:2 r:1 b4:1- | b4:2 g4:1 b4:1 | c5:2 a4:1 c5:1 | d5:4
+
+hook: Taut Horizon Wire
+type: Pre-chorus
+tempo: 136-150
+feel: tense
+style: edm
+substyle: simple-dance
+chords: Am | Am | G | G | F | F | G | G
+melody: a4:4- | a4:2 e4:2 | g4:4- | g4:2 d4:2 |
+        f4:2 a4:2 | c5:2 a4:2 | b4:1 d5:1 b4:1 d5:1- | d5:4
+
+hook: Static Heartline
+type: Pre-chorus
+tempo: 137-150
+feel: breathless
+style: edm
+substyle: simple-dance
+chords: F | G | Em | Am | Dm | Em | F | G
+melody: r:1 c4:1 c4:1 f4:1- | f4:2 d4:2 | r:1 b3:1 b3:1 e4:1- | e4:2 c4:2 |
+        r:1 d4:1 d4:1 a4:1- | a4:2 g4:2 | r:1 a4:1 c5:1 e5:1- | e5:2 d5:2
+
+hook: Velvet Nobody
+type: Chorus
+tempo: 115-130
+feel: euphoric
+style: edm
+substyle: simple-dance
+chords: Dm | G | Am | Am | Dm | G | C | C
+melody: a4:1 c5:1 d5:2- | d5:2 b4:2 | c5:4- | c5:2 r:2 |
+        a4:1 c5:1 d5:2- | d5:2 e5:2 | c5:4- | c5:3 r:1
+
+hook: Gravity Lies
+type: Chorus
+tempo: 115-128
+feel: anthemic
+style: edm
+substyle: simple-dance
+chords: Am | F | C | G | Am | F | C | G
+melody: e5:1.5 d5:1 c5:1.5 | c5:4 | r:1 e5:1 d5:1 c5:1- | c5:1 g4:3 |
+        e5:1.5 d5:1 c5:1.5 | a4:2 c5:2 | r:1 g4:1 c5:1 e5:1- | e5:2 d5:2
+
+hook: Hold the Signal
+type: Chorus
+tempo: 118-132
+feel: driving
+style: edm
+substyle: simple-dance
+chords: C | Am | F | G | C | Am | F | G
+melody: g4:1 c5:3 | c5:1 a4:1 e5:2 | c5:4 | b4:2 d5:2 |
+        g4:1 c5:3 | c5:1 a4:1 e5:2 | c5:2 a4:2 | g4:4
+
+hook: Into the Bright
+type: Chorus
+tempo: 125-140
+feel: soaring
+style: edm
+substyle: simple-dance
+leadin: yes
+chords: G | Am | F | C | G | Am | F | G | G
+melody: r:2 e4:1 g4:1 |
+        a4:2 e5:2- | e5:2 c5:2 | c5:2 g4:2 | b4:2 d5:2 |
+        a4:2 e5:2- | e5:2 c5:2 | d5:4 | r:1 b4:1 d5:2
+
+hook: Echo Me Home
+type: Chorus
+tempo: 126-140
+feel: anthemic
+style: edm
+substyle: simple-dance
+chords: Am | G | F | F | Am | G | C | C
+melody: c5:1.5 c5:1 a4:1.5 | b4:2 g4:2 | a4:4- | a4:2 r:2 |
+        c5:1.5 c5:1 a4:1.5 | b4:2 d5:2 | e5:4- | e5:2 r:2
+
+hook: Run the Night
+type: Chorus
+tempo: 135-150
+feel: euphoric
+style: edm
+substyle: simple-dance
+chords: F | C | G | Am | Fmaj7 | C | G | G
+melody: r:0.5 a4:0.5 c5:1 a4:2- | a4:2 g4:2 | r:0.5 g4:0.5 b4:1 d5:2- | d5:2 c5:2 |
+        r:0.5 a4:0.5 c5:1 e5:2- | e5:2 c5:2 | d5:4- | d5:3 r:1
+
+hook: Never Say Goodnight
+type: Chorus
+tempo: 136-150
+feel: celebratory
+style: edm
+substyle: simple-dance
+chords: C | G | Am | F | C | G | F | F
+melody: e5:2 e5:1 d5:1- | d5:2 r:1 b4:1 | c5:2 c5:1 a4:1- | a4:2 r:2 |
+        e5:2 e5:1 d5:1- | d5:2 r:1 g4:1 | f4:2 a4:2 | c5:3 r:1
+
+hook: Wildheart Frequency
+type: Chorus
+tempo: 136-150
+feel: driving
+style: edm
+substyle: simple-dance
+chords: Am | Am | F | G | Am | Am | F | G
+melody: a4:1 a4:1 c5:2 | e5:3 r:1 | c5:2 a4:2 | b4:4 |
+        a4:1 a4:1 c5:2 | e5:2 d5:1.5 c5:0.5- | c5:2 a4:2 | b4:2 g4:2
+
+hook: Paper Planets
+type: Bridge
+tempo: 115-130
+feel: floating
+style: edm
+substyle: simple-dance
+chords: Dm | C | Em | F | Dm | C | Em | G
+melody: a4:4 | g4:2 e4:2 | g4:3 b4:1 | a4:4 |
+        f4:2 a4:2 | e4:2 g4:2 | b4:3 g4:1 | d5:4
+
+hook: Low Orbit Prayer
+type: Bridge
+tempo: 115-130
+feel: hushed
+style: edm
+substyle: simple-dance
+chords: F | F | C | C | Dm | Dm | G | G
+melody: c5:2 a4:2 | f4:4 | e4:2 g4:2 | c4:4 |
+        d4:2 f4:2 | a4:3 f4:1 | g4:4- | g4:2 r:2
+
+hook: Breathing Underwater
+type: Bridge
+tempo: 125-140
+feel: suspended
+style: edm
+substyle: simple-dance
+chords: Fmaj7 | Fmaj7 | Am | Am | Dm | Dm | Gsus4 | G
+melody: r:2 e5:2- | e5:2 c5:2 | r:2 a4:1 c5:1- | c5:2 e4:2 |
+        r:2 d5:2- | d5:2 a4:2 | c5:4 | b4:2 d5:2
+
+hook: Mirror Season
+type: Bridge
+tempo: 126-141
+feel: introspective
+style: edm
+substyle: simple-dance
+chords: Em | Am | F | C | Em | Am | Dm | G
+melody: g4:1.5 e4:2.5 | e4:2 a4:2 | a4:1.5 f4:2.5 | g4:4 |
+        b4:1.5 g4:2.5 | c5:2 a4:2 | a4:2 f4:2 | b4:4
+
+hook: Cathedral of Wires
+type: Bridge
+tempo: 135-150
+feel: weightless
+style: edm
+substyle: simple-dance
+chords: F | G | Am | Am | F | G | C | C
+melody: f4:4 | g4:4 | a4:2 c5:2 | e5:4 |
+        d5:4 | b4:4 | c5:2 g4:2 | e4:4
+
+hook: Hush Under Floodlights
+type: Bridge
+tempo: 136-150
+feel: brooding
+style: edm
+substyle: simple-dance
+chords: Am | Am | Em | Em | F | F | G | G
+melody: r:1 e4:1 a4:1 e4:1- | e4:4 | r:1 e4:1 b4:1 e4:1- | e4:4 |
+        r:1 f4:1 c5:1 a4:1- | a4:4 | r:1 g4:1 d5:1 b4:1- | b4:4

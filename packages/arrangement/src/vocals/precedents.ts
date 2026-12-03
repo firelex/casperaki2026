@@ -819,6 +819,10 @@ export interface MergeInputs {
   readonly rng: Rng;
   /** Only simple hooks, sung whole: those of this style with at most this many notes a bar (a recipe lesson). */
   readonly simpleHooks?: { readonly style: string; readonly maxNotesPerBar: number };
+  /** The melody from this bank instead (a recipe lesson: EDM's chorus from the Schlager bank), sung whole where one fits. */
+  readonly melodyBank?: string;
+  /** The highest note the melody may reach, instead of the bank's or the rule's (a recipe lesson). */
+  readonly maxNote?: number;
 }
 
 export interface MergedPrecedent {
@@ -857,6 +861,14 @@ const MAX_MERGE_RETRIES = 6; // legacy: `if (safety++ > 5) throw`
 export function selectMergedPrecedent(inputs: MergeInputs): MergedPrecedent | undefined {
   const rule = lookupRule(inputs);
   if (!rule) return undefined;
+  if (inputs.melodyBank) {
+    // Sung whole where an entry fits (the bank's own melody at its best), else its legacy merge on the style's rhythm.
+    const ruled = inputs.maxNote !== undefined ? { ...rule, maxNote: inputs.maxNote } : rule;
+    const plan = planBank(ruled, inputs.melodyBank, inputs);
+    if (plan.whole.length > 0) return mergeWhole(inputs.rng.pick(plan.whole), plan, inputs);
+    if (!plan.remix) throw new Error(`vocals/precedents: no melody from the bank "${inputs.melodyBank}" for ${where(inputs)}: ${plan.why}`);
+    return remixInBank(plan, inputs);
+  }
   if (inputs.simpleHooks) return selectSimpleHook(rule, inputs.simpleHooks, inputs);
   const recipe = loadBankIndex().recipes?.[inputs.segmentType];
   if (recipe && typeof rule.melodic !== 'string') return selectByRecipe(rule, rule.melodic, recipe, inputs);
@@ -1031,7 +1043,7 @@ function planBank(rule: GenreSegmentRule, bankId: string, inputs: Omit<MergeInpu
   const ofSection = (e: Precedent) => e.properties.type !== undefined && TYPE_TO_SEGMENT[e.properties.type] === inputs.segmentType;
 
   if (isHooks) {
-    const maxNote = index.hooks!.maxNote[inputs.segmentType];
+    const maxNote = inputs.maxNote ?? index.hooks!.maxNote[inputs.segmentType];
     if (maxNote === undefined) {
       throw new Error(
         `vocals/precedents: ${inputs.genre}/${inputs.segmentType} uses the hooks bank but bank-index hooks.maxNote has no entry for "${inputs.segmentType}"`,
@@ -1046,7 +1058,10 @@ function planBank(rule: GenreSegmentRule, bankId: string, inputs: Omit<MergeInpu
       }
     }
     const suiting = bank.filter((e) => {
-      const p = e.properties as unknown as { tempoMin: number; tempoMax: number };
+      const p = e.properties as unknown as { tempoMin: number; tempoMax: number; substyle?: string };
+      // Hooks written for a lesson's simple melodies (EDM) are drawn only by songs that ask for them, so adding them
+      // moves no other song's melody.
+      if (p.substyle === SIMPLE_HOOKS_SUBSTYLE && !inputs.simpleHooks) return false;
       return ofSection(e) && p.tempoMin <= inputs.tempo && inputs.tempo <= p.tempoMax;
     });
     const whole = wholeCandidates(suiting, maxNote);
@@ -1061,7 +1076,7 @@ function planBank(rule: GenreSegmentRule, bankId: string, inputs: Omit<MergeInpu
     };
   }
 
-  const maxNote = rule.maxNote ?? DEFAULT_MAX_NOTE;
+  const maxNote = inputs.maxNote ?? rule.maxNote ?? DEFAULT_MAX_NOTE;
   const suiting = bank.filter((e) => {
     if (!e.properties.useOriginal || !ofSection(e)) return false;
     if (e.properties.tempo === undefined) {
@@ -1204,6 +1219,9 @@ function selectByRecipe(rule: GenreSegmentRule, bankIds: readonly string[], weig
   }
 }
 
+/** The substyle of the hooks written only for simple melodies (data/vocals/hooks/29-simple-edm.hooks). */
+const SIMPLE_HOOKS_SUBSTYLE = 'simple-dance';
+
 /** A simple hook sung whole (EDM, owner 2026-12-03: "much simpler - more like the things you created as additional
  *  melodies"): one of the hooks of the style and section type that fit the tempo and the range, with few notes a bar. */
 function selectSimpleHook(rule: GenreSegmentRule, simple: { readonly style: string; readonly maxNotesPerBar: number }, inputs: MergeInputs): MergedPrecedent {
@@ -1225,7 +1243,8 @@ function selectSimpleHook(rule: GenreSegmentRule, simple: { readonly style: stri
 function remixableHooks(plan: BankPlan, inputs: Omit<MergeInputs, 'rng'>): readonly Precedent[] {
   const ofSection = (e: Precedent) => e.properties.type !== undefined && TYPE_TO_SEGMENT[e.properties.type] === inputs.segmentType;
   return tempoBank(plan.bankId, inputs.tempo).filter((e) => {
-    const p = e.properties as unknown as { tempoMin: number; tempoMax: number };
+    const p = e.properties as unknown as { tempoMin: number; tempoMax: number; substyle?: string };
+    if (p.substyle === SIMPLE_HOOKS_SUBSTYLE && !inputs.simpleHooks) return false;
     return e.properties.useRemix && ofSection(e) && p.tempoMin <= inputs.tempo && inputs.tempo <= p.tempoMax;
   });
 }

@@ -119,7 +119,7 @@ export function writeVocals(
   });
   for (const segment of sungStructure) {
     const s = sung.get(segment.name);
-    if (s) skeleton.push(buildSegmentSkeleton(segment, s.merged, s.type, keyOffset, onChordLoop));
+    if (s) skeleton.push(buildSegmentSkeleton(segment, s.merged, s.type, keyOffset, onChordLoop, recipeLessons(ctx)?.melodyMaxNote?.[s.type as keyof NonNullable<NonNullable<NonNullable<GeneratorContext['recipe']>['lessons']>['melodyMaxNote']>]));
   }
 
   // Phase 2 — the phrase ends (lyric scaffolding); no words until lyrics are written (owner 2026-11-28).
@@ -168,7 +168,17 @@ export function writeVocals(
 /** Builds a segment with note pitches+durations from a merged precedent but
  *  no lyric metadata yet. The lyric attach pass fills `fullWord` +
  *  `vocaloidPhonemes` + `endOfPhrase` from the syllable bank. */
-function buildSegmentSkeleton(segment: Segment, merged: MergedPrecedent, kind: string, keyOffset: number, onChordLoop: boolean): VocalSegment {
+/** The note of `symbol`'s chord nearest under `note` that is at or under `ceiling`. */
+function nearestChordToneUnder(symbol: string, note: number, ceiling: number): number {
+  const chord = parseChord(symbol);
+  const pcs = new Set(chord.intervals.map((iv) => (((chord.root + iv) % 12) + 12) % 12));
+  for (let m = Math.min(note - 1, ceiling); m > ceiling - 12; m--) if (pcs.has(((m % 12) + 12) % 12)) return m;
+  throw new Error(`generateVocalMelody: no note of ${symbol} within an octave under ${ceiling}`);
+}
+
+/** `lessonCeiling`: a recipe lesson's highest note for the section type (EDM's pre-chorus and chorus, owner 2026-12-03:
+ *  "I'd like the voice not to go so high"): the melody is placed and fitted under it instead. */
+function buildSegmentSkeleton(segment: Segment, merged: MergedPrecedent, kind: string, keyOffset: number, onChordLoop: boolean, lessonCeiling?: number): VocalSegment {
   // Sanity check chord stream (kept from 17b; surfaces missing brain chords
   // as a typed error rather than a vocal-side crash).
   for (let i = 0; i < segment.bars.length; i++) {
@@ -191,7 +201,7 @@ function buildSegmentSkeleton(segment: Segment, merged: MergedPrecedent, kind: s
   // kinds than the chorus are re-fitted and smoothed (fit.ts).
   // The ceiling is the one the melody was placed with when that is above the default (hooks: hooks.maxNote), so a
   // hook is not dropped an octave below the range; legacy entries (maxNote at or below MAX_NOTE) are unchanged.
-  const ceiling = Math.max(MAX_NOTE, merged.properties.maxNote);
+  const ceiling = lessonCeiling ?? Math.max(MAX_NOTE, merged.properties.maxNote);
   const shift = sectionTransposition(merged.properties.melodyMaxNote, keyOffset, ceiling);
   let midis = laid.map((ev) => ev.midi + shift);
   const chordAt = (i: number) => {
@@ -202,7 +212,7 @@ function buildSegmentSkeleton(segment: Segment, merged: MergedPrecedent, kind: s
     return chord;
   };
   if (kind !== 'chorus') {
-    midis = refitNonChorus(midis, kind, merged.properties.maxNote, chordAt, keyOffset);
+    midis = refitNonChorus(midis, kind, lessonCeiling ?? merged.properties.maxNote, chordAt, keyOffset);
   } else if (Math.min(...midis) < MIN_NOTE) {
     // The key is fixed (legacy moved the whole song so the chorus peak sat on
     // the top note): when that leaves chorus notes under the range, re-fit
@@ -211,6 +221,10 @@ function buildSegmentSkeleton(segment: Segment, merged: MergedPrecedent, kind: s
   }
   // Over a recipe's chord loop (not the melody's own chords), its held notes move onto the chords.
   if (onChordLoop) midis = fitHeldNotesToChords(midis, laid.map((ev) => ev.duration), chordAt);
+  // Under a lesson's ceiling, a note still above it moves down to the nearest note of its chord at or under the ceiling;
+  // the rest of the melody stays as it is (owner 2026-12-03: "keep the full melodic patterns but change them if they're
+  // out of range").
+  if (lessonCeiling !== undefined) midis = midis.map((m, i) => (m > lessonCeiling ? nearestChordToneUnder(chordAt(i), m, lessonCeiling) : m));
   const events = laid.map((ev, i) => ({ ...ev, midi: midis[i]! }));
 
   for (const ev of events) {
@@ -241,6 +255,7 @@ export function sectionMelodies(ctx: GeneratorContext, structure: SongStructure,
   const userChorus = userChorusOf(ctx.params.params);
   const melodyVariants = melodyVariantsOf(ctx.params.params);
   const simpleHooks = recipeLessons(ctx)?.simpleHooks;
+  const melodyBanks = recipeLessons(ctx)?.melodyBanks;
   if (userChorus) cachedBySegmentType.set('chorus', userChorusPrecedent(userChorus, ctx.params.key));
   for (const segment of structure) {
     if (!isSungSegment(ctx, segment.name)) continue;
@@ -256,6 +271,7 @@ export function sectionMelodies(ctx: GeneratorContext, structure: SongStructure,
           tempo: ctx.params.bpm,
           rng: from,
           ...(simpleHooks ? { simpleHooks } : {}),
+          ...(melodyBanks?.[segmentType as keyof typeof melodyBanks] ? { melodyBank: melodyBanks[segmentType as keyof typeof melodyBanks] } : {}),
         });
       merged = select(rng);
       // A new melody (Change melody): the type's own stream picks it; the shared draw above still happens, so no

@@ -85,8 +85,8 @@ function useIndex(rules: Record<string, Rule>, wholeShare = 0.5, hookMaxNote: Re
 
 afterEach(() => setPrecedentDataForTests(undefined));
 
-function select(seed: string, tempo: number, segmentType = 'chorus', desiredPatternLength = 8): MergedPrecedent {
-  const merged = selectMergedPrecedent({ desiredPatternLength, segmentType, genre: 'testGenre', tempo, rng: createRng(seed) });
+function select(seed: string, tempo: number, segmentType = 'chorus', desiredPatternLength = 8, simpleHooks?: { style: string; maxNotesPerBar: number }): MergedPrecedent {
+  const merged = selectMergedPrecedent({ desiredPatternLength, segmentType, genre: 'testGenre', tempo, rng: createRng(seed), ...(simpleHooks ? { simpleHooks } : {}) });
   if (!merged) throw new Error('no merged precedent');
   return merged;
 }
@@ -341,7 +341,9 @@ describe('the real hooks bank (smoke)', () => {
       for (const [maxNote, shift] of [[h.properties.highestNote, 0], [h.properties.highestNote + 12, 12]] as const) {
         withBank([h], 1, maxNote);
         for (const tempo of [h.properties.tempoMin, h.properties.tempoMax]) {
-          expectWholeHook(select('s', tempo, SECTION[h.properties.type]!), h, shift);
+          // The hooks kept for simple melodies (substyle simple-dance) come out only when a song asks for them.
+          const simple = (h.properties as { substyle?: string }).substyle === 'simple-dance' ? { style: 'edm', maxNotesPerBar: 99 } : undefined;
+          expectWholeHook(select('s', tempo, SECTION[h.properties.type]!, 8, simple), h, shift);
         }
       }
     }
