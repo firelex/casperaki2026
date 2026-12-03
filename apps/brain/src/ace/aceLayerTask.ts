@@ -167,7 +167,7 @@ export function trackNames(song: Song): string[] {
   return [...new Set(names)];
 }
 
-const SECTION_LABELS: Readonly<Record<string, string>> = { intro: 'Intro', verse: 'Verse', preChorus: 'Pre-chorus', chorus: 'Chorus', bridge: 'Bridge', outro: 'Outro' };
+const SECTION_LABELS: Readonly<Record<string, string>> = { intro: 'Intro', verse: 'Verse', preChorus: 'Pre-chorus', chorus: 'Chorus', bridge: 'Bridge', break: 'Break', outro: 'Outro' };
 
 /** A section as people call it: "verse2" → "Verse 2", "preChorus1" → "Pre-chorus 1". */
 export function sectionLabel(name: string): string {
