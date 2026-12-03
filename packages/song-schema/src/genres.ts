@@ -25,12 +25,6 @@ export type GuitarPatternChoice =
       readonly notFamilies?: readonly string[];
     };
 
-/** A recipe's drum fill in one slot (GenreRecipe.lessons.fills). */
-export type RecipeFill =
-  | { readonly figure: string; readonly beats: number }
-  | { readonly grids: Readonly<Record<string, string>> }
-  | null;
-
 export interface GenreRecipe {
   /** What users see. */
   readonly label: string;
@@ -80,16 +74,23 @@ export interface GenreRecipe {
   readonly chorusStop?: boolean | 'last';
   /** The bass of these section types holds each note from one kick to the next (an 808 line, the hip-hop bass). */
   readonly bass808?: { readonly sectionTypes: readonly string[] };
-  /** Lessons from the owner's feedback on songs of the genre (owner 2026-12-03: "anything else learned from
-   *  feedback"). Only songs made since carry the mark that applies them (the arrangement's RECIPE_LESSONS_PARAM);
-   *  songs made before regenerate as they were made. */
+  /** Lessons from the owner's feedback on songs of the genre (owner 2026-12-03: "work the rest into the automatic, but
+   *  keeping it random ... I'm just asking for small adjustments"): each a nudge with a chance, never a fixed rule. Only
+   *  songs made since carry the mark that applies them (the arrangement's RECIPE_LESSONS_PARAM); songs made before
+   *  regenerate as they were made. Every coin comes from its own stream, so the song's other draws stay as they were. */
   readonly lessons?: {
-    /** The bass of these section types holds each bar's root the whole bar (long notes). */
-    readonly bassHeld?: { readonly sectionTypes: readonly string[] };
-    /** Drum fills per section type and fill slot (patternFourthBar, patternTwelfthBar, patternMiddleOfSegment,
-     *  patternEndOfSegment): a figure of the fill vocabulary and its length in beats, a fill given as is (lane -> one
-     *  bar of the 32nd-note grid), or null for no fill there. A section's own fills (sectionFills) win. */
-    readonly fills?: Readonly<Record<string, Readonly<Record<string, RecipeFill>>>>;
+    /** The bass of these section types holds each bar's root the whole bar (long notes), in this share of songs. */
+    readonly bassHeld?: { readonly sectionTypes: readonly string[]; readonly share: number };
+    /** Drum styles per section type, in place of drumStyles' (list a style twice to favour it). */
+    readonly drumStyles?: Readonly<Record<string, readonly string[]>>;
+    /** Each fill of these section types but the one ending the section is left out with this chance. */
+    readonly lighterFills?: { readonly sectionTypes: readonly string[]; readonly share: number };
+    /** A fill of these section types plays the fill of the same slot in the section type's first section with this
+     *  chance (the same fill in every chorus, as the owner chose for Casper Pop). */
+    readonly repeatFills?: { readonly sectionTypes: readonly string[]; readonly share: number };
+    /** When a section gets rap words: with `share` its drums are drawn again from these styles, and with `fillShare`
+     *  its mid fill is this figure of the fill vocabulary (a light one). */
+    readonly rap?: { readonly drumStyles: readonly string[]; readonly share: number; readonly fill: { readonly figure: string; readonly beats: number }; readonly fillShare: number };
   };
   /** The song's last chorus gets one more part than the other choruses (a lead synth layer). */
   readonly lastChorusLayer?: boolean;
@@ -291,16 +292,16 @@ export const GENRE_RECIPES = {
     bass808: { sectionTypes: ['verse'] },
     lastChorusLayer: true,
     // Owner 2026-12-02/03 on "Casper Pop – new arrangement" (reference-songs/casper-pop-new-arrangement-12-no-bridge-claps,
-    // "Perfect."): "long bass notes in the bridge"; the chorus's mid fill "syncopated ... like the syncopated snare beat
-    // at the end of the intro" and "without the entire clap sequence after the fill" (the clap drops out for the last
-    // two beats, one snare on the "e" of 3: the fill vocabulary's ghostPush); "Remove the clap pattern at 2:24" (the
-    // bridge's clap fills).
+    // "Perfect."), as small random nudges: "long bass notes in the bridge"; "The syncopated bass drum in the bridge
+    // isn't ideal" (that bridge was four on the floor, hats on every beat); "Remove the clap pattern at 2:24" (the
+    // bridge's clap fills); one chorus's fill "in all choruses"; in the rap "a trap hi-hat ... the one from the verse"
+    // and a lighter fill ("Is the clap fill in the rap too busy?", "a very slight stutter for the rap fill").
     lessons: {
-      bassHeld: { sectionTypes: ['bridge'] },
-      fills: {
-        chorus: { patternMiddleOfSegment: { grids: { clap: '----------------0000000000000000', snareDrum2: '----------------00x0000000000000' } } },
-        bridge: { patternFourthBar: null, patternTwelfthBar: null, patternMiddleOfSegment: null },
-      },
+      bassHeld: { sectionTypes: ['bridge'], share: 0.5 },
+      drumStyles: { bridge: ['casperaki-pop-bridge', 'casperaki-pop-bridge-plain'] },
+      lighterFills: { sectionTypes: ['bridge'], share: 0.5 },
+      repeatFills: { sectionTypes: ['chorus'], share: 0.4 },
+      rap: { drumStyles: ['casperaki-pop-rap', 'authored-urban-trap-hats'], share: 0.6, fill: { figure: 'stutter', beats: 1 }, fillShare: 0.5 },
     },
     // Owner 2026-11-28: "make sure the casperaki pop always gets guitar and a bouncy synth" (the plucked synth).
     alwaysPlays: ['electricGuitarClean', 'synthsPlucked'],

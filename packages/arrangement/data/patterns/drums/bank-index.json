@@ -111,6 +111,12 @@
     "casperaki-pop-bridge": {
       "authoredAlgo": "casperakiPopBridge"
     },
+    "casperaki-pop-rap": {
+      "authoredAlgo": "casperakiPopRap"
+    },
+    "casperaki-pop-bridge-plain": {
+      "authoredAlgo": "casperakiPopBridgePlain"
+    },
     "bubblegum-verse": {
       "authoredAlgo": "bubblegumVerse"
     },

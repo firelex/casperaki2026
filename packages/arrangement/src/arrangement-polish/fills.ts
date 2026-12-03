@@ -136,7 +136,9 @@ export function generateFills(
   // EDM's club fills come with its club rules (songs made before them keep the electronic set).
   const family = ctx.recipe?.partsPlan === 'club' || ctx.recipe?.partsPlan === 'clubExtended' ? 'club' : fillFamily(ctx.params.genre);
   const songFills = new SongFills(ctx.rng.fork('fills/vocabulary'), family, withLessons(ctx));
-  const lessonFills = recipeLessons(ctx)?.fills;
+  const lessons = recipeLessons(ctx);
+  // The first section of each type's fills, for the lessons' repeated fills.
+  const firstOfType = new Map<string, FillBlock>();
   const isRich = RICH_FILL_GENRES.has(ctx.params.genre);
 
   const bySegment: Record<string, Record<string, FillBlock>> = {};
@@ -153,9 +155,12 @@ export function generateFills(
     const nextSegment: Segment | undefined = structure[i + 1];
     const nextType = nextSegment ? segmentType(nextSegment.name) : undefined;
 
+    const drawn = buildFillBlockForSegment(rng, segment, rule, bank, nextType, styleBranch, type, ctx.params.genre, isRich, songFills);
+    const nudged = lessons ? withLessonFills(drawn, lessons, type, firstOfType.get(type), (what) => ctx.rng.fork(`fills/lessons/${what}/${segment.name}`)) : drawn;
+    if (nudged && !firstOfType.has(type)) firstOfType.set(type, nudged);
     const block = withSectionFills(
-      buildFillBlockForSegment(rng, segment, rule, bank, nextType, styleBranch, type, ctx.params.genre, isRich, songFills),
-      ownFills(lessonFills?.[type] as Partial<Record<FillSlot, SectionFill>> | undefined, sectionFillsOf(ctx, segment.name)),
+      nudged,
+      sectionFillsOf(ctx, segment.name),
       (slot, take) => ctx.rng.fork(`fills/section/${segment.name}/${slot}/${take}`),
       family,
       segment.bars.length,
@@ -166,13 +171,29 @@ export function generateFills(
   return { bySegment };
 }
 
-/** A section's fills: the recipe's lessons for its type, its own (SECTION_FILLS_PARAM) over them. */
-function ownFills(
-  recipe: Partial<Record<FillSlot, SectionFill>> | undefined,
-  own: Partial<Record<FillSlot, SectionFill>> | undefined,
-): Partial<Record<FillSlot, SectionFill>> | undefined {
-  if (recipe) for (const slot of Object.keys(recipe)) if (!(FILL_SLOTS as readonly string[]).includes(slot)) throw new Error(`recipe lessons: no fill slot "${slot}" (${FILL_SLOTS.join(', ')})`);
-  return recipe || own ? { ...recipe, ...own } : undefined;
+/** The recipe's lessons on a section's drawn fills, each a coin from its own stream: fills left out of lighter sections
+ *  (all but the one ending the section), a fill repeating the same slot's fill of the type's first section. */
+function withLessonFills(
+  block: FillBlock | undefined,
+  lessons: NonNullable<ReturnType<typeof recipeLessons>>,
+  type: string,
+  first: FillBlock | undefined,
+  rngFor: (what: string) => Rng,
+): FillBlock | undefined {
+  if (!block) return block;
+  const patterns: Record<string, Record<string, string>> = { ...(block.patterns as Record<string, Record<string, string>>) };
+  const lighter = lessons.lighterFills;
+  if (lighter?.sectionTypes.includes(type)) {
+    const coin = rngFor('lighter');
+    for (const slot of FILL_SLOTS) if (slot !== 'patternEndOfSegment' && patterns[slot] && coin.next() < lighter.share) delete patterns[slot];
+  }
+  const repeat = lessons.repeatFills;
+  if (repeat?.sectionTypes.includes(type) && first && first !== block) {
+    const coin = rngFor('repeat');
+    const earlier = first.patterns as Record<string, Record<string, string>>;
+    for (const slot of FILL_SLOTS) if (patterns[slot] && earlier[slot] && coin.next() < repeat.share) patterns[slot] = { ...earlier[slot] };
+  }
+  return Object.keys(patterns).length > 0 ? { ...block, patterns } : undefined;
 }
 
 /** `figure` over `drawn`: the figure's cells where it plays (its window), the drawn fill's elsewhere. */

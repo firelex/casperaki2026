@@ -28,7 +28,7 @@
 import { createRng } from '@casperaki/music-theory';
 import { MidiNoteSchema, type Segment } from '@casperaki/song-schema';
 
-import type { GeneratorContext } from '../context.js';
+import { recipeLessons, type GeneratorContext } from '../context.js';
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { selectDrumBlueprint, selectPreviewDrumBlueprint, BEATS_PER_LEGACY_BAR } from './drums-bank.js';
 import { drumPreviewFromParams } from './proposals.js';
@@ -52,7 +52,8 @@ export function drumStylesFor(ctx: Pick<GeneratorContext, 'recipe' | 'params'>, 
   const choices = ctx.recipe?.drumStyleChoices;
   // One groove family per song (Bright Pop): drawn from the song's seed, so every reader gets the same set.
   const set = choices ? createRng(`${String(ctx.params.seed)}:drums/style-set`).pick(choices) : ctx.recipe?.drumStyles;
-  return set?.[segmentType(sectionName)];
+  // The recipe's lessons (songs made with them) may give a section type other styles to draw from.
+  return recipeLessons(ctx)?.drumStyles?.[segmentType(sectionName)] ?? set?.[segmentType(sectionName)];
 }
 
 export function generateDrumPattern(

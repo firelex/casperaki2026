@@ -13,7 +13,13 @@ import {
 } from '@casperaki/song-schema';
 import { z } from 'zod';
 
-import { generatorParams } from './track-edits.js';
+import { createRng } from '@casperaki/music-theory';
+
+import { SECTION_FILLS_PARAM } from '../arrangement-polish/fills.js';
+import { generatorContext, recipeLessons } from '../context.js';
+import { orchestrate } from '../orchestrate/index.js';
+import { SECTION_DRUM_STYLES_PARAM } from '../patterns/drums.js';
+import { generatorParams, spliceTrack } from './track-edits.js';
 
 export const RAP_LYRICS_PARAM = 'rapLyrics';
 
@@ -29,9 +35,11 @@ export function rapLyricsOf(song: Song): Record<string, string[]> {
   return parsed.data;
 }
 
-/** The song with these sections' rap words (other sections keep theirs). */
-export function applyRapLyrics(song: Song, lyrics: Readonly<Record<string, readonly string[]>>): Song {
-  const out: Record<string, string[]> = { ...rapLyricsOf(song) };
+/** The song with these sections' rap words (other sections keep theirs). A section getting rap words for the first
+ *  time may get the recipe's rap drums (`rapDrums`, GenreRecipe.lessons.rap); the rap is then made over them. */
+export function applyRapLyrics(song: Song, lyrics: Readonly<Record<string, readonly string[]>>, opts: { rapDrums?: boolean } = {}): Song {
+  const before = rapLyricsOf(song);
+  const out: Record<string, string[]> = { ...before };
   for (const [section, lines] of Object.entries(lyrics)) {
     if (!song.songStructure.some((s) => s.name === section)) throw new Error(`applyRapLyrics: the song has no section "${section}"`);
     const kept = lines.map((l) => l.trim()).filter((l) => l.length > 0);
@@ -39,13 +47,49 @@ export function applyRapLyrics(song: Song, lyrics: Readonly<Record<string, reado
     out[section] = kept;
   }
   const block = generatorParams(song) as { params?: Record<string, unknown> };
-  return parseSong({
+  const withWords = parseSong({
     ...song,
     generator: {
       ...song.generator,
       params: { ...(song.generator!.params as Record<string, unknown>), params: { ...(block.params ?? {}), [RAP_LYRICS_PARAM]: out } },
     },
   });
+  const fresh = Object.keys(lyrics).filter((s) => before[s] === undefined);
+  return opts.rapDrums === false ? withWords : withRapDrums(withWords, fresh);
+}
+
+/** The recipe's lessons for rapped sections (owner 2026-12-02 on Casper Pop's rap: "a trap hi-hat ... the one from the
+ *  verse", a lighter fill), each a coin per section: its drums drawn again from the rap styles, its mid fill a light
+ *  figure. Only those sections' drums and bass change (an 808 bass follows the kick). Sections given their own drum
+ *  styles or fills keep them. */
+function withRapDrums(song: Song, sections: readonly string[]): Song {
+  if (sections.length === 0) return song;
+  const params = generatorParams(song);
+  const rap = recipeLessons(generatorContext(params))?.rap;
+  if (!rap) return song;
+  const inner: Record<string, unknown> = { ...(params.params ?? {}) };
+  const styles = { ...(inner[SECTION_DRUM_STYLES_PARAM] as Record<string, unknown> | undefined) };
+  const fills = { ...(inner[SECTION_FILLS_PARAM] as Record<string, unknown> | undefined) };
+  const changed = new Set<string>();
+  for (const s of sections) {
+    const coin = createRng(`${String(params.seed)}:lessons/rap/${s}`);
+    if (styles[s] === undefined && coin.next() < rap.share) {
+      styles[s] = [coin.pick(rap.drumStyles)];
+      changed.add(s);
+    }
+    if (fills[s] === undefined && coin.next() < rap.fillShare) {
+      fills[s] = { patternMiddleOfSegment: { figure: rap.fill.figure, beats: rap.fill.beats, take: coin.int(1, 9) } };
+      changed.add(s);
+    }
+  }
+  if (changed.size === 0) return song;
+  const next = { ...params, params: { ...inner, [SECTION_DRUM_STYLES_PARAM]: styles, [SECTION_FILLS_PARAM]: fills } };
+  const regenerated = orchestrate(next);
+  let out: Song = { ...song, generator: { ...song.generator!, params: { ...(song.generator!.params as Record<string, unknown>), params: next.params } } };
+  for (const track of ['Drums', 'Bass']) {
+    if (out.instrumentDefinitions.some((d) => d.name === track)) out = spliceTrack(out, regenerated, track, undefined, (s) => changed.has(s));
+  }
+  return parseSong(out);
 }
 
 /** A clip on a rap track ("Rap", or "ACE Rap" on songs rapped before 2026-11-28), muted or not. */

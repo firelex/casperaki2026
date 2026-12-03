@@ -81,5 +81,5 @@ export function applyAceLayer(song: Song, result: AceLayerResult): Song {
     attachedTo: { scope: 'segment', segment: t.segment, instrument: layer.track },
   }));
   const out = parseSong({ ...song, aiArtifacts: [...song.aiArtifacts.filter((a) => !onTrack(a)), ...artifacts] });
-  return rap ? muteUnderRap(applyRapLyrics(out, layer.rapLyrics!), [...sections]) : out;
+  return rap ? muteUnderRap(applyRapLyrics(out, layer.rapLyrics!, { rapDrums: false }), [...sections]) : out;
 }

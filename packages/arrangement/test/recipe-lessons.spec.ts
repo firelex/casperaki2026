@@ -1,24 +1,28 @@
-// Lessons from the owner's feedback, kept in the recipe and the fill vocabulary for songs made since (owner 2026-12-03:
-// "make sure that the final fill for the chorus we agreed on is part of the library of fills, and also anything else
-// learned from feedback").
+// Lessons from the owner's feedback as small random nudges, for songs made since (owner 2026-12-03: "work the rest into
+// the automatic, but keeping it random ... I'm just asking for small adjustments").
 import { createRng } from '@casperaki/music-theory';
 import { describe, expect, it } from 'vitest';
 
 import { figureFill } from '../src/arrangement-polish/fill-vocabulary.js';
-import { freshGenerateParams, orchestrate, RECIPE_LESSONS_PARAM } from '../src/index.js';
+import { applyRapLyrics, freshGenerateParams, orchestrate, RECIPE_LESSONS_PARAM } from '../src/index.js';
 
 // The chorus fill of "Casper Pop – new arrangement" (reference-songs/casper-pop-new-arrangement-12-no-bridge-claps).
 const APPROVED_CHORUS_FILL = { clap: '----------------0000000000000000', snareDrum2: '----------------00x0000000000000' };
 
-const made = (seed: string) => orchestrate(freshGenerateParams({ genre: 'casperakiPop', key: 'E', bpm: 120, seed }));
+const params = (seed: string) => freshGenerateParams({ genre: 'casperakiPop', key: 'E', bpm: 120, seed });
 const named = (song: ReturnType<typeof orchestrate>, type: string) => song.songStructure.map((s) => s.name).filter((n) => n.startsWith(type));
+const fillsOf = (song: ReturnType<typeof orchestrate>, sec: string) => (song.arrangement[sec]!.fills?.Drums?.patterns ?? {}) as Record<string, Record<string, string>>;
+const heldBass = (song: ReturnType<typeof orchestrate>, sec: string) =>
+  (song.arrangement[sec]!.overrides.Bass?.bars ?? []).every((bar) => {
+    const events = Object.entries(bar.notes).flatMap(([p, es]) => es.map((e) => [Number(p), (e as { duration?: number }).duration] as const));
+    return events.length === 0 || JSON.stringify(events) === JSON.stringify([[0, 4]]);
+  });
 
-describe('the ghost push figure (the approved chorus fill)', () => {
+describe('the ghost push figure (the approved chorus fill) in the fill vocabulary', () => {
   it('draws the approved fill, and other off-16ths now and then', () => {
     const fills = Array.from({ length: 40 }, (_, i) => figureFill(createRng(`ghost-${i}`), 'electronic', 'ghostPush', 2));
     expect(fills).toContainEqual(APPROVED_CHORUS_FILL);
     expect(fills.some((f) => f.snareDrum2 === '----------------000000x000000000')).toBe(true);
-    for (const f of fills) expect(f.clap).toBe(APPROVED_CHORUS_FILL.clap);
   });
 
   it('fits a half-beat window', () => {
@@ -26,35 +30,62 @@ describe('the ghost push figure (the approved chorus fill)', () => {
   });
 });
 
-describe('Casperaki Pop lessons in fresh songs', () => {
-  const songs = ['a', 'b', 'c', 'd'].map((s) => made(`lessons-${s}`));
+describe('Casperaki Pop lessons in fresh songs: nudges, not rules', () => {
+  const songs = Array.from({ length: 16 }, (_, i) => orchestrate(params(`lessons-${i}`)));
+  const bridges = songs.flatMap((song) => named(song, 'bridge').map((b) => ({ song, b })));
 
-  it('every chorus plays the approved mid fill', () => {
-    for (const song of songs) {
-      for (const c of named(song, 'chorus')) expect(song.arrangement[c]!.fills?.Drums?.patterns?.patternMiddleOfSegment).toEqual(APPROVED_CHORUS_FILL);
-    }
+  it('some bridges hold their bass notes, not all', () => {
+    const held = bridges.filter(({ song, b }) => heldBass(song, b)).length;
+    expect(held).toBeGreaterThan(0);
+    expect(held).toBeLessThan(bridges.length);
   });
 
-  it('the bridge has no clap fills, and its bass holds a note a bar', () => {
-    const withBridge = songs.filter((s) => named(s, 'bridge').length > 0);
-    expect(withBridge.length).toBeGreaterThan(0);
-    for (const song of withBridge) {
-      for (const b of named(song, 'bridge')) {
-        const patterns = song.arrangement[b]!.fills?.Drums?.patterns ?? {};
-        expect(Object.keys(patterns).filter((k) => k !== 'patternEndOfSegment')).toEqual([]);
-        for (const bar of song.arrangement[b]!.overrides.Bass?.bars ?? []) {
-          const events = Object.entries(bar.notes).flatMap(([p, es]) => es.map((e) => [Number(p), (e as { duration?: number }).duration] as const));
-          if (events.length > 0) expect(events).toEqual([[0, 4]]);
-        }
-      }
+  it('bridges have fewer fills, still some', () => {
+    const counts = bridges.map(({ song, b }) => Object.keys(fillsOf(song, b)).filter((k) => k !== 'patternEndOfSegment').length);
+    expect(counts.some((n) => n === 0)).toBe(true);
+    expect(counts.some((n) => n > 0)).toBe(true);
+  });
+
+  it('a chorus repeats the first chorus\'s fill now and then, not always', () => {
+    let same = 0;
+    let other = 0;
+    for (const song of songs) {
+      const [first, ...rest] = named(song, 'chorus').map((c) => fillsOf(song, c).patternMiddleOfSegment);
+      for (const r of rest) if (first && r) JSON.stringify(r) === JSON.stringify(first) ? same++ : other++;
     }
+    expect(same).toBeGreaterThan(0);
+    expect(other).toBeGreaterThan(0);
   });
 
   it('songs made before (no mark) regenerate as they were', () => {
-    const params = freshGenerateParams({ genre: 'casperakiPop', key: 'E', bpm: 120, seed: 'lessons-a' });
-    const { [RECIPE_LESSONS_PARAM]: _mark, ...before } = params.params!;
-    const old = orchestrate({ ...params, params: before });
-    const mid = named(old, 'chorus').map((c) => old.arrangement[c]!.fills?.Drums?.patterns?.patternMiddleOfSegment);
-    expect(mid.every((m) => JSON.stringify(m) === JSON.stringify(APPROVED_CHORUS_FILL))).toBe(false);
+    const p = params('lessons-0');
+    const { [RECIPE_LESSONS_PARAM]: _mark, ...before } = p.params!;
+    const old = orchestrate({ ...p, params: before });
+    const fresh = songs[0]!;
+    // The mark changes only what the lessons touch: verse drums and the song's sections are the same.
+    expect(old.songStructure).toEqual(fresh.songStructure);
+    const verse = named(old, 'verse')[0]!;
+    expect(old.arrangement[verse]!.overrides.Drums).toEqual(fresh.arrangement[verse]!.overrides.Drums);
+  });
+});
+
+describe('rap words nudge the section\'s drums now and then', () => {
+  it('changes only the rapped section\'s drums and bass, in some songs', () => {
+    let changed = 0;
+    for (let i = 0; i < 8; i++) {
+      const song = orchestrate(params(`rap-${i}`));
+      const verse = named(song, 'verse')[1] ?? named(song, 'verse')[0]!;
+      const rapped = applyRapLyrics(song, { [verse]: ['line one', 'line two'] });
+      for (const s of song.songStructure.map((x) => x.name)) {
+        if (s === verse) continue;
+        expect(rapped.arrangement[s]).toEqual(song.arrangement[s]);
+      }
+      if (JSON.stringify(rapped.arrangement[verse]!.overrides.Drums) !== JSON.stringify(song.arrangement[verse]!.overrides.Drums)
+        || JSON.stringify(rapped.arrangement[verse]!.fills) !== JSON.stringify(song.arrangement[verse]!.fills)) changed++;
+      // Writing the same section's words again changes nothing more.
+      expect(applyRapLyrics(rapped, { [verse]: ['line three'] }).arrangement).toEqual(rapped.arrangement);
+    }
+    expect(changed).toBeGreaterThan(0);
+    expect(changed).toBeLessThan(8);
   });
 });

@@ -114,27 +114,23 @@ not per section.
 ## Lessons from "Casper Pop – new arrangement" (owner 2026-12-02/03)
 
 The owner reworked "Casper Pop" over twelve versions and approved one ("Perfect."; kept in
-`reference-songs/casper-pop-new-arrangement-12-no-bridge-claps`). Songs made since 2026-12-03 carry the mark
-`recipeLessons` (`freshGenerateParams`) and get what the feedback taught; songs made before regenerate as they were.
+`reference-songs/casper-pop-new-arrangement-12-no-bridge-claps`). What the feedback taught goes in as small random
+nudges, not fixed rules (owner 2026-12-03: "keeping it random so not making it just like I said every time. Be gentle
+in how you modify the algorithm, it works pretty well as it is"). Songs made since 2026-12-03 carry the mark
+`recipeLessons` (`freshGenerateParams`); songs made before regenerate as they were. Each coin draws from its own
+stream, so the rest of a song comes out as before.
 
-In the recipe (`casperakiPop.lessons`) and the fill vocabulary:
-- **Chorus mid fill = the ghost push**: "something syncopated in the middle of the chorus ... like the syncopated snare
-  beat at the end of the intro", "without the entire clap sequence after the fill". The clap drops out for the last two
-  beats and one snare lands on the "e" of 3; the backbeat snare plays on. Every chorus plays exactly the approved grid,
-  and the vocabulary has it as the figure `ghostPush` (the "e" mostly, the "a" now and then), drawn in the fills of
-  electronic-kit songs (Bright Pop, Dance, Schlager and the recipes on them) made since.
-- **The bridge has no clap fills** ("Remove the clap pattern at 2:24"): no fourth-bar, twelfth-bar or mid fill; the end
-  fill stays.
-- **The bridge bass holds one note a bar** ("can we have long bass notes in the bridge?").
-
-Learned, not built into generation (they come up when a song is reworked by hand):
-- **A rap section** wants the verse's trap hats, not the busiest trap pattern ("a trap hi-hat, though maybe not the
-  super busy one but the one from the verse"), and a light mid fill: a one-beat stutter rather than a clap roll ("Is the
-  clap fill in the rap too busy?", "a very slight stutter for the rap fill"). Rapping a section does not regenerate its
-  drums; set `sectionDrumStyles` and `sectionFills` for it.
-- **Fills that keep changing got worse**: three rounds of "more interesting" chorus fills were all rejected; the one kept
-  is small (one off-beat snare) and the same in every chorus.
-- **No word stutter on the first sung line** ("The m m m stutter at the beginning needs to go").
-- **The old bridge groove beat a syncopated kick** ("The syncopated bass drum in the bridge isn't ideal").
-- **Edits must change only what was asked**: removing two claps must not move the verse hats. The engine now seeds its
-  random variation per instrument and section, and a song can keep its render's seeds (`renderSeeds`).
+- **The approved chorus fill is in the fill vocabulary** as the figure `ghostPush` (the clap drops out, one snare on an
+  off 16th; mostly the "e" after the window's first beat, as approved). Electronic-kit songs (Bright Pop, Dance,
+  Schlager and the recipes on them) made since may draw it, like any other figure.
+- **Casperaki Pop** (`casperakiPop.lessons`):
+  - the bridge holds one long bass note a bar in half the songs ("can we have long bass notes in the bridge?");
+  - the bridge draws its drums from the stripped-back bridge or a plain one, a kick on every beat and hats on every
+    beat (`casperaki-pop-bridge-plain`: "The syncopated bass drum in the bridge isn't ideal");
+  - each bridge fill but the last is left out half the time ("Remove the clap pattern at 2:24");
+  - a later chorus repeats the first chorus's fill in a slot 40% of the time (the owner chose one chorus fill "in all
+    choruses");
+  - a section getting rap words for the first time gets, by chance, trap drums (`casperaki-pop-rap`, the verse's trap
+    flavour, or `authored-urban-trap-hats`; 60%) and a light one-beat stutter as its mid fill (50%): "a trap hi-hat ...
+    the one from the verse", "Is the clap fill in the rap too busy?". Only that section's drums and bass change, when
+    the words are written, so the rap is made over them.

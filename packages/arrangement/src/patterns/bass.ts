@@ -21,7 +21,7 @@
 // the bar. SM patterns can therefore harmonically follow on-beat chord
 // changes inside a bar.
 
-import { parseChord, parseKey, scalePitchClasses, type ParsedChord } from '@casperaki/music-theory';
+import { createRng, parseChord, parseKey, scalePitchClasses, type ParsedChord } from '@casperaki/music-theory';
 import { MidiNoteSchema, type Segment } from '@casperaki/song-schema';
 
 import { recipeLessons, type GeneratorContext } from '../context.js';
@@ -57,7 +57,11 @@ export function bassHeldSection(ctx: Pick<GeneratorContext, 'params'>, sectionNa
 /** Whether the section's bass holds each bar's root: named in BASS_HELD_SECTIONS_PARAM, or of a section type the
  *  recipe's lessons hold (songs made with them). */
 export function bassHeldHere(ctx: Pick<GeneratorContext, 'params' | 'recipe'>, sectionName: string): boolean {
-  return bassHeldSection(ctx, sectionName) || recipeLessons(ctx)?.bassHeld?.sectionTypes.includes(segmentType(sectionName)) === true;
+  if (bassHeldSection(ctx, sectionName)) return true;
+  const held = recipeLessons(ctx)?.bassHeld;
+  const type = segmentType(sectionName);
+  // One coin per song and section type (every bridge alike), from its own stream.
+  return held !== undefined && held.sectionTypes.includes(type) && createRng(`${String(ctx.params.seed)}:lessons/bass-held/${type}`).next() < held.share;
 }
 
 export function bass808Section(ctx: Pick<GeneratorContext, 'params'>, sectionName: string): boolean {

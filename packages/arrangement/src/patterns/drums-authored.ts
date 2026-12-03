@@ -190,6 +190,27 @@ function casperakiPopBridge(rng: Rng): DrumBlueprint {
   return { bassDrum1: [...pop.bassDrum1!], clap: [...pop.clap!] };
 }
 
+/** Casperaki Pop's rapped sections: the trap flavour only (owner 2026-12-02 on Casper Pop's rap: "a trap hi-hat, though
+ *  maybe not the super busy one but the one from the verse"). */
+function casperakiPopRap(rng: Rng): DrumBlueprint {
+  return casperakiPopTrap(rng);
+}
+
+/** A plainer Casperaki Pop bridge (owner 2026-12-02 on Casper Pop: "The syncopated bass drum in the bridge isn't ideal -
+ *  yesterday's version was better"; that bridge had): a kick on every beat, the snare on 2 and 4, a hi-hat on every
+ *  beat, open mostly, now and then closed on 3. */
+function casperakiPopBridgePlain(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  const closedOn3 = rng.next() < 0.5;
+  for (let bar = 0; bar < 4; bar++) {
+    const o = bar * 4;
+    for (let b = 0; b < 4; b++) hit(lanes, 'bassDrum1', o + b);
+    for (const b of [1, 3]) hit(lanes, 'snareDrum1', o + b);
+    for (let b = 0; b < 4; b++) hit(lanes, closedOn3 && b === 2 && bar % 2 === 0 ? 'hiHatClosed1' : 'hiHatOpen', o + b);
+  }
+  return finish(lanes);
+}
+
 // ---- Casperaki Pop – Bubblegum (owner 2026-12-02) ----
 // After Kim Petras' "Heart to Break" (109 bpm), measured like the two songs above (docs/70-casperaki-pop-bubblegum.md):
 // a kick on every beat in every section, snare and clap on 2 and 4; no hats in the verse and pre-chorus; in the chorus
@@ -388,6 +409,8 @@ export const AUTHORED_DRUM_ALGOS: Readonly<Record<string, AuthoredDrumGenerator>
   casperakiPopVerse,
   casperakiPopSection,
   casperakiPopBridge,
+  casperakiPopRap,
+  casperakiPopBridgePlain,
   bubblegumVerse,
   bubblegumChorus,
   bubblegumDrop,
