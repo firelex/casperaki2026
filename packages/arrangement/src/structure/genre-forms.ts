@@ -116,6 +116,7 @@ export const RECIPE_WINDOWS: Readonly<Record<string, { readonly minSec: number; 
   edm: { minSec: 165, maxSec: 240 },
   casperakiTechno: { minSec: 300, maxSec: 420 },
   casperakiDanceExtended: { minSec: 300, maxSec: 470 },
+  casperakiPopCandidate: { minSec: 150, maxSec: 210 },
 };
 
 export const secondsOf = (bars: number, bpm: number) => (bars * 4 * 60) / bpm;

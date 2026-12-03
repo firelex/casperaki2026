@@ -211,6 +211,67 @@ function casperakiPopBridgePlain(rng: Rng): DrumBlueprint {
   return finish(lanes);
 }
 
+// ---- Casperaki Pop – Candidate (owner 2026-12-03: "a new casperaki-pop-candidate style ... If we like it, we keep it") ----
+// After Kim Petras' "Blow It All" (82.5 bpm, half time), measured from its Demucs drum stem: 16th hats nearly
+// throughout with a 32nd pickup now and then (no trap rolls); the snare on 2 and 4 with ghosts; a busy syncopated kick
+// over two bars: 1, 2&, 2a, 3& in the first, the second adding 1e, 3e, 4e and 4a.
+
+/** The half-time groove's kick: bar A as measured; bar B adds most of the measured extra 16ths. */
+function halftimeKick(rng: Rng, lanes: Lanes): void {
+  const barA = [0, 1.5, 1.75, 2.5];
+  const extras = [0.25, 2.25, 3.25, 3.75].filter(() => rng.next() < 0.75);
+  for (let bar = 0; bar < 4; bar++) {
+    const o = bar * 4;
+    for (const b of bar % 2 === 0 ? barA : [...barA, ...extras]) hit(lanes, 'bassDrum1', o + b);
+  }
+}
+
+/** 16th hats, a 32nd pickup into the next beat now and then. */
+function halftimeHats(rng: Rng, lanes: Lanes): void {
+  const pickupShare = rng.pick([0.1, 0.2, 0.3]);
+  for (let b = 0; b < 16; b += 0.25) {
+    hit(lanes, 'hiHatClosed1', b);
+    if (b % 1 === 0.75 && rng.next() < pickupShare) hit(lanes, 'hiHatClosed1', b + 0.125);
+  }
+}
+
+/** The snare and clap on 2 and 4, a ghost snare now and then on the measured 16ths. */
+function halftimeBackbeat(rng: Rng, lanes: Lanes): void {
+  const ghostShare = rng.pick([0.3, 0.5]);
+  for (let bar = 0; bar < 4; bar++) {
+    const o = bar * 4;
+    for (const b of [1, 3]) {
+      hit(lanes, 'snareDrum1', o + b);
+      hit(lanes, 'clap', o + b);
+    }
+    for (const g of [2.75, 3.75]) if (rng.next() < ghostShare) hit(lanes, 'snareDrum1', o + g);
+  }
+}
+
+/** The full half-time groove (verse, pre-chorus, chorus). */
+function casperakiPopHalftime(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  halftimeKick(rng, lanes);
+  halftimeBackbeat(rng, lanes);
+  halftimeHats(rng, lanes);
+  return finish(lanes);
+}
+
+/** The intro and outro: the hats alone (measured: no kick, no bass). */
+function casperakiPopHalftimeHats(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  halftimeHats(rng, lanes);
+  return finish(lanes);
+}
+
+/** The breakdown: kick, snare and clap, the hats gone (measured). */
+function casperakiPopHalftimeBreak(rng: Rng): DrumBlueprint {
+  const lanes: Lanes = {};
+  halftimeKick(rng, lanes);
+  halftimeBackbeat(rng, lanes);
+  return finish(lanes);
+}
+
 // ---- Casperaki Pop – Bubblegum (owner 2026-12-02) ----
 // After Kim Petras' "Heart to Break" (109 bpm), measured like the two songs above (docs/70-casperaki-pop-bubblegum.md):
 // a kick on every beat in every section, snare and clap on 2 and 4; no hats in the verse and pre-chorus; in the chorus
@@ -411,6 +472,9 @@ export const AUTHORED_DRUM_ALGOS: Readonly<Record<string, AuthoredDrumGenerator>
   casperakiPopBridge,
   casperakiPopRap,
   casperakiPopBridgePlain,
+  casperakiPopHalftime,
+  casperakiPopHalftimeHats,
+  casperakiPopHalftimeBreak,
   bubblegumVerse,
   bubblegumChorus,
   bubblegumDrop,

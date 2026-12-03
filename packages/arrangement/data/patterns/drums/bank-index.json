@@ -117,6 +117,15 @@
     "casperaki-pop-bridge-plain": {
       "authoredAlgo": "casperakiPopBridgePlain"
     },
+    "casperaki-pop-halftime": {
+      "authoredAlgo": "casperakiPopHalftime"
+    },
+    "casperaki-pop-halftime-hats": {
+      "authoredAlgo": "casperakiPopHalftimeHats"
+    },
+    "casperaki-pop-halftime-break": {
+      "authoredAlgo": "casperakiPopHalftimeBreak"
+    },
     "bubblegum-verse": {
       "authoredAlgo": "bubblegumVerse"
     },

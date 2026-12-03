@@ -388,6 +388,62 @@ export const GENRE_RECIPES = {
     // The bass is the loudest part (bass-heavy spectrum, -7 LUFS).
     mix: { lanes: { Bass: { volumeDb: 2 } }, buses: {} },
   },
+  // Owner 2026-12-03: "a new casperaki-pop-candidate style ... If we like it, we keep it", from Kim Petras' "Blow It
+  // All" (82.5 bpm half time, C# minor; measured from its Demucs stems, 2026-12-03). Casperaki Pop's sound (Dr. Luke
+  // kit, choppy strummed guitar, the pluck, its lessons) with what the reference does differently: the half-time groove
+  // (16th hats, a busy syncopated two-bar kick), no bass in the verses (the bass coming back is the chorus's lift), a
+  // long-held 808 under the choruses, intro and outro on hats and synths only, a breakdown without hats or bass before
+  // the last chorus with a stop bar, and the bass as the loudest part.
+  casperakiPopCandidate: {
+    label: 'Casperaki Pop – Candidate',
+    blurb: 'Half-time pop with a held 808, bass-less verses and busy kicks',
+    base: 'brightPop',
+    tempoRange: { min: 78, max: 90, defaultBpm: 82, legacyStyle: 'popTight' },
+    drumLibrary: { library: 'drLuke', families: ['kickDrums', 'snareDrums', 'clapsSnaps'] },
+    drumStyles: {
+      intro: ['casperaki-pop-halftime-hats'],
+      verse: ['casperaki-pop-halftime'],
+      preChorus: ['casperaki-pop-halftime'],
+      chorus: ['casperaki-pop-halftime'],
+      break: ['casperaki-pop-halftime-break'],
+      outro: ['casperaki-pop-halftime-hats'],
+    },
+    // The reference's sections: the chorus straight after a 4-bar intro; after it 4 bars without bass and 4 with; a
+    // verse without bass; the chorus; again 4 and 4; a 4-bar breakdown ending in a stop bar; the last chorus; a 4-bar
+    // outro. Or the same parts in the usual order (verse first).
+    structureChoices: [
+      [['intro1', 4], ['chorus1', 8], ['verse1', 4], ['preChorus1', 4], ['verse2', 8], ['chorus2', 8], ['verse3', 4], ['preChorus2', 4], ['break1', 4], ['chorus3', 8], ['outro1', 4]],
+      [['intro1', 4], ['verse1', 8], ['preChorus1', 4], ['chorus1', 8], ['verse2', 8], ['preChorus2', 4], ['chorus2', 8], ['break1', 4], ['chorus3', 8], ['outro1', 4]],
+    ],
+    // The measured root moves between i and VII (C# and B), a bar each or two bars each.
+    chordLoopChoices: [{ default: ['vi', 'V'] }, { default: ['vi', 'vi', 'V', 'V'] }],
+    vocalSpace: { restBeats: 4, shortLineMaxSyllables: 7 },
+    vocalFx: GENEROUS_VOCAL_FX,
+    chorusStop: 'last',
+    lastChorusLayer: true,
+    // The bass: an 808 or sub, held a bar (sometimes) under the choruses and pre-choruses; nothing in the verses.
+    bassSounds: ['bassesSynth808', 'bassesSynthSub'],
+    lessons: {
+      bassHeld: { sectionTypes: ['chorus', 'preChorus'], share: 0.7 },
+      repeatFills: { sectionTypes: ['chorus'], share: 1 },
+      rap: { drumStyles: ['casperaki-pop-halftime'], share: 0.6, fill: { figure: 'stutter', beats: 1 }, fillShare: 0.5 },
+    },
+    alwaysPlays: ['electricGuitarClean', 'synthsPlucked'],
+    guitarPatterns: { strummed: true, minShortShare: 0.7, notFamilies: ['Country'] },
+    sectionParts: {
+      intro: { keep: ['drums', 'synthsPlucked'], plusOne: false },
+      verse: { keep: ['drums', 'electricGuitarClean'], plusOne: true },
+      break: { keep: ['drums', 'pad'], plusOne: false },
+      outro: { keep: ['drums', 'synthsPlucked'], plusOne: false },
+    },
+    busierThan: { chorus: 'verse' },
+    masteringReference: 'blow-it-all',
+    // Casperaki Pop's harder drums; the bass the loudest part (measured: bass -4.4 dB of the mix, drums -5.2).
+    mix: {
+      lanes: { Drums: { volumeDb: 4 }, Bass: { volumeDb: 2 }, Pad: { volumeDb: -2 }, Synths: { volumeDb: -2 }, PluckedSynths: { volumeDb: -2 }, Keys: { volumeDb: -1 } },
+      buses: { kicks: { '1': [0.65, 1], '3': [0.62] }, drums: { '1': [1, 0.499824703, 0.455113977], '3': [0.6] } },
+    },
+  },
   // Owner 2026-12-02: "add a new casperaki-dance-extended genre for longer club songs ... I'm not familiar with
   // form/structure style conventions there" -> "Do Dance Extended". The club mix of EDM's club rules (docs/72): DJ
   // intros and outros of drums and bass to mix in and out of, 8/16/32-bar phrases, a long breakdown, a second drop of
