@@ -311,7 +311,7 @@ const EDM_CLUB: GenreRecipe = {
       // Owner 2026-12-03: "Extend the form" with a sung bridge, a longer final chorus and a sung outro: a break can be
       // sung (the bridge is the drop here).
       sungBreak: true,
-      melodyMaxNote: { preChorus: 59, chorus: 59 },
+      melodyMaxNote: { preChorus: 59, chorus: 59, break: 59 },
       pulsingPad: { verse: 10 },
     },
     // Owner 2026-12-03: "Pre-chorus and particularly the chorus could be catchier. Maybe change the lyrics?"

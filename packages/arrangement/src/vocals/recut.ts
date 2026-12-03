@@ -391,6 +391,34 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
  *  syllable last that long, unless it is a small word. The onsets stay, and the ear hears a stress at the onset: the stresses were laid on the
  *  notes as found, and a note sung on into a rest does not weigh more. The line's last note stays as laid (the next
  *  line's pickup rules read it). */
+/** The words a line ends on, repeated: "nobody knows, knows, knows" → 3 (the word and its two echoes); 1 without. Only
+ *  one-syllable words echo. */
+export function echoCount(text: string): number {
+  const words = wordsOf(text).map((w) => w.toLowerCase().replace(/[‘’`]/gu, "'"));
+  const last = words.at(-1);
+  if (last === undefined) return 1;
+  const p = pronounceLine(last)[0];
+  if (!p || p.phones.length !== 1) return 1;
+  let n = 1;
+  while (n < words.length && words[words.length - 1 - n] === last) n++;
+  return n;
+}
+
+/**
+ * A line ending on a word and its echoes (owner 2026-12-03: "knows, knows, knows needs to be in equal distance - like
+ * an echo. The whole chorus works like that"): the word and its repeats evenly spaced and equally long, a beat apart
+ * where the line has room for them (an eighth otherwise), from where the word falls. Unchanged when they do not fit.
+ */
+function echoed(laid: readonly Note[], text: string, limit: number): Note[] {
+  const n = echoCount(text);
+  if (n < 2) return [...laid];
+  const first = laid.length - n;
+  const s0 = laid[first]!.s;
+  const step = [Q, Q / 2].find((st) => s0 + n * st <= limit);
+  if (step === undefined) return [...laid];
+  return laid.map((note, i) => (i < first ? note : { s: s0 + (i - first) * step, d: step }));
+}
+
 function singOn(laid: readonly Note[], syl: readonly Syllable[], lineStart: number, bpm: number): Note[] {
   return laid.map((n, i) => {
     const next = laid[i + 1];
@@ -445,7 +473,7 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
       : source.filter((n) => n.s >= lineStart && n.s < lineLimits[i]!);
     const raw = recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i));
     asLaid.push(raw);
-    const laid = singOn(raw, syl, lineStart, opts.bpm);
+    const laid = echoed(singOn(raw, syl, lineStart, opts.bpm), text, lineLimits[i]!);
     notes.push(...laid);
     lineEnds.push(notes.length - 1);
     const last = laid.at(-1)!;
@@ -480,4 +508,39 @@ export function recutAsPrecedent(r: RecutRhythm): Precedent {
     melody: Object.fromEntries(r.notes.map((n) => [key(n.start), [{ note: 'recut', midi: 0, duration: n.duration }]])),
     chords: {},
   };
+}
+
+/**
+ * How badly a recut fits its words (0 = no fault found; owner 2026-12-03: "the way the lyrics are distributed over the
+ * notes is not ideal ... The chorus is particularly bad"): a stressed syllable heard weak (+3) or a weak one heard
+ * stressed (+2), a weak syllable held longer than the stressed one next to it in its word (+2), and a line that starts
+ * late in its two bars (+1 a beat after the first two) or leaves its first bar empty (+3).
+ */
+export function recutFit(r: RecutRhythm, lines: readonly string[]): number {
+  const syl = lines.map(syllablesOf);
+  if (syl.reduce((a, l) => a + l.length, 0) !== r.notes.length) throw new Error(`recutFit: ${r.notes.length} notes for ${syl.reduce((a, l) => a + l.length, 0)} syllables`);
+  let cost = 0;
+  let k = 0;
+  syl.forEach((line, i) => {
+    const notes = r.notes.slice(k, k + line.length);
+    k += line.length;
+    const lineStart = i * LINE_BARS * BEATS_PER_BAR;
+    // the first note on or after the line's start (a pickup before it belongs to the line)
+    const firstIn = notes.find((n) => n.start >= lineStart - 1e-9) ?? notes[0]!;
+    cost += Math.max(0, firstIn.start - lineStart - 2);
+    if (line.length >= 4 && notes.every((n) => n.start >= lineStart + BEATS_PER_BAR - 1e-9 || n.start < lineStart)) cost += 3;
+    notes.forEach((n, j) => {
+      const s = line[j]!;
+      const beat = n.start % BEATS_PER_BAR;
+      const heard = heardStress(beat, n.duration, notes[j - 1]?.duration, notes[j + 1]?.duration);
+      if (s.stress === '+' && s.lean !== '-' && heard === '-') cost += 3;
+      if ((s.stress === '-' || s.lean === '-') && s.lean !== '+' && heard === '+' && n.duration >= 1) cost += 2;
+      if (s.stress !== '+' && !s.endsWord) {
+        const next = notes[j + 1];
+        if (next && line[j + 1]!.stress === '+' && n.duration > next.duration) cost += 2;
+      }
+      if (s.stress !== '+' && j > 0 && line[j - 1]!.stress === '+' && !line[j - 1]!.endsWord && n.duration > notes[j - 1]!.duration) cost += 2;
+    });
+  });
+  return cost;
 }

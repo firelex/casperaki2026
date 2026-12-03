@@ -93,3 +93,12 @@ describe('a genre\'s shorter lines (recipe lyricLineMaxSyllables)', () => {
     expect(checkFreeLyrics(lines, { chorus: 2 }, 'Nobody Knows', []).some((p) => p.line === 0 && /syllables/.test(p.message))).toBe(false);
   });
 });
+
+describe('echoed words (owner 2026-12-03: "knows, knows, knows ... like an echo")', () => {
+  it('a line ending on a one-syllable word and its repeats counts them; others count one', async () => {
+    const { echoCount } = await import('../src/vocals/recut.js');
+    expect(echoCount('Nobody knows, knows, knows')).toBe(3);
+    expect(echoCount('What can I say, say, say')).toBe(3);
+    expect(echoCount('I like it that way')).toBe(1);
+  });
+});

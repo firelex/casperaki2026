@@ -16,7 +16,7 @@ import { orchestrate, vocalSelections } from '../orchestrate/index.js';
 import { rapSections } from './rap.js';
 import { LYRIC_RHYTHMS_PARAM, lyricRhythmsOf, RHYTHM_VARIANTS_PARAM, rhythmVariantsOf } from '../vocals/lyric-rhythms.js';
 import { drawRhythm, expandMergedToSegment, type MergedPrecedent } from '../vocals/precedents.js';
-import { recutRhythm, type RecutRhythm } from '../vocals/recut.js';
+import { recutFit, recutRhythm, type RecutRhythm } from '../vocals/recut.js';
 import { ECHO_TYPES } from '../vocals/free-lyrics.js';
 import { lyricLines, type LyricLine } from '../vocals/lyric-lines.js';
 import { MELODY_VARIANTS_PARAM, melodyVariantsOf } from '../vocals/melody-variants.js';
@@ -477,6 +477,9 @@ function withRhythms(params: GenerateParams, types: ReadonlySet<string>, recuts:
  * longer section repeats the lines), the type's sung melody dropped, the vocal tracks of those sections regenerated.
  * A part is a type or one of its sections (lyricsFirstParts); a type's words come all per type or all per section.
  */
+/** How many rhythms besides the melody's own the words are tried on (applyLyricsFirst). */
+const FIT_CANDIDATES = 12;
+
 export function applyLyricsFirst(working: Song, lyrics: LyricsByType): Song {
   const base = generatorParams(working);
   const shown = vocalMelodyShown(working) ? base : paramsShowingMelody(base);
@@ -500,12 +503,35 @@ export function applyLyricsFirst(working: Song, lyrics: LyricsByType): Song {
       if (missing.length > 0) throw new TrackEditError(400, 'missing_part', `Words for ${missing.join(', ')} are missing: every ${type} needs its own.`);
     }
     const bars = melody.properties.end - melody.properties.start;
-    const source = recutOfType(stored, type)?.source ?? melody.rhythmic;
     for (const part of parts) {
       const lines = lyrics[part]!;
       if (lines.length * LINE_BARS !== bars) throw new TrackEditError(400, 'line_count', `The ${part} needs ${bars / LINE_BARS} lines (one per ${LINE_BARS} bars), not ${lines.length}.`);
-      recuts[part] = recutRhythm(source, lines, { bpm: shown.bpm, bars, echo: ECHO_TYPES.has(type), restBeats: vocalRestBeats(shown.genre) });
-      written = { ...written, ...linesBySection(generated, part, lines) };
+    }
+    // The rhythm the words fit best (recutFit): the type's own (as recut before, else the melody's) and FIT_CANDIDATES
+    // more drawn from the rhythm banks, each on its own stream; the first wins a tie. A candidate the words cannot be
+    // cut onto is passed over; the type's own rhythm must take them (its error stands).
+    const opts = { bpm: shown.bpm, bars, echo: ECHO_TYPES.has(type), restBeats: vocalRestBeats(shown.genre) };
+    const own = recutOfType(stored, type)?.source ?? melody.rhythmic;
+    const cut = (source: typeof own) => Object.fromEntries(parts.map((part) => [part, recutRhythm(source, lyrics[part]!, opts)]));
+    const fitOf = (r: Record<string, RecutRhythm>) => parts.reduce((a, part) => a + recutFit(r[part]!, lyrics[part]!), 0);
+    let best = cut(own);
+    let bestFit = fitOf(best);
+    for (let k = 1; k <= FIT_CANDIDATES && bestFit > 0; k++) {
+      // a sung break takes the rhythms of a bridge (vocals/index.ts)
+      const rhythm = drawRhythm({ desiredPatternLength: bars, segmentType: type === 'break' ? 'bridge' : type, genre: baseGenre(shown.genre), tempo: shown.bpm, rng: createRng(`${shown.seed}/vocals/rhythm/${type}#fit${k}`) });
+      let candidate: Record<string, RecutRhythm>;
+      try {
+        candidate = cut(rhythm);
+      } catch (err) {
+        if (err instanceof Error && err.message.startsWith('recut:')) continue;
+        throw err;
+      }
+      const f = fitOf(candidate);
+      if (f < bestFit) [best, bestFit] = [candidate, f];
+    }
+    for (const part of parts) {
+      recuts[part] = best[part]!;
+      written = { ...written, ...linesBySection(generated, part, lyrics[part]!) };
     }
   }
   const types = new Set(byType.keys());
