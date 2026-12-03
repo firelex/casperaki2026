@@ -166,6 +166,19 @@ export const STRUM_SPREAD_BEATS = 0.02;
 
 /** Whether a guitar style is strums throughout: every hit on two strings or more (each a recorded strum,
  *  strumAsRecording), no picked string. Chord-tone styles are not guitar styles. */
+/** A sound the catalogue marks as fading in slowly ("slow attack 1.25 s": seconds to half its level, measured). */
+export function isSlowAttack(info: string | null | undefined): boolean {
+  return /(^|; )slow attack \d/u.test(info ?? '');
+}
+
+/** A chord-tone style whose typical note (the median) is shorter than a beat: stabs and pumps, not held chords. */
+export function shortNoteStyle(patterns: AuthoredPatterns): boolean {
+  if (patterns.kind !== 'chordTones') return false;
+  const durations = patterns.patterns.flatMap((p) => p.notes.map((n) => n[2])).sort((a, b) => a - b);
+  if (durations.length === 0) throw new Error('shortNoteStyle: a chord-tone style without notes');
+  return durations[durations.length >> 1]! < 1;
+}
+
 export function guitarStyleStrummed(patterns: AuthoredPatterns): boolean {
   if (patterns.kind === 'chordTones') return false;
   return patterns.patterns.every((p) => {

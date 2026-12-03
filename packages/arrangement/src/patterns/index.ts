@@ -16,7 +16,7 @@ import type { GeneratorContext } from '../context.js';
 import type { Segment, SongStructure } from '@casperaki/song-schema';
 import { type InstrumentFamily, type SelectionResult } from '../selection/types.js';
 import { authoredStylesForSong } from './authored-bank.js';
-import { emitAuthoredPatterns, familyTakesKind, guitarStyleStrummed } from './chord-tones.js';
+import { emitAuthoredPatterns, familyTakesKind, guitarStyleStrummed, isSlowAttack, shortNoteStyle } from './chord-tones.js';
 import { generateBassPattern } from './bass.js';
 import { generateDrumPattern } from './drums.js';
 import { generateGuitarPattern } from './guitar.js';
@@ -100,6 +100,10 @@ export function generatePatterns(
   const lowLevelByLane = new Map<string, string>(
     selection.instruments.map((s) => [s.lane, s.lowLevel]),
   );
+  // Lanes whose sound fades in slowly (catalogue info "slow attack <s> s", measured on the library's samples): a style of
+  // short notes is never heard on them (owner 2026-12-03: an intro of pumping pad stabs on Omnisphere "Agape Sheen"
+  // came out silent).
+  const slowAttackLanes = new Set(selection.instruments.filter((s) => isSlowAttack(s.entry.info)).map((s) => s.lane));
 
   const segments: SegmentPatterns[] = structure.map((segment, i) => {
     const activity = selection.segments[i]!;
@@ -119,7 +123,7 @@ export function generatePatterns(
       if (!family || family === 'bass') continue;
       const laneCtx: GeneratorContext = { ...ctx, rng: ctx.rng.fork(laneFork(laneName)) };
       // Pattern lab: a previewed or approved Casperaki-written style.
-      const authored = authoredPattern(laneCtx, segment, family, lanePreview);
+      const authored = authoredPattern(laneCtx, segment, family, lanePreview, slowAttackLanes.has(laneName));
       // The synths generator needs the lane's lowLevel to force leadSynthsAnalog
       // (docs/62 A6); every other family uses the uniform 3-arg signature.
       const pattern = authored
@@ -160,6 +164,7 @@ function authoredPattern(
   segment: Segment,
   family: InstrumentFamily,
   preview: LanePreview | undefined,
+  slowAttack = false,
 ): FamilyPattern | undefined {
   if (family === 'drums') return undefined;
   const rng = laneCtx.rng.fork('patterns/authored');
@@ -170,7 +175,9 @@ function authoredPattern(
   const strummedOnly = family === 'guitar' && choice !== undefined && 'strummed' in choice;
   const styles = authoredStylesForSong(family, laneCtx)
     .filter((s) => familyTakesKind(family, s.patterns.kind))
-    .filter((s) => !strummedOnly || guitarStyleStrummed(s.patterns));
+    .filter((s) => !strummedOnly || guitarStyleStrummed(s.patterns))
+    // A slowly fading-in sound takes only styles that hold their notes (a beat or longer, typically).
+    .filter((s) => !slowAttack || !shortNoteStyle(s.patterns));
   if (styles.length === 0) return undefined;
   // Guitar: the lab styles and the legacy Virtual Guitarist bank share the lane half and half; where the
   // legacy bank has nothing for this genre and tempo, the lab styles always play.
