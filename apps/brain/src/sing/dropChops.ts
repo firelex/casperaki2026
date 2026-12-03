@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { addUserAudioTrack, deleteUserAudioTrack, generatorParams } from '@casperaki/arrangement';
-import { createRng, parseChord, type Rng } from '@casperaki/music-theory';
+import { createRng, parseKey, scalePitchClasses, type Rng } from '@casperaki/music-theory';
 import { generationRecipe, isTakeFresh, LufsSchema, sectionStartSec, Sha256Schema, userAudioTracks, type AIArtifact, type Song } from '@casperaki/song-schema';
 import { linesOf, TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
@@ -29,28 +29,40 @@ export type DropChops = z.infer<typeof DropChopsSchema>;
 
 const RATE = 44100;
 const BEATS_PER_BAR = 4;
+const STEPS_PER_BAR = 16;
 /** Syllables held at least this long (beats) can be chopped. */
 const MIN_SYLLABLE_BEATS = 0.4;
-/** At most this many different syllables in a song's chops. */
-const MAX_SYLLABLES = 3;
-/** A chop moves at most this far (semitones) to its chord note. */
-const MAX_SHIFT = 7;
+/** The chops alternate between this many syllables (measured: two takes per pitch, reused within a phrase). */
+const SYLLABLES = 2;
 const ATTACK_SEC = 0.003;
 const RELEASE_SEC = 0.02;
 /** The chops peak here (linear, before the mix). */
 const PEAK = 0.7;
 
-/** Chop rhythms: [beat in the bar, length in beats]. One per song. */
-const RHYTHMS: readonly (readonly (readonly [number, number])[])[] = [
-  // 3+3+2 sixteenths
-  [[0, 0.5], [0.75, 0.5], [1.5, 0.25], [2, 0.5], [2.75, 0.5], [3.5, 0.25]],
-  // the e and & of every beat
-  [0, 1, 2, 3].flatMap((b) => [[b + 0.25, 0.2], [b + 0.5, 0.2]] as [number, number][]),
-  // offbeats with a pickup
-  [[0.5, 0.4], [1.5, 0.4], [2.5, 0.4], [3.25, 0.2], [3.5, 0.4]],
-  // a call: the first half busy, the second half one held chop
-  [[0, 0.25], [0.25, 0.25], [0.75, 0.5], [1.5, 0.5], [2.5, 1.25]],
+// Measured on Kygo & Selena Gomez "It Ain't Me" (owner 2026-12-03: "they do a bit more than just the chops, they have
+// some further processing"): the chops are a riff of their own, not chord stabs: 2 bars of four neighbouring scale
+// notes in the singer's range, entering on the "and" of beats 1, 3 and 4 (16ths 2, 10, 14) with 16th pickups, held
+// legato to the next note; a beat gate cuts every beat by about 18 dB for one 16th (30 ms ramps); now and then a short
+// blip an octave up; a short wide ambience 15-20 dB under the centred dry chops, no long tail.
+
+/** Riff onsets over two bars (16th steps, 0-31). One per song. */
+const RIFFS: readonly (readonly number[])[] = [
+  [2, 10, 14, 18, 26, 30], // measured
+  [2, 3, 10, 14, 18, 26, 28, 30],
+  [2, 10, 12, 13, 14, 18, 26, 30],
+  [2, 10, 14, 18, 19, 26, 29, 30],
 ];
+/** The beat gate: depth, length (beats) and ramp. */
+const GATE_DB = -18;
+const GATE_BEATS = 0.25;
+const GATE_RAMP_SEC = 0.025;
+/** A blip an octave up before a held note, in this share of riffs; its length (seconds). */
+const BLIP_SHARE = 0.4;
+const BLIP_SEC = 0.13;
+/** The ambience: its level under the dry chops (measured 15-20 dB under the notes, but the reference spreads much wider
+ *  overall, side 5-7.5 dB under the middle; 10 dB brings ours closer) and its decay time (seconds to -60 dB). */
+const WET_DB = -10;
+const WET_RT60 = 0.38;
 
 interface Syllable {
   /** Where it starts in the take (seconds) and how long it is sung (seconds). */
@@ -97,7 +109,7 @@ function syllables(song: Song, segment: string): Syllable[] {
   }
   const out: Syllable[] = [];
   for (const s of all.sort((a, b) => b.score - a.score)) {
-    if (out.length >= MAX_SYLLABLES) break;
+    if (out.length >= SYLLABLES) break;
     if (!out.some((o) => o.word.toLowerCase() === s.word.toLowerCase())) out.push(s);
   }
   return out;
@@ -127,32 +139,23 @@ function readWav(buf: Buffer): Float32Array {
   throw new Error('dropChops: the take WAV has no data');
 }
 
-function writeWav(samples: Float32Array): Buffer {
+/** Interleaved samples as a 16-bit PCM WAV of `channels` channels. */
+function writeWav(samples: Float32Array, channels: number): Buffer {
   const buf = Buffer.alloc(44 + samples.length * 2);
   buf.write('RIFF', 0, 'ascii');
   buf.writeUInt32LE(36 + samples.length * 2, 4);
   buf.write('WAVEfmt ', 8, 'ascii');
   buf.writeUInt32LE(16, 16);
   buf.writeUInt16LE(1, 20);
-  buf.writeUInt16LE(1, 22);
+  buf.writeUInt16LE(channels, 22);
   buf.writeUInt32LE(RATE, 24);
-  buf.writeUInt32LE(RATE * 2, 28);
-  buf.writeUInt16LE(2, 32);
+  buf.writeUInt32LE(RATE * 2 * channels, 28);
+  buf.writeUInt16LE(2 * channels, 32);
   buf.writeUInt16LE(16, 34);
   buf.write('data', 36, 'ascii');
   buf.writeUInt32LE(samples.length * 2, 40);
   for (let i = 0; i < samples.length; i++) buf.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(samples[i]! * 32767))), 44 + i * 2);
   return buf;
-}
-
-/** The chord note nearest the sung pitch (the shift in semitones), within MAX_SHIFT. */
-function shiftTo(symbol: string, midi: number): number {
-  const chord = parseChord(symbol);
-  const pcs = chord.intervals.map((iv) => (chord.root + iv) % 12);
-  let best: number | undefined;
-  for (let d = -MAX_SHIFT; d <= MAX_SHIFT; d++) if (pcs.includes((((midi + d) % 12) + 12) % 12) && (best === undefined || Math.abs(d) < Math.abs(best))) best = d;
-  if (best === undefined) throw new Error(`dropChops: no note of ${symbol} within ${MAX_SHIFT} semitones of MIDI ${midi}`);
-  return best;
 }
 
 /** Adds one chop: the syllable played at `ratio` speed (its pitch moved by the same), `lengthSec` long, at `atSec`. */
@@ -172,8 +175,80 @@ function addChop(out: Float32Array, take: Float32Array, s: Syllable, ratio: numb
   }
 }
 
-/** The chops of a song's drops, written to `dir` as a WAV, or why there are none. */
-export function renderDropChops(song: Song, take: Float32Array, chorus: string, rng: Rng): { wav: Buffer; startSec: number } | string {
+/** The riff's four notes (MIDI): neighbouring notes of the song's scale around the syllables' sung pitch. */
+export function riffNotes(key: string, around: number): number[] {
+  const pcs = scalePitchClasses(parseKey(key));
+  const inScale = (m: number) => pcs.includes(((m % 12) + 12) % 12);
+  let centre = around;
+  while (!inScale(centre)) centre--;
+  const notes = [centre];
+  for (let m = centre - 1; notes.length < 2; m--) if (inScale(m)) notes.unshift(m);
+  for (let m = centre + 1; notes.length < 4; m++) if (inScale(m)) notes.push(m);
+  return notes;
+}
+
+/** A riff's pitches (indexes into its four notes), one per onset: mostly steps between neighbours, held notes and
+ *  repeats now and then; it starts on the second or third note and ends on the second. */
+function riffMelody(rng: Rng, onsets: number): number[] {
+  const out = [rng.pick([1, 2])];
+  for (let i = 1; i < onsets - 1; i++) {
+    const prev = out[i - 1]!;
+    const options = [prev - 1, prev, prev + 1, prev + 2].filter((x) => x >= 0 && x <= 3);
+    out.push(rng.pickWeighted(options, options.map((x) => (x === prev ? 1 : Math.abs(x - prev) === 1 ? 3 : 1))));
+  }
+  out.push(1);
+  return out;
+}
+
+/** The beat gate: every beat cut by GATE_DB for GATE_BEATS, with short ramps. */
+export function gate(out: Float32Array, spb: number, offsetSec: number): void {
+  const low = 10 ** (GATE_DB / 20);
+  const ramp = GATE_RAMP_SEC * RATE;
+  const hold = GATE_BEATS * spb * RATE;
+  const beat = spb * RATE;
+  const offset = offsetSec * RATE;
+  for (let i = 0; i < out.length; i++) {
+    const t = (((i + offset) % beat) + beat) % beat;
+    const down = t < ramp ? t / ramp : t < hold ? 1 : t < hold + ramp ? 1 - (t - hold) / ramp : 0;
+    out[i]! *= 1 - down * (1 - low);
+  }
+}
+
+/** A short stereo ambience of `dry` (two sets of comb and allpass filters, as Freeverb, tuned apart per side). */
+function ambience(dry: Float32Array, side: 0 | 1): Float32Array {
+  // Each side its own delays, so the two reverbs do not match and the ambience spreads wide.
+  const combs = side === 0 ? [1116, 1277, 1422, 1557] : [1188, 1356, 1491, 1617];
+  const allpasses = side === 0 ? [556, 341] : [441, 225];
+  const out = new Float32Array(dry.length);
+  for (const d of combs) {
+    const g = 10 ** ((-3 * d) / RATE / WET_RT60);
+    const buf = new Float32Array(d);
+    let p = 0;
+    let lp = 0;
+    for (let i = 0; i < dry.length; i++) {
+      const y = buf[p]!;
+      lp = y * 0.7 + lp * 0.3;
+      buf[p] = dry[i]! + lp * g;
+      out[i]! += y / combs.length;
+      p = (p + 1) % d;
+    }
+  }
+  for (const d of allpasses) {
+    const buf = new Float32Array(d);
+    let p = 0;
+    for (let i = 0; i < out.length; i++) {
+      const b = buf[p]!;
+      const x = out[i]!;
+      buf[p] = x + b * 0.5;
+      out[i] = b - x;
+      p = (p + 1) % d;
+    }
+  }
+  return out;
+}
+
+/** The chops of a song's drops (a stereo WAV from the first drop's start), or why there are none. */
+export function renderDropChops(song: Song, take: Float32Array, chorus: string, rng: Rng): { wav: Buffer; startSec: number; frames: number } | string {
   const drop = dropOf(song);
   if (!drop) return 'the genre has no drop';
   const drops = song.songStructure.filter((s) => typeOf(s.name) === drop);
@@ -181,31 +256,47 @@ export function renderDropChops(song: Song, take: Float32Array, chorus: string, 
   const syl = syllables(song, chorus);
   if (syl.length === 0) return `${chorus} has no held syllable to chop`;
   const spb = 60 / song.bpm;
+  const step = spb / 4;
   const startSec = sectionStartSec(song, drops[0]!.name);
   const last = drops.at(-1)!;
   const endSec = sectionStartSec(song, last.name) + last.bars.length * BEATS_PER_BAR * spb;
-  const out = new Float32Array(Math.ceil((endSec - startSec) * RATE));
-  const rhythm = rng.pick(RHYTHMS);
-  let hit = 0;
+  const dry = new Float32Array(Math.ceil((endSec - startSec) * RATE));
+  // One riff a song (onsets and pitches), its second round with a new ending: a 4-bar phrase.
+  const onsets = rng.pick(RIFFS);
+  const notes = riffNotes(song.key, Math.round(syl.reduce((a, s) => a + s.midi, 0) / syl.length));
+  const first = riffMelody(rng, onsets.length);
+  const second = [...first.slice(0, -2), ...riffMelody(rng, 3).slice(1)];
   for (const d of drops) {
     const dropStart = sectionStartSec(song, d.name) - startSec;
-    d.bars.forEach((bar, b) => {
-      for (const [beat, len] of rhythm) {
-        // every fourth bar breathes in its second half
-        if (b % 4 === 3 && beat >= 2) continue;
-        const chord = bar.chords[Math.min(bar.chords.length - 1, Math.floor(beat))];
-        if (!chord) throw new Error(`dropChops: ${d.name} bar ${b} has no chord`);
-        const s = syl[hit % syl.length]!;
-        hit++;
-        addChop(out, take, s, 2 ** (shiftTo(chord, s.midi) / 12), dropStart + (b * BEATS_PER_BAR + beat) * spb, len * spb);
-      }
-    });
+    for (let bar = 0; bar + 1 < d.bars.length; bar += 2) {
+      const melody = (bar / 2) % 2 === 0 ? first : second;
+      const at = dropStart + bar * BEATS_PER_BAR * spb;
+      const blipBefore = rng.next() < BLIP_SHARE ? rng.int(1, onsets.length - 1) : -1;
+      onsets.forEach((o, i) => {
+        const next = onsets[i + 1] ?? 2 * STEPS_PER_BAR;
+        const target = notes[melody[i]!]!;
+        const s = syl[i % syl.length]!;
+        addChop(dry, take, s, 2 ** ((target - s.midi) / 12), at + o * step, (next - o) * step);
+        if (i === blipBefore) {
+          const b = syl[(i + 1) % syl.length]!;
+          addChop(dry, take, b, 2 ** ((target + 12 - b.midi) / 12), at + o * step - BLIP_SEC - 0.02, BLIP_SEC);
+        }
+      });
+    }
+  }
+  gate(dry, spb, startSec);
+  const wetGain = 10 ** (WET_DB / 20);
+  const sides = [ambience(dry, 0), ambience(dry, 1)];
+  const stereo = new Float32Array(dry.length * 2);
+  for (let i = 0; i < dry.length; i++) {
+    stereo[2 * i] = dry[i]! + sides[0]![i]! * wetGain;
+    stereo[2 * i + 1] = dry[i]! + sides[1]![i]! * wetGain;
   }
   let peak = 0;
-  for (const v of out) peak = Math.max(peak, Math.abs(v));
+  for (const v of stereo) peak = Math.max(peak, Math.abs(v));
   if (peak === 0) return 'the chops came out silent';
-  for (let i = 0; i < out.length; i++) out[i]! *= PEAK / peak;
-  return { wav: writeWav(out), startSec };
+  for (let i = 0; i < stereo.length; i++) stereo[i]! *= PEAK / peak;
+  return { wav: writeWav(stereo, 2), startSec, frames: dry.length };
 }
 
 export interface DropChopsContext {
@@ -239,7 +330,7 @@ export async function makeDropChops(ctx: DropChopsContext, song: Song): Promise<
   const lufs = await integratedLoudness(ctx.ffmpegBin, ogg);
   renameSync(ogg, join(ctx.takesDir, `${sha256}.ogg`));
   rmSync(wav);
-  return DropChopsSchema.parse({ sha256, durationSeconds: (rendered.wav.length - 44) / 2 / RATE, lufs, startSec: rendered.startSec });
+  return DropChopsSchema.parse({ sha256, durationSeconds: rendered.frames / RATE, lufs, startSec: rendered.startSec });
 }
 
 /** The song with its drop chops on the Vocal chops track (an earlier chops track replaced). */
