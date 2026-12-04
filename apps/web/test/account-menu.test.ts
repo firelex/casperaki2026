@@ -7,6 +7,7 @@ describe('the account menu', () => {
     const links = accountMenuLinks({ isAdmin: false, song: { to: '/editor/s1/timeline', title: 'My Song' } });
     expect(links.filter((l) => l.narrowOnly).map((l) => [l.label, l.to])).toEqual([
       ['♪ My Song', '/editor/s1/timeline'],
+      ['Songs', '/studio'],
       ['Sounds', '/sounds'],
       ['Singers', '/singers'],
       ['Avatars', '/avatars'],

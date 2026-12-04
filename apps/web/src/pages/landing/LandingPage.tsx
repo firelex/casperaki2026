@@ -49,7 +49,7 @@ function Nav({ onSignIn }: { onSignIn(): void }) {
   return (
     <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-bg/85 backdrop-blur">
       <Wrap className="flex h-16 items-center justify-between gap-6">
-        <a href="#top" aria-label="Casperaki">
+        <a href="/" aria-label="Casperaki start page">
           <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={162} height={19} className="block h-[19px] w-auto" />
         </a>
         <nav className="hidden md:flex items-center gap-8 text-[15px] text-white/70" aria-label="Page sections">

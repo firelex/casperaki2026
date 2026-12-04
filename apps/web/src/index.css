@@ -352,6 +352,133 @@ body {
   backdrop-filter: blur(6px);
 }
 
+/* Start page (src/pages/start): the four apps as posters filling the window, Studio the widest; rows on a phone. */
+.start-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.start-apps {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  gap: 3px;
+}
+.start-app {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 520px;
+  overflow: hidden;
+}
+.start-app::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(13 13 23 / 0.94), rgb(13 13 23 / 0.66) 30%, transparent 52%);
+}
+.start-app-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.6) saturate(0.7);
+}
+.start-app-open .start-app-image {
+  filter: none;
+  transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.start-app-open:hover .start-app-image {
+  transform: scale(1.03);
+}
+.landing .start-app-open:focus-visible {
+  outline-offset: -4px;
+  border-radius: 0;
+}
+.start-app-text {
+  position: relative;
+  z-index: 1;
+  padding: 32px;
+}
+@media (max-width: 1100px) {
+  .start-apps {
+    grid-template-columns: 1fr 1fr;
+  }
+  .start-app {
+    min-height: 420px;
+  }
+}
+@media (max-width: 640px) {
+  .start-apps {
+    grid-template-columns: 1fr;
+  }
+  .start-app {
+    min-height: 330px;
+  }
+  .start-app-text {
+    padding: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-app-open .start-app-image {
+    transition: none;
+  }
+  .start-app-open:hover .start-app-image {
+    transform: none;
+  }
+}
+
+/* Casperaki TV (src/pages/tv): each video fills the width, its song beside the singer; below the picture on a phone. */
+.tv-page {
+  color-scheme: dark;
+}
+.tv-video {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: min(82dvh, 56.25vw);
+  margin-bottom: 3px;
+  overflow: hidden;
+}
+.tv-video-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+}
+.tv-video::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgb(13 13 23 / 0.9), rgb(13 13 23 / 0.55) 32%, transparent 58%);
+}
+.tv-video-text {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 620px);
+  padding: 48px 32px;
+}
+@media (max-width: 860px) {
+  .tv-video {
+    display: block;
+    margin-bottom: 24px;
+  }
+  .tv-video::after {
+    display: none;
+  }
+  .tv-video-image {
+    position: static;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .tv-video-text {
+    padding: 24px 20px;
+  }
+}
+
 /* Signed-in app chrome shares the landing page's typeface for headings. */
 .font-archivo {
   font-family: 'Archivo Variable', var(--font-sans);

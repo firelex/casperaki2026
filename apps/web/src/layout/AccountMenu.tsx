@@ -23,6 +23,7 @@ export interface AccountMenuLink {
 export function accountMenuLinks({ isAdmin, song }: { isAdmin: boolean; song: { to: string; title: string } | undefined }): AccountMenuLink[] {
   return [
     ...(song ? [{ label: `♪ ${song.title}`, to: song.to, narrowOnly: true }] : []),
+    { label: 'Songs', to: '/studio', narrowOnly: true },
     { label: 'Sounds', to: '/sounds', narrowOnly: true },
     { label: 'Singers', to: '/singers', narrowOnly: true },
     { label: 'Avatars', to: '/avatars', narrowOnly: true },

@@ -9,6 +9,8 @@ import { useAuth } from './auth/AuthContext';
 import { LandingPage } from './pages/landing/LandingPage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { SignInPage } from './pages/SignInPage';
+import { StartPage } from './pages/start/StartPage';
+import { TvPage } from './pages/tv/TvPage';
 
 // Code-split: the signed-out landing and the projects list load first; the
 // editor, catalog and dev WASM pages are fetched when first opened.
@@ -32,7 +34,9 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
 /**
  * Routes mirror rory-fe's three screens (LoginView, ProjectsView, Editor):
  *
- *   /                          → Projects   (home — listing + Create CTA)
+ *   /                          → the start page: the four Casperaki apps (public)
+ *   /tv                        → Casperaki TV: the music videos (public)
+ *   /studio                    → Casperaki Studio: Projects (listing + Create CTA)
  *   /sounds                    → Sounds (the sound library)
  *   /catalog                   → Sample catalog (admins: source names, audit)
  *   /avatars                   → Avatars (the user's characters for music videos)
@@ -41,7 +45,7 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
  *   /schools                   → Schools (the piano school's volumes)
  *   /schools/piano/:volume     → a volume's exercises (an unknown one: an error naming it)
  *   /schools/piano/:volume/:exercise → an exercise: score, hands, practice controls
- *   /editor                    → redirect to Projects
+ *   /editor                    → redirect to Projects (/studio)
  *   /editor/:songId            → redirect to Timeline tab
  *   /editor/:songId/sound      → redirects to the track view (the library is /sounds)
  *   /editor/:songId/timeline   → Editor · Song tab (the tracks)
@@ -49,8 +53,10 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
  *   /editor/:songId/structure  → redirects to the track view (Structure was folded in)
  *   /lab/hum                   → Hum lab (beat tracking test bench for "hum a song")
  *
- * Signed-out users see only the landing (LandingPage). Signed-in users get
- * the full route tree wrapped in <SessionProvider>.
+ * Signed-out users see the public pages, and Studio's landing (LandingPage) at
+ * every other address. Signed-in users get the full route tree wrapped in
+ * <SessionProvider>; the public pages are in it too, so that going there from
+ * the editor keeps the saver and the tasks running.
  */
 /** The brain's events for the signed-in user (state/useBrainEvents.ts) and applying finished tasks. */
 function BrainEvents() {
@@ -63,7 +69,16 @@ function BrainEvents() {
 export function App() {
   const { user, isLoading } = useAuth();
   if (isLoading) return <BootSplash />;
-  if (!user) return window.location.pathname === '/sign-in' ? <SignInPage /> : <LandingPage />; // public landing for everyone signed out
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="/" element={<StartPage />} />
+        <Route path="/tv" element={<TvPage />} />
+        <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="*" element={<LandingPage />} />
+      </Routes>
+    );
+  }
 
   return (
     <SessionProvider>
@@ -72,7 +87,9 @@ export function App() {
       <BrainEvents />
       <Suspense fallback={<PageSplash />}>
       <Routes>
-        <Route path="/" element={<ProjectsPage />} />
+        <Route path="/" element={<StartPage />} />
+        <Route path="/tv" element={<TvPage />} />
+        <Route path="/studio" element={<ProjectsPage />} />
         {/* The sound library lists source names: admins only. */}
         <Route path="/sounds" element={<SoundLibraryPage />} />
         <Route path="/singers" element={<SingersPage />} />
@@ -97,15 +114,15 @@ export function App() {
         <Route path="/hum" element={<HumSongPage />} />
         <Route path="/wasm-tone" element={<WasmTonePage />} />
         <Route path="/wasm-render" element={<WasmRenderPage />} />
-        <Route path="/editor" element={<Navigate to="/" replace />} />
+        <Route path="/editor" element={<Navigate to="/studio" replace />} />
         <Route path="/editor/:songId" element={<Navigate to="timeline" replace />} />
         <Route path="/editor/:songId/sound" element={<Navigate to="../timeline" relative="path" replace />} />
         <Route path="/editor/:songId/timeline" element={<EditorPage tab="timeline" />} />
         <Route path="/editor/:songId/video" element={<EditorPage tab="video" />} />
         {/* The Structure view was folded into the track view (sections are edited from the ruler). */}
         <Route path="/editor/:songId/structure" element={<StructureRedirect />} />
-        <Route path="/sign-in" element={<Navigate to="/" replace />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/sign-in" element={<Navigate to="/studio" replace />} />
+        <Route path="*" element={<Navigate to="/studio" replace />} />
       </Routes>
       </Suspense>
       </SaverProvider>

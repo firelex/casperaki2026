@@ -26,12 +26,12 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
   return (
     <header className={`h-11 shrink-0 border-b border-line/60 ${compact ? 'bg-bg' : ''}`}>
       <div className="flex h-full items-center gap-6 px-4 sm:gap-10">
-        <Link to="/" className="shrink-0" aria-label="Casperaki: your songs">
+        <Link to="/" className="shrink-0" aria-label="Casperaki start page">
           <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={140} height={16} className="block h-[16px] w-auto" />
         </Link>
         {/* The page links from 1024 px up (a tablet held upright has them in the account menu: they do not fit beside the actions). */}
         <nav className="hidden h-full items-center gap-6 text-[15px] lg:flex" aria-label="Main">
-          <HeaderLink to="/">Songs</HeaderLink>
+          <HeaderLink to="/studio">Songs</HeaderLink>
           {activeSong && songPath ? (
             <HeaderLink to={songPath} lit={inSong} title={`Back to ${activeSong.project.title}`}>
               {`♪ ${activeSong.project.title}`}
@@ -55,7 +55,7 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
           </button>
           <button
             type="button"
-            onClick={() => navigate('/?create=1')}
+            onClick={() => navigate('/studio?create=1')}
             className="h-8 whitespace-nowrap rounded-full bg-accent px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#e00000]"
           >
             New song
