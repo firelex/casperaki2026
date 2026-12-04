@@ -1,0 +1,87 @@
+// What a melody is like, in numbers: how busy it is, where its lines start, how much of it comes back, how it moves.
+// Each genre's habits (habits.ts) are these numbers over the songs it learns from; a new melody is scored by how close
+// it comes to them (cost.ts). Measured per lyric line (two bars), beats from the section's start, pitches Vocal-lane
+// MIDI. docs/superpowers/specs/2026-12-04-catchier-melodies-design.md
+
+import { LEGACY_INDEX_TO_MIDI } from '../range.js';
+import type { Precedent } from '../precedents.js';
+
+export interface MelodyNote {
+  readonly start: number;
+  readonly duration: number;
+  readonly midi: number;
+}
+
+export const PITCH_MEASURES = ['pitchRepeat', 'step', 'sameNote', 'range'] as const;
+export const RHYTHM_MEASURES = ['notesPerBar', 'offbeat', 'startOn', 'startAfter', 'startBefore', 'rhythmRepeat', 'lineRest'] as const;
+export type Measure = (typeof PITCH_MEASURES)[number] | (typeof RHYTHM_MEASURES)[number];
+
+export const LINE_BEATS = 8;
+const EPS = 1e-6;
+/** A pickup starts in the beat before its line and runs on with less than half a beat of rest (as lyric-lines.ts). */
+const PICKUP_BEATS = 1;
+const PICKUP_REST = 0.5;
+
+const share = (count: number, of: number) => (of === 0 ? 0 : count / of);
+
+/** The notes of each line, in order. */
+export function notesByLine(notes: readonly MelodyNote[], bars: number): MelodyNote[][] {
+  const lines: MelodyNote[][] = Array.from({ length: Math.ceil((bars * 4) / LINE_BEATS) }, () => []);
+  for (const n of [...notes].sort((a, b) => a.start - b.start)) {
+    const line = lines[Math.floor((n.start + EPS) / LINE_BEATS)];
+    if (!line) throw new Error(`catchy: a note at beat ${n.start} lies outside the ${bars}-bar melody`);
+    line.push(n);
+  }
+  return lines;
+}
+
+export function measureMelody(notes: readonly MelodyNote[], bars: number): Record<Measure, number> {
+  if (notes.length === 0) throw new Error('catchy: a melody without notes cannot be measured');
+  const lines = notesByLine(notes, bars);
+  const sung = lines.flatMap((l, i) => (l.length > 0 ? [{ notes: l, at: i * LINE_BEATS, before: lines[i - 1]?.at(-1) }] : []));
+
+  let startOn = 0;
+  let startBefore = 0;
+  let rest = 0;
+  const steps: number[] = [];
+  for (const { notes: l, at, before } of sung) {
+    const first = l[0]!;
+    if (before && before.start >= at - PICKUP_BEATS - EPS && first.start - (before.start + before.duration) < PICKUP_REST) startBefore++;
+    else if (first.start - at < EPS) startOn++;
+    const last = l.at(-1)!;
+    rest += Math.max(0, at + LINE_BEATS - (last.start + last.duration));
+    for (let i = 1; i < l.length; i++) steps.push(Math.abs(l[i]!.midi - l[i - 1]!.midi));
+  }
+
+  const one = lines[0]!;
+  const three = lines[2] ?? [];
+  const onsets = (l: readonly MelodyNote[]) => new Set(l.map((n) => Math.round((n.start % LINE_BEATS) * 4)));
+  const a = onsets(one);
+  const b = onsets(three);
+  const shared = [...a].filter((x) => b.has(x)).length;
+  const pitches = notes.map((n) => n.midi);
+  return {
+    pitchRepeat: share(one.filter((n, i) => three[i]?.midi === n.midi).length, Math.max(one.length, three.length)),
+    step: share(steps.filter((s) => s === 1 || s === 2).length, steps.length),
+    sameNote: share(steps.filter((s) => s === 0).length, steps.length),
+    range: Math.max(...pitches) - Math.min(...pitches),
+    notesPerBar: notes.length / bars,
+    offbeat: share(notes.filter((n) => Math.abs(n.start - Math.round(n.start)) > EPS).length, notes.length),
+    startOn: startOn / sung.length,
+    startAfter: (sung.length - startOn - startBefore) / sung.length,
+    startBefore: startBefore / sung.length,
+    rhythmRepeat: share(shared, new Set([...a, ...b]).size),
+    lineRest: rest / sung.length,
+  };
+}
+
+/** A bank entry's melody without its lead-in, and its length in bars. */
+export function precedentNotes(p: Precedent): { readonly notes: MelodyNote[]; readonly bars: number } {
+  const { start, end } = p.properties;
+  const bars = end - start;
+  const notes = Object.entries(p.melody)
+    .map(([beat, [n]]) => ({ start: parseFloat(beat) - start * 4, duration: n!.duration, midi: n!.midi + LEGACY_INDEX_TO_MIDI }))
+    .filter((n) => n.start >= 0 && n.start < bars * 4)
+    .sort((x, y) => x.start - y.start);
+  return { notes, bars };
+}
