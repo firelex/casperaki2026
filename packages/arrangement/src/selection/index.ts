@@ -134,9 +134,10 @@ function laneSupportedForGenre(familyClass: InstrumentFamily, genre: string): bo
  * preview in every genre, although the generator only rolls them in the
  * genres above. Brass: the library's horns suit every style; generated songs
  * keep brass to schlager / latin / organicVibes until more styles have brass
- * patterns of their own (docs/68).
+ * patterns of their own (docs/68). Strings (owner 2026-12-04, stabbed strings on the chorus of a Casperaki Pop song):
+ * the same, with the edm string stabs for the styles without string patterns of their own.
  */
-const USER_ANY_GENRE: ReadonlySet<InstrumentFamily> = new Set(['popBrass']);
+const USER_ANY_GENRE: ReadonlySet<InstrumentFamily> = new Set(['popBrass', 'popStrings']);
 
 // ---------------------------------------------------------------------------
 // Lane catalog-resolution config (the original ROLE_CONFIG, generalized to a

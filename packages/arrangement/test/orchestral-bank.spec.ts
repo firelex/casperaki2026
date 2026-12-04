@@ -43,12 +43,11 @@ describe('popStrings bank manifest', () => {
   });
 
   it('reports genre-style support consistent with the manifest', () => {
-    for (const g of ['ballad', 'edm', 'schlager', 'organicVibes', 'urban']) {
+    // latin / rock / brightPop have no string bucket in the legacy dispatch; since 2026-12-04 they play the edm
+    // stabs, for string tracks users add (generated songs in those styles still have no strings).
+    for (const g of ['ballad', 'edm', 'schlager', 'organicVibes', 'urban', 'brightPop', 'latin', 'rock']) {
       expect(orchestralHasGenreStyle('popStrings', g)).toBe(true);
     }
-    // latin/rock have no string bucket in the legacy dispatch.
-    expect(orchestralHasGenreStyle('popStrings', 'latin')).toBe(false);
-    expect(orchestralHasGenreStyle('popStrings', 'rock')).toBe(false);
   });
 });
 

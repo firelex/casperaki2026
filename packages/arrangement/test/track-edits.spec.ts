@@ -184,6 +184,23 @@ describe('brass in every style', () => {
   });
 });
 
+describe('strings in every style', () => {
+  it('stabbed strings can be added to a bright pop chorus, while generated bright pop songs have none', () => {
+    expect(familySoundPool('popStrings', 'brightPop').length).toBeGreaterThan(0);
+    for (const seed of ['strings-a', 'strings-b', 'strings-c']) {
+      const generated = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed });
+      expect(generated.instrumentDefinitions.some((d) => laneFamilyOf(d.name) === 'popStrings')).toBe(false);
+    }
+    const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'strings-add' });
+    const chorus = song.songStructure.map((s) => s.name).find((n) => n.startsWith('chorus'))!;
+    const added = editTrack(song, { kind: 'addTrack', family: 'popStrings', segments: [chorus] }).song;
+    const lane = added.instrumentDefinitions.find((d) => laneFamilyOf(d.name) === 'popStrings')!;
+    const notes = (added.arrangement[chorus]!.overrides[lane.name]?.bars ?? []).flatMap((b) => Object.values(b.notes ?? {}).flat() as { duration?: number }[]);
+    expect(notes.length).toBeGreaterThan(0);
+    expect(Math.max(...notes.map((n) => n.duration ?? 0))).toBeLessThanOrEqual(1);
+  });
+});
+
 describe('track edits on a song with thin-section partner tracks', () => {
   // Sunlit Sidewalk's seed: since Bright Pop's own picker (3394a0a) its verses get Pad 2 and its bridge Pad 3
   // (thin-sections.ts).

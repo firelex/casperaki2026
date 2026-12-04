@@ -8,15 +8,41 @@
     "extractedAt": "2026-06-16"
   },
   "styles": {
-    "ballad": { "file": "ballad.json" },
-    "edm": { "file": "edm.json" },
-    "organicVibes": { "file": "organicVibes.json" }
+    "ballad": {
+      "file": "ballad.json"
+    },
+    "edm": {
+      "file": "edm.json"
+    },
+    "organicVibes": {
+      "file": "organicVibes.json"
+    }
   },
   "genreStyles": {
-    "ballad": ["ballad"],
-    "edm": ["edm"],
-    "schlager": ["edm"],
-    "organicVibes": ["organicVibes"],
-    "urban": ["organicVibes"]
-  }
+    "ballad": [
+      "ballad"
+    ],
+    "brightPop": [
+      "edm"
+    ],
+    "edm": [
+      "edm"
+    ],
+    "latin": [
+      "edm"
+    ],
+    "organicVibes": [
+      "organicVibes"
+    ],
+    "rock": [
+      "edm"
+    ],
+    "schlager": [
+      "edm"
+    ],
+    "urban": [
+      "organicVibes"
+    ]
+  },
+  "$genreStylesNote": "2026-12-04: brightPop, latin and rock map to the edm stabs too, for string tracks users add (Add track); the generator still rolls strings only in ballad / edm / schlager / organicVibes / urban (selection ORCHESTRAL_GENRE_SUPPORT)."
 }
