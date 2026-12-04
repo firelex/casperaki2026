@@ -46,6 +46,7 @@ import {
   type ArrangementTransitions,
 } from '../arrangement-polish/index.js';
 import { resolveArrangementClashes } from '../arrangement-polish/clashes.js';
+import { PROGRESSIONS_PARAM, songProgressions } from '../chords/progressions.js';
 import { addThinPartners, recordedThinPartners, replayThinPartners, THIN_PARTNERS_PARAM, type AddedPartner } from '../arrangement-polish/thin-sections.js';
 import { applyArrangementOverrides, decideDrumOverrides } from '../arrangement-polish/overrides.js';
 import { generateChords } from '../chords/index.js';
@@ -179,6 +180,7 @@ export function orchestrate(params: GenerateParams): Song {
   // The vocals come first: sung sections take the chords of the melody they
   // borrow (in the song's key), and every other part is written over those.
   const { vocals, structure: structureWithChords } = writeVocals(ctx, generateChords(ctx, structure));
+  const progressions = songProgressions(ctx);
   const { selection, patterns, drumDecisions, thinPartners } = arrangeParts(ctx, structureWithChords, vocals);
   const fills = generateFills(ctx, structureWithChords, selection);
   const mutes = generateMutes(ctx, structureWithChords, selection);
@@ -186,7 +188,8 @@ export function orchestrate(params: GenerateParams): Song {
   const signalProcessors = applyDropSignals(ctx, structureWithChords, selection, applySimmerFilter(ctx, structureWithChords, selection, applyQuieterParts(ctx, structureWithChords, selection, applySidechainPump(ctx, structureWithChords, selection, generateSignalProcessors(ctx, structureWithChords, selection)))));
   return lowerToSong({
     // The song records its partner tracks, so regenerating it (edits, new sections) keeps them.
-    params: { ...params, params: { ...(params.params ?? {}), [THIN_PARTNERS_PARAM]: thinPartners } },
+    // and its progressions, so it keeps them when the bank grows.
+    params: { ...params, params: { ...(params.params ?? {}), [THIN_PARTNERS_PARAM]: thinPartners, ...(progressions ? { [PROGRESSIONS_PARAM]: progressions } : {}) } },
     structure: structureWithChords,
     selection,
     patterns,

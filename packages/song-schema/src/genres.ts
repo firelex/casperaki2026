@@ -167,6 +167,9 @@ export interface GenreRecipe {
   readonly structureChoices?: readonly (readonly (readonly [string, number])[])[];
   /** Chord loops to draw one from per song (instead of `chordLoop`); each as `chordLoop`. */
   readonly chordLoopChoices?: readonly ({ readonly default: readonly string[] } & Readonly<Partial<Record<SongSectionType, readonly string[]>>>)[];
+  /** A song with catchy melodies draws its loop from the labelled progressions (arrangement data/progressions.json)
+   *  instead of `chordLoopChoices`. */
+  readonly chordLoopFromBank?: true;
   /** The bass of these section types: one line per song and section type, drawn from the genre's library lines and
    *  these club lines together, keeping only lines that sit with the section's kick (bass-fit.ts): 'offbeat' (every &),
    *  'rolling' (16ths on the e, & and a), 'octaves' (the offbeat jumping an octave every second &), 'held' (a note a
@@ -256,6 +259,7 @@ const EDM_CLUB: GenreRecipe = {
       { default: ['IV', 'V', 'vi', 'I'] },
       { default: ['vi', 'IV', 'V', 'I'] },
     ],
+    chordLoopFromBank: true,
     drumStyles: {
       intro: ['club-verse', 'authored-d2-edm-house'],
       verse: ['club-verse', 'club-verse', 'authored-d2-edm-house', 'authored-d2-edm-breaks-garage'],

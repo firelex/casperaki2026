@@ -17,6 +17,7 @@ import {
   generateBackings,
 } from './backing.js';
 import { userChorusOf, userChorusPrecedent } from '../hum/user-chorus.js';
+import { isCatchy } from './catchy/params.js';
 import { drapeOnRhythm, expandMergedToSegment, selectMergedPrecedent, type MergedPrecedent } from './precedents.js';
 import { lyricRhythmsOf } from './lyric-rhythms.js';
 import { recutAsPrecedent } from './recut.js';
@@ -110,12 +111,14 @@ export function writeVocals(
 
   // Sung sections take the borrowed melody's chords, moved into the key; a recipe's chord loop keeps its own chords
   // (the melody is fitted to them instead).
-  const onChordLoop = ctx.recipe?.chordLoop !== undefined || ctx.recipe?.chordLoopChoices !== undefined;
+  const recipeLoop = ctx.recipe?.chordLoop !== undefined || ctx.recipe?.chordLoopChoices !== undefined;
+  // A catchy song's sections keep their progressions too, but a hummed chorus keeps the chords found for it.
+  const keepsChords = (type: string) => recipeLoop || (isCatchy(ctx) && !(type === 'chorus' && userChorusOf(ctx.params.params)));
   // Chords given for a section (the CHORDS_PARAM, a song's chords kept while its arrangement is made again) stay.
   const given = ctx.params.params?.[CHORDS_PARAM] as Record<string, unknown> | undefined;
   const sungStructure: SongStructure = structure.map((segment) => {
     const s = sung.get(segment.name);
-    if (!s || onChordLoop || given?.[segment.name] !== undefined) return segment;
+    if (!s || keepsChords(s.type) || given?.[segment.name] !== undefined) return segment;
     const chordBars = mergedChordBars(s.merged, segment.bars.length);
     return {
       ...segment,
@@ -124,7 +127,7 @@ export function writeVocals(
   });
   for (const segment of sungStructure) {
     const s = sung.get(segment.name);
-    if (s) skeleton.push(buildSegmentSkeleton(segment, s.merged, s.type, keyOffset, onChordLoop, recipeLessons(ctx)?.melodyMaxNote?.[s.type as keyof NonNullable<NonNullable<NonNullable<GeneratorContext['recipe']>['lessons']>['melodyMaxNote']>]));
+    if (s) skeleton.push(buildSegmentSkeleton(segment, s.merged, s.type, keyOffset, keepsChords(s.type), recipeLessons(ctx)?.melodyMaxNote?.[s.type as keyof NonNullable<NonNullable<NonNullable<GeneratorContext['recipe']>['lessons']>['melodyMaxNote']>]));
   }
 
   // Phase 2 — the phrase ends (lyric scaffolding); no words until lyrics are written (owner 2026-11-28).
