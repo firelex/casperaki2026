@@ -47,6 +47,7 @@ import {
 } from '../arrangement-polish/index.js';
 import { resolveArrangementClashes } from '../arrangement-polish/clashes.js';
 import { PROGRESSIONS_PARAM, songProgressions } from '../chords/progressions.js';
+import { CHOSEN_MELODIES_PARAM } from '../vocals/catchy/choose.js';
 import { addThinPartners, recordedThinPartners, replayThinPartners, THIN_PARTNERS_PARAM, type AddedPartner } from '../arrangement-polish/thin-sections.js';
 import { applyArrangementOverrides, decideDrumOverrides } from '../arrangement-polish/overrides.js';
 import { generateChords } from '../chords/index.js';
@@ -179,7 +180,7 @@ export function orchestrate(params: GenerateParams): Song {
   const structure = generateSongStructure(ctx);
   // The vocals come first: sung sections take the chords of the melody they
   // borrow (in the song's key), and every other part is written over those.
-  const { vocals, structure: structureWithChords } = writeVocals(ctx, generateChords(ctx, structure));
+  const { vocals, structure: structureWithChords, melodies } = writeVocals(ctx, generateChords(ctx, structure));
   const progressions = songProgressions(ctx);
   const { selection, patterns, drumDecisions, thinPartners } = arrangeParts(ctx, structureWithChords, vocals);
   const fills = generateFills(ctx, structureWithChords, selection);
@@ -188,8 +189,8 @@ export function orchestrate(params: GenerateParams): Song {
   const signalProcessors = applyDropSignals(ctx, structureWithChords, selection, applySimmerFilter(ctx, structureWithChords, selection, applyQuieterParts(ctx, structureWithChords, selection, applySidechainPump(ctx, structureWithChords, selection, generateSignalProcessors(ctx, structureWithChords, selection)))));
   return lowerToSong({
     // The song records its partner tracks, so regenerating it (edits, new sections) keeps them.
-    // and its progressions, so it keeps them when the bank grows.
-    params: { ...params, params: { ...(params.params ?? {}), [THIN_PARTNERS_PARAM]: thinPartners, ...(progressions ? { [PROGRESSIONS_PARAM]: progressions } : {}) } },
+    // and its progressions and melodies, so it keeps them when the banks change.
+    params: { ...params, params: { ...(params.params ?? {}), [THIN_PARTNERS_PARAM]: thinPartners, ...(progressions ? { [PROGRESSIONS_PARAM]: progressions } : {}), ...(Object.keys(melodies).length > 0 ? { [CHOSEN_MELODIES_PARAM]: melodies } : {}) } },
     structure: structureWithChords,
     selection,
     patterns,

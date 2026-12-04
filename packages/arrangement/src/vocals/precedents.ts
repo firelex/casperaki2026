@@ -986,7 +986,7 @@ function mergeLegacy(dispatch: DispatchResult, inputs: MergeInputs): MergedPrece
 // chords come out as written. Lead-in bars (start 1, end 9) are cut off by the
 // same length helper as in the merge (dropped in an 8-bar section).
 
-const TYPE_TO_SEGMENT: Readonly<Record<string, string>> = {
+export const TYPE_TO_SEGMENT: Readonly<Record<string, string>> = {
   Verse: 'verse',
   'Pre-chorus': 'preChorus',
   Prechorus: 'preChorus',
@@ -1229,6 +1229,8 @@ function selectByRecipe(rule: GenreSegmentRule, bankIds: readonly string[], weig
 
 /** The substyle of the hooks written only for simple melodies (data/vocals/hooks/29-simple-edm.hooks). */
 const SIMPLE_HOOKS_SUBSTYLE = 'simple-dance';
+/** Whether a hook is for songs like this one: those written for simple melodies (EDM) are only for songs asking for them. */
+export const hookFitsType = (hook: Precedent, simple: boolean): boolean => simple || hook.properties['substyle'] !== SIMPLE_HOOKS_SUBSTYLE;
 
 /** A simple hook sung whole (EDM, owner 2026-12-03: "much simpler - more like the things you created as additional
  *  melodies"): one of the hooks of the style and section type that fit the tempo and the range, with few notes a bar. */
@@ -1407,7 +1409,7 @@ export interface MergedSegmentBeat {
 /** Walks the merged precedent across `desiredPatternLength` bars in the
  *  same `_getPattern` shape the legacy generator used (line 1696+). */
 export function expandMergedToSegment(
-  merged: MergedPrecedent,
+  merged: { readonly properties: Pick<MergedPrecedent['properties'], 'start' | 'end'>; readonly melody: MergedPrecedent['melody'] },
   desiredPatternLength: number,
 ): MergedSegmentBeat[] {
   const out: MergedSegmentBeat[] = [];

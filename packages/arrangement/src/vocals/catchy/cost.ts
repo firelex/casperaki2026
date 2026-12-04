@@ -7,8 +7,8 @@ import type { Habit, SungType } from './habits.js';
 import { LINE_BEATS, measureMelody, type Measure, type MelodyNote } from './measure.js';
 import { STRATEGY_SHIFT, type Strategy } from './strategy.js';
 
-/** Semitones the chorus's average pitch lies above the verse's. */
-export const LIFT = { min: 3, max: 5 } as const;
+/** Semitones the chorus's average pitch lies above each other section's. */
+export const LIFT = { verse: { min: 3, max: 5 }, preChorus: { min: 0, max: 4 }, bridge: { min: 0, max: 4 } } as const;
 const PER_SEMITONE_OFF_LIFT = 1.5;
 const PER_SEMITONE_OVER_PEAK = 4;
 const REPAIRED = 10;
@@ -30,7 +30,7 @@ export interface CostInput {
 }
 
 /** The average pitch, weighing every note the same, and the top note. */
-export function register(notes: readonly MelodyNote[]): { readonly mean: number; readonly peak: number } {
+export function register(notes: readonly Pick<MelodyNote, 'midi'>[]): { readonly mean: number; readonly peak: number } {
   return { mean: notes.reduce((a, n) => a + n.midi, 0) / notes.length, peak: Math.max(...notes.map((n) => n.midi)) };
 }
 
@@ -44,9 +44,10 @@ export function melodyCost(c: CostInput): number {
   cost += (c.wordFit ?? 0) / Math.ceil((c.bars * 4) / LINE_BEATS) + REPAIRED * c.repairedShare;
   if (c.chorus) {
     const own = register(c.notes);
-    if (c.type === 'verse') {
+    if (c.type !== 'chorus') {
       const lift = c.chorus.mean - own.mean;
-      cost += PER_SEMITONE_OFF_LIFT * Math.max(0, LIFT.min - lift, lift - LIFT.max);
+      const wanted = LIFT[c.type];
+      cost += PER_SEMITONE_OFF_LIFT * Math.max(0, wanted.min - lift, lift - wanted.max);
     }
     cost += PER_SEMITONE_OVER_PEAK * Math.max(0, own.peak - c.chorus.peak);
   }

@@ -19,6 +19,7 @@ import { drawRhythm, expandMergedToSegment, type MergedPrecedent } from '../voca
 import { recutFit, recutRhythm, type RecutRhythm } from '../vocals/recut.js';
 import { ECHO_TYPES } from '../vocals/free-lyrics.js';
 import { lyricLines, type LyricLine } from '../vocals/lyric-lines.js';
+import { chosenMelodiesOf } from '../vocals/catchy/choose.js';
 import { MELODY_VARIANTS_PARAM, melodyVariantsOf } from '../vocals/melody-variants.js';
 import { SUNG_MELODY_PARAM, SungMelodySchema, sungMelodyOf, type SungMelody } from '../vocals/sung-melody.js';
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
@@ -404,20 +405,32 @@ const vocalRestBeats = (genre: string): number => genreRecipe(genre)?.vocalSpace
 /** Section types whose every section has words of its own; the others sing the same words every time. */
 export const OWN_WORDS_TYPES: ReadonlySet<string> = new Set(['verse']);
 
+/** How long the melody of a section type is before it repeats (bars): a chosen melody's, else the borrowed one's. */
+function melodyBarsOf(params: GenerateParams, generated: Song): (type: string) => number | undefined {
+  const chosen = chosenMelodiesOf(generatorParams(generated).params);
+  const selections = vocalSelections(params);
+  return (type) => {
+    const own = Object.entries(chosen).find(([part]) => segmentType(part) === type)?.[1];
+    if (own) return own.bars;
+    const melody = selections.get(type);
+    return melody && melody.properties.end - melody.properties.start;
+  };
+}
+
 /** The parts the lyrics of a song are written in, in song order: a part per sung section of a type in
  *  OWN_WORDS_TYPES ("verse1", "verse2"), a part per other sung type ("chorus"); each with its section type and how many
  *  lines it needs (one per two bars of the melody chosen for the type). */
 export function lyricsFirstParts(params: GenerateParams): { readonly part: string; readonly type: string; readonly lines: number }[] {
-  const selections = vocalSelections(params);
   const generated = orchestrate(params);
+  const melodyBars = melodyBarsOf(params, generated);
   const out: { part: string; type: string; lines: number }[] = [];
   for (const s of generated.songStructure) {
     const type = segmentType(s.name);
-    const melody = selections.get(type);
-    if (!melody || !generated.arrangement[s.name]?.overrides[LEAD_VOCAL_TRACK]) continue;
+    const bars = melodyBars(type);
+    if (bars === undefined || !generated.arrangement[s.name]?.overrides[LEAD_VOCAL_TRACK]) continue;
     const part = OWN_WORDS_TYPES.has(type) ? s.name : type;
     if (out.some((x) => x.part === part)) continue;
-    out.push({ part, type, lines: (melody.properties.end - melody.properties.start) / LINE_BARS });
+    out.push({ part, type, lines: bars / LINE_BARS });
   }
   return out;
 }

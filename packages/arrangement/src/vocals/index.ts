@@ -17,6 +17,8 @@ import {
   generateBackings,
 } from './backing.js';
 import { userChorusOf, userChorusPrecedent } from '../hum/user-chorus.js';
+import { songMelodies, usesCatchy, type ChosenMelodies, type ChosenMelody } from './catchy/choose.js';
+import { register } from './catchy/cost.js';
 import { isCatchy } from './catchy/params.js';
 import { drapeOnRhythm, expandMergedToSegment, selectMergedPrecedent, type MergedPrecedent } from './precedents.js';
 import { lyricRhythmsOf } from './lyric-rhythms.js';
@@ -75,7 +77,7 @@ export function generateVocalMelody(ctx: GeneratorContext, structure: SongStruct
 export function writeVocals(
   ctx: GeneratorContext,
   structure: SongStructure,
-): { vocals: VocalResult; structure: SongStructure } {
+): { vocals: VocalResult; structure: SongStructure; melodies: ChosenMelodies } {
   const rng = ctx.rng.fork('vocals');
   const keyOffset = keyOffsetFromC(ctx.params.key);
 
@@ -125,7 +127,17 @@ export function writeVocals(
       bars: segment.bars.map((bar, i) => ({ ...bar, chords: chordBars[i]!.map((c) => transposeChordSymbol(c, keyOffset)) })),
     };
   });
+  const hummed = [...sung].find(([, s]) => s.type === 'chorus');
+  const hummedSegment = hummed && isCatchy(ctx) ? buildSegmentSkeleton(sungStructure.find((s) => s.name === hummed[0])!, hummed[1].merged, 'chorus', keyOffset, false) : undefined;
+  const melodies = chosenFor(ctx, sungStructure, hummedSegment);
   for (const segment of sungStructure) {
+    const type = baseType(segment.name);
+    if (isSungSegment(ctx, segment.name) && usesCatchy(ctx, type)) {
+      const melody = melodies[segment.name] ?? melodies[type];
+      if (!melody) throw new Error(`generateVocalMelody: no melody was chosen for ${segment.name}`);
+      skeleton.push(chosenSegment(segment, melody));
+      continue;
+    }
     const s = sung.get(segment.name);
     if (s) skeleton.push(buildSegmentSkeleton(segment, s.merged, s.type, keyOffset, keepsChords(s.type), recipeLessons(ctx)?.melodyMaxNote?.[s.type as keyof NonNullable<NonNullable<NonNullable<GeneratorContext['recipe']>['lessons']>['melodyMaxNote']>]));
   }
@@ -170,7 +182,37 @@ export function writeVocals(
       ...(backings2.length > 0 && { backings2 }),
     },
     structure: sungStructure,
+    melodies,
   };
+}
+
+/** The song's chosen melodies (catchy/choose.ts); none for a song made before them. */
+function chosenFor(ctx: GeneratorContext, structure: SongStructure, hummed: VocalSegment | undefined): ChosenMelodies {
+  if (!isCatchy(ctx)) return {};
+  const notes = hummed?.bars.flatMap((b) => Object.values(b.notes).flatMap((evs) => evs!.map((e) => ({ midi: e.note as number }))));
+  return songMelodies(ctx, structure.filter((s) => isSungSegment(ctx, s.name)).map((s) => ({ name: s.name, type: baseType(s.name), bars: s.bars })), notes ? register(notes) : undefined);
+}
+
+/** The chosen melody laid over a section, repeated as any melody is; a section on other chords than the first of its type
+ *  moves its held notes onto them. */
+function chosenSegment(segment: Segment, melody: ChosenMelody): VocalSegment {
+  const key = (b: number) => (Number.isInteger(b) ? `${b}.0` : String(b));
+  const laid = expandMergedToSegment(
+    { properties: { start: 0, end: melody.bars }, melody: Object.fromEntries(melody.notes.map((n) => [key(n.start), [{ midi: n.midi, duration: n.duration }]])) },
+    segment.bars.length,
+  ).sort((a, b) => a.barIndex - b.barIndex || a.beat - b.beat);
+  const chordAt = (i: number) => {
+    const chords = segment.bars[laid[i]!.barIndex]!.chords;
+    const chord = chords[Math.min(chords.length - 1, Math.floor(laid[i]!.beat))];
+    if (!chord) throw new Error(`generateVocalMelody: no chord in bar ${laid[i]!.barIndex} of ${segment.name}`);
+    return chord;
+  };
+  const midis = fitHeldNotesToChords(laid.map((n) => n.midi), laid.map((n) => n.duration), chordAt);
+  const bars: VocalBar[] = segment.bars.map(() => ({ notes: {} }));
+  laid.forEach((n, i) => {
+    bars[n.barIndex]!.notes[BarBeatSchema.parse(formatBarBeat(n.beat))] = [{ type: 'vocalNote', note: MidiNoteSchema.parse(midis[i]!), duration: n.duration }];
+  });
+  return { segmentName: segment.name, bars };
 }
 
 /** Builds a segment with note pitches+durations from a merged precedent but
@@ -268,7 +310,7 @@ export function sectionMelodies(ctx: GeneratorContext, structure: SongStructure,
   for (const segment of structure) {
     if (!isSungSegment(ctx, segment.name)) continue;
     const segmentType = baseType(segment.name);
-    if (cachedBySegmentType.has(segmentType)) continue;
+    if (cachedBySegmentType.has(segmentType) || usesCatchy(ctx, segmentType)) continue;
     let merged: MergedPrecedent | undefined;
     {
       const select = (from: typeof rng) =>
