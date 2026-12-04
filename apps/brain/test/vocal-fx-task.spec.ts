@@ -84,8 +84,8 @@ async function songWithLyrics(h: Harness, seed: string): Promise<{ id: string; s
 
 /** A saved project whose song is sung (every sung section has its lead take). The default seed was 'vocal-fx' until
  *  the generated song under it changed so that its Backing vocals 1 in chorus1 spans E2-C4, which Sing refuses (no
- *  octave puts it in F3-A5); 'vocal-fx-d' makes a song that can be sung and whose effects copy into other sections. */
-async function sungSong(h: Harness, seed = 'vocal-fx-d'): Promise<{ id: string; song: Song }> {
+ *  octave puts it in F3-A5); 'vocal-fx-i' makes a song that can be sung and whose effects copy into other sections. */
+async function sungSong(h: Harness, seed = 'vocal-fx-i'): Promise<{ id: string; song: Song }> {
   const { id, song } = await songWithLyrics(h, seed);
   const r = await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: id, song, singerId: 'yue2_female_dry2' });
   expect(r.status).toBe(201);
