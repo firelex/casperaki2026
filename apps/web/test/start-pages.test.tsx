@@ -27,6 +27,7 @@ describe('Casperaki TV', () => {
     const page = html(TvPage);
     for (const video of VIDEOS) {
       expect(page).toContain(`download="${video.artist} - ${video.song}.mp3"`);
+      expect(page).toContain(`href="${video.youtube}"`);
       expect(existsSync(PUBLIC + video.mp3), video.mp3).toBe(true);
       expect(existsSync(PUBLIC + video.image), video.image).toBe(true);
     }

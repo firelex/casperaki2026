@@ -45,12 +45,10 @@ function VideoSection({ video, onPlay }: { video: MusicVideo; onPlay(audio: HTML
           className="mt-7 w-full max-w-[440px]"
         />
         <div className="mt-6 flex flex-wrap gap-3">
-          {video.youtube ? (
-            <a href={video.youtube} target="_blank" rel="noreferrer" className="landing-btn landing-btn-primary">
-              Watch on YouTube
-            </a>
-          ) : null}
-          <a href={video.mp3} download={`${video.artist} - ${video.song}.mp3`} className="landing-btn landing-btn-quiet landing-btn-glass">
+          <a href={video.youtube} target="_blank" rel="noreferrer" className="landing-btn landing-btn-primary">
+            Watch on YouTube
+          </a>
+          <a href={video.mp3} download={`${video.artist} - ${video.song}.mp3`} className="landing-btn landing-btn-quiet landing-btn-glass !h-12">
             Download MP3
           </a>
         </div>
