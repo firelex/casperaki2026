@@ -406,7 +406,8 @@ export function echoCount(text: string): number {
 
 /**
  * A line ending on a word and its echoes (owner 2026-12-03: "knows, knows, knows needs to be in equal distance - like
- * an echo. The whole chorus works like that"): the word and its repeats evenly spaced and equally long, a beat apart
+ * an echo. The whole chorus works like that"; "Don't need to be on one pitch - just evenly spaced out"): the word and its
+ * repeats evenly spaced and equally long, a beat apart
  * where the line has room for them (an eighth otherwise), from where the word falls. Unchanged when they do not fit.
  */
 function echoed(laid: readonly Note[], text: string, limit: number): Note[] {

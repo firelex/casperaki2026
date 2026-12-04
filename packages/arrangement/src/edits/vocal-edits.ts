@@ -5,10 +5,10 @@
 // The brain writes the words (a language model); this module is pure: it says which lines the melody has, checks
 // nothing itself (see vocals/written-lyrics.ts) and splices regenerated sections into the working song.
 
-import { baseGenre, genreRecipe, parseSong, SUNG_TAKE_KINDS, vocalTakeFingerprint, Sha256Schema, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { baseGenre, generationRecipe, genreRecipe, parseSong, SUNG_TAKE_KINDS, vocalTakeFingerprint, Sha256Schema, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
-import type { GenerateParams } from '../context.js';
+import { RECIPE_LESSONS_PARAM, type GenerateParams } from '../context.js';
 import { userChorusOf } from '../hum/user-chorus.js';
 import { createRng } from '@casperaki/music-theory';
 
@@ -516,7 +516,9 @@ export function applyLyricsFirst(working: Song, lyrics: LyricsByType): Song {
     const fitOf = (r: Record<string, RecutRhythm>) => parts.reduce((a, part) => a + recutFit(r[part]!, lyrics[part]!), 0);
     let best = cut(own);
     let bestFit = fitOf(best);
-    for (let k = 1; k <= FIT_CANDIDATES && bestFit > 0; k++) {
+    // A recipe lesson (EDM, owner 2026-12-03); other genres keep the type's own rhythm.
+    const fitting = shown.params?.[RECIPE_LESSONS_PARAM] === true && generationRecipe(shown.genre, shown.params)?.lessons?.fitLyrics === true;
+    for (let k = 1; fitting && k <= FIT_CANDIDATES && bestFit > 0; k++) {
       // a sung break takes the rhythms of a bridge (vocals/index.ts)
       const rhythm = drawRhythm({ desiredPatternLength: bars, segmentType: type === 'break' ? 'bridge' : type, genre: baseGenre(shown.genre), tempo: shown.bpm, rng: createRng(`${shown.seed}/vocals/rhythm/${type}#fit${k}`) });
       let candidate: Record<string, RecutRhythm>;

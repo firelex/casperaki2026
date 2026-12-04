@@ -147,7 +147,7 @@ export function writeVocals(
       sungMelody[s.segmentName]
         ? attachSungMelody(s, sungMelody[s.segmentName]!)
         : written[s.segmentName]
-          ? echoPitches(attachWrittenLyrics(s, written[s.segmentName]!, s.segmentName in lyricRhythms || baseType(s.segmentName) in lyricRhythms))
+          ? attachWrittenLyrics(s, written[s.segmentName]!, s.segmentName in lyricRhythms || baseType(s.segmentName) in lyricRhythms)
           : s,
     ),
   };
@@ -173,28 +173,6 @@ export function writeVocals(
 /** Builds a segment with note pitches+durations from a merged precedent but
  *  no lyric metadata yet. The lyric attach pass fills `fullWord` +
  *  `vocaloidPhonemes` + `endOfPhrase` from the syllable bank. */
-/** A word sung again straight after itself (an echo: "knows, knows, knows") takes the pitch it was sung at (owner
- *  2026-12-03: "like an echo"). Only whole one-syllable words; the rest as they are. */
-function echoPitches(segment: VocalSegment): VocalSegment {
-  const word = (e: { fullWord?: string }) => (e.fullWord ?? '').toLowerCase().replace(/[^a-z']/gu, '');
-  type Ev = NonNullable<VocalSegment['bars'][number]['notes'][keyof VocalSegment['bars'][number]['notes']]>[number];
-  let prev: { note: Ev['note']; word: string } | undefined;
-  const bars = segment.bars.map((bar) => {
-    const notes: typeof bar.notes = {};
-    for (const [beat, events] of Object.entries(bar.notes).sort((x, y) => Number(x[0]) - Number(y[0]))) {
-      notes[beat as keyof typeof notes] = (events ?? []).map((e) => {
-        const w = word(e as { fullWord?: string });
-        const whole = w !== '' && !(e as { fullWord?: string }).fullWord!.includes('-');
-        const out: Ev = whole && prev && prev.word === w ? ({ ...e, note: prev.note } as Ev) : e;
-        prev = whole ? { note: out.note, word: w } : undefined;
-        return out;
-      });
-    }
-    return { ...bar, notes };
-  });
-  return { ...segment, bars };
-}
-
 /** The note of `symbol`'s chord nearest under `note` that is at or under `ceiling`. */
 function nearestChordToneUnder(symbol: string, note: number, ceiling: number): number {
   const chord = parseChord(symbol);

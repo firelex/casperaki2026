@@ -114,6 +114,8 @@ export interface GenreRecipe {
     /** Breaks are sung (a quiet sung bridge before the last chorus, where the recipe's bridge is its drop), to a melody
      *  chosen as for a bridge. */
     readonly sungBreak?: boolean;
+    /** Lyrics first lays the words on the rhythm, of the type's own and 12 more from the banks, they fit best. */
+    readonly fitLyrics?: boolean;
     /** The highest note (the melody banks' note numbers: MIDI - 12) the sung melody of these section types is placed and
      *  fitted under (the melody is still chosen as usual). */
     readonly melodyMaxNote?: Readonly<Partial<Record<SongSectionType, number>>>;
@@ -311,6 +313,8 @@ const EDM_CLUB: GenreRecipe = {
       // Owner 2026-12-03: "Extend the form" with a sung bridge, a longer final chorus and a sung outro: a break can be
       // sung (the bridge is the drop here).
       sungBreak: true,
+      // Owner 2026-12-03: "the way the lyrics are distributed over the notes is not ideal".
+      fitLyrics: true,
       melodyMaxNote: { preChorus: 59, chorus: 59, break: 59 },
       pulsingPad: { verse: 10 },
     },
