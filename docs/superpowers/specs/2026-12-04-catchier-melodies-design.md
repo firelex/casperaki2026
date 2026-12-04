@@ -1,6 +1,6 @@
 # Catchier melodies: cut many, keep the best
 
-Date: 2026-12-04. Status: draft, waiting for the owner's approval.
+Date: 2026-12-04. Status: approved by the owner.
 Builds on `2026-11-27-lyrics-first-singing-design.md`, whose rules for words on notes all still hold.
 
 "(My call)" marks decisions the owner has not made; they can correct any of them.
@@ -135,7 +135,7 @@ The owner's references: Dr. Luke, Max Martin, Ed Sheeran, David Guetta.
 
 Schlager learns from its own 28 songs. Latin, Rock and Urban learn from the rhythm banks they already have. (My call)
 
-Four more recordings each are analysed for Sheeran ("Shape of You", "Perfect", "Shivers", "Bad Habits") and Guetta
+Four more recordings each are analysed for Sheeran ("Shape of You", "Castle on the Hill", "Shivers", "Bad Habits") and Guetta
 ("Titanium", "Without You", "When Love Takes Over", "Memories"). (My call) The method is the one used for the drum
 references: separate the voice, transcribe it, lay it on the beat grid.
 
