@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { bankSamples, buildHabits, type HabitGroup, type HabitSample, type SungType } from '../../src/vocals/catchy/habits.js';
+import { bankSamples, buildHabits, buildStress, type HabitGroup, type HabitSample, type SungType } from '../../src/vocals/catchy/habits.js';
 import { measureMelody, measureStress, notesByLine, RHYTHM_MEASURES, type MelodyNote, type StressMeasures } from '../../src/vocals/catchy/measure.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -43,7 +43,8 @@ const recordings = JSON.parse(readFileSync(RECORDINGS, 'utf8')) as Recording[];
 const samples: HabitSample[] = recordings.flatMap((r) =>
   r.sections.map((s) => ({ song: r.song, groups: [r.group], type: s.type, pitched: false, general: false, measures: s.measures, stress: s.stress })),
 );
-const habits = buildHabits([...bankSamples(), ...samples]);
+const every = [...bankSamples(), ...samples];
+const habits = Object.fromEntries(Object.entries(buildHabits(every)).map(([group, h]) => [group, { stress: buildStress(every, group as HabitGroup), ...h }]));
 writeFileSync(join(HERE, '..', '..', 'data', 'vocals', 'habits.json'), `${JSON.stringify(habits, null, 1)}\n`);
 for (const [group, h] of Object.entries(habits)) for (const [type, s] of Object.entries(h.sections)) {
   console.log(group.padEnd(9), type.padEnd(10), Object.entries(s.measures).map(([k, v]) => `${k} ${v.mean}`).join('  '), s.from ? `[${s.from.join('; ')}]` : '');

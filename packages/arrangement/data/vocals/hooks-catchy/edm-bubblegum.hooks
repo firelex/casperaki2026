@@ -1,0 +1,416 @@
+# Dance, bubblegum: 10 verses, 10 pre-choruses, 10 choruses, 10 bridges. Few long notes, one idea that always lands on
+# the same pitches, major and familiar chords.
+
+hook: Paper Skyline
+type: Verse
+tempo: 118-128
+feel: warm
+style: edm
+strategy: bubblegum
+chords: C | G | Am | F | C | G | Am | F
+melody: r:0.5 e4:1 e4:0.5 g4:1 e4:1 | d4:3 r:1 | c4:1.5 a3:1.5 c4:1 | a3:2 r:2 |
+        r:0.5 e4:1 e4:0.5 g4:1 e4:1 | d4:1 b3:2 r:1 | c4:1.5 a3:1.5 c4:1 | c4:3 r:1 |
+
+hook: Taxi Window
+type: Verse
+tempo: 120-128
+feel: dreamy
+style: edm
+strategy: bubblegum
+leadin: yes
+chords: G | C | Am | F | G | C | Am | F | G
+melody: r:3 g3:0.5 b3:0.5 |
+        c4:2 e4:1 c4:1 | a3:2 r:2 | a3:1.5 c4:1.5 a3:1 | b3:2 r:1 g3:0.5 b3:0.5 |
+        c4:2 e4:1 c4:1 | e4:2 r:2 | f4:1.5 e4:1.5 c4:1 | d4:3 r:1 |
+
+hook: Rooftop Cinema
+type: Verse
+tempo: 118-126
+feel: romantic
+style: edm
+strategy: bubblegum
+chords: F | G | C | Am | F | G | C | Am
+melody: r:1 a3:1 c4:1 a3:1 | b3:1.5 d4:1.5 r:1 | e4:1.5 d4:0.5 c4:2 | a3:2 r:2 |
+        r:1 a3:1 c4:1 a3:1 | b3:1 d4:1 g4:1 r:1 | e4:1.5 d4:0.5 c4:2 | e4:2 r:2 |
+
+hook: Lobby Daylight
+type: Verse
+tempo: 120-130
+feel: carefree
+style: edm
+strategy: bubblegum
+chords: C | F | C | G | C | F | C | G
+melody: e4:1 e4:1.5 d4:1.5 | c4:2 r:2 | g3:1 c4:1.5 c4:1.5 | b3:2 r:2 |
+        e4:1 e4:1.5 d4:1.5 | f4:2 r:2 | c4:1 c4:1.5 e4:1.5 | d4:2 r:2 |
+
+hook: Silver Taps
+type: Verse
+tempo: 120-128
+feel: longing
+style: edm
+strategy: bubblegum
+chords: C | Em | F | G | C | Em | F | G
+melody: r:1.5 g3:0.5 c4:1 e4:1 | e4:1.5 d4:0.5 b3:1 r:1 | a3:2 c4:1 a3:1 | g3:3 r:1 |
+        r:1.5 g3:0.5 c4:1 e4:1 | e4:1.5 d4:0.5 g4:1 r:1 | f4:2 c4:1 a3:1 | b3:3 r:1 |
+
+hook: Blue Exit Sign
+type: Verse
+tempo: 120-128
+feel: night drive
+style: edm
+strategy: bubblegum
+chords: Am | G | F | C | Am | G | F | C
+melody: c4:1.5 c4:0.5 e4:2 | d4:2 r:2 | c4:1.5 c4:0.5 a3:2 | g3:2 r:2 |
+        c4:1.5 c4:0.5 e4:2 | d4:1 g4:2 r:1 | f4:1.5 e4:0.5 c4:2 | e4:3 r:1 |
+
+hook: Vending Light
+type: Verse
+tempo: 118-126
+feel: playful
+style: edm
+strategy: bubblegum
+chords: F | C | Am | G | F | C | Am | G
+melody: r:0.5 a3:1 c4:1 c4:1.5 | e4:1 d4:0.5 c4:1.5 r:1 | e4:2 c4:2 | b3:3 r:1 |
+        r:0.5 a3:1 c4:1 c4:1.5 | e4:1 d4:0.5 e4:1.5 r:1 | e4:2 c4:2 | d4:3 r:1 |
+
+hook: Sunday Strobe
+type: Verse
+tempo: 120-128
+feel: hopeful
+style: edm
+strategy: bubblegum
+leadin: yes
+chords: G | C | F | Am | G | C | F | Am | G
+melody: r:2.5 g3:0.5 g3:0.5 g3:0.5 |
+        e4:2 d4:1 c4:1 | c4:2 r:2 | a3:2 c4:2 | b3:2 r:0.5 g3:0.5 g3:0.5 g3:0.5 |
+        e4:2 d4:1 c4:1 | a3:2 r:2 | c4:2 e4:2 | d4:3 r:1 |
+
+hook: Borrowed Headlights
+type: Verse
+tempo: 122-130
+feel: bouncy
+style: edm
+strategy: bubblegum
+chords: C | G | F | F | C | G | F | F
+melody: c4:0.5 e4:1.5 c4:0.5 e4:1.5 | d4:1 b3:2 r:1 | a3:0.5 c4:1.5 a3:2 | c4:2 r:2 |
+        c4:0.5 e4:1.5 c4:0.5 e4:1.5 | d4:1 g4:2 r:1 | f4:0.5 c4:1.5 a3:2 | c4:2 r:2 |
+
+hook: Quiet Fireworks
+type: Verse
+tempo: 120-126
+feel: tender
+style: edm
+strategy: bubblegum
+chords: F | G | Em | Am | F | G | Em | Am
+melody: c4:2.5 c4:0.5 c4:1 | d4:2 b3:1 r:1 | b3:2.5 b3:0.5 b3:1 | c4:2 a3:1 r:1 |
+        c4:2.5 c4:0.5 c4:1 | d4:2 g4:1 r:1 | e4:2.5 e4:0.5 e4:1 | c4:3 r:1 |
+
+hook: Countdown Colours
+type: Pre-chorus
+tempo: 120-128
+feel: rising
+style: edm
+strategy: bubblegum
+chords: F | G | Am | C | F | G | Am | G
+melody: c4:1 f4:1.5 f4:1.5 | g4:2 r:2 | a4:1 g4:1.5 e4:1.5 | g4:2 r:2 |
+        c4:1 f4:1.5 f4:1.5 | g4:1 b4:2 r:1 | c5:1 b4:1.5 a4:1.5 | b4:3 r:1 |
+
+hook: Hold The Elevator
+type: Pre-chorus
+tempo: 120-128
+feel: eager
+style: edm
+strategy: bubblegum
+chords: Dm | F | C | G | Dm | F | G | G
+melody: r:0.5 d4:0.5 f4:1 f4:1 e4:1 | f4:2 r:2 | r:0.5 e4:0.5 g4:1 g4:1 e4:1 | d4:2 r:2 |
+        r:0.5 d4:0.5 f4:1 f4:1 e4:1 | a4:2 r:2 | r:0.5 g4:0.5 b4:1 b4:1 a4:1 | d5:3 r:1 |
+
+hook: Eleven Fifty Nine
+type: Pre-chorus
+tempo: 122-130
+feel: chant
+style: edm
+strategy: bubblegum
+chords: Am | F | C | G | Am | F | C | G
+melody: e4:1.5 e4:1.5 e4:1 | f4:3 r:1 | g4:1.5 e4:1.5 g4:1 | d4:3 r:1 |
+        e4:1.5 e4:1.5 e4:1 | a4:3 r:1 | g4:1.5 c5:1.5 c5:1 | b4:3 r:1 |
+
+hook: Warm Engine
+type: Pre-chorus
+tempo: 118-126
+feel: glowing
+style: edm
+strategy: bubblegum
+leadin: yes
+chords: C | F | G | C | Am | F | G | F | G
+melody: r:3 c4:0.5 e4:0.5 |
+        f4:2 f4:1 e4:1 | d4:2 r:2 | e4:2 g4:2 | a4:2 r:1 c4:0.5 e4:0.5 |
+        f4:2 f4:1 e4:1 | g4:2 r:2 | a4:2 c5:2 | b4:3 r:1 |
+
+hook: Chrome Balloon
+type: Pre-chorus
+tempo: 120-128
+feel: floating
+style: edm
+strategy: bubblegum
+chords: C | Em | F | G | C | Em | F | G
+melody: r:0.5 e4:1 g4:1 g4:1.5 | g4:1.5 e4:1.5 r:1 | r:0.5 f4:1 a4:1 a4:1.5 | g4:3 r:1 |
+        r:0.5 e4:1 g4:1 g4:1.5 | g4:1.5 b4:1.5 r:1 | r:0.5 a4:1 c5:1 a4:1.5 | b4:3 r:1 |
+
+hook: Open Shutters
+type: Pre-chorus
+tempo: 120-128
+feel: longing
+style: edm
+strategy: bubblegum
+chords: Am | Em | F | C | Am | Em | F | G
+melody: e4:0.5 a4:1.5 a4:2 | g4:1 e4:2 r:1 | f4:0.5 f4:1.5 a4:2 | g4:3 r:1 |
+        e4:0.5 a4:1.5 a4:2 | g4:1 b4:2 r:1 | a4:0.5 a4:1.5 c5:2 | d5:3 r:1 |
+
+hook: Ferris Motor
+type: Pre-chorus
+tempo: 118-126
+feel: wide
+style: edm
+strategy: bubblegum
+chords: F | F | C | C | F | F | G | G
+melody: r:1 c4:1 f4:1 a4:1 | g4:2 f4:1 r:1 | r:1 g4:1 e4:1 c4:1 | e4:3 r:1 |
+        r:1 c4:1 f4:1 a4:1 | g4:2 a4:1 r:1 | r:1 b4:1 g4:1 b4:1 | d5:3 r:1 |
+
+hook: Lift Button
+type: Pre-chorus
+tempo: 122-130
+feel: pulsing
+style: edm
+strategy: bubblegum
+chords: Dm | G | Em | Am | Dm | G | F | G
+melody: f4:1 r:0.5 f4:0.5 f4:1 d4:1 | g4:2 r:2 | g4:1 r:0.5 g4:0.5 g4:1 e4:1 | a4:2 r:2 |
+        f4:1 r:0.5 f4:0.5 f4:1 d4:1 | g4:1 b4:2 r:1 | a4:1 r:0.5 a4:0.5 c5:2 | b4:3 r:1 |
+
+hook: Sequin Weather
+type: Pre-chorus
+tempo: 120-128
+feel: sparkling
+style: edm
+strategy: bubblegum
+leadin: yes
+chords: G | C | F | Am | G | C | F | Dm | G
+melody: r:2.5 d4:0.5 d4:0.5 d4:0.5 |
+        e4:2 g4:2 | f4:2 r:2 | e4:2 a4:2 | g4:2 r:0.5 d4:0.5 d4:0.5 d4:0.5 |
+        e4:2 g4:2 | a4:2 r:2 | a4:1 f4:1 a4:2 | b4:3 r:1 |
+
+hook: Magnet Street
+type: Pre-chorus
+tempo: 120-128
+feel: pulling
+style: edm
+strategy: bubblegum
+chords: F | Am | G | C | F | Am | G | G
+melody: r:0.5 a4:1.5 a4:1 f4:1 | e4:3 r:1 | r:0.5 d4:1.5 d4:1 f4:1 | e4:3 r:1 |
+        r:0.5 a4:1.5 a4:1 f4:1 | a4:1 c5:2 r:1 | r:0.5 b4:1.5 b4:1 c5:1 | d5:3 r:1 |
+
+hook: Million Matches
+type: Chorus
+tempo: 120-128
+feel: anthem
+style: edm
+strategy: bubblegum
+chords: C | G | Am | F | C | G | Am | F
+melody: g4:1.5 c5:1.5 c5:1 | b4:3 r:1 | e5:1.5 c5:1.5 c5:1 | a4:3 r:1 |
+        g4:1.5 c5:1.5 c5:1 | d5:3 r:1 | e5:1.5 c5:1.5 a4:1 | c5:3 r:1 |
+
+hook: Neon Lungs
+type: Chorus
+tempo: 120-128
+feel: euphoric
+style: edm
+strategy: bubblegum
+chords: F | C | G | Am | F | C | G | Am
+melody: r:1 a4:1 a4:1 c5:1 | g4:3 r:1 | r:1 g4:1 b4:1 d5:1 | c5:3 r:1 |
+        r:1 a4:1 a4:1 c5:1 | e5:3 r:1 | r:1 d5:1 b4:1 g4:1 | a4:3 r:1 |
+
+hook: Paint The Ceiling
+type: Chorus
+tempo: 120-128
+feel: soaring
+style: edm
+strategy: bubblegum
+leadin: yes
+chords: G | C | Am | F | G | C | Am | F | G
+melody: r:3 g4:0.5 g4:0.5 |
+        e5:2 d5:1 c5:1 | a4:2 r:2 | a4:2 c5:2 | b4:2 r:1 g4:0.5 g4:0.5 |
+        e5:2 d5:1 c5:1 | e5:2 r:2 | c5:2 a4:2 | d5:3 r:1 |
+
+hook: Hands Like Rockets
+type: Chorus
+tempo: 122-130
+feel: crowd
+style: edm
+strategy: bubblegum
+chords: C | F | C | G | C | F | C | G
+melody: e5:1 c5:1 r:0.5 e5:1.5 | c5:3 r:1 | c5:1 g4:1 r:0.5 c5:1.5 | b4:3 r:1 |
+        e5:1 c5:1 r:0.5 e5:1.5 | c5:1 a4:2 r:1 | c5:1 g4:1 r:0.5 c5:1.5 | d5:3 r:1 |
+
+hook: Summer On Repeat
+type: Chorus
+tempo: 118-126
+feel: sunny
+style: edm
+strategy: bubblegum
+chords: Am | F | C | G | Am | F | C | G
+melody: r:0.5 c5:1 c5:0.5 e5:2 | c5:1 a4:2 r:1 | r:0.5 g4:1 g4:0.5 c5:2 | b4:3 r:1 |
+        r:0.5 c5:1 c5:0.5 e5:2 | c5:3 r:1 | r:0.5 e5:1 d5:0.5 c5:2 | d5:3 r:1 |
+
+hook: Ten Thousand Candles
+type: Chorus
+tempo: 120-126
+feel: wide
+style: edm
+strategy: bubblegum
+chords: F | G | C | Am | F | G | C | Am
+melody: a4:2 c5:1.5 c5:0.5 | d5:3 r:1 | e5:2 d5:1.5 e5:0.5 | c5:3 r:1 |
+        a4:2 c5:1.5 c5:0.5 | d5:1 b4:2 r:1 | g4:2 c5:1.5 d5:0.5 | c5:3 r:1 |
+
+hook: Skyscraper Heart
+type: Chorus
+tempo: 120-128
+feel: yearning
+style: edm
+strategy: bubblegum
+chords: C | Em | F | G | C | Em | F | G
+melody: e5:2.5 c5:1.5 | b4:2 g4:1 r:1 | a4:2.5 c5:1.5 | d5:3 r:1 |
+        e5:2.5 c5:1.5 | b4:2 e5:1 r:1 | c5:2.5 a4:1.5 | g4:3 r:1 |
+
+hook: Say It Loudly
+type: Chorus
+tempo: 122-130
+feel: chant
+style: edm
+strategy: bubblegum
+chords: C | G | F | C | C | G | F | C
+melody: c5:1 c5:1 c5:0.5 e5:1.5 | d5:2 r:2 | c5:1 c5:1 c5:0.5 a4:1.5 | g4:2 r:2 |
+        c5:1 c5:1 c5:0.5 e5:1.5 | d5:1 b4:2 r:1 | a4:2 c5:2 | e5:3 r:1 |
+
+hook: Golden Static
+type: Chorus
+tempo: 120-128
+feel: uplifting
+style: edm
+strategy: bubblegum
+leadin: yes
+chords: C | F | C | G | Am | F | C | G | Am
+melody: r:2.5 c5:0.5 c5:0.5 c5:0.5 |
+        a4:2 c5:2 | g4:3 r:1 | b4:2 d5:2 | c5:2 r:0.5 c5:0.5 c5:0.5 c5:0.5 |
+        a4:2 c5:2 | e5:3 r:1 | d5:2 b4:2 | c5:3 r:1 |
+
+hook: Dance Me Home
+type: Chorus
+tempo: 118-126
+feel: romantic
+style: edm
+strategy: bubblegum
+chords: C | F | Am | G | C | F | Am | G
+melody: e4:1 e5:2 d5:1 | c5:3 r:1 | a4:1 c5:2 a4:1 | b4:3 r:1 |
+        e4:1 e5:2 d5:1 | c5:1 a4:2 r:1 | a4:1 c5:2 e5:1 | d5:3 r:1 |
+
+hook: Lights Go Soft
+type: Bridge
+tempo: 120-128
+feel: breakdown
+style: edm
+strategy: bubblegum
+chords: Am | Em7 | F | C | Am | Em7 | F | G
+melody: c5:2 a4:2 | b4:2 g4:1 r:1 | a4:2 f4:2 | g4:3 r:1 |
+        c5:2 a4:2 | b4:2 d5:1 r:1 | c5:2 a4:2 | b4:3 r:1 |
+
+hook: Ocean Of Phones
+type: Bridge
+tempo: 120-128
+feel: building
+style: edm
+strategy: bubblegum
+chords: F | G | Em | Am | F | G | Em | Am
+melody: r:0.5 f4:1 a4:1 c5:1.5 | b4:3 r:1 | r:0.5 g4:1 b4:1 b4:1.5 | a4:3 r:1 |
+        r:0.5 f4:1 a4:1 c5:1.5 | d5:3 r:1 | r:0.5 b4:1 g4:1 b4:1.5 | c5:3 r:1 |
+
+hook: Blackout Kiss
+type: Bridge
+tempo: 120-128
+feel: intimate
+style: edm
+strategy: bubblegum
+chords: Dm | Am | F | C | Dm | Am | F | G
+melody: a4:1 a4:1.5 f4:1.5 | e4:3 r:1 | a4:1 a4:1.5 c5:1.5 | g4:3 r:1 |
+        a4:1 a4:1.5 f4:1.5 | e4:1 a4:2 r:1 | c5:1 c5:1.5 a4:1.5 | b4:3 r:1 |
+
+hook: Slow Motion Confetti
+type: Bridge
+tempo: 118-126
+feel: weightless
+style: edm
+strategy: bubblegum
+chords: Bb | F | C | C | Bb | F | C | G
+melody: d5:2.5 d5:0.5 c5:1 | a4:2 r:2 | g4:2.5 g4:0.5 a4:1 | e4:2 r:2 |
+        d5:2.5 d5:0.5 c5:1 | c5:2 r:2 | e5:2.5 e5:0.5 c5:1 | d5:3 r:1 |
+
+hook: Empty Arcade
+type: Bridge
+tempo: 120-128
+feel: wistful
+style: edm
+strategy: bubblegum
+leadin: yes
+chords: G | Am | C | F | G | Am | C | F | G
+melody: r:3 e4:0.5 g4:0.5 |
+        a4:3 g4:1 | e4:2 r:2 | f4:2 a4:2 | g4:2 r:1 e4:0.5 g4:0.5 |
+        a4:3 g4:1 | c5:2 r:2 | a4:3 c5:1 | d5:3 r:1 |
+
+hook: Soft Landing Lights
+type: Bridge
+tempo: 118-126
+feel: drifting
+style: edm
+strategy: bubblegum
+chords: F | C | Dm | Am | F | C | Dm | G
+melody: r:1.5 a4:0.5 c5:1 a4:1 | g4:3 r:1 | r:1.5 f4:0.5 a4:1 f4:1 | e4:3 r:1 |
+        r:1.5 a4:0.5 c5:1 a4:1 | g4:1 c5:2 r:1 | r:1.5 a4:0.5 f4:1 a4:1 | b4:3 r:1 |
+
+hook: Underwater Radio
+type: Bridge
+tempo: 122-130
+feel: hypnotic
+style: edm
+strategy: bubblegum
+chords: Am | Am | F | F | Am | Am | G | G
+melody: e5:1 c5:1.5 c5:1.5 | a4:2 r:2 | c5:1 a4:1.5 a4:1.5 | f4:2 r:2 |
+        e5:1 c5:1.5 c5:1.5 | e5:2 r:2 | d5:1 b4:1.5 b4:1.5 | d5:2 r:2 |
+
+hook: Satellite Crush
+type: Bridge
+tempo: 120-128
+feel: dramatic
+style: edm
+strategy: bubblegum
+chords: F | G | E7 | Am | F | G | C | G
+melody: a4:1.5 c5:1.5 a4:1 | b4:2 d5:1 r:1 | b4:1.5 b4:1.5 g#4:1 | a4:3 r:1 |
+        a4:1.5 c5:1.5 a4:1 | b4:3 r:1 | c5:1.5 c5:1.5 e5:1 | d5:3 r:1 |
+
+hook: Carry The Night
+type: Bridge
+tempo: 120-128
+feel: lifting
+style: edm
+strategy: bubblegum
+chords: Em | F | Am | G | Em | F | Am | G
+melody: r:1 e4:1 g4:1 b4:1 | a4:3 r:1 | r:1 e4:1 a4:1 c5:1 | b4:3 r:1 |
+        r:1 e4:1 g4:1 b4:1 | c5:3 r:1 | r:1 c5:1 a4:1 c5:1 | d5:3 r:1 |
+
+hook: Last Train Glitter
+type: Bridge
+tempo: 120-128
+feel: chant
+style: edm
+strategy: bubblegum
+chords: Dm | G | C | Am | Dm | G | F | F
+melody: f4:0.5 f4:1 f4:0.5 a4:2 | g4:2 r:2 | e4:0.5 e4:1 e4:0.5 g4:2 | a4:2 r:2 |
+        f4:0.5 f4:1 f4:0.5 a4:2 | b4:2 r:2 | c5:2 a4:2 | c5:3 r:1 |

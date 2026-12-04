@@ -123,7 +123,7 @@ function habit(samples: readonly HabitSample[], measure: Measure): Habit {
   return { mean: round(mean), sd: round(Math.max(FLOOR[measure] ?? 0.05, sd)), n: xs.length };
 }
 
-export function buildHabits(samples: readonly HabitSample[]): Record<HabitGroup, GroupHabits> {
+export function buildHabits(samples: readonly HabitSample[]): Record<HabitGroup, Pick<GroupHabits, 'sections'>> {
   const of = (group: HabitGroup) => {
     const own = samples.filter((s) => s.groups.includes(group));
     const section = (type: SungType): GroupHabits['sections'][SungType] => {
@@ -143,13 +143,18 @@ export function buildHabits(samples: readonly HabitSample[]): Record<HabitGroup,
       const measures = Object.fromEntries([...PITCH_MEASURES.map((m) => [m, habit(pitched, m)]), ...RHYTHM_MEASURES.map((m) => [m, habit(rhythm, m)])]) as Record<Measure, Habit>;
       return { measures, ...(from.length > 0 ? { from } : {}) };
     };
-    const stress = (type: SungType) => {
-      const of = own.filter((s) => s.type === type);
-      if (of.length < MIN_SAMPLES) throw new Error(`catchy: too few songs to learn where the ${group} ${type} is stressed`);
-      const mean = (m: keyof StressMeasures) => Math.round((of.reduce((a, s) => a + s.stress[m], 0) / of.length) * 100) / 100;
-      return { syllables: mean('syllables'), runUp: mean('runUp'), neighbours: mean('neighbours'), n: of.length };
-    };
-    return { stress: { verse: stress('verse'), chorus: stress('chorus') }, sections: { verse: section('verse'), preChorus: section('preChorus'), chorus: section('chorus'), bridge: section('bridge') } };
+    return { sections: { verse: section('verse'), preChorus: section('preChorus'), chorus: section('chorus'), bridge: section('bridge') } };
   };
-  return Object.fromEntries(HABIT_GROUPS.map((g) => [g, of(g)])) as Record<HabitGroup, GroupHabits>;
+  return Object.fromEntries(HABIT_GROUPS.map((g) => [g, of(g)])) as Record<HabitGroup, Pick<GroupHabits, 'sections'>>;
+}
+
+/** Where a group's lines are stressed, from its own songs only. */
+export function buildStress(samples: readonly HabitSample[], group: HabitGroup): GroupHabits['stress'] {
+  const of = (type: SungType) => {
+    const own = samples.filter((s) => s.groups.includes(group) && s.type === type);
+    if (own.length < MIN_SAMPLES) throw new Error(`catchy: too few songs to learn where the ${group} ${type} is stressed`);
+    const mean = (m: keyof StressMeasures) => Math.round((own.reduce((a, s) => a + s.stress[m], 0) / own.length) * 100) / 100;
+    return { syllables: mean('syllables'), runUp: mean('runUp'), neighbours: mean('neighbours'), n: own.length };
+  };
+  return { verse: of('verse'), chorus: of('chorus') };
 }

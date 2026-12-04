@@ -22,6 +22,7 @@ import { habitsOf, type Habit, type SungType } from './habits.js';
 import { precedentNotes, type Measure, type MelodyNote } from './measure.js';
 import { isCatchy } from './params.js';
 import { repairMelody } from './repair.js';
+import { hookStrategy, loadCatchyHooks } from './hooks.js';
 import { layShape, repeatedLines, shapeOf, type Shape } from './shape.js';
 import { songGenre, songStrategy, type Strategy } from './strategy.js';
 
@@ -84,7 +85,8 @@ function rhythmsFor(ctx: GeneratorContext, type: string, bars: number, rng: Rng)
   return drawSome(rng, fits, RHYTHMS);
 }
 
-/** Shapes for the section type, drawn from the banks by their recipe weights. A recipe's lessons limit them (Dance). */
+/** Shapes for the section type, drawn from the banks by their recipe weights, half of the hooks from those of the song's
+ *  strategy. A recipe's lessons limit them (Dance). */
 function shapesFor(ctx: GeneratorContext, type: string, rng: Rng): Shape[] {
   const own = sungType(type);
   const lessons = recipeLessons(ctx);
@@ -94,7 +96,7 @@ function shapesFor(ctx: GeneratorContext, type: string, rng: Rng): Shape[] {
   const hooksId = index.hooks.bank;
   const ofType = (bank: string) => loadPrecedentBank(bank).filter((p) => TYPE_TO_SEGMENT[p.properties.type ?? ''] === own);
   const hooks = (style: string | undefined) =>
-    ofType(hooksId).filter((p) => p.properties.useRemix && hookFitsType(p, lessons?.simpleHooks !== undefined) && (style === undefined || p.properties['style'] === style));
+    [...ofType(hooksId), ...loadCatchyHooks().filter((p) => TYPE_TO_SEGMENT[p.properties.type ?? ''] === own)].filter((p) => p.properties.useRemix && hookFitsType(p, lessons?.simpleHooks !== undefined) && (style === undefined || p.properties['style'] === style));
 
   const banks: { weight: number; shapes: readonly Precedent[] }[] = [];
   const listed = lessons?.melodyBanks?.[type as keyof NonNullable<typeof lessons.melodyBanks>];
@@ -108,7 +110,9 @@ function shapesFor(ctx: GeneratorContext, type: string, rng: Rng): Shape[] {
     banks.push({ weight: 1, shapes: hooks(style).filter((p) => notesPerBar(p) <= maxNotesPerBar) });
   } else {
     const styled = [...hooks(ctx.params.genre), ...hooks(undefined).filter((p) => p.properties['style'] === undefined)];
-    banks.push({ weight: weights.hookWhole + weights.hookOnHook + weights.hookOnStyle, shapes: styled });
+    const strategy = songStrategy(ctx);
+    const weight = weights.hookWhole + weights.hookOnHook + weights.hookOnStyle;
+    banks.push({ weight: weight / 2, shapes: styled }, { weight: weight / 2, shapes: styled.filter((p) => hookStrategy(String(p.id)) === strategy) });
     const curated = Object.entries(weights.curatedBanks);
     const total = curated.reduce((a, [, w]) => a + w, 0);
     for (const [bank, w] of curated) banks.push({ weight: ((weights.curatedOnStyle + weights.curatedOnHook) * w) / total, shapes: ofType(bank) });

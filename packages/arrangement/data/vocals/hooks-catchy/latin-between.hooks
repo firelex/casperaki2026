@@ -1,0 +1,491 @@
+# Latin, between: short dancing phrases, one clear idea varied when it returns, familiar chords with one surprise.
+
+hook: Orange Peel Moon
+type: Verse
+tempo: 92-108
+feel: flirting
+style: latin
+strategy: between
+chords: Am | Dm | G | C | Am | Dm | E | Am
+melody: e4:0.5 e4:1 d4:1 c4:0.5 a3:1 | d4:1.5 r:2.5 |
+        r:0.5 d4:1 d4:0.5 b3:1 d4:1 | e4:1.5 r:2.5 |
+        e4:0.5 e4:1 d4:1 c4:0.5 a3:1 | d4:0.5 f4:1.5 r:2 |
+        r:0.5 e4:1 d4:0.5 b3:1 g#3:1 | a3:2 r:2
+
+hook: Barefoot Verandah
+type: Verse
+tempo: 90-104
+feel: sunny
+style: latin
+strategy: between
+chords: F | C | Dm | G | F | C | Bb | G
+melody: r:0.5 a3:0.5 c4:0.5 c4:1 a3:0.5 c4:1 | e4:0.5 d4:0.5 c4:1 r:2 |
+        r:0.5 d4:0.5 f4:0.5 f4:1 d4:0.5 f4:1 | e4:0.5 d4:1.5 r:2 |
+        r:0.5 a3:0.5 c4:0.5 c4:1 a3:0.5 c4:1 | e4:0.5 d4:0.5 g4:1 r:2 |
+        r:0.5 f4:0.5 f4:0.5 d4:1 c4:0.5 d4:1 | b3:2.5 r:1.5
+
+hook: Market Day Rumour
+type: Verse
+tempo: 94-110
+feel: gossip
+style: latin
+strategy: between
+chords: Am | G | F | E | Am | G | F | E7
+melody: a3:1.5 c4:1.5 b3:1 | b3:0.5 a3:0.5 g3:1 r:2 |
+        a3:1.5 c4:1.5 d4:1 | b3:2 r:2 |
+        a3:1.5 c4:1.5 b3:1 | b3:0.5 c4:0.5 d4:1 r:2 |
+        f4:1.5 e4:1.5 c4:1 | d4:0.5 b3:1.5 r:2
+
+hook: Rooftop Cinnamon
+type: Verse
+tempo: 88-102
+feel: warm
+style: latin
+strategy: between
+leadin: yes
+chords: A7 | Dm7 | G | C | A7 | Dm7 | G | C | A7
+melody: r:2.5 a3:0.5 d4:0.5 e4:0.5 |
+        f4:0.5 e4:1 d4:1.5 r:1 | r:0.5 d4:0.5 b3:1 r:0.5 a3:0.5 d4:0.5 e4:0.5 |
+        g4:0.5 e4:1 c4:1.5 r:1 | r:0.5 e4:0.5 c#4:1 r:0.5 a3:0.5 d4:0.5 e4:0.5 |
+        f4:0.5 e4:1 d4:1.5 r:1 | r:0.5 d4:0.5 g4:1 r:0.5 e4:0.5 e4:0.5 f4:0.5 |
+        g4:0.5 e4:1 d4:1.5 r:1 | r:0.5 e4:2 r:1.5
+
+hook: Salt And Cumin
+type: Verse
+tempo: 90-106
+feel: easy
+style: latin
+strategy: between
+chords: C | Am | Dm | G | C | Am | Fm | G
+melody: g3:1 r:0.5 c4:0.5 c4:0.5 d4:1.5 | c4:0.5 a3:1.5 r:2 |
+        a3:1 r:0.5 d4:0.5 d4:0.5 e4:1.5 | d4:0.5 b3:1.5 r:2 |
+        g3:1 r:0.5 c4:0.5 c4:0.5 d4:1.5 | c4:0.5 e4:1.5 r:2 |
+        f4:1 r:0.5 f4:0.5 c4:0.5 d4:1.5 | d4:2.5 r:1.5
+
+hook: Old Town Ferry
+type: Verse
+tempo: 88-100
+feel: nostalgic
+style: latin
+strategy: between
+chords: Am | Am | Dm | Am | Am | Am | F | E
+melody: r:1 a3:0.5 b3:0.5 c4:0.5 e4:1.5 | d4:0.5 c4:0.5 a3:1 r:2 |
+        r:1 a3:0.5 d4:0.5 f4:0.5 e4:1.5 | c4:1.5 r:2.5 |
+        r:1 a3:0.5 b3:0.5 c4:0.5 e4:1.5 | d4:0.5 c4:0.5 e4:1 r:2 |
+        r:1 c4:0.5 c4:0.5 a3:0.5 c4:1.5 | b3:2 r:2
+
+hook: Hibiscus Street
+type: Verse
+tempo: 94-108
+feel: playful
+style: latin
+strategy: between
+chords: F | G | Em | Am | F | G | Em | A
+melody: c4:0.5 a3:0.5 c4:1 a3:0.5 d4:1.5 | d4:0.5 b3:1 r:2.5 |
+        b3:0.5 g3:0.5 b3:1 g3:0.5 b3:1.5 | c4:1.5 r:2.5 |
+        c4:0.5 a3:0.5 c4:1 a3:0.5 d4:1.5 | d4:0.5 g4:1 r:2.5 |
+        e4:0.5 e4:0.5 d4:1 b3:0.5 b3:1.5 | c#4:2 r:2
+
+hook: Slow Hips Sunday
+type: Verse
+tempo: 88-100
+feel: lazy
+style: latin
+strategy: between
+chords: Am7 | D7 | Fmaj7 | E7 | Am7 | D7 | Fmaj7 | E7
+melody: r:0.5 e4:1 c4:1 e4:0.5 d4:1 | c4:0.5 a3:1.5 r:2 |
+        r:0.5 e4:1 c4:1 a3:0.5 c4:1 | b3:2 r:2 |
+        r:0.5 e4:1 c4:1 e4:0.5 d4:1 | c4:0.5 d4:0.5 f#4:1 r:2 |
+        r:0.5 e4:1 e4:1 f4:0.5 e4:1 | d4:0.5 b3:2 r:1.5
+
+hook: Harbour Radio Love
+type: Verse
+tempo: 92-106
+feel: teasing
+style: latin
+strategy: between
+chords: C | G | Am | F | C | G | Ab | G
+melody: r:0.5 e4:0.5 c4:1 r:0.5 e4:0.5 d4:1 | b3:1.5 r:2.5 |
+        r:0.5 e4:0.5 c4:1 r:0.5 d4:0.5 c4:1 | a3:1.5 r:2.5 |
+        r:0.5 e4:0.5 c4:1 r:0.5 e4:0.5 d4:1 | b3:0.5 d4:1.5 r:2 |
+        r:0.5 eb4:0.5 c4:1 r:0.5 eb4:0.5 c4:1 | d4:2.5 r:1.5
+
+hook: Paper Fan Secrets
+type: Verse
+tempo: 90-104
+feel: sly
+style: latin
+strategy: between
+leadin: yes
+chords: Am | Dm | Am | E7 | Am | Dm | Am | Bb | E
+melody: r:3.5 a3:0.5 |
+        f4:1 e4:0.5 d4:1 c4:1.5 | a3:1.5 r:2 a3:0.5 |
+        d4:1 c4:0.5 b3:1 g#3:1.5 | a3:1.5 r:2 a3:0.5 |
+        f4:1 e4:0.5 d4:1 c4:1.5 | e4:1.5 r:2 e4:0.5 |
+        f4:1 d4:0.5 f4:1 d4:1.5 | e4:2 r:2
+
+hook: Lanterns Leaning In
+type: Pre-chorus
+tempo: 92-108
+feel: eager
+style: latin
+strategy: between
+chords: Dm | G | C | F | Dm | G | E | E
+melody: d4:0.5 f4:1 f4:0.5 a4:1 g4:1 | g4:1.5 r:2.5 |
+        e4:0.5 g4:1 g4:0.5 e4:1 g4:1 | a4:1.5 r:2.5 |
+        d4:0.5 f4:1 f4:0.5 a4:1 g4:1 | g4:0.5 b4:1.5 r:2 |
+        b4:1 a4:0.5 g#4:1 g#4:0.5 a4:1 | b4:3 r:1
+
+hook: Closer Than Music
+type: Pre-chorus
+tempo: 90-106
+feel: breathless
+style: latin
+strategy: between
+chords: F | G | Am | Am | F | G | Bb | G
+melody: r:0.5 c5:0.5 a4:1 c5:1 a4:1 | b4:0.5 g4:1.5 r:2 |
+        r:0.5 a4:0.5 g4:1 a4:1 b4:1 | c5:2 r:2 |
+        r:0.5 c5:0.5 a4:1 c5:1 a4:1 | b4:0.5 d5:1.5 r:2 |
+        r:0.5 d5:0.5 bb4:1 d5:1 bb4:1 | b4:3 r:1
+
+hook: Hands Like Weather
+type: Pre-chorus
+tempo: 88-104
+feel: swaying
+style: latin
+strategy: between
+chords: Am | Dm | G | C | Am | Dm | D | G
+melody: e4:1.5 e4:1.5 f4:1 | f4:0.5 e4:0.5 d4:1 r:2 |
+        g4:1.5 g4:1.5 a4:1 | g4:1 e4:1 r:2 |
+        e4:1.5 e4:1.5 f4:1 | f4:0.5 g4:0.5 a4:1 r:2 |
+        a4:1.5 a4:1.5 c5:1 | d5:2.5 r:1.5
+
+hook: Seven Steps Nearer
+type: Pre-chorus
+tempo: 92-108
+feel: chasing
+style: latin
+strategy: between
+leadin: yes
+chords: G | F | Em | D | G | F | Em | F | G
+melody: r:2.5 e4:0.5 f4:0.5 g4:0.5 |
+        a4:1.5 g4:0.5 a4:1 r:1 | g4:1 e4:1 r:0.5 e4:0.5 f4:0.5 g4:0.5 |
+        a4:1.5 g4:0.5 f#4:1 r:1 | g4:2 r:0.5 e4:0.5 f4:0.5 g4:0.5 |
+        a4:1.5 g4:0.5 a4:1 r:1 | g4:1 b4:1 r:0.5 a4:0.5 a4:0.5 b4:0.5 |
+        c5:1.5 b4:0.5 a4:1 c5:1 | d5:2.5 r:1.5
+
+hook: Perfume On Thursday
+type: Pre-chorus
+tempo: 88-102
+feel: longing
+style: latin
+strategy: between
+chords: Am | E | G | D | Am | E | F | E
+melody: r:0.5 a4:0.5 b4:0.5 c5:1 b4:1.5 | g#4:1.5 r:2.5 |
+        r:0.5 g4:0.5 a4:0.5 b4:1 a4:1.5 | f#4:1.5 r:2.5 |
+        r:0.5 a4:0.5 b4:0.5 c5:1 b4:1.5 | g#4:0.5 b4:1.5 r:2 |
+        r:0.5 a4:0.5 b4:0.5 c5:1 d5:1.5 | c5:1 b4:2 r:1
+
+hook: Tangled In Tempo
+type: Pre-chorus
+tempo: 94-110
+feel: bouncing
+style: latin
+strategy: between
+chords: C | F | C7 | F | C | F | Dm7 | G
+melody: e4:0.5 r:0.5 e4:0.5 g4:1 e4:0.5 g4:1 | a4:1.5 r:2.5 |
+        e4:0.5 r:0.5 e4:0.5 g4:1 a4:0.5 bb4:1 | a4:1.5 r:2.5 |
+        e4:0.5 r:0.5 e4:0.5 g4:1 e4:0.5 g4:1 | a4:0.5 c5:1.5 r:2 |
+        d5:0.5 r:0.5 d5:0.5 c5:1 a4:0.5 c5:1 | b4:3 r:1
+
+hook: Moon Over Bodega
+type: Pre-chorus
+tempo: 88-100
+feel: dreamy
+style: latin
+strategy: between
+chords: Fmaj7 | Em7 | Dm7 | A7 | Fmaj7 | Em7 | Dm7 | G
+melody: a4:2.5 g4:0.5 e4:1 | g4:0.5 b4:1.5 r:2 |
+        f4:2.5 g4:0.5 a4:1 | a4:0.5 c#5:1.5 r:2 |
+        a4:2.5 g4:0.5 e4:1 | g4:0.5 d5:1.5 r:2 |
+        c5:2.5 a4:0.5 c5:1 | b4:1 d5:2 r:1
+
+hook: Borrowed Maracas
+type: Pre-chorus
+tempo: 94-110
+feel: cheeky
+style: latin
+strategy: between
+chords: G | Am | F | C | G | Am | Fm | G
+melody: r:0.5 g4:0.5 r:0.5 g4:0.5 r:0.5 a4:0.5 b4:1 | c5:0.5 a4:1 r:2.5 |
+        r:0.5 f4:0.5 r:0.5 f4:0.5 r:0.5 g4:0.5 a4:1 | g4:0.5 e4:1 r:2.5 |
+        r:0.5 g4:0.5 r:0.5 g4:0.5 r:0.5 a4:0.5 b4:1 | c5:0.5 e5:1 r:2.5 |
+        r:0.5 c5:0.5 r:0.5 c5:0.5 r:0.5 ab4:0.5 c5:1 | d5:3 r:1
+
+hook: Where Rivers Flirt
+type: Pre-chorus
+tempo: 90-104
+feel: simmering
+style: latin
+strategy: between
+chords: Dm | Am | Bb | C | Dm | Am | Bb | E
+melody: f4:1 r:0.5 f4:0.5 r:0.5 e4:0.5 f4:1 | e4:0.5 c4:1.5 r:2 |
+        f4:1 r:0.5 f4:0.5 r:0.5 d4:0.5 f4:1 | g4:2 r:2 |
+        f4:1 r:0.5 f4:0.5 r:0.5 e4:0.5 f4:1 | e4:0.5 a4:1.5 r:2 |
+        bb4:1 r:0.5 bb4:0.5 r:0.5 a4:0.5 bb4:1 | b4:2.5 r:1.5
+
+hook: Sugar Cane Thunder
+type: Pre-chorus
+tempo: 92-108
+feel: fiery
+style: latin
+strategy: between
+chords: Am | G | F | E | Am | G | F | E
+melody: a4:0.5 a4:0.5 r:0.5 a4:0.5 r:0.5 c5:0.5 b4:0.5 a4:0.5 | b4:1 g4:1 r:2 |
+        a4:0.5 a4:0.5 r:0.5 a4:0.5 r:0.5 a4:0.5 g4:0.5 f4:0.5 | e4:2 r:2 |
+        a4:0.5 a4:0.5 r:0.5 a4:0.5 r:0.5 c5:0.5 b4:0.5 a4:0.5 | b4:1 d5:1 r:2 |
+        c5:0.5 c5:0.5 r:0.5 c5:0.5 r:0.5 d5:0.5 c5:0.5 a4:0.5 | g#4:1 b4:2 r:1
+
+hook: Slow Fire Dancing
+type: Chorus
+tempo: 90-106
+feel: sensual
+style: latin
+strategy: between
+chords: Am | F | C | G | Am | F | Dm | E
+melody: r:0.5 c5:0.5 d5:0.5 e5:1.5 d5:0.5 c5:0.5 | a4:2 r:2 |
+        r:0.5 c5:0.5 d5:0.5 e5:1.5 c5:0.5 d5:0.5 | b4:2 r:2 |
+        r:0.5 c5:0.5 d5:0.5 e5:1.5 d5:0.5 c5:0.5 | a4:0.5 c5:1.5 r:2 |
+        r:0.5 d5:0.5 d5:0.5 d5:1.5 c5:0.5 a4:0.5 | b4:3 r:1
+
+hook: Dance Me Sideways
+type: Chorus
+tempo: 94-110
+feel: joyful
+style: latin
+strategy: between
+chords: C | Am | F | G | C | Am | Fm | C
+melody: g4:0.5 c5:1 c5:0.5 r:0.5 b4:0.5 c5:0.5 d5:0.5 | e5:1 c5:1 r:2 |
+        a4:0.5 c5:1 c5:0.5 r:0.5 b4:0.5 c5:0.5 d5:0.5 | b4:2 r:2 |
+        g4:0.5 c5:1 c5:0.5 r:0.5 b4:0.5 c5:0.5 d5:0.5 | e5:0.5 c5:0.5 a4:1 r:2 |
+        ab4:0.5 c5:1 c5:0.5 r:0.5 c5:0.5 d5:0.5 d5:0.5 | e5:3 r:1
+
+hook: Every Window Open
+type: Chorus
+tempo: 88-104
+feel: soaring
+style: latin
+strategy: between
+chords: F | G | Em | Am | F | G | E | Am
+melody: a4:0.5 c5:2.5 b4:1 | b4:0.5 g4:1.5 r:2 |
+        g4:0.5 b4:2.5 a4:1 | c5:2 r:2 |
+        a4:0.5 c5:2.5 b4:1 | b4:0.5 d5:1.5 r:2 |
+        b4:0.5 e5:2.5 d5:1 | c5:3 r:1
+
+hook: Tamarind Skies
+type: Chorus
+tempo: 90-106
+feel: yearning
+style: latin
+strategy: between
+leadin: yes
+chords: E | Am | Dm | G | C | Am | Dm | Bb | E
+melody: r:3 e4:0.5 a4:0.5 |
+        c5:1.5 b4:0.5 a4:1 c5:1 | d5:2 r:1 e4:0.5 a4:0.5 |
+        b4:1.5 a4:0.5 g4:1 b4:1 | c5:2 r:1 e4:0.5 a4:0.5 |
+        c5:1.5 b4:0.5 a4:1 c5:1 | d5:0.5 e5:1.5 r:1 a4:0.5 c5:0.5 |
+        d5:1.5 c5:0.5 bb4:1 d5:1 | b4:2.5 r:1.5
+
+hook: Heart On Castanets
+type: Chorus
+tempo: 94-110
+feel: snappy
+style: latin
+strategy: between
+chords: Am | Em | F | C | Am | Em | F | D
+melody: e5:0.5 e5:0.5 r:0.5 c5:1 r:0.5 a4:1 | b4:2 r:2 |
+        c5:0.5 c5:0.5 r:0.5 a4:1 r:0.5 f4:1 | g4:2 r:2 |
+        e5:0.5 e5:0.5 r:0.5 c5:1 r:0.5 a4:1 | g4:0.5 b4:1.5 r:2 |
+        c5:0.5 c5:0.5 r:0.5 a4:1 r:0.5 c5:1 | d5:3 r:1
+
+hook: Sweet Contraband
+type: Chorus
+tempo: 88-102
+feel: smooth
+style: latin
+strategy: between
+chords: Dm7 | G | Cmaj7 | A7 | Dm7 | G | F | G
+melody: r:1 a4:0.5 c5:1 a4:0.5 c5:1 | b4:0.5 d5:1.5 r:2 |
+        r:1 g4:0.5 b4:1 g4:0.5 b4:1 | a4:0.5 c#5:1.5 r:2 |
+        r:1 a4:0.5 c5:1 a4:0.5 c5:1 | b4:0.5 g4:1.5 r:2 |
+        r:1 a4:0.5 c5:1 d5:0.5 c5:1 | e5:1 d5:2 r:1
+
+hook: Two Suns Rising
+type: Chorus
+tempo: 92-108
+feel: radiant
+style: latin
+strategy: between
+chords: C | G | Dm | F | C | G | Ab | G
+melody: g4:1 e5:1.5 d5:0.5 c5:1 | d5:0.5 b4:1.5 r:2 |
+        a4:1 d5:1.5 c5:0.5 a4:1 | c5:2 r:2 |
+        g4:1 e5:1.5 d5:0.5 c5:1 | b4:0.5 d5:1.5 r:2 |
+        c5:1 eb5:1.5 c5:0.5 c5:1 | d5:3 r:1
+
+hook: Kiss The Percussion
+type: Chorus
+tempo: 94-110
+feel: hot
+style: latin
+strategy: between
+chords: Am | G | F | E | Am | G | F | E7
+melody: r:0.5 c5:1 c5:1 d5:0.5 c5:1 | b4:0.5 a4:0.5 g4:1 r:2 |
+        r:0.5 a4:1 a4:1 c5:0.5 a4:1 | g#4:0.5 a4:0.5 b4:1 r:2 |
+        r:0.5 c5:1 c5:1 d5:0.5 c5:1 | b4:0.5 c5:0.5 d5:1 r:2 |
+        r:0.5 c5:1 c5:1 e5:0.5 c5:1 | d5:0.5 b4:2 r:1.5
+
+hook: Ocean Wears Red
+type: Chorus
+tempo: 90-104
+feel: romantic
+style: latin
+strategy: between
+chords: F | C | G | Am | F | C | Gm | C
+melody: c5:1.5 a4:1 c5:1.5 | e5:0.5 d5:0.5 c5:1 r:2 |
+        b4:1.5 g4:1 b4:1.5 | c5:0.5 b4:0.5 a4:1 r:2 |
+        c5:1.5 a4:1 c5:1.5 | e5:0.5 c5:0.5 g4:1 r:2 |
+        bb4:1.5 g4:1 bb4:1.5 | c5:3 r:1
+
+hook: Marigold Fever
+type: Chorus
+tempo: 92-108
+feel: restless
+style: latin
+strategy: between
+chords: E7 | Am | Dm | G | E7 | Am | Dm | Am
+melody: r:0.5 b4:0.5 b4:1 r:0.5 c5:0.5 d5:1 | c5:0.5 a4:2 r:1.5 |
+        r:0.5 a4:0.5 a4:1 r:0.5 b4:0.5 c5:1 | b4:0.5 g4:2 r:1.5 |
+        r:0.5 b4:0.5 b4:1 r:0.5 c5:0.5 d5:1 | c5:0.5 e5:2 r:1.5 |
+        r:0.5 d5:0.5 d5:1 r:0.5 c5:0.5 d5:1 | e5:3 r:1
+
+hook: Courtyard After Rain
+type: Bridge
+tempo: 88-102
+feel: hushed
+style: latin
+strategy: between
+chords: Fmaj7 | Fmaj7 | Em7 | Em7 | Fmaj7 | Fmaj7 | Dm7 | G
+melody: r:0.5 e4:0.5 a4:2 g4:1 | a4:0.5 c5:1.5 r:2 |
+        r:0.5 d4:0.5 g4:2 e4:1 | g4:0.5 b4:1.5 r:2 |
+        r:0.5 e4:0.5 a4:2 g4:1 | a4:0.5 c5:1 r:2.5 |
+        r:0.5 a4:0.5 d5:2 c5:1 | b4:3 r:1
+
+hook: Unwritten Postcard
+type: Bridge
+tempo: 92-108
+feel: faraway
+style: latin
+strategy: between
+chords: Ab | Bb | C | G | Ab | Bb | F | G
+melody: c5:1.5 c5:0.5 eb5:1 c5:1 | d5:2 r:2 |
+        c5:1.5 c5:0.5 e5:1 c5:1 | d5:1 b4:1 r:2 |
+        c5:1.5 c5:0.5 eb5:1 c5:1 | d5:0.5 bb4:1.5 r:2 |
+        a4:1.5 a4:0.5 c5:1 a4:1 | b4:2.5 r:1.5
+
+hook: Midnight Guava Stand
+type: Bridge
+tempo: 90-106
+feel: confiding
+style: latin
+strategy: between
+leadin: yes
+chords: E | Dm | E | Am | Am | Dm | E | F | G
+melody: r:2.5 a4:0.5 a4:0.5 a4:0.5 |
+        a4:1 f4:1.5 d4:1.5 | e4:1.5 r:1 a4:0.5 a4:0.5 a4:0.5 |
+        c5:1 b4:1.5 a4:1.5 | e4:1.5 r:1 a4:0.5 a4:0.5 a4:0.5 |
+        a4:1 f4:1.5 d4:1.5 | e4:0.5 g#4:1 r:1 b4:0.5 b4:0.5 b4:0.5 |
+        c5:1 a4:1.5 c5:1.5 | d5:2.5 r:1.5
+
+hook: Hammock Philosophy
+type: Bridge
+tempo: 88-100
+feel: content
+style: latin
+strategy: between
+chords: C | Em | F | G | C | Em | Fm | C
+melody: e4:1 g4:0.5 g4:1 e4:0.5 g4:1 | b4:1.5 r:2.5 |
+        f4:1 a4:0.5 a4:1 f4:0.5 a4:1 | b4:0.5 g4:1 r:2.5 |
+        e4:1 g4:0.5 g4:1 e4:0.5 g4:1 | b4:0.5 d5:1 r:2.5 |
+        c5:1 ab4:0.5 ab4:1 f4:0.5 ab4:1 | g4:3 r:1
+
+hook: Fireflies In Traffic
+type: Bridge
+tempo: 92-108
+feel: wonder
+style: latin
+strategy: between
+chords: Am | D7 | G | C | Am | D7 | F | G
+melody: r:1 e4:0.5 a4:1 b4:0.5 c5:1 | a4:0.5 f#4:1.5 r:2 |
+        r:1 d4:0.5 g4:1 a4:0.5 b4:1 | g4:0.5 e4:1.5 r:2 |
+        r:1 e4:0.5 a4:1 b4:0.5 c5:1 | c5:0.5 d5:1.5 r:2 |
+        r:1 a4:0.5 c5:1 d5:0.5 c5:1 | d5:3 r:1
+
+hook: Last Tango Taxi
+type: Bridge
+tempo: 90-106
+feel: dramatic
+style: latin
+strategy: between
+chords: E7 | Am | D7 | G | E7 | Am | F | E
+melody: b4:0.5 c5:0.5 r:0.5 b4:0.5 r:0.5 b4:0.5 g#4:1 | a4:2 r:2 |
+        a4:0.5 b4:0.5 r:0.5 a4:0.5 r:0.5 a4:0.5 f#4:1 | g4:2 r:2 |
+        b4:0.5 c5:0.5 r:0.5 b4:0.5 r:0.5 b4:0.5 g#4:1 | a4:0.5 c5:1.5 r:2 |
+        c5:0.5 d5:0.5 r:0.5 c5:0.5 r:0.5 c5:0.5 a4:1 | g#4:3 r:1
+
+hook: Silver Bangles Whisper
+type: Bridge
+tempo: 88-104
+feel: silky
+style: latin
+strategy: between
+chords: Dm7 | G7 | Cmaj7 | Fmaj7 | Dm7 | G7 | Bb | E
+melody: r:0.5 f4:1 a4:1 c5:0.5 a4:1 | b4:0.5 a4:0.5 g4:1 r:2 |
+        r:0.5 e4:1 g4:1 b4:0.5 g4:1 | a4:0.5 g4:0.5 f4:1 r:2 |
+        r:0.5 f4:1 a4:1 c5:0.5 a4:1 | b4:0.5 c5:0.5 d5:1 r:2 |
+        r:0.5 d5:1 bb4:1 d5:0.5 c5:1 | e5:2.5 r:1.5
+
+hook: Desert Rose Ticket
+type: Bridge
+tempo: 90-106
+feel: mysterious
+style: latin
+strategy: between
+chords: Am | Bb | Am | Bb | Am | Bb | F | E
+melody: a4:2 r:0.5 a4:0.5 c5:0.5 a4:0.5 | bb4:1 d5:1 r:2 |
+        c5:2 r:0.5 c5:0.5 e5:0.5 c5:0.5 | d5:1 bb4:1 r:2 |
+        a4:2 r:0.5 a4:0.5 c5:0.5 a4:0.5 | bb4:1 f4:1 r:2 |
+        a4:2 r:0.5 a4:0.5 g4:0.5 a4:0.5 | b4:3 r:1
+
+hook: Balcony Truce
+type: Bridge
+tempo: 94-110
+feel: hopeful
+style: latin
+strategy: between
+chords: G | F | C | G | G | F | Eb | G
+melody: d5:0.5 b4:1 d5:0.5 r:0.5 d5:0.5 c5:0.5 b4:0.5 | a4:2 r:2 |
+        c5:0.5 a4:1 c5:0.5 r:0.5 c5:0.5 d5:0.5 c5:0.5 | b4:2 r:2 |
+        d5:0.5 b4:1 d5:0.5 r:0.5 d5:0.5 c5:0.5 b4:0.5 | c5:2 r:2 |
+        bb4:0.5 g4:1 bb4:0.5 r:0.5 bb4:0.5 c5:0.5 bb4:0.5 | b4:3 r:1
+
+hook: Quiet Drum Confession
+type: Bridge
+tempo: 88-100
+feel: bare
+style: latin
+strategy: between
+chords: Am | Fmaj7 | Dm | E | Am | Fmaj7 | Dm | A
+melody: e4:1.5 a4:2.5 | a4:0.5 g4:0.5 e4:1 r:2 |
+        f4:1.5 a4:2.5 | g#4:2 r:2 |
+        e4:1.5 a4:2.5 | a4:0.5 b4:0.5 c5:1 r:2 |
+        d5:1.5 a4:2.5 | b4:1 c#5:2 r:1

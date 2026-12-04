@@ -1,0 +1,491 @@
+# Urban, edgy: half-spoken figures on two to four notes in A minor, most of them starting after the beat.
+
+hook: Side Door Talk
+type: Verse
+tempo: 78-96
+feel: muttered
+style: urban
+strategy: edgy
+chords: Am7 | Am7 | Fmaj7 | Fmaj7 | Am7 | Am7 | Fmaj7 | Fmaj7
+melody: r:0.5 a3:0.5 a3:0.5 c4:1 a3:0.5 a3:1 | g3:1.5 r:2.5 |
+        r:0.5 a3:0.5 a3:0.5 c4:1 e4:0.5 d4:0.5 c4:0.5 | a3:1.5 r:2.5 |
+        r:0.5 a3:0.5 a3:0.5 c4:1 a3:0.5 a3:1 | g3:0.5 a3:0.5 c4:1 r:2 |
+        r:0.5 c4:0.5 c4:0.5 d4:1 c4:0.5 a3:1 | c4:2 r:2
+
+hook: Cold Receipt
+type: Verse
+tempo: 84-102
+feel: dry
+style: urban
+strategy: edgy
+chords: Am | Em | Am | Em | Am | Em | Am | Em
+melody: r:1 e4:0.5 e4:0.5 r:0.5 e4:0.5 d4:0.5 e4:0.5 | b3:1 r:3 |
+        r:1 e4:0.5 e4:0.5 r:0.5 d4:0.5 c4:0.5 d4:0.5 | b3:1.5 g3:1 r:1.5 |
+        r:1 e4:0.5 e4:0.5 r:0.5 e4:0.5 d4:0.5 e4:0.5 | b3:0.5 b3:0.5 d4:1 r:2 |
+        r:0.5 c4:1 c4:0.5 a3:1 c4:0.5 d4:0.5 | b3:2.5 r:1.5
+
+hook: Basement Weather
+type: Verse
+tempo: 76-92
+feel: brooding
+style: urban
+strategy: edgy
+leadin: yes
+chords: Am | Dm | Am | Dm | Am | Dm | Am | Dm | Am
+melody: r:3 a3:0.5 c4:0.5 |
+        d4:0.5 d4:1 c4:0.5 d4:1 r:1 | c4:1 a3:1 r:1 a3:0.5 c4:0.5 |
+        d4:0.5 d4:1 e4:0.5 f4:1 d4:1 | e4:2 r:1 a3:0.5 c4:0.5 |
+        d4:0.5 d4:1 c4:0.5 d4:1 r:1 | c4:1 e4:1 r:1 a3:0.5 a3:0.5 |
+        a3:0.5 d4:1 c4:0.5 d4:1 c4:1 | a3:2.5 r:1.5
+
+hook: Paid In Silence
+type: Verse
+tempo: 80-98
+feel: clipped
+style: urban
+strategy: edgy
+chords: Am | G | F | F | Am | G | F | F
+melody: a3:0.75 a3:0.75 a3:0.5 r:0.5 c4:0.5 c4:0.5 a3:0.5 | b3:1.5 r:2.5 |
+        a3:0.75 a3:0.75 a3:0.5 r:0.5 c4:0.5 d4:0.5 c4:0.5 | a3:1 r:3 |
+        a3:0.75 a3:0.75 a3:0.5 r:0.5 c4:0.5 c4:0.5 a3:0.5 | b3:1 d4:1 r:2 |
+        c4:0.75 c4:0.75 c4:0.5 r:0.5 a3:0.5 g3:0.5 a3:0.5 | a3:2 r:2
+
+hook: Nobody Owes Nobody
+type: Verse
+tempo: 86-104
+feel: proud
+style: urban
+strategy: edgy
+chords: Am | Am | Dm | E | Am | Am | Dm | E
+melody: r:0.5 e4:1 e4:0.5 r:0.5 c4:0.5 e4:1 | c4:0.5 b3:0.5 a3:1 r:2 |
+        r:0.5 d4:1 d4:0.5 r:0.5 c4:0.5 d4:1 | b3:0.5 a3:0.5 g#3:1 r:2 |
+        r:0.5 e4:1 e4:0.5 r:0.5 c4:0.5 e4:1 | c4:0.5 d4:0.5 e4:1 r:2 |
+        r:0.5 f4:1 d4:0.5 r:0.5 d4:0.5 c4:1 | b3:2.5 r:1.5
+
+hook: Elevator Mirror
+type: Verse
+tempo: 75-90
+feel: intimate
+style: urban
+strategy: edgy
+chords: Fmaj7 | Am7 | Fmaj7 | Am7 | Fmaj7 | Am7 | Fmaj7 | Am7
+melody: r:1.5 c4:0.5 c4:0.5 c4:0.5 b3:0.5 c4:0.5 | e4:1.5 c4:0.5 r:2 |
+        r:1.5 c4:0.5 c4:0.5 c4:0.5 d4:0.5 c4:0.5 | a3:2 r:2 |
+        r:1.5 c4:0.5 c4:0.5 c4:0.5 b3:0.5 c4:0.5 | e4:1 g4:1 r:2 |
+        r:1.5 e4:0.5 e4:0.5 d4:0.5 c4:0.5 d4:0.5 | c4:1 a3:1.5 r:1.5
+
+hook: Second Phone Rings
+type: Verse
+tempo: 88-104
+feel: suspicious
+style: urban
+strategy: edgy
+chords: Am | C | G | G | Am | C | G | G
+melody: r:0.5 a3:0.5 c4:1 c4:0.5 c4:1.5 | r:0.5 c4:0.5 d4:0.5 e4:1 r:1.5 |
+        r:0.5 b3:0.5 d4:1 d4:0.5 d4:1.5 | r:0.5 d4:0.5 c4:0.5 b3:1 r:1.5 |
+        r:0.5 a3:0.5 c4:1 c4:0.5 c4:1.5 | r:0.5 c4:0.5 d4:0.5 g3:1 r:1.5 |
+        r:0.5 b3:0.5 d4:1 b3:0.5 d4:1.5 | b3:2.5 r:1.5
+
+hook: Concrete Lullabies
+type: Verse
+tempo: 80-96
+feel: hypnotic
+style: urban
+strategy: edgy
+chords: Am | F | Am | F | Am | F | Am | F
+melody: r:0.5 e4:0.5 d4:0.5 e4:0.5 r:0.5 d4:0.5 c4:0.5 d4:0.5 | a3:2 r:2 |
+        r:0.5 e4:0.5 d4:0.5 e4:0.5 r:0.5 d4:0.5 c4:0.5 a3:0.5 | c4:2 r:2 |
+        r:0.5 e4:0.5 d4:0.5 e4:0.5 r:0.5 d4:0.5 c4:0.5 d4:0.5 | a3:0.5 c4:0.5 f4:1 r:2 |
+        r:0.5 e4:0.5 e4:0.5 c4:1 a3:0.5 c4:1 | a3:2.5 r:1.5
+
+hook: Borrowed Jacket
+type: Verse
+tempo: 90-105
+feel: strut
+style: urban
+strategy: edgy
+chords: Am7 | D | Am7 | D | Am7 | D | Am7 | D
+melody: a3:0.5 r:0.5 a3:0.5 c4:0.5 r:0.5 a3:0.5 c4:0.5 d4:0.5 | d4:1 a3:1 r:2 |
+        a3:0.5 r:0.5 a3:0.5 c4:0.5 r:0.5 e4:0.5 d4:0.5 c4:0.5 | d4:1.5 r:2.5 |
+        a3:0.5 r:0.5 a3:0.5 c4:0.5 r:0.5 a3:0.5 c4:0.5 d4:0.5 | f#4:1 e4:0.5 d4:0.5 r:2 |
+        e4:0.5 r:0.5 e4:0.5 d4:0.5 r:0.5 c4:0.5 a3:0.5 c4:0.5 | a3:2 r:2
+
+hook: Traffic Light Prayer
+type: Verse
+tempo: 76-94
+feel: pleading
+style: urban
+strategy: edgy
+leadin: yes
+chords: Em | Am | Am | Em | Em | Am | Am | Em | Em
+melody: r:2.5 e4:0.5 e4:0.5 e4:0.5 |
+        e4:1 c4:0.5 e4:1 d4:1.5 | c4:1 r:1.5 e4:0.5 e4:0.5 e4:0.5 |
+        e4:1 d4:0.5 e4:1 d4:1.5 | b3:1 r:1.5 e4:0.5 e4:0.5 e4:0.5 |
+        e4:1 c4:0.5 e4:1 d4:1.5 | a3:1 r:1.5 g3:0.5 a3:0.5 b3:0.5 |
+        b3:1 b3:0.5 d4:1 b3:1.5 | e4:2 r:2
+
+hook: Pressure In Pockets
+type: Pre-chorus
+tempo: 80-100
+feel: building
+style: urban
+strategy: edgy
+chords: F | G | Am7 | Am7 | F | G | Am7 | E
+melody: r:0.5 c4:0.5 c4:0.5 a3:0.5 c4:1.5 r:0.5 | r:0.5 d4:0.5 d4:0.5 b3:0.5 d4:1 r:1 |
+        r:0.5 e4:0.5 e4:0.5 c4:0.5 e4:1.5 r:0.5 | r:0.5 g4:0.5 g4:0.5 e4:0.5 g4:1 r:1 |
+        r:0.5 c4:0.5 c4:0.5 a3:0.5 c4:1.5 r:0.5 | r:0.5 d4:0.5 d4:0.5 b3:0.5 g4:1 r:1 |
+        r:0.5 a4:0.5 a4:0.5 g4:0.5 a4:1.5 r:0.5 | b4:3 r:1
+
+hook: Count My Exits
+type: Pre-chorus
+tempo: 82-100
+feel: tense
+style: urban
+strategy: edgy
+chords: Dm | Dm | Am | Am | Dm | Dm | E | E
+melody: d4:0.5 f4:1 d4:0.5 f4:1 e4:1 | d4:1.5 r:2.5 |
+        c4:0.5 e4:1 c4:0.5 e4:1 g4:1 | e4:2 r:2 |
+        d4:0.5 f4:1 d4:0.5 f4:1 e4:1 | d4:0.5 f4:0.5 a4:1.5 r:1.5 |
+        g#4:1 g#4:0.5 a4:1 g#4:1.5 | b4:2.5 r:1.5
+
+hook: Slow Burn Signal
+type: Pre-chorus
+tempo: 75-92
+feel: smouldering
+style: urban
+strategy: edgy
+chords: F | C | G | Am | F | C | G | Am
+melody: r:1 a4:0.5 g4:0.5 a4:1 g4:1 | e4:2 r:2 |
+        r:1 g4:0.5 g4:0.5 b4:1 a4:1 | a4:2 r:2 |
+        r:1 a4:0.5 g4:0.5 a4:1 g4:1 | e4:0.5 g4:0.5 c5:1 r:2 |
+        r:1 b4:0.5 a4:0.5 b4:1 d5:1 | c5:3 r:1
+
+hook: Static Rising
+type: Pre-chorus
+tempo: 88-105
+feel: chant
+style: urban
+strategy: edgy
+chords: Am7 | Am7 | F | F | Am7 | Am7 | G | G
+melody: r:0.5 e4:0.5 e4:0.5 e4:0.5 r:0.5 e4:0.5 g4:1 | e4:1 r:3 |
+        r:0.5 f4:0.5 f4:0.5 f4:0.5 r:0.5 f4:0.5 a4:1 | f4:1 r:3 |
+        r:0.5 e4:0.5 e4:0.5 e4:0.5 r:0.5 e4:0.5 g4:1 | e4:0.5 g4:0.5 a4:1 r:2 |
+        r:0.5 g4:0.5 g4:0.5 g4:0.5 r:0.5 g4:0.5 b4:1 | d5:2.5 r:1.5
+
+hook: Twelve Missed Calls
+type: Pre-chorus
+tempo: 78-96
+feel: urgent
+style: urban
+strategy: edgy
+leadin: yes
+chords: E | Am | G | F | Em | Am | G | F | E
+melody: r:3 c4:0.5 d4:0.5 |
+        e4:1.5 e4:1.5 d4:1 | d4:1 b3:1 r:1 c4:0.5 d4:0.5 |
+        f4:1.5 f4:1.5 e4:1 | e4:2 r:1 c4:0.5 d4:0.5 |
+        e4:1.5 e4:1.5 d4:1 | d4:1 g4:1 r:1 g4:0.5 g4:0.5 |
+        a4:1.5 a4:1.5 a4:1 | a4:1 g#4:2 r:1
+
+hook: Hold The Wire
+type: Pre-chorus
+tempo: 76-94
+feel: nervous
+style: urban
+strategy: edgy
+chords: Dm7 | Am7 | Dm7 | Am7 | Dm7 | Am7 | F | G
+melody: r:1.5 a4:0.5 r:0.5 a4:0.5 g4:0.5 a4:0.5 | e4:2 r:2 |
+        r:1.5 a4:0.5 r:0.5 a4:0.5 c5:0.5 a4:0.5 | g4:2 r:2 |
+        r:1.5 a4:0.5 r:0.5 a4:0.5 g4:0.5 a4:0.5 | e4:0.5 g4:1.5 r:2 |
+        r:0.5 a4:1 a4:0.5 c5:1 a4:1 | b4:3 r:1
+
+hook: Glass Floor Dancing
+type: Pre-chorus
+tempo: 84-102
+feel: daring
+style: urban
+strategy: edgy
+chords: F | G | F | G | F | G | F | G
+melody: c4:0.75 c4:0.75 d4:0.5 f4:2 | r:0.5 g4:1 f4:0.5 d4:1 r:1 |
+        a4:0.75 a4:0.75 g4:0.5 f4:2 | r:0.5 d4:1 f4:0.5 g4:1 r:1 |
+        c4:0.75 c4:0.75 d4:0.5 f4:2 | r:0.5 g4:1 a4:0.5 g4:1 r:1 |
+        a4:0.75 a4:0.75 g4:0.5 a4:2 | r:0.5 c5:1 b4:1.5 r:1
+
+hook: Breathe Through Teeth
+type: Pre-chorus
+tempo: 80-98
+feel: restrained
+style: urban
+strategy: edgy
+chords: Am | F | Dm | E | Am | F | Dm | E
+melody: c5:0.5 b4:1 a4:1.5 r:1 | a4:0.5 g4:1 f4:1 r:1.5 |
+        f4:0.5 g4:1 a4:1.5 r:1 | g#4:1.5 r:2.5 |
+        c5:0.5 b4:1 a4:1.5 r:1 | a4:0.5 g4:1 a4:1 r:1.5 |
+        a4:0.5 b4:1 d5:1.5 r:1 | d5:0.5 b4:2 r:1.5
+
+hook: Wolves Downtown
+type: Pre-chorus
+tempo: 86-104
+feel: prowling
+style: urban
+strategy: edgy
+chords: Am | Am | G | G | Am | Am | G | G
+melody: r:0.5 a3:0.5 e4:1.5 d4:0.5 e4:1 | c4:1.5 r:2.5 |
+        r:0.5 b3:0.5 d4:1.5 c4:0.5 d4:1 | g4:1.5 r:2.5 |
+        r:0.5 a3:0.5 e4:1.5 d4:0.5 e4:1 | c4:0.5 d4:0.5 e4:1 r:2 |
+        r:0.5 g4:0.5 g4:1.5 a4:0.5 b4:1 | a4:1 b4:2 r:1
+
+hook: Last Warning Lamp
+type: Pre-chorus
+tempo: 78-98
+feel: ominous
+style: urban
+strategy: edgy
+chords: Em | Em | F | F | Em | Em | F | G
+melody: r:1 b3:0.5 b3:0.5 e4:0.5 e4:0.5 g4:1 | e4:1.5 r:2.5 |
+        r:1 c4:0.5 c4:0.5 f4:0.5 f4:0.5 a4:1 | g4:0.5 f4:1 r:2.5 |
+        r:1 b3:0.5 b3:0.5 e4:0.5 e4:0.5 g4:1 | g4:1.5 r:2.5 |
+        r:1 f4:0.5 f4:0.5 a4:0.5 a4:0.5 c5:1 | d5:2.5 r:1.5
+
+hook: Teeth In Velvet
+type: Chorus
+tempo: 80-98
+feel: seductive
+style: urban
+strategy: edgy
+chords: Am | F | Am | F | Am | F | Am | F
+melody: r:0.5 a4:0.5 c5:1 a4:0.5 c5:1.5 | a4:2 r:2 |
+        r:0.5 a4:0.5 c5:1 a4:0.5 d5:1.5 | c5:2 r:2 |
+        r:0.5 a4:0.5 c5:1 a4:0.5 c5:1.5 | g4:0.5 a4:2 r:1.5 |
+        r:0.5 e5:0.5 e5:1 d5:0.5 c5:1.5 | a4:3 r:1
+
+hook: Crown Of Smoke
+type: Chorus
+tempo: 76-94
+feel: regal
+style: urban
+strategy: edgy
+chords: Am | Em | F | G | Am | Em | F | G
+melody: c5:1.5 b4:1.5 a4:1 | b4:2.5 r:1.5 |
+        c5:1.5 b4:1.5 a4:1 | b4:1 g4:1.5 r:1.5 |
+        c5:1.5 b4:1.5 a4:1 | b4:1 e5:1.5 r:1.5 |
+        c5:1.5 c5:1.5 d5:1 | b4:3 r:1
+
+hook: Run The Corner
+type: Chorus
+tempo: 88-105
+feel: chant
+style: urban
+strategy: edgy
+chords: Am | Am | C | G | Am | Am | C | G
+melody: r:0.5 c5:0.5 c5:0.5 c5:0.5 r:0.5 c5:0.5 a4:0.5 c5:0.5 | a4:2 r:2 |
+        r:0.5 c5:0.5 c5:0.5 c5:0.5 r:0.5 c5:0.5 d5:0.5 c5:0.5 | b4:2 r:2 |
+        r:0.5 c5:0.5 c5:0.5 c5:0.5 r:0.5 c5:0.5 a4:0.5 c5:0.5 | a4:0.5 c5:0.5 e5:1 r:2 |
+        r:0.5 e5:0.5 e5:0.5 e5:0.5 r:0.5 d5:0.5 c5:0.5 d5:0.5 | d5:2.5 r:1.5
+
+hook: Midnight Owes Me
+type: Chorus
+tempo: 82-100
+feel: defiant
+style: urban
+strategy: edgy
+leadin: yes
+chords: G | Am | F | C | G | Am | F | C | G
+melody: r:2.5 e4:0.5 g4:0.5 a4:0.5 |
+        c5:1.5 a4:1.5 g4:1 | a4:1.5 r:1 e4:0.5 g4:0.5 a4:0.5 |
+        c5:1.5 d5:1.5 c5:1 | b4:1.5 r:1 e4:0.5 g4:0.5 a4:0.5 |
+        c5:1.5 a4:1.5 g4:1 | c5:1.5 r:1 a4:0.5 c5:0.5 d5:0.5 |
+        e5:1.5 d5:1.5 c5:1 | d5:2.5 r:1.5
+
+hook: Venom And Honey
+type: Chorus
+tempo: 78-96
+feel: dangerous
+style: urban
+strategy: edgy
+chords: Dm7 | Am | E | Am | Dm7 | Am | E7 | Am
+melody: r:0.5 d5:1 d5:0.5 c5:0.5 d5:1.5 | c5:2 r:2 |
+        r:0.5 b4:1 b4:0.5 g#4:0.5 b4:1.5 | a4:2 r:2 |
+        r:0.5 d5:1 d5:0.5 c5:0.5 d5:1.5 | c5:0.5 e5:1.5 r:2 |
+        r:0.5 d5:1 c5:0.5 b4:0.5 b4:1.5 | a4:3 r:1
+
+hook: Glasshouse Riot
+type: Chorus
+tempo: 90-105
+feel: explosive
+style: urban
+strategy: edgy
+chords: Am | G | Am | G | Am | G | F | G
+melody: a4:0.75 a4:0.75 e5:1.5 d5:1 | b4:2 r:2 |
+        a4:0.75 a4:0.75 c5:1.5 b4:1 | g4:2 r:2 |
+        a4:0.75 a4:0.75 e5:1.5 d5:1 | b4:1 d5:1.5 r:1.5 |
+        c5:0.75 c5:0.75 c5:1.5 a4:1 | b4:3 r:1
+
+hook: Echo In Handcuffs
+type: Chorus
+tempo: 75-92
+feel: aching
+style: urban
+strategy: edgy
+chords: F | Am | F | Am7 | F | Am | G | Am
+melody: r:1.5 e5:1 d5:0.5 c5:1 | c5:0.5 a4:2 r:1.5 |
+        r:1.5 d5:1 c5:0.5 a4:1 | a4:0.5 g4:2 r:1.5 |
+        r:1.5 e5:1 d5:0.5 c5:1 | c5:0.5 e5:2 r:1.5 |
+        r:1.5 d5:1 b4:0.5 d5:1 | c5:3 r:1
+
+hook: Ice On Asphalt
+type: Chorus
+tempo: 84-102
+feel: cold
+style: urban
+strategy: edgy
+chords: Em | Am | Em | Am | Em | Am | Em7 | Am
+melody: b4:1 r:0.5 b4:0.5 g4:0.5 b4:1.5 | a4:2 r:2 |
+        b4:1 r:0.5 b4:0.5 g4:0.5 d5:1.5 | c5:2 r:2 |
+        b4:1 r:0.5 b4:0.5 g4:0.5 b4:1.5 | a4:0.5 c5:1.5 r:2 |
+        e5:1 r:0.5 e5:0.5 d5:0.5 b4:1.5 | c5:3 r:1
+
+hook: No Halo Needed
+type: Chorus
+tempo: 80-98
+feel: unapologetic
+style: urban
+strategy: edgy
+chords: Am | Dm | F | E | Am | Dm | F | E
+melody: r:1 e5:0.5 e5:0.5 c5:1 e5:1 | d5:2.5 r:1.5 |
+        r:1 c5:0.5 c5:0.5 a4:1 c5:1 | b4:2.5 r:1.5 |
+        r:1 e5:0.5 e5:0.5 c5:1 e5:1 | d5:1 a4:1.5 r:1.5 |
+        r:1 c5:0.5 c5:0.5 a4:1 d5:1 | e5:3 r:1
+
+hook: Ransom Of Light
+type: Chorus
+tempo: 76-94
+feel: dramatic
+style: urban
+strategy: edgy
+chords: Fmaj7 | G | Am | Am | Fmaj7 | G | Am | Am
+melody: e5:2 r:0.5 e5:0.5 d5:0.5 c5:0.5 | d5:1 b4:1 r:2 |
+        c5:2 r:0.5 c5:0.5 b4:0.5 a4:0.5 | c5:1 a4:1 r:2 |
+        e5:2 r:0.5 e5:0.5 d5:0.5 c5:0.5 | b4:0.5 d5:1.5 r:2 |
+        c5:2 r:0.5 a4:0.5 b4:0.5 c5:0.5 | b4:1 a4:2 r:1
+
+hook: Room Without Doors
+type: Bridge
+tempo: 76-94
+feel: floating
+style: urban
+strategy: edgy
+chords: F | F | C | C | F | F | G | E
+melody: r:0.5 a4:0.5 a4:2 g4:1 | a4:0.5 c5:1.5 r:2 |
+        r:0.5 g4:0.5 g4:2 e4:1 | g4:2 r:2 |
+        r:0.5 a4:0.5 a4:2 g4:1 | a4:0.5 f4:1.5 r:2 |
+        r:0.5 g4:0.5 b4:2 d5:1 | b4:3 r:1
+
+hook: Halfway Out Loud
+type: Bridge
+tempo: 82-100
+feel: unsettled
+style: urban
+strategy: edgy
+chords: Bb | Am | Bb | Am | Bb | Am | F | G
+melody: d5:0.5 r:0.5 d5:0.5 bb4:1 d5:1.5 | c5:2 r:2 |
+        d5:0.5 r:0.5 d5:0.5 bb4:1 c5:1.5 | a4:2 r:2 |
+        d5:0.5 r:0.5 d5:0.5 bb4:1 d5:1.5 | c5:0.5 e5:1.5 r:2 |
+        c5:0.5 r:0.5 c5:0.5 a4:1 c5:1.5 | d5:2.5 r:1.5
+
+hook: Whispered Statement
+type: Bridge
+tempo: 78-98
+feel: spoken
+style: urban
+strategy: edgy
+chords: Dm | Dm | Am | Am | Dm | Dm | G | E
+melody: r:0.5 a3:0.5 d4:0.5 d4:0.5 r:0.5 d4:0.5 e4:0.5 d4:0.5 | f4:1.5 r:2.5 |
+        r:0.5 a3:0.5 c4:0.5 c4:0.5 r:0.5 c4:0.5 d4:0.5 c4:0.5 | e4:1.5 r:2.5 |
+        r:0.5 a3:0.5 d4:0.5 d4:0.5 r:0.5 d4:0.5 e4:0.5 d4:0.5 | f4:0.5 a4:1 r:2.5 |
+        r:0.5 g4:0.5 g4:0.5 g4:0.5 r:0.5 g4:0.5 a4:0.5 g4:0.5 | g#4:3 r:1
+
+hook: Empty Stadium Heart
+type: Bridge
+tempo: 75-90
+feel: lonely
+style: urban
+strategy: edgy
+chords: Fmaj7 | Em7 | Fmaj7 | Em7 | Fmaj7 | Em7 | Dm7 | E
+melody: r:0.5 c5:2.5 b4:1 | b4:0.5 g4:2 r:1.5 |
+        r:0.5 a4:2.5 g4:1 | g4:0.5 e4:2 r:1.5 |
+        r:0.5 c5:2.5 b4:1 | b4:0.5 d5:2 r:1.5 |
+        r:0.5 c5:2.5 d5:1 | c5:1 b4:2 r:1
+
+hook: Match Meets Alibi
+type: Bridge
+tempo: 86-104
+feel: relentless
+style: urban
+strategy: edgy
+chords: Am | Am | Am | Am | Am7 | Am7 | F | E
+melody: r:1 e4:0.5 g4:1 g4:0.5 a4:1 | a4:0.5 e4:1 r:2.5 |
+        r:1 e4:0.5 g4:1 g4:0.5 c5:1 | c5:0.5 a4:1 r:2.5 |
+        r:1 e4:0.5 g4:1 g4:0.5 a4:1 | a4:0.5 g4:1 r:2.5 |
+        r:1 f4:0.5 a4:1 a4:0.5 c5:1 | b4:3 r:1
+
+hook: Every Street Lies
+type: Bridge
+tempo: 80-98
+feel: wide
+style: urban
+strategy: edgy
+leadin: yes
+chords: G | C | G | Dm | F | C | G | Dm | F
+melody: r:3 g4:0.5 g4:0.5 |
+        e5:1.5 d5:1 c5:1.5 | b4:1.5 r:1.5 b4:0.5 b4:0.5 |
+        d5:1.5 c5:1 a4:1.5 | c5:1.5 r:1.5 g4:0.5 g4:0.5 |
+        e5:1.5 d5:1 c5:1.5 | d5:1.5 r:1.5 b4:0.5 b4:0.5 |
+        d5:1.5 e5:1 d5:1.5 | c5:2.5 r:1.5
+
+hook: Quiet Before Sirens
+type: Bridge
+tempo: 76-92
+feel: held back
+style: urban
+strategy: edgy
+chords: Am | E | Am | E | Am | E | F | E
+melody: r:1 c5:0.5 b4:1 a4:1.5 | g#4:1.5 r:2.5 |
+        r:1 c5:0.5 b4:1 c5:1.5 | b4:1.5 r:2.5 |
+        r:1 c5:0.5 b4:1 a4:1.5 | g#4:0.5 b4:1.5 r:2 |
+        r:1 c5:0.5 c5:1 d5:1.5 | e5:2.5 r:1.5
+
+hook: Smoke Ring Theory
+type: Bridge
+tempo: 82-100
+feel: jazzy
+style: urban
+strategy: edgy
+chords: Dm7 | G | Em7 | Am | Dm7 | G | F | E
+melody: f4:0.75 a4:0.75 c5:1 a4:1.5 | b4:1 g4:1 r:2 |
+        g4:0.75 b4:0.75 d5:1 b4:1.5 | c5:1 a4:1 r:2 |
+        f4:0.75 a4:0.75 c5:1 a4:1.5 | b4:1 d5:1 r:2 |
+        c5:0.75 c5:0.75 a4:1 c5:1.5 | b4:1 g#4:2 r:1
+
+hook: Shadow Works Overtime
+type: Bridge
+tempo: 88-105
+feel: stabbing
+style: urban
+strategy: edgy
+chords: F | G | Am | Am | F | G | F | Am
+melody: r:0.5 c5:0.5 r:0.5 c5:0.5 r:0.5 c5:0.5 c5:0.5 d5:0.5 | b4:1.5 r:2.5 |
+        r:0.5 c5:0.5 r:0.5 c5:0.5 r:0.5 c5:0.5 d5:0.5 e5:0.5 | c5:1.5 r:2.5 |
+        r:0.5 c5:0.5 r:0.5 c5:0.5 r:0.5 c5:0.5 c5:0.5 d5:0.5 | d5:1.5 r:2.5 |
+        r:0.5 a4:0.5 r:0.5 a4:0.5 r:0.5 a4:0.5 a4:0.5 g4:0.5 | e4:3 r:1
+
+hook: Cut The Streetlights
+type: Bridge
+tempo: 78-96
+feel: strange
+style: urban
+strategy: edgy
+chords: C | Em | F | Fm | C | Em | F | Fm
+melody: r:0.5 e4:1 g4:0.5 e4:1 g4:1 | b4:2 r:2 |
+        r:0.5 f4:1 a4:0.5 f4:1 a4:1 | ab4:2 r:2 |
+        r:0.5 e4:1 g4:0.5 e4:1 g4:1 | b4:0.5 g4:1.5 r:2 |
+        r:0.5 a4:1 c5:0.5 a4:1 c5:1 | c5:1 ab4:2 r:1

@@ -1,0 +1,417 @@
+# Bright pop, in between: one clear idea, varied when it returns; a signature leap and one surprising chord.
+
+hook: Borrowed Umbrella
+type: Verse
+tempo: 102-120
+feel: moody
+style: brightPop
+strategy: between
+chords: Am | F | C | E | Am | F | Dm | E
+melody: r:0.5 a3:0.5 c4:0.5 c4:1 b3:0.5 c4:1 | c4:0.5 a3:2 r:1.5 | r:0.5 g3:0.5 c4:0.5 e4:1 d4:0.5 c4:1 | b3:0.5 g#3:2 r:1.5 |
+        r:0.5 a3:0.5 c4:0.5 c4:1 b3:0.5 c4:1 | c4:0.5 d4:1 c4:1 r:1.5 | r:0.5 a3:0.5 d4:0.5 f4:1 e4:0.5 d4:1 | e4:1 b3:2 r:1 |
+
+hook: Second Hand Spring
+type: Verse
+tempo: 100-116
+feel: tender
+style: brightPop
+strategy: between
+leadin: yes
+chords: G | C | Em | F | Fm | C | Em | F | G
+melody: r:3 b3:0.5 d4:0.5 |
+        e4:1.5 c4:0.5 g3:1 c4:1 | b3:1.5 r:1.5 b3:0.5 d4:0.5 | c4:1 a3:0.5 c4:1 d4:0.5 c4:1 | c4:0.5 ab3:1.5 r:1 b3:0.5 d4:0.5 |
+        e4:1.5 c4:0.5 g3:0.5 c4:1 d4:0.5 | b3:1 e4:1 r:1 d4:0.5 c4:0.5 | a3:1.5 c4:1 d4:0.5 e4:1 | d4:3 r:1 |
+
+hook: Half Price Moon
+type: Verse
+tempo: 108-126
+feel: restless
+style: brightPop
+strategy: between
+chords: Am | Dm | F | E | Am | Dm | F | G
+melody: a3:0.5 e4:1.5 d4:0.5 c4:1 d4:0.5 | d4:1 a3:1.5 r:1.5 | r:0.5 a3:0.5 c4:0.5 d4:0.5 c4:0.5 c4:1 a3:0.5 | b3:2 r:2 |
+        a3:0.5 e4:1.5 d4:0.5 c4:0.5 d4:1 | d4:0.5 f4:1 d4:1 r:1.5 | r:0.5 a3:0.5 c4:0.5 d4:0.5 c4:0.5 e4:1 c4:0.5 | d4:0.5 b3:2.5 r:1 |
+
+hook: Kitchen Floor Radio
+type: Verse
+tempo: 104-122
+feel: loose
+style: brightPop
+strategy: between
+chords: F | C | Bb | F | F | C | Bb | G
+melody: a3:0.5 a3:0.5 c4:1 r:0.5 a3:0.5 c4:0.5 d4:0.5 | e4:1 c4:1.5 r:1.5 | d4:0.5 d4:0.5 bb3:1 r:0.5 bb3:0.5 d4:0.5 c4:0.5 | c4:1 a3:1.5 r:1.5 |
+        a3:0.5 a3:0.5 c4:1 r:0.5 a3:0.5 c4:0.5 d4:0.5 | e4:0.5 g4:1 e4:1 r:1.5 | d4:0.5 d4:0.5 f4:1 r:0.5 f4:0.5 d4:0.5 c4:0.5 | d4:1 b3:2 r:1 |
+
+hook: Wrong Platform
+type: Verse
+tempo: 110-128
+feel: wry
+style: brightPop
+strategy: between
+chords: C | E | Am | F | C | E | Am | G
+melody: g3:1 c4:0.5 c4:1 d4:0.5 e4:1 | e4:0.5 b3:0.5 g#3:1.5 r:1.5 | a3:1 c4:0.5 c4:1 b3:0.5 a3:1 | c4:0.5 d4:0.5 c4:1.5 r:1.5 |
+        g3:1 c4:0.5 c4:1 d4:0.5 e4:1 | e4:0.5 d4:0.5 b3:1.5 r:1.5 | c4:0.5 c4:1 a3:0.5 c4:0.5 e4:1 d4:0.5 | d4:3 r:1 |
+
+hook: Coat Check Confession
+type: Verse
+tempo: 106-124
+feel: sly
+style: brightPop
+strategy: between
+leadin: yes
+chords: G | Am | G | D | F | Am | G | F | G
+melody: r:2.5 c4:0.5 c4:0.5 d4:0.5 |
+        e4:1 c4:1.5 a3:0.5 c4:1 | b3:1.5 r:1 c4:0.5 c4:0.5 d4:0.5 | d4:1 f#4:1.5 d4:0.5 a3:1 | c4:1.5 r:1 c4:0.5 c4:0.5 d4:0.5 |
+        e4:1 c4:0.5 a3:1.5 c4:1 | d4:1.5 r:1 d4:0.5 d4:0.5 e4:0.5 | f4:1 c4:1.5 c4:0.5 a3:1 | b3:1 d4:2 r:1 |
+
+hook: Lamplight Alibi
+type: Verse
+tempo: 100-118
+feel: smooth
+style: brightPop
+strategy: between
+chords: Dm7 | G | Em | A7 | Dm7 | G | F | G
+melody: r:1 d4:0.5 f4:1 e4:0.5 d4:0.5 c4:0.5 | b3:1 d4:1.5 r:1.5 | r:1 b3:0.5 e4:1 d4:0.5 b3:0.5 d4:0.5 | c#4:1 a3:1.5 r:1.5 |
+        r:1 d4:0.5 f4:1 e4:0.5 d4:1 | b3:0.5 d4:0.5 g4:1.5 r:1.5 | r:1 a3:0.5 c4:1 c4:0.5 d4:0.5 c4:0.5 | d4:3 r:1 |
+
+hook: Rent Day Sunset
+type: Verse
+tempo: 112-130
+feel: shrugging
+style: brightPop
+strategy: between
+chords: C | Gm | F | C | C | Gm | F | G
+melody: e4:0.5 e4:1 d4:0.5 r:0.5 c4:0.5 d4:0.5 e4:0.5 | d4:1.5 bb3:1 r:1.5 | c4:0.5 c4:1 a3:0.5 r:0.5 a3:0.5 c4:0.5 d4:0.5 | c4:1 e4:1.5 r:1.5 |
+        e4:0.5 e4:1 d4:0.5 r:0.5 c4:0.5 d4:0.5 e4:0.5 | d4:0.5 f4:1 d4:1 r:1.5 | c4:0.5 c4:1 a3:0.5 c4:1 d4:0.5 c4:0.5 | d4:1 b3:2 r:1 |
+
+hook: Echo Of Monday
+type: Verse
+tempo: 108-124
+feel: hazy
+style: brightPop
+strategy: between
+chords: F | E | Am | G | F | E | F | G
+melody: c4:1.5 a3:1 c4:0.5 c4:1 | b3:0.5 g#3:0.5 b3:1.5 r:1.5 | r:0.5 c4:0.5 e4:1.5 d4:0.5 c4:1 | d4:0.5 b3:2 r:1.5 |
+        c4:1.5 a3:1 c4:0.5 d4:1 | b3:0.5 b3:0.5 e4:1.5 r:1.5 | r:0.5 c4:0.5 c4:1.5 a3:0.5 c4:1 | d4:3 r:1 |
+
+hook: Vinyl Weather Report
+type: Verse
+tempo: 102-120
+feel: nostalgic
+style: brightPop
+strategy: between
+leadin: yes
+chords: G | C | Am | F | Ab | C | Am | F | G
+melody: r:3.5 g3:0.5 |
+        e4:1.5 d4:0.5 c4:0.5 c4:1 d4:0.5 | c4:1 a3:1 r:1.5 a3:0.5 | c4:1.5 a3:0.5 c4:0.5 c4:1 d4:0.5 | c4:2 r:1.5 g3:0.5 |
+        e4:1.5 d4:0.5 c4:0.5 d4:1 e4:0.5 | c4:1 e4:1 r:1.5 e4:0.5 | f4:1.5 e4:0.5 c4:1 a3:1 | b3:1 d4:2 r:1 |
+
+hook: Slow Burning Yes
+type: Pre-chorus
+tempo: 106-124
+feel: rising
+style: brightPop
+strategy: between
+chords: F | G | E | Am | F | G | Dm | G
+melody: r:0.5 c4:0.5 f4:1 f4:0.5 g4:1 a4:0.5 | g4:1 d4:1 r:2 | r:0.5 e4:0.5 g#4:1 g#4:0.5 a4:1 b4:0.5 | a4:1 e4:1 r:2 |
+        r:0.5 c4:0.5 f4:1 f4:0.5 g4:1 a4:0.5 | b4:1 g4:1 r:2 | r:0.5 f4:0.5 a4:1 a4:0.5 b4:1 c5:0.5 | d5:3 r:1 |
+
+hook: Tightrope Manners
+type: Pre-chorus
+tempo: 102-118
+feel: poised
+style: brightPop
+strategy: between
+leadin: yes
+chords: G | Dm | F | Am | G | Dm | F | Bb | G
+melody: r:2.5 d4:0.5 d4:0.5 e4:0.5 |
+        f4:1.5 e4:0.5 f4:0.5 a4:1.5 | a4:0.5 g4:0.5 f4:1 r:0.5 d4:0.5 d4:0.5 d4:0.5 | e4:1.5 d4:0.5 e4:0.5 a4:1.5 | g4:1 d4:1 r:0.5 d4:0.5 d4:0.5 e4:0.5 |
+        f4:1.5 e4:0.5 f4:0.5 a4:1.5 | c5:0.5 a4:1.5 r:0.5 a4:0.5 a4:0.5 c5:0.5 | d5:1.5 c5:0.5 bb4:0.5 d5:1.5 | d5:1 b4:2 r:1 |
+
+hook: Match In Water
+type: Pre-chorus
+tempo: 110-128
+feel: tense
+style: brightPop
+strategy: between
+chords: Am | Em | F | D | Am | Em | F | G
+melody: e4:1 a4:0.5 a4:0.5 r:0.5 g4:0.5 a4:1 | b4:0.5 g4:0.5 e4:1 r:2 | f4:1 a4:0.5 a4:0.5 r:0.5 g4:0.5 a4:1 | f#4:0.5 a4:0.5 d5:1 r:2 |
+        e4:1 a4:0.5 a4:0.5 r:0.5 g4:0.5 a4:1 | b4:0.5 g4:0.5 b4:1 r:2 | c5:1 a4:0.5 c5:1 c5:0.5 a4:1 | b4:0.5 c5:0.5 d5:2 r:1 |
+
+hook: Borrowing Altitude
+type: Pre-chorus
+tempo: 108-126
+feel: lifting
+style: brightPop
+strategy: between
+chords: C | C7 | F | Fm | C | C7 | F | G
+melody: g4:0.5 e4:1 g4:1 g4:0.5 a4:0.5 g4:0.5 | bb4:1.5 g4:1 r:1.5 | a4:0.5 f4:1 a4:1 a4:0.5 c5:0.5 a4:0.5 | ab4:1.5 f4:1 r:1.5 |
+        g4:0.5 e4:1 g4:1 g4:0.5 a4:0.5 g4:0.5 | bb4:1 c5:1.5 r:1.5 | c5:0.5 a4:1 c5:1 c5:0.5 d5:0.5 c5:0.5 | b4:1 d5:2 r:1 |
+
+hook: Last Bus Courage
+type: Pre-chorus
+tempo: 104-122
+feel: urgent
+style: brightPop
+strategy: between
+chords: Em | F | Dm | E | Em | F | Dm | G
+melody: b3:0.5 e4:0.5 g4:1.5 f4:0.5 e4:1 | f4:0.5 a4:1.5 r:2 | d4:0.5 f4:0.5 a4:1.5 g4:0.5 f4:1 | e4:0.5 g#4:1.5 r:2 |
+        b3:0.5 e4:0.5 g4:1.5 f4:0.5 e4:1 | a4:0.5 c5:1.5 r:2 | f4:0.5 a4:0.5 d5:1.5 c5:0.5 a4:1 | b4:3 r:1 |
+
+hook: Quiet Before Confetti
+type: Pre-chorus
+tempo: 112-130
+feel: suspended
+style: brightPop
+strategy: between
+chords: F | Am | Bb | G | F | Am | Bb | G
+melody: a4:2 a4:0.5 g4:0.5 f4:1 | e4:1.5 c4:1 r:1.5 | f4:2 f4:0.5 g4:0.5 bb4:1 | b4:1 g4:1.5 r:1.5 |
+        a4:2 a4:0.5 g4:0.5 f4:1 | e4:1 a4:1.5 r:1.5 | bb4:2 bb4:0.5 c5:0.5 d5:1 | d5:0.5 c5:0.5 b4:2 r:1 |
+
+hook: Domino Etiquette
+type: Pre-chorus
+tempo: 112-130
+feel: clipped
+style: brightPop
+strategy: between
+chords: Dm | E | Am | D7 | Dm | E | F | G
+melody: r:1 a4:0.5 f4:0.5 a4:0.5 a4:1 f4:0.5 | g#4:1 e4:1 r:2 | r:1 a4:0.5 g4:0.5 a4:0.5 a4:1 c5:0.5 | c5:1 a4:1 r:2 |
+        r:1 a4:0.5 f4:0.5 a4:0.5 a4:1 f4:0.5 | g#4:1 b4:1 r:2 | r:1 c5:0.5 a4:0.5 c5:0.5 c5:1 c5:0.5 | d5:1 b4:2 r:1 |
+
+hook: Matinee Nerves
+type: Pre-chorus
+tempo: 106-122
+feel: fluttering
+style: brightPop
+strategy: between
+chords: C | D | F | G | C | D | F | G
+melody: c4:0.5 e4:0.5 r:0.5 e4:0.5 e4:0.5 g4:1 e4:0.5 | f#4:1 d4:1 r:2 | f4:0.5 a4:0.5 r:0.5 a4:0.5 a4:0.5 c5:1 a4:0.5 | b4:1 g4:1 r:2 |
+        c4:0.5 e4:0.5 r:0.5 e4:0.5 e4:0.5 g4:1 e4:0.5 | f#4:1 a4:1 r:2 | a4:0.5 c5:0.5 r:0.5 c5:0.5 c5:0.5 d5:1 c5:0.5 | b4:1 d5:2 r:1 |
+
+hook: Ninety Percent Brave
+type: Pre-chorus
+tempo: 100-118
+feel: holding
+style: brightPop
+strategy: between
+leadin: yes
+chords: G | Am | F | Fm | G | Am | F | Fm | G
+melody: r:3 d4:0.5 d4:0.5 |
+        e4:1 r:0.5 e4:0.5 e4:0.5 c4:1 e4:0.5 | f4:1.5 r:1.5 e4:0.5 e4:0.5 | f4:1 r:0.5 f4:0.5 f4:0.5 ab4:1 f4:0.5 | g4:1.5 r:1.5 d4:0.5 d4:0.5 |
+        e4:1 r:0.5 e4:0.5 e4:0.5 c4:1 e4:0.5 | a4:1.5 r:1.5 a4:0.5 a4:0.5 | ab4:1 r:0.5 ab4:0.5 ab4:0.5 c5:1 ab4:0.5 | b4:1 d5:2 r:1 |
+
+hook: Elevator To Maybe
+type: Pre-chorus
+tempo: 108-126
+feel: climbing
+style: brightPop
+strategy: between
+chords: F | C | A | Dm | F | C | D7 | G
+melody: a4:0.5 a4:1 g4:0.5 a4:0.5 c5:0.5 a4:1 | g4:2 r:2 | a4:0.5 a4:1 g4:0.5 a4:0.5 c#5:0.5 a4:1 | d5:1 a4:1 r:2 |
+        a4:0.5 a4:1 g4:0.5 a4:0.5 c5:0.5 a4:1 | g4:0.5 c5:1.5 r:2 | a4:0.5 a4:1 c5:0.5 d5:0.5 c5:0.5 a4:1 | b4:1.5 d5:1.5 r:1 |
+
+hook: Runaway Chandelier
+type: Chorus
+tempo: 108-126
+feel: dramatic
+style: brightPop
+strategy: between
+chords: Am | F | C | E | Am | F | C | G
+melody: e4:0.5 e5:1.5 c5:0.5 d5:1 c5:0.5 | c5:1 a4:1.5 r:1.5 | r:0.5 g4:0.5 c5:0.5 d5:0.5 e5:1 d5:0.5 c5:0.5 | b4:1 g#4:1.5 r:1.5 |
+        e4:0.5 e5:1.5 c5:0.5 d5:1 e5:0.5 | c5:0.5 a4:0.5 c5:1.5 r:1.5 | r:0.5 g4:0.5 c5:0.5 d5:0.5 e5:1 d5:0.5 c5:0.5 | d5:1 b4:2 r:1 |
+
+hook: Electric Raincoat
+type: Chorus
+tempo: 112-130
+feel: breezy
+style: brightPop
+strategy: between
+chords: C | G | Bb | F | C | G | F | C
+melody: r:0.5 e5:0.5 e5:0.5 c5:1 d5:0.5 c5:1 | b4:1 d5:1.5 r:1.5 | r:0.5 d5:0.5 d5:0.5 bb4:1 c5:0.5 bb4:1 | a4:1 c5:1.5 r:1.5 |
+        r:0.5 e5:0.5 e5:0.5 c5:1 d5:0.5 c5:1 | b4:0.5 d5:0.5 d5:1.5 r:1.5 | r:0.5 c5:0.5 c5:0.5 a4:1 c5:0.5 d5:1 | e5:3 r:1 |
+
+hook: Upside Down Harbour
+type: Chorus
+tempo: 104-122
+feel: yearning
+style: brightPop
+strategy: between
+leadin: yes
+chords: C | F | G | E | Am | F | G | E | Am
+melody: r:3 e4:0.5 g4:0.5 |
+        a4:1.5 a4:0.5 c5:1.5 a4:0.5 | b4:0.5 g4:1.5 r:1 e4:0.5 e4:0.5 | g#4:1.5 g#4:0.5 b4:1.5 g#4:0.5 | a4:0.5 c5:1.5 r:1 e4:0.5 g4:0.5 |
+        a4:1.5 a4:0.5 c5:1 d5:1 | b4:0.5 d5:1.5 r:1 d5:0.5 d5:0.5 | e5:1.5 d5:0.5 b4:1.5 g#4:0.5 | a4:3 r:1 |
+
+hook: Blue Hour Getaway
+type: Chorus
+tempo: 110-128
+feel: driving
+style: brightPop
+strategy: between
+chords: Am | D | F | C | Am | D | F | G
+melody: c5:1 a4:0.5 c5:1 b4:0.5 a4:1 | a4:0.5 f#4:0.5 a4:1.5 r:1.5 | c5:1 a4:0.5 c5:1 d5:0.5 c5:1 | g4:0.5 c5:0.5 e5:1.5 r:1.5 |
+        c5:1 a4:0.5 c5:1 b4:0.5 a4:1 | d5:0.5 d5:0.5 a4:1.5 r:1.5 | c5:1 a4:0.5 c5:1 e5:0.5 c5:1 | d5:3 r:1 |
+
+hook: Paperback Lightning
+type: Chorus
+tempo: 100-118
+feel: soaring
+style: brightPop
+strategy: between
+chords: C | Am | F | Fm | C | Am | F Fm | C
+melody: g4:0.5 e5:2 d5:0.5 c5:1 | c5:0.5 b4:0.5 a4:1.5 r:1.5 | a4:0.5 c5:2 d5:0.5 c5:1 | c5:0.5 bb4:0.5 ab4:1.5 r:1.5 |
+        g4:0.5 e5:2 d5:0.5 c5:1 | c5:0.5 d5:0.5 e5:1.5 r:1.5 | c5:1 a4:1 c5:1 ab4:1 | g4:3 r:1 |
+
+hook: Tunnel Of Sparks
+type: Chorus
+tempo: 114-130
+feel: pulsing
+style: brightPop
+strategy: between
+chords: Dm | F | C | G | Dm | F | Bb | C
+melody: a4:1.5 d5:1.5 c5:1 | c5:0.5 a4:1 c5:1 r:1.5 | g4:1.5 c5:1.5 b4:1 | b4:0.5 g4:1 b4:1 r:1.5 |
+        a4:1.5 d5:1.5 c5:1 | c5:0.5 a4:0.5 c5:0.5 e5:1 r:1.5 | d5:1.5 d5:1.5 bb4:1 | c5:3 r:1 |
+
+hook: Parking Lot Opera
+type: Chorus
+tempo: 106-124
+feel: theatrical
+style: brightPop
+strategy: between
+chords: C | E | F | G | C | E | F | C
+melody: r:1 c5:0.5 c5:0.5 e5:1 d5:0.5 c5:0.5 | b4:1.5 g#4:0.5 b4:1 r:1 | r:1 c5:0.5 c5:0.5 a4:1 g4:0.5 a4:0.5 | b4:1.5 c5:0.5 d5:1 r:1 |
+        r:1 c5:0.5 c5:0.5 e5:1 d5:0.5 c5:0.5 | b4:1 g#4:0.5 b4:1.5 r:1 | r:1 a4:0.5 a4:0.5 c5:1 d5:0.5 c5:0.5 | e5:1 d5:0.5 c5:1.5 r:1 |
+
+hook: Silver Tongue Summer
+type: Chorus
+tempo: 108-126
+feel: flirting
+style: brightPop
+strategy: between
+leadin: yes
+chords: E | Am | G | F | E | Am | G | F | E
+melody: r:2.5 b4:0.5 b4:0.5 b4:0.5 |
+        c5:1 e5:1 r:0.5 d5:0.5 c5:0.5 a4:0.5 | b4:2 r:0.5 b4:0.5 b4:0.5 b4:0.5 | c5:1 a4:1 r:0.5 a4:0.5 g4:0.5 a4:0.5 | b4:2 r:0.5 b4:0.5 b4:0.5 b4:0.5 |
+        c5:1 e5:1 r:0.5 d5:0.5 c5:0.5 a4:0.5 | d5:2 r:0.5 d5:0.5 d5:0.5 d5:0.5 | c5:1 a4:1 r:0.5 c5:0.5 d5:0.5 c5:0.5 | b4:3 r:1 |
+
+hook: Hologram Handshake
+type: Chorus
+tempo: 112-130
+feel: shiny
+style: brightPop
+strategy: between
+chords: F | C | D | G | F | C | D7 | G
+melody: c5:0.5 c5:0.5 a4:1 c5:0.5 e5:1 d5:0.5 | c5:0.5 g4:2 r:1.5 | d5:0.5 d5:0.5 a4:1 f#4:0.5 a4:1 c5:0.5 | b4:0.5 d5:2 r:1.5 |
+        c5:0.5 c5:0.5 a4:1 c5:0.5 e5:1 d5:0.5 | c5:0.5 d5:0.5 e5:1.5 r:1.5 | d5:0.5 d5:0.5 c5:1 d5:0.5 d5:1 c5:0.5 | b4:3 r:1 |
+
+hook: Wildflower Overtime
+type: Chorus
+tempo: 104-120
+feel: victorious
+style: brightPop
+strategy: between
+chords: C | F | Ab | G | C | F | Ab Bb | C
+melody: e5:1 r:0.5 c5:0.5 e5:0.5 d5:0.5 c5:1 | a4:1 c5:1.5 r:1.5 | eb5:1 r:0.5 c5:0.5 eb5:0.5 d5:0.5 c5:1 | b4:1 d5:1.5 r:1.5 |
+        e5:1 r:0.5 c5:0.5 e5:0.5 d5:0.5 c5:1 | a4:0.5 c5:0.5 c5:1.5 r:1.5 | eb5:1 c5:1 d5:1 bb4:1 | c5:3 r:1 |
+
+hook: Attic Skies
+type: Bridge
+tempo: 106-124
+feel: widening
+style: brightPop
+strategy: between
+chords: Ab | Bb | C | Am | Ab | Bb | F | G
+melody: c5:1.5 c5:0.5 ab4:0.5 c5:1.5 | d5:0.5 bb4:1.5 r:2 | c5:1.5 c5:0.5 d5:0.5 c5:1.5 | e5:0.5 c5:1.5 r:2 |
+        c5:1.5 c5:0.5 ab4:0.5 c5:1.5 | d5:0.5 d5:0.5 bb4:1 r:2 | c5:1.5 c5:0.5 a4:0.5 c5:1.5 | d5:3 r:1 |
+
+hook: Unsent Voicemail
+type: Bridge
+tempo: 100-116
+feel: confessing
+style: brightPop
+strategy: between
+chords: F | Fm | C | A | F | Fm | Dm | G
+melody: r:0.5 a4:0.5 a4:0.5 f4:0.5 a4:1 c5:1 | ab4:1 f4:1.5 r:1.5 | r:0.5 g4:0.5 g4:0.5 e4:0.5 g4:1 c5:1 | a4:1 c#5:1.5 r:1.5 |
+        r:0.5 a4:0.5 a4:0.5 f4:0.5 a4:1 c5:1 | c5:1 ab4:1.5 r:1.5 | r:0.5 a4:0.5 a4:0.5 f4:0.5 a4:1 d5:1 | b4:3 r:1 |
+
+hook: Nightshift Astronomer
+type: Bridge
+tempo: 104-122
+feel: lonely
+style: brightPop
+strategy: between
+chords: Dm | Am | Bb | F | Dm | Am | Bb | G
+melody: a4:1 f4:1.5 e4:0.5 d4:1 | e4:0.5 a4:2 r:1.5 | bb4:1 f4:1.5 g4:0.5 bb4:1 | a4:0.5 c5:2 r:1.5 |
+        a4:1 f4:1.5 e4:0.5 d4:1 | e4:0.5 c5:2 r:1.5 | bb4:1 d5:1.5 c5:0.5 bb4:1 | b4:3 r:1 |
+
+hook: Compass In Reverse
+type: Bridge
+tempo: 108-126
+feel: searching
+style: brightPop
+strategy: between
+chords: Em | B | C | G | Em | B | C | G
+melody: e4:0.5 g4:0.5 b4:1.5 a4:0.5 g4:1 | f#4:1 d#4:1.5 r:1.5 | e4:0.5 g4:0.5 c5:1.5 b4:0.5 g4:1 | b4:1 d5:1.5 r:1.5 |
+        e4:0.5 g4:0.5 b4:1.5 a4:0.5 g4:1 | f#4:1 b4:1.5 r:1.5 | g4:0.5 c5:0.5 e5:1.5 d5:0.5 c5:1 | d5:3 r:1 |
+
+hook: Thunder On Layaway
+type: Bridge
+tempo: 112-130
+feel: brewing
+style: brightPop
+strategy: between
+chords: Am | D | Em | F | Am | D | F | G
+melody: r:0.5 e4:0.5 a4:0.5 a4:0.5 c5:1 a4:0.5 g4:0.5 | f#4:1 a4:1 r:2 | r:0.5 b4:0.5 b4:0.5 g4:0.5 b4:1 g4:0.5 e4:0.5 | f4:1 a4:1 r:2 |
+        r:0.5 e4:0.5 a4:0.5 a4:0.5 c5:1 a4:0.5 g4:0.5 | f#4:1 d5:1 r:2 | r:0.5 c5:0.5 c5:0.5 a4:0.5 c5:1 d5:0.5 c5:0.5 | d5:1 b4:2 r:1 |
+
+hook: Salted Window
+type: Bridge
+tempo: 114-130
+feel: still
+style: brightPop
+strategy: between
+chords: F | G | Em | A | F | G | Ab | G
+melody: c5:2.5 a4:0.5 c5:1 | b4:1.5 g4:1.5 r:1 | g4:2.5 e4:0.5 g4:1 | a4:1.5 c#5:1.5 r:1 |
+        c5:2.5 a4:0.5 c5:1 | d5:1.5 b4:1.5 r:1 | c5:2.5 ab4:0.5 c5:1 | b4:3 r:1 |
+
+hook: Invisible Marching Band
+type: Bridge
+tempo: 110-128
+feel: proud
+style: brightPop
+strategy: between
+leadin: yes
+chords: G | C | Eb | F | C | C | Eb | F | G
+melody: r:3 g4:0.5 g4:0.5 |
+        c5:0.5 b4:1 c5:0.5 g4:1 e4:1 | g4:1.5 r:1.5 g4:0.5 g4:0.5 | a4:0.5 f4:1 a4:0.5 c5:1 a4:1 | g4:1.5 r:1.5 g4:0.5 g4:0.5 |
+        c5:0.5 b4:1 c5:0.5 g4:1 e4:1 | bb4:1.5 r:1.5 bb4:0.5 bb4:0.5 | c5:0.5 a4:1 c5:0.5 d5:1 c5:1 | b4:1 d5:2 r:1 |
+
+hook: Velvet Fire Drill
+type: Bridge
+tempo: 106-124
+feel: breathless
+style: brightPop
+strategy: between
+chords: Dm | E | F | D | Dm | E | F | G
+melody: r:0.5 d5:1 c5:0.5 r:0.5 d5:1 a4:0.5 | b4:1.5 g#4:1 r:1.5 | r:0.5 c5:1 a4:0.5 r:0.5 c5:1 a4:0.5 | a4:1.5 f#4:1 r:1.5 |
+        r:0.5 d5:1 c5:0.5 r:0.5 d5:1 a4:0.5 | b4:1.5 e5:1 r:1.5 | r:0.5 c5:1 a4:0.5 r:0.5 c5:1 e5:0.5 | d5:3 r:1 |
+
+hook: Low Tide Telephone
+type: Bridge
+tempo: 100-118
+feel: drifting
+style: brightPop
+strategy: between
+chords: C | Bb | Am | Ab | C | Bb | Am | G
+melody: g4:0.5 g4:0.5 g4:1 e4:0.5 g4:1.5 | f4:0.5 d4:0.5 f4:1 r:2 | e4:0.5 e4:0.5 a4:1 g4:0.5 a4:1.5 | ab4:0.5 ab4:0.5 c5:1 r:2 |
+        g4:0.5 g4:0.5 g4:1 e4:0.5 g4:1.5 | f4:0.5 f4:0.5 bb4:1 r:2 | c5:0.5 c5:0.5 c5:1 a4:0.5 c5:1.5 | b4:1 d5:2 r:1 |
+
+hook: Crooked Little Constellation
+type: Bridge
+tempo: 104-122
+feel: wondering
+style: brightPop
+strategy: between
+chords: F | Bb | Gm | C | F | Bb | Dm | G
+melody: f4:1 c5:1 c5:0.5 bb4:0.5 a4:1 | bb4:0.5 d5:1.5 r:2 | g4:1 bb4:1 bb4:0.5 a4:0.5 g4:1 | g4:0.5 c5:1.5 r:2 |
+        f4:1 c5:1 c5:0.5 bb4:0.5 a4:1 | bb4:0.5 bb4:0.5 d5:1 r:2 | a4:1 d5:1 d5:0.5 c5:0.5 a4:1 | b4:3 r:1 |

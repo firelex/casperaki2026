@@ -1,0 +1,408 @@
+# Acoustic, conversational songs, between bubblegum and edgy: one clear idea, varied when it returns, one surprising chord.
+
+hook: Shoes By Nine
+type: Verse
+tempo: 88-106
+feel: easy
+style: organicVibes
+strategy: between
+chords: C | G | F | C | C | G | D7 | F
+melody: r:0.5 e4:0.5 e4:0.5 d4:0.5 e4:0.5 c4:1.5 | d4:1 b3:1.5 r:1.5 | r:0.5 c4:0.5 c4:0.5 a3:0.5 c4:0.5 d4:1.5 | c4:2 r:2 |
+        r:0.5 e4:0.5 e4:0.5 d4:0.5 e4:0.5 c4:1.5 | d4:1 d4:0.5 g4:1.5 r:1 | r:0.5 f#4:0.5 f#4:0.5 e4:0.5 d4:0.5 e4:1.5 | c4:2.5 r:1.5 |
+
+hook: Crow On Wire
+type: Verse
+tempo: 90-108
+feel: groove
+style: organicVibes
+strategy: between
+chords: Am7 | D7 | Am7 | D7 | Am7 | D7 | F | G
+melody: a3:0.5 c4:0.5 r:0.5 c4:0.5 d4:0.5 c4:1.5 | a3:2 r:2 | r:1 e4:0.5 e4:0.5 d4:0.5 c4:1.5 | d4:1.5 c4:1 r:1.5 |
+        a3:0.5 c4:0.5 r:0.5 c4:0.5 d4:0.5 c4:1.5 | a3:0.5 c4:0.5 d4:1 r:2 | r:1 f4:0.5 e4:0.5 c4:1 a3:1 | b3:2.5 r:1.5 |
+
+hook: Bread And Batteries
+type: Verse
+tempo: 85-102
+feel: warm
+style: organicVibes
+strategy: between
+leadin: yes
+chords: G | C | Am | Em | G | C | Am | F | E7
+melody: r:2.5 g3:0.5 a3:0.5 c4:0.5 | e4:1 d4:0.5 c4:1 a3:1.5 | c4:2 r:0.5 a3:0.5 a3:0.5 c4:0.5 | b3:1 c4:0.5 b3:1 g3:1.5 | b3:2 r:0.5 g3:0.5 a3:0.5 c4:0.5 |
+        e4:1 d4:0.5 c4:1 a3:1.5 | c4:1 e4:1 r:0.5 e4:0.5 e4:0.5 d4:0.5 | c4:1 d4:0.5 c4:1 a3:1.5 | b3:3 r:1 |
+
+hook: You Were Whistling
+type: Verse
+tempo: 88-108
+feel: easy
+style: organicVibes
+strategy: between
+chords: F | C | G | Am | F | C | Bb | F
+melody: r:1 a3:0.5 a3:0.5 c4:0.5 a3:1 g3:0.5 | g3:1 e4:1.5 r:1.5 | r:1 d4:0.5 d4:0.5 b3:0.5 d4:1 b3:0.5 | c4:2 r:2 |
+        r:1 a3:0.5 a3:0.5 c4:0.5 a3:1 g3:0.5 | g3:1 e4:1 d4:1 r:1 | r:1 d4:0.5 d4:0.5 f4:0.5 d4:1.5 | c4:2.5 r:1.5 |
+
+hook: Puddle Shaped Sky
+type: Verse
+tempo: 85-100
+feel: tender
+style: organicVibes
+strategy: between
+chords: C | Em | Am | G | C | Em | F | Fm
+melody: g4:0.5 e4:1 d4:0.5 e4:0.5 d4:1.5 | b3:2 r:2 | r:0.5 c4:1 b3:0.5 c4:0.5 e4:1.5 | d4:1 b3:1 r:2 |
+        g4:0.5 e4:1 d4:0.5 e4:0.5 d4:1.5 | b3:1 d4:1.5 r:1.5 | r:0.5 c4:1 c4:0.5 a3:0.5 c4:1.5 | c4:0.5 ab3:2 r:1.5 |
+
+hook: Matches In Summer
+type: Verse
+tempo: 92-110
+feel: groove
+style: organicVibes
+strategy: between
+chords: Am | C | G | D7 | Am | C | F | G
+melody: r:0.5 a3:0.5 c4:0.5 r:0.5 c4:0.5 d4:0.5 e4:1 | d4:0.5 c4:2 r:1.5 | r:0.5 b3:0.5 d4:0.5 r:0.5 d4:0.5 b3:1.5 | a3:2 r:2 |
+        r:0.5 a3:0.5 c4:0.5 r:0.5 c4:0.5 d4:0.5 e4:1 | d4:0.5 e4:1 g4:1 r:1.5 | r:0.5 f4:0.5 f4:0.5 r:0.5 f4:0.5 e4:0.5 c4:1 | d4:2.5 r:1.5 |
+
+hook: Elbows On Tables
+type: Verse
+tempo: 85-98
+feel: intimate
+style: organicVibes
+strategy: between
+chords: Cmaj7 | Fmaj7 | Em7 | A7 | Cmaj7 | Fmaj7 | Dm7 | G
+melody: r:1.5 b3:0.5 c4:0.5 e4:1.5 | e4:1 c4:1.5 r:1.5 | r:1 d4:0.5 b3:1 d4:0.5 b3:1 | c#4:2 r:2 |
+        r:1.5 b3:0.5 c4:0.5 e4:1.5 | e4:1 f4:1 r:2 | r:0.5 f4:0.5 d4:0.5 e4:1 c4:1.5 | d4:2.5 r:1.5 |
+
+hook: Firewood Arithmetic
+type: Verse
+tempo: 94-110
+feel: driving
+style: organicVibes
+strategy: between
+chords: Dm | F | C | G | Dm | F | Am | E7
+melody: d4:0.5 d4:0.5 f4:1.5 e4:0.5 c4:1 | a3:1 c4:1 r:2 | r:0.5 e4:0.5 d4:0.5 e4:1 c4:1.5 | d4:2 r:2 |
+        d4:0.5 d4:0.5 f4:1.5 e4:0.5 c4:1 | c4:1 d4:0.5 c4:1 r:1.5 | r:1 c4:0.5 c4:0.5 b3:0.5 c4:1.5 | b3:2.5 r:1.5 |
+
+hook: Bicycle In Rain
+type: Verse
+tempo: 88-105
+feel: hopeful
+style: organicVibes
+strategy: between
+chords: C | F | Am | Em | C | F | Ab | G
+melody: c4:0.5 g4:1 f4:0.5 e4:2 | r:0.5 e4:0.5 c4:1.5 r:1.5 | r:1 c4:0.5 c4:0.5 a3:0.5 c4:1.5 | b3:2 r:2 |
+        c4:0.5 g4:1 f4:0.5 e4:2 | r:0.5 e4:0.5 f4:1.5 r:1.5 | r:1 eb4:0.5 eb4:0.5 c4:0.5 eb4:1.5 | d4:2.5 r:1.5 |
+
+hook: Dust In Harmonicas
+type: Verse
+tempo: 86-104
+feel: minor
+style: organicVibes
+strategy: between
+leadin: yes
+chords: G | Am | Em | F | C | Am | Em | Dm | Bb
+melody: r:3.5 b3:0.5 | c4:0.5 c4:0.5 a3:0.5 c4:1 a3:1.5 | b3:2 r:1.5 g3:0.5 | a3:0.5 c4:0.5 a3:0.5 c4:1 d4:1.5 | e4:2 r:1.5 b3:0.5 |
+        c4:0.5 c4:0.5 a3:0.5 c4:1 a3:1.5 | b3:0.5 d4:0.5 e4:1 r:1.5 e4:0.5 | f4:0.5 f4:0.5 e4:0.5 f4:1 d4:1.5 | c4:0.5 d4:2.5 r:1 |
+
+hook: Something In Cedar
+type: Pre-chorus
+tempo: 88-106
+feel: rising
+style: organicVibes
+strategy: between
+chords: F | G | Am | D7 | F | G | Am | Bb
+melody: f4:0.5 f4:0.5 a4:1 g4:0.5 f4:1.5 | g4:2 r:2 | r:0.5 a4:0.5 a4:0.5 c5:1 b4:0.5 a4:1 | c5:2 r:2 |
+        f4:0.5 f4:0.5 a4:1 g4:0.5 f4:1.5 | g4:0.5 a4:0.5 b4:1.5 r:1.5 | r:0.5 c5:0.5 c5:0.5 e5:1 d5:0.5 c5:1 | d5:3 r:1 |
+
+hook: Wind Says Maybe
+type: Pre-chorus
+tempo: 90-110
+feel: restless
+style: organicVibes
+strategy: between
+chords: Em | F | Em | Am | Em | F | D7 | G
+melody: r:1 e4:0.5 g4:1 e4:0.5 g4:1 | a4:2 r:2 | r:1 g4:0.5 b4:1 g4:0.5 b4:1 | c5:1.5 a4:1 r:1.5 |
+        r:1 e4:0.5 g4:1 e4:0.5 g4:1 | a4:1 c5:1 r:2 | r:1 d5:0.5 d5:1 c5:0.5 a4:1 | b4:3 r:1 |
+
+hook: Ladder Against June
+type: Pre-chorus
+tempo: 85-104
+feel: rising
+style: organicVibes
+strategy: between
+leadin: yes
+chords: C | Dm7 | Am7 | F | C | Dm7 | Am7 | E7 | F
+melody: r:3 d4:0.5 e4:0.5 | f4:1 a4:0.5 g4:1 f4:1.5 | e4:2 r:1 e4:0.5 g4:0.5 | a4:1 c5:0.5 b4:1 a4:1.5 | g4:2 r:1 d4:0.5 e4:0.5 |
+        f4:1 a4:0.5 g4:1 f4:1.5 | e4:1 g4:1 r:1 a4:0.5 a4:0.5 | b4:1 b4:0.5 d5:1 b4:1.5 | c5:3 r:1 |
+
+hook: Honey Gone Dark
+type: Pre-chorus
+tempo: 85-100
+feel: warm
+style: organicVibes
+strategy: between
+chords: C | C7 | F | Fm | C | C7 | F | G
+melody: g4:1 g4:0.5 e4:0.5 g4:0.5 a4:1.5 | bb4:2 r:2 | r:0.5 c5:1 c5:0.5 a4:2 | ab4:2.5 r:1.5 |
+        g4:1 g4:0.5 e4:0.5 g4:0.5 a4:1.5 | bb4:1 c5:1.5 r:1.5 | r:0.5 c5:1 c5:0.5 d5:0.5 c5:1.5 | b4:1 d5:2 r:1 |
+
+hook: Counting Open Windows
+type: Pre-chorus
+tempo: 92-110
+feel: minor
+style: organicVibes
+strategy: between
+chords: Am7 | Em | F | G | Am7 | Em | F | E7
+melody: r:0.5 e4:0.5 a4:1 g4:0.5 a4:1.5 | b4:2 r:2 | r:0.5 a4:0.5 a4:1 g4:0.5 f4:1.5 | g4:1.5 r:2.5 |
+        r:0.5 e4:0.5 a4:1 g4:0.5 a4:1.5 | b4:1 d5:1 r:2 | r:0.5 c5:0.5 c5:1 a4:0.5 c5:1.5 | b4:3 r:1 |
+
+hook: Slow Yellow Bus
+type: Pre-chorus
+tempo: 90-110
+feel: easy
+style: organicVibes
+strategy: between
+chords: F | C | Dm | Am | F | C | Ab | G
+melody: r:2 a4:0.5 g4:0.5 a4:1 | g4:1 e4:1.5 r:1.5 | r:2 f4:0.5 e4:0.5 f4:1 | a4:2.5 r:1.5 |
+        r:2 a4:0.5 g4:0.5 a4:1 | c5:2.5 r:1.5 | r:1 c5:1 c5:0.5 eb5:1.5 | d5:3 r:1 |
+
+hook: Lemon Tree Rumour
+type: Pre-chorus
+tempo: 92-110
+feel: groove
+style: organicVibes
+strategy: between
+chords: Dm7 | G | C | Am | Dm7 | G | Bb | C
+melody: a4:0.5 f4:0.5 a4:1 c5:0.5 a4:1.5 | b4:1 g4:1 r:2 | r:1 g4:0.5 e4:0.5 g4:0.5 a4:1.5 | c5:2 r:2 |
+        a4:0.5 f4:0.5 a4:1 c5:0.5 a4:1.5 | b4:1 d5:1.5 r:1.5 | r:1 d5:0.5 c5:0.5 d5:0.5 bb4:1.5 | c5:3 r:1 |
+
+hook: Swing Set Physics
+type: Pre-chorus
+tempo: 94-110
+feel: hopeful
+style: organicVibes
+strategy: between
+chords: C | Am | F | D7 | C | Am | F | G
+melody: e4:1.5 g4:1.5 f4:1 | e4:2.5 r:1.5 | f4:1.5 a4:1.5 g4:1 | f#4:2 r:2 |
+        e4:1.5 g4:1.5 f4:1 | e4:1 a4:1.5 r:1.5 | a4:1.5 c5:1.5 b4:1 | d5:3 r:1 |
+
+hook: Moss On Maybe
+type: Pre-chorus
+tempo: 85-102
+feel: dreamy
+style: organicVibes
+strategy: between
+chords: Em7 | Am7 | Dm7 | G | Em7 | Am7 | Fm G | G
+melody: r:0.5 g4:1 a4:0.5 g4:0.5 b4:1.5- | b4:1 a4:1 r:2 | r:0.5 f4:1 g4:0.5 f4:0.5 a4:1.5- | a4:1 g4:1 r:2 |
+        r:0.5 g4:1 a4:0.5 g4:0.5 b4:1.5- | b4:1 c5:1.5 r:1.5 | r:0.5 c5:1 d5:0.5 c5:0.5 d5:1.5- | d5:3 r:1 |
+
+hook: Knock Twice Softly
+type: Pre-chorus
+tempo: 88-108
+feel: rising
+style: organicVibes
+strategy: between
+leadin: yes
+chords: G | F | C | E7 | Am | F | C | Dm7 | G
+melody: r:2.5 g4:0.5 g4:0.5 g4:0.5 | a4:1.5 g4:0.5 f4:2 | e4:1.5 r:1 g4:0.5 g4:0.5 g4:0.5 | g#4:1.5 b4:0.5 b4:2 | c5:1.5 r:1 g4:0.5 g4:0.5 g4:0.5 |
+        a4:1.5 g4:0.5 f4:2 | g4:1.5 r:1 a4:0.5 a4:0.5 a4:0.5 | c5:1.5 a4:0.5 c5:2 | d5:3 r:1 |
+
+hook: Kindly Lost
+type: Chorus
+tempo: 90-108
+feel: hopeful
+style: organicVibes
+strategy: between
+chords: C | G | Am | F | C | G | Fm | C
+melody: e5:1.5 d5:0.5 c5:0.5 d5:1.5 | b4:2 r:2 | r:0.5 c5:0.5 c5:0.5 b4:0.5 c5:0.5 a4:1.5 | c5:2 r:2 |
+        e5:1.5 d5:0.5 c5:0.5 d5:1.5 | b4:1 g4:1.5 r:1.5 | r:0.5 ab4:0.5 ab4:0.5 c5:0.5 c5:0.5 d5:1.5 | c5:3 r:1 |
+
+hook: Bring Your Weather
+type: Chorus
+tempo: 88-106
+feel: warm
+style: organicVibes
+strategy: between
+chords: F | Am | G | D7 | F | Am | G | F
+melody: r:0.5 e4:0.5 c5:1.5 b4:0.5 a4:1 | c5:2.5 r:1.5 | r:0.5 b4:0.5 b4:1 a4:0.5 b4:1.5 | a4:2 r:2 |
+        r:0.5 e4:0.5 c5:1.5 b4:0.5 a4:1 | c5:1 e5:2 r:1 | r:0.5 d5:0.5 d5:1 b4:0.5 d5:1.5 | c5:3 r:1 |
+
+hook: Roots Before Rooms
+type: Chorus
+tempo: 85-104
+feel: anthem
+style: organicVibes
+strategy: between
+leadin: yes
+chords: G | C | F | Am | G | C | F | E7 | F
+melody: r:3 g4:0.5 a4:0.5 | c5:1.5 a4:0.5 c5:2 | a4:2 r:1 a4:0.5 b4:0.5 | c5:2 b4:0.5 a4:1.5 | b4:2 r:1 g4:0.5 a4:0.5 |
+        c5:1.5 a4:0.5 c5:2 | d5:1 c5:1 r:1 c5:0.5 d5:0.5 | e5:2 d5:0.5 b4:1.5 | c5:3 r:1 |
+
+hook: Dance Like Laundry
+type: Chorus
+tempo: 94-110
+feel: groove
+style: organicVibes
+strategy: between
+chords: Am | F | C | G | Am | F | C | E7
+melody: a4:0.5 e5:1.5 d5:0.5 c5:1.5 | a4:2 r:2 | r:1 g4:0.5 a4:0.5 g4:0.5 e4:1.5 | g4:2 r:2 |
+        a4:0.5 e5:1.5 d5:0.5 c5:1.5 | d5:0.5 c5:1 a4:1 r:1.5 | r:1 c5:0.5 d5:0.5 e5:0.5 d5:1.5 | b4:3 r:1 |
+
+hook: Old Maps Lie
+type: Chorus
+tempo: 85-100
+feel: bittersweet
+style: organicVibes
+strategy: between
+chords: C | G | Dm7 | Fm | C | G | F | C
+melody: c5:2.5 b4:0.5 c5:0.5 d5:0.5 | b4:2.5 r:1.5 | r:1 a4:1.5 g4:0.5 a4:1 | c5:1 ab4:1 r:2 |
+        c5:2.5 b4:0.5 c5:0.5 d5:0.5 | b4:1 d5:1.5 r:1.5 | r:1 c5:1.5 d5:0.5 c5:1 | e5:3 r:1 |
+
+hook: Clap For Strangers
+type: Chorus
+tempo: 96-110
+feel: driving
+style: organicVibes
+strategy: between
+chords: Dm7 | F | C | G | Dm7 | F | Bb | F
+melody: r:0.5 d5:0.5 r:0.5 d5:0.5 c5:0.5 a4:1.5 | c5:2 r:2 | r:0.5 e5:0.5 r:0.5 e5:0.5 d5:0.5 c5:1.5 | b4:2 r:2 |
+        r:0.5 d5:0.5 r:0.5 d5:0.5 c5:0.5 a4:1.5 | c5:0.5 a4:0.5 c5:1.5 r:1.5 | r:0.5 d5:0.5 r:0.5 d5:0.5 d5:0.5 c5:1.5 | a4:3 r:1 |
+
+hook: Plenty Of Nowhere
+type: Chorus
+tempo: 86-104
+feel: easy
+style: organicVibes
+strategy: between
+chords: C | Am | D7 | F | C | Am | F G | G
+melody: r:1 g4:0.5 a4:0.5 c5:1.5 e5:0.5- | e5:2 r:2 | r:1 d5:0.5 c5:0.5 a4:1.5 c5:0.5- | c5:1 a4:1 r:2 |
+        r:1 g4:0.5 a4:0.5 c5:1.5 e5:0.5- | e5:1 d5:0.5 c5:1 r:1.5 | r:1 a4:0.5 a4:0.5 c5:1.5 b4:0.5- | b4:3 r:1 |
+
+hook: Copper Coloured Heart
+type: Chorus
+tempo: 90-110
+feel: minor
+style: organicVibes
+strategy: between
+chords: Am | G | D7 | F | Am | G | D7 | F
+melody: c5:0.5 b4:0.5 a4:1.5 g4:0.5 a4:1 | b4:2 r:2 | r:1.5 a4:0.5 a4:0.5 f#4:0.5 a4:1 | c5:2.5 r:1.5 |
+        c5:0.5 b4:0.5 a4:1.5 g4:0.5 a4:1 | b4:0.5 d5:2 r:1.5 | r:1.5 d5:0.5 d5:0.5 c5:0.5 d5:1 | c5:3 r:1 |
+
+hook: Throw It Skyward
+type: Chorus
+tempo: 92-110
+feel: soaring
+style: organicVibes
+strategy: between
+chords: C | Am | E7 | F | C | Am | Dm7 | G
+melody: e4:0.5 e5:2 d5:0.5 c5:1 | b4:0.5 a4:1.5 r:2 | r:0.5 g#4:0.5 b4:1 b4:0.5 g#4:1.5 | a4:2 r:2 |
+        e4:0.5 e5:2 d5:0.5 c5:1 | b4:0.5 c5:2 r:1.5 | r:0.5 d5:0.5 d5:1 c5:0.5 a4:1.5 | b4:3 r:1 |
+
+hook: We Keep Bees
+type: Chorus
+tempo: 88-106
+feel: warm
+style: organicVibes
+strategy: between
+leadin: yes
+chords: C | F | G | Em | Am | F | G | C | Fm
+melody: r:3.5 c5:0.5 | c5:1 a4:0.5 c5:1 d5:1.5 | b4:2 r:1.5 b4:0.5 | b4:1 g4:0.5 b4:1 a4:1.5 | c5:2 r:1.5 c5:0.5 |
+        c5:1 a4:0.5 c5:1 d5:1.5 | b4:1 d5:1 r:1.5 e5:0.5 | e5:1 c5:0.5 e5:1 d5:1.5 | c5:3 r:1 |
+
+hook: Cellar Of Sun
+type: Bridge
+tempo: 88-106
+feel: minor
+style: organicVibes
+strategy: between
+chords: Dm | Am | Dm | Am | Dm | Am | Bb | G
+melody: f4:0.5 f4:0.5 f4:0.5 e4:0.5 f4:0.5 a4:1.5 | g4:0.5 e4:1.5 r:2 | r:1 d4:0.5 f4:0.5 a4:1 g4:1 | a4:2 r:2 |
+        f4:0.5 f4:0.5 f4:0.5 e4:0.5 f4:0.5 a4:1.5 | g4:0.5 a4:0.5 c5:1.5 r:1.5 | r:0.5 d5:0.5 d5:0.5 c5:0.5 d5:1 c5:1 | d5:3 r:1 |
+
+hook: Ink Beneath Snow
+type: Bridge
+tempo: 85-102
+feel: dark
+style: organicVibes
+strategy: between
+chords: Em | D | C | B7 | Em | D | C | G
+melody: r:0.5 b4:1 b4:0.5 g4:0.5 e4:1.5 | f#4:2 r:2 | r:0.5 e4:1 g4:0.5 g4:0.5 a4:1.5 | b4:2.5 r:1.5 |
+        r:0.5 b4:1 b4:0.5 g4:0.5 e4:1.5 | f#4:1 a4:1 r:2 | r:0.5 a4:1 c5:0.5 c5:0.5 d5:1.5 | b4:3 r:1 |
+
+hook: Teach Me Idle
+type: Bridge
+tempo: 85-100
+feel: dreamy
+style: organicVibes
+strategy: between
+chords: F | Fm | C | A7 | F | Fm | Dm7 | G
+melody: c5:2 c5:0.5 a4:0.5 c5:1 | ab4:2.5 r:1.5 | r:1 g4:0.5 g4:0.5 e4:0.5 g4:1.5 | a4:1 c#5:1 r:2 |
+        c5:2 c5:0.5 a4:0.5 c5:1 | ab4:1 c5:1.5 r:1.5 | r:1 d5:0.5 d5:0.5 c5:0.5 a4:1.5 | b4:3 r:1 |
+
+hook: Stones In Rhythm
+type: Bridge
+tempo: 94-110
+feel: groove
+style: organicVibes
+strategy: between
+chords: Am | C | Bb | F | Am | C | G | E7
+melody: a4:0.5 c5:0.5 r:1 c5:0.5 d5:0.5 c5:1 | g4:2 r:2 | r:1 bb4:0.5 bb4:0.5 d5:1 c5:1 | a4:2 r:2 |
+        a4:0.5 c5:0.5 r:1 c5:0.5 d5:0.5 c5:1 | g4:0.5 a4:0.5 c5:1.5 r:1.5 | r:1 d5:0.5 d5:0.5 d5:1 b4:1 | g#4:2.5 r:1.5 |
+
+hook: Past The Salt
+type: Bridge
+tempo: 88-106
+feel: soaring
+style: organicVibes
+strategy: between
+leadin: yes
+chords: G | Ab | Eb | Bb | F | Ab | Eb | F | G
+melody: r:3 c5:0.5 c5:0.5 | c5:1.5 ab4:0.5 c5:1 eb5:1 | bb4:2 r:1 c5:0.5 c5:0.5 | d5:1.5 bb4:0.5 d5:1 c5:1 | a4:2 r:1 c5:0.5 c5:0.5 |
+        c5:1.5 ab4:0.5 c5:1 eb5:1 | bb4:1 g4:1 r:1 a4:0.5 a4:0.5 | c5:1.5 a4:0.5 c5:1 a4:1 | b4:3 r:1 |
+
+hook: Owls Keep Office
+type: Bridge
+tempo: 86-104
+feel: minor
+style: organicVibes
+strategy: between
+chords: Am | E7 | Am | D7 | Am | E7 | F | G
+melody: r:1 a4:0.5 b4:0.5 c5:0.5 a4:1.5 | b4:0.5 g#4:1.5 r:2 | r:1 a4:0.5 g4:0.5 a4:0.5 c5:1.5 | a4:2.5 r:1.5 |
+        r:1 a4:0.5 b4:0.5 c5:0.5 a4:1.5 | b4:0.5 d5:1.5 r:2 | r:1 c5:0.5 c5:0.5 d5:0.5 c5:1.5 | d5:3 r:1 |
+
+hook: Tambourine Weather
+type: Bridge
+tempo: 96-110
+feel: driving
+style: organicVibes
+strategy: between
+chords: G | F | C | G | G | F | Eb | F
+melody: d5:1 b4:0.5 d5:1 b4:0.5 c5:1 | a4:2 r:2 | r:0.5 g4:0.5 a4:0.5 c5:1 a4:0.5 g4:1 | b4:2 r:2 |
+        d5:1 b4:0.5 d5:1 b4:0.5 c5:1 | a4:1 c5:1.5 r:1.5 | r:0.5 eb5:0.5 eb5:0.5 d5:1 bb4:1.5 | c5:3 r:1 |
+
+hook: Before Birds Argue
+type: Bridge
+tempo: 85-100
+feel: intimate
+style: organicVibes
+strategy: between
+chords: Fmaj7 | Em7 | Dm7 | C | Fmaj7 | Em7 | Fm | G
+melody: r:0.5 c4:0.5 c4:0.5 c4:0.5 a4:1.5 g4:0.5 | g4:1 e4:1 r:2 | r:0.5 d4:0.5 d4:0.5 e4:0.5 f4:1.5 d4:0.5 | e4:2 r:2 |
+        r:0.5 c4:0.5 c4:0.5 c4:0.5 a4:1.5 g4:0.5 | g4:1 b4:1.5 r:1.5 | r:0.5 c5:0.5 c5:0.5 c5:0.5 ab4:1 c5:1 | d5:3 r:1 |
+
+hook: Rope And Lavender
+type: Bridge
+tempo: 88-106
+feel: bittersweet
+style: organicVibes
+strategy: between
+chords: F | C | E7 | Am | F | C | D7 | F
+melody: r:0.5 a4:1 e5:1.5 d5:0.5 c5:0.5 | d5:0.5 c5:1.5 r:2 | r:0.5 b4:0.5 b4:1 g#4:0.5 b4:1.5 | a4:2 r:2 |
+        r:0.5 a4:1 e5:1.5 d5:0.5 c5:0.5 | c5:0.5 e5:2 r:1.5 | r:0.5 d5:0.5 d5:1 c5:1 a4:1 | a4:3 r:1 |
+
+hook: Hatful Of Keys
+type: Bridge
+tempo: 92-110
+feel: playful
+style: organicVibes
+strategy: between
+chords: E7 | Am | D7 | G | E7 | Am | F | G
+melody: b4:0.5 b4:0.5 r:0.5 b4:0.5 g#4:0.5 b4:1.5 | c5:1 a4:1 r:2 | a4:0.5 a4:0.5 r:0.5 a4:0.5 f#4:0.5 a4:1.5 | b4:2 r:2 |
+        b4:0.5 b4:0.5 r:0.5 b4:0.5 g#4:0.5 b4:1.5 | c5:1 e5:1.5 r:1.5 | c5:0.5 c5:0.5 r:0.5 c5:0.5 a4:0.5 c5:1.5 | d5:3 r:1 |
