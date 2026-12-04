@@ -625,9 +625,9 @@ class RosterBuilder {
   /** Resolve a spec to a fresh lane and append it. Returns the lane name, or
    *  undefined when the lane is unsupported for the genre (orchestral coverage
    *  gate) or the catalog has no candidate at all (lane skipped). */
-  add(spec: LaneSpec, essential: boolean, perSegment = false): string | undefined {
+  add(spec: LaneSpec, essential: boolean, perSegment = false, anyGenre = false): string | undefined {
     if (this.refuses(spec)) return undefined;
-    if (!laneSupportedForGenre(spec.familyClass, this.genre)) return undefined;
+    if (!anyGenre && !laneSupportedForGenre(spec.familyClass, this.genre)) return undefined;
     const pool = candidatesFor(this.entries, spec.cfg, soundGenre(spec.familyClass, this.genre), this.soundStyle);
     if (pool.candidates.length === 0) return undefined;
     const entry = this.pickDistinct(pool.candidates);
@@ -910,7 +910,24 @@ export function selectInstruments(
       recipeSegments[last] = { ...recipeSegments[last]!, activeLanes: [...recipeSegments[last]!.activeLanes, layer] };
     }
   }
+  // A recipe lesson's chorus string accents (Casperaki Pop, owner 2026-12-04): in some songs strings join every chorus,
+  // whatever the genre's own string coverage (arrangement-polish/string-accents.ts makes their part sparse stabs).
+  // Added after everything else, so every other lane and draw stays as it was.
+  if (chorusStringAccentsOn(ctx)) {
+    const strings = builder.add(STRINGS, false, true, true);
+    if (!strings) throw new Error(`selectInstruments: no string sounds for the chorus string accents (genre "${genre}")`);
+    recipeSegments.forEach((s, i) => {
+      if (segmentType(s.segmentName) === 'chorus') recipeSegments[i] = { ...s, activeLanes: [...s.activeLanes, strings] };
+    });
+  }
   return { instruments, segments: recipeSegments, ...(loop ? { loop } : {}), ...(tonalLoop ? { tonalLoop } : {}) };
+}
+
+/** Whether this song gets the recipe lesson's chorus string accents (its own rng stream; songs made before the
+ *  lessons mark never do). */
+export function chorusStringAccentsOn(ctx: GeneratorContext): boolean {
+  const lesson = recipeLessons(ctx)?.chorusStringAccents;
+  return lesson !== undefined && ctx.rng.fork('recipe/chorus-string-accents').next() < lesson.share;
 }
 
 /** EDM's roster under the club rules (club-parts.ts): the pad (soft or bright), keys in 60% of songs (house piano or

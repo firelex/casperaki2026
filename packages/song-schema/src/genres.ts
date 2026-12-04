@@ -121,6 +121,9 @@ export interface GenreRecipe {
     readonly melodyMaxNote?: Readonly<Partial<Record<SongSectionType, number>>>;
     /** These section types always have the pad, and it pumps this deep (dB) on every beat. */
     readonly pulsingPad?: Readonly<Partial<Record<SongSectionType, number>>>;
+    /** In this share of songs, strings play a few short syncopated chord stabs in every chorus, resting in the last
+     *  bar of each 4-bar phrase (a "PopStrings" lane added for the choruses only; arrangement-polish/string-accents.ts). */
+    readonly chorusStringAccents?: { readonly share: number };
   };
   /** The song's last chorus gets one more part than the other choruses (a lead synth layer). */
   readonly lastChorusLayer?: boolean;
@@ -373,6 +376,9 @@ export const GENRE_RECIPES = {
       lighterFills: { sectionTypes: ['bridge'], share: 0.5 },
       repeatFills: { sectionTypes: ['chorus'], share: 1 },
       rap: { drumStyles: ['casperaki-pop-rap', 'authored-urban-trap-hats'], share: 0.6, fill: { figure: 'stutter', beats: 1 }, fillShare: 0.5 },
+      // Owner 2026-12-04 on "Hold Me Now 2" (final): staccato violins as sparse accents in the chorus ("the strings should
+      // add accents but not another pattern"), silent at the end of each half of the chorus, with a reverb bloom (mix below).
+      chorusStringAccents: { share: 0.6 },
     },
     // Owner 2026-11-28: "make sure the casperaki pop always gets guitar and a bouncy synth" (the plucked synth).
     alwaysPlays: ['electricGuitarClean', 'synthsPlucked'],
@@ -392,9 +398,20 @@ export const GENRE_RECIPES = {
     sectionParts: { verse: { keep: ['drums', 'bass', 'electricGuitarClean'], plusOne: true }, bridge: { keep: ['drums', 'bass'], plusOne: true } },
     busierThan: { chorus: 'verse' },
     masteringReference: 'your-love-is-my-drug',
+    // Owner 2026-12-04, "Hold Me Now 2": the guitar "edgier" but not louder: Huge driven hard on the electric guitar bus,
+    // then Console8SubOut as a gain stage bringing it back to about its old level +1 dB (Huge alone adds ~13 dB). The chorus
+    // strings (lesson above) 3 dB down with a reverb bloom and a faint delay (they have no sends by default).
     mix: {
-      lanes: { Drums: { volumeDb: 4 }, Pad: { volumeDb: -2 }, Synths: { volumeDb: -2 }, PluckedSynths: { volumeDb: -2 }, Keys: { volumeDb: -1 } },
+      lanes: {
+        Drums: { volumeDb: 4 },
+        Pad: { volumeDb: -2 },
+        Synths: { volumeDb: -2 },
+        PluckedSynths: { volumeDb: -2 },
+        Keys: { volumeDb: -1 },
+        PopStrings: { volumeDb: -3, reverb: -6, delay: -18 },
+      },
       buses: { kicks: { '1': [0.65, 1], '3': [0.62] }, drums: { '1': [1, 0.499824703, 0.455113977], '3': [0.6] } },
+      inserts: { electricGuitars: [{ factory: 'makeHuge', params: [1, 0.9] }, { factory: 'makeConsole8SubOut', params: [0.156] }] },
     },
   },
   // Owner 2026-12-02: "let's create a blueprint for another style" from Kim Petras' "Heart to Break" (109 bpm, B
