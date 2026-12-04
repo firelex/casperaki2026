@@ -378,7 +378,7 @@ export const GENRE_RECIPES = {
       rap: { drumStyles: ['casperaki-pop-rap', 'authored-urban-trap-hats'], share: 0.6, fill: { figure: 'stutter', beats: 1 }, fillShare: 0.5 },
       // Owner 2026-12-04 on "Hold Me Now 2" (final): staccato violins as sparse accents in the chorus ("the strings should
       // add accents but not another pattern"), silent at the end of each half of the chorus, with a reverb bloom (mix below).
-      chorusStringAccents: { share: 0.6 },
+      chorusStringAccents: { share: 0.3 },
     },
     // Owner 2026-11-28: "make sure the casperaki pop always gets guitar and a bouncy synth" (the plucked synth).
     alwaysPlays: ['electricGuitarClean', 'synthsPlucked'],

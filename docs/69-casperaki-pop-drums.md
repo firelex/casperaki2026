@@ -141,7 +141,7 @@ stream, so the rest of a song comes out as before.
   ([1, 0.9]), then Console8SubOut ([0.156]) as a gain stage. Huge alone raised the guitar bus from −25.5 to −12.6 LUFS
   (measured on a solo render), so a lane fader cut (which sits before it) cannot compensate; 0.148 is the old level,
   0.156 about 1 dB above it ("guitar 1 dB up"). New Casperaki Pop songs start with this mix.
-- **Strings as chorus accents** (`casperakiPop.lessons.chorusStringAccents`, 60% of songs): a "PopStrings" lane
+- **Strings as chorus accents** (`casperakiPop.lessons.chorusStringAccents`, 30% of songs; first 60%, owner: "60% is too many"): a "PopStrings" lane
   (staccato strings, edm string stabs bank) joins every chorus, and `arrangement-polish/string-accents.ts` makes its
   part a few 1/16 stabs of the bank pattern's chords on syncopated beats: the approved two-bar rhythm (1, "and" of 2,
   "and" of 4 | "and" of 3) twice as often as either of two neighbours; no strings in bars 4 and 8 ("get rid of the
