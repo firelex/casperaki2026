@@ -352,7 +352,7 @@ body {
   backdrop-filter: blur(6px);
 }
 
-/* Start page (src/pages/start): the four apps as posters filling the window, Studio the widest; rows on a phone. */
+/* Start page (src/pages/start): the four apps as equal posters filling the window; rows on a phone. */
 .start-page {
   display: flex;
   flex-direction: column;
@@ -361,7 +361,7 @@ body {
 .start-apps {
   flex: 1;
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   gap: 3px;
 }
 .start-app {
