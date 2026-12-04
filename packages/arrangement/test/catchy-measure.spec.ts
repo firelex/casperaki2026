@@ -1,8 +1,10 @@
 // What a melody is like, in numbers, and each genre's habits (docs/superpowers/specs/2026-12-04-catchier-melodies-design.md).
+import { readFileSync } from 'node:fs';
+
 import { GenreSchema } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
-import { habitGroup, habitsOf } from '../src/vocals/catchy/habits.js';
+import { habitGroup, habitsOf, loadHabits } from '../src/vocals/catchy/habits.js';
 import { measureMelody } from '../src/vocals/catchy/measure.js';
 
 const n = (start: number, midi: number, duration = 1) => ({ start, duration, midi });
@@ -36,5 +38,20 @@ describe('habits', () => {
       for (const t of ['verse', 'preChorus', 'chorus', 'bridge'] as const) expect(habitsOf(g, t).notesPerBar.mean, `${g} ${t}`).toBeGreaterThan(1);
     }
     expect(() => habitGroup('casperakiTechno')).toThrow(/casperakiTechno/);
+  });
+});
+
+describe('recordings.json', () => {
+  it('holds numbers only: no notes, no words', () => {
+    const songs = JSON.parse(readFileSync(new URL('../scripts/melody-reference/recordings.json', import.meta.url), 'utf8')) as { sections: object[] }[];
+    expect(songs).toHaveLength(8);
+    for (const s of songs) {
+      expect(Object.keys(s).sort()).toEqual(['group', 'sections', 'song']);
+      for (const sec of s.sections) expect(Object.keys(sec).sort()).toEqual(['measures', 'repeatedLines', 'syllablesPerLine', 'type']);
+    }
+  });
+
+  it('Sheeran and Guetta verses and choruses take their rhythm from their own songs', () => {
+    for (const g of ['sheeran', 'guetta'] as const) for (const t of ['verse', 'chorus'] as const) expect(loadHabits()[g].sections[t].from).toEqual(['pitch: the drLuke bank']);
   });
 });

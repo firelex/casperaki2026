@@ -72,7 +72,7 @@ export interface HabitSample {
   readonly groups: readonly HabitGroup[];
   readonly type: SungType;
   readonly pitched: boolean;
-  readonly measures: Readonly<Record<Measure, number>>;
+  readonly measures: Readonly<Partial<Record<Measure, number>>>;
   /** From the drLuke bank: where a group has too few pitched melodies, these stand in. */
   readonly general: boolean;
 }
@@ -109,7 +109,11 @@ const MIN_SAMPLES = 3;
 const FLOOR: Readonly<Partial<Record<Measure, number>>> = { range: 0.5, notesPerBar: 0.5, lineRest: 0.5 };
 
 function habit(samples: readonly HabitSample[], measure: Measure): Habit {
-  const xs = samples.map((s) => s.measures[measure]);
+  const xs = samples.map((s) => {
+    const x = s.measures[measure];
+    if (x === undefined) throw new Error(`catchy: "${s.song}" has no ${measure}`);
+    return x;
+  });
   const mean = xs.reduce((a, x) => a + x, 0) / xs.length;
   const sd = Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / xs.length);
   const round = (x: number) => Math.round(x * 1000) / 1000;
