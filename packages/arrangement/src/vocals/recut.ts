@@ -450,8 +450,9 @@ function lineEndsSungOn(notes: readonly Note[], lineEnds: readonly number[], bar
 
 /** The rhythm recut to the section's lines (one line per LINE_BARS bars, in order). With `restBeats`, every second line
  *  ends that many beats before its bars do: the voice rests at the end of each 4 bars, room for vocal effects (a genre
- *  recipe's vocal space, owner 2026-12-02, after "Would You", whose vocal rests every 4th bar). */
-export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: { readonly bpm: number; readonly bars: number; readonly echo?: boolean; readonly restBeats?: number }): RecutRhythm {
+ *  recipe's vocal space, owner 2026-12-02, after "Would You", whose vocal rests every 4th bar). With `repeatLines`, a line
+ *  with the words of an earlier one is sung to its rhythm (a chorus's title line, owner 2026-12-04). */
+export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: { readonly bpm: number; readonly bars: number; readonly echo?: boolean; readonly restBeats?: number; readonly repeatLines?: boolean }): RecutRhythm {
   if (lines.length * LINE_BARS !== opts.bars) {
     throw new Error(`recut: ${lines.length} lines for ${opts.bars} bars (one line per ${LINE_BARS} bars)`);
   }
@@ -460,7 +461,10 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
   // Each line as the search laid it (before singOn), for the lines that echo it.
   const asLaid: Note[][] = [];
   const lineEnds: number[] = [];
-  const restSteps = (i: number) => (i % 2 === 1 ? (opts.restBeats ?? 0) * Q : 0);
+  const firstSame = lines.map((text, i) => (opts.repeatLines ? lines.findIndex((l) => l.toLowerCase() === text.toLowerCase()) : i));
+  // A repeated line keeps the rhythm it has the first time, its own rests too.
+  const repeated = (i: number) => opts.repeatLines === true && firstSame.some((f, k) => k !== i && f === firstSame[i]);
+  const restSteps = (i: number) => (i % 2 === 1 && !repeated(i) ? (opts.restBeats ?? 0) * Q : 0);
   const lineLimits = lines.map((_, i) => (i + 1) * LINE_STEPS - restSteps(i));
   let prev: Tail | undefined;
   lines.forEach((text, i) => {
@@ -469,7 +473,10 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
     if (syl.length === 0) throw new Error(`recut: line ${i + 1} has no words`);
     // With echo (verses and choruses, free-lyrics.ts ECHO_TYPES), lines 3 and 4 of each group of 4 are recut from the
     // rhythm lines 1 and 2 got, pickups too: the same words come out on the same notes, other words on the nearest.
-    const own = opts.echo && i % 4 >= 2
+    const same = firstSame[i]!;
+    const own = same < i
+      ? asLaid[same]!.map((n) => ({ s: n.s + (i - same) * LINE_STEPS, d: n.d }))
+      : opts.echo && i % 4 >= 2
       ? asLaid[i - 2]!.map((n) => ({ s: n.s + 2 * LINE_STEPS, d: n.d }))
       : source.filter((n) => n.s >= lineStart && n.s < lineLimits[i]!);
     const raw = recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i));

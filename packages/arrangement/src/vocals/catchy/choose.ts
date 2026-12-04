@@ -19,9 +19,9 @@ import { recutBars, recutFit, recutRhythm, type RecutRhythm } from '../recut.js'
 import { copiedSong } from './copy-check.js';
 import { melodyCost, register } from './cost.js';
 import { habitsOf, type Habit, type SungType } from './habits.js';
-import { precedentNotes, type Measure, type MelodyNote } from './measure.js';
+import { notesByCount, precedentNotes, type Measure, type MelodyNote } from './measure.js';
 import { isCatchy } from './params.js';
-import { repairMelody } from './repair.js';
+import { clashes, LONG_BEATS, repairMelody } from './repair.js';
 import { hookStrategy, loadCatchyHooks } from './hooks.js';
 import { layShape, repeatedLines, shapeOf, type Shape } from './shape.js';
 import { songGenre, songStrategy, type Strategy } from './strategy.js';
@@ -55,6 +55,16 @@ export const usesCatchy = (ctx: GeneratorContext, type: string): boolean => isCa
 
 const RHYTHMS = 14;
 const SHAPES = 14;
+/** What a beat of silence inside a chorus line costs: its phrase is sung in one go. */
+const BROKEN_PHRASE = 30;
+/** Hooks drawn for a chorus without words: enough to choose from, few enough that songs differ. */
+const HOOKS_WITHOUT_WORDS = 24;
+/** What a chorus costs whose words leave nothing of the hook's rhythm in its first line (half as much in its last). */
+const HOOK_LOST = 24;
+/** What a chorus costs whose every note clashes with its chords: a hook goes where its notes fit. */
+const HOOK_CLASHES = 40;
+/** What a hook of another strategy than the song's costs. */
+const OTHER_STRATEGY = 2;
 /** The cheapest this many are drawn from evenly. */
 const BEST = 6;
 /** The chorus's average pitch (MIDI): room for the verse under it, and not at the top of the voice throughout. */
@@ -127,6 +137,24 @@ function shapesFor(ctx: GeneratorContext, type: string, rng: Rng): Shape[] {
   return [...drawn.values()].map(shapeOf);
 }
 
+/** Hooks of our own for a chorus: pitches and rhythm stay one idea (owner 2026-12-04: choruses of one song's shape on
+ *  another's rhythm were "worse than the verses"). All are tried: the words have to fall on the hook's own rhythm. */
+function chorusHooks(ctx: GeneratorContext): Precedent[] {
+  const lessons = recipeLessons(ctx);
+  const index = loadBankIndex();
+  if (!index.hooks) throw new Error('catchy: the bank index has no hooks');
+  const styles = new Set((lessons?.melodyBanks?.chorus ?? []).flatMap((b) => (b.includes('@') ? [b.split('@')[1]] : [])).concat(ctx.params.genre));
+  const pool = [...loadPrecedentBank(index.hooks.bank), ...loadCatchyHooks()].filter(
+    (p) =>
+      p.properties.type === 'Chorus' &&
+      p.properties.useRemix &&
+      (styles.has(p.properties['style'] as string) || (p.properties['style'] === undefined && !lessons?.simpleHooks)) &&
+      (notesPerBar(p) * ctx.params.bpm) / 240 <= index.tempoFit.maxNotesPerSecond,
+  );
+  if (pool.length === 0) throw new Error(`catchy: no chorus hook for a ${songGenre(ctx)} song at ${ctx.params.bpm} bpm`);
+  return pool;
+}
+
 // ---- rhythms over the section ----
 
 /** One part's notes without pitches, and how they were cut when there are words. */
@@ -142,7 +170,7 @@ interface Laid {
 }
 
 /** The rhythm repeated over `bars` bars, one note at a time. */
-function tiled(p: Precedent, bars: number): LaidRhythm['notes'] {
+function tiled(p: Precedent, bars: number): { start: number; duration: number }[] {
   const own = precedentNotes(p);
   const out: { start: number; duration: number }[] = [];
   for (let at = 0; at < bars; at += own.bars) for (const n of own.notes) if (at * 4 + n.start < bars * 4) out.push({ start: at * 4 + n.start, duration: n.duration });
@@ -156,6 +184,25 @@ export interface Part {
   readonly lines?: readonly string[];
 }
 
+/** Beats of silence inside the lines, per line; half a beat is a breath between words. */
+const silences = (recut: RecutRhythm): number => {
+  const lines = lyricLines(recutBars(recut));
+  const rest = (line: (typeof lines)[number]) => line.reduce((a, n, i) => a + (i === 0 ? 0 : Math.max(0, n.start - line[i - 1]!.start - line[i - 1]!.duration - 0.5)), 0);
+  return lines.reduce((a, line) => a + rest(line), 0) / lines.length;
+};
+
+/** How much of a hook's rhythm the words changed: in its first line, and half as much in its last. */
+function hookLost(hook: Precedent, recut: RecutRhythm): number {
+  const own = lyricLines(recutBars({ ...recut, notes: tiled(hook, recut.bars) }));
+  const cut = lyricLines(recutBars(recut));
+  const lost = (line: number) => {
+    const a = new Set(own[line]?.map((n) => n.start));
+    const b = new Set(cut[line]!.map((n) => n.start));
+    return 1 - [...a].filter((x) => b.has(x)).length / new Set([...a, ...b]).size;
+  };
+  return (2 * lost(0) + lost(Math.min(cut.length, 4) - 1)) / 3;
+}
+
 function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: number, parts: readonly Part[]): Laid {
   const out: Record<string, LaidRhythm> = {};
   let wordFit = 0;
@@ -164,9 +211,9 @@ function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: numb
       out[part] = { notes: tiled(p, bars) };
       continue;
     }
-    const recut = recutRhythm(p, lines, { bpm: ctx.params.bpm, bars, echo: ECHO_TYPES.has(type), restBeats: genreRecipe(songGenre(ctx))?.vocalSpace?.restBeats ?? 0 });
+    const recut = recutRhythm(p, lines, { bpm: ctx.params.bpm, bars, echo: ECHO_TYPES.has(type), restBeats: genreRecipe(songGenre(ctx))?.vocalSpace?.restBeats ?? 0, repeatLines: type === 'chorus' });
     out[part] = { notes: recut.notes, recut };
-    wordFit += recutFit(recut, lines) / parts.length;
+    wordFit += (recutFit(recut, lines) + (type === 'chorus' ? BROKEN_PHRASE * silences(recut) + HOOK_LOST * hookLost(p, recut) : 0)) / parts.length;
   }
   return { id: String(p.id), parts: out, wordFit };
 }
@@ -232,11 +279,13 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   const high = ceiling(ctx, type, chorus);
   const dropped = { recut: 0, range: 0, copies: 0, same: 0 };
 
+  const hooks = type === 'chorus' && !r.keep?.shape ? chorusHooks(ctx) : undefined;
+  const whole = hooks && (r.parts.some((p) => p.lines) ? hooks : drawSome(rng.fork('hooks'), hooks, HOOKS_WITHOUT_WORDS));
   let rhythms: Laid[];
   if (r.keep?.laid) rhythms = [{ id: r.keep.rhythmId ?? 'kept', parts: r.keep.laid, wordFit: 0 }];
   else {
     rhythms = [];
-    for (const p of r.keep?.source ? [r.keep.source] : rhythmsFor(ctx, type, bars, rng.fork('rhythms'))) {
+    for (const p of r.keep?.source ? [r.keep.source] : whole ?? rhythmsFor(ctx, type, bars, rng.fork('rhythms'))) {
       try {
         rhythms.push(layRhythm(ctx, type, p, bars, r.parts));
       } catch (err) {
@@ -246,18 +295,24 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       }
     }
   }
-  const shapes = r.keep?.shape ? [r.keep.shape] : shapesFor(ctx, type, rng.fork('shapes'));
+  const shapes = r.keep?.shape ? [r.keep.shape] : whole ? whole.map(shapeOf) : shapesFor(ctx, type, rng.fork('shapes'));
 
   const made: { cost: number; melodies: Chosen }[] = [];
   for (const shape of shapes) {
     const repeats = repeatedLines(shape);
     const tiledRepeats = Array.from({ length: Math.ceil(bars / 2) }, (_, i) => (i < shape.lines.length ? repeats[i] : i % shape.lines.length));
     for (const rhythm of rhythms) {
+      // A chorus hook keeps its own rhythm.
+      if (whole && !r.keep?.laid && rhythm.id !== shape.id) continue;
       const laid = Object.entries(rhythm.parts).map(([part, l]) => {
         const counts = l.recut && lyricLines(recutBars(l.recut)).map((line) => line.length);
         const words = r.parts.find((p) => p.part === part)?.lines?.map((line) => line.toLowerCase());
         const sameWords = counts && words?.map((line, i) => (words.indexOf(line) < i ? words.indexOf(line) : undefined));
-        return { part, recut: l.recut, counts, sameWords, notes: layShape(shape, l.notes, bars, r.keep?.shape ? 0 : tonic, counts) };
+        const own = layShape(shape, l.notes, bars, r.keep?.shape ? 0 : tonic, counts);
+        // A line that comes back is judged as it will be sung: on the notes it had the first time.
+        const lines = counts && notesByCount(own, counts);
+        const notes = lines ? lines.flatMap((line, i) => line.map((n, k) => ({ ...n, midi: lines[sameWords?.[i] ?? i]![k]!.midi }))) : own;
+        return { part, recut: l.recut, counts, sameWords, notes };
       });
       // Where the shape sits best before anything is mended.
       const place = (notes: readonly MelodyNote[], steps: number, octaves: number) => notes.map((n) => ({ ...n, midi: moveInScale(n.midi, tonic, steps) + 12 * octaves }));
@@ -267,21 +322,24 @@ export function chooseMelody(r: ChooseRequest): Chosen {
         const mean = type === 'chorus' ? PER_SEMITONE_OFF_MEAN * Math.max(0, CHORUS_MEAN.min - at.mean, at.mean - CHORUS_MEAN.max) : 0;
         return mean + MISPLACED * off;
       };
+      const other = type === 'chorus' && whole && hookStrategy(shape.id) !== strategy ? OTHER_STRATEGY : 0;
+      const clash = (notes: readonly MelodyNote[]) => (type === 'chorus' ? (HOOK_CLASHES * notes.filter((n) => clashes(n, r.chordAt, scale, LONG_BEATS)).length) / notes.length : 0);
       const costOf = (notes: readonly MelodyNote[], repairedShare: number) =>
-        offCost(notes) + melodyCost({ notes, bars, type: sungType(type), habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}) });
+        other + offCost(notes) + melodyCost({ notes, bars, type: sungType(type), habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}) });
       const probe = laid[0]!.notes;
       const middle = Math.round((((chorus?.mean ?? CHORUS_MEAN.max) - register(probe).mean) / 12));
       let best: { cost: number; steps: number; octaves: number } | undefined;
       if (r.keep?.shape) best = { cost: 0, steps: 0, octaves: 0 };
       else for (const octaves of [middle - 1, middle, middle + 1]) for (let steps = -SCALE_STEPS; steps <= SCALE_STEPS; steps++) {
-        const cost = costOf(place(probe, steps, octaves), 0) + Math.abs(steps) * 0.01;
+        const placedProbe = place(probe, steps, octaves);
+        const cost = costOf(placedProbe, 0) + clash(placedProbe) + Math.abs(steps) * 0.01;
         if (!best || cost < best.cost) best = { cost, steps, octaves };
       }
       let cost = 0;
       const melodies: Record<string, ChosenMelody & { recut?: RecutRhythm }> = {};
       const placed: Shape = r.keep?.shape ?? { ...shape, lines: shape.lines.map((l) => l.map((n) => ({ ...n, midi: moveInScale(n.midi + tonic, tonic, best!.steps) + 12 * best!.octaves }))) };
       for (const { part, recut, notes, counts, sameWords } of laid) {
-        const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: tiledRepeats, ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}) });
+        const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: tiledRepeats, hook: type === 'chorus', ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}) });
         if (!mended) {
           dropped.range++;
           break;
@@ -290,7 +348,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
           dropped.copies++;
           break;
         }
-        cost += costOf(mended.notes, mended.repairedShare) / laid.length;
+        cost += (costOf(mended.notes, mended.repairedShare) + clash(place(notes, best!.steps, best!.octaves))) / laid.length;
         melodies[part] = { shape: placed, rhythm: rhythm.id, bars, notes: mended.notes, ...(recut ? { recut } : {}) };
       }
       if (Object.keys(melodies).length < laid.length) continue;

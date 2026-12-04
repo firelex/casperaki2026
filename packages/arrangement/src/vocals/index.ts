@@ -26,6 +26,7 @@ import { recutAsPrecedent } from './recut.js';
 import { buildVocalScaffolding } from './scaffolding.js';
 import { buildContour } from './contour.js';
 import { LEGACY_INDEX_TO_MIDI, MAX_NOTE, MIN_NOTE } from './range.js';
+import { clashes } from './catchy/repair.js';
 import { fitHeldNotesToChords, fitRange, keyOffsetFromC, mergedChordBars, refitNonChorus, sectionTransposition, transposeChordSymbol } from './fit.js';
 import { markPhraseEnds } from './syllabify.js';
 import { attachSungMelody, sungMelodyOf } from './sung-melody.js';
@@ -195,6 +196,8 @@ function chosenFor(ctx: GeneratorContext, structure: SongStructure, hummed: Voca
 
 /** The chosen melody laid over a section, repeated as any melody is; a section on other chords than the first of its type
  *  moves its held notes onto them. */
+const EVERY_NOTE: ReadonlySet<number> = new Set(Array.from({ length: 12 }, (_, i) => i));
+
 function chosenSegment(segment: Segment, melody: ChosenMelody): VocalSegment {
   const key = (b: number) => (Number.isInteger(b) ? `${b}.0` : String(b));
   const laid = expandMergedToSegment(
@@ -207,7 +210,11 @@ function chosenSegment(segment: Segment, melody: ChosenMelody): VocalSegment {
     if (!chord) throw new Error(`generateVocalMelody: no chord in bar ${laid[i]!.barIndex} of ${segment.name}`);
     return chord;
   };
-  const midis = fitHeldNotesToChords(laid.map((n) => n.midi), laid.map((n) => n.duration), chordAt);
+  // Chosen over the first such section's chords; another may have its own. A chorus hook keeps every note that does not
+  // clash, so its tune comes back as it was.
+  const fitted = fitHeldNotesToChords(laid.map((n) => n.midi), laid.map((n) => n.duration), chordAt);
+  const chorus = baseType(segment.name) === 'chorus';
+  const midis = fitted.map((m, i) => (chorus && !clashes({ start: i, duration: laid[i]!.duration, midi: laid[i]!.midi }, chordAt, EVERY_NOTE) ? laid[i]!.midi : m));
   const bars: VocalBar[] = segment.bars.map(() => ({ notes: {} }));
   laid.forEach((n, i) => {
     bars[n.barIndex]!.notes[BarBeatSchema.parse(formatBarBeat(n.beat))] = [{ type: 'vocalNote', note: MidiNoteSchema.parse(midis[i]!), duration: n.duration }];

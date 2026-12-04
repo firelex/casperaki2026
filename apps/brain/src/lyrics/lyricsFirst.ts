@@ -7,6 +7,7 @@
 // naming the lines. The arrangement then bends a rhythm to the words (applyLyricsFirst).
 
 import { baseGenre, genreRecipe } from '@casperaki/song-schema';
+import { chorusFormText, chorusProblems, type ChorusForm } from './genreHabits.js';
 import { checkFreeLyrics, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, type FreeLyricsProblem, type LyricsByType } from '@casperaki/arrangement';
 import { z } from 'zod';
 
@@ -58,6 +59,8 @@ export interface LyricsFirstRequest {
   readonly inspiration: { readonly artist: string; readonly situation: string };
   /** How the genre's lyrics are built (lyricHabits), for songs with the new melodies. */
   readonly habits?: readonly string[];
+  /** How the chorus repeats, for the same songs. */
+  readonly chorusForm?: ChorusForm;
   /** Parts that keep their words (Write lyrics of some kinds only): shown to the model so the new words go with them,
    *  and checked with them (a rhyme word not used twice in the song). */
   readonly kept?: readonly { readonly type: string; readonly label: string; readonly lines: readonly string[] }[];
@@ -112,6 +115,7 @@ function brief(r: LyricsFirstRequest): string {
     ...shortLines(r),
     ...(genreRecipe(r.genre)?.lyricBrief ?? []).map((line) => `- ${line}`),
     ...(r.habits ?? []).map((line) => `- ${line}`),
+    ...(r.chorusForm ? [`- ${chorusFormText(r.chorusForm)}`] : []),
     '- The chorus is the hook: it is built on the title (or a short phrase from it), sung at least twice in the chorus. Repeating a line, or a line with one word changed, is good. It should be easy to sing along to after one listen.',
     '- Verses tell a simple, relatable situation with one or two specific details (a place, a thing, a moment), not a list of images.',
     '- Direct emotion and attitude: confident, cheeky, hurt, defiant, giddy or in love. Say what you feel.',
@@ -174,6 +178,10 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
     const keptLines = Object.fromEntries((r.kept ?? []).map((k) => [k.type, k.lines]));
     const keptCounts = Object.fromEntries((r.kept ?? []).map((k) => [k.type, k.lines.length]));
     const problems = checkFreeLyrics({ ...keptLines, ...parsed }, { ...keptCounts, ...counts }, r.title, r.recentOpenings, shortLineMax(r), lineMax(r)).filter((p) => p.type in counts);
+    const form = r.chorusForm;
+    if (form) {
+      for (const t of r.types.filter((x) => x.type === 'chorus')) problems.push(...chorusProblems(parsed[t.type] ?? [], form).map((p) => ({ ...p, type: t.type })));
+    }
     if (problems.length === 0) return parsed;
     wrong = problems.map((p) => describeProblem(p, r)).join('\n');
     messages.push(

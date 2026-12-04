@@ -28,7 +28,8 @@ for (const item of songs) {
     });
   }
   const p = song.generator.params;
-  const { id } = await json('POST', '/api/songs/empty', { genre: p.genre, key: p.key, bpm: p.bpm, title });
+  // A placeholder the save replaces; always Bright Pop, since an empty Organic song fails (2026-12-04).
+  const { id } = await json('POST', '/api/songs/empty', { genre: 'brightPop', key: p.key, bpm: p.bpm, title });
   const saved = await json('PUT', `/api/songs/${id}`, { song, title });
   const playback = await json('GET', `/api/songs/${saved.id}/playback`);
   console.log(`${title}: ${saved.id}, playback ${Object.keys(playback).join(' ')}`);

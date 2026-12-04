@@ -59,6 +59,28 @@ describe('lyrics on a catchy song', () => {
     expect(same).toBeGreaterThanOrEqual(11);
   });
 
+  it('the title line comes back on the same notes and rhythm, sung in one go; the chorus is one hook, pitch and rhythm', () => {
+    let same = 0;
+    let whole = 0;
+    let of = 0;
+    for (const genre of ['casperakiPop', 'brightPop', 'edm', 'organicVibes', 'rock', 'ballad']) for (let i = 0; i < 4; i++) {
+      const s = make(genre, `title${i}`, genre === 'ballad' ? 76 : 118);
+      const w = applyLyricsFirst(s, { ...words(s), chorus: words(s)['chorus']!.map((_, k) => (k % 4 === 3 ? 'Hold me till the light' : 'Stay until the sunrise')) });
+      const melody = (generatorParams(w).params as { chosenMelodies: Record<string, { shape: { id: string }; rhythm: string }> }).chosenMelodies['chorus']!;
+      expect(melody.rhythm).toBe(melody.shape.id);
+      const all = notes(w, first(w, 'chorus'));
+      const [a, b, c] = lyricLines(w.arrangement[first(w, 'chorus')]!.overrides['Vocal']!.bars!).slice(0, 3).map((line, k) =>
+        line.map((x) => ({ at: x.start - k * 8, end: x.start - k * 8 + x.duration, midi: all.find((n) => Math.abs(n.start - x.start) < 1e-6)!.note })));
+      of++;
+      expect([b, c].map((l) => l!.map((n) => n.at))).toEqual([a, a].map((l) => l!.map((n) => n.at)));
+      // A held note may move where a new chord would clash with it.
+      if ([b, c].every((l) => l!.filter((n, k) => n.midi !== a![k]!.midi).length <= 1)) same++;
+      if (a!.every((n, k) => k === 0 || n.at - a![k - 1]!.end <= 0.5)) whole++;
+    }
+    expect(same / of).toBeGreaterThanOrEqual(0.75);
+    expect(whole / of).toBeGreaterThanOrEqual(0.9);
+  }, 60000);
+
   it('after lyrics the chorus still sits above every verse', () => {
     for (const genre of ['casperakiPop', 'brightPop', 'edm', 'organicVibes']) for (let i = 0; i < 4; i++) {
       const s = make(genre, `lift${i}`);

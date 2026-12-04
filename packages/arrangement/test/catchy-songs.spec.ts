@@ -102,7 +102,7 @@ describe('catchy songs', () => {
     expect(mean(sung(song, first(song, 'verse')))).toBeLessThan(mean(sung(song, chorus)));
   });
 
-  it('choruses with different given chords each hold chord notes', () => {
+  it('choruses with different given chords: no held note clashes with its chord', () => {
     const structure = [{ name: 'verse1', bars: 8 }, { name: 'chorus1', bars: 8 }, { name: 'chorus2', bars: 8 }];
     const chords = { chorus2: Array.from({ length: 8 }, (_, i) => Array(4).fill(['F#', 'B', 'C#', 'G#m'][i % 4])) };
     const song = orchestrate(fresh('brightPop', 'given', 'C', { structure, chords }));
@@ -110,7 +110,9 @@ describe('catchy songs', () => {
       const bars = song.songStructure.find((s) => s.name === name)!.bars;
       for (const n of sung(song, name).filter((n) => n.duration >= 1)) {
         const c = parseChord(bars[Math.floor(n.start / 4)]!.chords[Math.floor(n.start % 4)]!);
-        expect(c.intervals.map((iv) => (c.root + iv) % 12), name).toContain(n.midi % 12);
+        const tones = c.intervals.map((iv) => (c.root + iv) % 12);
+        // A 9th or a 4th may be held in a hook; a note a semitone above a chord note may not.
+        if (!tones.includes(n.midi % 12)) expect(tones, `${name} beat ${n.start}`).not.toContain((n.midi - 1) % 12);
       }
     }
   });

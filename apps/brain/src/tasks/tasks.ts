@@ -31,7 +31,7 @@ import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionL
 import type { EventHub } from '../events.js';
 import type { ChatModel } from '../llm/chatModel.js';
 import { drawInspiration } from '../lyrics/inspiration.js';
-import { lyricHabits } from '../lyrics/genreHabits.js';
+import { CHORUS_FORMS, lyricHabits } from '../lyrics/genreHabits.js';
 import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst } from '../lyrics/lyricsFirst.js';
 import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, planSinging, SingError } from '../sing/plan.js';
@@ -1260,7 +1260,7 @@ export class BackgroundTasks {
         genre: params.genre,
         recentOpenings: recentOpenings(this.deps.store, task.ownerId, songId),
         inspiration: drawInspiration(Math.random),
-        ...(isCatchy(generatorContext(params)) ? { habits: lyricHabits(params.genre) } : {}),
+        ...(isCatchy(generatorContext(params)) ? { habits: lyricHabits(params.genre), chorusForm: CHORUS_FORMS[Math.floor(Math.random() * CHORUS_FORMS.length)]! } : {}),
       });
       return { lyricsFirst: lyrics };
     }

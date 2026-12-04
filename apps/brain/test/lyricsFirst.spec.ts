@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lyricHabits } from '../src/lyrics/genreHabits.js';
+import { chorusProblems, lyricHabits } from '../src/lyrics/genreHabits.js';
 
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 import { ARTISTS, drawInspiration, situations } from '../src/lyrics/inspiration.js';
@@ -77,6 +77,14 @@ describe('the lyrics-first lyricist', () => {
     expect(marked).not.toContain('most of them 5 to 9');
     expect(await ask()).toContain('most of them 5 to 9');
     expect(() => lyricHabits('casperakiTechno')).toThrow(/casperakiTechno/u);
+  });
+
+  it('a chorus form: the title line comes back word for word, and no phrase is repeated inside a line', async () => {
+    const hook = ['Walk down Cinnamon Boulevard', 'Walk down Cinnamon Boulevard', 'Walk down Cinnamon Boulevard', 'You and me, we got so far'];
+    expect(chorusProblems(hook, 'AAAB')).toEqual([]);
+    expect(chorusProblems(hook, 'ABAB').map((p) => p.line)).toEqual([3]);
+    expect(chorusProblems(['Paper crown, paper crown', 'Paper crown, paper crown', 'Paper crown, paper crown', 'Look at me now'], 'AAAB').map((p) => p.line)).toEqual([0, 1, 2]);
+    expect(chorusProblems(['Nobody knows, knows, knows', 'Nobody knows, knows, knows', 'Nobody knows, knows, knows', 'How the story goes'], 'AAAB')).toEqual([]);
   });
 
   it('sends a bad rhyme back once, naming the line, and keeps the rest', async () => {

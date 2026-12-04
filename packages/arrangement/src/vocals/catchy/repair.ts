@@ -34,6 +34,8 @@ export interface RepairInput {
   /** With words: the notes of each line, and per line the earlier line with the same words (sung on the same notes). */
   readonly counts?: readonly number[];
   readonly sameWords?: readonly (number | undefined)[];
+  /** A whole hook: its held notes stay unless they clash, are long or end a line. */
+  readonly hook?: boolean;
 }
 
 const pc = (midi: number) => ((midi % 12) + 12) % 12;
@@ -47,18 +49,32 @@ function chordTones(symbol: string): ReadonlySet<number> {
   return t;
 }
 
+/** A hook's notes this long belong to the chord, as does a line's last note, the first time they are sung. */
+export const LONG_BEATS = 2;
+
+/** Whether a hook's note would have to move: out of the key and the chord, held a semitone above a chord note, or as long
+ *  as `long` and not in the chord. */
+export function clashes(n: MelodyNote, chordAt: RepairInput['chordAt'], scale: ReadonlySet<number>, long = Infinity): boolean {
+  const chord = chordTones(chordAt(n.start));
+  if (chord.has(pc(n.midi))) return false;
+  return !scale.has(pc(n.midi)) || n.duration >= long || (n.duration >= HELD_BEATS && chord.has(pc(n.midi - 1)));
+}
+
 interface Path {
   readonly cost: number;
   readonly pitches: readonly number[];
 }
 
 /** The cheapest pitches for one line; undefined when no choice keeps the rules. */
-function repairLine(line: readonly MelodyNote[], wanted: readonly number[], r: RepairInput, before: number | undefined, nextDuration: number | undefined, prevDuration: number | undefined): number[] | undefined {
+function repairLine(line: readonly MelodyNote[], wanted: readonly number[], sameWords: boolean, r: RepairInput, before: number | undefined, nextDuration: number | undefined, prevDuration: number | undefined): number[] | undefined {
   const choices = line.map((n, i) => {
     const chord = chordTones(r.chordAt(n.start));
     const out: number[] = [];
     for (let m = Math.max(r.low, wanted[i]! - REACH); m <= Math.min(r.high, wanted[i]! + REACH); m++) {
-      if (n.duration >= HELD_BEATS ? chord.has(pc(m)) : r.scale.has(pc(m)) || chord.has(pc(m))) out.push(m);
+      // A line that comes back, and a whole hook, keep their notes over other chords, but for a held one a semitone
+      // above a chord note.
+      if ((sameWords || (r.hook && n.duration < LONG_BEATS && i < line.length - 1)) && m === wanted[i] && r.scale.has(pc(m)) && !chord.has(pc(m - 1))) out.push(m);
+      else if (n.duration >= HELD_BEATS ? chord.has(pc(m)) : r.scale.has(pc(m)) || chord.has(pc(m))) out.push(m);
     }
     return out;
   });
@@ -112,7 +128,7 @@ export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; re
       fitToCount(source, line.length).slice(0, same === undefined ? Math.max(0, line.length - OWN_ENDING) : line.length).forEach((m, k) => (wanted[k] = m));
     }
     const next = lines.slice(i + 1).find((l) => l.length > 0)?.[0];
-    const pitches = repairLine(line, wanted, r, last?.midi, next?.duration, last?.duration);
+    const pitches = repairLine(line, wanted, same !== undefined, r, last?.midi, next?.duration, last?.duration);
     if (!pitches) return undefined;
     changed += pitches.filter((m, k) => m !== wanted[k]).length;
     done.push(line.map((n, k) => ({ ...n, midi: pitches[k]! })));
