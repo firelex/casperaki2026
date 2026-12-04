@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { lyricHabits } from '../src/lyrics/genreHabits.js';
+
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 import { ARTISTS, drawInspiration, situations } from '../src/lyrics/inspiration.js';
 import { applyLyricsFirst, orchestrate } from '@casperaki/arrangement';
@@ -61,6 +63,20 @@ describe('the lyrics-first lyricist', () => {
     expect(model.calls[0]!.thinking).toBe(false);
     const prompt = model.calls[0]!.messages.map((m) => m.content).join('\n');
     for (const s of ['Cinnamon Boulevard', 'Dua Lipa', 'a text you should not send at 2 a.m.', 'Verse (4 lines)', 'Chorus (4 lines)', '4 to 11 syllables']) expect(prompt).toContain(s);
+  });
+
+  it("tells the writer the genre's habits when the song has the new melodies, and nothing new otherwise", async () => {
+    const ask = async (habits?: readonly string[]) => {
+      const model = scripted([answer(GOOD)]);
+      await writeLyricsFirst(model, { ...REQUEST, ...(habits ? { habits } : {}) });
+      return model.calls[0]!.messages.map((m) => m.content).join('\n');
+    };
+    const marked = await ask(lyricHabits('brightPop'));
+    expect(marked).toContain('The title lands at the start or the end of the chorus');
+    expect(marked).toContain('8 in 10 chorus lines start with one or two unstressed syllables');
+    expect(marked).not.toContain('most of them 5 to 9');
+    expect(await ask()).toContain('most of them 5 to 9');
+    expect(() => lyricHabits('casperakiTechno')).toThrow(/casperakiTechno/u);
   });
 
   it('sends a bad rhyme back once, naming the line, and keeps the rest', async () => {

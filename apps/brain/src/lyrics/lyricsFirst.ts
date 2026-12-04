@@ -56,6 +56,8 @@ export interface LyricsFirstRequest {
   /** First lines of the owner's recent songs (the new song must not start like them). */
   readonly recentOpenings: readonly string[];
   readonly inspiration: { readonly artist: string; readonly situation: string };
+  /** How the genre's lyrics are built (lyricHabits), for songs with the new melodies. */
+  readonly habits?: readonly string[];
   /** Parts that keep their words (Write lyrics of some kinds only): shown to the model so the new words go with them,
    *  and checked with them (a rhyme word not used twice in the song). */
   readonly kept?: readonly { readonly type: string; readonly label: string; readonly lines: readonly string[] }[];
@@ -105,10 +107,11 @@ function brief(r: LyricsFirstRequest): string {
     "How today's chart pop lyrics are written:",
     '- Plain, conversational words, the way people talk and text now: contractions, everyday slang where it fits, mostly short words. Nothing poetic or old-fashioned.',
     lineMax(r) === MAX_LINE_SYLLABLES
-      ? `- Short, punchy lines: every line has ${MIN_LINE_SYLLABLES} to ${MAX_LINE_SYLLABLES} syllables, most of them 5 to 9.`
+      ? `- Short, punchy lines: every line has ${MIN_LINE_SYLLABLES} to ${MAX_LINE_SYLLABLES} syllables${r.habits ? '' : ', most of them 5 to 9'}.`
       : `- Very short lines, because the melody is simple, with few long notes: every line has ${MIN_LINE_SYLLABLES} to ${lineMax(r)} syllables, most of them ${MIN_LINE_SYLLABLES} or ${MIN_LINE_SYLLABLES + 1}.`,
     ...shortLines(r),
     ...(genreRecipe(r.genre)?.lyricBrief ?? []).map((line) => `- ${line}`),
+    ...(r.habits ?? []).map((line) => `- ${line}`),
     '- The chorus is the hook: it is built on the title (or a short phrase from it), sung at least twice in the chorus. Repeating a line, or a line with one word changed, is good. It should be easy to sing along to after one listen.',
     '- Verses tell a simple, relatable situation with one or two specific details (a place, a thing, a moment), not a list of images.',
     '- Direct emotion and attitude: confident, cheeky, hurt, defiant, giddy or in love. Say what you feel.',

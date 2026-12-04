@@ -5,7 +5,7 @@ import { GenreSchema } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import { habitGroup, habitsOf, loadHabits } from '../src/vocals/catchy/habits.js';
-import { measureMelody } from '../src/vocals/catchy/measure.js';
+import { measureStress, measureMelody } from '../src/vocals/catchy/measure.js';
 
 const n = (start: number, midi: number, duration = 1) => ({ start, duration, midi });
 
@@ -47,11 +47,26 @@ describe('recordings.json', () => {
     expect(songs).toHaveLength(8);
     for (const s of songs) {
       expect(Object.keys(s).sort()).toEqual(['group', 'sections', 'song']);
-      for (const sec of s.sections) expect(Object.keys(sec).sort()).toEqual(['measures', 'repeatedLines', 'syllablesPerLine', 'type']);
+      for (const sec of s.sections) expect(Object.keys(sec).sort()).toEqual(['measures', 'repeatedLines', 'stress', 'syllablesPerLine', 'type']);
     }
   });
 
   it('Sheeran and Guetta verses and choruses take their rhythm from their own songs', () => {
     for (const g of ['sheeran', 'guetta'] as const) for (const t of ['verse', 'chorus'] as const) expect(loadHabits()[g].sections[t].from).toEqual(['pitch: the drLuke bank']);
+  });
+});
+
+describe('where the stresses fall', () => {
+  const q = (start: number, duration = 1) => ({ start, duration, midi: 60 });
+  it('a run-up before the bar belongs to the line it leads into', () => {
+    // Line 1 starts on its beat; line 2 starts with two eighths before it.
+    const notes = [q(0), q(1), q(2), q(3), q(7, 0.5), q(7.5, 0.5), q(8), q(9), q(10), q(11)];
+    expect(measureStress(notes, 4)).toMatchObject({ syllables: 5, runUp: 0.5 });
+  });
+  it('two lines with the same stressed beats match', () => {
+    expect(measureStress([q(0), q(1), q(2), q(8), q(9), q(10)], 4).neighbours).toBe(1);
+  });
+  it('every group has stress habits for verse and chorus', () => {
+    for (const g of Object.values(loadHabits())) for (const t of ['verse', 'chorus'] as const) expect(g.stress[t].syllables).toBeGreaterThan(4);
   });
 });

@@ -1,5 +1,19 @@
 {
  "luke": {
+  "stress": {
+   "verse": {
+    "syllables": 7.72,
+    "runUp": 0.61,
+    "neighbours": 0.44,
+    "n": 15
+   },
+   "chorus": {
+    "syllables": 8.1,
+    "runUp": 0.5,
+    "neighbours": 0.43,
+    "n": 12
+   }
+  },
   "sections": {
    "verse": {
     "measures": {
@@ -243,6 +257,20 @@
   }
  },
  "martin": {
+  "stress": {
+   "verse": {
+    "syllables": 9.05,
+    "runUp": 0.66,
+    "neighbours": 0.41,
+    "n": 9
+   },
+   "chorus": {
+    "syllables": 8.61,
+    "runUp": 0.8,
+    "neighbours": 0.33,
+    "n": 7
+   }
+  },
   "sections": {
    "verse": {
     "measures": {
@@ -489,6 +517,20 @@
   }
  },
  "sheeran": {
+  "stress": {
+   "verse": {
+    "syllables": 8.64,
+    "runUp": 0.71,
+    "neighbours": 0.39,
+    "n": 11
+   },
+   "chorus": {
+    "syllables": 9.65,
+    "runUp": 0.62,
+    "neighbours": 0.46,
+    "n": 13
+   }
+  },
   "sections": {
    "verse": {
     "measures": {
@@ -738,13 +780,23 @@
      "the pre-chorus"
     ]
    }
-  },
-  "lyrics": {
-   "syllablesPerLine": 10.166,
-   "repeatedLines": 0.644
   }
  },
  "guetta": {
+  "stress": {
+   "verse": {
+    "syllables": 9.5,
+    "runUp": 0.86,
+    "neighbours": 0.38,
+    "n": 6
+   },
+   "chorus": {
+    "syllables": 8.53,
+    "runUp": 0.59,
+    "neighbours": 0.43,
+    "n": 6
+   }
+  },
   "sections": {
    "verse": {
     "measures": {
@@ -995,13 +1047,23 @@
      "the pre-chorus"
     ]
    }
-  },
-  "lyrics": {
-   "syllablesPerLine": 9.481,
-   "repeatedLines": 0.589
   }
  },
  "schlager": {
+  "stress": {
+   "verse": {
+    "syllables": 7.12,
+    "runUp": 0.63,
+    "neighbours": 0.54,
+    "n": 22
+   },
+   "chorus": {
+    "syllables": 7.1,
+    "runUp": 0.67,
+    "neighbours": 0.5,
+    "n": 37
+   }
+  },
   "sections": {
    "verse": {
     "measures": {
@@ -1242,6 +1304,20 @@
   }
  },
  "latin": {
+  "stress": {
+   "verse": {
+    "syllables": 9.67,
+    "runUp": 0.68,
+    "neighbours": 0.4,
+    "n": 12
+   },
+   "chorus": {
+    "syllables": 9.55,
+    "runUp": 0.64,
+    "neighbours": 0.4,
+    "n": 12
+   }
+  },
   "sections": {
    "verse": {
     "measures": {
@@ -1495,6 +1571,20 @@
   }
  },
  "rock": {
+  "stress": {
+   "verse": {
+    "syllables": 8.51,
+    "runUp": 0.55,
+    "neighbours": 0.37,
+    "n": 12
+   },
+   "chorus": {
+    "syllables": 9.15,
+    "runUp": 0.59,
+    "neighbours": 0.44,
+    "n": 10
+   }
+  },
   "sections": {
    "verse": {
     "measures": {
@@ -1748,6 +1838,20 @@
   }
  },
  "urban": {
+  "stress": {
+   "verse": {
+    "syllables": 10.23,
+    "runUp": 0.64,
+    "neighbours": 0.6,
+    "n": 11
+   },
+   "chorus": {
+    "syllables": 8.92,
+    "runUp": 0.53,
+    "neighbours": 0.47,
+    "n": 9
+   }
+  },
   "sections": {
    "verse": {
     "measures": {

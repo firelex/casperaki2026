@@ -4,7 +4,9 @@
 // MIDI. docs/superpowers/specs/2026-12-04-catchier-melodies-design.md
 
 import { LEGACY_INDEX_TO_MIDI } from '../range.js';
+import { lyricLines } from '../lyric-lines.js';
 import type { Precedent } from '../precedents.js';
+import { heardStress } from '../stress.js';
 
 export interface MelodyNote {
   readonly start: number;
@@ -80,6 +82,37 @@ export function measureMelody(notes: readonly MelodyNote[], bars: number): Recor
     startBefore: startBefore / sung.length,
     rhythmRepeat: share(shared, new Set([...a, ...b]).size),
     lineRest: rest / sung.length,
+  };
+}
+
+/** How a melody's lines carry the words' stresses. */
+export interface StressMeasures {
+  /** Syllables (notes) per line. */
+  readonly syllables: number;
+  /** Share of the lines that start with an unstressed syllable or a run-up before their first bar. */
+  readonly runUp: number;
+  /** How far neighbouring lines (1 and 2, 3 and 4) are stressed on the same beats: 0 to 1. */
+  readonly neighbours: number;
+}
+
+export function measureStress(notes: readonly MelodyNote[], bars: number): StressMeasures {
+  const written = Array.from({ length: bars }, (_, bar) => ({
+    notes: Object.fromEntries(notes.filter((n) => Math.floor((n.start + EPS) / 4) === bar).map((n) => [String(n.start - bar * 4), [{ type: 'vocalNote', duration: n.duration }]])),
+  }));
+  const lines = lyricLines(written).map((line) => {
+    const at = Math.floor((line.at(-1)!.start + EPS) / LINE_BEATS) * LINE_BEATS;
+    const marks = line.map((s) => ({ beat: s.start - at, mark: heardStress(s.beat, s.duration, s.prevInBar, s.nextInBar) }));
+    return { number: at / LINE_BEATS, length: line.length, runUp: marks[0]!.beat < -EPS || marks[0]!.mark === '-', strong: new Set(marks.filter((m) => m.mark === '+').map((m) => Math.round(m.beat * 4))) };
+  });
+  if (lines.length === 0) throw new Error('catchy: a melody without notes cannot be measured');
+  const pairs = lines.flatMap((a) => {
+    const b = a.number % 2 === 0 ? lines.find((l) => l.number === a.number + 1) : undefined;
+    return b && a.strong.size + b.strong.size > 0 ? [[...a.strong].filter((x) => b.strong.has(x)).length / new Set([...a.strong, ...b.strong]).size] : [];
+  });
+  return {
+    syllables: lines.reduce((n, l) => n + l.length, 0) / lines.length,
+    runUp: share(lines.filter((l) => l.runUp).length, lines.length),
+    neighbours: share(pairs.reduce((n, x) => n + x, 0), pairs.length),
   };
 }
 

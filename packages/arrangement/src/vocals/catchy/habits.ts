@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 import { loadPrecedentBank } from '../precedents.js';
-import { measureMelody, PITCH_MEASURES, precedentNotes, RHYTHM_MEASURES, type Measure } from './measure.js';
+import { measureMelody, measureStress, PITCH_MEASURES, precedentNotes, RHYTHM_MEASURES, type Measure, type StressMeasures } from './measure.js';
 
 export const SUNG_TYPES = ['verse', 'preChorus', 'chorus', 'bridge'] as const;
 export type SungType = (typeof SUNG_TYPES)[number];
@@ -43,10 +43,12 @@ const HabitSchema = z.object({ mean: z.number(), sd: z.number().positive(), n: z
 export type Habit = z.infer<typeof HabitSchema>;
 const MeasuresSchema = z.object(Object.fromEntries([...PITCH_MEASURES, ...RHYTHM_MEASURES].map((m) => [m, HabitSchema])) as Record<Measure, typeof HabitSchema>).strict();
 const SectionSchema = z.object({ measures: MeasuresSchema, from: z.array(z.string()).optional() }).strict();
+const StressSchema = z.object({ syllables: z.number().positive(), runUp: z.number().min(0).max(1), neighbours: z.number().min(0).max(1), n: z.number().int().positive() }).strict();
 const GroupSchema = z
   .object({
     sections: z.object({ verse: SectionSchema, preChorus: SectionSchema, chorus: SectionSchema, bridge: SectionSchema }).strict(),
-    lyrics: z.object({ syllablesPerLine: z.number().positive(), repeatedLines: z.number().min(0).max(1) }).strict().optional(),
+    /** How the lines carry the words' stresses, for the lyric writer. */
+    stress: z.object({ verse: StressSchema, chorus: StressSchema }).strict(),
   })
   .strict();
 const HabitsSchema = z.object(Object.fromEntries(HABIT_GROUPS.map((g) => [g, GroupSchema])) as Record<HabitGroup, typeof GroupSchema>).strict();
@@ -73,6 +75,7 @@ export interface HabitSample {
   readonly type: SungType;
   readonly pitched: boolean;
   readonly measures: Readonly<Partial<Record<Measure, number>>>;
+  readonly stress: StressMeasures;
   /** From the drLuke bank: where a group has too few pitched melodies, these stand in. */
   readonly general: boolean;
 }
@@ -99,7 +102,7 @@ export function bankSamples(): HabitSample[] {
       const general = bank === 'drLuke';
       if (groups.length === 0 && !general) return [];
       const { notes, bars } = precedentNotes(p);
-      return [{ song, groups, type, general, pitched: (PITCHED_BANKS as readonly string[]).includes(bank), measures: measureMelody(notes, bars) }];
+      return [{ song, groups, type, general, pitched: (PITCHED_BANKS as readonly string[]).includes(bank), measures: measureMelody(notes, bars), stress: measureStress(notes, bars) }];
     }),
   );
 }
@@ -120,7 +123,7 @@ function habit(samples: readonly HabitSample[], measure: Measure): Habit {
   return { mean: round(mean), sd: round(Math.max(FLOOR[measure] ?? 0.05, sd)), n: xs.length };
 }
 
-export function buildHabits(samples: readonly HabitSample[]): Record<HabitGroup, Pick<GroupHabits, 'sections'>> {
+export function buildHabits(samples: readonly HabitSample[]): Record<HabitGroup, GroupHabits> {
   const of = (group: HabitGroup) => {
     const own = samples.filter((s) => s.groups.includes(group));
     const section = (type: SungType): GroupHabits['sections'][SungType] => {
@@ -140,7 +143,13 @@ export function buildHabits(samples: readonly HabitSample[]): Record<HabitGroup,
       const measures = Object.fromEntries([...PITCH_MEASURES.map((m) => [m, habit(pitched, m)]), ...RHYTHM_MEASURES.map((m) => [m, habit(rhythm, m)])]) as Record<Measure, Habit>;
       return { measures, ...(from.length > 0 ? { from } : {}) };
     };
-    return { sections: { verse: section('verse'), preChorus: section('preChorus'), chorus: section('chorus'), bridge: section('bridge') } };
+    const stress = (type: SungType) => {
+      const of = own.filter((s) => s.type === type);
+      if (of.length < MIN_SAMPLES) throw new Error(`catchy: too few songs to learn where the ${group} ${type} is stressed`);
+      const mean = (m: keyof StressMeasures) => Math.round((of.reduce((a, s) => a + s.stress[m], 0) / of.length) * 100) / 100;
+      return { syllables: mean('syllables'), runUp: mean('runUp'), neighbours: mean('neighbours'), n: of.length };
+    };
+    return { stress: { verse: stress('verse'), chorus: stress('chorus') }, sections: { verse: section('verse'), preChorus: section('preChorus'), chorus: section('chorus'), bridge: section('bridge') } };
   };
-  return Object.fromEntries(HABIT_GROUPS.map((g) => [g, of(g)])) as Record<HabitGroup, Pick<GroupHabits, 'sections'>>;
+  return Object.fromEntries(HABIT_GROUPS.map((g) => [g, of(g)])) as Record<HabitGroup, GroupHabits>;
 }

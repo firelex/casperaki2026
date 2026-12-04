@@ -6,14 +6,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { bankSamples, buildHabits, type HabitGroup, type HabitSample, type SungType } from '../../src/vocals/catchy/habits.js';
-import { measureMelody, notesByLine, RHYTHM_MEASURES, type MelodyNote } from '../../src/vocals/catchy/measure.js';
+import { measureMelody, measureStress, notesByLine, RHYTHM_MEASURES, type MelodyNote, type StressMeasures } from '../../src/vocals/catchy/measure.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RECORDINGS = join(HERE, 'recordings.json');
 interface Recording {
   readonly song: string;
   readonly group: HabitGroup;
-  readonly sections: readonly { readonly type: SungType; readonly measures: Record<(typeof RHYTHM_MEASURES)[number], number>; readonly syllablesPerLine: number; readonly repeatedLines: number }[];
+  readonly sections: readonly { readonly type: SungType; readonly measures: Record<(typeof RHYTHM_MEASURES)[number], number>; readonly stress: StressMeasures; readonly syllablesPerLine: number; readonly repeatedLines: number }[];
 }
 const round = (x: number) => Math.round(x * 1000) / 1000;
 const mean = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
@@ -31,7 +31,8 @@ if (process.argv[2] === '--recordings') {
         const all = measureMelody(s.notes, s.bars);
         const measures = Object.fromEntries(RHYTHM_MEASURES.map((m) => [m, round(all[m])])) as Recording['sections'][number]['measures'];
         const sung = notesByLine(s.notes, s.bars).filter((l) => l.length > 0);
-        return { type: s.type, measures, syllablesPerLine: round(mean(sung.map((l) => l.length))), repeatedLines: s.repeatedLines };
+        const stress = measureStress(s.notes, s.bars);
+        return { type: s.type, measures, stress: { syllables: round(stress.syllables), runUp: round(stress.runUp), neighbours: round(stress.neighbours) }, syllablesPerLine: round(mean(sung.map((l) => l.length))), repeatedLines: s.repeatedLines };
       }),
     };
   });
@@ -40,16 +41,11 @@ if (process.argv[2] === '--recordings') {
 
 const recordings = JSON.parse(readFileSync(RECORDINGS, 'utf8')) as Recording[];
 const samples: HabitSample[] = recordings.flatMap((r) =>
-  r.sections.map((s) => ({ song: r.song, groups: [r.group], type: s.type, pitched: false, general: false, measures: s.measures })),
+  r.sections.map((s) => ({ song: r.song, groups: [r.group], type: s.type, pitched: false, general: false, measures: s.measures, stress: s.stress })),
 );
-const habits = Object.fromEntries(
-  Object.entries(buildHabits([...bankSamples(), ...samples])).map(([group, h]) => {
-    const own = recordings.filter((r) => r.group === group).flatMap((r) => r.sections);
-    const lyrics = own.length > 0 ? { lyrics: { syllablesPerLine: round(mean(own.map((s) => s.syllablesPerLine))), repeatedLines: round(mean(own.map((s) => s.repeatedLines))) } } : {};
-    return [group, { ...h, ...lyrics }];
-  }),
-);
+const habits = buildHabits([...bankSamples(), ...samples]);
 writeFileSync(join(HERE, '..', '..', 'data', 'vocals', 'habits.json'), `${JSON.stringify(habits, null, 1)}\n`);
 for (const [group, h] of Object.entries(habits)) for (const [type, s] of Object.entries(h.sections)) {
   console.log(group.padEnd(9), type.padEnd(10), Object.entries(s.measures).map(([k, v]) => `${k} ${v.mean}`).join('  '), s.from ? `[${s.from.join('; ')}]` : '');
 }
+for (const [group, h] of Object.entries(habits)) for (const [type, s] of Object.entries(h.stress)) console.log(group.padEnd(9), type.padEnd(7), JSON.stringify(s));

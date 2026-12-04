@@ -14,6 +14,11 @@
      "rhythmRepeat": 0.8,
      "lineRest": 0.125
     },
+    "stress": {
+     "syllables": 13.75,
+     "runUp": 0.75,
+     "neighbours": 0.819
+    },
     "syllablesPerLine": 13.75,
     "repeatedLines": 0
    },
@@ -28,6 +33,11 @@
      "rhythmRepeat": 1,
      "lineRest": 0
     },
+    "stress": {
+     "syllables": 11,
+     "runUp": 0.6,
+     "neighbours": 0.563
+    },
     "syllablesPerLine": 13.75,
     "repeatedLines": 1
    },
@@ -41,6 +51,11 @@
      "startBefore": 0.75,
      "rhythmRepeat": 0.571,
      "lineRest": 0.125
+    },
+    "stress": {
+     "syllables": 9.6,
+     "runUp": 0.6,
+     "neighbours": 0.625
     },
     "syllablesPerLine": 12,
     "repeatedLines": 1
@@ -62,6 +77,11 @@
      "rhythmRepeat": 0.583,
      "lineRest": 2.214
     },
+    "stress": {
+     "syllables": 6.571,
+     "runUp": 0.714,
+     "neighbours": 0.217
+    },
     "syllablesPerLine": 6.571,
     "repeatedLines": 0.57
    },
@@ -76,6 +96,11 @@
      "rhythmRepeat": 0.462,
      "lineRest": 0.25
     },
+    "stress": {
+     "syllables": 9.75,
+     "runUp": 0.5,
+     "neighbours": 0.226
+    },
     "syllablesPerLine": 9.75,
     "repeatedLines": 0
    },
@@ -89,6 +114,11 @@
      "startBefore": 0.375,
      "rhythmRepeat": 0.4,
      "lineRest": 0.938
+    },
+    "stress": {
+     "syllables": 7.625,
+     "runUp": 0.625,
+     "neighbours": 0.201
     },
     "syllablesPerLine": 7.625,
     "repeatedLines": 0.88
@@ -110,6 +140,11 @@
      "rhythmRepeat": 0.417,
      "lineRest": 0.125
     },
+    "stress": {
+     "syllables": 7.875,
+     "runUp": 0.625,
+     "neighbours": 0.257
+    },
     "syllablesPerLine": 7.875,
     "repeatedLines": 0.38
    },
@@ -124,6 +159,11 @@
      "rhythmRepeat": 0.545,
      "lineRest": 0.25
     },
+    "stress": {
+     "syllables": 9.25,
+     "runUp": 1,
+     "neighbours": 0.5
+    },
     "syllablesPerLine": 9.25,
     "repeatedLines": 1
    },
@@ -137,6 +177,11 @@
      "startBefore": 0.875,
      "rhythmRepeat": 0.625,
      "lineRest": 0.063
+    },
+    "stress": {
+     "syllables": 12.333,
+     "runUp": 0.889,
+     "neighbours": 0.692
     },
     "syllablesPerLine": 13.875,
     "repeatedLines": 1
@@ -158,6 +203,11 @@
      "rhythmRepeat": 0.857,
      "lineRest": 0.75
     },
+    "stress": {
+     "syllables": 6.625,
+     "runUp": 0.5,
+     "neighbours": 0.188
+    },
     "syllablesPerLine": 6.625,
     "repeatedLines": 0.25
    },
@@ -171,6 +221,11 @@
      "startBefore": 0.25,
      "rhythmRepeat": 0.5,
      "lineRest": 0.188
+    },
+    "stress": {
+     "syllables": 10.75,
+     "runUp": 0.25,
+     "neighbours": 0.499
     },
     "syllablesPerLine": 10.75,
     "repeatedLines": 1
@@ -192,6 +247,11 @@
      "rhythmRepeat": 0.818,
      "lineRest": 2
     },
+    "stress": {
+     "syllables": 7.75,
+     "runUp": 1,
+     "neighbours": 0.098
+    },
     "syllablesPerLine": 7.75,
     "repeatedLines": 0.2
    },
@@ -206,6 +266,11 @@
      "rhythmRepeat": 0.667,
      "lineRest": 0
     },
+    "stress": {
+     "syllables": 10,
+     "runUp": 1,
+     "neighbours": 0.226
+    },
     "syllablesPerLine": 10,
     "repeatedLines": 0.75
    },
@@ -219,6 +284,11 @@
      "startBefore": 0.5,
      "rhythmRepeat": 0.615,
      "lineRest": 1.417
+    },
+    "stress": {
+     "syllables": 7.833,
+     "runUp": 0.667,
+     "neighbours": 0.464
     },
     "syllablesPerLine": 7.833,
     "repeatedLines": 1
@@ -240,6 +310,11 @@
      "rhythmRepeat": 0.467,
      "lineRest": 0.063
     },
+    "stress": {
+     "syllables": 10.556,
+     "runUp": 0.778,
+     "neighbours": 0.409
+    },
     "syllablesPerLine": 11.875,
     "repeatedLines": 0.4
    },
@@ -253,6 +328,11 @@
      "startBefore": 0.625,
      "rhythmRepeat": 0.462,
      "lineRest": 0.375
+    },
+    "stress": {
+     "syllables": 8,
+     "runUp": 0.889,
+     "neighbours": 0.214
     },
     "syllablesPerLine": 9,
     "repeatedLines": 0.62
@@ -274,6 +354,11 @@
      "rhythmRepeat": 0.75,
      "lineRest": 0.563
     },
+    "stress": {
+     "syllables": 12.5,
+     "runUp": 0.875,
+     "neighbours": 0.612
+    },
     "syllablesPerLine": 12.5,
     "repeatedLines": 0
    },
@@ -287,6 +372,11 @@
      "startBefore": 0.75,
      "rhythmRepeat": 0.727,
      "lineRest": 0.625
+    },
+    "stress": {
+     "syllables": 8.75,
+     "runUp": 0.75,
+     "neighbours": 0.271
     },
     "syllablesPerLine": 8.75,
     "repeatedLines": 0.33
@@ -308,6 +398,11 @@
      "rhythmRepeat": 0.462,
      "lineRest": 0.5
     },
+    "stress": {
+     "syllables": 9.875,
+     "runUp": 0.5,
+     "neighbours": 0.626
+    },
     "syllablesPerLine": 9.875,
     "repeatedLines": 1
    },
@@ -321,6 +416,11 @@
      "startBefore": 0.625,
      "rhythmRepeat": 0.889,
      "lineRest": 0.188
+    },
+    "stress": {
+     "syllables": 7.75,
+     "runUp": 0.875,
+     "neighbours": 0.75
     },
     "syllablesPerLine": 7.75,
     "repeatedLines": 1

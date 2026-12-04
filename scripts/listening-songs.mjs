@@ -1,10 +1,10 @@
 // Makes sung songs on the listening brain (scripts/listening-brain.sh): generate, Write melody, Write lyrics, Sing, render.
-// node scripts/listening-songs.mjs <out folder> <singer id> <genre:key:bpm:seed> ...
+// node scripts/listening-songs.mjs <out folder> <singer id> <genre:key:bpm:seed:title> ... (the lyrics are built on the title)
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const BASE = 'http://127.0.0.1:16599';
 const [out, singerId, ...songs] = process.argv.slice(2);
-if (!out || !singerId || songs.length === 0) throw new Error('usage: listening-songs.mjs <out folder> <singer id> <genre:key:bpm:seed> ...');
+if (!out || !singerId || songs.length === 0) throw new Error('usage: listening-songs.mjs <out folder> <singer id> <genre:key:bpm:seed:title> ...');
 await mkdir(out, { recursive: true });
 const source = await readFile(new URL('../apps/brain/src/auth/demoAuth.ts', import.meta.url), 'utf8');
 const login = /DEMO_CREDENTIALS = \{\s*email: '([^']+)',\s*password: '([^']+)'/u.exec(source);
@@ -36,9 +36,10 @@ async function task(body) {
 }
 
 async function make(spec) {
-  const [genre, key, bpm, seed] = spec.split(':');
+  const [genre, key, bpm, seed, title] = spec.split(':');
+  if (!title) throw new Error(`${spec}: no title`);
   const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} ${genre}: ${s}`);
-  const made = await json('POST', '/api/songs/generate', { genre, key, bpm: Number(bpm), seed, title: `Listening ${genre}` });
+  const made = await json('POST', '/api/songs/generate', { genre, key, bpm: Number(bpm), seed, title });
   const { song } = await json('POST', '/api/tracks/edit', { song: made.song, op: { kind: 'writeMelody' } });
   const worded = await task({ kind: 'writeLyrics', songId: made.id, song });
   log('lyrics written');
