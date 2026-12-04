@@ -40,3 +40,9 @@ Owner, on a Bright Pop song's break under its risers: "there's nice FX but a thi
 one part, the pad or one harmony instrument: in that song the bright pad alone, -43 dB under the FX, nothing below
 200 Hz. Bright Pop's breaks (`fullBreaks`) now play the pad and the bass (on held notes, the recipe's break bass line),
 in half the songs a harmony instrument too: that break now -18 dB with the bass under it. Organic Vibes keeps its breaks.
+
+## From Casperaki Pop's "Hold Me Now 2" (owner 2026-12-04)
+
+Chorus string accents in 20% of new songs (`lessons.chorusStringAccents`, arrangement-polish/string-accents.ts) and the
+mix new songs start with: the electric guitar driven (Huge, then a gain stage back to about its old level) and the
+strings 3 dB down with a reverb bloom. See docs/69, "Lessons from Hold Me Now 2".

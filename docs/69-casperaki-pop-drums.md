@@ -148,3 +148,6 @@ stream, so the rest of a song comes out as before.
   strings at the end of the first half and end of the chorus"); the low doubling left out. Rejected on the way: 16th
   patterns, hip-hop double stabs, "Toxic"-like runs, a higher register.
 - **The strings' mix** (`casperakiPop.mix.lanes.PopStrings`): −3 dB, reverb send −6 dB ("a reverb bloom"), delay −18 dB.
+- **Bright Pop too** (owner 2026-12-04, `BASE_GENRE_RECIPES.brightPop`): the chorus string accents in 20% of new songs
+  and the same mix (the driven guitar in every new song, the strings' level and sends); shared constants
+  `EDGY_GUITAR_INSERTS` and `CHORUS_STRINGS_MIX` in genres.ts.

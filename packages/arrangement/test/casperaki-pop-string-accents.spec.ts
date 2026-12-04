@@ -1,4 +1,4 @@
-// Casperaki Pop's chorus string accents (owner 2026-12-04, "Hold Me Now 2": "the strings should add accents but not
+// Casperaki Pop's and Bright Pop's chorus string accents (owner 2026-12-04, "Hold Me Now 2": "the strings should add accents but not
 // another pattern"; no strings at the end of each half of the chorus).
 import { describe, expect, it } from 'vitest';
 
@@ -6,14 +6,14 @@ import { freshGenerateParams, orchestrate } from '../src/index.js';
 import { ACCENT_RHYTHMS } from '../src/arrangement-polish/string-accents.js';
 
 type Bars = { notes: Record<string, { duration?: number; distanceFromMiddleC?: number }[]> }[];
-const SEEDS = ['hmn-a', 'hmn-b', 'hmn-c', 'hmn-d', 'hmn-e', 'hmn-f', 'hmn-g', 'hmn-h', 'hmn-i', 'hmn-j'];
+const SEEDS = Array.from({ length: 16 }, (_, i) => `hmn-${i}`);
 const stringsOf = (song: ReturnType<typeof orchestrate>) => song.instrumentDefinitions.find((d) => d.name === 'PopStrings');
 
-describe('Casperaki Pop chorus string accents', () => {
+describe.each(['casperakiPop', 'brightPop'] as const)('%s chorus string accents', (genre) => {
   it('some new songs get them, only in the choruses, as sparse short stabs resting at the end of each 4 bars', () => {
     let withStrings = 0;
     for (const seed of SEEDS) {
-      const song = orchestrate(freshGenerateParams({ genre: 'casperakiPop', key: 'A', bpm: 120, seed }));
+      const song = orchestrate(freshGenerateParams({ genre, key: 'A', bpm: 120, seed }));
       if (!stringsOf(song)) continue;
       withStrings++;
       const allowed = new Set(ACCENT_RHYTHMS.flatMap((r) => r.bars.flat()).map(String));
@@ -45,7 +45,7 @@ describe('Casperaki Pop chorus string accents', () => {
 
   it('songs made before the lessons never get them', () => {
     for (const seed of SEEDS.slice(0, 4)) {
-      expect(stringsOf(orchestrate({ genre: 'casperakiPop', key: 'A', bpm: 120, seed }))).toBeUndefined();
+      expect(stringsOf(orchestrate({ genre, key: 'A', bpm: 120, seed }))).toBeUndefined();
     }
   });
 });

@@ -337,6 +337,14 @@ const EDM_CLUB: GenreRecipe = {
     masteringReference: 'i-dont-wanna-wait',
   };
 
+/** Owner 2026-12-04, "Hold Me Now 2": the guitar "edgier" but not louder. Huge driven hard on the electric guitar bus,
+ *  then Console8SubOut as a gain stage bringing it back to about its old level +1 dB (Huge alone adds ~13 dB, so a lane
+ *  fader cut, which sits before it, cannot compensate). Casperaki Pop and Bright Pop. */
+const EDGY_GUITAR_INSERTS = { electricGuitars: [{ factory: 'makeHuge', params: [1, 0.9] }, { factory: 'makeConsole8SubOut', params: [0.156] }] };
+/** The chorus string accents' mix (lessons.chorusStringAccents): 3 dB down, a reverb bloom and a faint delay (strings have
+ *  no sends by default). */
+const CHORUS_STRINGS_MIX = { volumeDb: -3, reverb: -6, delay: -18 };
+
 export const GENRE_RECIPES = {
   // Owner 2026-11-28: "like bright pop but only with Dr. Luke drums and an electric guitar on every track and hip-hop
   // drum patterns in the verse. Otherwise like brightPop."
@@ -398,9 +406,7 @@ export const GENRE_RECIPES = {
     sectionParts: { verse: { keep: ['drums', 'bass', 'electricGuitarClean'], plusOne: true }, bridge: { keep: ['drums', 'bass'], plusOne: true } },
     busierThan: { chorus: 'verse' },
     masteringReference: 'your-love-is-my-drug',
-    // Owner 2026-12-04, "Hold Me Now 2": the guitar "edgier" but not louder: Huge driven hard on the electric guitar bus,
-    // then Console8SubOut as a gain stage bringing it back to about its old level +1 dB (Huge alone adds ~13 dB). The chorus
-    // strings (lesson above) 3 dB down with a reverb bloom and a faint delay (they have no sends by default).
+    // Owner 2026-12-04, "Hold Me Now 2": the driven guitar and the chorus strings' mix (EDGY_GUITAR_INSERTS, CHORUS_STRINGS_MIX).
     mix: {
       lanes: {
         Drums: { volumeDb: 4 },
@@ -408,10 +414,10 @@ export const GENRE_RECIPES = {
         Synths: { volumeDb: -2 },
         PluckedSynths: { volumeDb: -2 },
         Keys: { volumeDb: -1 },
-        PopStrings: { volumeDb: -3, reverb: -6, delay: -18 },
+        PopStrings: CHORUS_STRINGS_MIX,
       },
       buses: { kicks: { '1': [0.65, 1], '3': [0.62] }, drums: { '1': [1, 0.499824703, 0.455113977], '3': [0.6] } },
-      inserts: { electricGuitars: [{ factory: 'makeHuge', params: [1, 0.9] }, { factory: 'makeConsole8SubOut', params: [0.156] }] },
+      inserts: EDGY_GUITAR_INSERTS,
     },
   },
   // Owner 2026-12-02: "let's create a blueprint for another style" from Kim Petras' "Heart to Break" (109 bpm, B
@@ -682,6 +688,10 @@ export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> =
     partsPlan: 'pop',
     fullBreaks: true,
     refuseFamilies: ['popBrass'],
+    // Owner 2026-12-04: Casperaki Pop's lessons from "Hold Me Now 2" in Bright Pop too: chorus string accents in fewer
+    // songs, the driven guitar in all (new songs start with this mix).
+    lessons: { chorusStringAccents: { share: 0.2 } },
+    mix: { lanes: { PopStrings: CHORUS_STRINGS_MIX }, buses: {}, inserts: EDGY_GUITAR_INSERTS },
   },
   // Owner 2026-12-02: "fix organic vibes in the same way as we fixed bright pop" (docs/75). Measured on 40 legacy songs:
   // the bass met the kick badly in 18% of sections, 30 songs had two keyboards and 16 two guitars at once, and the verse
