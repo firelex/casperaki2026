@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chorusProblems, lyricHabits } from '../src/lyrics/genreHabits.js';
+import { chorusFormOf, chorusProblems, lyricHabits } from '../src/lyrics/genreHabits.js';
 
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 import { ARTISTS, drawInspiration, situations } from '../src/lyrics/inspiration.js';
@@ -148,5 +148,16 @@ describe('recent openings', () => {
     });
     expect(recentOpenings(store, 'o', 's1')).toEqual(['Driving with the windows down', 'Met you at the corner store']);
     store.close();
+  });
+});
+
+describe('the form of a chorus', () => {
+  it('is the same every time a song\'s lyrics are written, and mostly a four-bar tune sung twice', () => {
+    expect(chorusFormOf('a')).toBe(chorusFormOf('a'));
+    const forms = Array.from({ length: 400 }, (_, i) => chorusFormOf(`song-${i}`));
+    const share = (f: string) => forms.filter((x) => x === f).length / forms.length;
+    expect(share('ABAB')).toBeGreaterThan(0.55);
+    expect(share('AAAB')).toBeGreaterThan(0.1);
+    expect(share('AABA')).toBeGreaterThan(0.07);
   });
 });

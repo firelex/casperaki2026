@@ -2,6 +2,8 @@
 // stressed, measured from the genre's reference songs (@casperaki/arrangement data/vocals/habits.json).
 // docs/superpowers/specs/2026-12-04-catchier-melodies-design.md, "Lyrics by genre".
 
+import { createHash } from 'node:crypto';
+
 import { habitGroup, loadHabits, type HabitGroup } from '@casperaki/arrangement';
 
 const WRITTEN: Readonly<Record<HabitGroup, readonly string[]>> = {
@@ -26,9 +28,9 @@ const NEIGHBOURS_MATCH = 0.5;
  *  letter is the same line, word for word. Drawn per song. */
 export const CHORUS_FORMS = ['AAAB', 'AABA', 'ABAB'] as const;
 export type ChorusForm = (typeof CHORUS_FORMS)[number];
-/** The form of a new song's chorus: mostly a four-bar tune sung twice, as in Dr. Luke's choruses (docs/77). */
-export const drawChorusForm = (random: () => number): ChorusForm => {
-  const r = random();
+/** The form of a song's chorus, drawn by the song's seed: mostly a four-bar tune sung twice, as in Dr. Luke's choruses (docs/77). */
+export const chorusFormOf = (seed: string | number): ChorusForm => {
+  const r = createHash('sha256').update(`chorus form ${seed}`).digest().readUInt32BE() / 2 ** 32;
   return r < 0.65 ? 'ABAB' : r < 0.85 ? 'AAAB' : 'AABA';
 };
 
