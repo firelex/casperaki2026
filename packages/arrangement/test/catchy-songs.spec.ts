@@ -117,6 +117,22 @@ describe('catchy songs', () => {
     }
   });
 
+  it('a second chorus on other chords of the key: its long notes belong to them', () => {
+    const structure = [{ name: 'verse1', bars: 8 }, { name: 'chorus1', bars: 8 }, { name: 'chorus2', bars: 8 }];
+    let long = 0;
+    for (let i = 0; i < 12; i++) {
+      const chords = { chorus1: Array.from({ length: 8 }, (_, b) => Array(4).fill(['C', 'G', 'Am', 'F'][b % 4])), chorus2: Array.from({ length: 8 }, (_, b) => Array(4).fill(['F', 'Am', 'Dm', 'G'][b % 4])) };
+      const song = orchestrate(fresh('brightPop', `other${i}`, 'C', { structure, chords }));
+      const bars = song.songStructure.find((s) => s.name === 'chorus2')!.bars;
+      for (const n of sung(song, 'chorus2').filter((x) => x.duration >= 2)) {
+        long++;
+        const c = parseChord(bars[Math.floor(n.start / 4)]!.chords[Math.floor(n.start % 4)]!);
+        expect(c.intervals.map((iv) => (c.root + iv) % 12), `song ${i} beat ${n.start}`).toContain(n.midi % 12);
+      }
+    }
+    expect(long).toBeGreaterThan(5);
+  });
+
   it('choosing melodies adds at most 2 seconds to a song', () => {
     for (const genre of GENRES) {
       const time = (p: GenerateParams) => { const t = performance.now(); const song = orchestrate(p); return { ms: performance.now() - t, song }; };

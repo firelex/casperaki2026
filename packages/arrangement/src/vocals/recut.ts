@@ -16,6 +16,7 @@
 import { z } from 'zod';
 
 import { heardStress, type Stress } from './stress.js';
+import { bareLine } from './free-lyrics.js';
 import { lyricLines } from './lyric-lines.js';
 import { lengthFits, syllableLength, type SyllableLength } from './syllable-length.js';
 import { HOLD_BEATS, pronounceLine, wordsOf } from './written-lyrics.js';
@@ -461,7 +462,7 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
   // Each line as the search laid it (before singOn), for the lines that echo it.
   const asLaid: Note[][] = [];
   const lineEnds: number[] = [];
-  const firstSame = lines.map((text, i) => (opts.repeatLines ? lines.findIndex((l) => l.toLowerCase() === text.toLowerCase()) : i));
+  const firstSame = lines.map((text, i) => (opts.repeatLines ? lines.findIndex((l) => bareLine(l) === bareLine(text)) : i));
   // A repeated line keeps the rhythm it has the first time, its own rests too.
   const repeated = (i: number) => opts.repeatLines === true && firstSame.some((f, k) => k !== i && f === firstSame[i]);
   const restSteps = (i: number) => (i % 2 === 1 && !repeated(i) ? (opts.restBeats ?? 0) * Q : 0);

@@ -4,10 +4,10 @@
 
 import { createHash } from 'node:crypto';
 
-import { habitGroup, loadHabits, type HabitGroup } from '@casperaki/arrangement';
+import { bareLine, habitGroup, loadHabits, type HabitGroup } from '@casperaki/arrangement';
 
 const WRITTEN: Readonly<Record<HabitGroup, readonly string[]>> = {
-  luke: ['Lines are short and rhythmic, like something shouted at a party.', 'One cheeky phrase comes back again and again in the chorus.'],
+  luke: ['Lines are rhythmic, like something shouted at a party.', 'One cheeky phrase comes back again and again in the chorus.'],
   martin: [
     'Lines that answer each other (lines 1 and 3, lines 2 and 4) have the same number of syllables and the same stressed beats, even if the grammar has to bend a little.',
     'The title lands at the start or the end of the chorus, and comes back in its last line.',
@@ -16,7 +16,7 @@ const WRITTEN: Readonly<Record<HabitGroup, readonly string[]>> = {
   // No limit on the verse's words: the owner had Dance's lyrics written as Bright Pop's (2026-12-03).
   guetta: ['The verse paints one simple picture, in words anyone would use.'],
   schlager: ['Everything rhymes cleanly and is easy to sing along to on first hearing.', 'The chorus says one big, warm feeling and repeats its first line.'],
-  latin: ['Short, rhythmic phrases about dancing, heat and closeness, with words that repeat for their sound.'],
+  latin: ['Rhythmic phrases about dancing, heat and closeness, with words that repeat for their sound.'],
   rock: ['Direct, defiant lines with strong verbs. The chorus is one statement, repeated.'],
   urban: ['Lines talk more than they sing, with rhymes inside the line as well as at its end, and short phrases that repeat.'],
 };
@@ -43,14 +43,18 @@ const FORM_TEXT: Readonly<Record<ChorusForm, string>> = {
 export const chorusFormText = (form: ChorusForm): string =>
   `The chorus is very repetitive, so people can sing it after hearing it once. In every group of four chorus lines, ${FORM_TEXT[form]}. Line 1 contains the title, its words together and in order. Every chorus line is one phrase sung in one go: 7 to 10 syllables, and no phrase of two or more words comes twice inside a line (the whole line comes back instead).`;
 
-const bare = (line: string) => line.toLowerCase().replace(/[‘’`]/gu, "'").replace(/[^a-z' ]/gu, ' ').split(/\s+/u).filter(Boolean);
+const bare = (line: string) => bareLine(line).split(' ');
+const pairsOf = (words: readonly string[]) => words.slice(1).map((w, k) => `${words[k]} ${w}`);
 
 /** Where a chorus does not follow its form, in words for the lyric writer (0-based lines). */
-export function chorusProblems(lines: readonly string[], form: ChorusForm): { readonly line: number; readonly message: string }[] {
+export function chorusProblems(lines: readonly string[], form: ChorusForm, title: string): { readonly line: number; readonly message: string }[] {
+  // A title may repeat a phrase ("Round and Round and Round").
+  const titlePairs = pairsOf(bare(title));
+  const inTitle = titlePairs.filter((p, k) => titlePairs.indexOf(p) !== k);
   return lines.flatMap((text, i) => {
     const words = bare(text);
-    const pairs = words.slice(1).map((w, k) => `${words[k]} ${w}`);
-    const twice = pairs.find((p, k) => p.split(' ')[0] !== p.split(' ')[1] && pairs.indexOf(p) !== k);
+    const pairs = pairsOf(words);
+    const twice = pairs.find((p, k) => p.split(' ')[0] !== p.split(' ')[1] && pairs.indexOf(p) !== k && !inTitle.includes(p));
     if (twice) return [{ line: i, message: `"${twice}" comes twice inside this line. Say the phrase once; the whole line is repeated as a line of its own.` }];
     const group = i - (i % 4);
     const like = group + form.indexOf(form[i % 4]!);
@@ -67,7 +71,7 @@ export function lyricHabits(genre: string): readonly string[] {
   const matching = [...(verse.neighbours >= NEIGHBOURS_MATCH ? ['verse'] : []), ...(chorus.neighbours >= NEIGHBOURS_MATCH ? ['chorus'] : [])];
   return [
     ...WRITTEN[group],
-    `Verse lines have about ${Math.round(verse.syllables)} syllables.`,
+    `Verse lines have ${Math.round(verse.syllables) - 2} to ${Math.round(verse.syllables)} syllables.`,
     `How lines begin: about ${inTen(verse.runUp)} in 10 verse lines and ${inTen(chorus.runUp)} in 10 chorus lines start with one or two unstressed syllables that lead into the first stressed one ("I was WAITing", "and you KNOW"). The other lines start straight on a stressed syllable ("HOLD me", "NObody").`,
     ...(matching.length > 0 ? [`In the ${matching.join(' and the ')}, lines next to each other have their stressed syllables in the same places.`] : []),
   ];

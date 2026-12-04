@@ -17,7 +17,7 @@ import {
   generateBackings,
 } from './backing.js';
 import { userChorusOf, userChorusPrecedent } from '../hum/user-chorus.js';
-import { songMelodies, usesCatchy, type ChosenMelodies, type ChosenMelody } from './catchy/choose.js';
+import { chordsOf, songMelodies, usesCatchy, type ChosenMelodies, type ChosenMelody } from './catchy/choose.js';
 import { register } from './catchy/cost.js';
 import { isCatchy } from './catchy/params.js';
 import { drapeOnRhythm, expandMergedToSegment, selectMergedPrecedent, type MergedPrecedent } from './precedents.js';
@@ -26,7 +26,7 @@ import { recutAsPrecedent } from './recut.js';
 import { buildVocalScaffolding } from './scaffolding.js';
 import { buildContour } from './contour.js';
 import { LEGACY_INDEX_TO_MIDI, MAX_NOTE, MIN_NOTE } from './range.js';
-import { clashes } from './catchy/repair.js';
+import { clashes, LONG_BEATS } from './catchy/repair.js';
 import { fitHeldNotesToChords, fitRange, keyOffsetFromC, mergedChordBars, refitNonChorus, sectionTransposition, transposeChordSymbol } from './fit.js';
 import { markPhraseEnds } from './syllabify.js';
 import { attachSungMelody, sungMelodyOf } from './sung-melody.js';
@@ -136,7 +136,7 @@ export function writeVocals(
     if (isSungSegment(ctx, segment.name) && usesCatchy(ctx, type)) {
       const melody = melodies[segment.name] ?? melodies[type];
       if (!melody) throw new Error(`generateVocalMelody: no melody was chosen for ${segment.name}`);
-      skeleton.push(chosenSegment(segment, melody));
+      skeleton.push(chosenSegment(segment, melody, chordsOf(sungStructure.find((s) => isSungSegment(ctx, s.name) && baseType(s.name) === type)!.bars)));
       continue;
     }
     const s = sung.get(segment.name);
@@ -198,7 +198,7 @@ function chosenFor(ctx: GeneratorContext, structure: SongStructure, hummed: Voca
  *  moves its held notes onto them. */
 const EVERY_NOTE: ReadonlySet<number> = new Set(Array.from({ length: 12 }, (_, i) => i));
 
-function chosenSegment(segment: Segment, melody: ChosenMelody): VocalSegment {
+function chosenSegment(segment: Segment, melody: ChosenMelody, chosenOver: (beat: number) => string): VocalSegment {
   const key = (b: number) => (Number.isInteger(b) ? `${b}.0` : String(b));
   const laid = expandMergedToSegment(
     { properties: { start: 0, end: melody.bars }, melody: Object.fromEntries(melody.notes.map((n) => [key(n.start), [{ midi: n.midi, duration: n.duration }]])) },
@@ -210,10 +210,11 @@ function chosenSegment(segment: Segment, melody: ChosenMelody): VocalSegment {
     if (!chord) throw new Error(`generateVocalMelody: no chord in bar ${laid[i]!.barIndex} of ${segment.name}`);
     return chord;
   };
-  // Chosen over the first such section's chords; another may have its own. Every note that does not clash stays, so a
-  // tune comes back as it was.
+  // Chosen over the first such section's chords (`chosenOver`): a note on the same chord stays as it was, so a tune comes
+  // back; on another, a long note or one that clashes moves.
+  const sameChord = (i: number) => chordAt(i) === chosenOver((laid[i]!.barIndex * 4 + laid[i]!.beat) % (melody.bars * 4));
   const fitted = fitHeldNotesToChords(laid.map((n) => n.midi), laid.map((n) => n.duration), chordAt);
-  const midis = fitted.map((m, i) => (!clashes({ start: i, duration: laid[i]!.duration, midi: laid[i]!.midi }, chordAt, EVERY_NOTE) ? laid[i]!.midi : m));
+  const midis = fitted.map((m, i) => (sameChord(i) || !clashes({ start: i, duration: laid[i]!.duration, midi: laid[i]!.midi }, chordAt, EVERY_NOTE, LONG_BEATS) ? laid[i]!.midi : m));
   const bars: VocalBar[] = segment.bars.map(() => ({ notes: {} }));
   laid.forEach((n, i) => {
     bars[n.barIndex]!.notes[BarBeatSchema.parse(formatBarBeat(n.beat))] = [{ type: 'vocalNote', note: MidiNoteSchema.parse(midis[i]!), duration: n.duration }];

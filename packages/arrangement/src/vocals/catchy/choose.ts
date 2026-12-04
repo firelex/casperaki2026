@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 import { recipeLessons, type GeneratorContext } from '../../context.js';
 import { userChorusOf } from '../../hum/user-chorus.js';
-import { ECHO_TYPES } from '../free-lyrics.js';
+import { bareLine, ECHO_TYPES } from '../free-lyrics.js';
 import { keyOffsetFromC } from '../fit.js';
 import { hookFitsType, loadBankIndex, loadPrecedentBank, rhythmPool, TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
 import { LEGACY_INDEX_TO_MIDI, MIN_NOTE } from '../range.js';
@@ -97,9 +97,10 @@ function drawSome<T>(rng: Rng, from: readonly T[], count: number): T[] {
 const notesPerBar = (p: Precedent): number => Object.keys(p.melody).length / (p.properties.end - p.properties.start);
 
 function rhythmsFor(ctx: GeneratorContext, type: string, bars: number, rng: Rng): Precedent[] {
-  const pool = rhythmPool({ desiredPatternLength: bars, segmentType: sungType(type), genre: ctx.params.genre, tempo: ctx.params.bpm });
-  // The formula's hooks are 8 bars: no rhythm for a shorter pattern.
-  const formula = bars < 8 ? [] : formulaHooks(ctx, sungType(type));
+  const ofLength = (desiredPatternLength: number) => rhythmPool({ desiredPatternLength, segmentType: sungType(type), genre: ctx.params.genre, tempo: ctx.params.bpm });
+  // The banks have few rhythms under 8 bars: a short pattern also takes the start of a longer one.
+  const pool = bars < 8 ? [...new Set([...ofLength(bars), ...ofLength(8)])] : ofLength(bars);
+  const formula = formulaHooks(ctx, sungType(type));
   const own = drawSome(rng.fork('formula'), formula, Math.round(RHYTHMS * FORMULA_SHARE * rhythmCloseness(songGenre(ctx))));
   return [...own, ...drawSome(rng, pool, RHYTHMS - own.length)];
 }
@@ -306,7 +307,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       if (whole && !r.keep?.laid && rhythm.id !== shape.id) continue;
       const laid = Object.entries(rhythm.parts).map(([part, l]) => {
         const counts = l.recut && lyricLines(recutBars(l.recut)).map((line) => line.length);
-        const words = r.parts.find((p) => p.part === part)?.lines?.map((line) => line.toLowerCase());
+        const words = r.parts.find((p) => p.part === part)?.lines?.map(bareLine);
         const sameWords = counts && words?.map((line, i) => (words.indexOf(line) < i ? words.indexOf(line) : undefined));
         const own = layShape(shape, l.notes, bars, r.keep?.shape ? 0 : tonic, counts);
         // A line that comes back is judged as it will be sung: on the notes it had the first time.
@@ -395,7 +396,10 @@ export function songMelodies(
   const ofType = (type: string) => Object.entries(out).find(([part]) => part === type || part.replace(/[0-9]+$/u, '') === type)?.[1];
   const types = [...new Set(sections.map((s) => s.type))].sort((a, b) => Number(b === 'chorus') - Number(a === 'chorus'));
   for (const type of types) {
-    if (!usesCatchy(ctx, type) || has(type)) continue;
+    if (!usesCatchy(ctx, type)) continue;
+    // A section added after its type's sections got words of their own sings the first one's tune.
+    if (!out[type] && has(type) && sections.some((s) => s.type === type && !out[s.name])) out[type] = ofType(type)!;
+    if (has(type)) continue;
     const section = sections.find((s) => s.type === type)!;
     const sungChorus = ofType('chorus');
     const chorus = type === 'chorus' ? undefined : (hummed ?? (sungChorus ? register(sungChorus.notes) : undefined));

@@ -119,7 +119,7 @@ function brief(r: LyricsFirstRequest): string {
     ...(recipeRules(r)?.lyricBrief ?? []).map((line) => `- ${line}`),
     ...(r.habits ?? []).map((line) => `- ${line}`),
     ...(r.chorusForm ? [`- ${chorusFormText(r.chorusForm)}`] : []),
-    '- The chorus is the hook: it is built on the title (or a short phrase from it), sung at least twice in the chorus. Repeating a line, or a line with one word changed, is good. It should be easy to sing along to after one listen.',
+    `- The chorus is the hook: it is built on the title (or a short phrase from it), sung at least twice in the chorus.${r.chorusForm ? '' : ' Repeating a line, or a line with one word changed, is good.'} It should be easy to sing along to after one listen.`,
     '- Verses tell a simple, relatable situation with one or two specific details (a place, a thing, a moment), not a list of images.',
     '- Direct emotion and attitude: confident, cheeky, hurt, defiant, giddy or in love. Say what you feel.',
     '- A pre-chorus builds tension toward the chorus; a bridge turns the story or the feeling.',
@@ -183,7 +183,7 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
     const problems = checkFreeLyrics({ ...keptLines, ...parsed }, { ...keptCounts, ...counts }, r.title, r.recentOpenings, shortLineMax(r), lineMax(r)).filter((p) => p.type in counts);
     const form = r.chorusForm;
     if (form) {
-      for (const t of r.types.filter((x) => x.type === 'chorus')) problems.push(...chorusProblems(parsed[t.type] ?? [], form).map((p) => ({ ...p, type: t.type })));
+      for (const t of r.types.filter((x) => x.type === 'chorus')) problems.push(...chorusProblems(parsed[t.type] ?? [], form, r.title).map((p) => ({ ...p, type: t.type })));
     }
     if (problems.length === 0) return parsed;
     wrong = problems.map((p) => describeProblem(p, r)).join('\n');

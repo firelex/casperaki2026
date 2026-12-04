@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import type { Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, editLyricSyllables, freshGenerateParams, generatorParams, lyricLines, lyricsFirstParts, newMelody, newRhythm, orchestrate, sungSections, writeMelody } from '../src/index.js';
+import { addSection, applyLyricsFirst, editLyricSyllables, freshGenerateParams, generatorParams, lyricLines, lyricsFirstParts, newMelody, newRhythm, orchestrate, sungSections, writeMelody } from '../src/index.js';
 import { sungLineSyllables } from '../src/vocals/written-lyrics.js';
 
 const WORDS = {
@@ -112,6 +112,33 @@ describe('lyrics on a catchy song', () => {
     expect(others(after)).toEqual(others(written));
     const shape = (s: Song) => (generatorParams(s).params as { chosenMelodies: Record<string, { shape: unknown }> }).chosenMelodies['chorus']!.shape;
     expect(shape(after)).toEqual(shape(written));
+  });
+
+  it('a verse added after the lyrics sings the verses\' tune, and it is recorded', () => {
+    for (const genre of ['brightPop', 'ballad']) {
+      const s = make(genre, 'added');
+      const w = applyLyricsFirst(s, words(s));
+      const added = addSection(w, 'verse', w.songStructure.length - 1);
+      expect(notes(added.song, added.name).length, genre).toBeGreaterThan(0);
+      const chosen = (x: Song) => (generatorParams(x).params as { chosenMelodies: Record<string, { shape: { id: string } }> }).chosenMelodies;
+      expect(chosen(added.song)['verse']!.shape.id).toBe(chosen(w)['verse1']!.shape.id);
+    }
+  });
+
+  it('a 4-bar section takes a new rhythm, and songs differ in it', () => {
+    const rhythms = new Set<string>();
+    let found = 0;
+    for (let i = 0; i < 12; i++) {
+      const s = make('casperakiPopCandidate', `short${i}`);
+      const pre = s.songStructure.find((x) => /^preChorus/u.test(x.name));
+      if (pre?.bars.length !== 4) continue;
+      found++;
+      const w = applyLyricsFirst(s, words(s));
+      rhythms.add((generatorParams(w).params as { chosenMelodies: Record<string, { rhythm: string }> }).chosenMelodies['preChorus']!.rhythm);
+      expect(onsets(newRhythm(w, 'preChorus'), pre.name)).not.toEqual(onsets(w, pre.name));
+    }
+    expect(found).toBeGreaterThanOrEqual(6);
+    expect(rhythms.size).toBeGreaterThanOrEqual(4);
   });
 
   it('editing the words of a chorus keeps its melody\'s shape and rhythm', () => {

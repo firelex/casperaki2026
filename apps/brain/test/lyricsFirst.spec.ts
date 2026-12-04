@@ -81,10 +81,12 @@ describe('the lyrics-first lyricist', () => {
 
   it('a chorus form: the title line comes back word for word, and no phrase is repeated inside a line', async () => {
     const hook = ['Walk down Cinnamon Boulevard', 'Walk down Cinnamon Boulevard', 'Walk down Cinnamon Boulevard', 'You and me, we got so far'];
-    expect(chorusProblems(hook, 'AAAB')).toEqual([]);
-    expect(chorusProblems(hook, 'ABAB').map((p) => p.line)).toEqual([3]);
-    expect(chorusProblems(['Paper crown, paper crown', 'Paper crown, paper crown', 'Paper crown, paper crown', 'Look at me now'], 'AAAB').map((p) => p.line)).toEqual([0, 1, 2]);
-    expect(chorusProblems(['Nobody knows, knows, knows', 'Nobody knows, knows, knows', 'Nobody knows, knows, knows', 'How the story goes'], 'AAAB')).toEqual([]);
+    expect(chorusProblems(hook, 'AAAB', 'Cinnamon Boulevard')).toEqual([]);
+    expect(chorusProblems(hook, 'ABAB', 'Cinnamon Boulevard').map((p) => p.line)).toEqual([3]);
+    expect(chorusProblems(['Paper crown, paper crown', 'Paper crown, paper crown', 'Paper crown, paper crown', 'Look at me now'], 'AAAB', 'Cinnamon Boulevard').map((p) => p.line)).toEqual([0, 1, 2]);
+    // A phrase the title itself repeats may come twice.
+    expect(chorusProblems(Array(4).fill('Round and round and round we go'), 'AAAB', 'Round and Round and Round')).toEqual([]);
+    expect(chorusProblems(['Nobody knows, knows, knows', 'Nobody knows, knows, knows', 'Nobody knows, knows, knows', 'How the story goes'], 'AAAB', 'Cinnamon Boulevard')).toEqual([]);
   });
 
   it('sends a bad rhyme back once, naming the line, and keeps the rest', async () => {
@@ -152,6 +154,15 @@ describe('recent openings', () => {
 });
 
 describe('the form of a chorus', () => {
+  it('is asked for without a sentence that allows changed lines', async () => {
+    const [a, b] = GOOD.chorus as [string, string];
+    const model = scripted([answer({ ...GOOD, chorus: [a, b, a, b] })]);
+    await writeLyricsFirst(model, { ...REQUEST, chorusForm: 'ABAB', habits: lyricHabits('brightPop') });
+    const brief = model.calls[0]!.messages[1]!.content;
+    expect(brief).toContain('word for word');
+    expect(brief).not.toContain('one word changed');
+  });
+
   it('is the same every time a song\'s lyrics are written, and mostly a four-bar tune sung twice', () => {
     expect(chorusFormOf('a')).toBe(chorusFormOf('a'));
     const forms = Array.from({ length: 400 }, (_, i) => chorusFormOf(`song-${i}`));
