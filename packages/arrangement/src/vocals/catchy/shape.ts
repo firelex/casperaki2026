@@ -2,7 +2,7 @@
 // fitted to as many notes as the words need without losing the line's outline.
 
 import type { Precedent } from '../precedents.js';
-import { notesByLine, precedentNotes, type MelodyNote } from './measure.js';
+import { notesByCount, notesByLine, precedentNotes, type MelodyNote } from './measure.js';
 
 export interface ShapeNote {
   readonly midi: number;
@@ -45,11 +45,12 @@ export function fitToCount(line: readonly ShapeNote[], count: number): number[] 
 }
 
 /** The shape on a rhythm, moved up by `keyOffset`: every rhythm note gets a pitch. A longer section repeats the shape's
- *  lines; a line the shape rests through takes the shape's line before it. */
-export function layShape(shape: Shape, rhythm: readonly { readonly start: number; readonly duration: number }[], bars: number, keyOffset: number): MelodyNote[] {
+ *  lines; a line the shape rests through takes the shape's line before it. `counts`: the notes of each line of words. */
+export function layShape(shape: Shape, rhythm: readonly { readonly start: number; readonly duration: number }[], bars: number, keyOffset: number, counts?: readonly number[]): MelodyNote[] {
   const sung = shape.lines.filter((l) => l.length > 0);
   if (sung.length === 0) throw new Error(`catchy: the shape "${shape.id}" has no notes`);
-  return notesByLine(rhythm.map((r) => ({ ...r, midi: 0 })), bars).flatMap((line, i) => {
+  const notes = rhythm.map((r) => ({ ...r, midi: 0 }));
+  return (counts ? notesByCount(notes, counts) : notesByLine(notes, bars)).flatMap((line, i) => {
     if (line.length === 0) return [];
     let at = i % shape.lines.length;
     while (at > 0 && shape.lines[at]!.length === 0) at--;

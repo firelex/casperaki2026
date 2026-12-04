@@ -1,0 +1,141 @@
+// Lyrics, Change melody and New rhythm on songs with catchy melodies; songs made before them behave as they did
+// (docs/superpowers/specs/2026-12-04-catchier-melodies-design.md).
+import { createHash } from 'node:crypto';
+
+import type { Song } from '@casperaki/song-schema';
+import { describe, expect, it } from 'vitest';
+
+import { applyLyricsFirst, editLyricSyllables, freshGenerateParams, generatorParams, lyricLines, lyricsFirstParts, newMelody, newRhythm, orchestrate, sungSections, writeMelody } from '../src/index.js';
+import { sungLineSyllables } from '../src/vocals/written-lyrics.js';
+
+const WORDS = {
+  verse1: ['Saw your phone light up again', 'A name I do not know', 'You said it was nothing', 'But I could see it show'],
+  verse2: ['Keys are on the kitchen floor', 'The coffee has gone cold', 'I am leaving in the morning', 'With a hand I cannot hold'],
+  preChorus: ['Now I am walking fast', 'Hoping this will last', 'Do not wait for me', 'I am already past'],
+  chorus: ['You gotta feel it', 'Take me home tonight', 'You gotta feel it', 'Hold me till the light'],
+  bridge: ['Turn the corner lose the map', 'I do not want it back', 'Maybe it is nothing', 'But I like it like that'],
+};
+const words = (song: Song) =>
+  Object.fromEntries(lyricsFirstParts(generatorParams(song)).map((p) => {
+    const own = (WORDS as Record<string, string[]>)[p.part] ?? WORDS.verse2;
+    return [p.part, Array.from({ length: p.lines }, (_, i) => own[i % own.length]!)];
+  }));
+const make = (genre: string, seed: string, bpm = 118) => orchestrate(freshGenerateParams({ genre, key: 'C', bpm, seed }));
+const notes = (song: Song, name: string) =>
+  (song.arrangement[name]?.overrides['Vocal']?.bars ?? []).flatMap((b, i) =>
+    Object.entries(b.notes ?? {}).map(([at, n]) => ({ start: i * 4 + Number(at), ...(n![0] as { note: number; duration: number; fullWord?: string }) })).sort((a, c) => a.start - c.start));
+const first = (song: Song, type: string) => sungSections(song).find((s) => s.type === type)!.name;
+const mean = (song: Song, name: string) => notes(song, name).reduce((a, n) => a + n.note, 0) / notes(song, name).length;
+const chords = (song: Song) => song.songStructure.map((s) => s.bars.map((b) => b.chords));
+const others = (song: Song) =>
+  Object.fromEntries(Object.entries(song.arrangement).map(([name, a]) => [name, Object.fromEntries(Object.entries(a.overrides).filter(([t]) => !/vocal/iu.test(t)))]));
+const onsets = (song: Song, name: string) => notes(song, name).map((n) => [n.start, n.duration]);
+const sung = (song: Song, name: string) => notes(song, name).map((n) => n.fullWord);
+
+describe('lyrics on a catchy song', () => {
+  const song = make('brightPop', 'edit1');
+  const written = applyLyricsFirst(song, words(song));
+
+  it('writing lyrics gives every syllable a note and keeps the song\'s chords', () => {
+    expect(chords(written)).toEqual(chords(song));
+    for (const s of sungSections(written)) {
+      const text = words(song)[s.name] ?? words(song)[s.type]!;
+      lyricLines(written.arrangement[s.name]!.overrides['Vocal']!.bars!).forEach((line, i) => expect(sungLineSyllables(text[i % text.length]!, line, true), `${s.name} line ${i + 1}`).toBeDefined());
+    }
+    expect(orchestrate(generatorParams(written)).arrangement['chorus1']!.overrides['Vocal']).toEqual(written.arrangement['chorus1']!.overrides['Vocal']);
+  });
+
+  it('a line sung twice in the chorus has the same notes both times when its chords are the same', () => {
+    let same = 0;
+    for (let i = 0; i < 12; i++) {
+      const s = make('casperakiPopBubblegum', `twice${i}`); // one chord loop of 4 bars
+      const w = applyLyricsFirst(s, words(s));
+      const name = first(w, 'chorus');
+      const lines = lyricLines(w.arrangement[name]!.overrides['Vocal']!.bars!);
+      const all = notes(w, name);
+      const pitches = (l: number) => lines[l]!.map((x) => all.find((n) => Math.abs(n.start - (x.barIndex * 4 + x.beat)) < 1e-6)!.note);
+      if (JSON.stringify(pitches(0)) === JSON.stringify(pitches(2))) same++;
+    }
+    expect(same).toBeGreaterThanOrEqual(11);
+  });
+
+  it('after lyrics the chorus still sits above every verse', () => {
+    for (const genre of ['casperakiPop', 'brightPop', 'edm', 'organicVibes']) for (let i = 0; i < 4; i++) {
+      const s = make(genre, `lift${i}`);
+      const w = applyLyricsFirst(s, words(s));
+      for (const v of sungSections(w).filter((x) => x.type === 'verse')) expect(mean(w, first(w, 'chorus')) - mean(w, v.name), `${genre} ${i} ${v.name}`).toBeGreaterThan(1);
+    }
+  });
+
+  it('Change melody changes pitches only: rhythm, words, chords and every other track stay', () => {
+    for (const before of [song, written]) {
+      const after = newMelody(before, 'chorus').song;
+      const name = first(before, 'chorus');
+      expect(notes(after, name).map((n) => n.note)).not.toEqual(notes(before, name).map((n) => n.note));
+      expect(onsets(after, name)).toEqual(onsets(before, name));
+      expect(sung(after, name)).toEqual(sung(before, name));
+      expect(chords(after)).toEqual(chords(before));
+      expect(others(after)).toEqual(others(before));
+      expect(notes(after, 'verse1')).toEqual(notes(before, 'verse1'));
+      expect(notes(newMelody(after, 'chorus').song, name)).not.toEqual(notes(after, name));
+    }
+  });
+
+  it('New rhythm keeps the shape, words, chords and every other track', () => {
+    const after = newRhythm(written, 'chorus');
+    const name = first(written, 'chorus');
+    expect(onsets(after, name)).not.toEqual(onsets(written, name));
+    expect(sung(after, name).join(' ').replace(/- /gu, '')).toBe(sung(written, name).join(' ').replace(/- /gu, ''));
+    expect(chords(after)).toEqual(chords(written));
+    expect(others(after)).toEqual(others(written));
+    const shape = (s: Song) => (generatorParams(s).params as { chosenMelodies: Record<string, { shape: unknown }> }).chosenMelodies['chorus']!.shape;
+    expect(shape(after)).toEqual(shape(written));
+  });
+
+  it('editing the words of a chorus keeps its melody\'s shape and rhythm', () => {
+    const name = first(written, 'chorus');
+    const longer = sung(written, name).map((w) => w!);
+    longer[0] = 'Everybody';
+    const after = editLyricSyllables(written, name, longer);
+    const melody = (s: Song) => (generatorParams(s).params as { chosenMelodies: Record<string, { shape: unknown; rhythm: string }> }).chosenMelodies['chorus']!;
+    expect([melody(after).shape, melody(after).rhythm]).toEqual([melody(written).shape, melody(written).rhythm]);
+    expect(sung(after, name).length).toBeGreaterThan(sung(written, name).length);
+  });
+
+  it('Write melody drops the words and writes another melody; so it does again', () => {
+    const again = writeMelody(written);
+    expect(sung(again, 'verse1').every((w) => w === undefined)).toBe(true);
+    expect(notes(again, 'verse1')).not.toEqual(notes(written, 'verse1'));
+    expect(notes(writeMelody(again), 'verse1')).not.toEqual(notes(again, 'verse1'));
+  });
+
+  it('words rules still hold: nothing under an eighth, every note on the eighth grid', () => {
+    for (let i = 0; i < 20; i++) {
+      const s = make(['casperakiPop', 'brightPop', 'edm', 'ballad', 'rock'][i % 5]!, `rules${i}`, 80 + i * 4);
+      const w = applyLyricsFirst(s, words(s));
+      for (const x of sungSections(w)) for (const n of notes(w, x.name)) {
+        expect(n.duration, x.name).toBeGreaterThanOrEqual(0.5);
+        expect((n.start * 2) % 1, x.name).toBeCloseTo(0);
+      }
+    }
+  });
+
+  it('writing lyrics chooses all melodies in at most 2 seconds', () => {
+    const s = make('casperakiPop', 'time');
+    const w = words(s);
+    const t = performance.now();
+    applyLyricsFirst(s, w);
+    const all = performance.now() - t;
+    const u = performance.now();
+    orchestrate(generatorParams(s));
+    expect(all - 2 * (performance.now() - u)).toBeLessThan(2000);
+  });
+
+  it('an older song behaves exactly as before', () => {
+    // Hashes made with the code at the branch point (ac9162d).
+    const hash = (s: unknown) => createHash('sha256').update(JSON.stringify(s)).digest('hex').slice(0, 16);
+    const old = orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' });
+    const w = applyLyricsFirst(old, { verse: WORDS.verse1, chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'] });
+    expect([old, newMelody(old, 'verse').song, w, newMelody(w, 'chorus').song, newRhythm(w, 'chorus'), writeMelody(w)].map(hash)).toEqual(['0de43d2904017215', 'eecbc2ac64c8e2e4', '649f793aeb0b8ac3', 'ae519c600d7c8b62', '9ac52587d9cd9bfe', 'b1d458f5f3cb3c96']);
+  });
+});

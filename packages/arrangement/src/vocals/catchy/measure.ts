@@ -35,6 +35,14 @@ export function notesByLine(notes: readonly MelodyNote[], bars: number): MelodyN
   return lines;
 }
 
+/** The notes of each line when the lines' note counts are known (a line's pickup, sung before its two bars, is its own). */
+export function notesByCount<T extends { readonly start: number }>(notes: readonly T[], counts: readonly number[]): T[][] {
+  const sorted = [...notes].sort((a, b) => a.start - b.start);
+  if (counts.reduce((a, n) => a + n, 0) !== sorted.length) throw new Error(`catchy: ${sorted.length} notes for lines of ${counts.join('/')}`);
+  let at = 0;
+  return counts.map((n) => sorted.slice(at, (at += n)));
+}
+
 export function measureMelody(notes: readonly MelodyNote[], bars: number): Record<Measure, number> {
   if (notes.length === 0) throw new Error('catchy: a melody without notes cannot be measured');
   const lines = notesByLine(notes, bars);

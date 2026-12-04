@@ -14,7 +14,8 @@ import { ECHO_TYPES } from '../free-lyrics.js';
 import { keyOffsetFromC } from '../fit.js';
 import { hookFitsType, loadBankIndex, loadPrecedentBank, rhythmPool, TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
 import { LEGACY_INDEX_TO_MIDI, MIN_NOTE } from '../range.js';
-import { recutFit, recutRhythm, type RecutRhythm } from '../recut.js';
+import { lyricLines } from '../lyric-lines.js';
+import { recutBars, recutFit, recutRhythm, type RecutRhythm } from '../recut.js';
 import { copiedSong } from './copy-check.js';
 import { melodyCost, register } from './cost.js';
 import { habitsOf, type Habit, type SungType } from './habits.js';
@@ -30,7 +31,7 @@ const NoteSchema = z.object({ start: z.number().nonnegative(), duration: z.numbe
 const ShapeSchema = z
   .object({ id: z.string().min(1), bars: z.number().int().positive(), lines: z.array(z.array(z.object({ midi: z.number().int(), duration: z.number().positive() }).strict()).readonly()).readonly() })
   .strict();
-/** A chosen melody: its pitch shape (kept, so New rhythm can lay it again), the id of its rhythm, and its notes over one
+/** A chosen melody: its pitch shape as placed in the song's key (kept, so New rhythm can lay it again), the id of its rhythm, and its notes over one
  *  pattern of `bars` bars (MIDI, in the song's key). */
 const ChosenMelodySchema = z.object({ shape: ShapeSchema, rhythm: z.string().min(1), bars: z.number().int().positive(), notes: z.array(NoteSchema).min(1).readonly() }).strict();
 export type ChosenMelody = z.infer<typeof ChosenMelodySchema>;
@@ -205,7 +206,7 @@ export interface ChooseRequest {
   readonly parts: readonly Part[];
   /** The chosen chorus; not for the chorus itself. */
   readonly chorus?: { readonly mean: number; readonly peak: number };
-  /** Only the other half is drawn again: a shape kept, or the laid rhythm of each part, or the rhythm to cut to new words. */
+  /** Only the other half is drawn again: a chosen melody's shape kept where it was, or the laid rhythm of each part, or the rhythm to cut to new words. */
   readonly keep?: { readonly shape?: Shape; readonly laid?: Readonly<Record<string, LaidRhythm>>; readonly rhythmId?: string; readonly source?: Precedent };
   /** Melodies it must differ from. */
   readonly not?: ChosenMelodies;
@@ -248,7 +249,12 @@ export function chooseMelody(r: ChooseRequest): Chosen {
     const repeats = repeatedLines(shape);
     const tiledRepeats = Array.from({ length: Math.ceil(bars / 2) }, (_, i) => (i < shape.lines.length ? repeats[i] : i % shape.lines.length));
     for (const rhythm of rhythms) {
-      const laid = Object.entries(rhythm.parts).map(([part, l]) => ({ part, recut: l.recut, notes: layShape(shape, l.notes, bars, tonic) }));
+      const laid = Object.entries(rhythm.parts).map(([part, l]) => {
+        const counts = l.recut && lyricLines(recutBars(l.recut)).map((line) => line.length);
+        const words = r.parts.find((p) => p.part === part)?.lines?.map((line) => line.toLowerCase());
+        const sameWords = counts && words?.map((line, i) => (words.indexOf(line) < i ? words.indexOf(line) : undefined));
+        return { part, recut: l.recut, counts, sameWords, notes: layShape(shape, l.notes, bars, r.keep?.shape ? 0 : tonic, counts) };
+      });
       // Where the shape sits best before anything is mended.
       const place = (notes: readonly MelodyNote[], steps: number, octaves: number) => notes.map((n) => ({ ...n, midi: moveInScale(n.midi, tonic, steps) + 12 * octaves }));
       const offCost = (notes: readonly MelodyNote[]) => {
@@ -262,14 +268,16 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       const probe = laid[0]!.notes;
       const middle = Math.round((((chorus?.mean ?? CHORUS_MEAN.max) - register(probe).mean) / 12));
       let best: { cost: number; steps: number; octaves: number } | undefined;
-      for (const octaves of [middle - 1, middle, middle + 1]) for (let steps = -SCALE_STEPS; steps <= SCALE_STEPS; steps++) {
+      if (r.keep?.shape) best = { cost: 0, steps: 0, octaves: 0 };
+      else for (const octaves of [middle - 1, middle, middle + 1]) for (let steps = -SCALE_STEPS; steps <= SCALE_STEPS; steps++) {
         const cost = costOf(place(probe, steps, octaves), 0) + Math.abs(steps) * 0.01;
         if (!best || cost < best.cost) best = { cost, steps, octaves };
       }
       let cost = 0;
       const melodies: Record<string, ChosenMelody & { recut?: RecutRhythm }> = {};
-      for (const { part, recut, notes } of laid) {
-        const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: tiledRepeats });
+      const placed: Shape = r.keep?.shape ?? { ...shape, lines: shape.lines.map((l) => l.map((n) => ({ ...n, midi: moveInScale(n.midi + tonic, tonic, best!.steps) + 12 * best!.octaves }))) };
+      for (const { part, recut, notes, counts, sameWords } of laid) {
+        const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: tiledRepeats, ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}) });
         if (!mended) {
           dropped.range++;
           break;
@@ -279,7 +287,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
           break;
         }
         cost += costOf(mended.notes, mended.repairedShare) / laid.length;
-        melodies[part] = { shape, rhythm: rhythm.id, bars, notes: mended.notes, ...(recut ? { recut } : {}) };
+        melodies[part] = { shape: placed, rhythm: rhythm.id, bars, notes: mended.notes, ...(recut ? { recut } : {}) };
       }
       if (Object.keys(melodies).length < laid.length) continue;
       const pitches = (m: ChosenMelody) => JSON.stringify(m.notes.map((n) => [n.start, n.midi]));

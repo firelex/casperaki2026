@@ -6,7 +6,7 @@
 import { parseChord } from '@casperaki/music-theory';
 
 import { heardStress } from '../stress.js';
-import { notesByLine, type MelodyNote } from './measure.js';
+import { notesByCount, notesByLine, type MelodyNote } from './measure.js';
 import { fitToCount } from './shape.js';
 
 const HELD_BEATS = 1;
@@ -31,6 +31,9 @@ export interface RepairInput {
   readonly high: number;
   /** Per line, the earlier line it repeats. */
   readonly repeats: readonly (number | undefined)[];
+  /** With words: the notes of each line, and per line the earlier line with the same words (sung on the same notes). */
+  readonly counts?: readonly number[];
+  readonly sameWords?: readonly (number | undefined)[];
 }
 
 const pc = (midi: number) => ((midi % 12) + 12) % 12;
@@ -92,7 +95,7 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], r: R
 
 /** The melody repaired, and the share of its notes that changed; undefined when a line cannot be. */
 export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; readonly repairedShare: number } | undefined {
-  const lines = notesByLine(r.notes, r.bars);
+  const lines = r.counts ? notesByCount(r.notes, r.counts) : notesByLine(r.notes, r.bars);
   const done: MelodyNote[][] = [];
   let changed = 0;
   let last: MelodyNote | undefined;
@@ -101,11 +104,12 @@ export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; re
       done.push([]);
       continue;
     }
-    const from = r.repeats[i];
+    const same = r.sameWords?.[i];
+    const from = same ?? r.repeats[i];
     const source = from === undefined ? undefined : done[from];
     const wanted = line.map((n) => n.midi);
     if (source && source.length > 0) {
-      fitToCount(source, line.length).slice(0, Math.max(0, line.length - OWN_ENDING)).forEach((m, k) => (wanted[k] = m));
+      fitToCount(source, line.length).slice(0, same === undefined ? Math.max(0, line.length - OWN_ENDING) : line.length).forEach((m, k) => (wanted[k] = m));
     }
     const next = lines.slice(i + 1).find((l) => l.length > 0)?.[0];
     const pitches = repairLine(line, wanted, r, last?.midi, next?.duration, last?.duration);
