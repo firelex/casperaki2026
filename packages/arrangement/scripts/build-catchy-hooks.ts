@@ -19,7 +19,7 @@ const SRC = join(DATA, 'hooks-catchy');
 const only = process.argv[2] === '--check' ? process.argv[3] : undefined;
 if (process.argv[2] === '--check' && !only) throw new Error('--check needs a file name');
 
-const GROUPS = ['brightPop-bubblegum', 'brightPop-between', 'brightPop-edgy', 'edm-bubblegum', 'schlager-bubblegum', 'rock-edgy', 'urban-edgy', 'ballad-between', 'organicVibes-between', 'latin-between'];
+const GROUPS = ['brightPop-bubblegum', 'brightPop-between', 'brightPop-edgy', 'edm-bubblegum', 'schlager-bubblegum', 'rock-edgy', 'urban-edgy', 'ballad-between', 'organicVibes-between', 'latin-between', 'formula-bubblegum', 'formula-between', 'formula-edgy'];
 const TYPES: Readonly<Record<string, SungType>> = { Verse: 'verse', 'Pre-chorus': 'preChorus', Chorus: 'chorus', Bridge: 'bridge' };
 const PER_TYPE = 10;
 const MAX_EDM_NOTES_PER_BAR = 2.5;
@@ -45,7 +45,9 @@ for (const file of files.filter((f) => GROUPS.includes(f) && (only === undefined
   }
   for (const h of hooks) {
     const err = (m: string) => errors.push(`${file} "${h.properties.name}": ${m}`);
-    if (h.properties.style !== style || h.properties.strategy !== strategy) err(`needs "style: ${style}" and "strategy: ${strategy}"`);
+    // The formula's hooks (measured from Dr. Luke's songs) belong to no style: every genre may use them.
+    const wantedStyle = style === 'formula' ? undefined : style;
+    if (h.properties.style !== wantedStyle || h.properties.strategy !== strategy) err(`needs ${wantedStyle ? `"style: ${wantedStyle}"` : 'no style'} and "strategy: ${strategy}"`);
     const song = copiedSong(precedentNotes(h as unknown as Precedent).notes);
     if (song) err('8 or more notes in a row are the same as in a known song: write another line');
     if (style === 'edm' && h.properties.busyness > MAX_EDM_NOTES_PER_BAR) err(`${h.properties.busyness} notes a bar; at most ${MAX_EDM_NOTES_PER_BAR}`);

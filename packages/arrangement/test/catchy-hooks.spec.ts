@@ -9,13 +9,13 @@ import { STRATEGIES } from '../src/vocals/catchy/strategy.js';
 
 describe('the catchy hooks', () => {
   const hooks = loadCatchyHooks();
-  it('400 hooks: 10 per group and section type', () => {
+  it('520 hooks: 10 per group and section type, with the three groups of the formula', () => {
     const counts = new Map<string, number>();
     for (const h of hooks) {
       const k = `${h.properties['style']}/${h.properties['strategy']}/${h.properties.type}`;
       counts.set(k, (counts.get(k) ?? 0) + 1);
     }
-    expect(counts.size).toBe(40);
+    expect(counts.size).toBe(52);
     expect([...counts].filter(([, n]) => n !== 10)).toEqual([]);
   });
   it('no hook copies a transcribed song', () => {

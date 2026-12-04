@@ -1,0 +1,42 @@
+"""Takes the sections of Dr. Luke's songs out of the Hooktheory annotations (Sheet Sage's release, CC BY-NC-SA 3.0, kept
+outside the repo in ~/casperaki-data/hooktheory), for build-habits.ts --hooktheory to measure. Only numbers reach the repo.
+  python3 -I hooktheory.py <Hooktheory.json.gz> <work folder>
+The data has no section names: of a song's sections that start in its first 85 seconds, the first is taken as the verse,
+the last as the chorus and those between as the pre-chorus (13 of 14 right against our own labelled transcriptions).
+Songs with fewer are left out. The list is of songs credited to him as writer or producer.
+"""
+import collections
+import gzip
+import json
+import sys
+
+SONGS = {
+    'katy-perry': 'birthday california-gurls dark-horse et hot-n-cold i-kissed-a-girl last-friday-night-tgif part-of-me teenage-dream the-one-that-got-away unconditionally wide-awake',
+    'kesha': 'cmon die-young take-it-off we-r-who-we-r', 'kelly-clarkson': 'behind-these-hazel-eyes my-life-would-suck-without-you since-u-been-gone',
+    'britney-spears': 'circus hold-it-against-me seal-it-with-a-kiss till-the-world-ends', 'miley-cyrus': 'party-in-the-usa wrecking-ball',
+    'avril-lavigne': 'girlfriend', 'taio-cruz': 'dynamite hangover', 'flo-rida': 'good-feeling who-dat-girl', 'pitbull': 'timber-feat-kesha timber-ft-kesha',
+    'doja-cat': 'say-so like-that', 'becky-g': 'shower', 'jessie-j': 'domino price-tag', 'kim-petras': 'i-dont-want-it-at-all', 'pink': 'who-knew u-and-ur-hand',
+    'the-veronicas': '4ever', 'marina-and-the-diamonds': 'primadonna how-to-be-a-heartbreaker', 'maroon-5': 'sugar', 'rihanna': 'you-da-one where-have-you-been', 'nicki-minaj': 'va-va-voom',
+}
+WANTED = {(a, s) for a, songs in SONGS.items() for s in songs.split()}
+
+data = json.load(gzip.open(sys.argv[1]))
+songs = collections.defaultdict(list)
+for v in data.values():
+    h, a, al = v['hooktheory'], v.get('annotations') or {}, (v.get('alignment') or {}).get('user')
+    if (h['artist'], h['song']) not in WANTED or not al or not a.get('melody') or a['num_beats'] < 28:
+        continue
+    if len(a['keys']) != 1 or any(m['beats_per_bar'] != 4 for m in a['meters']):
+        continue
+    notes = [{'start': n['onset'], 'duration': min(n['offset'], 32) - n['onset'], 'midi': 60 + 12 * n['octave'] + n['pitch_class']} for n in a['melody'] if n['onset'] < 32 and n['offset'] > n['onset']]
+    if len(notes) >= 10:
+        songs[(h['artist'], h['song'])].append((al['times'][0], notes))
+out = []
+for (artist, song), sections in sorted(songs.items()):
+    early = [notes for start, notes in sorted(sections, key=lambda s: s[0]) if start < 85]
+    if len(early) < 2:
+        continue
+    for i, notes in enumerate(early):
+        out.append({'song': song, 'type': 'verse' if i == 0 else 'chorus' if i == len(early) - 1 else 'preChorus', 'bars': 8, 'notes': notes})
+json.dump(out, open(f'{sys.argv[2]}/luke-notes.json', 'w'))
+print(len(out), 'sections of', len({o['song'] for o in out}), 'songs')

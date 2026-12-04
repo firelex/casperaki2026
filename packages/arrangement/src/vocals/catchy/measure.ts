@@ -14,7 +14,7 @@ export interface MelodyNote {
   readonly midi: number;
 }
 
-export const PITCH_MEASURES = ['pitchRepeat', 'step', 'sameNote', 'range'] as const;
+export const PITCH_MEASURES = ['pitchRepeat', 'step', 'sameNote', 'range', 'favourite'] as const;
 export const RHYTHM_MEASURES = ['notesPerBar', 'offbeat', 'startOn', 'startAfter', 'startBefore', 'rhythmRepeat', 'lineRest'] as const;
 export type Measure = (typeof PITCH_MEASURES)[number] | (typeof RHYTHM_MEASURES)[number];
 
@@ -75,6 +75,8 @@ export function measureMelody(notes: readonly MelodyNote[], bars: number): Recor
     step: share(steps.filter((s) => s === 1 || s === 2).length, steps.length),
     sameNote: share(steps.filter((s) => s === 0).length, steps.length),
     range: Math.max(...pitches) - Math.min(...pitches),
+    /** How much of the melody is its most sung note. */
+    favourite: share(Math.max(...pitches.map((p) => pitches.filter((x) => x === p).length)), pitches.length),
     notesPerBar: notes.length / bars,
     offbeat: share(notes.filter((n) => Math.abs(n.start - Math.round(n.start)) > EPS).length, notes.length),
     startOn: startOn / sung.length,

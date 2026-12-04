@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { z } from 'zod';
 
+import { rhythmCloseness } from './formula.js';
 import { loadPrecedentBank } from '../precedents.js';
 import { measureMelody, measureStress, PITCH_MEASURES, precedentNotes, RHYTHM_MEASURES, type Measure, type StressMeasures } from './measure.js';
 
@@ -62,8 +63,14 @@ export function loadHabits(): Habits {
   return (cached ??= HabitsSchema.parse(JSON.parse(readFileSync(FILE, 'utf8'))));
 }
 
+/** Dr. Luke's pitch habits, and his rhythm as closely as the genre keeps it: the less closely, the wider the range that
+ *  counts as typical. */
 export function habitsOf(genre: string, type: SungType): Readonly<Record<Measure, Habit>> {
-  return loadHabits()[habitGroup(genre)].sections[type].measures;
+  const luke = loadHabits().luke.sections[type].measures;
+  const own = loadHabits()[habitGroup(genre)].sections[type].measures;
+  const close = rhythmCloseness(genre);
+  const mixed = RHYTHM_MEASURES.map((m) => [m, { mean: close * luke[m].mean + (1 - close) * own[m].mean, sd: (close * luke[m].sd + (1 - close) * own[m].sd) * (1.5 - close / 2), n: own[m].n }] as const);
+  return { ...luke, ...(Object.fromEntries(mixed) as Record<(typeof RHYTHM_MEASURES)[number], Habit>) };
 }
 
 // ---- building them ----

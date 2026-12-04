@@ -210,11 +210,10 @@ function chosenSegment(segment: Segment, melody: ChosenMelody): VocalSegment {
     if (!chord) throw new Error(`generateVocalMelody: no chord in bar ${laid[i]!.barIndex} of ${segment.name}`);
     return chord;
   };
-  // Chosen over the first such section's chords; another may have its own. A chorus hook keeps every note that does not
-  // clash, so its tune comes back as it was.
+  // Chosen over the first such section's chords; another may have its own. Every note that does not clash stays, so a
+  // tune comes back as it was.
   const fitted = fitHeldNotesToChords(laid.map((n) => n.midi), laid.map((n) => n.duration), chordAt);
-  const chorus = baseType(segment.name) === 'chorus';
-  const midis = fitted.map((m, i) => (chorus && !clashes({ start: i, duration: laid[i]!.duration, midi: laid[i]!.midi }, chordAt, EVERY_NOTE) ? laid[i]!.midi : m));
+  const midis = fitted.map((m, i) => (!clashes({ start: i, duration: laid[i]!.duration, midi: laid[i]!.midi }, chordAt, EVERY_NOTE) ? laid[i]!.midi : m));
   const bars: VocalBar[] = segment.bars.map(() => ({ notes: {} }));
   laid.forEach((n, i) => {
     bars[n.barIndex]!.notes[BarBeatSchema.parse(formatBarBeat(n.beat))] = [{ type: 'vocalNote', note: MidiNoteSchema.parse(midis[i]!), duration: n.duration }];

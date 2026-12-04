@@ -1,0 +1,385 @@
+# Bubblegum hooks for any kind of pop song: a 4-bar tune sung twice, one favourite note each.
+
+# ---- Verses ----
+
+hook: Paper Umbrellas
+type: Verse
+tempo: 98-128
+feel: bright
+strategy: bubblegum
+chords: C | Am | F | G | C | Am | F | G
+melody: e4:1 e4:1 g4:1 e4:0.5 e4:0.5 | e4:0.5 g4:0.5 g4:1.5 r:1.5 | a4:1 a4:1 g4:1 e4:0.5 e4:0.5 | d4:0.5 c4:0.5 d4:1.5 r:1.5 |
+        e4:1 e4:1 g4:1 e4:0.5 e4:0.5 | e4:0.5 g4:0.5 g4:1.5 r:1.5 | a4:1 a4:1 g4:1 e4:0.5 e4:0.5 | d4:0.5 d4:0.5 g4:1.5 r:1.5 |
+
+hook: Corner Shop Radio
+type: Verse
+tempo: 95-122
+feel: playful
+strategy: bubblegum
+chords: C | F | Am7 | G | C | F | Am7 | G
+melody: r:0.5 e4:0.5 e4:0.5 g4:0.5 e4:0.5 g4:1 e4:0.5 | c4:0.5 d4:1 e4:1.5 r:1 | r:0.5 a4:0.5 a4:0.5 g4:0.5 e4:0.5 c4:1 c4:0.5 | d4:0.5 e4:1 d4:1.5 r:1 |
+        r:0.5 e4:0.5 e4:0.5 g4:0.5 e4:0.5 g4:1 e4:0.5 | c4:0.5 d4:1 e4:1.5 r:1 | r:0.5 a4:0.5 a4:0.5 g4:0.5 e4:0.5 c4:1 c4:0.5 | d4:0.5 e4:1 g4:1.5 r:1 |
+
+hook: Sunday Sneakers
+type: Verse
+tempo: 100-130
+feel: easy
+strategy: bubblegum
+chords: F | C | Am | G | F | C | Am | G
+melody: a4:0.5 a4:0.5 g4:0.5 e4:0.5 a4:1 e4:1 | g4:0.5 e4:0.5 e4:1.5 r:1.5 | e4:0.5 e4:0.5 g4:0.5 e4:0.5 c4:1 e4:1 | d4:0.5 c4:0.5 d4:1.5 r:1.5 |
+        a4:0.5 a4:0.5 g4:0.5 e4:0.5 a4:1 e4:1 | g4:0.5 e4:0.5 e4:1.5 r:1.5 | e4:0.5 e4:0.5 g4:0.5 e4:0.5 c4:1 e4:1 | d4:0.5 d4:0.5 g4:1.5 r:1.5 |
+
+hook: Lemon Bicycle
+type: Verse
+tempo: 92-118
+feel: sunny
+strategy: bubblegum
+leadin: yes
+chords: F | C | G | Am | F | C | G | Am | F
+melody: r:2.5 e4:0.5 d4:0.5 e4:0.5 |
+        g4:1 e4:0.5 e4:1 e4:0.5 d4:1 | d4:1.5 r:1 e4:0.5 g4:0.5 g4:0.5 | a4:1 g4:0.5 e4:1 e4:0.5 d4:1 | c4:1.5 r:1 e4:0.5 d4:0.5 e4:0.5 |
+        g4:1 e4:0.5 e4:1 e4:0.5 d4:1 | d4:1.5 r:1 e4:0.5 g4:0.5 g4:0.5 | a4:1 g4:0.5 e4:1 e4:0.5 g4:1 | a4:2 r:2 |
+
+hook: Postcard Drizzle
+type: Verse
+tempo: 96-124
+feel: breezy
+strategy: bubblegum
+chords: C | Em | F | G | C | Em | F | G
+melody: g4:1 g4:0.5 e4:1 g4:1 a4:0.5 | g4:1 g4:0.5 e4:1.5 r:1 | c4:1 c4:0.5 e4:1 g4:1 a4:0.5 | g4:1 e4:0.5 d4:1.5 r:1 |
+        g4:1 g4:0.5 e4:1 g4:1 a4:0.5 | g4:1 g4:0.5 e4:1.5 r:1 | c4:1 c4:0.5 e4:1 g4:1 a4:0.5 | g4:1 a4:0.5 g4:1.5 r:1 |
+
+hook: Borrowed Raincoat
+type: Verse
+tempo: 94-120
+feel: warm
+strategy: bubblegum
+chords: Dm | F | C | G | Dm | F | C | G
+melody: r:1 d4:0.5 e4:0.5 d4:0.5 d4:0.5 d4:0.5 e4:0.5 | a4:1 g4:0.5 g4:1.5 r:1 | r:1 g4:0.5 g4:0.5 e4:0.5 e4:0.5 d4:0.5 c4:0.5 | d4:1 e4:0.5 d4:1.5 r:1 |
+        r:1 d4:0.5 e4:0.5 d4:0.5 d4:0.5 d4:0.5 e4:0.5 | a4:1 g4:0.5 g4:1.5 r:1 | r:1 g4:0.5 g4:0.5 e4:0.5 e4:0.5 d4:0.5 c4:0.5 | d4:1 e4:0.5 g4:1.5 r:1 |
+
+hook: Ticket Stub Summer
+type: Verse
+tempo: 104-132
+feel: driving
+strategy: bubblegum
+chords: Am | F | C | G | Am | F | C | G
+melody: e4:2.5 e4:0.5 g4:0.5 e4:0.5 | a4:0.5 a4:0.5 g4:0.5 e4:1.5 r:1 | g4:2.5 e4:0.5 g4:0.5 e4:0.5 | d4:0.5 d4:0.5 c4:0.5 d4:1.5 r:1 |
+        e4:2.5 e4:0.5 g4:0.5 e4:0.5 | a4:0.5 a4:0.5 g4:0.5 e4:1.5 r:1 | g4:2.5 e4:0.5 g4:0.5 e4:0.5 | d4:0.5 e4:0.5 e4:0.5 d4:1.5 r:1 |
+
+hook: Kitchen Disco
+type: Verse
+tempo: 108-130
+feel: bouncy
+strategy: bubblegum
+chords: C | F | Am | F | C | F | Am | F
+melody: g4:0.5 g4:0.5 e4:1 e4:0.5 d4:0.5 e4:1 | c4:1 d4:0.5 e4:1.5 r:1 | a4:0.5 a4:0.5 e4:1 e4:0.5 d4:0.5 e4:1 | c4:1 d4:0.5 c4:1.5 r:1 |
+        g4:0.5 g4:0.5 e4:1 e4:0.5 d4:0.5 e4:1 | c4:1 d4:0.5 e4:1.5 r:1 | a4:0.5 a4:0.5 e4:1 e4:0.5 d4:0.5 e4:1 | a4:1 g4:0.5 a4:1.5 r:1 |
+
+hook: Window Seat Giggle
+type: Verse
+tempo: 92-116
+feel: light
+strategy: bubblegum
+leadin: yes
+chords: G | C | Am | Dm | G | C | Am | Dm | G
+melody: r:3 e4:0.5 g4:0.5 |
+        e4:0.5 e4:0.5 a4:0.5 g4:1 e4:1 d4:0.5 | c4:2 r:1 e4:0.5 g4:0.5 | a4:0.5 a4:0.5 g4:0.5 e4:1 c4:1 e4:0.5 | d4:2 r:1 e4:0.5 g4:0.5 |
+        e4:0.5 e4:0.5 a4:0.5 g4:1 e4:1 d4:0.5 | c4:2 r:1 e4:0.5 g4:0.5 | a4:0.5 a4:0.5 g4:0.5 e4:1 c4:1 e4:0.5 | g4:2 r:2 |
+
+hook: Loose Change Dance
+type: Verse
+tempo: 100-126
+feel: cheeky
+strategy: bubblegum
+chords: C | Em | Am | F | C | Em | Am | F
+melody: r:0.5 e4:1 e4:0.5 e4:0.5 g4:1 e4:0.5 | g4:0.5 e4:0.5 d4:1.5 r:1.5 | r:0.5 a4:1 a4:0.5 a4:0.5 g4:1 e4:0.5 | c4:0.5 d4:0.5 c4:1.5 r:1.5 |
+        r:0.5 e4:1 e4:0.5 e4:0.5 g4:1 e4:0.5 | g4:0.5 e4:0.5 d4:1.5 r:1.5 | r:0.5 a4:1 a4:0.5 a4:0.5 g4:1 e4:0.5 | a4:0.5 g4:0.5 a4:1.5 r:1.5 |
+
+# ---- Pre-choruses ----
+
+hook: Countdown Smile
+type: Pre-chorus
+tempo: 100-128
+feel: rising
+strategy: bubblegum
+chords: F | Am | Dm | G | F | Am | Dm | G
+melody: a4:0.5 c5:1 c5:0.5 a4:1 g4:1 | e4:1 g4:0.5 a4:1.5 r:1 | a4:0.5 c5:1 c5:0.5 d5:1 c5:1 | d5:1 c5:0.5 d5:1.5 r:1 |
+        a4:0.5 c5:1 c5:0.5 a4:1 g4:1 | e4:1 g4:0.5 a4:1.5 r:1 | a4:0.5 c5:1 c5:0.5 d5:1 c5:1 | d5:1 d5:0.5 d5:1.5 r:1 |
+
+hook: Elevator Wish
+type: Pre-chorus
+tempo: 96-124
+feel: lifting
+strategy: bubblegum
+chords: F | C | Am | G | F | C | Am | G
+melody: r:0.5 e4:0.5 e4:0.5 g4:1 e4:0.5 e4:0.5 g4:0.5 | e4:1 g4:2 r:1 | r:0.5 e4:0.5 e4:0.5 a4:1 a4:0.5 c5:0.5 c5:0.5 | d5:1 a4:2 r:1 |
+        r:0.5 e4:0.5 e4:0.5 g4:1 e4:0.5 e4:0.5 g4:0.5 | e4:1 g4:2 r:1 | r:0.5 e4:0.5 e4:0.5 a4:1 a4:0.5 c5:0.5 c5:0.5 | d5:1 d5:2 r:1 |
+
+hook: Green Light Kiss
+type: Pre-chorus
+tempo: 102-130
+feel: eager
+strategy: bubblegum
+chords: Am | F | C | G | Am | F | C | G
+melody: e4:1 e4:0.5 d4:0.5 e4:1 g4:0.5 e4:0.5 | c4:1 d4:2 r:1 | g4:1 e4:0.5 e4:0.5 g4:1 a4:0.5 g4:0.5 | a4:1 g4:2 r:1 |
+        e4:1 e4:0.5 d4:0.5 e4:1 g4:0.5 e4:0.5 | c4:1 d4:2 r:1 | g4:1 e4:0.5 e4:0.5 g4:1 a4:0.5 g4:0.5 | a4:1 b4:2 r:1 |
+
+hook: Almost Airborne
+type: Pre-chorus
+tempo: 98-126
+feel: building
+strategy: bubblegum
+chords: Dm | C | F | G | Dm | C | F | G
+melody: r:0.5 d4:0.5 d4:0.5 e4:0.5 d4:0.5 d4:1 e4:0.5 | g4:1 e4:0.5 d4:1.5 r:1 | r:0.5 d4:0.5 d4:0.5 g4:0.5 a4:0.5 a4:1 c5:0.5 | b4:1 a4:0.5 g4:1.5 r:1 |
+        r:0.5 d4:0.5 d4:0.5 e4:0.5 d4:0.5 d4:1 e4:0.5 | g4:1 e4:0.5 d4:1.5 r:1 | r:0.5 d4:0.5 d4:0.5 g4:0.5 a4:0.5 a4:1 c5:0.5 | b4:1 a4:0.5 b4:1.5 r:1 |
+
+hook: Sequin Queue
+type: Pre-chorus
+tempo: 94-120
+feel: teasing
+strategy: bubblegum
+leadin: yes
+chords: G | Am7 | Em | F | G | Am7 | Em | F | G
+melody: r:2.5 e4:0.5 g4:0.5 g4:0.5 |
+        c5:1 a4:1 g4:0.5 g4:0.5 e4:1 | g4:1.5 r:1 g4:0.5 g4:0.5 a4:0.5 | c5:1 a4:1 a4:0.5 g4:0.5 a4:1 | d5:1.5 r:1 e4:0.5 g4:0.5 g4:0.5 |
+        c5:1 a4:1 g4:0.5 g4:0.5 e4:1 | g4:1.5 r:1 g4:0.5 g4:0.5 a4:0.5 | c5:1 a4:1 a4:0.5 a4:0.5 c5:1 | d5:2.5 r:1.5 |
+
+hook: Bubble Wrap Heartbeat
+type: Pre-chorus
+tempo: 108-134
+feel: giddy
+strategy: bubblegum
+chords: F | Am | C | G | F | Am | C | G
+melody: a4:2.5 c5:0.5 c5:0.5 a4:0.5 | c5:1 c5:0.5 a4:0.5 g4:1 r:1 | g4:2.5 c5:0.5 d5:0.5 e5:0.5 | d5:1 d5:0.5 c5:0.5 d5:1 r:1 |
+        a4:2.5 c5:0.5 c5:0.5 a4:0.5 | c5:1 c5:0.5 a4:0.5 g4:1 r:1 | g4:2.5 c5:0.5 d5:0.5 e5:0.5 | d5:1 d5:0.5 e5:0.5 d5:1 r:1 |
+
+hook: Goosebump Season
+type: Pre-chorus
+tempo: 100-124
+feel: tingling
+strategy: bubblegum
+chords: Am | C | F | G | Am | C | F | G
+melody: e4:0.5 e4:0.5 e4:1 c4:0.5 d4:0.5 e4:1 | e4:0.5 g4:2 r:1.5 | a4:0.5 a4:0.5 g4:1 a4:0.5 g4:0.5 e4:1 | g4:0.5 a4:2 r:1.5 |
+        e4:0.5 e4:0.5 e4:1 c4:0.5 d4:0.5 e4:1 | e4:0.5 g4:2 r:1.5 | a4:0.5 a4:0.5 g4:1 a4:0.5 g4:0.5 e4:1 | g4:0.5 b4:2 r:1.5 |
+
+hook: Rooftop Rumour
+type: Pre-chorus
+tempo: 98-122
+feel: curious
+strategy: bubblegum
+chords: C | G | Dm | F | C | G | Dm | F
+melody: r:0.5 e4:1 e4:0.5 e4:0.5 g4:0.5 g4:1 | d4:0.5 e4:0.5 d4:1.5 r:1.5 | r:0.5 e4:1 e4:0.5 a4:0.5 g4:0.5 e4:1 | a4:0.5 c5:0.5 c5:1.5 r:1.5 |
+        r:0.5 e4:1 e4:0.5 e4:0.5 g4:0.5 g4:1 | d4:0.5 e4:0.5 d4:1.5 r:1.5 | r:0.5 e4:1 e4:0.5 a4:0.5 g4:0.5 e4:1 | a4:0.5 a4:0.5 c5:1.5 r:1.5 |
+
+hook: Backseat Choir
+type: Pre-chorus
+tempo: 92-118
+feel: together
+strategy: bubblegum
+leadin: yes
+chords: G | F | C | Dm | G | F | C | Dm | G
+melody: r:3 g4:0.5 a4:0.5 |
+        a4:0.5 a4:1 c5:1 a4:1.5 | g4:0.5 e4:1.5 r:1 g4:0.5 a4:0.5 | a4:0.5 a4:1 c5:1 d5:1.5 | d5:0.5 b4:1.5 r:1 g4:0.5 a4:0.5 |
+        a4:0.5 a4:1 c5:1 a4:1.5 | g4:0.5 e4:1.5 r:1 g4:0.5 a4:0.5 | a4:0.5 a4:1 c5:1 d5:1.5 | d5:0.5 d5:1.5 r:2 |
+
+hook: Popcorn Moon
+type: Pre-chorus
+tempo: 104-128
+feel: sparkling
+strategy: bubblegum
+chords: F | G | C | Am | F | G | C | Am
+melody: a4:0.5 e4:1 e4:1 g4:0.5 e4:1 | d4:0.5 d4:0.5 e4:1.5 r:1.5 | g4:0.5 e4:1 e4:1 a4:0.5 c5:1 | c5:0.5 a4:0.5 a4:1.5 r:1.5 |
+        a4:0.5 e4:1 e4:1 g4:0.5 e4:1 | d4:0.5 d4:0.5 e4:1.5 r:1.5 | g4:0.5 e4:1 e4:1 a4:0.5 c5:1 | c5:0.5 a4:0.5 c5:1.5 r:1.5 |
+
+# ---- Choruses ----
+
+hook: Candy Floss Sky
+type: Chorus
+tempo: 100-128
+feel: joyful
+strategy: bubblegum
+chords: C | G | Am | F | C | G | Am | F
+melody: g4:0.5 c5:0.5 c5:1 e5:1 c5:1 | d5:1 c5:0.5 g4:1.5 r:1 | a4:0.5 c5:0.5 c5:1 e5:1 d5:1 | d5:1 c5:0.5 a4:1.5 r:1 |
+        g4:0.5 c5:0.5 c5:1 e5:1 c5:1 | d5:1 c5:0.5 g4:1.5 r:1 | a4:0.5 c5:0.5 c5:1 e5:1 d5:1 | d5:1 d5:0.5 c5:1.5 r:1 |
+
+hook: Glitter Weekend
+type: Chorus
+tempo: 106-132
+feel: party
+strategy: bubblegum
+chords: C | F | Am7 | G | C | F | Am7 | G
+melody: c5:2.5 a4:0.5 c5:0.5 c5:0.5 | a4:0.5 c5:0.5 a4:0.5 g4:1.5 r:1 | c5:2.5 a4:0.5 c5:0.5 c5:0.5 | a4:0.5 c5:0.5 a4:0.5 g4:1.5 r:1 |
+        c5:2.5 a4:0.5 c5:0.5 c5:0.5 | a4:0.5 c5:0.5 a4:0.5 g4:1.5 r:1 | e5:2.5 e5:0.5 d5:0.5 c5:0.5 | d5:0.5 d5:0.5 e5:0.5 d5:1.5 r:1 |
+
+hook: Double Rainbow Road
+type: Chorus
+tempo: 98-124
+feel: wide
+strategy: bubblegum
+chords: C | Em | F | G | C | Em | F | G
+melody: r:1 g4:1 c5:1 g4:0.5 g4:0.5 | g4:0.5 a4:0.5 g4:0.5 e4:1.5 r:1 | r:1 a4:1 c5:1 c5:0.5 a4:0.5 | g4:0.5 g4:0.5 a4:0.5 d5:1.5 r:1 |
+        r:1 g4:1 c5:1 g4:0.5 g4:0.5 | g4:0.5 a4:0.5 g4:0.5 e4:1.5 r:1 | r:1 a4:1 c5:1 c5:0.5 a4:0.5 | g4:0.5 g4:0.5 a4:0.5 g4:1.5 r:1 |
+
+hook: Marshmallow Thunder
+type: Chorus
+tempo: 96-122
+feel: big
+strategy: bubblegum
+leadin: yes
+chords: G | F | G | Am | C | F | G | Am | C
+melody: r:2.5 g4:0.5 a4:0.5 c5:0.5 |
+        c5:0.5 a4:1 c5:1.5 c5:1 | d5:1.5 r:1 a4:0.5 a4:0.5 c5:0.5 | c5:0.5 a4:1 c5:1.5 d5:1 | e5:1.5 r:1 g4:0.5 a4:0.5 c5:0.5 |
+        c5:0.5 a4:1 c5:1.5 c5:1 | d5:1.5 r:1 a4:0.5 a4:0.5 c5:0.5 | c5:0.5 a4:1 c5:1.5 d5:1 | c5:2.5 r:1.5 |
+
+hook: Headlights Hello
+type: Chorus
+tempo: 102-128
+feel: shining
+strategy: bubblegum
+chords: F | C | Am | G | F | C | Am | G
+melody: r:1 c5:0.5 c5:0.5 a4:0.5 c5:0.5 c5:0.5 d5:0.5 | e5:1 c5:2 r:1 | r:1 d5:0.5 d5:0.5 c5:0.5 a4:0.5 c5:0.5 a4:0.5 | g4:1 a4:2 r:1 |
+        r:1 c5:0.5 c5:0.5 a4:0.5 c5:0.5 c5:0.5 d5:0.5 | e5:1 c5:2 r:1 | r:1 d5:0.5 d5:0.5 c5:0.5 a4:0.5 c5:0.5 a4:0.5 | d5:1 d5:2 r:1 |
+
+hook: Skip The Rain
+type: Chorus
+tempo: 104-130
+feel: carefree
+strategy: bubblegum
+chords: C | F | G | F | C | F | G | F
+melody: c5:1 g4:0.5 g4:0.5 g4:1 a4:1 | a4:0.5 a4:0.5 g4:2 r:1 | b4:1 g4:0.5 g4:0.5 g4:1 a4:1 | c5:0.5 d5:0.5 c5:2 r:1 |
+        c5:1 g4:0.5 g4:0.5 g4:1 a4:1 | a4:0.5 a4:0.5 g4:2 r:1 | b4:1 g4:0.5 g4:0.5 g4:1 a4:1 | c5:0.5 c5:0.5 a4:2 r:1 |
+
+hook: Flamingo Parade
+type: Chorus
+tempo: 100-126
+feel: swinging
+strategy: bubblegum
+chords: Am | F | C | G | Am | F | C | G
+melody: r:0.5 c5:0.5 c5:0.5 d5:1 c5:1 a4:0.5 | c5:0.5 d5:0.5 a4:2 r:1 | r:0.5 c5:0.5 c5:0.5 d5:1 c5:1 a4:0.5 | c5:0.5 d5:0.5 a4:2 r:1 |
+        r:0.5 c5:0.5 c5:0.5 d5:1 c5:1 a4:0.5 | c5:0.5 d5:0.5 a4:2 r:1 | r:0.5 e5:0.5 e5:0.5 d5:1 c5:1 c5:0.5 | d5:0.5 c5:0.5 g4:2 r:1 |
+
+hook: Confetti Cannonball
+type: Chorus
+tempo: 108-134
+feel: triumphant
+strategy: bubblegum
+chords: F | Dm | C | G | F | Dm | C | G
+melody: c5:2 c5:1 a4:0.5 c5:0.5 | c5:0.5 a4:1 g4:0.5 a4:1 r:1 | e5:2 e5:1 d5:0.5 c5:0.5 | d5:0.5 d5:1 c5:0.5 a4:1 r:1 |
+        c5:2 c5:1 a4:0.5 c5:0.5 | c5:0.5 a4:1 g4:0.5 a4:1 r:1 | e5:2 e5:1 d5:0.5 c5:0.5 | d5:0.5 d5:1 c5:0.5 d5:1 r:1 |
+
+hook: Neon Picnic
+type: Chorus
+tempo: 94-120
+feel: dancing
+strategy: bubblegum
+leadin: yes
+chords: G | C | G | F | Am | C | G | F | Am
+melody: r:3 g4:0.5 g4:0.5 |
+        c5:1.5 g4:1.5 a4:1 | g4:0.5 a4:0.5 g4:1 r:1 g4:0.5 g4:0.5 | c5:1.5 a4:1.5 c5:1 | e5:0.5 d5:0.5 c5:1 r:1 g4:0.5 g4:0.5 |
+        c5:1.5 g4:1.5 a4:1 | g4:0.5 a4:0.5 g4:1 r:1 g4:0.5 g4:0.5 | c5:1.5 a4:1.5 c5:1 | e5:0.5 d5:0.5 e5:2 r:1 |
+
+hook: Hopscotch Sweethearts
+type: Chorus
+tempo: 102-128
+feel: sweet
+strategy: bubblegum
+chords: C | Dm | Am | F | C | Dm | Am | F
+melody: c5:0.5 c5:0.5 g4:0.5 c5:1 d5:0.5 c5:1 | d5:0.5 a4:2.5 r:1 | a4:0.5 a4:0.5 g4:0.5 c5:1 d5:0.5 c5:1 | e5:0.5 c5:2.5 r:1 |
+        c5:0.5 c5:0.5 g4:0.5 c5:1 d5:0.5 c5:1 | d5:0.5 a4:2.5 r:1 | a4:0.5 a4:0.5 g4:0.5 c5:1 d5:0.5 c5:1 | c5:0.5 a4:2.5 r:1 |
+
+# ---- Bridges ----
+
+hook: Slow Motion Splash
+type: Bridge
+tempo: 98-126
+feel: floating
+strategy: bubblegum
+chords: Dm | Am | F | G | Dm | Am | F | G
+melody: d5:2 d5:0.5 c5:1 e5:0.5 | c5:0.5 a4:0.5 g4:1 a4:1 r:1 | a4:2 a4:0.5 c5:1 d5:0.5 | d5:0.5 c5:0.5 d5:1 d5:1 r:1 |
+        d5:2 d5:0.5 c5:1 e5:0.5 | c5:0.5 a4:0.5 g4:1 a4:1 r:1 | a4:2 a4:0.5 c5:1 d5:0.5 | d5:0.5 d5:0.5 e5:1 d5:1 r:1 |
+
+hook: Secret Handshake Tune
+type: Bridge
+tempo: 96-122
+feel: hushed
+strategy: bubblegum
+chords: F | G | Em | Am | F | G | Em | Am
+melody: r:0.5 e4:1 g4:1 e4:0.5 d4:0.5 e4:0.5 | d4:0.5 d4:0.5 g4:2 r:1 | r:0.5 e4:1 g4:1 a4:0.5 g4:0.5 e4:0.5 | e4:0.5 d4:0.5 c4:2 r:1 |
+        r:0.5 e4:1 g4:1 e4:0.5 d4:0.5 e4:0.5 | d4:0.5 d4:0.5 g4:2 r:1 | r:0.5 e4:1 g4:1 a4:0.5 g4:0.5 e4:0.5 | e4:0.5 g4:0.5 a4:2 r:1 |
+
+hook: Carousel Lights
+type: Bridge
+tempo: 100-128
+feel: whirling
+strategy: bubblegum
+chords: Am | G | F | C | Am | G | F | C
+melody: a4:0.5 c5:1 c5:0.5 a4:0.5 g4:1.5 | g4:0.5 a4:0.5 g4:2 r:1 | a4:0.5 c5:1 d5:0.5 c5:0.5 c5:1.5 | e5:0.5 d5:0.5 c5:2 r:1 |
+        a4:0.5 c5:1 c5:0.5 a4:0.5 g4:1.5 | g4:0.5 a4:0.5 g4:2 r:1 | a4:0.5 c5:1 d5:0.5 c5:0.5 c5:1.5 | e5:0.5 d5:0.5 e5:2 r:1 |
+
+hook: Tin Can Telephone
+type: Bridge
+tempo: 92-116
+feel: chatty
+strategy: bubblegum
+leadin: yes
+chords: C | Em | Am7 | F | G | Em | Am7 | F | G
+melody: r:2 g4:0.5 g4:0.5 e4:0.5 g4:0.5 |
+        g4:1.5 a4:0.5 g4:1 e4:1 | g4:1 r:1 a4:0.5 a4:0.5 g4:0.5 a4:0.5 | c5:1.5 a4:0.5 c5:1 d5:1 | d5:1 r:1 g4:0.5 g4:0.5 e4:0.5 g4:0.5 |
+        g4:1.5 a4:0.5 g4:1 e4:1 | g4:1 r:1 a4:0.5 a4:0.5 g4:0.5 a4:0.5 | c5:1.5 a4:0.5 c5:1 a4:1 | g4:2 r:2 |
+
+hook: Upside Down Map
+type: Bridge
+tempo: 98-124
+feel: dreamy
+strategy: bubblegum
+chords: Am | Em | F | C | Am | Em | F | C
+melody: c5:1.5 c5:1 a4:0.5 c5:1 | r:0.5 g4:0.5 g4:0.5 a4:0.5 g4:1 r:1 | c5:1.5 c5:1 d5:0.5 c5:1 | r:0.5 e5:0.5 d5:0.5 d5:0.5 c5:1 r:1 |
+        c5:1.5 c5:1 a4:0.5 c5:1 | r:0.5 g4:0.5 g4:0.5 a4:0.5 g4:1 r:1 | c5:1.5 c5:1 d5:0.5 c5:1 | r:0.5 e5:0.5 d5:0.5 c5:0.5 e5:1 r:1 |
+
+hook: Paper Plane Fever
+type: Bridge
+tempo: 104-130
+feel: soaring
+strategy: bubblegum
+chords: F | C | G | Am | F | C | G | Am
+melody: c5:0.5 c5:0.5 a4:0.5 c5:0.5 c5:1 a4:1 | g4:0.5 e4:2 r:1.5 | g4:0.5 g4:0.5 a4:0.5 a4:0.5 d5:1 c5:1 | c5:0.5 a4:2 r:1.5 |
+        c5:0.5 c5:0.5 a4:0.5 c5:0.5 c5:1 a4:1 | g4:0.5 e4:2 r:1.5 | g4:0.5 g4:0.5 a4:0.5 a4:0.5 d5:1 c5:1 | a4:0.5 c5:2 r:1.5 |
+
+hook: Left Shoe Shuffle
+type: Bridge
+tempo: 100-126
+feel: funky
+strategy: bubblegum
+chords: Dm | G | C | F | Dm | G | C | F
+melody: r:0.5 c5:0.5 c5:1 a4:0.5 c5:1 a4:0.5 | g4:0.5 a4:0.5 g4:2 r:1 | r:0.5 e5:0.5 e5:1 c5:0.5 d5:1 c5:0.5 | a4:0.5 a4:0.5 c5:2 r:1 |
+        r:0.5 c5:0.5 c5:1 a4:0.5 c5:1 a4:0.5 | g4:0.5 a4:0.5 g4:2 r:1 | r:0.5 e5:0.5 e5:1 c5:0.5 d5:1 c5:0.5 | a4:0.5 c5:0.5 a4:2 r:1 |
+
+hook: Firefly Jar
+type: Bridge
+tempo: 90-116
+feel: tender
+strategy: bubblegum
+chords: G | Dm | F | C | G | Dm | F | C
+melody: d4:1 d4:0.5 e4:0.5 d4:0.5 d4:1.5 | g4:0.5 e4:0.5 d4:2 r:1 | a4:1 a4:0.5 g4:0.5 a4:0.5 g4:1.5 | e4:0.5 d4:0.5 c4:2 r:1 |
+        d4:1 d4:0.5 e4:0.5 d4:0.5 d4:1.5 | g4:0.5 e4:0.5 d4:2 r:1 | a4:1 a4:0.5 g4:0.5 a4:0.5 g4:1.5 | e4:0.5 d4:0.5 g4:2 r:1 |
+
+hook: Vending Machine Romance
+type: Bridge
+tempo: 96-120
+feel: wry
+strategy: bubblegum
+leadin: yes
+chords: G | Am | C | G | F | Am | C | G | F
+melody: r:3.5 e4:0.5 |
+        a4:1.5 g4:0.5 e4:0.5 e4:0.5 g4:1 | e4:1 d4:1.5 r:1 e4:0.5 | g4:1.5 e4:0.5 d4:0.5 d4:0.5 e4:1 | c4:1 c4:1.5 r:1 e4:0.5 |
+        a4:1.5 g4:0.5 e4:0.5 e4:0.5 g4:1 | e4:1 d4:1.5 r:1 e4:0.5 | g4:1.5 e4:0.5 d4:0.5 d4:0.5 e4:1 | g4:1 a4:2 r:1 |
+
+hook: Sparkler Goodnight
+type: Bridge
+tempo: 98-122
+feel: glowing
+strategy: bubblegum
+chords: Am7 | G | C | F | Am7 | G | C | F
+melody: c5:1 a4:2 c5:0.5 c5:0.5 | d5:0.5 c5:0.5 a4:0.5 g4:1.5 r:1 | e5:1 c5:2 c5:0.5 d5:0.5 | c5:0.5 a4:0.5 g4:0.5 a4:1.5 r:1 |
+        c5:1 a4:2 c5:0.5 c5:0.5 | d5:0.5 c5:0.5 a4:0.5 g4:1.5 r:1 | e5:1 c5:2 c5:0.5 d5:0.5 | c5:0.5 a4:0.5 a4:0.5 c5:1.5 r:1 |

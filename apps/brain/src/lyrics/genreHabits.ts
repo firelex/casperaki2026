@@ -2,7 +2,6 @@
 // stressed, measured from the genre's reference songs (@casperaki/arrangement data/vocals/habits.json).
 // docs/superpowers/specs/2026-12-04-catchier-melodies-design.md, "Lyrics by genre".
 
-import { genreRecipe } from '@casperaki/song-schema';
 import { habitGroup, loadHabits, type HabitGroup } from '@casperaki/arrangement';
 
 const WRITTEN: Readonly<Record<HabitGroup, readonly string[]>> = {
@@ -27,6 +26,11 @@ const NEIGHBOURS_MATCH = 0.5;
  *  letter is the same line, word for word. Drawn per song. */
 export const CHORUS_FORMS = ['AAAB', 'AABA', 'ABAB'] as const;
 export type ChorusForm = (typeof CHORUS_FORMS)[number];
+/** The form of a new song's chorus: mostly a four-bar tune sung twice, as in Dr. Luke's choruses (docs/77). */
+export const drawChorusForm = (random: () => number): ChorusForm => {
+  const r = random();
+  return r < 0.65 ? 'ABAB' : r < 0.85 ? 'AAAB' : 'AABA';
+};
 
 const FORM_TEXT: Readonly<Record<ChorusForm, string>> = {
   AAAB: 'lines 1, 2 and 3 are the same line, word for word, and line 4 answers it',
@@ -35,7 +39,7 @@ const FORM_TEXT: Readonly<Record<ChorusForm, string>> = {
 };
 
 export const chorusFormText = (form: ChorusForm): string =>
-  `The chorus is very repetitive, so people can sing it after hearing it once. In every group of four chorus lines, ${FORM_TEXT[form]}. Line 1 contains the title, its words together and in order. Every chorus line is one short phrase sung in one go: 4 to 8 syllables, and no phrase of two or more words comes twice inside a line (the whole line comes back instead).`;
+  `The chorus is very repetitive, so people can sing it after hearing it once. In every group of four chorus lines, ${FORM_TEXT[form]}. Line 1 contains the title, its words together and in order. Every chorus line is one phrase sung in one go: 7 to 10 syllables, and no phrase of two or more words comes twice inside a line (the whole line comes back instead).`;
 
 const bare = (line: string) => line.toLowerCase().replace(/[‘’`]/gu, "'").replace(/[^a-z' ]/gu, ' ').split(/\s+/u).filter(Boolean);
 
@@ -58,14 +62,10 @@ export function lyricHabits(genre: string): readonly string[] {
   const group = habitGroup(genre);
   const { verse, chorus } = loadHabits()[group].stress;
   const inTen = (x: number) => Math.round(x * 10);
-  const recipe = genreRecipe(genre);
   const matching = [...(verse.neighbours >= NEIGHBOURS_MATCH ? ['verse'] : []), ...(chorus.neighbours >= NEIGHBOURS_MATCH ? ['chorus'] : [])];
   return [
     ...WRITTEN[group],
-    // A recipe with its own line lengths keeps them.
-    ...(recipe?.lyricLineMaxSyllables === undefined && recipe?.vocalSpace === undefined
-      ? [`Verse lines have about ${Math.round(verse.syllables)} syllables.`]
-      : []),
+    `Verse lines have about ${Math.round(verse.syllables)} syllables.`,
     `How lines begin: about ${inTen(verse.runUp)} in 10 verse lines and ${inTen(chorus.runUp)} in 10 chorus lines start with one or two unstressed syllables that lead into the first stressed one ("I was WAITing", "and you KNOW"). The other lines start straight on a stressed syllable ("HOLD me", "NObody").`,
     ...(matching.length > 0 ? [`In the ${matching.join(' and the ')}, lines next to each other have their stressed syllables in the same places.`] : []),
   ];

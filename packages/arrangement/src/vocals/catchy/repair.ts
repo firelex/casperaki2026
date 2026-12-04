@@ -34,7 +34,7 @@ export interface RepairInput {
   /** With words: the notes of each line, and per line the earlier line with the same words (sung on the same notes). */
   readonly counts?: readonly number[];
   readonly sameWords?: readonly (number | undefined)[];
-  /** A whole hook: its held notes stay unless they clash, are long or end a line. */
+  /** The tune stays in the key while the chords move (formula.ts): its held notes stay unless they clash, are long or end a line. */
   readonly hook?: boolean;
 }
 

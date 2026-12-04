@@ -88,10 +88,13 @@ function verses(r: LyricsFirstRequest): string {
 }
 
 /** The most syllables a line may have: the genre recipe's (EDM: short lines for its simple hooks), else the standard. */
-const lineMax = (r: LyricsFirstRequest): number => genreRecipe(r.genre)?.lyricLineMaxSyllables ?? MAX_LINE_SYLLABLES;
+/** Songs with the new melodies follow their own rules for lines, not the recipe's (owner 2026-12-04: "The new rules trump
+ *  everything"). */
+const recipeRules = (r: LyricsFirstRequest) => (r.chorusForm ? undefined : genreRecipe(r.genre));
+const lineMax = (r: LyricsFirstRequest): number => recipeRules(r)?.lyricLineMaxSyllables ?? MAX_LINE_SYLLABLES;
 
 /** A genre recipe's vocal space (Casperaki Pop): every second line ends early, the singer resting after it. */
-const shortLineMax = (r: LyricsFirstRequest): number | undefined => genreRecipe(r.genre)?.vocalSpace?.shortLineMaxSyllables;
+const shortLineMax = (r: LyricsFirstRequest): number | undefined => recipeRules(r)?.vocalSpace?.shortLineMaxSyllables;
 
 function shortLines(r: LyricsFirstRequest): string[] {
   const max = shortLineMax(r);
@@ -113,7 +116,7 @@ function brief(r: LyricsFirstRequest): string {
       ? `- Short, punchy lines: every line has ${MIN_LINE_SYLLABLES} to ${MAX_LINE_SYLLABLES} syllables${r.habits ? '' : ', most of them 5 to 9'}.`
       : `- Very short lines, because the melody is simple, with few long notes: every line has ${MIN_LINE_SYLLABLES} to ${lineMax(r)} syllables, most of them ${MIN_LINE_SYLLABLES} or ${MIN_LINE_SYLLABLES + 1}.`,
     ...shortLines(r),
-    ...(genreRecipe(r.genre)?.lyricBrief ?? []).map((line) => `- ${line}`),
+    ...(recipeRules(r)?.lyricBrief ?? []).map((line) => `- ${line}`),
     ...(r.habits ?? []).map((line) => `- ${line}`),
     ...(r.chorusForm ? [`- ${chorusFormText(r.chorusForm)}`] : []),
     '- The chorus is the hook: it is built on the title (or a short phrase from it), sung at least twice in the chorus. Repeating a line, or a line with one word changed, is good. It should be easy to sing along to after one listen.',
