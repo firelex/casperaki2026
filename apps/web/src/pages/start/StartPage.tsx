@@ -22,8 +22,9 @@ const APPS: readonly CasperakiApp[] = [
 ];
 
 /** The start page, for everyone (signed in or not): the four Casperaki apps side by side (stacked on a phone), and
- *  the schools below them. */
-export function StartPage() {
+ *  the schools below them. `talent`: 1 in 360 opens (admins, while the casting is admins-only). */
+export function StartPage({ talent = false }: { talent?: boolean }) {
+  const apps = talent ? APPS.map((a) => (a.name === '1 in 360 Talent' ? { ...a, to: '/talent', action: 'Open 1 in 360' } : a)) : APPS;
   return (
     <div className="landing start-page">
       <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-5 sm:px-8">
@@ -32,7 +33,7 @@ export function StartPage() {
       </header>
       <main className="flex flex-1 flex-col">
         <div className="start-apps">
-          {APPS.map((app) =>
+          {apps.map((app) =>
             app.to ? (
               <Link key={app.name} to={app.to} className="start-app start-app-open">
                 <AppPanel app={app} />
