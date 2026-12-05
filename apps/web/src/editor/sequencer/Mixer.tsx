@@ -197,6 +197,25 @@ export function Mixer({
     <div className="min-h-0 flex-1 overflow-auto">
       {/* All strips as tall as the tallest, so their faders line up. */}
       <div className="flex min-h-full w-max items-stretch">
+      {/* The master first, pinned at the left edge while the tracks scroll past (owner 2026-12-05). */}
+      <div className="sticky left-0 z-10 flex shrink-0 bg-[#202124] shadow-[4px_0_8px_rgba(0,0,0,0.45)]" data-master-strip>
+        <BusStrip
+          name="Master"
+          bus="master"
+          onOpenDevice={onOpenDevice}
+          subtitle="Stereo out"
+          plugins={chains.get('master')}
+          color="#e0322b"
+          volumeDb={mix.config.constants.masterVolumeDb}
+          level={busLevel(3)}
+          extra={
+            <Section label="Loudness">
+              <LoudnessReadout />
+            </Section>
+          }
+        />
+      </div>
+      <div className="w-2 shrink-0 bg-black/40" aria-hidden="true" />
       {laneOrder.map((lane) => (
         <ChannelStrip
           key={lane}
@@ -260,21 +279,6 @@ export function Mixer({
       {RETURNS.map((r, k) => (
         <BusStrip key={r.bus} name={r.name} bus={r.bus} subtitle="Return" plugins={chains.get(r.bus)} color="#3d8bd0" level={busLevel(k)} onOpenDevice={onOpenDevice} />
       ))}
-      <BusStrip
-        name="Master"
-        bus="master"
-        onOpenDevice={onOpenDevice}
-        subtitle="Stereo out"
-        plugins={chains.get('master')}
-        color="#e0322b"
-        volumeDb={mix.config.constants.masterVolumeDb}
-        level={busLevel(3)}
-        extra={
-          <Section label="Loudness">
-            <LoudnessReadout />
-          </Section>
-        }
-      />
       </div>
     </div>
     </div>
