@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { UserAvatars } from '../src/avatars/userAvatars.js';
 import { EventHub } from '../src/events.js';
 import { DEFAULT_CASTING_PLAN, type CastingPlan } from '@casperaki/video';
-import type { ChatModel } from '../src/llm/chatModel.js';
 import { createCastingRouter } from '../src/routes/casting.js';
 import { hashCanonical } from '../src/routes/songs.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
@@ -23,42 +22,7 @@ import { BackgroundTasks, TaskError } from '../src/tasks/tasks.js';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const recipe = { pack: 'drophunter', parts: { body: '0' }, textures: {}, colors: {} };
 
-/** The show the fake director plans: Bob meets the singer, short verdicts. */
-const SHOW: CastingPlan = {
-  narrator: { angle: 'firstTime', opening: 'with a hush', words: 100 },
-  backstage: [{ beat: 'standNervous', share: 0.3 }, { beat: 'atDoor', share: 0.7 }],
-  moments: [
-    { kind: 'meeting', length: 'medium', speakers: ['bob', 'singer'], purpose: 'Bob says hello', camera: 'overShoulder' },
-    { kind: 'verdicts', length: 'short', speakers: ['ice', 'nicky', 'love', 'bob', 'singer'], purpose: 'the votes', camera: 'fromAudience' },
-  ],
-  cameras: { backstage: 'highCorner', door: 'followBehind', performance: 'judgesView' },
-};
-
-/** A fake model: a show plan, and scene plans and lines that pass the writer's checks (each vote said in the judge's
- *  last verdicts turn). `director` answers the director's call. */
-function fakeChat(director: () => string = () => JSON.stringify(SHOW)): ChatModel & { calls: number; prompts: string[] } {
-  const fake = {
-    calls: 0,
-    prompts: [] as string[],
-    complete: async (messages: readonly { content: string }[]) => {
-      fake.calls += 1;
-      fake.prompts.push(messages.map((m) => m.content).join('\n'));
-      const system = messages[0]!.content;
-      const narrator = system.includes('spoken by Narrator');
-      const line = (extra = '') =>
-        JSON.stringify({ text: narrator ? `Well this is a fine moment for everyone here today and I have to say it really is quite something${extra}.` : `Well this is a fine moment for everyone here${extra}.`, delivery: 'warm', gesture: 'nod' });
-      if (system.startsWith('You are the director')) return director();
-      if (system.startsWith('You plan')) {
-        if (system.includes('The scene: backstage')) return JSON.stringify({ beats: ['b'], turns: Array.from({ length: 5 }, () => ({ speaker: 'Narrator', intent: 'x', words: 20 })) });
-        if (system.includes('yes-or-no round')) return JSON.stringify({ beats: ['v'], turns: ['Ice', 'Bob', 'Nicky', 'Love', 'Ice', 'Kesha'].map((s) => ({ speaker: s, intent: 'votes', words: 12 })) });
-        return JSON.stringify({ beats: ['t'], turns: ['Bob', 'Kesha', 'Bob'].map((s) => ({ speaker: s, intent: 'talk', words: 12 })) });
-      }
-      const vote = /say plainly, with the word "(yes|no)"/u.exec(system)?.[1];
-      return line(vote ? `, ${vote}` : '');
-    },
-  };
-  return fake;
-}
+import { fakeChat, SHOW } from './fakeCastingChat.js';
 
 let dir: string;
 let store: SongsStore;

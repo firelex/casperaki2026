@@ -270,6 +270,8 @@ export const CASTING_SOUNDTRACK_NOT_SET_UP = 'Casting soundtracks are not set up
 const CastingSoundtrackOptionsSchema = z
   .object({ scriptTaskId: z.string().min(1), singerVoice: z.object({ description: z.string().min(1), seed: z.number().int(), referenceText: z.string().min(1) }).strict() })
   .strict();
+/** The casting script a casting soundtrack task is made from. */
+export const soundtrackScriptId = (task: TaskRow): string => CastingSoundtrackOptionsSchema.parse(task.options).scriptTaskId;
 
 const CastingOptionsSchema = z
   .object({

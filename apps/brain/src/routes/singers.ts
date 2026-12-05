@@ -77,6 +77,14 @@ export function speakingSinger(dir: string, users: UserSingers | undefined, owne
   throw new Error(`There is no singer "${id}".`);
 }
 
+/** The name of one of the owner's singers (a built-in one, by the name the owner gave it if any, or their own), or
+ *  null when the owner has no such singer (deleted, or hidden). */
+export function singerNameOf(dir: string, users: UserSingers | undefined, ownerId: string, id: string): string | null {
+  const builtIn = readSingers(dir).find((s) => s.id === id && !users?.hiddenBuiltIns(ownerId).has(id));
+  if (builtIn) return users?.builtInNames(ownerId)[id] ?? builtIn.name;
+  return users?.get(ownerId, id)?.name ?? null;
+}
+
 /** A singer's voice reference and its description, as absolute paths: a built-in singer (`dir`) or one of the
  *  owner's own (`users`, when adding singers is set up). An Error for an unknown singer. */
 export function singerVoice(dir: string, users: UserSingers | undefined, ownerId: string, id: string): { audio: string; meta: string } {

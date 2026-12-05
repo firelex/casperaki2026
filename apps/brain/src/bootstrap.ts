@@ -37,11 +37,12 @@ import { BRAIN_DATA_DIR, installSchoolTakes } from './schools/lessonSongs.js';
 import { createTracksRouter } from './routes/tracks.js';
 import { createUploadsRouter } from './routes/uploads.js';
 import { createSoundsRouter } from './routes/sounds.js';
-import { createSingersRouter, readSingers, singerVoice, speakingSinger } from './routes/singers.js';
+import { createSingersRouter, readSingers, singerVoice, speakingSinger, singerNameOf } from './routes/singers.js';
 import { SpeakingVoices } from './singers/speakingVoice.js';
 import { UserSingers } from './singers/userSingers.js';
 import { createAvatarsRouter } from './routes/avatars.js';
 import { createCastingRouter } from './routes/casting.js';
+import { createTalentRouter } from './routes/talent.js';
 import { createMusicVideoRouter } from './routes/musicVideo.js';
 import { wavLevels } from './routes/renders.js';
 import { AvatarPacks } from './avatars/avatarPacks.js';
@@ -507,6 +508,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   app.use(createTasksRouter({ store, tasks, now: () => new Date(), ffmpegBin: config.ffmpegBin }));
   app.use(createVocalFxRouter({ store, ownerOf, takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   app.use(createMusicVideoRouter({ store, tasks, ownerOf, isAdminRequest: (req) => (demoSecret ? Boolean(req.user) : auth ? Boolean(req.user && isAdmin(req.user.email)) : true) }));
+  app.use(createTalentRouter({ store, tasks, ...(userAvatars ? { avatars: userAvatars } : {}), voiceName: (ownerId, singerId) => singerNameOf(config.singersDir, userSingers, ownerId, singerId), random: Math.random, ownerOf }));
   app.use(createCastingRouter({ store, tasks, ownerOf, isAdminRequest: (req) => (demoSecret ? Boolean(req.user) : auth ? Boolean(req.user && isAdmin(req.user.email)) : true) }));
   app.use(createLabRouter({ ffmpegBin: config.ffmpegBin, beatThisPython: config.beatThisPython, humLabDir: config.humLabDir }));
   app.use(

@@ -1,19 +1,20 @@
 // Casting videos (docs/superpowers/specs/2026-11-28-video-modes-casting-design.md), admins only while the speech model
-// is non-commercial:
+// is non-commercial, except the live player's routes (marked *), open to the song's owner (1 in 360,
+// docs/superpowers/specs/2026-12-05-talent-submit-design.md):
 //   POST /api/songs/:id/casting/script  { avatarId, outcome: 'fourYes' | 'threeOne' | 'notThisTime', backstory? } → 202 { task }
 //                                        (kind castingScript; 400 naming a missing precondition, 409 while one runs)
 //   GET  /api/songs/:id/casting/script  → { script, taskId } (the latest finished one; 404 none)
 //   POST /api/songs/:id/casting/soundtrack → 202 { task } (kind castingSoundtrack, from the latest script)
-//   GET  /api/songs/:id/casting/soundtrack.wav → the latest finished soundtrack (404 none)
+// * GET  /api/songs/:id/casting/soundtrack.wav → the latest finished soundtrack (404 none)
 //   GET  /api/songs/:id/casting/timeline → { timeline, taskId } (the latest finished soundtrack's)
 //   POST /api/songs/:id/casting/video  { orientation: 'landscape' | 'portrait', quality: 'full' | 'preview', dancerIds: avatar ids (0-4), rapperId: avatar id | null } → 202 { task }
 //                                        (kind castingVideo, from the latest soundtrack; 400 naming a missing precondition)
 //   GET  /api/songs/:id/casting/video.mp4 → the latest finished casting video (404 none)
 //   GET  /api/castings → { castings: [{ songId, title }] } the owner's songs with a finished casting soundtrack, latest first
-//   GET  /api/songs/:id/casting/live?orientation=landscape|portrait&dancerIds=a,b&rapperId=x → the live player's manifest
+// * GET  /api/songs/:id/casting/live?orientation=landscape|portrait&dancerIds=a,b&rapperId=x → the live player's manifest
 //                                        (docs/superpowers/specs/2026-12-05-realtime-casting-design.md; 404 no soundtrack)
-//   GET  /api/songs/:id/casting/live/:key/files/<path> → a file of that staged casting (400 for a path leaving it)
-//   GET  /api/live-files/:engine/<path> → a file every live casting shares (kept by browsers)
+// * GET  /api/songs/:id/casting/live/:key/files/<path> → a file of that staged casting (400 for a path leaving it)
+// * GET  /api/live-files/:engine/<path> → a file every live casting shares (kept by browsers)
 
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, normalize } from 'node:path';
@@ -83,7 +84,6 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
   });
 
   router.get('/api/songs/:id/casting/soundtrack.wav', (req, res) => {
-    if (!admin(req, res)) return;
     const owner = deps.ownerOf(req);
     const t = latest(owner, req.params.id, 'castingSoundtrack');
     if (!t) return res.status(404).json({ error: 'not_found', message: 'No casting soundtrack has been made for this song yet.' });
@@ -130,7 +130,6 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
   });
 
   router.get('/api/songs/:id/casting/live', async (req, res, next) => {
-    if (!admin(req, res)) return;
     const owner = deps.ownerOf(req);
     if (!latest(owner, req.params.id, 'castingSoundtrack')) return res.status(404).json({ error: 'not_found', message: 'No casting soundtrack has been made for this song yet.' });
     const q = req.query as Record<string, unknown>;
@@ -151,7 +150,6 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
   /** Sends the file at the request's wildcard path below the folder `dirOf` gives (400 for a path leaving it). Both
    *  folders' files never change at an address, so browsers keep them. */
   const serveBelow = (dirOf: (req: Request) => string) => (req: Request, res: Response) => {
-    if (!admin(req, res)) return;
     const rel = (req.params as Record<string, string>)[0] ?? '';
     const clean = normalize(rel);
     if (rel.length === 0 || isAbsolute(rel) || clean.startsWith('..') || clean.split(/[\\/]/u).includes('..')) {

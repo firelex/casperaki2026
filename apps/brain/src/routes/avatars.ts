@@ -72,9 +72,12 @@ const BodySchema = z
   })
   .strict();
 
+/** An avatar's portrait's address, with its version (a changed avatar gets a new one). */
+export const portraitUrl = (a: Pick<UserAvatar, 'id' | 'updatedAt'>): string => `/api/avatars/${a.id}/portrait?v=${encodeURIComponent(a.updatedAt)}`;
+
 function avatarJson(a: UserAvatar) {
   const v = encodeURIComponent(a.updatedAt);
-  return { ...a, portraitUrl: `/api/avatars/${a.id}/portrait?v=${v}`, ...(a.style === 'realistic' ? { vrmUrl: `/api/avatars/${a.id}/vrm?v=${v}` } : {}) };
+  return { ...a, portraitUrl: portraitUrl(a), ...(a.style === 'realistic' ? { vrmUrl: `/api/avatars/${a.id}/vrm?v=${v}` } : {}) };
 }
 
 export function createAvatarsRouter(deps: AvatarsRouterDeps): Router {
