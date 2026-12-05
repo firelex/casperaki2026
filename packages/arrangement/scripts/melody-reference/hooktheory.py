@@ -1,4 +1,4 @@
-"""Takes the sections of Dr. Luke's songs, and of the melody styles' songs, out of the Hooktheory annotations (Sheet Sage's release, CC BY-NC-SA 3.0, kept
+"""Takes the sections (with their chords, key and tempo) of Dr. Luke's songs, and of the melody styles' songs, out of the Hooktheory annotations (Sheet Sage's release, CC BY-NC-SA 3.0, kept
 outside the repo in ~/casperaki-data/hooktheory), for build-habits.ts --hooktheory and build-styles.ts to measure. Only numbers
 reach the repo.
   python3 -I hooktheory.py <Hooktheory.json.gz> <work folder>
@@ -31,6 +31,15 @@ def harmony(a):
     return {'chords': chords, 'tonic': key['tonic_pitch_class'], 'minor': key['scale_degree_intervals'][:2] == [2, 1]}
 
 
+def bpm(v):
+    """The song's tempo, from its beats aligned to the recording by hand."""
+    al = v['alignment']['user']  # every song taken has it (the refined one is missing on some)
+    beats, times = al.get('beats') or [], al.get('times') or []
+    if len(beats) < 2 or times[-1] <= times[0]:
+        raise ValueError(f"{v['hooktheory']['id']}: no aligned beats to read a tempo from")
+    return round(60 * (beats[-1] - beats[0]) / (times[-1] - times[0]), 1)
+
+
 WANTED = {(a, s) for a, songs in SONGS.items() for s in songs.split()}
 
 data = json.load(gzip.open(sys.argv[1]))
@@ -43,7 +52,7 @@ for v in data.values():
         continue
     notes = [{'start': n['onset'], 'duration': min(n['offset'], 32) - n['onset'], 'midi': 60 + 12 * n['octave'] + n['pitch_class']} for n in a['melody'] if n['onset'] < 32 and n['offset'] > n['onset']]
     if len(notes) >= 10 and a.get('harmony'):
-        songs[(h['artist'], h['song'])].append((al['times'][0], notes, harmony(a)))
+        songs[(h['artist'], h['song'])].append((al['times'][0], notes, {**harmony(a), 'bpm': bpm(v)}))
 out = []
 for (artist, song), sections in sorted(songs.items()):
     early = [(notes, chords) for start, notes, chords in sorted(sections, key=lambda s: s[0]) if start < 85]
@@ -63,7 +72,7 @@ for v in data.values():
     if len(a['keys']) != 1 or any(m['beats_per_bar'] != 4 for m in a['meters']) or sum(n['offset'] > n['onset'] for n in a['melody']) < 10:
         continue
     notes = [{'start': n['onset'], 'duration': min(n['offset'], 32) - n['onset'], 'midi': 60 + 12 * n['octave'] + n['pitch_class']} for n in a['melody'] if n['onset'] < 32 and n['offset'] > n['onset']]
-    styled[(style, h['artist'], h['song'])].append((al['times'][0], notes, harmony(a)))
+    styled[(style, h['artist'], h['song'])].append((al['times'][0], notes, {**harmony(a), 'bpm': bpm(v)}))
 out = []
 for (style, artist, song), sections in sorted(styled.items()):
     sections.sort(key=lambda s: s[0])

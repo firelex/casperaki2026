@@ -147,32 +147,100 @@ export function precedentNotes(p: Precedent): { readonly notes: MelodyNote[]; re
   return { notes, bars };
 }
 
-/** Where a line's last note lands on the chord sounding under it (docs/superpowers/specs/2026-12-05-phrase-endings-and-sub-phrases-design.md). */
-export const ENDING_KINDS = ['root', 'third', 'fifth', 'otherChord', 'outside'] as const;
-export type EndingKind = (typeof ENDING_KINDS)[number];
+/** How a note sits on its chord (docs/superpowers/specs/2026-12-05-phrase-endings-and-sub-phrases-design.md). Off the
+ *  chord, as the precedents do it: `early`, it belongs to a chord that starts while it sounds or within a beat of its
+ *  start; `leaning`, the next note of its phrase steps (1-2 semitones) to a note of its own chord; `colour`, neither. */
+export const NOTE_KINDS = ['root', 'third', 'fifth', 'otherChord', 'colour', 'leaning', 'early'] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number];
+export const CHORD_KINDS = ['root', 'third', 'fifth', 'otherChord'] as const satisfies readonly NoteKind[];
 export const ENDING_DEGREES = ['1', '2', '3', '4', '5', '6', '7', 'chromatic'] as const;
 export type EndingDegree = (typeof ENDING_DEGREES)[number];
 
-const MAJOR = [0, 2, 4, 5, 7, 9, 11];
-
-/** The note against its chord (root pitch class, intervals above it) and as a degree of its major key (tonic pitch
- *  class). A minor key is read in its relative major, as the melodies are made (A minor's tonic is degree 6). */
-export function endingOf(midi: number, chord: { readonly root: number; readonly intervals: readonly number[] }, majorTonic: number): { kind: EndingKind; degree: EndingDegree } {
-  const pc = (x: number) => ((x % 12) + 12) % 12;
-  const above = pc(midi - chord.root);
-  const inChord = above === 0 || chord.intervals.some((iv) => pc(iv) === above);
-  const kind: EndingKind = above === 0 ? 'root' : !inChord ? 'outside' : above === 3 || above === 4 ? 'third' : above >= 6 && above <= 8 ? 'fifth' : 'otherChord';
-  const step = MAJOR.indexOf(pc(midi - majorTonic));
-  return { kind, degree: step < 0 ? 'chromatic' : ENDING_DEGREES[step]! };
+export interface ChordShape {
+  readonly root: number;
+  readonly intervals: readonly number[];
 }
 
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const pcOf = (x: number) => ((x % 12) + 12) % 12;
+const inChord = (midi: number, c: ChordShape) => {
+  const above = pcOf(midi - c.root);
+  return above === 0 || c.intervals.some((iv) => pcOf(iv) === above);
+};
 /** A breath: a rest this long ends a phrase. */
-const BREATH = 0.5;
+export const BREATH = 0.5;
+
+/** The kind of `notes[i]` (sorted by start) against the chords (`chordAt(beat)`), and its degree in its major key
+ *  (tonic pitch class; a minor key is read in its relative major, as the melodies are made: A minor's tonic is 6). */
+export function noteKind(notes: readonly MelodyNote[], i: number, chordAt: (beat: number) => ChordShape, majorTonic: number): { kind: NoteKind; degree: EndingDegree } {
+  const n = notes[i]!;
+  const step = MAJOR.indexOf(pcOf(n.midi - majorTonic));
+  const degree: EndingDegree = step < 0 ? 'chromatic' : ENDING_DEGREES[step]!;
+  const chord = chordAt(n.start);
+  const above = pcOf(n.midi - chord.root);
+  if (inChord(n.midi, chord)) return { kind: above === 0 ? 'root' : above === 3 || above === 4 ? 'third' : above >= 6 && above <= 8 ? 'fifth' : 'otherChord', degree };
+  for (let b = n.start + 0.5; b < n.start + Math.max(n.duration, 1); b += 0.5) if (inChord(n.midi, chordAt(b))) return { kind: 'early', degree };
+  const next = notes[i + 1];
+  if (next && next.start - (n.start + n.duration) < BREATH && Math.abs(next.midi - n.midi) <= 2 && next.midi !== n.midi && inChord(next.midi, chordAt(next.start))) return { kind: 'leaning', degree };
+  return { kind: 'colour', degree };
+}
+
+/** How a melody moves inside its phrases: the size of each step (semitones, 13 = 13 or more), and of its leaps (steps
+ *  over a fourth) how many land off the beat, turn back by step, or jump straight back over a fourth. */
+export function pitchMoves(notes: readonly MelodyNote[]): { steps: number[]; leaps: number; offBeat: number; turnBack: number; jumpBack: number } {
+  const ns = [...notes].sort((a, b) => a.start - b.start);
+  const out = { steps: Array.from({ length: 14 }, () => 0), leaps: 0, offBeat: 0, turnBack: 0, jumpBack: 0 };
+  const joined = (k: number) => ns[k + 1]!.start - (ns[k]!.start + ns[k]!.duration) < BREATH;
+  for (let k = 0; k + 1 < ns.length; k++) {
+    if (!joined(k)) continue;
+    const d = ns[k + 1]!.midi - ns[k]!.midi;
+    out.steps[Math.min(13, Math.abs(d))]!++;
+    if (Math.abs(d) <= 5) continue;
+    out.leaps++;
+    if (ns[k + 1]!.start % 1 !== 0) out.offBeat++;
+    if (k + 2 < ns.length && joined(k + 1)) {
+      const e = ns[k + 2]!.midi - ns[k + 1]!.midi;
+      if (Math.sign(e) === -Math.sign(d) && Math.abs(e) <= 2) out.turnBack++;
+      if (Math.sign(e) === -Math.sign(d) && Math.abs(e) > 5) out.jumpBack++;
+    }
+  }
+  return out;
+}
+
+/** The rhythm habits the precedents are measured by (owner 2026-12-05: "it often leads to just a series of eighth
+ *  notes"): shares of all notes, but eighthRuns (lines with four or more eighths in a row) and lengthsPerLine. */
+export const RHYTHM_HABITS = ['notesPerBar', 'eighths', 'eighthRuns', 'dotted', 'held', 'sixteenths', 'lengthsPerLine', 'offBeatHeld'] as const;
+export type RhythmHabit = (typeof RHYTHM_HABITS)[number];
+
+export function measureRhythm(notes: readonly MelodyNote[], bars: number): Record<RhythmHabit, number> {
+  const ns = [...notes].sort((a, b) => a.start - b.start);
+  const share = (f: (n: MelodyNote) => boolean) => (ns.length === 0 ? 0 : ns.filter(f).length / ns.length);
+  const lines = notesByLine(ns, bars).filter((l) => l.length >= 2);
+  const runs = lines.filter((l) => {
+    let run = 1;
+    for (let k = 1; k < l.length; k++) {
+      run = l[k]!.duration === 0.5 && l[k - 1]!.duration === 0.5 && l[k]!.start === l[k - 1]!.start + 0.5 ? run + 1 : 1;
+      if (run >= 4) return true;
+    }
+    return false;
+  }).length;
+  return {
+    notesPerBar: ns.length / bars,
+    eighths: share((n) => n.duration === 0.5),
+    eighthRuns: lines.length === 0 ? 0 : runs / lines.length,
+    dotted: share((n) => n.duration === 0.75 || n.duration === 1.5 || n.duration === 3),
+    held: share((n) => n.duration >= 1.5),
+    sixteenths: share((n) => n.duration <= 0.25),
+    lengthsPerLine: lines.length === 0 ? 0 : lines.reduce((a, l) => a + new Set(l.map((n) => n.duration)).size, 0) / lines.length,
+    offBeatHeld: share((n) => n.start % 1 !== 0 && n.duration >= 1),
+  };
+}
+
 
 /** Each sung line's ending (lines of LINE_BEATS): its last note before a breath, or, where the line has no breath, its
  *  longest note (the later of equals). A short note in the section's last beat is the next section's pickup, never an
- *  ending. Empty lines have none. */
-export function lineEndings(notes: readonly MelodyNote[], bars: number): { readonly line: number; readonly note: MelodyNote }[] {
+ *  ending. Empty lines have none. `index`: the note's place among the notes sorted by start. */
+export function lineEndings(notes: readonly MelodyNote[], bars: number): { readonly line: number; readonly note: MelodyNote; readonly index: number }[] {
   const sorted = [...notes].sort((a, b) => a.start - b.start);
   const breathes = (n: MelodyNote, i: number) => i === sorted.length - 1 || sorted[i + 1]!.start - (n.start + n.duration) >= BREATH;
   return notesByLine(sorted, bars).flatMap((line, k) => {
@@ -181,6 +249,6 @@ export function lineEndings(notes: readonly MelodyNote[], bars: number): { reado
     const pickup = (n: MelodyNote) => n.start >= bars * 4 - 1 && n.duration <= 1;
     const ends = line.filter((n) => !pickup(n) && breathes(n, sorted.indexOf(n)));
     const note = ends.at(-1) ?? line.reduce((a, n) => (n.duration >= a.duration ? n : a));
-    return [{ line: k, note }];
+    return [{ line: k, note, index: sorted.indexOf(note) }];
   });
 }
