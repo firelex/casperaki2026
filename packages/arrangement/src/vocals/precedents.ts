@@ -543,6 +543,14 @@ export interface DispatchResult {
 
 const DEFAULT_MAX_NOTE = 59; // legacy MelodyClass.maxNote
 
+/** The rhythm bank a genre's sections take their rhythms from (bank-index.json), which songs with phrasing also learn
+ *  their rhythm habits from (catchy/phrasing-habits.ts). */
+export function rhythmBankFor(genre: string, segmentType: string): string {
+  const bank = lookupRule({ genre, segmentType } as DispatchInputs)?.rhythmic;
+  if (!bank) throw new DataAssetError(BANK_INDEX_META, `no rhythm bank for ${genre}/${segmentType}`);
+  return bank;
+}
+
 function lookupRule(inputs: DispatchInputs): GenreSegmentRule | undefined {
   const index = loadBankIndex();
   const genreRules = index.genres[inputs.genre];

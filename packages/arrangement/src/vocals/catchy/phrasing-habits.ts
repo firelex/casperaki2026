@@ -2,7 +2,7 @@
 // data/vocals/phrasing.json holds numbers only; scripts/melody-reference/build-phrasing.ts makes it from the Hooktheory
 // songs (Dr. Luke's for Catchy hook, each style's own), the Schlager bank and the genres' rhythm banks.
 //   - endings: how the lines end on their chords (a section's last line apart), per section type;
-//   - held: how notes of a beat or more sit on their chords, per section type;
+//   - held: how notes of a beat or more inside lines (not their endings) sit on their chords, per section type;
 //   - steps and leaps: how the tune moves inside its phrases;
 //   - rhythm: each precedent section's rhythm measures with its tempo, so a song learns only from precedents near its
 //     own tempo (owner 2026-12-05: "apply that rule only if the song ... is in the same bpm range").

@@ -47,7 +47,11 @@ const endingsOf = (s: StyleSection) => kinded(s, (sorted) => {
   const ends = lineEndings(sorted, s.bars);
   return ends.map((e, i) => ({ index: e.index, last: i === ends.length - 1 }));
 });
-const heldOf = (s: StyleSection) => kinded(s, (sorted) => sorted.flatMap((n, index) => (n.duration >= 1 ? [{ index }] : [])));
+// Held notes inside lines: the line endings are counted apart (endingsOf), and drawn apart.
+const heldOf = (s: StyleSection) => kinded(s, (sorted) => {
+  const ends = new Set(lineEndings(sorted, s.bars).map((e) => e.index));
+  return sorted.flatMap((n, index) => (n.duration >= 1 && !ends.has(index) ? [{ index }] : []));
+});
 
 const round = (x: number) => Math.round(x * 10000) / 10000;
 /** Shares rounded, the largest taking the rounding so they sum to 1. */

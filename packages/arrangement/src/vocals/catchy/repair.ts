@@ -6,7 +6,7 @@
 import { parseChord } from '@casperaki/music-theory';
 
 import { heardStress } from '../stress.js';
-import { notesByCount, notesByLine, type MelodyNote } from './measure.js';
+import { notesByCount, notesByLine, type ChordShape, type MelodyNote, type NoteKind } from './measure.js';
 import { fitToCount } from './shape.js';
 
 const HELD_BEATS = 1;
@@ -20,6 +20,30 @@ const CHANGE = 1;
 const PER_SEMITONE = 0.1;
 /** The notes at a repeated line's end that stay its own. */
 const OWN_ENDING = 2;
+/** With phrasing: the widest step the precedents sing (an octave and a semitone); what a leap over a fourth costs, and
+ *  its landing or the move after it by how rare the precedents make them; a line's last note of another kind than
+ *  drawn. */
+const PHRASED_WIDEST = 13;
+const LEAP = 1;
+const LEAP_HABIT = 2;
+const ENDING_CHANGE = 2;
+
+/** A pitch's kind on its chord as a line's last note: a chord note, `early` (it belongs to a chord that starts while it
+ *  sounds or within a beat), otherwise `colour` (what follows a line's end is not known here, so `leaning` counts as
+ *  colour). */
+function endingKind(m: number, n: MelodyNote, chordAt: RepairInput['chordAt']): NoteKind {
+  const shape = shapeOf(chordAt(n.start));
+  const above = pc(m - shape.root);
+  if (chordTones(chordAt(n.start)).has(pc(m))) return above === 0 ? 'root' : above === 3 || above === 4 ? 'third' : above >= 6 && above <= 8 ? 'fifth' : 'otherChord';
+  for (let b = n.start + 0.5; b < n.start + Math.max(n.duration, 1); b += 0.5) if (chordTones(chordAt(b)).has(pc(m))) return 'early';
+  return 'colour';
+}
+const shapes = new Map<string, ChordShape>();
+function shapeOf(symbol: string): ChordShape {
+  let s = shapes.get(symbol);
+  if (!s) shapes.set(symbol, (s = parseChord(symbol)));
+  return s;
+}
 
 export interface RepairInput {
   readonly notes: readonly MelodyNote[];
@@ -36,9 +60,26 @@ export interface RepairInput {
   readonly sameWords?: readonly (number | undefined)[];
   /** The tune stays in the key while the chords move (formula.ts): its held notes stay unless they clash, are long or end a line. */
   readonly hook?: boolean;
+  /** Songs with phrasing (docs/superpowers/specs/2026-12-05-phrase-endings-and-sub-phrases-design.md): the precedents'
+   *  habits in place of the fixed rules. */
+  readonly phrasing?: RepairPhrasing;
+}
+
+export interface RepairPhrasing {
+  /** The key's tonic (major; a minor key is read in its relative major). */
+  readonly tonic: number;
+  /** The kind each line should end on (drawn from the precedents' shares): the last line's, then by line. None: a
+   *  style's own chorus, sung whole, keeps the endings it was written with. */
+  readonly endings?: { readonly last: NoteKind; readonly lines: readonly NoteKind[] };
+  /** By held note of the section (a beat or more, in order): whether it may sit off its chord, as a share of the
+   *  precedents' held notes do. */
+  readonly heldOff: readonly boolean[];
+  /** Of the precedents' leaps (steps over a fourth): shares landing off the beat, turning back by step, jumping back. */
+  readonly leaps: { readonly offBeat: number; readonly turnBack: number; readonly jumpBack: number };
 }
 
 const pc = (midi: number) => ((midi % 12) + 12) % 12;
+const CHORD_ENDING: ReadonlySet<NoteKind> = new Set(['root', 'third', 'fifth', 'otherChord']);
 const tones = new Map<string, ReadonlySet<number>>();
 function chordTones(symbol: string): ReadonlySet<number> {
   let t = tones.get(symbol);
@@ -66,11 +107,18 @@ interface Path {
 }
 
 /** The cheapest pitches for one line; undefined when no choice keeps the rules. */
-function repairLine(line: readonly MelodyNote[], wanted: readonly number[], sameWords: boolean, r: RepairInput, before: number | undefined, nextDuration: number | undefined, prevDuration: number | undefined): number[] | undefined {
+function repairLine(line: readonly MelodyNote[], wanted: readonly number[], sameWords: boolean, r: RepairInput, before: number | undefined, nextDuration: number | undefined, prevDuration: number | undefined, phrased?: { readonly ending: NoteKind | undefined; readonly heldOff: readonly boolean[] }): number[] | undefined {
   const choices = line.map((n, i) => {
     const chord = chordTones(r.chordAt(n.start));
     const out: number[] = [];
+    // With phrasing, a held note drawn to sit off its chord, and a line's last note drawn to end off it, may take any
+    // note of the key.
+    const offChord = phrased && n.duration >= HELD_BEATS && (phrased.heldOff[i] || (i === line.length - 1 && phrased.ending !== undefined && !CHORD_ENDING.has(phrased.ending)));
     for (let m = Math.max(r.low, wanted[i]! - REACH); m <= Math.min(r.high, wanted[i]! + REACH); m++) {
+      if (offChord && (r.scale.has(pc(m)) || chord.has(pc(m)))) {
+        out.push(m);
+        continue;
+      }
       // A line that comes back, and a whole hook, keep their notes over other chords, but for a held one a semitone
       // above a chord note.
       if ((sameWords || (r.hook && n.duration < LONG_BEATS && i < line.length - 1)) && m === wanted[i] && r.scale.has(pc(m)) && !chord.has(pc(m - 1))) out.push(m);
@@ -79,7 +127,9 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], same
     return out;
   });
   const strong = line.map((n, i) => heardStress(n.start % 4, n.duration, line[i - 1]?.duration ?? prevDuration, line[i + 1]?.duration ?? nextDuration) !== '-');
-  const price = (i: number, m: number) => (m === wanted[i] ? 0 : CHANGE + PER_SEMITONE * Math.abs(m - wanted[i]!));
+  const ending = (i: number, m: number) => (phrased?.ending && i === line.length - 1 && endingKind(m, line[i]!, r.chordAt) !== (phrased.ending === 'leaning' ? 'colour' : phrased.ending) ? ENDING_CHANGE : 0);
+  const price = (i: number, m: number) => (m === wanted[i] ? 0 : CHANGE + PER_SEMITONE * Math.abs(m - wanted[i]!)) + ending(i, m);
+  const habits = r.phrasing?.leaps;
 
   // The cheapest path to each pair of last two pitches: a wide step decides what may follow it.
   let paths = new Map<string, Path>();
@@ -97,6 +147,18 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], same
       const leapt = a === undefined || Math.abs(b - a) <= EASY ? 0 : Math.sign(b - a);
       for (const m of choices[i]!) {
         const step = m - b;
+        if (habits) {
+          // The precedents' habits: leaps are rare, and land and go on as often as theirs do.
+          if (Math.abs(step) > PHRASED_WIDEST) continue;
+          let habit = 0;
+          if (Math.abs(step) > EASY) habit += LEAP + (strong[i] ? 0 : LEAP_HABIT * (1 - habits.offBeat));
+          if (leapt !== 0) {
+            const back = Math.sign(step) === -leapt;
+            habit += LEAP_HABIT * (1 - (back && Math.abs(step) <= 2 ? habits.turnBack : back && Math.abs(step) > EASY ? habits.jumpBack : 1 - habits.turnBack - habits.jumpBack));
+          }
+          keep(next, { cost: p.cost + price(i, m) + habit, pitches: [...p.pitches, m] });
+          continue;
+        }
         if (Math.abs(step) > WIDEST || (Math.abs(step) > EASY && !strong[i])) continue;
         if (leapt !== 0 && (Math.sign(step) !== -leapt || Math.abs(step) > 2)) continue;
         keep(next, { cost: p.cost + price(i, m), pitches: [...p.pitches, m] });
@@ -113,6 +175,8 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], same
 export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; readonly repairedShare: number } | undefined {
   const lines = r.counts ? notesByCount(r.notes, r.counts) : notesByLine(r.notes, r.bars);
   const done: MelodyNote[][] = [];
+  const lastLine = lines.map((l) => l.length > 0).lastIndexOf(true);
+  let held = 0;
   let changed = 0;
   let last: MelodyNote | undefined;
   for (const [i, line] of lines.entries()) {
@@ -128,7 +192,12 @@ export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; re
       fitToCount(source, line.length).slice(0, same === undefined ? Math.max(0, line.length - OWN_ENDING) : line.length).forEach((m, k) => (wanted[k] = m));
     }
     const next = lines.slice(i + 1).find((l) => l.length > 0)?.[0];
-    const pitches = repairLine(line, wanted, same !== undefined, r, last?.midi, next?.duration, last?.duration);
+    const ph = r.phrasing;
+    const phrased = ph && {
+      ending: ph.endings && (i === lastLine ? ph.endings.last : ph.endings.lines[i % ph.endings.lines.length]!),
+      heldOff: line.map((n, k) => n.duration >= HELD_BEATS && k < line.length - 1 && ph.heldOff[held++ % ph.heldOff.length] === true),
+    };
+    const pitches = repairLine(line, wanted, same !== undefined, r, last?.midi, next?.duration, last?.duration, phrased);
     if (!pitches) return undefined;
     changed += pitches.filter((m, k) => m !== wanted[k]).length;
     done.push(line.map((n, k) => ({ ...n, midi: pitches[k]! })));

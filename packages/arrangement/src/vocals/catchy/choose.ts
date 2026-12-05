@@ -12,16 +12,17 @@ import { recipeLessons, type GeneratorContext } from '../../context.js';
 import { userChorusOf } from '../../hum/user-chorus.js';
 import { bareLine, ECHO_TYPES } from '../free-lyrics.js';
 import { keyOffsetFromC } from '../fit.js';
-import { hookFitsType, loadBankIndex, loadPrecedentBank, rhythmPool, TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
+import { hookFitsType, loadBankIndex, loadPrecedentBank, rhythmBankFor, rhythmPool, TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
 import { LEGACY_INDEX_TO_MIDI, MIN_NOTE } from '../range.js';
 import { lyricLines } from '../lyric-lines.js';
 import { recutBars, recutFit, recutRhythm, type RecutRhythm } from '../recut.js';
 import { copiedSong } from './copy-check.js';
-import { melodyCost, register } from './cost.js';
+import { drawPhrasing, endingCost, melodyCost, register, rhythmCost } from './cost.js';
+import { loadPhrasing, rhythmHabits, type RhythmHabits } from './phrasing-habits.js';
 import { FIVE_NOTES, isFormulaHook, rhythmCloseness } from './formula.js';
 import { habitsOf, type Habit, type SungType } from './habits.js';
 import { lineForm, measureMelody, notesByCount, precedentNotes, type Measure, type MelodyNote } from './measure.js';
-import { isCatchy, melodyStyleOf } from './params.js';
+import { hasPhrasing, isCatchy, melodyStyleOf } from './params.js';
 import { clashes, LONG_BEATS, repairMelody } from './repair.js';
 import { hookStrategy, loadCatchyHooks, loadStyleHooks } from './hooks.js';
 import { layShape, repeatedLines, shapeOf, type Shape } from './shape.js';
@@ -180,6 +181,12 @@ function styleChoruses(all: readonly Precedent[], parts: readonly Part[], rng: R
   return drawSome(rng, fitting.length >= BEST ? fitting : all, STYLE_HOOKS);
 }
 
+/** The habits without notes per bar, which songs with phrasing take from precedents near their tempo (rhythmCost). */
+function tempoFree<T extends object>(habits: T): T {
+  const { notesPerBar: _, ...rest } = habits as T & { notesPerBar?: unknown };
+  return rest as T;
+}
+
 // ---- rhythms over the section ----
 
 /** One part's notes without pitches, and how they were cut when there are words. */
@@ -237,15 +244,25 @@ const echoes = (ctx: GeneratorContext, type: string, p: Precedent): boolean => {
   return measureMelody(notes, bars).rhythmRepeat >= ECHOES;
 };
 
+/** Songs with phrasing: the rhythm habits of the precedents near the song's tempo, from the style's songs or the
+ *  genre's rhythm bank. */
+function phrasingRhythm(ctx: GeneratorContext, type: string): RhythmHabits | undefined {
+  return hasPhrasing(ctx) ? rhythmHabits(melodyStyleOf(ctx) ?? rhythmBankFor(ctx.params.genre, sungType(type)), ctx.params.bpm) : undefined;
+}
+
 function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: number, parts: readonly Part[]): Laid {
   const out: Record<string, LaidRhythm> = {};
+  const habits = phrasingRhythm(ctx, type);
+  // Which lines may run eighths, at the precedents' share of such lines.
+  const runsRng = ctx.rng.fork(`phrasing/runs/${type}/${p.id}`);
+  const phrasing = habits && { runs: Array.from({ length: bars / 2 }, () => runsRng.next() < habits.measures.eighthRuns!.mean) };
   let wordFit = 0;
   for (const { part, lines } of parts) {
     if (!lines) {
       out[part] = { notes: tiled(p, bars) };
       continue;
     }
-    const recut = recutRhythm(p, lines, { bpm: ctx.params.bpm, bars, echo: echoes(ctx, type, p), repeatLines: type === 'chorus' });
+    const recut = recutRhythm(p, lines, { bpm: ctx.params.bpm, bars, echo: echoes(ctx, type, p), repeatLines: type === 'chorus', ...(phrasing ? { phrasing } : {}) });
     out[part] = { notes: recut.notes, recut };
     wordFit += (recutFit(recut, lines) + (type === 'chorus' ? BROKEN_PHRASE * silences(recut) + HOOK_LOST * hookLost(p, recut) : 0)) / parts.length;
   }
@@ -308,6 +325,10 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   const habits = habitsFor(ctx, type);
   const tonic = keyOffsetFromC(ctx.params.key);
   const scale = new Set(MAJOR.map((s) => (s + tonic) % 12));
+  // Songs with phrasing: notes sit on their chords, leap and end their lines as the precedents do (Catchy hook: Dr. Luke's).
+  // Their rhythms come close to the precedents' near the song's tempo: the style's songs, or the genre's rhythm bank.
+  const rhythmHabit = phrasingRhythm(ctx, type);
+  const phrasing = hasPhrasing(ctx) ? drawPhrasing(loadPhrasing().pitch[style ?? 'catchyHook'], sungType(type), Math.ceil(r.bars / 2), tonic, rng.fork('phrasing')) : undefined;
   const low = MIN_NOTE + LEGACY_INDEX_TO_MIDI;
   const high = ceiling(ctx, type, chorus);
   const dropped = { recut: 0, range: 0, copies: 0, same: 0 };
@@ -332,6 +353,8 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   }
   const shapes = r.keep?.shape ? [r.keep.shape] : whole ? whole.map(shapeOf) : shapesFor(ctx, type, rng.fork('shapes'));
 
+  // A style's own chorus, sung whole, keeps the line endings it was written with.
+  const phrased = phrasing && style && whole ? { ...phrasing, endings: undefined } : phrasing;
   const made: { cost: number; melodies: Chosen }[] = [];
   for (const shape of shapes) {
     const repeats = repeatedLines(shape);
@@ -361,7 +384,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       const offFive = (notes: readonly MelodyNote[]) => style ? 0 : (OFF_FIVE_NOTES * notes.filter((n) => !FIVE_NOTES.has(pc(n.midi - tonic))).length) / notes.length;
       const clash = (notes: readonly MelodyNote[]) => (type === 'chorus' ? (HOOK_CLASHES * notes.filter((n) => clashes(n, r.chordAt, scale, LONG_BEATS)).length) / notes.length : 0);
       const costOf = (notes: readonly MelodyNote[], repairedShare: number) =>
-        other + offFive(notes) + offCost(notes) + melodyCost({ notes, bars, type: sungType(type), habits: style && whole ? {} : habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}) });
+        other + offFive(notes) + offCost(notes) + (phrased ? endingCost(notes, bars, r.chordAt, phrased) : 0) + (rhythmHabit && !(style && whole) ? rhythmCost(notes, bars, rhythmHabit) : 0) + melodyCost({ notes, bars, type: sungType(type), habits: style && whole ? {} : rhythmHabit ? tempoFree(habits) : habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}) });
       const probe = laid[0]!.notes;
       const middle = Math.round((((chorus?.mean ?? CHORUS_MEAN.max) - register(probe).mean) / 12));
       let best: { cost: number; steps: number; octaves: number } | undefined;
@@ -375,7 +398,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       const melodies: Record<string, ChosenMelody & { recut?: RecutRhythm }> = {};
       const placed: Shape = r.keep?.shape ?? { ...shape, lines: shape.lines.map((l) => l.map((n) => ({ ...n, midi: moveInScale(n.midi + tonic, tonic, best!.steps) + 12 * best!.octaves }))) };
       for (const { part, recut, notes, counts, sameWords } of laid) {
-        const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: tiledRepeats, hook: true, ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}) });
+        const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: tiledRepeats, hook: true, ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}), ...(phrased ? { phrasing: phrased } : {}) });
         if (!mended) {
           dropped.range++;
           break;
