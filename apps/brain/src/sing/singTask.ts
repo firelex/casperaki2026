@@ -8,7 +8,7 @@
 //
 // The brain only sends requests and waits (the service does the model work); it polls the service every `pollMs`.
 
-import { dropOf, DropChopsSchema, makeDropChops, type DropChops } from './dropChops.js';
+import { dropLeadOf, dropOf, DropChopsSchema, makeDropChops, type DropChops } from './dropChops.js';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -318,6 +318,7 @@ export async function runSing(ctx: SingContext): Promise<SingResult> {
   if (dropOf(input) === undefined) return { melody, takes, vocalLevel };
   // The drop's vocal chops, cut from the chorus as now sung (dropChops.ts).
   const chops = await log.run('chops', async () => {
+    if (dropLeadOf(input) === 'synths') return { value: undefined, text: 'no chops: this song\'s drops keep their synth lead (one lead per drop)' };
     const made = await makeDropChops(
       { ffmpegBin: ctx.ffmpegBin, takesDir: ctx.takesDir, filesDir: ctx.filesDir, encode: (src, dest) => encodePatch(ctx.ffmpegBin, src, dest), decodeMono: (src, dest) => decodeMonoWav(ctx.ffmpegBin, src, dest) },
       applySungVocals(input, { melody, takes }, { partial: true }),
