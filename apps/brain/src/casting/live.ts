@@ -34,6 +34,8 @@ export const LIVE_PUBLIC = 'public';
 export async function stageLiveCasting(args: {
   dir: string;
   plan: () => Promise<VideoPlan>;
+  /** Stages the plan into a folder (the engine's stageLiveFiles). */
+  stage: (plan: VideoPlan, dir: string) => Promise<void>;
   audioUrl: string;
   manifest: Omit<LiveCastingManifest, 'compositionId' | 'props'>;
 }): Promise<LiveCastingManifest> {
@@ -44,7 +46,7 @@ export async function stageLiveCasting(args: {
   rmSync(join(args.dir, LIVE_PUBLIC), { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
   try {
-    await plan.stage(tmp);
+    await args.stage(plan, tmp);
     renameSync(tmp, join(args.dir, LIVE_PUBLIC));
   } catch (err) {
     rmSync(tmp, { recursive: true, force: true });

@@ -59,7 +59,7 @@ import { SessionBundleRepo } from './auth/SessionBundleRepo.js';
 import { OidcClient } from './auth/OidcClient.js';
 import { attachSession, requireSession } from './auth/middleware.js';
 import { RenderService } from './render/renderService.js';
-import { planCastingVideo, renderAvatarVideo, renderCastingVideo, type CastingRenderRequest } from '@casperaki/video';
+import { planCastingVideo, renderAvatarVideo, renderCastingVideo, stageLiveFiles, type CastingRenderRequest } from '@casperaki/video';
 import { videoAvatars } from './avatars/videoAvatars.js';
 import { createVideoRouter } from './routes/video.js';
 import { createVocalFxRouter } from './routes/vocalFx.js';
@@ -464,6 +464,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
           renderConcurrency: config.videoRenderConcurrency,
           renderCastingVideo: deps.renderCastingVideo ?? renderCastingVideo,
           planCastingVideo,
+          stageLiveFiles,
         }
       : undefined;
   if (!castingVideo) console.warn('[brain] BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_VOCAL_TAKES_DIR (with BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR) not set — casting videos answer 503.');

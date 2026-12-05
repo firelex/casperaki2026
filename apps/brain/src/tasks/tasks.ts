@@ -226,6 +226,8 @@ export interface CastingVideoDeps {
   readonly renderCastingVideo: (request: CastingRenderRequest) => Promise<string>;
   /** The engine's planCastingVideo: stages a casting's files for the live player (injected so tests need no packs). */
   readonly planCastingVideo: (request: Omit<CastingRenderRequest, 'outPath'>) => Promise<VideoPlan>;
+  /** The engine's stageLiveFiles: the bundled assets (fonts, logo, lighting) and a plan's files into a folder. */
+  readonly stageLiveFiles: (plan: VideoPlan, publicDir: string) => Promise<void>;
 }
 export const CASTING_VIDEO_NOT_SET_UP =
   'Casting videos are not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR, BRAIN_DANCE_CLIPS_DIR and BRAIN_VOCAL_TAKES_DIR.';
@@ -845,6 +847,7 @@ export class BackgroundTasks {
     const { width, height } = LAYOUTS[orientation];
     return stageLiveCasting({
       dir: this.liveCastingDir(ownerId, key),
+      stage: (plan, dir) => c.stageLiveFiles(plan, dir),
       plan: () => c.planCastingVideo({ input, orientation, packsDir: c.packsDir, clipsDir: c.clipsDir, assetsDir: c.assetsDir, danceClipsDir: c.danceClipsDir }),
       audioUrl,
       manifest: { key, width, height, durationSeconds: input.timeline.durationSeconds, filesBase: `/api/songs/${songId}/casting/live/${key}/files/`, audioUrl },
