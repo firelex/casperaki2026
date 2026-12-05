@@ -20,12 +20,13 @@ import { copiedSong } from './copy-check.js';
 import { melodyCost, register } from './cost.js';
 import { FIVE_NOTES, isFormulaHook, rhythmCloseness } from './formula.js';
 import { habitsOf, type Habit, type SungType } from './habits.js';
-import { notesByCount, precedentNotes, type Measure, type MelodyNote } from './measure.js';
-import { isCatchy } from './params.js';
+import { lineForm, measureMelody, notesByCount, precedentNotes, type Measure, type MelodyNote } from './measure.js';
+import { isCatchy, melodyStyleOf } from './params.js';
 import { clashes, LONG_BEATS, repairMelody } from './repair.js';
-import { hookStrategy, loadCatchyHooks } from './hooks.js';
+import { hookStrategy, loadCatchyHooks, loadStyleHooks } from './hooks.js';
 import { layShape, repeatedLines, shapeOf, type Shape } from './shape.js';
 import { songGenre, songStrategy, type Strategy } from './strategy.js';
+import { loadMelodyStyles } from './styles.js';
 
 export const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
 
@@ -74,6 +75,8 @@ const NOT_FORMULA = 5;
 const FORMULA_SHARE = 0.8;
 /** What a melody costs whose notes all lie outside the five that carry the formula's tunes. */
 const OFF_FIVE_NOTES = 15;
+/** Choruses of a melody style a song chooses from: not all, so its songs do not share the few that suit most words. */
+const STYLE_HOOKS = 15;
 /** The cheapest this many are drawn from evenly. */
 const BEST = 6;
 /** The chorus's average pitch (MIDI): room for the verse under it, and not at the top of the voice throughout. */
@@ -100,14 +103,16 @@ function rhythmsFor(ctx: GeneratorContext, type: string, bars: number, rng: Rng)
   const ofLength = (desiredPatternLength: number) => rhythmPool({ desiredPatternLength, segmentType: sungType(type), genre: ctx.params.genre, tempo: ctx.params.bpm });
   // The banks have few rhythms under 8 bars: a short pattern also takes the start of a longer one.
   const pool = bars < 8 ? [...new Set([...ofLength(bars), ...ofLength(8)])] : ofLength(bars);
-  const formula = formulaHooks(ctx, sungType(type));
-  const own = drawSome(rng.fork('formula'), formula, Math.round(RHYTHMS * FORMULA_SHARE * rhythmCloseness(songGenre(ctx))));
+  const formula = mainHooks(ctx, sungType(type));
+  const own = drawSome(rng.fork('formula'), formula, Math.round(RHYTHMS * FORMULA_SHARE * (melodyStyleOf(ctx) ? 1 : rhythmCloseness(songGenre(ctx)))));
   return [...own, ...drawSome(rng, pool, RHYTHMS - own.length)];
 }
 
-/** Hooks written to the formula for a section type, slow enough to sing at the song's tempo. */
-function formulaHooks(ctx: GeneratorContext, type: SungType): Precedent[] {
-  return loadCatchyHooks().filter((p) => isFormulaHook(String(p.id)) && TYPE_TO_SEGMENT[p.properties.type ?? ''] === type && (notesPerBar(p) * ctx.params.bpm) / 240 <= loadBankIndex().tempoFit.maxNotesPerSecond);
+/** The hooks a song's melodies mostly come from, slow enough to sing at its tempo: its melody style's, or those written to the formula. */
+function mainHooks(ctx: GeneratorContext, type: SungType): Precedent[] {
+  const style = melodyStyleOf(ctx);
+  const hooks = style ? loadStyleHooks(style) : loadCatchyHooks().filter((p) => isFormulaHook(String(p.id)));
+  return hooks.filter((p) => TYPE_TO_SEGMENT[p.properties.type ?? ''] === type && (notesPerBar(p) * ctx.params.bpm) / 240 <= loadBankIndex().tempoFit.maxNotesPerSecond);
 }
 
 /** Shapes for the section type: FORMULA_SHARE of them the formula's hooks, the others drawn from the banks by their
@@ -133,7 +138,7 @@ function shapesFor(ctx: GeneratorContext, type: string, rng: Rng): Shape[] {
   for (const [bank, w] of curated) banks.push({ weight: ((weights.curatedOnStyle + weights.curatedOnHook) * w) / total, shapes: ofType(bank) });
   // His pitches for every genre: the formula's hooks are FORMULA_SHARE of the shapes drawn.
   const others = banks.reduce((a, b) => a + b.weight, 0);
-  banks.push({ weight: (others * FORMULA_SHARE) / (1 - FORMULA_SHARE), shapes: formulaHooks(ctx, own) });
+  banks.push({ weight: (others * FORMULA_SHARE) / (1 - FORMULA_SHARE), shapes: mainHooks(ctx, own) });
   const usable = banks.filter((b) => b.weight > 0 && b.shapes.length > 0);
   if (usable.length === 0) throw new Error(`catchy: no melody shape for a ${songGenre(ctx)} ${type}`);
   const drawn = new Map<string, Precedent>();
@@ -147,6 +152,11 @@ function shapesFor(ctx: GeneratorContext, type: string, rng: Rng): Shape[] {
 /** Hooks of our own for a chorus: pitches and rhythm stay one idea (owner 2026-12-04: choruses of one song's shape on
  *  another's rhythm were "worse than the verses"). All are tried: the words have to fall on the hook's own rhythm. */
 function chorusHooks(ctx: GeneratorContext): Precedent[] {
+  if (melodyStyleOf(ctx)) {
+    const own = mainHooks(ctx, 'chorus');
+    if (own.length === 0) throw new Error(`catchy: no ${melodyStyleOf(ctx)} chorus for a song at ${ctx.params.bpm} bpm`);
+    return own;
+  }
   const index = loadBankIndex();
   if (!index.hooks) throw new Error('catchy: the bank index has no hooks');
   const pool = [...loadPrecedentBank(index.hooks.bank), ...loadCatchyHooks()].filter(
@@ -158,6 +168,16 @@ function chorusHooks(ctx: GeneratorContext): Precedent[] {
   );
   if (pool.length === 0) throw new Error(`catchy: no chorus hook for a ${songGenre(ctx)} song at ${ctx.params.bpm} bpm`);
   return pool;
+}
+
+/** A song's choice of its melody style's choruses: line 3's tune comes back where its words do; without words, as often
+ *  as in the style. Where the style has too few of the wanted kind, all its choruses are tried. */
+function styleChoruses(all: readonly Precedent[], parts: readonly Part[], rng: Rng): Precedent[] {
+  const comesBack = (p: Precedent) => lineForm(precedentNotes(p).notes)[2] === 'A';
+  const words = parts.find((p) => p.lines)?.lines;
+  const wanted = words ? words.length > 2 && bareLine(words[2]!) === bareLine(words[0]!) : comesBack(rng.pick(all));
+  const fitting = all.filter((p) => comesBack(p) === wanted);
+  return drawSome(rng, fitting.length >= BEST ? fitting : all, STYLE_HOOKS);
 }
 
 // ---- rhythms over the section ----
@@ -208,6 +228,15 @@ function hookLost(hook: Precedent, recut: RecutRhythm): number {
   return (2 * lost(0) + lost(Math.min(cut.length, 4) - 1)) / 3;
 }
 
+/** Lines 3 and 4 are sung to the rhythm of lines 1 and 2; in a melody style only where the melody itself does it. */
+const ECHOES = 0.6;
+const echoes = (ctx: GeneratorContext, type: string, p: Precedent): boolean => {
+  if (!ECHO_TYPES.has(type)) return false;
+  if (!melodyStyleOf(ctx)) return true;
+  const { notes, bars } = precedentNotes(p);
+  return measureMelody(notes, bars).rhythmRepeat >= ECHOES;
+};
+
 function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: number, parts: readonly Part[]): Laid {
   const out: Record<string, LaidRhythm> = {};
   let wordFit = 0;
@@ -216,7 +245,7 @@ function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: numb
       out[part] = { notes: tiled(p, bars) };
       continue;
     }
-    const recut = recutRhythm(p, lines, { bpm: ctx.params.bpm, bars, echo: ECHO_TYPES.has(type), repeatLines: type === 'chorus' });
+    const recut = recutRhythm(p, lines, { bpm: ctx.params.bpm, bars, echo: echoes(ctx, type, p), repeatLines: type === 'chorus' });
     out[part] = { notes: recut.notes, recut };
     wordFit += (recutFit(recut, lines) + (type === 'chorus' ? BROKEN_PHRASE * silences(recut) + HOOK_LOST * hookLost(p, recut) : 0)) / parts.length;
   }
@@ -236,7 +265,10 @@ function moveInScale(midi: number, tonic: number, steps: number): number {
   return midi - MAJOR[degree]! + 12 * Math.floor(to / 7) + MAJOR[((to % 7) + 7) % 7]!;
 }
 
-const habitsFor = (ctx: GeneratorContext, type: string): Readonly<Record<Measure, Habit>> => habitsOf(songGenre(ctx), sungType(type));
+const habitsFor = (ctx: GeneratorContext, type: string): Readonly<Record<Measure, Habit>> => {
+  const style = melodyStyleOf(ctx);
+  return style ? loadMelodyStyles()[style].sections[sungType(type)].measures : habitsOf(songGenre(ctx), sungType(type));
+};
 
 /** The type's highest note (MIDI): the recipe's lesson or the banks' ceiling, and never over the chorus. */
 function ceiling(ctx: GeneratorContext, type: string, chorus: { readonly peak: number } | undefined): number {
@@ -272,6 +304,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   const { ctx, type, bars, chorus } = r;
   const rng = ctx.rng.fork(r.stream);
   const strategy: Strategy = songStrategy(ctx);
+  const style = melodyStyleOf(ctx);
   const habits = habitsFor(ctx, type);
   const tonic = keyOffsetFromC(ctx.params.key);
   const scale = new Set(MAJOR.map((s) => (s + tonic) % 12));
@@ -279,9 +312,10 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   const high = ceiling(ctx, type, chorus);
   const dropped = { recut: 0, range: 0, copies: 0, same: 0 };
 
-  const hooks = type === 'chorus' && !r.keep?.shape ? chorusHooks(ctx) : undefined;
-  const formula = hooks?.filter((p) => isFormulaHook(String(p.id)));
-  const whole = hooks && (r.parts.some((p) => p.lines) ? [...formula!, ...drawSome(rng.fork('hooks'), hooks.filter((p) => !isFormulaHook(String(p.id))), OTHER_HOOKS)] : drawSome(rng.fork('hooks'), hooks, HOOKS_WITHOUT_WORDS));
+  const all = type === 'chorus' && !r.keep?.shape ? chorusHooks(ctx) : undefined;
+  const hooks = all && style ? styleChoruses(all, r.parts, rng.fork('style')) : all;
+  const formula = hooks?.filter((p) => style !== undefined || isFormulaHook(String(p.id)));
+  const whole = hooks && (r.parts.some((p) => p.lines) ? [...formula!, ...drawSome(rng.fork('hooks'), hooks.filter((p) => !formula!.includes(p)), OTHER_HOOKS)] : drawSome(rng.fork('hooks'), hooks, HOOKS_WITHOUT_WORDS));
   let rhythms: Laid[];
   if (r.keep?.laid) rhythms = [{ id: r.keep.rhythmId ?? 'kept', parts: r.keep.laid, wordFit: 0 }];
   else {
@@ -323,11 +357,11 @@ export function chooseMelody(r: ChooseRequest): Chosen {
         const mean = type === 'chorus' ? PER_SEMITONE_OFF_MEAN * Math.max(0, CHORUS_MEAN.min - at.mean, at.mean - CHORUS_MEAN.max) : 0;
         return mean + MISPLACED * off;
       };
-      const other = type === 'chorus' && whole ? (hookStrategy(shape.id) === strategy ? 0 : OTHER_STRATEGY) + (isFormulaHook(shape.id) ? 0 : NOT_FORMULA * rhythmCloseness(songGenre(ctx))) : 0;
-      const offFive = (notes: readonly MelodyNote[]) => (OFF_FIVE_NOTES * notes.filter((n) => !FIVE_NOTES.has(pc(n.midi - tonic))).length) / notes.length;
+      const other = type === 'chorus' && whole && !style ? (hookStrategy(shape.id) === strategy ? 0 : OTHER_STRATEGY) + (isFormulaHook(shape.id) ? 0 : NOT_FORMULA * rhythmCloseness(songGenre(ctx))) : 0;
+      const offFive = (notes: readonly MelodyNote[]) => style ? 0 : (OFF_FIVE_NOTES * notes.filter((n) => !FIVE_NOTES.has(pc(n.midi - tonic))).length) / notes.length;
       const clash = (notes: readonly MelodyNote[]) => (type === 'chorus' ? (HOOK_CLASHES * notes.filter((n) => clashes(n, r.chordAt, scale, LONG_BEATS)).length) / notes.length : 0);
       const costOf = (notes: readonly MelodyNote[], repairedShare: number) =>
-        other + offFive(notes) + offCost(notes) + melodyCost({ notes, bars, type: sungType(type), habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}) });
+        other + offFive(notes) + offCost(notes) + melodyCost({ notes, bars, type: sungType(type), habits: style && whole ? {} : habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}) });
       const probe = laid[0]!.notes;
       const middle = Math.round((((chorus?.mean ?? CHORUS_MEAN.max) - register(probe).mean) / 12));
       let best: { cost: number; steps: number; octaves: number } | undefined;

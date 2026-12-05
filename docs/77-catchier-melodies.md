@@ -50,6 +50,29 @@ The targets the generator aims for (`data/vocals/habits.json`) come from about 2
 - **Older recipe rules give way** (owner: "The new rules trump everything"): Casperaki Pop's short second lines, and Dance's simple
   hooks, Schlager choruses and chant brief. Songs made before keep them.
 
+## Melody styles
+
+The New song dialog offers a melody style beside the genre. "Catchy hook" is everything above and the standard; the others are named
+after what their tune does and measured in other songs (design: `superpowers/specs/2026-12-05-melody-styles-design.md`):
+
+| Style | Measured in | Chorus line 3 repeats line 1's notes |
+|---|---|---|
+| Short and sweet | the Beatles, 114 songs | 34% |
+| One-line loop | Calvin Harris, 22 | 77% |
+| Growing tune | Queen and Disney, 54 | 27% |
+| Smooth flow | ABBA, 12 | 44% |
+
+The style is the generator param `melodyStyle`; a song without it makes exactly the melodies it made before. Casperaki Techno has none.
+A style has, and cannot be built without:
+
+- **Habits** (`data/vocals/melody-styles.json`, numbers only): melody, rhythm, how often it is in minor, and its lyric habits: line length,
+  lead-ins, which neighbouring lines are stressed alike, and how often each chorus form comes (`apps/brain/src/lyrics/genreHabits.ts`).
+- **60 melodies of ours** (`data/vocals/hooks-styles/<style>.hooks`). A chorus is one of them whole, from a random half of the 30.
+  Checked on 2026-12-05 against all 23,833 melodies of the Hooktheory data: none has 8 notes in a row like any of them.
+
+To add one: a name in `packages/song-schema/src/melody-styles.ts`, its artists in `hooktheory.py`, then `build-styles.ts`, the melodies, and
+`build-style-hooks.ts` (`--check <style>` shows how close the melodies are).
+
 ## Changing it
 
 - **Weights:** the constants at the top of `choose.ts` and `cost.ts`.

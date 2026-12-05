@@ -20,7 +20,8 @@ export interface CostInput {
   readonly notes: readonly MelodyNote[];
   readonly bars: number;
   readonly type: SungType;
-  readonly habits: Readonly<Record<Measure, Habit>>;
+  /** None for a melody that is the style's own. */
+  readonly habits: Readonly<Partial<Record<Measure, Habit>>>;
   readonly strategy: Strategy;
   /** recutFit, summed over the section. */
   readonly wordFit?: number;

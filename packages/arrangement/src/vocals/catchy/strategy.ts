@@ -4,6 +4,7 @@
 
 import type { GeneratorContext } from '../../context.js';
 import type { Measure } from './measure.js';
+import { melodyStyleOf } from './params.js';
 
 export const STRATEGIES = ['bubblegum', 'between', 'edgy'] as const;
 export type Strategy = (typeof STRATEGIES)[number];
@@ -33,6 +34,7 @@ export function strategiesFor(genre: string): readonly Strategy[] {
 export const songGenre = (ctx: Pick<GeneratorContext, 'params' | 'recipeGenre'>): string => ctx.recipeGenre ?? ctx.params.genre;
 
 export function songStrategy(ctx: GeneratorContext): Strategy {
+  if (melodyStyleOf(ctx)) return 'between'; // a melody style has its own targets
   return ctx.rng.fork('vocals/strategy').pick(strategiesFor(songGenre(ctx)));
 }
 
