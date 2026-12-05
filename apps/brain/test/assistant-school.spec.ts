@@ -61,7 +61,7 @@ async function boot(llm: AssistantLlm | undefined): Promise<{ url: string; song:
   writeFileSync(join(root, 'school-songs', 'fixture.json'), canonicalStringifySong(song, 2));
   return { url, song };
 }
-const body = (over: Record<string, unknown> = {}) => ({ message: MESSAGE, history: [], lesson, songId: 'fixture', settings: SETTINGS, ...over });
+const body = (over: Record<string, unknown> = {}) => ({ message: MESSAGE, history: [], lesson, songId: 'fixture', settings: SETTINGS, checkResult: 'not checked yet', ...over });
 
 describe('POST /api/assistant/school-chat', () => {
   it('answers 503 assistant_not_configured without a model', async () => {
@@ -93,6 +93,11 @@ describe('POST /api/assistant/school-chat', () => {
     for (const w of SETTINGS) expect(system).toContain(w);
     expect(SETTINGS.join(' ')).not.toMatch(/\d/u);
     expect(system).toMatch(/never give a number/iu);
+    expect(system).toContain('The result of the pupil\'s last check of this step: not checked yet.');
+    expect(system).toMatch(/cannot hear the song/iu);
+    expect(system).toMatch(/never say which part of the song is wrong/iu);
+    expect(system).toMatch(/Solo/u);
+    expect(system).toMatch(/If the last check passed, say well done/iu);
     expect(llm.seen[0]!.messages.at(-1)).toEqual({ role: 'user', content: MESSAGE });
     const names = (llm.seen[0]!.tools as { function: { name: string } }[]).map((t) => t.function.name);
     expect(names).toEqual([...SCHOOL_TOOLS]);
@@ -143,6 +148,17 @@ describe('POST /api/assistant/school-chat', () => {
     for (const s of spies) for (const c of s.mock.calls) expect(JSON.stringify(c)).not.toContain('zebra-umbrella');
   });
 
+  it('tells the model the three kinds of check result and rejects any other', async () => {
+    const llm = new FakeLlm(() => ({ content: 'ok', toolCalls: [] }));
+    const { url } = await boot(llm);
+    for (const r of ['the last check passed', 'the last check did not pass yet']) {
+      await (await post(`${url}/api/assistant/school-chat`, body({ checkResult: r }))).text();
+      expect(llm.seen.at(-1)!.messages[0]!.content).toContain(`last check of this step: ${r}.`);
+    }
+    expect((await post(`${url}/api/assistant/school-chat`, body({ checkResult: 'Synths too loud' }))).status).toBe(400);
+    expect((await post(`${url}/api/assistant/school-chat`, body({ checkResult: undefined }))).status).toBe(400);
+  });
+
   it('accepts the exact body ChatThread posts (message, chatId null, history, then the panel\'s extra fields)', async () => {
     const llm = new FakeLlm(() => ({ content: 'ok', toolCalls: [] }));
     const { url } = await boot(llm);
@@ -154,6 +170,7 @@ describe('POST /api/assistant/school-chat', () => {
       lesson,
       songId: 'fixture',
       settings: SETTINGS,
+      checkResult: 'the last check passed',
     };
     const res = await post(`${url}/api/assistant/school-chat`, chatThreadBody);
     expect(res.status).toBe(200);

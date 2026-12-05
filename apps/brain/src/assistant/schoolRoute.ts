@@ -1,6 +1,6 @@
 // POST /api/assistant/school-chat — the tutor beside a lesson of the Music Production school.
 //
-// Body: { message, history: [{role, content}], lesson: { title, theory, task }, songId, settings }
+// Body: { message, history: [{role, content}], lesson: { title, theory, task }, songId, settings, checkResult }
 // The brain loads the lesson song itself; the page sends only the lesson's words and the pupil's settings in words
 // (never the check's ranges or any dB value). Answer: server-sent events, as the Studio route's.
 // The tutor only reads: five read-only tools, no change to any song. Nothing the pupil writes is logged or stored.
@@ -18,6 +18,8 @@ import { runTool, schoolToolSpecs, SCHOOL_TOOLS, ToolError, type ToolContext } f
 /** How many of the latest earlier messages the model is given. */
 const MODEL_HISTORY = 40;
 
+const CHECK_RESULTS = ['not checked yet', 'the last check passed', 'the last check did not pass yet'] as const;
+
 const Body = z
   .object({
     message: z.string().min(1).max(2000),
@@ -28,6 +30,8 @@ const Body = z
     lesson: z.object({ title: z.string().min(1), theory: z.array(z.string()), task: z.string().min(1) }).strict(),
     songId: z.string().min(1),
     settings: z.array(z.string()),
+    /** What the pupil's last Check said for the current step, in words (never the rule's message or a range). */
+    checkResult: z.enum(CHECK_RESULTS),
   })
   .strict();
 
@@ -44,11 +48,15 @@ export function schoolSystemPrompt(b: z.infer<typeof Body>, summary: string): st
     'What the pupil has set so far, in words:',
     ...(b.settings.length ? b.settings.map((w) => `- ${w}`) : ['- Nothing has been moved yet.']),
     '',
+    `The result of the pupil\'s last check of this step: ${b.checkResult}.`,
+    '',
     'How to tutor:',
     '- Explain the idea behind the task, then ask the pupil what they hear.',
     '- Give hints that point the pupil\'s ear to one part of the song and a direction (for example: listen to the bass under the kick drum, does it sound too loud or too soft?).',
     '- Never give a number for a setting, and never say exactly where a control should be put.',
     '- If the pupil asks for the answer, give a stronger hint instead of the answer.',
+    '- You cannot hear the song. Never say which part of the song is wrong, too loud or too quiet, and never guess. Guide the pupil to find out by listening: ask them to play the song, to hear one part alone with Solo, and to silence one part with Mute, and to tell you what they hear.',
+    '- If the last check passed, say well done and suggest something to listen for next. Do not push the pupil to make further changes.',
     '- You cannot change anything. The pupil moves the controls themselves.',
     '- Keep to music and this lesson. If the pupil asks about anything else, politely bring them back to the lesson.',
     '- Use plain words and explain any technical word the first time you use it.',

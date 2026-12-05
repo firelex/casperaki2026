@@ -8,7 +8,8 @@ import { schoolsApi } from '../api/schools';
 import { patternPlayer } from '../audio/livePlayer';
 import { useLiveState } from '../audio/useLivePlayer';
 import { SchoolHeader } from '../layout/SchoolHeader';
-import { checkStep } from '../schools/production/check';
+import { partName } from '../schools/production/partName';
+import { checkStep, type CheckResult } from '../schools/production/check';
 import { FADER_STEP_DB, FADER_TRAVEL_DB, type Control, type MixSettings, type PracticeStep, type ProductionLesson } from '../schools/production/lesson';
 import { TutorPanel } from '../schools/production/TutorPanel';
 import { LessonAudio, lessonKey, lessonLanes, lessonSongProblems, sectionLoop } from '../schools/production/lessonAudio';
@@ -36,7 +37,7 @@ export function checkLine(step: PracticeStep, settings: MixSettings): string {
   return r.ok ? WELL_DONE : r.message;
 }
 
-const laneTitle = (lane: string) => `${lane.charAt(0).toUpperCase()}${lane.slice(1)}`;
+const laneTitle = partName;
 
 /**
  * A lesson of the music production school (docs/superpowers/specs/2026-12-05-production-school-design.md): what it
@@ -210,6 +211,7 @@ export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; son
   }
 
   const checkShown = checked && checked.settings === practice.settings ? checked.line : undefined;
+  const checkResult: CheckResult = checkShown === undefined ? 'not checked yet' : checkShown === WELL_DONE ? 'the last check passed' : 'the last check did not pass yet';
   const lanesOf = (kind: Control['kind']) => step.controls.filter((c) => c.kind === kind).map((c) => c.lane);
   const faders = lanesOf('fader');
   const toggleLanes = [...new Set([...lanesOf('mute'), ...lanesOf('solo')])];
@@ -382,7 +384,7 @@ export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; son
       </div>
       {/* The tutor: beside the practice on a wide screen, below it otherwise. */}
       <aside className="min-w-0" aria-label="Tutor" data-tutor-slot>
-        <TutorPanel lesson={lesson} step={step} settings={practice.settings} />
+        <TutorPanel lesson={lesson} step={step} settings={practice.settings} checkResult={checkResult} />
       </aside>
     </div>
   );

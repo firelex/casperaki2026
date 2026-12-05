@@ -14,7 +14,7 @@ vi.mock('@teamsuzie/ui', () => ({
 }));
 
 import type { MixSettings, PracticeStep, ProductionLesson } from '../src/schools/production/lesson';
-import { settingsInWords } from '../src/schools/production/check';
+import { settingsInWords, type CheckResult } from '../src/schools/production/check';
 
 const { TutorPanel } = await import('../src/schools/production/TutorPanel');
 
@@ -29,9 +29,9 @@ const LESSON = {
   examples: [], practice: [STEP],
 } as unknown as ProductionLesson;
 
-function sent(settings: MixSettings): Record<string, unknown> {
+function sent(settings: MixSettings, checkResult: CheckResult = 'not checked yet'): Record<string, unknown> {
   thread.props.length = 0;
-  const html = renderToStaticMarkup(createElement(TutorPanel, { lesson: LESSON, step: STEP, settings }));
+  const html = renderToStaticMarkup(createElement(TutorPanel, { lesson: LESSON, step: STEP, settings, checkResult }));
   expect(html).toContain('Your chat is not saved.');
   expect(html).not.toMatch(/dB/u);
   return thread.props.at(-1)!;
@@ -46,8 +46,21 @@ describe('the tutor panel', () => {
       lesson: { title: 'Balance the bass', theory: LESSON.theory, task: 'Make the bass sit under the kick.' },
       songId: 'lesson-1-song',
       settings: settingsInWords(STEP, now),
+      checkResult: 'not checked yet',
     });
     expect(settingsInWords(STEP, now)).toEqual(['Bass: clearly lower than it started.', 'Drums: muted.']);
+  });
+
+  it('sends the result of the last check in words, never the rule\'s message', () => {
+    for (const r of ['not checked yet', 'the last check passed', 'the last check did not pass yet'] as const) {
+      expect((sent(START, r).extraBody as { checkResult: string }).checkResult).toBe(r);
+    }
+    expect(JSON.stringify(thread.props.at(-1))).not.toContain('secret');
+  });
+
+  it('names parts as the page does', () => {
+    const step = { ...STEP, controls: [{ kind: 'fader', lane: 'PopStrings' }, { kind: 'fader', lane: 'PluckedSynths' }] } as PracticeStep;
+    expect(settingsInWords(step, { trims: {}, muted: [], solo: [] })).toEqual(['Strings: as it started.', 'Plucked synths: as it started.']);
   });
 
   it('sends the settings as they are at each render, and never the check\'s rules', () => {

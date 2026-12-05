@@ -20,6 +20,8 @@ describe('the start page', () => {
     for (const name of ['Casperaki Studio', 'Casperaki Films', 'Casperaki TV', '1 in 360 Talent']) expect(page).toContain(name);
     expect([...page.matchAll(/<a [^>]*href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/tv', '/schools/piano', '/schools/drums', '/schools/production']);
     expect(page.match(/Coming soon/gu)).toHaveLength(2);
+    expect(page).toContain('Learn to play, and learn to mix.');
+    expect(page).not.toContain('Watch, listen, then play along.');
   });
 });
 

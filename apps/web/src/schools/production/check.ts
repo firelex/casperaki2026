@@ -1,3 +1,4 @@
+import { partName } from './partName';
 import type { MixSettings, PracticeStep } from './lesson';
 
 // A lane missing from `trims` counts as 0 (the standard mix); this is the specified rule.
@@ -38,6 +39,9 @@ export function settingsInWords(step: PracticeStep, s: MixSettings): string[] {
     if (mine.some((c) => c.kind === 'mute') && s.muted.includes(lane)) facts.push('muted');
     if (mine.some((c) => c.kind === 'solo') && s.solo.includes(lane)) facts.push('soloed (heard alone)');
     if (facts.length === 0) facts.push('as it started');
-    return `${lane.charAt(0).toUpperCase()}${lane.slice(1)}: ${facts.join(', ')}.`;
+    return `${partName(lane)}: ${facts.join(', ')}.`;
   });
 }
+
+/** What the last Check said for the step's current settings, in words for the tutor (never the rule's message or a range). */
+export type CheckResult = 'not checked yet' | 'the last check passed' | 'the last check did not pass yet';

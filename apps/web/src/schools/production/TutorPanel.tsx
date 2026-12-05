@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { ChatThread } from '@teamsuzie/ui';
 
-import { settingsInWords } from './check';
+import { settingsInWords, type CheckResult } from './check';
 import type { MixSettings, PracticeStep, ProductionLesson } from './lesson';
 
 /** The theme tokens ChatThread draws with (as the Studio assistant's panel sets them), in this app's dark palette. */
@@ -17,10 +17,10 @@ const CHAT_THEME = {
 
 /**
  * The tutor beside a lesson: a chat that explains and hints, and never gives the answer. Each message carries the
- * lesson's words, the lesson song's id and the pupil's settings in words as they are when it is sent (never the check's
+ * lesson's words, the lesson song's id and the pupil's settings in words and the result of the last Check, as they are when it is sent (never the check's
  * ranges or any dB value). The chat lives in this component's state only: it is gone when the page closes.
  */
-export function TutorPanel({ lesson, step, settings }: { lesson: ProductionLesson; step: PracticeStep; settings: MixSettings }) {
+export function TutorPanel({ lesson, step, settings, checkResult }: { lesson: ProductionLesson; step: PracticeStep; settings: MixSettings; checkResult: CheckResult }) {
   return (
     <section className="flex h-[480px] flex-col rounded-lg border border-line bg-[#1e1f23] text-white" style={CHAT_THEME} aria-label="Tutor chat">
       <h2 className="border-b border-black/60 px-3 py-2 text-[15px] font-semibold">Ask the tutor</h2>
@@ -32,6 +32,7 @@ export function TutorPanel({ lesson, step, settings }: { lesson: ProductionLesso
             lesson: { title: lesson.title, theory: lesson.theory, task: step.task },
             songId: lesson.song,
             settings: settingsInWords(step, settings),
+            checkResult,
           }}
           placeholder="Ask what you are hearing, or for a hint"
           className="casperaki-chat h-full"

@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { checkStep } from '../src/schools/production/check';
 import { FADER_TRAVEL_DB, type MixSettings, type PracticeStep, type ProductionLesson } from '../src/schools/production/lesson';
 import { LISTENING_AND_BALANCE } from '../src/schools/production/volume1';
+import { partName } from '../src/schools/production/partName';
 import { PRODUCTION_SCHOOL } from '../src/schools/production/volumes';
 
 interface SongFile {
@@ -200,5 +201,18 @@ describe('production school volume 1: Listening and Balance', () => {
     const [s] = lesson(5).practice;
     expect(s!.controls.filter((c) => c.kind === 'fader').map((c) => c.lane)).toEqual(['Bass']);
     expect(s!.start.trims['Drums']).toBeUndefined();
+  });
+});
+
+describe('readable part names', () => {
+  it('maps the engine lane names and shows no raw one in pupil text', () => {
+    expect(partName('PopStrings')).toBe('Strings');
+    expect(partName('PluckedSynths')).toBe('Plucked synths');
+    expect(partName('Synths 2')).toBe('Synths 2');
+    expect(partName('guitar')).toBe('Guitar');
+    // Every pupil-facing word (titles, theory, labels, tasks, messages), without the lane keys that name engine tracks.
+    const hidden = new Set(['lane', 'trims', 'muted', 'solo', 'mix', 'start', 'controls']);
+    const text = JSON.stringify(LISTENING_AND_BALANCE, (k, v: unknown) => (hidden.has(k) ? undefined : v));
+    expect(text).not.toMatch(/PopStrings|PluckedSynths/u);
   });
 });

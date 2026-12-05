@@ -276,6 +276,18 @@ describe('the lesson page', () => {
     expect(html).not.toContain('data-listening-volume');
   });
 
+  it('shows readable part names, never PopStrings or PluckedSynths', () => {
+    const step = {
+      ...LESSON.practice[0]!,
+      controls: [{ kind: 'fader', lane: 'PopStrings' }, { kind: 'mute', lane: 'PopStrings' }, { kind: 'fader', lane: 'PluckedSynths' }],
+    } as ProductionLesson['practice'][0];
+    const out = renderToStaticMarkup(createElement(LessonPractice, { lesson: { ...LESSON, practice: [step] }, song: SONG }));
+    const visible = out.replace(/<[^>]+>/gu, ' ') + [...out.matchAll(/(?:aria-label|title|aria-valuetext)="([^"]*)"/gu)].map((m) => m[1]).join(' ');
+    expect(visible).toContain('Strings');
+    expect(visible).toContain('Plucked synths');
+    expect(visible).not.toMatch(/PopStrings|PluckedSynths/u);
+  });
+
   it('shows no dB number for the fader, only its position', () => {
     expect(text).not.toMatch(/dB|\+?10\b/u);
     expect(html).toContain('aria-valuetext="Bass level"');

@@ -48,7 +48,7 @@ export function StartPage({ talent = false }: { talent?: boolean }) {
         <section aria-labelledby="schools">
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-5 pb-5 pt-8 sm:px-8">
             <h2 id="schools" className="landing-display text-[30px]">Schools</h2>
-            <p className="text-[17px] text-white/75">Watch, listen, then play along.</p>
+            <p className="text-[17px] text-white/75">Learn to play, and learn to mix.</p>
           </div>
           <div className="start-schools">
             {SCHOOL_ENTRIES.map((s) => (

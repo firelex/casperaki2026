@@ -323,7 +323,7 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
         rules: [
           playing('Guitar', 'The guitar is muted. Unmute it: every part has a job to do.'),
           playing('Synths', 'The synths are muted. Unmute them, and turn them down instead.'),
-          playing('PopStrings', 'The strings (PopStrings) are muted. Unmute them: every part has a job to do.'),
+          playing('PopStrings', 'The strings are muted. Unmute them: every part has a job to do.'),
           level('Synths', -4, 3, 'Now the synths have almost gone. Bring them up a little.', 'The synths still hide the rest of the band. Try them lower.'),
           level('Guitar', -3, 3, 'The guitar has gone too quiet. Bring it back up.', 'The guitar now sticks out. Bring it down a little.'),
           level('PopStrings', -3, 3, 'The strings have gone too quiet. Bring them back up.', 'The strings now stick out. Bring them down a little.'),
