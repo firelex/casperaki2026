@@ -154,15 +154,15 @@ export const ENDING_DEGREES = ['1', '2', '3', '4', '5', '6', '7', 'chromatic'] a
 export type EndingDegree = (typeof ENDING_DEGREES)[number];
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
-const NATURAL_MINOR = [0, 2, 3, 5, 7, 8, 10];
 
-/** The note against its chord (root pitch class, intervals above it) and as a degree of its key (tonic pitch class). */
-export function endingOf(midi: number, chord: { readonly root: number; readonly intervals: readonly number[] }, tonic: number, minor: boolean): { kind: EndingKind; degree: EndingDegree } {
+/** The note against its chord (root pitch class, intervals above it) and as a degree of its major key (tonic pitch
+ *  class). A minor key is read in its relative major, as the melodies are made (A minor's tonic is degree 6). */
+export function endingOf(midi: number, chord: { readonly root: number; readonly intervals: readonly number[] }, majorTonic: number): { kind: EndingKind; degree: EndingDegree } {
   const pc = (x: number) => ((x % 12) + 12) % 12;
   const above = pc(midi - chord.root);
   const inChord = above === 0 || chord.intervals.some((iv) => pc(iv) === above);
   const kind: EndingKind = above === 0 ? 'root' : !inChord ? 'outside' : above === 3 || above === 4 ? 'third' : above >= 6 && above <= 8 ? 'fifth' : 'otherChord';
-  const step = (minor ? NATURAL_MINOR : MAJOR).indexOf(pc(midi - tonic));
+  const step = MAJOR.indexOf(pc(midi - majorTonic));
   return { kind, degree: step < 0 ? 'chromatic' : ENDING_DEGREES[step]! };
 }
 

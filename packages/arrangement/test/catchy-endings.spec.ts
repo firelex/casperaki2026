@@ -10,11 +10,13 @@ const C = { root: 0, intervals: [4, 7] };
 
 describe('a line ending', () => {
   it('is read against its chord and its key', () => {
-    expect(endingOf(64, C, 0, false)).toEqual({ kind: 'third', degree: '3' });
-    expect(endingOf(66, C, 0, false)).toEqual({ kind: 'outside', degree: 'chromatic' });
-    expect(endingOf(74, { root: 7, intervals: [4, 7, 10] }, 0, false)).toEqual({ kind: 'fifth', degree: '2' });
-    expect(endingOf(65, { root: 7, intervals: [4, 7, 10] }, 0, false)).toEqual({ kind: 'otherChord', degree: '4' });
-    expect(endingOf(60, { root: 0, intervals: [3, 7] }, 9, true)).toEqual({ kind: 'root', degree: '3' });
+    expect(endingOf(64, C, 0)).toEqual({ kind: 'third', degree: '3' });
+    expect(endingOf(66, C, 0)).toEqual({ kind: 'outside', degree: 'chromatic' });
+    expect(endingOf(74, { root: 7, intervals: [4, 7, 10] }, 0)).toEqual({ kind: 'fifth', degree: '2' });
+    expect(endingOf(65, { root: 7, intervals: [4, 7, 10] }, 0)).toEqual({ kind: 'otherChord', degree: '4' });
+    // A minor (the chord is A minor's third, C minor) is read in C major.
+    expect(endingOf(60, { root: 0, intervals: [3, 7] }, 0)).toEqual({ kind: 'root', degree: '1' });
+    expect(endingOf(69, { root: 9, intervals: [3, 7] }, 0)).toEqual({ kind: 'root', degree: '6' });
   });
 });
 

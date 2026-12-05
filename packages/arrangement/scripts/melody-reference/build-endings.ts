@@ -29,7 +29,7 @@ const endingsOf = (s: Section): Ending[] => {
       unchorded++;
       return [];
     }
-    return [{ last: i === lines.length - 1, ...endingOf(note.midi, chord, s.tonic, s.minor) }];
+    return [{ last: i === lines.length - 1, ...endingOf(note.midi, chord, s.minor ? (s.tonic + 3) % 12 : s.tonic) }];
   });
 };
 const round = (x: number) => Math.round(x * 10000) / 10000;
