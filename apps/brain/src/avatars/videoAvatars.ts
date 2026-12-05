@@ -2,7 +2,7 @@
 // them whose voice is the singer of the song's latest finished Sing (it sings the song). Without such an avatar
 // nobody sings and all dance.
 
-import type { SongsStore } from '../store.js';
+import type { SongsStore, TaskRow } from '../store.js';
 import { SingOptionsSchema } from '../tasks/tasks.js';
 import { VideoInputError, type VideoAvatar } from '../video/videoInput.js';
 import type { UserAvatars } from './userAvatars.js';
@@ -12,10 +12,19 @@ export const MAX_VIDEO_AVATARS = 5;
 
 /** The singer of the song's latest finished Sing, or undefined when it was never sung. */
 export function songSinger(store: SongsStore, ownerId: string, songId: string): string | undefined {
-  const sing = store.listTasks(ownerId, '').find((t) => t.kind === 'sing' && t.songId === songId && t.state === 'done');
-  if (!sing) return undefined;
-  const o = SingOptionsSchema.safeParse(sing.options);
-  return o.success ? o.data.singerId : undefined;
+  return songSingers(store.listTasks(ownerId, '')).get(songId);
+}
+
+/** Each song's singer (its latest finished Sing's), from the owner's tasks (newest first, as listTasks gives them):
+ *  for many songs at once, since the tasks hold whole songs and reading them per song took seconds each. */
+export function songSingers(tasks: readonly TaskRow[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const t of tasks) {
+    if (t.kind !== 'sing' || t.state !== 'done' || t.songId === null || out.has(t.songId)) continue;
+    const o = SingOptionsSchema.safeParse(t.options);
+    if (o.success) out.set(t.songId, o.data.singerId);
+  }
+  return out;
 }
 
 export function videoAvatars(store: SongsStore, avatars: UserAvatars, ownerId: string, songId: string, ids: readonly string[]): VideoAvatar[] {

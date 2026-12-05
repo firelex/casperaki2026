@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { applyRapLyrics, orchestrate } from '@casperaki/arrangement';
 import { canonicalStringifySong, parseSong, type Song } from '@casperaki/song-schema';
 import express from 'express';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UserAvatars } from '../src/avatars/userAvatars.js';
 import { drawVerdict, talentCastings, type TalentCasting } from '../src/casting/talent.js';
@@ -196,6 +196,13 @@ describe('1 in 360', { timeout: 60_000 }, () => {
       { id: kai.id, name: 'Kai', style: 'anime', portraitUrl: `/api/avatars/${kai.id}/portrait?v=t`, singerId: null, voiceName: null },
       { id: gone.id, name: 'Gone', style: 'anime', portraitUrl: `/api/avatars/${gone.id}/portrait?v=t`, singerId: 'deleted-voice', voiceName: null },
     ].sort((a, b) => avatars.list('me').findIndex((x) => x.id === a.id) - avatars.list('me').findIndex((x) => x.id === b.id)));
+  });
+
+  it('reads the tasks once for the whole song list, not once per song (they hold whole songs: it took 34 s)', async () => {
+    const mia = avatar('Mia', 'kesha');
+    const reads = vi.spyOn(store, 'listTasks');
+    expect((await get(`/api/talent/songs?avatarId=${mia.id}`)).status).toBe(200);
+    expect(reads).toHaveBeenCalledTimes(1);
   });
 
   it("lists the songs a singer can perform: sung by its voice, with a chorus, and whether the performance is rapped", async () => {

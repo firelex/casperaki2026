@@ -13,7 +13,7 @@
 import { Router, type Request, type Response } from 'express';
 
 import type { UserAvatars } from '../avatars/userAvatars.js';
-import { songSinger } from '../avatars/videoAvatars.js';
+import { songSinger, songSingers } from '../avatars/videoAvatars.js';
 import { performanceCut, isChorusSection } from '../casting/performanceCut.js';
 import { drawVerdict, talentCastings } from '../casting/talent.js';
 import { performedRap, rapParts } from '../casting/video.js';
@@ -69,8 +69,9 @@ export function createTalentRouter(deps: TalentRouterDeps): Router {
     const avatar = avatars.get(owner, avatarId);
     if (!avatar) return res.status(404).json({ error: 'not_found', message: `You have no singer "${avatarId}".` });
     if (avatar.singerId === null) return res.json({ songs: [] });
+    const singers = songSingers(deps.store.listTasks(owner, ''));
     const songs = deps.store.listProjects(owner).flatMap((p) => {
-      if (songSinger(deps.store, owner, p.songId) !== avatar.singerId) return [];
+      if (singers.get(p.songId) !== avatar.singerId) return [];
       const stored = deps.store.get(p.songId);
       if (!stored) throw new Error(`the project "${p.title}" points at song ${p.songId}, which is not stored`);
       const song = stored.song;
