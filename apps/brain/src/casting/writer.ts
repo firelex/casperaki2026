@@ -50,7 +50,9 @@ export function scriptScenes(script: CastingScript): { scene: SceneId; lines: re
   return [{ scene: 'backstage', lines: script.backstage }, ...script.moments.map((m) => ({ scene: m.kind, lines: m.lines }))];
 }
 /** A line's id: "<scene>-<n>", n from 1 in the scene. */
-export const lineId = (scene: SceneId, index: number): string => `${scene}-${index + 1}`;
+/** "<scene>-<n>", the scene in kebab case ("judges-chat-1"): the speech service takes lower-case letters, digits and
+ *  hyphens only. */
+export const lineId = (scene: SceneId, index: number): string => `${scene.replace(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}-${index + 1}`;
 
 const StoredLineSchema = z
   .object({ speaker: z.enum(['narrator', 'ice', 'nicky', 'love', 'bob', 'singer']), text: z.string(), delivery: z.string(), gesture: z.enum(GESTURES) })

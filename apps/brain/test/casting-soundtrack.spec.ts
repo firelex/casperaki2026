@@ -26,6 +26,14 @@ export const script: CastingScript = {
 };
 const singerVoice = { description: 'A young woman with a bright voice', seed: 33, referenceText: "Hi, I'm Kesha." };
 
+describe('line ids', () => {
+  it('are lower-case letters, digits and hyphens, as the speech service takes them', async () => {
+    const { lineId } = await import('../src/casting/writer.js');
+    expect(lineId('judgesChat', 0)).toBe('judges-chat-1');
+    expect(lineId('verdicts', 2)).toBe('verdicts-3');
+  });
+});
+
 describe('the voices', () => {
   it('gives every line its speaker\'s voice, in script order with unique ids', () => {
     const reqs = lineVoices(script, singerVoice, '/voices');
@@ -483,7 +491,7 @@ describe('a directed show', () => {
       expect(t.plan).toEqual(plan);
       // Every line sits in the segment its moment names: the votes only in the verdicts.
       for (const l of t.lines) {
-        const seg = segOf(t, l.id.replace(/-\d+$/u, ''));
+        const seg = segOf(t, l.id.replace(/-\d+$/u, '').replace(/-([a-z])/gu, (_, c: string) => c.toUpperCase()));
         expect(l.startSeconds).toBeGreaterThanOrEqual(seg.startSeconds);
         expect(l.endSeconds).toBeLessThanOrEqual(seg.endSeconds);
       }
@@ -496,7 +504,7 @@ describe('a directed show', () => {
     const t = lay(before);
     const chat = segOf(t, 'judgesChat');
     const door = segOf(t, 'door');
-    const lastChat = t.lines.filter((l) => l.id.startsWith('judgesChat-')).at(-1)!;
+    const lastChat = t.lines.filter((l) => l.id.startsWith('judges-chat-')).at(-1)!;
     expect(t.doorMusic.startSeconds).toBeCloseTo(door.startSeconds - 0.5, 6);
     expect(t.doorMusic.startSeconds).toBeGreaterThan(lastChat.endSeconds);
     expect(chat.endSeconds).toBeCloseTo(door.startSeconds, 6);
