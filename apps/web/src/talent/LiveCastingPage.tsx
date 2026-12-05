@@ -7,6 +7,7 @@ import { avatarsApi } from '../api/avatars';
 import { BrainError } from '../api/client';
 import { liveCasting } from '../api/liveCasting';
 import { LiveCastingPlayer } from './LiveCastingPlayer';
+import { LoadingCard, loadingSteps } from './LoadingCard';
 
 function RapperChoice({ message }: { message: string }) {
   const [search, setSearch] = useSearchParams();
@@ -50,7 +51,11 @@ export function LiveCastingPage() {
           ← 1 in 360 Talent
         </Link>
       </div>
-      {manifest.isPending ? <p className="text-white/70">Getting the show ready…</p> : null}
+      {manifest.isPending ? (
+        <div className="flex min-h-[70vh] items-center justify-center">
+          <LoadingCard steps={loadingSteps({ manifest: false, sound: false, pending: [], warm: null })} />
+        </div>
+      ) : null}
       {needsRapper && manifest.error ? <RapperChoice message={manifest.error.message} /> : manifest.isError ? <p className="text-red-300">{manifest.error.message}</p> : null}
       {manifest.data ? <LiveCastingPlayer key={manifest.data.key} manifest={manifest.data} stats={search.has('stats')} /> : null}
     </div>

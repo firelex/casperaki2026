@@ -26,13 +26,14 @@ import {
 
 import type { LiveCastingManifest } from '../api/liveCasting';
 import { LiveClock } from './liveClock';
+import { LoadingCard, loadingSteps } from './LoadingCard';
 import { warmUpTimes } from './warmUp';
 
 /** The player draws at the display's pace; the scene takes its time from useVideoConfig's fps. */
 const LIVE_FPS = 60;
 const COMPONENTS: Record<string, ComponentType<CastingVideoProps>> = { CastingVideo, CastingVideoPortrait };
 
-type Phase = { kind: 'loading'; waitingFor: string[] } | { kind: 'ready' } | { kind: 'playing' } | { kind: 'paused' } | { kind: 'ended' } | { kind: 'failed'; message: string };
+type Phase = { kind: 'loading'; waitingFor: string[]; sound: boolean; warm: { done: number; total: number } | null } | { kind: 'ready' } | { kind: 'playing' } | { kind: 'paused' } | { kind: 'ended' } | { kind: 'failed'; message: string };
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -59,7 +60,7 @@ function Committed({ onCommit }: { onCommit: () => void }) {
 }
 
 export function LiveCastingPlayer({ manifest, stats }: { manifest: LiveCastingManifest; stats: boolean }) {
-  const [phase, setPhase] = useState<Phase>({ kind: 'loading', waitingFor: [] });
+  const [phase, setPhase] = useState<Phase>({ kind: 'loading', waitingFor: [], sound: false, warm: null });
   const [scene] = useState(() => sceneOf(manifest));
   const [scale, setScale] = useState(1);
   const [fps, setFps] = useState(0);
@@ -126,20 +127,23 @@ export function LiveCastingPlayer({ manifest, stats }: { manifest: LiveCastingMa
       </>,
     );
 
-    const poll = setInterval(() => live && setPhase((p) => (p.kind === 'loading' ? { kind: 'loading', waitingFor: pendingLabels() } : p)), 400);
+    const poll = setInterval(() => live && setPhase((p) => (p.kind === 'loading' ? { ...p, waitingFor: pendingLabels() } : p)), 250);
     const abort = new AbortController();
     const sound = (async () => {
       const res = await fetch(manifest.audioUrl, { signal: abort.signal });
       if (!res.ok) throw new Error(`The soundtrack did not load (${res.status} from ${manifest.audioUrl}).`);
       const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
       if (live && audio.current) audio.current.buffer = buffer;
+      if (live) setPhase((p) => (p.kind === 'loading' ? { ...p, sound: true } : p));
     })();
     Promise.all([liveReady(), sound])
       .then(async () => {
         // Each arrangement of the sets (each segment's start and end) shown once without drawing, and its shaders
         // compiled in the background: without it the first shot of each set froze the picture for seconds.
-        for (const t of warmUpTimes(scene.props.input.timeline.segments, manifest.durationSeconds)) {
+        const times = warmUpTimes(scene.props.input.timeline.segments, manifest.durationSeconds);
+        for (const [i, t] of times.entries()) {
           if (!live || failed.current) return;
+          setPhase((p) => (p.kind === 'loading' ? { ...p, waitingFor: [], warm: { done: i, total: times.length } } : p));
           flushSyncThree(() => flushSync(() => showTime(t)));
           await liveReady();
           await warmLive();
@@ -251,8 +255,8 @@ export function LiveCastingPlayer({ manifest, stats }: { manifest: LiveCastingMa
       <div style={{ width: manifest.width * scale, height: manifest.height * scale, overflow: 'hidden', position: 'relative', background: '#000' }}>
         <div ref={stage} style={{ width: manifest.width, height: manifest.height, transform: `scale(${scale})`, transformOrigin: '0 0', position: 'absolute', top: 0, left: 0 }} />
         {phase.kind === 'loading' ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/80 text-white/80">
-            Loading{phase.waitingFor.length ? `: ${phase.waitingFor.join(', ')}` : '…'}
+          <div className="absolute inset-0 flex items-center justify-center bg-[#0b0910]">
+            <LoadingCard steps={loadingSteps({ manifest: true, sound: phase.sound, pending: phase.waitingFor, warm: phase.warm })} />
           </div>
         ) : null}
         {phase.kind === 'failed' ? <div className="absolute inset-0 flex items-center justify-center bg-black/85 p-8 text-center text-red-300">{phase.message}</div> : null}
