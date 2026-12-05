@@ -184,9 +184,10 @@ describe('starting a casting script', () => {
     await t2.idle();
     const failed = store.getTask('me', task.id)!;
     expect(failed.state).toBe('failed');
-    expect(failed.message).toMatch(/casting director: the plan breaks the show's rules \(the moments are out of order/);
+    expect(failed.message).toMatch(/casting director: the plan still breaks the show's rules after one correction \(the moments are out of order/);
     expect(failed.message).toContain(bad);
-    expect(chat.calls).toBe(1);
+    // The director planned, was corrected once and failed again: no line was written.
+    expect(chat.calls).toBe(2);
   });
 });
 

@@ -21,7 +21,7 @@ import {
   type MomentKind,
 } from '@casperaki/video';
 
-import type { ChatModel } from '../llm/chatModel.js';
+import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
 import { CancelledError } from '../sing/singTask.js';
 import { JUDGES, JURY_DYNAMIC, JURY_RULES, NARRATOR_PROFILE, type JudgeId, type Outcome, type Vote } from './cast.js';
 import type { CastingFacts } from './facts.js';
@@ -127,10 +127,11 @@ function instructions(): string {
       `- each talk moment, chosen for that moment on its own (one of ${CAMERA_STYLES.talk.join(', ')}): ${CAMERA_STYLES.talk.map((c) => `${c} is ${CAMERA_MEANING[c]}`).join('; ')}.\n` +
       `- the song (one of ${CAMERA_STYLES.performance.join(', ')}): ${CAMERA_STYLES.performance.map((c) => `${c} is ${CAMERA_MEANING[c]}`).join('; ')}.`,
     'The rules your plan must keep:\n' +
-      `- The moments come in this order: ${order}. The meeting and the verdicts are in every show; the others are your choice. A show has 2 to 5 moments.\n` +
+      `- The moments come in this order: ${order}. The meeting and the verdicts are in every show; the others are your choice. A show has 2 to 5 moments, so never all six: leave out at least one.\n` +
       '- Who speaks in each moment is as described above, each person named once. People are named by these ids: narrator, ice, nicky, love, bob, singer.\n' +
       `- The narrator speaks ${range(BACKSTAGE_WORDS)} words backstage. All the planned words together (the narrator's plus each moment's words by its length) ` +
-      `come to ${range(SHOW_WORDS)}: the talk must never dwarf the song.\n` +
+      `come to ${range(SHOW_WORDS)}: the talk must never dwarf the song. Add up your plan's words before you answer: the narrator's ` +
+      `words, plus ${MOMENT_LENGTHS.map((l) => `${MOMENT_WORDS[l]} for each ${l} moment`).join(', ')}. With many moments, most must be short.\n` +
       '- Nobody votes before the verdicts, and the show must lead to the outcome you are given, never contradict it.',
     'Answer with JSON only, in exactly this shape:\n' +
       '{"narrator": {"angle": "<a narrator angle>", "opening": "<a few words>", "words": <a whole number>}, ' +
@@ -170,28 +171,45 @@ export async function directShow(
   signal: AbortSignal,
 ): Promise<CastingPlan> {
   if (signal.aborted) throw new CancelledError();
-  const answer = await chat.complete(
+  const messages: ChatMessage[] = [
+    { role: 'system', content: instructions() },
+    { role: 'user', content: `${showFacts(facts, outcome, votes, lastPlans.slice(0, LAST_PLANS))}\n\nPlan this show.` },
+  ];
+  const first = await chat.complete(messages, { thinking: false });
+  if (signal.aborted) throw new CancelledError();
+  const tried = readPlan(first);
+  if ('plan' in tried) return tried.plan;
+  // One correction: the model is told exactly what broke the rules and answers again. A second broken plan fails the
+  // script, quoting both answers.
+  const again = await chat.complete(
     [
-      { role: 'system', content: instructions() },
-      { role: 'user', content: `${showFacts(facts, outcome, votes, lastPlans.slice(0, LAST_PLANS))}\n\nPlan this show.` },
+      ...messages,
+      { role: 'assistant', content: first },
+      { role: 'user', content: `Your plan breaks these rules: ${tried.reasons.join('; ')}. Answer again with a corrected plan that keeps every rule, JSON only.` },
     ],
     { thinking: false },
   );
   if (signal.aborted) throw new CancelledError();
+  const second = readPlan(again);
+  if ('plan' in second) return second.plan;
+  throw new Error(
+    `casting director: the plan still breaks the show's rules after one correction (${second.reasons.join('; ')}): ${again} ` +
+      `(first answer, which broke them with: ${tried.reasons.join('; ')}: ${first})`,
+  );
+}
+
+/** The plan in an answer, or every reason it is not a plan that keeps the rules. */
+function readPlan(answer: string): { plan: CastingPlan } | { reasons: string[] } {
   let json: unknown;
   try {
     json = JSON.parse(answer);
   } catch {
-    throw new Error(`casting director: the answer is not JSON: ${answer}`);
+    return { reasons: ['the answer is not JSON'] };
   }
   const parsed = CastingPlanSchema.safeParse(json);
-  if (!parsed.success) {
-    const reasons = parsed.error.issues.map((i) => `${i.path.join('.') || 'the plan'}: ${i.message}`).join('; ');
-    throw new Error(`casting director: the answer is not a show plan (${reasons}): ${answer}`);
-  }
+  if (!parsed.success) return { reasons: parsed.error.issues.map((i) => `${i.path.join('.') || 'the plan'}: ${i.message}`) };
   const problems = checkCastingPlan(parsed.data);
-  if (problems.length > 0) throw new Error(`casting director: the plan breaks the show's rules (${problems.join('; ')}): ${answer}`);
-  return parsed.data;
+  return problems.length > 0 ? { reasons: problems } : { plan: parsed.data };
 }
 
 /** How many of the owner's last plans the director sees. */

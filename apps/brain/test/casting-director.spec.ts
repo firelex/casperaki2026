@@ -35,6 +35,19 @@ function fake(answer: string): ChatModel & { calls: ChatMessage[][] } {
     },
   };
 }
+/** A chat model answering with `answers` in turn. */
+function seq(answers: string[]): ChatModel & { calls: ChatMessage[][] } {
+  const calls: ChatMessage[][] = [];
+  return {
+    calls,
+    complete: async (messages) => {
+      calls.push([...messages]);
+      const a = answers[calls.length - 1];
+      if (a === undefined) throw new Error('the fake model was asked more times than it has answers');
+      return a;
+    },
+  };
+}
 const direct = (chat: ChatModel, last: CastingPlan[] = []) => directShow(chat, facts, 'threeOne', votes, last, new AbortController().signal);
 
 describe('the casting director', () => {
@@ -82,17 +95,46 @@ describe('the casting director', () => {
   });
   it('fails on a plan outside the vocabulary or the rules, quoting the answer and every reason', async () => {
     const unknown = JSON.stringify({ ...GOOD, narrator: { ...GOOD.narrator, angle: 'heartbreak' } });
-    await expect(direct(fake(unknown))).rejects.toThrow(/casting director: the answer is not a show plan \(narrator\.angle: .*\): .*heartbreak/);
+    await expect(direct(fake(unknown))).rejects.toThrow(/casting director: the plan still breaks the show's rules after one correction \(narrator\.angle: .*\): .*heartbreak/);
     const broken = { ...GOOD, narrator: { ...GOOD.narrator, words: 200 }, moments: [GOOD.moments[2]!, { ...GOOD.moments[1]!, speakers: ['ice', 'bob'] }] };
     const answer = JSON.stringify(broken);
     const err = (await direct(fake(answer)).catch((e: Error) => e)) as Error;
-    expect(err.message).toMatch(/the plan breaks the show's rules/);
+    expect(err.message).toMatch(/the plan still breaks the show's rules after one correction/);
     expect(err.message).toMatch(/out of order/);
     expect(err.message).toMatch(/the meeting cannot have bob speaking|the meeting needs exactly one judge and the singer/);
     expect(err.message).toMatch(/narration is planned for 200 words/);
     expect(err.message).toContain(answer);
-    await expect(direct(fake('Sure! Here is a plan.'))).rejects.toThrow(/not JSON: Sure! Here is a plan\./);
+    await expect(direct(fake('Sure! Here is a plan.'))).rejects.toThrow(/the answer is not JSON\): Sure! Here is a plan\./);
   });
+  it('asks once more with what was wrong, and takes the corrected plan', async () => {
+    const six = JSON.stringify({ ...GOOD, moments: [...GOOD.moments.slice(0, 2), { kind: 'question', length: 'long', speakers: ['bob', 'singer'], purpose: 'x', camera: 'sideOn' }, { kind: 'discussion', length: 'long', speakers: ['ice', 'bob'], purpose: 'x', camera: 'sideOn' }, GOOD.moments[2]!, { kind: 'closing', length: 'long', speakers: ['bob'], purpose: 'x', camera: 'sideOn' }] });
+    const chat = seq([six, JSON.stringify(GOOD)]);
+    expect(await direct(chat)).toEqual(GOOD);
+    expect(chat.calls).toHaveLength(2);
+    const second = chat.calls[1]!;
+    expect(second.at(-2)).toEqual({ role: 'assistant', content: six });
+    expect(second.at(-1)!.content).toMatch(/breaks these rules/);
+    expect(second.at(-1)!.content).toMatch(/moments: Too big|at most 5/);
+  });
+
+  it('fails when the corrected plan still breaks the rules, quoting both answers', async () => {
+    const a = JSON.stringify({ ...GOOD, narrator: { ...GOOD.narrator, words: 200 } });
+    const b = JSON.stringify({ ...GOOD, narrator: { ...GOOD.narrator, words: 10 } });
+    const err = (await direct(seq([a, b])).catch((e: Error) => e)) as Error;
+    expect(err.message).toMatch(/after one correction/);
+    expect(err.message).toContain(a);
+    expect(err.message).toContain(b);
+    expect(err.message).toMatch(/narration is planned for 10 words/);
+  });
+
+  it('spells the limits out: never all six moments, and the words added up', async () => {
+    const chat = seq([JSON.stringify(GOOD)]);
+    await direct(chat);
+    const system = chat.calls[0]![0]!.content;
+    expect(system).toMatch(/never all six/);
+    expect(system).toMatch(/add up/i);
+  });
+
   it('stops at once when cancelled', async () => {
     const ac = new AbortController();
     ac.abort();
