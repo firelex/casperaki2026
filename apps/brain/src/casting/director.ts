@@ -3,7 +3,8 @@
 // in what order and how long, who speaks in each, the narrator's angle, the singer's routine backstage and a camera
 // style for every part. It sees the owner's last plans and is asked not to repeat their shape. The plan is checked
 // with the engine's schema and rules; a plan that breaks them fails the script, quoting the answer and the reasons.
-// Nothing is repaired and nothing is retried.
+// Nothing is repaired: a plan that breaks a rule goes back to the model once with the exact reasons (one correction);
+// a second broken plan fails the script, quoting both answers.
 
 import {
   BACKSTAGE_BEATS,

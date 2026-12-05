@@ -153,6 +153,17 @@ export function soundPlacement(timeline: Pick<CastingTimeline, 'segments' | 'lin
   };
 }
 
+/** How a spoken line sits in the mix: the narrator's lines (backstage or in the closing) are narration, at the
+ *  narration's level; the meeting's (and the question's) lines a little softer; the rest as they are. */
+export function lineMixing(
+  line: { readonly speaker: string; readonly startSeconds: number },
+  place: { readonly backstage: { readonly endSeconds: number }; readonly talk: { readonly startSeconds: number; readonly endSeconds: number } },
+): { narration: boolean; factor: number } {
+  if (line.speaker === 'narrator') return { narration: true, factor: NARRATION_GAIN };
+  const inMeeting = line.startSeconds >= place.talk.startSeconds && line.startSeconds < place.talk.endSeconds;
+  return { narration: false, factor: inMeeting ? MEETING_GAIN : 1 };
+}
+
 export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles, outPath: string, ffmpegBin: string): void {
   for (const [what, p] of [['backstage music', files.poised], ['stage door music', files.entrance], ['song', files.song], ['applause', files.applause], ['final applause', files.finalApplause], ['verdict music', files.verdictBed], ['closing music', files.outro]] as const) {
     if (!existsSync(p)) throw new Error(`casting soundtrack: the ${what} file is missing: ${p}`);
@@ -170,12 +181,11 @@ export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles,
     if (!file || !existsSync(file)) throw new Error(`casting soundtrack: the line ${l.id} has no spoken file`);
     inputs.push('-i', file);
     const label = `l${i}`;
-    const isNarration = l.startSeconds < backstage.endSeconds;
     const gain = files.gains.get(l.id);
     if (gain === undefined) throw new Error(`casting soundtrack: the line ${l.id} has no gain`);
-    const inMeeting = l.startSeconds >= talk.startSeconds && l.startSeconds < talk.endSeconds;
-    graph.push(`[${8 + i}:a]${stereo},volume=${(gain * (isNarration ? NARRATION_GAIN : inMeeting ? MEETING_GAIN : 1)).toFixed(4)},adelay=${ms(l.startSeconds)}:all=1[${label}]`);
-    if (isNarration) narration.push(label);
+    const mixing = lineMixing(l, { backstage, talk });
+    graph.push(`[${8 + i}:a]${stereo},volume=${(gain * mixing.factor).toFixed(4)},adelay=${ms(l.startSeconds)}:all=1[${label}]`);
+    if (mixing.narration) narration.push(label);
     voices.push(label);
   });
   // The narration also drives the music's ducking.

@@ -287,7 +287,10 @@ describe('review fixes', () => {
   it('refuses a plan with too many or too few turns before writing any line', async () => {
     const many = { beats: ['x'], turns: Array.from({ length: 25 }, () => ({ speaker: 'Narrator', intent: 'x' })) };
     const { chat, calls } = fakeModel({ plan: { backstage: many } });
-    await expect(run(chat)).rejects.toThrow(/backstage plan has 25 turns.*4 to 7.*after one correction/);
+    const err = (await run(chat).catch((e: Error) => e)) as Error;
+    expect(err.message).toMatch(/backstage plan has 25 turns.*4 to 7.*after one correction/);
+    // Both answers are quoted (here the model gave the same plan twice).
+    expect(err.message.split(JSON.stringify({ ...many, turns: many.turns.map((t) => ({ words: 12, ...t })) })).length).toBe(3);
     // The plan, and its one correction (told the reason): no line written.
     expect(calls).toHaveLength(2);
     expect(calls[1]!.at(-1)!.content).toMatch(/Your plan breaks this rule: the backstage plan has 25 turns/);

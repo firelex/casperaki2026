@@ -329,7 +329,7 @@ export async function writeScript(
         planned = turnsOf(again);
       } catch (err2) {
         if (!(err2 instanceof ScenePlanProblem)) throw err2;
-        throw new Error(`${err2.message} (after one correction; the first plan: ${err.message.replace(/^casting writer: /u, '')})`);
+        throw new Error(`${err2.message} (after one correction; the first plan: ${err.message.replace(/^casting writer: /u, '')}). The corrected answer: ${again} The first answer: ${firstAnswer}`);
       }
     }
     const { turns, beats } = planned;

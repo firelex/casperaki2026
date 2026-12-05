@@ -434,7 +434,7 @@ describe('right after the fanfare', () => {
 
 // ---- shows the director planned (docs/superpowers/specs/2026-12-05-casting-director-design.md)
 import { CastingTimelineSchema, checkCastingPlan, type CastingPlan } from '@casperaki/video';
-import { soundPlacement } from '../src/casting/mix.js';
+import { lineMixing, soundPlacement } from '../src/casting/mix.js';
 import { storedCastingTimeline } from '../src/casting/timeline.js';
 
 describe('a directed show', () => {
@@ -579,5 +579,16 @@ describe('a timeline stored before the director', () => {
   it('refuses anything else, naming what it has', () => {
     expect(() => storedCastingTimeline({ ...old, segments: old.segments.slice(1) })).toThrow(/door, talk, performance, verdicts/);
     expect(() => storedCastingTimeline({ lines: [] })).toThrow(/no timeline segments/);
+  });
+});
+
+describe('the voices in the mix', () => {
+  it('mixes every narrator line as narration (the closing\u2019s too) and the meeting lines a little softer', () => {
+    const place = { backstage: { startSeconds: 0, endSeconds: 20 }, talk: { startSeconds: 30, endSeconds: 40 } };
+    expect(lineMixing({ speaker: 'narrator', startSeconds: 5 }, place)).toEqual({ narration: true, factor: lineMixing({ speaker: 'narrator', startSeconds: 130 }, place).factor });
+    expect(lineMixing({ speaker: 'narrator', startSeconds: 130 }, place).narration).toBe(true);
+    expect(lineMixing({ speaker: 'ice', startSeconds: 35 }, place)).toEqual({ narration: false, factor: lineMixing({ speaker: 'singer', startSeconds: 32 }, place).factor });
+    expect(lineMixing({ speaker: 'ice', startSeconds: 35 }, place).factor).toBeLessThan(1);
+    expect(lineMixing({ speaker: 'ice', startSeconds: 100 }, place)).toEqual({ narration: false, factor: 1 });
   });
 });
