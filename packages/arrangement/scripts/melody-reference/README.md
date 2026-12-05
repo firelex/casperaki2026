@@ -12,3 +12,6 @@ these songs enters the repo, a bank or a prompt.
 `luke-songs.json`.
 
 `export-saved-songs.py` writes our own saved songs' melodies, which the scoring is checked against (`test/catchy-cost.spec.ts`).
+
+`data/vocals/melody-styles.json` (each melody style's melodic and lyric habits, docs/77-catchier-melodies.md) is made from the
+same data set: run `hooktheory.py`, then `pnpm -C packages/arrangement exec tsx scripts/melody-reference/build-styles.ts <work 2>`.

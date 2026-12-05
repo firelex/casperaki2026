@@ -43,8 +43,8 @@ export function habitGroup(genre: string): HabitGroup {
 const HabitSchema = z.object({ mean: z.number(), sd: z.number().positive(), n: z.number().int().positive() }).strict();
 export type Habit = z.infer<typeof HabitSchema>;
 const MeasuresSchema = z.object(Object.fromEntries([...PITCH_MEASURES, ...RHYTHM_MEASURES].map((m) => [m, HabitSchema])) as Record<Measure, typeof HabitSchema>).strict();
-const SectionSchema = z.object({ measures: MeasuresSchema, from: z.array(z.string()).optional() }).strict();
-const StressSchema = z.object({ syllables: z.number().positive(), runUp: z.number().min(0).max(1), neighbours: z.number().min(0).max(1), n: z.number().int().positive() }).strict();
+export const SectionSchema = z.object({ measures: MeasuresSchema, from: z.array(z.string()).optional() }).strict();
+export const StressSchema = z.object({ syllables: z.number().positive(), runUp: z.number().min(0).max(1), neighbours: z.number().min(0).max(1), n: z.number().int().positive() }).strict();
 const GroupSchema = z
   .object({
     sections: z.object({ verse: SectionSchema, preChorus: SectionSchema, chorus: SectionSchema, bridge: SectionSchema }).strict(),
@@ -118,7 +118,7 @@ export function bankSamples(): HabitSample[] {
 const MIN_SAMPLES = 3;
 const FLOOR: Readonly<Partial<Record<Measure, number>>> = { range: 0.5, notesPerBar: 0.5, lineRest: 0.5 };
 
-function habit(samples: readonly HabitSample[], measure: Measure): Habit {
+export function habit(samples: readonly Pick<HabitSample, 'song' | 'measures'>[], measure: Measure): Habit {
   const xs = samples.map((s) => {
     const x = s.measures[measure];
     if (x === undefined) throw new Error(`catchy: "${s.song}" has no ${measure}`);

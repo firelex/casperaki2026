@@ -118,6 +118,24 @@ export function measureStress(notes: readonly MelodyNote[], bars: number): Stres
   };
 }
 
+/** How the first four lines of a melody come back: the same letter is the same tune. */
+export const LINE_FORMS = ['AAAB', 'AABA', 'ABAB', 'ABAC', 'AABC', 'ABCD'] as const;
+export type LineForm = (typeof LINE_FORMS)[number];
+/** From this share of the places where either line has a note on, two lines are the same tune. */
+const SAME_LINE = 0.6;
+
+export function lineForm(notes: readonly MelodyNote[]): LineForm {
+  const lines = notesByLine(notes.filter((n) => n.start < 4 * LINE_BEATS - EPS), 8).map((line) => new Map(line.map((n) => [Math.round((n.start % LINE_BEATS) * 4), n.midi])));
+  const same = (i: number, j: number) => {
+    const [a, b] = [lines[i]!, lines[j]!];
+    const places = new Set([...a.keys(), ...b.keys()]);
+    return places.size > 0 && [...places].filter((x) => a.get(x) === b.get(x)).length / places.size >= SAME_LINE;
+  };
+  if (same(0, 1)) return same(0, 2) ? 'AAAB' : same(0, 3) ? 'AABA' : 'AABC';
+  if (same(0, 2)) return same(1, 3) ? 'ABAB' : 'ABAC';
+  return 'ABCD';
+}
+
 /** A bank entry's melody without its lead-in, and its length in bars. */
 export function precedentNotes(p: Precedent): { readonly notes: MelodyNote[]; readonly bars: number } {
   const { start, end } = p.properties;
