@@ -285,9 +285,9 @@ describe('the lesson page', () => {
 
   it('is at /schools/production/:volume/:lesson, naming a lesson that is not there', () => {
     const out = renderToStaticMarkup(
-      createElement(MemoryRouter, { initialEntries: ['/schools/production/1/1'] }, createElement(Routes, null, createElement(Route, { path: '/schools/*', element: createElement(SchoolRoutes) }))),
+      createElement(MemoryRouter, { initialEntries: ['/schools/production/1/13'] }, createElement(Routes, null, createElement(Route, { path: '/schools/*', element: createElement(SchoolRoutes) }))),
     );
     expect(out).toContain('role="alert"');
-    expect(out).toContain('Volume 1 of the music production school has no lesson &quot;1&quot;');
+    expect(out).toContain('Volume 1 of the music production school has no lesson &quot;13&quot;');
   });
 });

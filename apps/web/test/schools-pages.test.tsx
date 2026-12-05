@@ -153,7 +153,7 @@ describe('the practice controls (shared by Learn and the piano school)', () => {
 });
 
 describe('the production school', () => {
-  it('lists its eight volumes, all coming soon for now, with their topics', () => {
+  it('lists its eight volumes with their topics, volume 2 coming soon', () => {
     const html = at('/schools/production');
     expect(PRODUCTION.volumes).toHaveLength(8);
     expect(PRODUCTION.volumes[0]!.title).toBe('Listening and Balance');

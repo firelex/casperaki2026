@@ -1,9 +1,10 @@
 import type { SchoolVolume } from '../school';
 import type { ProductionLesson } from './lesson';
+import { LISTENING_AND_BALANCE } from './volume1';
 
-/** The whole production school. No volume has lessons yet; they all show as "Coming soon". */
+/** The whole production school. Volumes without lessons show as "Coming soon". */
 export const PRODUCTION_SCHOOL: readonly SchoolVolume<ProductionLesson>[] = [
-  { number: 1, title: 'Listening and Balance', topic: 'What each part of a song does, and how to balance them with the faders.', exercises: [] },
+  { number: 1, title: 'Listening and Balance', topic: 'What each part of a song does, and how to balance them with the faders.', exercises: LISTENING_AND_BALANCE },
   { number: 2, title: 'Space', topic: 'Panning and reverb: where each sound sits, near or far, left or right.', exercises: [] },
   { number: 3, title: 'Tone', topic: 'Equalising: making room for each sound by turning its low, middle and high up or down.', exercises: [] },
   { number: 4, title: 'Punch', topic: 'Compression: keeping loud and quiet parts even, and making drums hit.', exercises: [] },
