@@ -104,11 +104,42 @@ export async function changeLaneRoute(
     else delete next[lane];
   }
   set({ mix: { ...state.mix, lanes: next } });
+  await saveAndSwapIn(liveKey, fetchPayload);
+}
+
+/**
+ * Put one send of `lanes` (the tracks of one instrument type) back to the standard mix (Option/Alt-click on a send).
+ * The player only takes send levels in dB and the standard level of a track's parts is the engine's to resolve, so
+ * this saves at once and, if the song is playing, swaps in a version with the standard send at the same position (as
+ * a route change does).
+ */
+export async function resetLaneSend(
+  liveKey: string | undefined,
+  fetchPayload: ((signal: AbortSignal) => Promise<PlaybackPayload>) | undefined,
+  lanes: readonly string[],
+  send: 'reverb' | 'delay' | 'chorus',
+): Promise<void> {
+  if (!lanes.length) throw new Error('resetLaneSend: no tracks to reset');
+  const next: Record<string, LaneMixOverride> = { ...state.mix.lanes };
+  for (const lane of lanes) {
+    const o: Record<string, unknown> = { ...(next[lane] ?? {}) };
+    delete o[send];
+    if (Object.keys(o).length) next[lane] = o as LaneMixOverride;
+    else delete next[lane];
+  }
+  set({ mix: { ...state.mix, lanes: next } });
+  await saveAndSwapIn(liveKey, fetchPayload);
+}
+
+/** Save now; the mixer reads the resolved mix again and a playing song is swapped for the saved version in place. */
+async function saveAndSwapIn(
+  liveKey: string | undefined,
+  fetchPayload: ((signal: AbortSignal) => Promise<PlaybackPayload>) | undefined,
+): Promise<void> {
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = undefined;
   await save();
   if (state.error) return;
-  // The mixer view reads the resolved mix again (the lane's bus changed).
   set({ version: state.version + 1 });
   if (!liveKey || !fetchPayload) return;
   const live = livePlayer.getState();

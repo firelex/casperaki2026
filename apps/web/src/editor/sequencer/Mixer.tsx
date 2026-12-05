@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { automationAt, livePlayer, type LaneMeters, type MixConfigJson, type ResolvedMix, type ResolvedMixLane } from '../../audio/livePlayer';
-import { changeLane, changeLaneRoute, linkedLanes, setPro, type ProMixState } from '../../audio/proMix';
+import { changeLane, changeLaneRoute, linkedLanes, resetLaneSend, setPro, type ProMixState } from '../../audio/proMix';
 import { mixerStrips, trackOfLane } from '../../audio/vocalLanes';
 import type { LaneMixOverride } from '@casperaki/song-schema/schemas';
 
 import type { PlaybackPayload } from '../../api/playback';
 import type { SeqTrack } from '../sequencerModel';
 import { DEVICES } from '../devices/deviceDefs';
+import { fineDragDb, isFine, muteAllBut, nextClipLatch, nextPeakHold, parseDbInput, soloOnly, type PeakHold } from './consoleControls';
 
 const STRIP_W = 104;
 const FADER_H = 100;
@@ -17,6 +18,8 @@ const BOTTOM_DB = -60;
 const SCALE_TICKS = [6, 0, -6, -12, -24, -40, -60];
 /** Sends at or below this are off (the mix tables use -100 for "no send"). */
 const SEND_OFF_DB = -90;
+/** The largest Pro-mode fader trim the engine and the saved mix take, dB. */
+const MAX_TRIM_DB = 24;
 
 /** Return buses, in send order (reverb, delay, chorus), as named in mix-config rackChains. */
 const RETURNS = [
@@ -45,6 +48,12 @@ export function busName(bus: string): string {
   return BUS_NAMES[bus] ?? bus;
 }
 /** One colour per group bus (in the order the buses appear), shown as a band on the bus and its tracks. */
+/**
+ * The clip lights' shared "clear all" (Option/Alt-click on any clip light): each light is lit only by clips since the
+ * last clear-all, counted by `epoch`.
+ */
+const ClipLights = createContext<{ readonly epoch: number; readonly clearAll: () => void } | undefined>(undefined);
+
 const BUS_COLORS = ['#e8a33d', '#4fb3a9', '#a77ee0', '#e0647a', '#6fa8e8', '#9cc95a', '#d98ad0', '#c9b458', '#5fc7e0', '#e07f4f', '#8f9be8'];
 
 /**
@@ -97,6 +106,7 @@ export function Mixer({
   vocalSwitches?: ReactNode;
 }) {
   const [routeError, setRouteError] = useState<string | undefined>(undefined);
+  const [clipEpoch, setClipEpoch] = useState(0);
   // "Out → bus" on a track scrolls to that bus's strip and highlights it briefly.
   const busRefs = useRef(new Map<string, HTMLDivElement>());
   const [flash, setFlash] = useState<string | undefined>(undefined);
@@ -176,6 +186,7 @@ export function Mixer({
   return (
     // Strips keep their natural height (every insert listed); a lower mixer
     // scrolls instead of squashing them, a taller one adds room above the faders.
+    <ClipLights.Provider value={{ epoch: clipEpoch, clearAll: () => setClipEpoch((e) => e + 1) }}>
     <div className="flex h-full min-h-0 flex-col bg-[#202124]">
     {routeError ? (
       <p className="shrink-0 border-b border-black/60 bg-err/10 px-3 py-1 text-[11px] text-red-200" role="alert">
@@ -203,6 +214,13 @@ export function Mixer({
           override={pro.mix.lanes[lanesOf.get(lane)![0]!]}
           linkedWith={[...new Set(linked(lane).filter((l) => !lanesOf.get(lane)!.includes(l)).map(trackOfLane))].filter((t) => t !== lane)}
           onChange={(patch) => changeLane(liveKey, linked(lane), patch)}
+          onResetSend={(send) => {
+            setRouteError(undefined);
+            resetLaneSend(liveKey, fetchPayload, linked(lane), send).catch((err: unknown) =>
+              setRouteError(`Resetting the ${send} send of ${lane} failed: ${err instanceof Error ? err.message : String(err)}`),
+            );
+          }}
+          allStrips={laneOrder}
           extra={lane === 'Vocal' ? vocalSwitches : undefined}
           routable={routable}
           onRoute={(bus) => {
@@ -254,6 +272,7 @@ export function Mixer({
       </div>
     </div>
     </div>
+    </ClipLights.Provider>
   );
 }
 
@@ -325,6 +344,8 @@ function ChannelStrip({
   override,
   linkedWith,
   onChange,
+  onResetSend,
+  allStrips,
   routable,
   onRoute,
   extra,
@@ -352,6 +373,10 @@ function ChannelStrip({
   /** Other tracks of the same instrument type: Pro-mode fader and sends move them too. */
   linkedWith: readonly string[];
   onChange: (patch: { volumeDb?: number; reverb?: number; delay?: number; chorus?: number }) => void;
+  /** Pro mode: put one send back to the standard mix. */
+  onResetSend: (send: 'reverb' | 'delay' | 'chorus') => void;
+  /** Every track strip of the console (Cmd/Ctrl-click Mute mutes the others). */
+  allStrips: readonly string[];
   /** The group buses the track can be routed to (Pro mode). */
   routable: readonly string[];
   /** Pro mode: route the track to a group bus (undefined: its standard bus). */
@@ -395,6 +420,7 @@ function ChannelStrip({
                 values={override?.[r.key] !== undefined ? [override[r.key]!] : parts.map((p) => p.sendsDb[r.key])}
                 changed={override?.[r.key] !== undefined}
                 onChange={pro ? (db) => onChange({ [r.key]: db }) : undefined}
+                onReset={pro ? () => (override?.[r.key] !== undefined ? onResetSend(r.key) : undefined) : undefined}
               />
             ))}
           </Section>
@@ -409,6 +435,7 @@ function ChannelStrip({
             <FaderBlock
               volumeDb={trim}
               volumeNote="trim"
+              typedRange={{ min: BOTTOM_DB, max: TOP_DB }}
               level={level}
               changed={trim !== 0}
               onChange={(db) => onChange({ volumeDb: Math.round(db * 10) / 10 })}
@@ -422,25 +449,29 @@ function ChannelStrip({
               level={level}
               changed={trim !== 0}
               onChange={pro && standard !== undefined ? (db) => onChange({ volumeDb: Math.round((db - standard) * 10) / 10 }) : undefined}
+              // The engine takes a Pro trim of up to +24 dB over the standard level.
+              typedRange={standard !== undefined ? { min: BOTTOM_DB, max: Math.min(TOP_DB, standard + MAX_TRIM_DB) } : undefined}
               onReset={pro ? () => onChange({ volumeDb: 0 }) : undefined}
             />
           )}
           <div className="mt-1 flex justify-center gap-1">
             <button
               type="button"
-              onClick={() => livePlayer.setMuted(name, !muted)}
+              onClick={(e) => (e.metaKey || e.ctrlKey ? livePlayer.setMutedLanes(muteAllBut(allStrips, name)) : livePlayer.setMuted(name, !muted))}
               aria-pressed={muted}
               aria-label={`${muted ? 'Unmute' : 'Mute'} ${name}`}
-              className={`h-5 w-7 rounded-[3px] border border-black/60 text-[10px] font-bold ${muted ? 'bg-yellow-400 text-black' : anySolo && !soloed ? 'bg-[#2b2c31] text-white/30' : 'bg-[#3a3c42] text-[#d9dade]'}`}
+              title={`${muted ? 'Unmute' : 'Mute'}. Cmd/Ctrl-click: mute every other track`}
+              className={`h-5 w-7 rounded-[3px] border border-black/60 text-[10px] font-bold outline-none focus-visible:ring-1 focus-visible:ring-white ${muted ? 'bg-yellow-400 text-black' : anySolo && !soloed ? 'bg-[#2b2c31] text-white/30' : 'bg-[#3a3c42] text-[#d9dade]'}`}
             >
               M
             </button>
             <button
               type="button"
-              onClick={() => livePlayer.setSolo(name, !soloed)}
+              onClick={(e) => (e.altKey ? livePlayer.setSoloLanes(soloOnly(name)) : livePlayer.setSolo(name, !soloed))}
               aria-pressed={soloed}
               aria-label={`${soloed ? 'Unsolo' : 'Solo'} ${name}`}
-              className={`h-5 w-7 rounded-[3px] border border-black/60 text-[10px] font-bold ${soloed ? 'bg-emerald-400 text-black' : 'bg-[#3a3c42] text-[#d9dade]'}`}
+              title={`${soloed ? 'Unsolo' : 'Solo'}. Option/Alt-click: solo only this track. The reverb, delay and chorus returns stay audible (solo safe).`}
+              className={`h-5 w-7 rounded-[3px] border border-black/60 text-[10px] font-bold outline-none focus-visible:ring-1 focus-visible:ring-white ${soloed ? 'bg-emerald-400 text-black' : 'bg-[#3a3c42] text-[#d9dade]'}`}
             >
               S
             </button>
@@ -655,6 +686,7 @@ function SendRow({
   values,
   changed,
   onChange,
+  onReset,
 }: {
   name: string;
   values: readonly (number | null)[];
@@ -662,7 +694,11 @@ function SendRow({
   changed?: boolean;
   /** Pro mode: the send can be changed (dB; −100 = off). */
   onChange?: (db: number) => void;
+  /** Pro mode: Option/Alt-click puts the send back to the standard mix. */
+  onReset?: () => void;
 }) {
+  // A drag in progress: fine (Shift, Cmd/Ctrl) steps move from an anchor at a quarter of the speed.
+  const drag = useRef<{ fine: boolean; anchorX: number; anchorDb: number } | undefined>(undefined);
   const known = values.filter((v): v is number => v !== null);
   const same = known.length > 0 && known.every((v) => v === known[0]);
   const db = same ? known[0]! : undefined;
@@ -675,13 +711,33 @@ function SendRow({
       const r = el.getBoundingClientRect();
       onChange(dbAtFrac(Math.max(0, Math.min(1, (clientX - r.left) / r.width))));
     };
+    /** A send value in the bar's range: below −40 dB is off, the top is +6 dB (as the arrow keys). */
+    const inRange = (v: number) => (v < -40 ? -100 : Math.min(6, Math.round(v * 2) / 2));
+    const move = (el: HTMLElement, e: { clientX: number; shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => {
+      const d = drag.current;
+      if (!d) return;
+      if (!isFine(e)) {
+        d.fine = false;
+        fromPointer(el, e.clientX);
+        return;
+      }
+      if (!d.fine) {
+        if (db === undefined) return; // parts at different levels: a fine drag has nothing to start from
+        drag.current = { fine: true, anchorX: e.clientX, anchorDb: on ? db : -40.5 };
+        return;
+      }
+      onChange(inRange(fineDragDb(d.anchorDb, e.clientX - d.anchorX, 46 / el.getBoundingClientRect().width)));
+    };
     const step = (d: number) => {
       const cur = on ? db! : -40.5;
       const next = cur + d;
       onChange(next < -40 ? -100 : Math.min(6, next));
     };
     return (
-      <div className="mb-[3px] flex items-center gap-1" title={`${name} send: drag (far left = off), or use the arrow keys`}>
+      <div
+        className="mb-[3px] flex items-center gap-1"
+        title={`${name} send: drag (far left = off); Shift-drag (or Cmd/Ctrl-drag) for fine steps; Option/Alt-click for the standard level; or use the arrow keys`}
+      >
         <span className={`w-[26px] shrink-0 text-[9px] ${changed ? 'text-[#ffb347]' : 'text-[#a9aab1]'}`}>{name.slice(0, 3)}</span>
         <span
           role="slider"
@@ -695,13 +751,23 @@ function SendRow({
           onPointerDown={(e) => {
             e.preventDefault(); // no text selection while dragging
             e.currentTarget.focus();
+            if (e.altKey) {
+              onReset?.();
+              return;
+            }
             e.currentTarget.setPointerCapture(e.pointerId);
-            fromPointer(e.currentTarget, e.clientX);
+            drag.current = { fine: false, anchorX: e.clientX, anchorDb: 0 };
+            // A fine drag starts where the send is; a plain one jumps to the pointer.
+            if (isFine(e)) move(e.currentTarget, e);
+            else fromPointer(e.currentTarget, e.clientX);
           }}
           onPointerMove={(e) => {
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) fromPointer(e.currentTarget, e.clientX);
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) move(e.currentTarget, e);
           }}
-          onPointerUp={(e) => e.currentTarget.releasePointerCapture(e.pointerId)}
+          onPointerUp={(e) => {
+            drag.current = undefined;
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowRight' || e.key === 'ArrowUp') step(0.5);
             else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') step(-0.5);
@@ -739,6 +805,7 @@ function FaderBlock({
   changed,
   onChange,
   onReset,
+  typedRange,
 }: {
   volumeDb: number | undefined;
   volumeNote?: string;
@@ -749,18 +816,60 @@ function FaderBlock({
   changed?: boolean;
   /** Pro mode: drag the fader (the new level, dB). */
   onChange?: (db: number) => void;
-  /** Pro mode: double-click puts it back to the standard level. */
+  /** Pro mode: double-click or Option/Alt-click puts it back to the standard level. */
   onReset?: () => void;
+  /** Pro mode: the levels that can be typed into the value field (dB). */
+  typedRange?: { readonly min: number; readonly max: number };
 }) {
   const y = (db: number) => (1 - (Math.max(BOTTOM_DB, Math.min(TOP_DB, db)) - BOTTOM_DB) / (TOP_DB - BOTTOM_DB)) * FADER_H;
   const dbAt = (py: number) => TOP_DB - (Math.max(0, Math.min(FADER_H, py)) / FADER_H) * (TOP_DB - BOTTOM_DB);
-  const dragging = useRef(false);
+  // A drag in progress: fine (Shift, Cmd/Ctrl) steps move from an anchor at a quarter of the speed.
+  const drag = useRef<{ fine: boolean; anchorY: number; anchorDb: number; lastDb: number | undefined } | undefined>(undefined);
   const track = useRef<HTMLDivElement>(null);
-  const fromPointer = (clientY: number) => {
+  const move = (e: { clientY: number; shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => {
+    const d = drag.current;
     const r = track.current?.getBoundingClientRect();
-    if (r && onChange) onChange(dbAt(clientY - r.top));
+    if (!d || !r || !onChange) return;
+    let db: number;
+    if (!isFine(e)) {
+      d.fine = false;
+      db = dbAt(e.clientY - r.top);
+    } else if (!d.fine) {
+      // Fine steps start from where the fader is now.
+      const from = d.lastDb ?? volumeDb;
+      if (from === undefined) throw new Error('FaderBlock: a fine drag on a fader with no level');
+      drag.current = { fine: true, anchorY: e.clientY, anchorDb: from, lastDb: from };
+      return;
+    } else {
+      db = Math.max(BOTTOM_DB, Math.min(TOP_DB, fineDragDb(d.anchorDb, d.anchorY - e.clientY, (TOP_DB - BOTTOM_DB) / FADER_H)));
+    }
+    d.lastDb = db;
+    onChange(db);
   };
   const levelDb = level !== undefined && level > 0 ? 20 * Math.log10(level) : undefined;
+  // Peak hold (a thin line at the highest reading of the last 1.5 s) and the clip light (latched at 0 dBFS until
+  // clicked; Option/Alt-click clears every clip light).
+  const clipLights = useContext(ClipLights);
+  if (!clipLights) throw new Error('FaderBlock: outside the mixer (no clip lights)');
+  const hold = useRef<PeakHold | undefined>(undefined);
+  hold.current = nextPeakHold(hold.current, levelDb, performance.now());
+  const clip = useRef({ on: false, epoch: clipLights.epoch });
+  if (clip.current.epoch !== clipLights.epoch) clip.current = { on: false, epoch: clipLights.epoch };
+  clip.current.on = nextClipLatch(clip.current.on, level);
+  const [, redraw] = useState(0);
+  // The typed value field (Pro mode): the text, and why it was refused.
+  const [typing, setTyping] = useState<{ text: string; error: string | undefined } | undefined>(undefined);
+  const typeable = onChange && typedRange && volumeDb !== undefined;
+  const applyTyped = () => {
+    if (!typing || !onChange || !typedRange) return;
+    const r = parseDbInput(typing.text, typedRange.min, typedRange.max);
+    if (!r.ok) {
+      setTyping({ ...typing, error: r.message });
+      return;
+    }
+    onChange(r.db);
+    setTyping(undefined);
+  };
   return (
     <div className="mt-1">
       <div className="relative mx-auto flex justify-center gap-2" style={{ height: FADER_H }}>
@@ -780,23 +889,31 @@ function FaderBlock({
             onChange
               ? (e) => {
                   e.preventDefault(); // no text selection while dragging
-                  dragging.current = true;
+                  if (e.altKey) {
+                    onReset?.();
+                    return;
+                  }
+                  drag.current = { fine: false, anchorY: e.clientY, anchorDb: 0, lastDb: undefined };
                   e.currentTarget.setPointerCapture(e.pointerId);
-                  fromPointer(e.clientY);
+                  move(e);
                 }
               : undefined
           }
-          onPointerMove={onChange ? (e) => dragging.current && fromPointer(e.clientY) : undefined}
+          onPointerMove={onChange ? (e) => move(e) : undefined}
           onPointerUp={
             onChange
               ? (e) => {
-                  dragging.current = false;
+                  drag.current = undefined;
                   e.currentTarget.releasePointerCapture(e.pointerId);
                 }
               : undefined
           }
           onDoubleClick={onReset}
-          title={onChange ? 'Drag to change the level; double-click for the standard level' : undefined}
+          title={
+            onChange
+              ? 'Drag to change the level; Shift-drag (or Cmd/Ctrl-drag) for fine steps; Option/Alt-click or double-click for the standard level'
+              : undefined
+          }
         >
           <span className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-black/70" />
           {volumeDb !== undefined ? (
@@ -811,7 +928,7 @@ function FaderBlock({
             </span>
           ) : null}
         </div>
-        {/* Meter. */}
+        {/* Meter, its peak hold line and (at the top) the clip light. */}
         <div className="relative w-[7px] overflow-hidden rounded-[2px] bg-black/70">
           {levelDb !== undefined ? (
             <span
@@ -819,12 +936,73 @@ function FaderBlock({
               style={{ top: y(levelDb), backgroundSize: `100% ${FADER_H}px`, backgroundPosition: 'bottom' }}
             />
           ) : null}
+          {hold.current && hold.current.db > BOTTOM_DB ? (
+            <span className="absolute inset-x-0 h-px bg-white/90" style={{ top: y(hold.current.db) }} data-testid="peak-hold" aria-hidden="true" />
+          ) : null}
+          <button
+            type="button"
+            aria-label={clip.current.on ? 'Clipped: clear the clip light' : 'Clip light (not clipped)'}
+            aria-pressed={clip.current.on}
+            title={
+              clip.current.on
+                ? 'Clipped (reached 0 dBFS). Click to clear; Option/Alt-click clears every clip light'
+                : 'Clip light: lights when the level reaches 0 dBFS. Option/Alt-click clears every clip light'
+            }
+            onClick={(e) => {
+              if (e.altKey) clipLights.clearAll();
+              else {
+                clip.current.on = false;
+                redraw((n) => n + 1);
+              }
+            }}
+            className={`absolute inset-x-0 top-0 h-[5px] outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white ${
+              clip.current.on ? 'bg-red-500' : 'bg-[#3a1d1d]'
+            }`}
+          />
         </div>
       </div>
       {/* Always two lines (level, then the note), so the strip never changes height while a fader moves. */}
       <div className="mt-1 flex h-[26px] flex-col items-center whitespace-nowrap font-mono text-[10px] leading-[13px] text-[#dfe0e4]">
-        <span>{volumeDb !== undefined ? fmtDb(volumeDb) : volumeNote ?? '—'}</span>
-        <span className="max-w-full truncate text-[#8f9098]">{volumeDb !== undefined && volumeNote ? volumeNote : '\u00a0'}</span>
+        {typing ? (
+          <>
+            <input
+              autoFocus
+              aria-label="Level in dB"
+              aria-invalid={typing.error !== undefined}
+              value={typing.text}
+              onChange={(e) => setTyping({ text: e.target.value, error: undefined })}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') applyTyped();
+                else if (e.key === 'Escape') setTyping(undefined);
+                else return;
+                e.preventDefault();
+              }}
+              onBlur={() => setTyping(undefined)}
+              className={`h-[13px] w-[52px] rounded-[2px] border bg-[#1d1e21] px-0.5 text-center font-mono text-[10px] leading-[11px] text-white outline-none ${
+                typing.error ? 'border-err' : 'border-[#ffb347]'
+              }`}
+            />
+            <span className="max-w-full truncate text-[9px] text-err" role={typing.error ? 'alert' : undefined} title={typing.error}>
+              {typing.error ?? 'Enter / Esc'}
+            </span>
+          </>
+        ) : (
+          <>
+            {typeable ? (
+              <button
+                type="button"
+                onClick={() => setTyping({ text: (Math.round(volumeDb * 10) / 10).toString(), error: undefined })}
+                title="Click to type a level in dB (Enter applies, Escape cancels)"
+                className="rounded-[2px] px-0.5 hover:bg-white/10 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ffb347]"
+              >
+                {fmtDb(volumeDb)}
+              </button>
+            ) : (
+              <span>{volumeDb !== undefined ? fmtDb(volumeDb) : volumeNote ?? '—'}</span>
+            )}
+            <span className="max-w-full truncate text-[#8f9098]">{volumeDb !== undefined && volumeNote ? volumeNote : ' '}</span>
+          </>
+        )}
       </div>
     </div>
   );

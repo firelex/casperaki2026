@@ -682,6 +682,12 @@ export class LivePlayer {
     this.postLaneGains();
   }
 
+  /** Replace the whole mute set (empty = nothing muted). Applies live. */
+  setMutedLanes(lanes: readonly string[]): void {
+    this.set({ muted: [...lanes] });
+    this.postLaneGains();
+  }
+
   /** Replace the whole solo set (empty = nothing soloed). Applies live. */
   setSoloLanes(lanes: readonly string[]): void {
     this.set({ solo: [...lanes] });
