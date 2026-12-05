@@ -11,14 +11,19 @@ export function isTighteningOn(song: Song): boolean {
 
 /** The version of a sung take that plays (docs/superpowers/specs/2026-12-05-vocal-render-design.md): as sung when
  *  tightening is off, without the vocal chain when `dry` (the listening switch). A take without the version asked
- *  for plays its stored one: songs where only some sections were sung since the versions exist must still play,
- *  and the buttons say when nothing can change (vocalSwitchesAvailable). With tightening off, a take that has only a
- *  dry version (a genre that is never put on the beat) plays that when dry. */
+ *  for plays its stored one: a take with no versions at all (sung before they existed) plays as stored, so songs where
+ *  only some sections were sung since must still play; the buttons say when nothing can change
+ *  (vocalSwitchesAvailable). A take with versions always has its dry one, and loose with looseDry (the schema checks).
+ *  With tightening off, a take with only a dry version (a genre that is never put on the beat) plays that when dry. */
 export function takeOutputAsHeard(song: Song, take: AIArtifact, o: { dry: boolean }): AIArtifactOutput {
   const v = take.variants;
   if (v === undefined) return take.output;
-  if (!isTighteningOn(song) && v.loose !== undefined) return (o.dry ? v.looseDry : v.loose) ?? take.output;
-  if (o.dry) return v.dry ?? take.output;
+  if (v.dry === undefined) throw new Error(`takeOutputAsHeard: take ${take.id} has versions but no dry one`);
+  if (!isTighteningOn(song) && v.loose !== undefined) {
+    if (v.looseDry === undefined) throw new Error(`takeOutputAsHeard: take ${take.id} has a loose version but no looseDry one`);
+    return o.dry ? v.looseDry : v.loose;
+  }
+  if (o.dry) return v.dry;
   return take.output;
 }
 

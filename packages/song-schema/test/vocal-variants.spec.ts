@@ -36,6 +36,12 @@ describe('vocal take variants', () => {
     expect(isTighteningOn(songWith({ vocals: { tightening: false } }))).toBe(false);
   });
 
+  it('a take with versions has its dry one, and loose and looseDry come together', () => {
+    expect(() => songWith({}, take({ variants: { loose: out('c'), looseDry: out('d') } }))).toThrow(/dry/u);
+    expect(() => songWith({}, take({ variants: { dry: out('b'), loose: out('c') } }))).toThrow(/loose/u);
+    expect(() => songWith({}, take({ variants: { dry: out('b'), looseDry: out('d') } }))).toThrow(/loose/u);
+  });
+
   it('variants on a non-soulx artifact are refused', () => {
     expect(() => songWith({}, take({ kind: 'yue2-vocal', variants: ALL }))).toThrow(/variants/u);
     expect(() => songWith({}, take({ variants: { wet: out('e') } }))).toThrow();

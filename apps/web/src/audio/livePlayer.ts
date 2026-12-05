@@ -10,9 +10,8 @@
  * only fetches what changed.
  */
 
-import type { PlaybackPayload, PlaybackSample } from '../api/playback';
+import type { FetchPayload, PlaybackPayload, PlaybackSample } from '../api/playback';
 import { laneGains } from './vocalLanes';
-import { dryVocalsSwitch } from './vocalSwitches';
 import { loadProfile, profileStoreKey, saveProfile } from './masteringProfileStore';
 
 export type LiveStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error';
@@ -232,7 +231,7 @@ export class LivePlayer {
     dryVocals: false, vocalSwitches: { tightening: false, dry: false },
   };
   /** The song last asked to play, for the Dry switch's reload. */
-  private lastPlay: { key: string; fetchPayload: (signal: AbortSignal) => Promise<PlaybackPayload> } | undefined;
+  private lastPlay: { key: string; fetchPayload: FetchPayload } | undefined;
   private meterWorker: Worker | undefined;
   private readonly meterCache = new Map<string, LaneMeters>();
   private readonly listeners = new Set<(s: LiveState) => void>();
@@ -400,7 +399,7 @@ export class LivePlayer {
    */
   async play(
     key: string,
-    fetchPayload: (signal: AbortSignal) => Promise<PlaybackPayload>,
+    fetchPayload: FetchPayload,
     /** seamless: keep playing while the new version loads, then switch at the same position.
      *  reload: build `key` again even when it is the one loaded (its mix changed).
      *  keepMastering (with seamless): the new version keeps the matched mastering profile of the one playing
@@ -414,13 +413,12 @@ export class LivePlayer {
       throw new Error(`play: timeScale must be a positive number, got ${opts.timeScale}`);
     }
     if (opts.timeScale !== undefined && !opts.seamless) throw new Error('play: timeScale is only for a seamless swap');
-    // Another song starts with Dry off (the switch is for listening to one song).
-    if (this.state.dryVocals && this.lastPlay?.key !== key) {
-      dryVocalsSwitch.set(false);
-      this.set({ dryVocals: false });
-      this.forgetMixes();
-    }
     this.lastPlay = { key, fetchPayload };
+    // While Dry is on, Play prepares the dry song (cached under a key of its own, so a mix, meter run or export of
+    // `key` never gets it).
+    const dry = this.state.dryVocals;
+    const prepKey = dry ? `${key}\u0000dry` : key;
+    const prepFetch: FetchPayload = dry ? (signal) => fetchPayload(signal, { dry: true }) : fetchPayload;
     const ctx = this.context();
     // A swap into a version playing already needs no resume: a pause while it loads must hold (the swap then
     // completes paused). Otherwise resume inside the gesture, before any await, so the browser allows audio.
@@ -447,7 +445,7 @@ export class LivePlayer {
     }
     try {
       const [{ payload, realSamples }, wasmBytes, stubs] = await Promise.all([
-        this.ensurePrepared(key, fetchPayload, (done, total) => {
+        this.ensurePrepared(prepKey, prepFetch, (done, total) => {
           if (token === this.loadToken && !seamless) this.set({ step: `Loading sounds ${done}/${total}` });
         }),
         this.wasm(),
@@ -561,7 +559,7 @@ export class LivePlayer {
       node.connect(this.output(ctx));
       this.anchorTime = ctx.currentTime;
       this.anchorPos = startAt;
-      const t = this.loadTimes.get(key);
+      const t = this.loadTimes.get(prepKey);
       const sec = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
       const loadReport =
         `Loaded in ${sec(performance.now() - playT0)}: ` +
@@ -624,13 +622,11 @@ export class LivePlayer {
   /**
    * The Dry switch (docs/superpowers/specs/2026-12-05-vocal-render-design.md): the song that plays is fetched again
    * with its vocals dry (or as produced), swapped in at the same place when playing; when not playing, the next Play
-   * loads it.
+   * loads it. It stays on through edits of the song; the editor turns it off when another song opens.
    */
   async setDryVocals(on: boolean): Promise<void> {
     if (on === this.state.dryVocals) return;
-    dryVocalsSwitch.set(on);
     this.set({ dryVocals: on });
-    this.forgetMixes();
     const last = this.lastPlay;
     if (!last || this.state.key !== last.key) return;
     if (this.state.status === 'playing') await this.play(last.key, last.fetchPayload, { seamless: true, reload: true, keepMastering: true });

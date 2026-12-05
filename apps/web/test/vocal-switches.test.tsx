@@ -6,7 +6,6 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { LivePlayer } from '../src/audio/livePlayer';
-import { dryVocalsSwitch } from '../src/audio/vocalSwitches';
 import { playbackApi } from '../src/api/playback';
 import { defaultBrainClient } from '../src/api/client';
 import { VocalSwitches, SING_AGAIN } from '../src/editor/sequencer/VocalSwitches';
@@ -52,27 +51,32 @@ class FakeContext {
 const g = globalThis as Record<string, unknown>;
 const MIX = JSON.stringify({ typeToFxGroup: { vocalsLaSinger: 'vocals' } });
 
-/** A player whose payload says whether it is the dry song (as the brain's does). */
+/** A player with no samples, engine or worklet to load. */
 function player(): LivePlayer {
   const p = new LivePlayer({ matchedMastering: false });
   const inner = p as unknown as Record<string, unknown>;
-  inner.ensurePrepared = async () => ({
-    payload: { mixConfig: MIX, song: '{}', insts: [], dryVocals: dryVocalsSwitch.get(), vocalSwitches: { tightening: true, dry: true } },
-    realSamples: [],
-  });
+  inner.loadSamples = async () => [];
   inner.wasm = async () => new ArrayBuffer(8);
   inner.stubs = async () => [];
   inner.worklet = async () => undefined;
   return p;
 }
-const fetchSong = async () => ({}) as never;
+/** A song fetch that answers as the brain does (the dry song when asked for it) and records what it was asked. */
+function fetcher() {
+  const asked: (boolean | undefined)[] = [];
+  const fetch = async (_signal: AbortSignal, o?: { dry?: boolean }) => {
+    asked.push(o?.dry);
+    return { mixConfig: MIX, song: '{}', insts: [], samples: [], dryVocals: o?.dry === true, vocalSwitches: { tightening: true, dry: true } } as never;
+  };
+  return { asked, fetch };
+}
+const fetchSong = fetcher().fetch;
 const dryMessages = (n: FakeNode) => n.port.sent.filter((m) => m.type === 'dryGroup');
 
 beforeEach(() => {
   g.AudioContext = FakeContext;
   g.AudioWorkletNode = FakeNode;
   FakeNode.made = [];
-  dryVocalsSwitch.set(false);
 });
 afterEach(() => {
   delete g.AudioContext;
@@ -87,7 +91,6 @@ describe('the live player and the Dry switch', () => {
     expect(dryMessages(FakeNode.made[0]!)).toEqual([]);
     await p.setDryVocals(true);
     expect(p.getState().dryVocals).toBe(true);
-    expect(dryVocalsSwitch.get()).toBe(true);
     const dry = FakeNode.made.at(-1)!;
     expect(dry).not.toBe(FakeNode.made[0]);
     expect(dryMessages(dry)).toEqual([{ type: 'dryGroup', bus: new TextEncoder().encode('vocals'), on: true }]);
@@ -103,27 +106,39 @@ describe('the live player and the Dry switch', () => {
     expect(p.getState().vocalSwitches).toEqual({ tightening: true, dry: true });
   });
 
-  it('another song starts with Dry off', async () => {
+  it('an edit of the song (a new content key) keeps Dry on', async () => {
     const p = player();
-    await p.play('song-1', fetchSong);
+    const f = fetcher();
+    await p.play('song-1', f.fetch);
     await p.setDryVocals(true);
-    await p.play('song-2', fetchSong);
-    expect(p.getState().dryVocals).toBe(false);
-    expect(dryVocalsSwitch.get()).toBe(false);
-    expect(dryMessages(FakeNode.made.at(-1)!)).toEqual([]);
+    await p.play('song-1-edited', f.fetch, { seamless: true });
+    expect(p.getState().dryVocals).toBe(true);
+    expect(f.asked.at(-1)).toBe(true);
+    expect(dryMessages(FakeNode.made.at(-1)!)).toHaveLength(1);
+  });
+
+  it('exports and mixes never get the dry song, even while Dry plays', async () => {
+    const p = player();
+    const f = fetcher();
+    await p.play('song-1', f.fetch);
+    await p.setDryVocals(true);
+    expect(f.asked).toEqual([undefined, true]);
+    const payload = await p.payloadOf('song-1', f.fetch);
+    expect((payload as { dryVocals: boolean }).dryVocals).toBe(false);
+    expect(await p.payloadOf('song-2', f.fetch)).toMatchObject({ dryVocals: false });
+    expect(f.asked).toEqual([undefined, true, undefined]);
   });
 });
 
 describe('the Dry switch in the playback requests', () => {
-  it('asks for the dry song only while Dry is on', async () => {
+  it('asks for the dry song only when the caller asks for it', async () => {
     const get = vi.spyOn(defaultBrainClient, 'get').mockResolvedValue({} as never);
     const post = vi.spyOn(defaultBrainClient, 'post').mockResolvedValue({} as never);
     const song = makeFixtureSong().song;
     await playbackApi.forSaved('abc');
     await playbackApi.forSong(song);
-    dryVocalsSwitch.set(true);
-    await playbackApi.forSaved('abc');
-    await playbackApi.forSong(song);
+    await playbackApi.forSaved('abc', undefined, { dry: true });
+    await playbackApi.forSong(song, undefined, undefined, { dry: true });
     expect(get.mock.calls.map((c) => c[0])).toEqual(['/api/songs/abc/playback', '/api/songs/abc/playback?dry=1']);
     expect(post.mock.calls.map((c) => (c[1] as { dry?: boolean }).dry)).toEqual([undefined, true]);
   });

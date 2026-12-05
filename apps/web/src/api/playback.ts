@@ -1,7 +1,6 @@
 import type { MixOverrides, Song } from '@casperaki/song-schema';
 
 import type { MixConfigJson } from '../audio/livePlayer';
-import { dryVocalsSwitch } from '../audio/vocalSwitches';
 import { defaultBrainClient } from './client';
 
 /** One sample the browser engine needs: fetch `url` (an OGG), decode, bind
@@ -46,16 +45,24 @@ export interface MasteringReference {
   readonly side: readonly number[];
 }
 
-// While the Dry switch is on, every request asks for the song with its vocals dry (audio/vocalSwitches.ts).
+/** How the song is asked for: `dry` (the Dry switch, docs/superpowers/specs/2026-12-05-vocal-render-design.md) for
+ *  the song with its vocals dry. Only the live player's Play asks for it; exports and mixes never do. */
+export interface PlaybackAsk {
+  readonly dry?: boolean;
+}
+
+/** What the live player calls to get a song: the second argument is the Dry switch's ask (a caller may ignore it). */
+export type FetchPayload = (signal: AbortSignal, ask?: PlaybackAsk) => Promise<PlaybackPayload>;
+
 export const playbackApi = {
   /** A saved song the user owns. */
-  forSaved: (songId: string, signal?: AbortSignal) =>
-    defaultBrainClient.get<PlaybackPayload>(`/api/songs/${encodeURIComponent(songId)}/playback${dryVocalsSwitch.get() ? '?dry=1' : ''}`, { signal }),
+  forSaved: (songId: string, signal?: AbortSignal, ask?: PlaybackAsk) =>
+    defaultBrainClient.get<PlaybackPayload>(`/api/songs/${encodeURIComponent(songId)}/playback${ask?.dry === true ? '?dry=1' : ''}`, { signal }),
   /** Any song, e.g. the editor's working copy with unsaved edits. */
-  forSong: (song: Song, signal?: AbortSignal, mixOverrides?: MixOverrides) =>
+  forSong: (song: Song, signal?: AbortSignal, mixOverrides?: MixOverrides, ask?: PlaybackAsk) =>
     defaultBrainClient.post<PlaybackPayload>(
       '/api/playback',
-      { song, ...(mixOverrides ? { mixOverrides } : {}), ...(dryVocalsSwitch.get() ? { dry: true } : {}) },
+      { song, ...(mixOverrides ? { mixOverrides } : {}), ...(ask?.dry === true ? { dry: true } : {}) },
       { signal },
     ),
 };

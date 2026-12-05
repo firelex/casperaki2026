@@ -90,5 +90,10 @@ export const AIArtifactSchema = z
   .refine((a) => a.kind !== VOCAL_FX_KIND || (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal'), 'a vocal-fx artifact is attached to a section and the Vocal track')
   .refine((a) => a.transcription === undefined || a.kind === USER_AUDIO_KIND, 'only uploaded tracks carry a transcription')
   .refine((a) => a.variants === undefined || a.kind === 'soulx-vocal', 'only SoulX takes carry variants')
+  .refine((a) => a.variants === undefined || a.variants.dry !== undefined, 'a take with variants has its dry version')
+  .refine(
+    (a) => a.variants === undefined || (a.variants.loose === undefined) === (a.variants.looseDry === undefined),
+    'a take has its loose and looseDry versions together, or neither',
+  )
   .refine((a) => a.vocalFx?.approved !== true || a.muted !== true, 'an approved vocal effect is never muted');
 export type AIArtifact = z.infer<typeof AIArtifactSchema>;
