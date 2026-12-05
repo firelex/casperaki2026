@@ -73,7 +73,7 @@ const bare = (line: string) => bareLine(line).split(' ');
 const pairsOf = (words: readonly string[]) => words.slice(1).map((w, k) => `${words[k]} ${w}`);
 
 /** Where a chorus does not follow its form, in words for the lyric writer (0-based lines). */
-export function chorusProblems(lines: readonly string[], form: ChorusForm, title: string): { readonly line: number; readonly message: string }[] {
+export function chorusProblems(lines: readonly string[], form: ChorusForm, title: string, style?: MelodyStyle): { readonly line: number; readonly message: string }[] {
   // A title may repeat a phrase ("Round and Round and Round").
   const titlePairs = pairsOf(bare(title));
   const inTitle = titlePairs.filter((p, k) => titlePairs.indexOf(p) !== k);
@@ -81,9 +81,13 @@ export function chorusProblems(lines: readonly string[], form: ChorusForm, title
     const words = bare(text);
     const pairs = pairsOf(words);
     const twice = pairs.find((p, k) => p.split(' ')[0] !== p.split(' ')[1] && pairs.indexOf(p) !== k && !inTitle.includes(p));
-    if (twice) return [{ line: i, message: `"${twice}" comes twice inside this line. Say the phrase once; the whole line is repeated as a line of its own.` }];
+    const comesBack = !style || form.split(form[i % 4]!).length > 2;
+    if (twice) return [{ line: i, message: `"${twice}" comes twice inside this line. Say the phrase once${comesBack ? '; the whole line is repeated as a line of its own' : ', and finish the line with other words'}.` }];
     const group = i - (i % 4);
     const like = group + form.indexOf(form[i % 4]!);
+    // In a melody style, lines with letters of their own are lines of their own (a tune that develops needs new words).
+    const same = style && like === i ? lines.slice(group, i).findIndex((other) => bare(other).join(' ') === words.join(' ')) : -1;
+    if (same >= 0) return [{ line: i, message: `It is the same as line ${group + same + 1} of the chorus; write a different line here.` }];
     if (like === i || like >= lines.length || bare(lines[like]!).join(' ') === words.join(' ')) return [];
     return [{ line: i, message: `It must be exactly the same line as line ${like + 1} of the chorus, word for word.` }];
   });

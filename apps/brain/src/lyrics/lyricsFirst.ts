@@ -187,7 +187,7 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
     const problems = checkFreeLyrics({ ...keptLines, ...parsed }, { ...keptCounts, ...counts }, r.title, r.recentOpenings, shortLineMax(r), lineMax(r)).filter((p) => p.type in counts);
     const form = r.chorusForm;
     if (form) {
-      for (const t of r.types.filter((x) => x.type === 'chorus')) problems.push(...chorusProblems(parsed[t.type] ?? [], form, r.title).map((p) => ({ ...p, type: t.type })));
+      for (const t of r.types.filter((x) => x.type === 'chorus')) problems.push(...chorusProblems(parsed[t.type] ?? [], form, r.title, r.melodyStyle).map((p) => ({ ...p, type: t.type })));
     }
     if (problems.length === 0) return parsed;
     wrong = problems.map((p) => describeProblem(p, r)).join('\n');

@@ -200,4 +200,15 @@ describe("a melody style's lyrics", () => {
     }
     expect(chorusProblems([line['A']!, line['B']!, line['D']!, line['C']!], 'ABAC', 'Alive Tonight').map((p) => p.line)).toEqual([2]);
   });
+
+  it('lines that should differ must differ, and the advice never asks for a repeat', () => {
+    const line = 'Dancing under paper moon';
+    expect(chorusProblems([line, line, line, line], 'ABCD', 'Paper Moon', 'growingTune').map((p) => p.line)).toEqual([1, 2, 3]);
+    expect(chorusProblems([line, 'Hold on to me', line, 'Hold on to me'], 'ABAC', 'Paper Moon', 'shortAndSweet').map((p) => p.line)).toEqual([3]);
+    const [twice] = chorusProblems(['Hold me now and hold me now', 'b', 'c', 'd'], 'ABCD', 'Paper Moon', 'growingTune');
+    expect(twice!.message).toContain('comes twice inside this line');
+    expect(twice!.message).not.toContain('repeated as a line of its own');
+    // Catchy hook, the standard, is checked as before.
+    expect(chorusProblems([line, line, line, line], 'ABAB', 'Paper Moon')).toEqual([]);
+  });
 });
