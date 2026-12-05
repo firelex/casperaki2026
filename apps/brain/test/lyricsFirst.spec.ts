@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { chorusFormOf, chorusFormText, chorusProblems, lyricHabits } from '../src/lyrics/genreHabits.js';
+
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 import { ARTISTS, drawInspiration, situations } from '../src/lyrics/inspiration.js';
-import { applyLyricsFirst, orchestrate } from '@casperaki/arrangement';
+import { applyLyricsFirst, loadMelodyStyles, orchestrate } from '@casperaki/arrangement';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 
 import { MAX_ROUNDS, REASONING_ROUNDS, recentOpenings, writeLyricsFirst, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
@@ -61,6 +63,30 @@ describe('the lyrics-first lyricist', () => {
     expect(model.calls[0]!.thinking).toBe(false);
     const prompt = model.calls[0]!.messages.map((m) => m.content).join('\n');
     for (const s of ['Cinnamon Boulevard', 'Dua Lipa', 'a text you should not send at 2 a.m.', 'Verse (4 lines)', 'Chorus (4 lines)', '4 to 11 syllables']) expect(prompt).toContain(s);
+  });
+
+  it("tells the writer the genre's habits when the song has the new melodies, and nothing new otherwise", async () => {
+    const ask = async (habits?: readonly string[]) => {
+      const model = scripted([answer(GOOD)]);
+      await writeLyricsFirst(model, { ...REQUEST, ...(habits ? { habits } : {}) });
+      return model.calls[0]!.messages.map((m) => m.content).join('\n');
+    };
+    const marked = await ask(lyricHabits('brightPop'));
+    expect(marked).toContain('The title lands at the start or the end of the chorus');
+    expect(marked).toContain('8 in 10 chorus lines start with one or two unstressed syllables');
+    expect(marked).not.toContain('most of them 5 to 9');
+    expect(await ask()).toContain('most of them 5 to 9');
+    expect(() => lyricHabits('casperakiTechno')).toThrow(/casperakiTechno/u);
+  });
+
+  it('a chorus form: the title line comes back word for word, and no phrase is repeated inside a line', async () => {
+    const hook = ['Walk down Cinnamon Boulevard', 'Walk down Cinnamon Boulevard', 'Walk down Cinnamon Boulevard', 'You and me, we got so far'];
+    expect(chorusProblems(hook, 'AAAB', 'Cinnamon Boulevard')).toEqual([]);
+    expect(chorusProblems(hook, 'ABAB', 'Cinnamon Boulevard').map((p) => p.line)).toEqual([3]);
+    expect(chorusProblems(['Paper crown, paper crown', 'Paper crown, paper crown', 'Paper crown, paper crown', 'Look at me now'], 'AAAB', 'Cinnamon Boulevard').map((p) => p.line)).toEqual([0, 1, 2]);
+    // A phrase the title itself repeats may come twice.
+    expect(chorusProblems(Array(4).fill('Round and round and round we go'), 'AAAB', 'Round and Round and Round')).toEqual([]);
+    expect(chorusProblems(['Nobody knows, knows, knows', 'Nobody knows, knows, knows', 'Nobody knows, knows, knows', 'How the story goes'], 'AAAB', 'Cinnamon Boulevard')).toEqual([]);
   });
 
   it('sends a bad rhyme back once, naming the line, and keeps the rest', async () => {
@@ -124,5 +150,106 @@ describe('recent openings', () => {
     });
     expect(recentOpenings(store, 'o', 's1')).toEqual(['Driving with the windows down', 'Met you at the corner store']);
     store.close();
+  });
+});
+
+describe('the form of a chorus', () => {
+  it('is asked for without a sentence that allows changed lines', async () => {
+    const [a, b] = GOOD.chorus as [string, string];
+    const model = scripted([answer({ ...GOOD, chorus: [a, b, a, b] })]);
+    await writeLyricsFirst(model, { ...REQUEST, chorusForm: 'ABAB', habits: lyricHabits('brightPop') });
+    const brief = model.calls[0]!.messages[1]!.content;
+    expect(brief).toContain('word for word');
+    expect(brief).not.toContain('one word changed');
+  });
+
+  it('is the same every time a song\'s lyrics are written, and mostly a four-bar tune sung twice', () => {
+    expect(chorusFormOf('a')).toBe(chorusFormOf('a'));
+    const forms = Array.from({ length: 400 }, (_, i) => chorusFormOf(`song-${i}`));
+    const share = (f: string) => forms.filter((x) => x === f).length / forms.length;
+    expect(share('ABAB')).toBeGreaterThan(0.55);
+    expect(share('AAAB')).toBeGreaterThan(0.1);
+    expect(share('AABA')).toBeGreaterThan(0.07);
+  });
+});
+
+describe("a melody style's lyrics", () => {
+  const STYLES = ['shortAndSweet', 'oneLineLoop', 'growingTune', 'smoothFlow'] as const;
+
+  it("choruses come back as in the style's own songs, without the forms that contradict its name", () => {
+    const contradict: Record<string, string[]> = { shortAndSweet: [], oneLineLoop: ['AABC', 'ABCD'], growingTune: ['AAAB', 'AABA', 'ABAB'], smoothFlow: ['AAAB', 'AABA', 'ABAB'] };
+    for (const style of STYLES) {
+      const drawn = Array.from({ length: 1000 }, (_, i) => chorusFormOf(`song-${i}`, style));
+      const forms = Object.entries(loadMelodyStyles()[style].lyrics.forms).filter(([f]) => !contradict[style]!.includes(f));
+      const total = forms.reduce((a, [, x]) => a + x, 0);
+      expect(drawn.filter((f) => contradict[style]!.includes(f)), style).toEqual([]);
+      for (const [form, share] of forms) expect(Math.abs(drawn.filter((f) => f === form).length / 1000 - share / total), `${style} ${form}`).toBeLessThan(0.05);
+    }
+  });
+
+  it("lines are as long as its tunes need, and the genre's tone stays without its repeating", () => {
+    const short = lyricHabits('casperakiPop', 'shortAndSweet');
+    expect(short).toContain('Verse lines have 6 to 8 syllables.');
+    expect(short).toContain('Lines are rhythmic, like something shouted at a party.');
+    expect(short.join(' ')).not.toContain('again and again');
+    expect(chorusFormText('ABAB', 'shortAndSweet')).toContain('6 to 8 syllables');
+    expect(chorusFormText('ABCD', 'growingTune')).not.toContain('very repetitive');
+    expect(() => lyricHabits('casperakiTechno', 'shortAndSweet')).toThrow(/casperakiTechno/u);
+  });
+
+  it('each form is checked, in a chorus of 2, 4 and 6 lines', () => {
+    const line = { A: 'we are alive tonight', B: 'hold on to me', C: 'never look back again', D: 'running to the sea' } as Record<string, string>;
+    for (const form of ['ABAC', 'AABC', 'ABCD'] as const) {
+      for (const n of [2, 4, 6]) expect(chorusProblems(Array.from({ length: n }, (_, i) => line[form[i % 4]!]!), form, 'Alive Tonight'), `${form} ${n}`).toEqual([]);
+    }
+    expect(chorusProblems([line['A']!, line['B']!, line['D']!, line['C']!], 'ABAC', 'Alive Tonight').map((p) => p.line)).toEqual([2]);
+  });
+
+  it('lines that should differ must differ, and the advice never asks for a repeat', () => {
+    const line = 'Dancing under paper moon';
+    expect(chorusProblems([line, line, line, line], 'ABCD', 'Paper Moon', 'growingTune').map((p) => p.line)).toEqual([1, 2, 3]);
+    expect(chorusProblems([line, 'Hold on to me', line, 'Hold on to me'], 'ABAC', 'Paper Moon', 'shortAndSweet').map((p) => p.line)).toEqual([3]);
+    const [twice] = chorusProblems(['Hold me now and hold me now', 'b', 'c', 'd'], 'ABCD', 'Paper Moon', 'growingTune');
+    expect(twice!.message).toContain('comes twice inside this line');
+    expect(twice!.message).not.toContain('repeated as a line of its own');
+    // Catchy hook, the standard, is checked as before.
+    expect(chorusProblems([line, line, line, line], 'ABAB', 'Paper Moon')).toEqual([]);
+  });
+});
+
+describe('sub-phrases (songs made with phrasing)', () => {
+  const SENTENCE = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
+  const MARKED = {
+    verse: ['Saw your phone / light up again', 'A name I do not know', 'You said / it was nothing', 'But I could see it show'],
+    chorus: ['Cinnamon Boulevard / that is where we are', 'Dancing in the summer heat', 'Cinnamon Boulevard / that is where we are', 'Moving to the summer beat'],
+  };
+
+  it('asks for the marks only for songs made with phrasing', async () => {
+    const plain = scripted([answer(GOOD)]);
+    await writeLyricsFirst(plain, REQUEST);
+    expect(plain.calls[0]!.messages.map((m) => m.content).join('\n')).not.toContain(SENTENCE);
+    const marked = scripted([answer(MARKED)]);
+    await writeLyricsFirst(marked, { ...REQUEST, subPhrases: true });
+    expect(marked.calls[0]!.messages.map((m) => m.content).join('\n')).toContain(SENTENCE);
+  });
+
+  it('keeps the marks in the answer, and checks the lines without them', async () => {
+    const model = scripted([answer(MARKED)]);
+    expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
+    expect(model.calls).toHaveLength(1);
+  });
+
+  it('sends back a mark with only punctuation beside it', async () => {
+    const bad = { ...MARKED, verse: ['Saw your phone / , / light up again', ...MARKED.verse.slice(1)] };
+    const model = scripted([answer(bad), answer(MARKED)]);
+    expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
+    expect(model.calls[1]!.messages.at(-1)!.content).toContain("Do not start or end a line with ' / ', and never put two in a row.");
+  });
+
+  it('sends back a line that starts or ends with a mark, or has two in a row', async () => {
+    const bad = { ...MARKED, verse: ['/ Saw your phone light up again', ...MARKED.verse.slice(1)] };
+    const model = scripted([answer(bad), answer(MARKED)]);
+    expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
+    expect(model.calls[1]!.messages.at(-1)!.content).toContain("Do not start or end a line with ' / ', and never put two in a row.");
   });
 });

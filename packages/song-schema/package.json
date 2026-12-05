@@ -27,6 +27,10 @@
       "types": "./dist/ace-layer.d.ts",
       "import": "./dist/ace-layer.js"
     },
+    "./melody-styles": {
+      "types": "./dist/melody-styles.d.ts",
+      "import": "./dist/melody-styles.js"
+    },
     "./genres": {
       "types": "./dist/genres.d.ts",
       "import": "./dist/genres.js"

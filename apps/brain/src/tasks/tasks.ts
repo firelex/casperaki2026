@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { canonicalStringifySong, parseSong, producedVocals, rapLineCount, userAudioTracks, type MixOverrides, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -32,6 +32,7 @@ import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionL
 import type { EventHub } from '../events.js';
 import type { ChatModel } from '../llm/chatModel.js';
 import { drawInspiration } from '../lyrics/inspiration.js';
+import { chorusFormOf, lyricHabits } from '../lyrics/genreHabits.js';
 import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst } from '../lyrics/lyricsFirst.js';
 import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, planSinging, SingError } from '../sing/plan.js';
@@ -1347,6 +1348,7 @@ export class BackgroundTasks {
           const words = sung.find((x) => x.name === p.part || x.type === p.part)?.words.filter((w) => w.length > 0) ?? [];
           return words.length >= p.lines ? [{ type: p.part, label: label(p.part, p.type), lines: words.slice(0, p.lines) }] : [];
         });
+      const melodyStyle = melodyStyleOf(generatorContext(params));
       const lyrics = await writeLyricsFirst(model, {
         types,
         ...(chosen ? { kept } : {}),
@@ -1354,6 +1356,8 @@ export class BackgroundTasks {
         genre: params.genre,
         recentOpenings: recentOpenings(this.deps.store, task.ownerId, songId),
         inspiration: drawInspiration(Math.random),
+        ...(hasPhrasing(generatorContext(params)) ? { subPhrases: true } : {}),
+        ...(isCatchy(generatorContext(params)) ? { habits: lyricHabits(params.genre, melodyStyle), chorusForm: chorusFormOf(params.seed, melodyStyle), ...(melodyStyle ? { melodyStyle } : {}) } : {}),
       });
       return { lyricsFirst: lyrics };
     }

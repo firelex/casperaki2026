@@ -275,10 +275,13 @@ describe('EDM lesson: quieter melodic parts under the voice (owner 2026-12-03)',
 });
 
 describe('EDM lesson: simple hooks sung whole (owner 2026-12-03: "much simpler" melodies)', () => {
-  it('a fresh song sings few notes a bar; an older song keeps its melody', async () => {
+  it('a song made with the lesson sings few notes a bar; an older song keeps its melody', async () => {
     const { freshGenerateParams, orchestrate: make } = await import('../src/index.js');
-    const p = freshGenerateParams({ genre: 'edm', key: 'Am', bpm: 128, seed: 'simple-1' });
-    const { recipeLessons: _mark, ...before } = p.params as Record<string, unknown>;
+    const fresh = freshGenerateParams({ genre: 'edm', key: 'Am', bpm: 128, seed: 'simple-1' });
+    // New songs follow the melody formula instead (owner 2026-12-04: "The new rules trump everything").
+    const { catchyMelodies: _new, ...lesson } = fresh.params as Record<string, unknown>;
+    const p = { ...fresh, params: lesson };
+    const { recipeLessons: _mark, ...before } = lesson;
     const perBar = (song: ReturnType<typeof make>) => {
       // The verse and pre-chorus: the chorus comes from the Schlager bank (a later lesson).
       const bars = song.songStructure.filter((s) => /^(verse|preChorus)/.test(s.name)).flatMap((s) => ((song.arrangement[s.name]!.overrides as { Vocal?: { bars: { notes: object }[] } }).Vocal?.bars ?? []));

@@ -50,6 +50,7 @@ Casperaki is, and will remain, a **four-layer system**:
 **Live scoreboards**
 - [`54n-unproven-audio-lanes.md`](54n-unproven-audio-lanes.md) — per-lane render status board
 - [`54w-engine-bridge-consolidation.md`](54w-engine-bridge-consolidation.md) — brain→engine bridge overview
+- [`77-catchier-melodies.md`](77-catchier-melodies.md) — how sung melodies are chosen: Dr. Luke's formula, the hooks, where to change it
 - [`57-state-of-port.md`](57-state-of-port.md) — port checkpoint (2026-06-10; partly superseded by the to-dos)
 
 **Active workstreams**

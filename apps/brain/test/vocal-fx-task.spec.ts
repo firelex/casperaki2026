@@ -84,8 +84,8 @@ async function songWithLyrics(h: Harness, seed: string): Promise<{ id: string; s
 
 /** A saved project whose song is sung (every sung section has its lead take). The default seed was 'vocal-fx' until
  *  the generated song under it changed so that its Backing vocals 1 in chorus1 spans E2-C4, which Sing refuses (no
- *  octave puts it in F3-A5); 'vocal-fx-key' still makes a song that can be sung. */
-async function sungSong(h: Harness, seed = 'vocal-fx-key'): Promise<{ id: string; song: Song }> {
+ *  octave puts it in F3-A5); 'vocal-fx-i' makes a song that can be sung and whose effects copy into other sections. */
+async function sungSong(h: Harness, seed = 'vocal-fx-i'): Promise<{ id: string; song: Song }> {
   const { id, song } = await songWithLyrics(h, seed);
   const r = await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: id, song, singerId: 'yue2_female_dry2' });
   expect(r.status).toBe(201);
@@ -670,7 +670,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
 
   it('a normal run copies each chosen moment into the other sections of its type, ticked like it, outside the caps', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
-    const { song } = await sungSong(h);
+    const { song } = await sungSong(h, 'vocal-fx-copy'); // a song whose effects are copied into other sections
     const lines = linesOf(song);
     const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
     const { copies } = copyMoments(song, lines, song.bpm, chosen);
@@ -927,7 +927,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
 
     it('copies the whole group into the sections of its type; approving the chosen effect in every copy switches each group to it (Review Focus 3)', async () => {
       const h = await boot(openSongsStore({ path: ':memory:' }));
-      const { song } = await sungSong(h);
+      const { song } = await sungSong(h, 'vocal-fx-copy'); // a song whose effects are copied into other sections
       const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
       const fx = vocalFxOf(once);
       const seg = (a: (typeof fx)[number]) => (a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '');

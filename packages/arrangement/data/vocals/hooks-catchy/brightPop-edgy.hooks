@@ -1,0 +1,408 @@
+# Bright Pop, edgy: short figures repeated like a chant, narrow, off the beat, mostly minor.
+
+hook: Cold Little Engine
+type: Verse
+tempo: 104-122
+feel: icy
+style: brightPop
+strategy: edgy
+chords: Am | Am | F | G | Am | Am | F | G
+melody: r:0.5 c4:0.5 c4:0.5 a3:0.5 c4:1 d4:0.5 c4:0.5- | c4:1 a3:1 r:2 | r:1 a3:0.5 c4:1 c4:0.5 d4:0.5 e4:0.5- | e4:0.5 d4:1.5 r:2 |
+        r:0.5 c4:0.5 c4:0.5 a3:0.5 c4:1 d4:0.5 e4:0.5- | e4:1 d4:0.5 c4:1.5 r:1 | r:1 a3:0.5 c4:1 c4:0.5 a3:0.5 r:0.5 | b3:2 r:2
+
+hook: Velvet Barbed Wire
+type: Verse
+tempo: 100-118
+feel: sly
+style: brightPop
+strategy: edgy
+chords: Am | Dm | F | E | Am | Dm | F | E
+melody: e4:0.5 e4:0.5 r:0.5 d4:0.5 e4:0.5 e4:1 r:0.5 | r:0.5 g4:0.5 e4:0.5 d4:1.5 r:1 | r:1 c4:0.5 c4:0.5 c4:1 d4:0.5 c4:0.5- | c4:0.5 b3:2 r:1.5 |
+        e4:0.5 e4:0.5 r:0.5 d4:0.5 e4:0.5 e4:1 r:0.5 | r:0.5 g4:0.5 e4:0.5 f4:1.5 r:1 | r:0.5 f4:0.5 e4:1 c4:1 d4:0.5 r:0.5 | b3:2 r:2
+
+hook: Elevator Teeth
+type: Verse
+tempo: 108-126
+feel: chant
+style: brightPop
+strategy: edgy
+leadin: yes
+chords: F | Am | Am | F | F | Am | Am | F | F
+melody: r:3 a3:0.5 b3:0.5 | c4:1 c4:0.5 b3:0.5 c4:1 r:1 | r:0.5 c4:0.5 b3:0.5 a3:1 r:0.5 a3:0.5 b3:0.5 | c4:1 d4:0.5 e4:1 d4:0.5 c4:1 | r:3 a3:0.5 b3:0.5 |
+        c4:1 c4:0.5 b3:0.5 c4:1 r:1 | r:0.5 c4:0.5 b3:0.5 g3:1 r:0.5 a3:0.5 b3:0.5 | c4:1 d4:0.5 e4:1 d4:0.5 c4:1- | c4:1 a3:2 r:1
+
+hook: Paper Tigers Only
+type: Verse
+tempo: 110-128
+feel: taunting
+style: brightPop
+strategy: edgy
+chords: Dm | Am | Dm | Am | Dm | Am | Dm | Am
+melody: a3:0.5 d4:1 d4:0.5 r:0.5 d4:0.5 e4:0.5 f4:0.5- | f4:0.5 e4:1.5 r:2 | r:0.5 f4:0.5 e4:0.5 d4:1 e4:0.5 d4:0.5 c4:0.5- | c4:1 r:3 |
+        a3:0.5 d4:1 d4:0.5 r:0.5 d4:0.5 e4:0.5 f4:0.5- | f4:0.5 g4:0.5 e4:1 r:2 | r:0.5 f4:0.5 e4:0.5 d4:1 e4:0.5 d4:0.5 b3:0.5 | c4:2 r:2
+
+hook: Neon Small Print
+type: Verse
+tempo: 100-114
+feel: cool
+style: brightPop
+strategy: edgy
+chords: Am | G | F | F | Am | G | F | F
+melody: r:1 e4:1.5 d4:0.5 c4:0.5 d4:0.5- | d4:1 b3:1 r:2 | r:1 c4:0.5 c4:0.5 c4:0.5 a3:0.5 c4:1- | c4:1 r:3 |
+        r:1 e4:1.5 d4:0.5 c4:0.5 d4:0.5- | d4:1 d4:0.5 e4:1.5 r:1 | r:1 c4:0.5 c4:0.5 c4:0.5 a3:0.5 g3:1- | g3:1 a3:2 r:1
+
+hook: Ten Missed Calls
+type: Verse
+tempo: 112-130
+feel: insistent
+style: brightPop
+strategy: edgy
+chords: Am | Dm7 | Am | Am | Am | Dm7 | Am | Am
+melody: r:0.5 a3:0.5 a3:0.5 a3:0.5 a3:1 c4:0.5 a3:0.5 | r:0.5 c4:0.5 d4:1.5 r:1.5 | r:1 e4:0.5 d4:0.5 c4:1 d4:0.5 c4:0.5 | a3:2 r:2 |
+        r:0.5 a3:0.5 a3:0.5 a3:0.5 a3:1 c4:0.5 a3:0.5 | r:0.5 c4:0.5 d4:0.5 f4:1 r:1.5 | r:1 e4:0.5 d4:0.5 c4:1 d4:0.5 e4:0.5- | e4:2 r:2
+
+hook: Borrowed Sunglasses
+type: Verse
+tempo: 102-120
+feel: strut
+style: brightPop
+strategy: edgy
+chords: Em | Am | Em | Am | Em | Am | Em | Am
+melody: r:0.5 g3:1 b3:1 b3:1 d4:0.5- | d4:0.5 c4:1.5 r:2 | r:0.5 b3:1 d4:0.5 b3:0.5 g3:0.5 a3:1- | a3:1 r:3 |
+        r:0.5 g3:1 b3:1 b3:1 d4:0.5- | d4:0.5 e4:1.5 r:2 | r:0.5 b3:1 d4:0.5 b3:0.5 a3:0.5 r:1 | c4:2 r:2
+
+hook: Polite Little Riot
+type: Verse
+tempo: 106-124
+feel: mocking
+style: brightPop
+strategy: edgy
+leadin: yes
+chords: Am | Dm | F | Am | Am | Dm | F | Am | Am
+melody: r:2.5 e4:0.5 e4:0.5 d4:0.5 | f4:1 d4:0.5 d4:1 e4:0.5 d4:0.5 r:0.5 | r:0.5 d4:0.5 c4:1 r:0.5 e4:0.5 e4:0.5 d4:0.5 | c4:1 a3:0.5 c4:1 d4:0.5 c4:0.5 r:0.5 | r:0.5 d4:0.5 c4:1 r:0.5 e4:0.5 e4:0.5 d4:0.5 |
+        f4:1 d4:0.5 d4:1 e4:0.5 d4:0.5 r:0.5 | r:0.5 e4:0.5 f4:1 r:0.5 e4:0.5 e4:0.5 d4:0.5 | c4:1 a3:0.5 c4:1 d4:0.5 b3:0.5 r:0.5 | r:0.5 b3:0.5 a3:2 r:1
+
+hook: Static Perfume
+type: Verse
+tempo: 100-116
+feel: hypnotic
+style: brightPop
+strategy: edgy
+chords: Am | Em | F | G | Am | Em | F | G
+melody: c4:1 e4:0.5 r:1 e4:0.5 c4:0.5 d4:0.5 | r:0.5 b3:1 r:2.5 | r:0.5 a3:0.5 c4:1 c4:0.5 b3:0.5 c4:0.5 d4:0.5- | d4:2 r:2 |
+        c4:1 e4:0.5 r:1 e4:0.5 c4:0.5 d4:0.5 | r:0.5 d4:0.5 e4:1.5 r:1.5 | r:0.5 c4:0.5 c4:1 c4:0.5 b3:0.5 a3:0.5 r:0.5 | b3:2 r:2
+
+hook: Second Skin Season
+type: Verse
+tempo: 104-120
+feel: moody
+style: brightPop
+strategy: edgy
+chords: Am7 | Am7 | Dm | Em | Am7 | Am7 | Dm | Em
+melody: r:1.5 g4:1 e4:0.5 g4:0.5 e4:0.5- | e4:1 d4:1 r:2 | r:0.5 d4:0.5 f4:1 d4:0.5 f4:0.5 e4:0.5 d4:0.5 | e4:1.5 r:2.5 |
+        r:1.5 g4:1 e4:0.5 g4:0.5 e4:0.5- | e4:1 c4:1 r:2 | r:0.5 d4:0.5 f4:1 d4:0.5 f4:0.5 e4:0.5 d4:0.5 | b3:2 r:2
+
+hook: Countdown Manners
+type: Pre-chorus
+tempo: 108-126
+feel: building
+style: brightPop
+strategy: edgy
+chords: F | G | Am | Am | F | G | Em | Em
+melody: r:0.5 c4:0.5 c4:0.5 d4:0.5 c4:1 d4:0.5 e4:0.5- | e4:0.5 d4:1.5 r:2 | r:0.5 e4:0.5 e4:0.5 g4:0.5 e4:1 d4:0.5 e4:0.5- | e4:1.5 r:2.5 |
+        r:0.5 c4:0.5 c4:0.5 d4:0.5 c4:1 d4:0.5 e4:0.5- | e4:0.5 g4:1.5 r:2 | r:0.5 g4:0.5 g4:0.5 a4:0.5 g4:1 a4:0.5 b4:0.5- | b4:3 r:1
+
+hook: Thin Ice Etiquette
+type: Pre-chorus
+tempo: 102-118
+feel: tense
+style: brightPop
+strategy: edgy
+chords: Dm | Dm | F | G | Dm | Dm | F | G
+melody: d4:1.5 f4:0.5 r:0.5 f4:0.5 e4:0.5 f4:0.5- | f4:1 d4:1 r:2 | f4:1.5 g4:0.5 r:0.5 g4:0.5 f4:0.5 g4:0.5- | g4:2 r:2 |
+        d4:1.5 f4:0.5 r:0.5 f4:0.5 e4:0.5 f4:0.5- | f4:0.5 g4:0.5 a4:1 r:2 | a4:1.5 c5:0.5 r:0.5 c5:0.5 a4:0.5 r:0.5 | b4:3 r:1
+
+hook: Fuses and Flowers
+type: Pre-chorus
+tempo: 106-124
+feel: rising
+style: brightPop
+strategy: edgy
+leadin: yes
+chords: Am | F | Em | F | G | F | Em | F | G
+melody: r:3 e4:0.5 e4:0.5 | f4:1 e4:0.5 f4:1 e4:0.5 f4:0.5 r:0.5 | g4:1.5 r:1.5 e4:0.5 e4:0.5 | f4:1 g4:0.5 a4:1 g4:0.5 f4:0.5 r:0.5 | g4:1.5 r:1.5 e4:0.5 e4:0.5 |
+        f4:1 e4:0.5 f4:1 e4:0.5 f4:0.5 r:0.5 | g4:0.5 b4:1 r:1.5 g4:0.5 g4:0.5 | a4:1 g4:0.5 a4:1 b4:0.5 c5:0.5 r:0.5 | b4:3 r:1
+
+hook: Loose Cannon Ballet
+type: Pre-chorus
+tempo: 110-128
+feel: stabbing
+style: brightPop
+strategy: edgy
+chords: Am | G | F | E | Am | G | F | E
+melody: r:0.5 e4:0.5 r:0.5 e4:0.5 e4:0.5 d4:0.5 e4:1 | r:0.5 e4:0.5 d4:1.5 r:1.5 | r:0.5 f4:0.5 r:0.5 f4:0.5 f4:0.5 e4:0.5 f4:1 | r:0.5 f4:0.5 e4:1.5 r:1.5 |
+        r:0.5 e4:0.5 r:0.5 e4:0.5 e4:0.5 d4:0.5 e4:1 | r:0.5 e4:0.5 g4:1.5 r:1.5 | r:0.5 a4:0.5 r:0.5 a4:0.5 a4:0.5 g4:0.5 a4:1 | r:0.5 a4:0.5 g#4:2 r:1
+
+hook: Pulse in Disguise
+type: Pre-chorus
+tempo: 104-122
+feel: urgent
+style: brightPop
+strategy: edgy
+chords: Dm | Am | F | G | Dm | Am | F | G
+melody: r:1 f4:0.5 e4:0.5 f4:1.5 a4:0.5- | a4:1.5 g4:0.5 r:2 | r:1 f4:0.5 e4:0.5 f4:1.5 g4:0.5- | g4:2 r:2 |
+        r:1 f4:0.5 e4:0.5 f4:1.5 a4:0.5- | a4:1 c5:1 r:2 | r:1 c5:0.5 b4:0.5 c5:1.5 r:0.5 | b4:3 r:1
+
+hook: Elbows and Silk
+type: Pre-chorus
+tempo: 100-116
+feel: dark
+style: brightPop
+strategy: edgy
+chords: Am | Am | Dm | E | Am | Am | Dm | E
+melody: r:0.5 c4:0.5 b3:0.5 c4:1 e4:1 e4:0.5- | e4:0.5 d4:0.5 c4:1 r:2 | r:0.5 d4:0.5 f4:1 f4:0.5 e4:1 d4:0.5- | d4:0.5 e4:1.5 r:2 |
+        r:0.5 c4:0.5 b3:0.5 c4:1 e4:1 e4:0.5- | e4:0.5 g4:0.5 e4:1 r:2 | r:0.5 f4:0.5 a4:1 a4:0.5 f4:1 a4:0.5- | a4:1 g#4:2 r:1
+
+hook: Traffic Light Theory
+type: Pre-chorus
+tempo: 112-130
+feel: clipped
+style: brightPop
+strategy: edgy
+chords: F | F | G | Am | F | F | G | G
+melody: a4:0.5 r:0.5 a4:0.5 g4:0.5 r:0.5 a4:0.5 g4:0.5 f4:0.5 | r:0.5 f4:0.5 g4:0.5 f4:1 r:1.5 | g4:0.5 r:0.5 g4:0.5 f4:0.5 r:0.5 g4:0.5 a4:0.5 b4:0.5- | b4:0.5 a4:1.5 r:2 |
+        a4:0.5 r:0.5 a4:0.5 g4:0.5 r:0.5 a4:0.5 g4:0.5 f4:0.5 | r:0.5 f4:0.5 g4:0.5 a4:1 r:1.5 | b4:0.5 r:0.5 b4:0.5 a4:0.5 r:0.5 b4:0.5 c5:0.5 d5:0.5- | d5:3 r:1
+
+hook: Fuse Box Perfume
+type: Pre-chorus
+tempo: 108-124
+feel: coiled
+style: brightPop
+strategy: edgy
+leadin: yes
+chords: Dm | Dm | F | Am | G | Dm | F | Am | G
+melody: r:2.5 f4:0.5 e4:0.5 f4:0.5 | d4:1.5 r:1 f4:0.5 e4:0.5 f4:0.5 | a4:1.5 r:1 f4:0.5 e4:0.5 f4:0.5 | e4:1.5 r:1 e4:0.5 d4:0.5 e4:0.5 | g4:1.5 r:1 f4:0.5 e4:0.5 f4:0.5 |
+        d4:1.5 r:1 f4:0.5 e4:0.5 f4:0.5 | c5:1.5 r:1 b4:0.5 a4:0.5 b4:0.5 | c5:1.5 r:1 b4:0.5 a4:0.5 b4:0.5 | d5:3 r:1
+
+hook: Matches Only
+type: Pre-chorus
+tempo: 100-112
+feel: smouldering
+style: brightPop
+strategy: edgy
+chords: Em | F | Em | F | Em | F | G | G
+melody: r:0.5 e4:1 e4:0.5 g4:2 | f4:2 r:2 | r:0.5 e4:1 e4:0.5 g4:1 a4:1 | a4:2 r:2 |
+        r:0.5 e4:1 e4:0.5 g4:2 | a4:1 c5:1 r:2 | r:0.5 b4:1 b4:0.5 d5:1 c5:1 | b4:3 r:1
+
+hook: Barefoot Getaway
+type: Pre-chorus
+tempo: 114-130
+feel: breathless
+style: brightPop
+strategy: edgy
+chords: Am | F | Dm | G | Am | F | Dm | G
+melody: e4:0.5 e4:0.5 e4:0.5 c4:1 e4:1 d4:0.5- | d4:0.5 c4:1.5 r:2 | f4:0.5 f4:0.5 f4:0.5 d4:1 f4:1 e4:0.5- | e4:0.5 d4:1.5 r:2 |
+        e4:0.5 e4:0.5 e4:0.5 c4:1 e4:1 g4:0.5- | g4:0.5 a4:1.5 r:2 | a4:0.5 a4:0.5 a4:0.5 f4:1 a4:1 c5:0.5- | c5:0.5 b4:2.5 r:1
+
+hook: Never Your Echo
+type: Chorus
+tempo: 106-124
+feel: defiant
+style: brightPop
+strategy: edgy
+chords: Am | F | C | G | Am | F | C | G
+melody: r:0.5 c5:0.5 c5:0.5 a4:0.5 c5:1.5 r:0.5 | r:0.5 c5:0.5 a4:2 r:1 | r:0.5 c5:0.5 c5:0.5 b4:0.5 c5:1 d5:1 | b4:2 r:2 |
+        r:0.5 c5:0.5 c5:0.5 a4:0.5 c5:1.5 r:0.5 | r:0.5 d5:0.5 c5:2 r:1 | r:0.5 c5:0.5 c5:0.5 b4:0.5 c5:1 e5:1 | d5:3 r:1
+
+hook: Bite the Confetti
+type: Chorus
+tempo: 104-120
+feel: glittering
+style: brightPop
+strategy: edgy
+chords: Am | Em | F | F | Am | Em | F | F
+melody: e5:2.5 c5:0.5 d5:0.5 b4:0.5- | b4:2 r:2 | r:0.5 a4:0.5 c5:1 a4:0.5 c5:1 d5:0.5- | d5:0.5 c5:1.5 r:2 |
+        e5:2.5 c5:0.5 d5:0.5 b4:0.5- | b4:1 d5:1 r:2 | r:0.5 c5:0.5 c5:1 a4:0.5 b4:1 a4:0.5- | a4:2 r:2
+
+hook: Loud in Velvet
+type: Chorus
+tempo: 108-126
+feel: swagger
+style: brightPop
+strategy: edgy
+leadin: yes
+chords: Am | F | G | Am | Am | F | G | Am | Am
+melody: r:3 a4:0.5 a4:0.5 | c5:1.5 a4:1 c5:0.5 a4:1 | b4:2 r:1 a4:0.5 a4:0.5 | c5:1.5 a4:1 c5:0.5 d5:1 | c5:2 r:1 a4:0.5 a4:0.5 |
+        c5:1.5 a4:1 c5:0.5 a4:1 | d5:2 r:1 c5:0.5 c5:0.5 | e5:1.5 c5:1 d5:0.5 c5:1 | a4:3 r:1
+
+hook: Skyscraper Manners
+type: Chorus
+tempo: 110-128
+feel: offbeat
+style: brightPop
+strategy: edgy
+chords: Dm | Am | F | G | Dm | Am | F | G
+melody: r:0.5 d5:1 d5:1 c5:0.5 d5:1 | r:0.5 c5:1 a4:1.5 r:1 | r:0.5 c5:1 c5:1 a4:0.5 c5:1 | r:0.5 b4:2 r:1.5 |
+        r:0.5 d5:1 d5:1 c5:0.5 d5:1 | r:0.5 c5:1 e5:1.5 r:1 | r:0.5 c5:1 c5:1 d5:0.5 c5:1 | r:0.5 b4:2.5 r:1
+
+hook: Gold on Concrete
+type: Chorus
+tempo: 100-114
+feel: proud
+style: brightPop
+strategy: edgy
+chords: Am | Am | F | G | Am | Am | F | G
+melody: e4:0.5 a4:1.5 r:0.5 a4:0.5 g4:0.5 a4:0.5- | a4:2 r:2 | r:1 a4:0.5 a4:0.5 c5:1 a4:0.5 g4:0.5- | g4:2 r:2 |
+        e4:0.5 a4:1.5 r:0.5 a4:0.5 g4:0.5 a4:0.5- | a4:0.5 c5:1.5 r:2 | r:1 c5:0.5 d5:0.5 c5:1 a4:0.5 r:0.5 | b4:3 r:1
+
+hook: Zero Apologies
+type: Chorus
+tempo: 114-130
+feel: chant
+style: brightPop
+strategy: edgy
+chords: F | Am | G | Em | F | Am | G | Em
+melody: c5:0.5 c5:0.5 r:0.5 c5:0.5 c5:0.5 r:0.5 c5:0.5 a4:0.5 | c5:2 r:2 | b4:0.5 b4:0.5 r:0.5 b4:0.5 b4:0.5 r:0.5 b4:0.5 g4:0.5 | b4:2 r:2 |
+        c5:0.5 c5:0.5 r:0.5 c5:0.5 c5:0.5 r:0.5 c5:0.5 a4:0.5 | e5:1 d5:1 r:2 | b4:0.5 b4:0.5 r:0.5 b4:0.5 d5:0.5 r:0.5 c5:0.5 b4:0.5 | g4:3 r:1
+
+hook: Fever in Stereo
+type: Chorus
+tempo: 100-116
+feel: dramatic
+style: brightPop
+strategy: edgy
+chords: Am | G | F | E | Am | G | F | E
+melody: r:0.5 a4:0.5 e5:2 d5:0.5 c5:0.5- | c5:0.5 b4:1.5 r:2 | r:0.5 a4:0.5 c5:2 b4:0.5 a4:0.5- | a4:0.5 g#4:1.5 r:2 |
+        r:0.5 a4:0.5 e5:2 d5:0.5 e5:0.5- | e5:0.5 d5:1.5 r:2 | r:0.5 c5:0.5 c5:2 b4:0.5 a4:0.5- | a4:0.5 b4:2.5 r:1
+
+hook: Teeth and Tinsel
+type: Chorus
+tempo: 108-124
+feel: snarling
+style: brightPop
+strategy: edgy
+leadin: yes
+chords: E | Am | C | G | G | Am | C | G | Am
+melody: r:3 b4:0.5 b4:0.5 | c5:1 b4:0.5 a4:1.5 r:1 | r:0.5 c5:0.5 b4:0.5 g4:1 r:0.5 b4:0.5 b4:0.5 | d5:1 c5:0.5 b4:1.5 r:1 | r:0.5 b4:0.5 a4:0.5 b4:1 r:0.5 b4:0.5 b4:0.5 |
+        c5:1 b4:0.5 a4:1.5 r:1 | r:0.5 c5:0.5 c5:0.5 e5:1 r:0.5 e5:0.5 e5:0.5 | d5:1 c5:0.5 b4:1.5 r:1 | r:0.5 b4:0.5 c5:2 r:1
+
+hook: Halo on Backwards
+type: Chorus
+tempo: 102-118
+feel: cool
+style: brightPop
+strategy: edgy
+chords: F | F | Am | Am | F | F | Am | Am
+melody: r:1 a4:0.5 g4:0.5 a4:1 c5:1- | c5:2 r:2 | r:1 c5:0.5 b4:0.5 c5:1 a4:1 | r:0.5 b4:0.5 a4:1.5 r:1.5 |
+        r:1 a4:0.5 g4:0.5 a4:1 c5:1- | c5:1 d5:1 r:2 | r:1 e5:0.5 d5:0.5 e5:1 c5:1 | b4:1 c5:2 r:1
+
+hook: Crown of Sparks
+type: Chorus
+tempo: 112-128
+feel: driving
+style: brightPop
+strategy: edgy
+chords: Dm | F | C | G | Dm | F | C | G
+melody: a4:1 a4:0.5 c5:1 d5:1.5- | d5:0.5 c5:1.5 r:2 | r:0.5 e5:0.5 d5:0.5 c5:1 d5:0.5 c5:0.5 b4:0.5- | b4:1.5 r:2.5 |
+        a4:1 a4:0.5 c5:1 d5:1.5- | d5:0.5 c5:0.5 c5:1 r:2 | r:0.5 e5:0.5 d5:0.5 c5:1 d5:0.5 e5:0.5 r:0.5 | d5:3 r:1
+
+hook: Quiet Machinery
+type: Bridge
+tempo: 100-118
+feel: suspended
+style: brightPop
+strategy: edgy
+chords: Dm | Am | Bb | F | Dm | Am | Bb | F
+melody: r:0.5 f4:1 e4:0.5 f4:2- | f4:0.5 e4:1.5 r:2 | r:0.5 d4:1 c4:0.5 d4:2- | d4:0.5 c4:1.5 r:2 |
+        r:0.5 f4:1 e4:0.5 f4:2- | f4:0.5 a4:1.5 r:2 | r:0.5 bb4:1 a4:0.5 bb4:2- | bb4:0.5 a4:2.5 r:1
+
+hook: Someone Else's Sky
+type: Bridge
+tempo: 104-122
+feel: hypnotic
+style: brightPop
+strategy: edgy
+chords: F | Em | F | Em | F | Em | F | E
+melody: r:1.5 a4:0.5 a4:1 g4:1 | r:0.5 g4:0.5 e4:2 r:1 | r:1.5 a4:0.5 a4:1 c5:1 | r:0.5 c5:0.5 b4:2 r:1 |
+        r:1.5 a4:0.5 a4:1 g4:1 | r:0.5 g4:0.5 b4:2 r:1 | r:1.5 c5:0.5 c5:1 a4:1 | r:0.5 a4:0.5 g#4:2 r:1
+
+hook: Last Clean Shirt
+type: Bridge
+tempo: 108-126
+feel: spoken
+style: brightPop
+strategy: edgy
+chords: Dm | G | C | E7 | Dm | G | F | E7
+melody: f4:0.5 f4:0.5 r:0.5 f4:0.5 f4:0.5 e4:0.5 d4:1 | r:0.5 e4:0.5 d4:1.5 r:1.5 | e4:0.5 e4:0.5 r:0.5 e4:0.5 e4:0.5 d4:0.5 c4:1 | r:0.5 c4:0.5 e4:1.5 r:1.5 |
+        f4:0.5 f4:0.5 r:0.5 f4:0.5 f4:0.5 e4:0.5 d4:1 | r:0.5 e4:0.5 g4:1.5 r:1.5 | a4:0.5 a4:0.5 r:0.5 a4:0.5 a4:0.5 g4:0.5 a4:1 | r:0.5 a4:0.5 b4:2 r:1
+
+hook: Slow Glass Falling
+type: Bridge
+tempo: 100-114
+feel: weightless
+style: brightPop
+strategy: edgy
+chords: Ab | Bb | C | G | Ab | Bb | F | G
+melody: r:1 c5:1.5 c5:0.5 c5:0.5 d5:0.5- | d5:2 r:2 | r:1 e5:1.5 d5:0.5 c5:0.5 d5:0.5- | d5:0.5 b4:1.5 r:2 |
+        r:1 c5:1.5 c5:0.5 c5:0.5 d5:0.5- | d5:1 bb4:1 r:2 | r:1 a4:1.5 a4:0.5 c5:0.5 r:0.5 | b4:3 r:1
+
+hook: Emergency Stars
+type: Bridge
+tempo: 110-128
+feel: climbing
+style: brightPop
+strategy: edgy
+leadin: yes
+chords: Am | Am | Em | Dm | E | Am | Em | Dm | E
+melody: r:3.5 e4:0.5 | a4:1 g4:0.5 a4:1 g4:0.5 e4:0.5 r:0.5 | r:0.5 e4:0.5 g4:1.5 r:1 f4:0.5 | f4:1 e4:0.5 f4:1 e4:0.5 d4:0.5 r:0.5 | r:0.5 d4:0.5 e4:1.5 r:1 e4:0.5 |
+        a4:1 g4:0.5 a4:1 g4:0.5 e4:0.5 r:0.5 | r:0.5 g4:0.5 b4:1.5 r:1 a4:0.5 | a4:1 b4:0.5 a4:1 f4:0.5 a4:0.5 r:0.5 | r:0.5 a4:0.5 g#4:2 r:1
+
+hook: Tangerine Alarm
+type: Bridge
+tempo: 112-130
+feel: bright
+style: brightPop
+strategy: edgy
+chords: F | C | G | Am | F | C | G | Am
+melody: a4:1.5 f4:1.5 g4:1 | e4:2 r:2 | r:0.5 g4:0.5 g4:1 b4:0.5 a4:1 g4:0.5- | g4:0.5 a4:1.5 r:2 |
+        a4:1.5 f4:1.5 g4:1 | c5:2 r:2 | r:0.5 b4:0.5 b4:1 d5:0.5 c5:1 b4:0.5- | b4:0.5 c5:2.5 r:1
+
+hook: Shadow with Manners
+type: Bridge
+tempo: 102-120
+feel: sparse
+style: brightPop
+strategy: edgy
+chords: Dm7 | Dm7 | Am7 | Am7 | Dm7 | Dm7 | Am7 | E
+melody: r:0.5 a4:1 r:0.5 a4:0.5 c5:0.5 a4:1 | r:0.5 g4:0.5 f4:1.5 r:1.5 | r:0.5 g4:1 r:0.5 g4:0.5 a4:0.5 g4:1 | r:0.5 g4:0.5 e4:1.5 r:1.5 |
+        r:0.5 a4:1 r:0.5 a4:0.5 c5:0.5 a4:1 | r:0.5 c5:0.5 d5:1.5 r:1.5 | r:0.5 c5:1 r:0.5 c5:0.5 d5:0.5 c5:1 | r:0.5 c5:0.5 b4:2 r:1
+
+hook: Runway for Ghosts
+type: Bridge
+tempo: 100-112
+feel: floating
+style: brightPop
+strategy: edgy
+chords: Fmaj7 | G | Em | Am | Fmaj7 | G | Em | Am
+melody: r:0.5 e4:0.5 a4:2 g4:1 | b4:2 r:2 | r:0.5 b4:0.5 g4:2 f4:1 | e4:2 r:2 |
+        r:0.5 e4:0.5 a4:2 g4:1 | b4:1 d5:1 r:2 | r:0.5 d5:0.5 b4:2 c5:1 | a4:3 r:1
+
+hook: Cheap Thunder
+type: Bridge
+tempo: 106-124
+feel: menacing
+style: brightPop
+strategy: edgy
+chords: Bb | Am | Bb | Am | Bb | Am | Bb | Am
+melody: r:0.5 f4:0.5 f4:0.5 d4:0.5 f4:1 r:0.5 f4:0.5 | e4:1.5 r:2.5 | r:0.5 f4:0.5 f4:0.5 g4:0.5 f4:1 r:0.5 g4:0.5 | a4:1.5 r:2.5 |
+        r:0.5 f4:0.5 f4:0.5 d4:0.5 f4:1 r:0.5 f4:0.5 | e4:1 g4:1 r:2 | r:0.5 g4:0.5 g4:0.5 f4:0.5 bb4:1 r:0.5 bb4:0.5 | a4:3 r:1
+
+hook: Rooftop Arithmetic
+type: Bridge
+tempo: 108-126
+feel: lurching
+style: brightPop
+strategy: edgy
+chords: Dm | Em | F | G | Dm | Em | F | G
+melody: f4:1.5 f4:1.5 d4:1- | d4:0.5 e4:1.5 r:2 | f4:1.5 f4:1.5 a4:1- | a4:0.5 g4:1.5 r:2 |
+        f4:1.5 f4:1.5 d4:1- | d4:0.5 g4:1.5 r:2 | a4:1.5 a4:1.5 c5:1- | c5:0.5 b4:2.5 r:1

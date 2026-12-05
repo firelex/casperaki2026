@@ -41,11 +41,15 @@ export const LaneMixOverrideSchema = z
 export const MixOverridesSchema = z
   .object({
     lanes: z.record(z.string().min(1), LaneMixOverrideSchema).default({}),
-    /** bus -> slot (the plugin's index in the bus's rack chain, as a string) -> all its params. */
-    buses: z.record(z.string().min(1), z.record(z.string().regex(/^\d+$/u), z.array(z.number().min(0).max(1)))).default({}),
+    /** bus -> slot (the plugin's index in the bus's rack chain, as a string) -> all its params. Their range depends on
+     *  the plugin, which only the mix config knows: applyMixOverrides checks it. */
+    buses: z.record(z.string().min(1), z.record(z.string().regex(/^\d+$/u), z.array(z.number().finite()))).default({}),
     inserts: z.record(z.string().min(1), z.array(z.object({ factory: z.string().min(1), params: z.array(z.number().min(0).max(1)) }).strict())).optional(),
   })
   .strict();
+
+/** The pump: its parameters are a rate and a curve's points, whose bends go beyond 1 (5.7 in the standard mix). */
+const CURVE_PLUGIN = 'makeSimpleSide';
 
 export type LaneMixOverride = z.infer<typeof LaneMixOverrideSchema>;
 export type MixOverrides = z.infer<typeof MixOverridesSchema>;
@@ -133,6 +137,9 @@ export function applyMixOverrides(baseConfig: string, overrides: MixOverrides, s
       if (!plugin) throw new Error(`mix overrides: bus "${bus}" has no plugin at slot ${slotKey}`);
       if (params.length !== plugin.params.length) {
         throw new Error(`mix overrides: ${plugin.factory} on "${bus}" has ${plugin.params.length} parameters, not ${params.length}`);
+      }
+      if (plugin.factory !== CURVE_PLUGIN && params.some((v) => v < 0 || v > 1)) {
+        throw new Error(`mix overrides: ${plugin.factory} on "${bus}" has a parameter outside 0 to 1`);
       }
       plugin.params = [...params];
     }

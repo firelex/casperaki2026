@@ -26,8 +26,15 @@ describe('mix overrides', () => {
     expect(() => p({ keys: { '1': [0.5] } })).toThrow(/no bus "keys"/);
     expect(() => p({ bass: { '5': [0.5] } })).toThrow(/no plugin at slot 5/);
     expect(() => p({ bass: { '1': [0.5] } })).toThrow(/has 5 parameters, not 1/);
+    expect(() => p({ bass: { '1': [5.7, 0.2, 0.3, 0.4, 1] } })).toThrow(/outside 0 to 1/);
     expect(() => MixOverridesSchema.parse({ lanes: { Bass: { pan: 0 } } })).toThrow();
     expect(() => MixOverridesSchema.parse({ lanes: { Bass: {} } })).toThrow();
+  });
+
+  it("the pump's curve may go beyond 1", () => {
+    const base = JSON.stringify({ rackChains: [{ bus: 'synths', plugins: [{ factory: 'makeSimpleSide', params: [0.5, 1, 0, 0, 5.7] }] }] });
+    const o = MixOverridesSchema.parse({ buses: { synths: { '0': [0.3, 0, 0, 0, 5.7] } } });
+    expect(JSON.parse(applyMixOverrides(base, o, NO_TAKES)).rackChains[0].plugins[0].params).toEqual([0.3, 0, 0, 0, 5.7]);
   });
 
   it('routes a lane to another group bus, and only to a group bus', () => {

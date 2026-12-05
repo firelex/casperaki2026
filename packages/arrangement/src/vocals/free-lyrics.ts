@@ -31,6 +31,9 @@ export interface FreeLyricsProblem {
 }
 
 const norm = (w: string) => w.toLowerCase().replace(/[‘’`]/gu, "'").replace(/[^a-z']/gu, '');
+/** A line's words alone: lines that differ in their capitals and punctuation only are the same line. */
+export const bareLine = (line: string): string =>
+  line.toLowerCase().replace(/[‘’`]/gu, "'").replace(/[^a-z']+/gu, ' ').trim();
 const lastWord = (line: string) => norm(wordsOf(line).at(-1) ?? '');
 
 /** What is wrong with the lyrics (`parts`: section type → lines, in song order; `lineCounts`: lines each part must
@@ -85,7 +88,7 @@ export function checkFreeLyrics(
         const b = counted[i];
         if (a === undefined || b === undefined || Math.abs(a - b) <= ECHO_SLACK) return;
         const spelled = wordsOf(text).map((w) => pronounce(w)!.syllables.join('-').toLowerCase()).join(' ');
-        problems.push({ type, line: i, message: `This line is sung to the same rhythm as line ${i - 1}, so it needs about as many syllables: line ${i - 1} has ${a}, this line has ${b} (${spelled}). Give it ${a - ECHO_SLACK} to ${a + ECHO_SLACK} syllables, with the stressed syllables in about the same places as in line ${i - 1}.` });
+        problems.push({ type, line: i, message: `This line is sung to the same rhythm as line ${i - 1}, so it needs about as many syllables: line ${i - 1} has ${a}, this line has ${b} (${spelled}). Give it ${Math.max(MIN_LINE_SYLLABLES, a - ECHO_SLACK)} to ${Math.min(maxLineSyllables, a + ECHO_SLACK)} syllables, with the stressed syllables in about the same places as in line ${i - 1}.` });
       });
     }
     // Rhymes (ABCB): each line with the first line of its rhyme group.
@@ -97,7 +100,7 @@ export function checkFreeLyrics(
       const b = lastWord(lines[i]!);
       if (!a || !b || !pronounce(a) || !pronounce(b)) return;
       if (a === b) {
-        if (titleWords.has(a) || lines[first]!.trim() === lines[i]!.trim()) return;
+        if (titleWords.has(a) || bareLine(lines[first]!) === bareLine(lines[i]!)) return;
         problems.push({ type, line: i, message: `Lines ${first + 1} and ${i + 1} must rhyme, but both end on "${b}": the same word may end two lines only when it is a word of the song's title or the whole line is repeated. Rewrite line ${i + 1} so it ends on a different word that rhymes with "${a}".` });
       } else if (!wordsRhyme(a, b)) {
         problems.push({ type, line: i, message: `Lines ${first + 1} and ${i + 1} must rhyme, but "${a}" and "${b}" do not (a rhyme has the same vowel sound and a similar ending). Rewrite line ${i + 1}, or both lines, so they end on rhyming words.` });
@@ -116,7 +119,7 @@ export function checkFreeLyrics(
         seen.set(w, { type, line: i, text });
         return;
       }
-      if (before.text.trim() === text.trim()) return;
+      if (bareLine(before.text) === bareLine(text)) return;
       const already = problems.some((p) => p.type === type && p.line === i);
       if (!already) problems.push({ type, line: i, message: `"${w}" already ends another line of the song; end this line on a different word (a word may end two lines only when it is a word of the title or the whole line is repeated).` });
     });

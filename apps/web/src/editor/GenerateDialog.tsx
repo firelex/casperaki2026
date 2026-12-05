@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { genreTempoRange, type SongGenre } from '@casperaki/song-schema/genres';
+import { MELODY_STYLE_INFO } from '@casperaki/song-schema/melody-styles';
 
 import { BrainError } from '../api/client';
 import { songsApi, songsQueryKeys, type GeneratedSong } from '../api/songs';
 import { useSession } from '../state/session';
 import { GENRE_BLURBS, GENRE_LABELS } from '../types/genres';
 import { BASE_GENRES, RECIPE_GENRES } from '../types/song';
+import { hasMelodyStyles, melodyAfterGenre, melodyChoices, melodyStyleParams, standardMelody, type MelodyChoice } from './melodyStyle';
 
 /**
  * "New song" dialog: pick a genre, optionally a title, tempo and key, and
@@ -38,6 +40,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState<SongGenre>(initialGenre ?? 'brightPop');
   const [key, setKey] = useState('C');
+  const [melody, setMelody] = useState<MelodyChoice>(standardMelody(initialGenre ?? 'brightPop'));
   const [bpm, setBpm] = useState(genreTempoRange(initialGenre ?? 'brightPop').defaultBpm);
   const [seed, setSeed] = useState(randomSeed);
   /** An empty song: no generated tracks (upload and record your own), any tempo from 40 to 240. */
@@ -54,6 +57,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
     setKey('C');
     setSeed(randomSeed());
     setEmpty(false);
+    setMelody(standardMelody(g));
   }, [open, initialGenre]);
 
   const mutation = useMutation<GeneratedSong, Error>({
@@ -66,6 +70,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
         bpm,
         seed: /^-?\d+$/u.test(seed) ? Number(seed) : seed,
         ...(title.trim() ? { title: title.trim() } : {}),
+        ...melodyStyleParams(genre, melody),
       }),
     onSuccess: (data) => {
       setActiveSong(data);
@@ -98,6 +103,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
 
   const pickGenre = (g: SongGenre) => {
     setGenre(g);
+    setMelody(melodyAfterGenre(genre, g, melody));
     if (!empty) setBpm(genreTempoRange(g).defaultBpm);
   };
   const pickEmpty = (on: boolean) => {
@@ -106,29 +112,28 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
     setBpm((b) => Math.min(range.max, Math.max(range.min, b)));
   };
 
-  // One genre tile of the picker.
-  const tile = (g: SongGenre) => {
-    const selected = g === genre;
-    return (
-      <label
-        key={g}
-        className={`flex cursor-pointer flex-col gap-1 rounded-[10px] border px-3 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-white/70 ${
-          selected ? 'border-accent bg-accent/10' : 'border-line bg-panel-2/60 hover:border-line-2'
-        }`}
-      >
-        <input
-          type="radio"
-          name="genre"
-          value={g}
-          checked={selected}
-          onChange={() => pickGenre(g)}
-          className="sr-only"
-        />
-        <span className="text-[15px] font-semibold text-white">{GENRE_LABELS[g]}</span>
-        <span className="text-[12px] leading-snug text-white/55">{GENRE_BLURBS[g]}</span>
-      </label>
-    );
-  };
+  // One tile of the genre or melody picker.
+  const optionTile = (name: string, value: string, selected: boolean, label: string, blurb: string, pick: () => void) => (
+    <label
+      key={value}
+      className={`flex cursor-pointer flex-col gap-1 rounded-[10px] border px-3 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-white/70 ${
+        selected ? 'border-accent bg-accent/10' : 'border-line bg-panel-2/60 hover:border-line-2'
+      }`}
+    >
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={selected}
+        onChange={pick}
+        className="sr-only"
+      />
+      <span className="text-[15px] font-semibold text-white">{label}</span>
+      <span className="text-[12px] leading-snug text-white/55">{blurb}</span>
+    </label>
+  );
+  const tile = (g: SongGenre) => optionTile('genre', g, g === genre, GENRE_LABELS[g], GENRE_BLURBS[g], () => pickGenre(g));
+  const melodyTile = (m: MelodyChoice) => optionTile('melody', m, m === melody, MELODY_STYLE_INFO[m].label, MELODY_STYLE_INFO[m].listenFor, () => setMelody(m));
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
@@ -171,6 +176,13 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
               {RECIPE_GENRES.map(tile)}
             </div>
           </fieldset>
+
+          {!empty && hasMelodyStyles(genre) && (
+            <fieldset>
+              <legend className="mb-3 text-[14px] font-semibold text-white">Melody</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{melodyChoices(genre).map(melodyTile)}</div>
+            </fieldset>
+          )}
 
           <label className="flex flex-col gap-2">
             <span className="text-[14px] font-semibold text-white">

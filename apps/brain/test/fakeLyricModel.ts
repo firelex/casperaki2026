@@ -4,6 +4,10 @@
 // Deterministic. `script` replaces chosen answers (by call number, 1-based) to test repairs.
 
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
+import { LINE_FORMS } from '@casperaki/arrangement';
+import { MELODY_STYLES } from '@casperaki/song-schema/melody-styles';
+
+import { chorusFormText } from '../src/lyrics/genreHabits.js';
 
 const FAMILIES = [
   ['day', 'way', 'say', 'stay', 'play'],
@@ -81,9 +85,10 @@ const OPENING_WORDS = ['summer', 'morning', 'silver', 'golden', 'maybe', 'honey'
 const FREE_ENDS = ['heart', 'dream', 'soul', 'road', 'home', 'sun', 'time', 'life', 'world', 'hand', 'door', 'town', 'phone', 'car'];
 
 /** Lines that pass checkFreeLyrics: "Oh la la <end>" (the song's first line: two words of its own), ABCB rhymes from one family per part, every line-ending word
- *  used once; the opening changes with every call. */
+ *  used once; the opening changes with every call. The chorus repeats its lines in the form the brief asks for. */
 function lyricsFirstAnswer(brief: string, call: number): string {
   const form = JSON.parse(brief.slice(brief.indexOf(LYRICS_FIRST_FORM) + LYRICS_FIRST_FORM.length - '{"sections"'.length)) as { sections: { name: string; lines: string[] }[] };
+  const chorusForm = LINE_FORMS.find((f) => [undefined, ...MELODY_STYLES].some((style) => brief.includes(chorusFormText(f, style))));
   let free = 0;
   // Parts that keep their words (Write lyrics of some kinds only): their line-end words are not used again.
   const keptLines = brief.includes('already have their words') ? brief.split('\n').filter((l) => /^- [A-Z][a-z-]+( \d+)?: /u.test(l)) : [];
@@ -102,9 +107,13 @@ function lyricsFirstAnswer(brief: string, call: number): string {
       const end = rhymes ? family[rhyme++]! : freeEnds[free++]!;
       // Two words of two syllables: as long as "Oh la la <end>", which line 3 echoes.
       if (p === 0 && i === 0) return Array.from({ length: 2 }, (_, k) => OPENING_WORDS[(call * 2 + k) % OPENING_WORDS.length]!).join(' ');
-      return `Oh la la ${end}`;
+      // Songs made with phrasing: a sub-phrase mark, as the brief asks.
+      return brief.includes("put ' / ' between them") ? `Oh la la / ${end}` : `Oh la la ${end}`;
     });
-    return { name: s.name, lines };
+    if (!chorusForm || !s.name.startsWith('Chorus')) return { name: s.name, lines };
+    // Each letter of the form is one line; line 2's letter takes line 2's words, which rhyme with line 4's.
+    const source = (letter: string) => (letter === chorusForm[1] ? 1 : chorusForm.indexOf(letter));
+    return { name: s.name, lines: lines.map((_, i) => lines[i - (i % 4) + source(chorusForm[i % 4]!)]!) };
   });
   return JSON.stringify({ sections });
 }
