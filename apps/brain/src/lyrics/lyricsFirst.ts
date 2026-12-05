@@ -68,7 +68,17 @@ export interface LyricsFirstRequest {
   /** Parts that keep their words (Write lyrics of some kinds only): shown to the model so the new words go with them,
    *  and checked with them (a rhyme word not used twice in the song). */
   readonly kept?: readonly { readonly type: string; readonly label: string; readonly lines: readonly string[] }[];
+  /** Songs made with phrasing: the writer marks each line's sub-phrases with " / " (the arrangement stores them apart
+   *  from the words and holds notes only at their ends). */
+  readonly subPhrases?: boolean;
 }
+
+const SUB_PHRASES_ASK = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
+const SUB_PHRASES_REPAIR = "Do not start or end a line with ' / ', and never put two in a row.";
+/** A line without its sub-phrase marks, as the checks read it. */
+const unmarked = (line: string) => line.replace(/\s*\/\s*/gu, ' ').trim();
+/** A line's marks are wrong: one at its start or end, or two with nothing between. */
+const badMarks = (line: string) => /^\s*\//u.test(line) || /\/\s*$/u.test(line) || /\/\s*\//u.test(line);
 
 const GENRE_LABELS: Readonly<Record<string, string>> = {
   ballad: 'pop ballad',
@@ -130,6 +140,7 @@ function brief(r: LyricsFirstRequest): string {
     '- Use only common English words: no made-up words, no numbers written as digits. The singer may be a man or a woman, so never say what the singer is (no "girl", "boy", "man", "woman" about the singer).',
     'Same shape twice: in the verses and the chorus, lines 3 and 4 are sung to the same rhythm as lines 1 and 2. So line 3 has the same number of syllables as line 1 (one more or one fewer at most), and line 4 the same as line 2, with the stressed syllables in about the same places. The bridge and the pre-chorus are free.',
     'Rhymes: in each group of 4 lines, line 4 rhymes with line 2 (lines 1 and 3 need not rhyme); in a group of 2 lines, the two lines rhyme; in a group of 3, line 3 rhymes with line 1. Near rhymes are fine, as in real pop. A word may end two lines of the song only when it is a word of the title or the whole line is repeated.',
+    ...(r.subPhrases ? [SUB_PHRASES_ASK] : []),
     `Write it the way ${r.inspiration.artist} writes: their attitude, their kind of hook and their everyday wording. Write completely new lines; do not reuse any of their actual lyrics.`,
     `The song is about: ${r.inspiration.situation}.`,
     ...(r.kept && r.kept.length > 0
@@ -184,10 +195,15 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
     // Checked with the parts that keep their words; only the new parts' problems are sent back.
     const keptLines = Object.fromEntries((r.kept ?? []).map((k) => [k.type, k.lines]));
     const keptCounts = Object.fromEntries((r.kept ?? []).map((k) => [k.type, k.lines.length]));
-    const problems = checkFreeLyrics({ ...keptLines, ...parsed }, { ...keptCounts, ...counts }, r.title, r.recentOpenings, shortLineMax(r), lineMax(r)).filter((p) => p.type in counts);
+    // The checks read the lines without their sub-phrase marks.
+    const plain = r.subPhrases ? Object.fromEntries(Object.entries(parsed).map(([type, lines]) => [type, lines.map(unmarked)])) : parsed;
+    const problems = checkFreeLyrics({ ...keptLines, ...plain }, { ...keptCounts, ...counts }, r.title, r.recentOpenings, shortLineMax(r), lineMax(r)).filter((p) => p.type in counts);
     const form = r.chorusForm;
     if (form) {
-      for (const t of r.types.filter((x) => x.type === 'chorus')) problems.push(...chorusProblems(parsed[t.type] ?? [], form, r.title, r.melodyStyle).map((p) => ({ ...p, type: t.type })));
+      for (const t of r.types.filter((x) => x.type === 'chorus')) problems.push(...chorusProblems(plain[t.type] ?? [], form, r.title, r.melodyStyle).map((p) => ({ ...p, type: t.type })));
+    }
+    if (r.subPhrases) {
+      for (const [type, lines] of Object.entries(parsed)) lines.forEach((line, i) => badMarks(line) && problems.push({ type, line: i, message: SUB_PHRASES_REPAIR }));
     }
     if (problems.length === 0) return parsed;
     wrong = problems.map((p) => describeProblem(p, r)).join('\n');

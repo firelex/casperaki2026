@@ -216,3 +216,33 @@ describe("a melody style's lyrics", () => {
     expect(chorusProblems([line, line, line, line], 'ABAB', 'Paper Moon')).toEqual([]);
   });
 });
+
+describe('sub-phrases (songs made with phrasing)', () => {
+  const SENTENCE = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
+  const MARKED = {
+    verse: ['Saw your phone / light up again', 'A name I do not know', 'You said / it was nothing', 'But I could see it show'],
+    chorus: ['Cinnamon Boulevard / that is where we are', 'Dancing in the summer heat', 'Cinnamon Boulevard / that is where we are', 'Moving to the summer beat'],
+  };
+
+  it('asks for the marks only for songs made with phrasing', async () => {
+    const plain = scripted([answer(GOOD)]);
+    await writeLyricsFirst(plain, REQUEST);
+    expect(plain.calls[0]!.messages.map((m) => m.content).join('\n')).not.toContain(SENTENCE);
+    const marked = scripted([answer(MARKED)]);
+    await writeLyricsFirst(marked, { ...REQUEST, subPhrases: true });
+    expect(marked.calls[0]!.messages.map((m) => m.content).join('\n')).toContain(SENTENCE);
+  });
+
+  it('keeps the marks in the answer, and checks the lines without them', async () => {
+    const model = scripted([answer(MARKED)]);
+    expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
+    expect(model.calls).toHaveLength(1);
+  });
+
+  it('sends back a line that starts or ends with a mark, or has two in a row', async () => {
+    const bad = { ...MARKED, verse: ['/ Saw your phone light up again', ...MARKED.verse.slice(1)] };
+    const model = scripted([answer(bad), answer(MARKED)]);
+    expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
+    expect(model.calls[1]!.messages.at(-1)!.content).toContain("Do not start or end a line with ' / ', and never put two in a row.");
+  });
+});

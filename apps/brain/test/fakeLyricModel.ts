@@ -107,7 +107,8 @@ function lyricsFirstAnswer(brief: string, call: number): string {
       const end = rhymes ? family[rhyme++]! : freeEnds[free++]!;
       // Two words of two syllables: as long as "Oh la la <end>", which line 3 echoes.
       if (p === 0 && i === 0) return Array.from({ length: 2 }, (_, k) => OPENING_WORDS[(call * 2 + k) % OPENING_WORDS.length]!).join(' ');
-      return `Oh la la ${end}`;
+      // Songs made with phrasing: a sub-phrase mark, as the brief asks.
+      return brief.includes("put ' / ' between them") ? `Oh la la / ${end}` : `Oh la la ${end}`;
     });
     if (!chorusForm || !s.name.startsWith('Chorus')) return { name: s.name, lines };
     // Each letter of the form is one line; line 2's letter takes line 2's words, which rhyme with line 4's.

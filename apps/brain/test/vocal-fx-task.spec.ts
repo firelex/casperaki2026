@@ -631,7 +631,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
 
   it('a normal run copies each chosen moment into the other sections of its type, ticked like it, outside the caps', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
-    const { song } = await sungSong(h);
+    const { song } = await sungSong(h, 'vocal-fx-copy'); // a song whose effects are copied into other sections
     const lines = linesOf(song);
     const { chosen } = chooseMoments(melodyCandidates(song, lines, TITLE), lines, song.bpm);
     const { copies } = copyMoments(song, lines, song.bpm, chosen);
@@ -888,7 +888,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
 
     it('copies the whole group into the sections of its type; approving the chosen effect in every copy switches each group to it (Review Focus 3)', async () => {
       const h = await boot(openSongsStore({ path: ':memory:' }));
-      const { song } = await sungSong(h);
+      const { song } = await sungSong(h, 'vocal-fx-copy'); // a song whose effects are copied into other sections
       const once = vocalFxInto(song, await runVocalFx(ctxOf(song, fakeClient((ids) => ids).client).ctx));
       const fx = vocalFxOf(once);
       const seg = (a: (typeof fx)[number]) => (a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '');
