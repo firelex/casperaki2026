@@ -17,6 +17,11 @@ export function practiceMixFor(prev: PracticeMixState | undefined, key: string, 
   return prev && prev.key === key && prev.step === step ? prev : { key, step, settings: step.start };
 }
 
+/** Reset: the step's start again, for the same key and step. */
+export function practiceMixReset(st: PracticeMixState): PracticeMixState {
+  return { key: st.key, step: st.step, settings: st.step.start };
+}
+
 /** The settings with one lane's fader at `db` (dB from the song's standard mix). */
 export function withTrim(s: MixSettings, lane: string, db: number): MixSettings {
   if (!Number.isFinite(db)) throw new Error(`withTrim: the level of "${lane}" must be a number of dB, got ${db}`);
@@ -43,6 +48,6 @@ export function usePracticeMix(key: string, step: PracticeStep): { settings: Mix
   return {
     settings: current.settings,
     set: (next) => setStored({ key, step, settings: next }),
-    reset: () => setStored({ key, step, settings: step.start }),
+    reset: () => setStored(practiceMixReset(current)),
   };
 }

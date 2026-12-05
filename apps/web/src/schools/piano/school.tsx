@@ -16,6 +16,7 @@ export const PIANO: School<Exercise> = {
   id: 'piano',
   title: 'Piano school',
   intro: 'For a young child at the piano: from middle C, one hand at a time, up to a little minuet for both hands. Watch, listen, then play along.',
+  itemName: 'exercise',
   cardNote: (e) => `${e.meter}/4 · ${e.bars} bars`,
   volumes: PIANO_SCHOOL,
   request: exerciseRequest,

@@ -80,7 +80,7 @@ vi.mock('../src/audio/useLivePlayer', () => ({
 }));
 
 const { LessonAudio, lessonKey, lessonLanes, lessonSongProblems, laneTrim, sectionLoop } = await import('../src/schools/production/lessonAudio');
-const { practiceMixFor, withTrim, withMuted } = await import('../src/schools/production/usePracticeMix');
+const { practiceMixFor, practiceMixReset, withTrim, withMuted } = await import('../src/schools/production/usePracticeMix');
 const { checkLine, LessonPractice, WELL_DONE } = await import('../src/pages/ProductionLessonPage');
 const { SchoolRoutes } = await import('../src/pages/SchoolRoutes');
 
@@ -197,11 +197,11 @@ describe('the lesson audio', () => {
     st = { ...st, settings: withTrim(st.settings, 'Bass', 0) };
     audio.hear(st.settings);
     expect(trimsSent().Bass).toBe(0);
-    // Reset (the hook's reset: the step's start)
-    st = { ...st, settings: step.start };
     fake.calls.length = 0;
+    st = practiceMixReset(st);
     audio.hear(st.settings);
     expect(st.settings).toBe(step.start);
+    expect(st.step).toBe(step);
     expect(trimsSent().Bass).toBe(10);
   });
 
@@ -286,6 +286,6 @@ describe('the lesson page', () => {
       createElement(MemoryRouter, { initialEntries: ['/schools/production/1/1'] }, createElement(Routes, null, createElement(Route, { path: '/schools/*', element: createElement(SchoolRoutes) }))),
     );
     expect(out).toContain('role="alert"');
-    expect(out).toContain('no exercise &quot;1&quot;');
+    expect(out).toContain('Volume 1 of the music production school has no lesson &quot;1&quot;');
   });
 });

@@ -8,5 +8,6 @@ export const PRODUCTION: SchoolCatalogue<ProductionLesson> = {
   title: 'Music production school',
   intro: 'Mix your first song. Learn what each part does, then balance, place and polish them yourself, one small step at a time.',
   volumes: PRODUCTION_SCHOOL,
+  itemName: 'lesson',
   cardNote: () => 'Theory and practice',
 };

@@ -1092,6 +1092,8 @@ export class LivePlayer {
       this.ctx = undefined;
       this.workletAdded = undefined;
       this.tap = undefined;
+      // The listening level's node belonged to the closed context; the next output() makes one with the same level.
+      this.outGain = undefined;
     }
     if (!this.ctx) this.ctx = new AudioContext({ latencyHint: 'playback', sampleRate: SAMPLE_RATE });
     return this.ctx;

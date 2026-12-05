@@ -34,7 +34,7 @@ export function SchoolVolumePage<I extends SchoolItem>({ school }: { school: Sch
               </div>
               {found.volume.exercises.length === 0 ? (
                 <p className="rounded-[12px] border border-dashed border-line bg-panel p-6 text-[14px] text-white/60">
-                  Coming soon: the exercises of this volume are not written yet.
+                  Coming soon: the {school.itemName}s of this volume are not written yet.
                 </p>
               ) : (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">

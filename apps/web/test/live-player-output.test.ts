@@ -19,6 +19,7 @@ class FakeAnalyser extends FakeAudioNode {
 }
 class FakeContext {
   static last: FakeContext;
+  state: 'running' | 'closed' = 'running';
   destination = {};
   gains: FakeGain[] = [];
   constructor() {
@@ -67,5 +68,19 @@ describe('setOutputGainDb', () => {
     expect((outputOf(p) as FakeGain).gain.value).toBe(10 ** (-6 / 20));
     expect(outputOf(p)).toBe(FakeContext.last.gains[0]);
     expect(() => p.setOutputGainDb(Number.NaN)).toThrow(/number of dB/u);
+  });
+
+  it('after the browser closes the context, a new gain node on the new context carries the level', () => {
+    const p = new LivePlayer({ matchedMastering: false });
+    p.setOutputGainDb(-9);
+    const old = outputOf(p) as FakeGain;
+    const first = FakeContext.last;
+    first.state = 'closed';
+    const out = outputOf(p) as FakeGain;
+    expect(FakeContext.last).not.toBe(first);
+    expect(out).not.toBe(old);
+    expect(out).toBe(FakeContext.last.gains[0]);
+    expect(out.gain.value).toBe(10 ** (-9 / 20));
+    expect((out.connectedTo[0] as FakeAnalyser).connectedTo[0]).toBe(FakeContext.last.destination);
   });
 });

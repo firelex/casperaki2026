@@ -41,6 +41,8 @@ export interface SchoolCatalogue<I extends SchoolItem> {
   readonly title: string;
   readonly intro: string;
   readonly volumes: readonly SchoolVolume<I>[];
+  /** What the school calls one of its items in its pages and errors: "exercise" or "lesson". */
+  readonly itemName: 'exercise' | 'lesson';
   /** The small print at the foot of an item's card, e.g. "4/4 · 8 bars" or "Theory and practice". */
   cardNote(item: I): string;
 }
@@ -72,7 +74,7 @@ export function exerciseLoop(ex: SchoolExercise, bpm: number): { start: number; 
   return { start: 0, end: (exerciseBeats(ex) * 60) / bpm };
 }
 
-type Named<I extends SchoolItem> = Pick<SchoolCatalogue<I>, 'title' | 'volumes'>;
+type Named<I extends SchoolItem> = Pick<SchoolCatalogue<I>, 'title' | 'volumes' | 'itemName'>;
 
 /** The volume an address names ("1"), or an error naming what is not there. */
 export function findVolume<I extends SchoolItem>(school: Named<I>, volume: string): { volume: SchoolVolume<I> } | { error: string } {
@@ -85,5 +87,5 @@ export function findExercise<I extends SchoolItem>(school: Named<I>, volume: str
   const found = findVolume(school, volume);
   if ('error' in found) return found;
   const e = /^\d+$/u.test(exercise) ? found.volume.exercises.find((x) => x.number === Number(exercise)) : undefined;
-  return e ? { volume: found.volume, exercise: e } : { error: `Volume ${found.volume.number} of the ${school.title.toLowerCase()} has no exercise "${exercise}".` };
+  return e ? { volume: found.volume, exercise: e } : { error: `Volume ${found.volume.number} of the ${school.title.toLowerCase()} has no ${school.itemName} "${exercise}".` };
 }
