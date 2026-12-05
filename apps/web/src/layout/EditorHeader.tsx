@@ -8,6 +8,7 @@ import { useSaver } from '../state/autosave';
 import { saveStatusLabel, type SaveStatus } from '../state/saver';
 import { useRenderStatus, useSaveSong, useStartRender } from '../state/useSongActions';
 import type { EditorTab } from '../pages/EditorPage';
+import { genreLabel } from '../types/genres';
 import { ExportDialog } from '../export/ExportDialog';
 
 /**
@@ -22,6 +23,7 @@ export function EditorHeader({ tab }: { tab: EditorTab }) {
   const { songId } = useParams<{ songId: string }>();
   const {
     activeSong,
+    viewSong,
     setLastReplay,
     lastReplay,
     canUndo,
@@ -58,6 +60,7 @@ export function EditorHeader({ tab }: { tab: EditorTab }) {
         <div className="flex min-w-0 flex-col leading-tight">
           {activeSong ? <EditableTitle songId={activeSong.id} title={activeSong.project.title} /> : <span className="text-[13px] font-semibold text-white">Untitled</span>}
           <span className="text-[10px] text-[#9a9ba3]">
+            {viewSong ? <span title="Genre · key · tempo">{songMeta(viewSong)}</span> : null}
             {lastReplay ? (
               <span className={lastReplay.ok ? 'text-ok' : 'text-err'} title={lastReplay.hash}>
                 {' '}· replay {lastReplay.ok ? 'ok' : 'mismatch'}
@@ -114,6 +117,12 @@ export function EditorHeader({ tab }: { tab: EditorTab }) {
       </div>
     </header>
   );
+}
+
+/** The song's genre, key and tempo under its title ("Bright Pop · A major · 120 BPM"), as the Projects page shows
+ *  them; a song without a genre shows only its key and tempo. */
+export function songMeta(song: { readonly genre?: string | undefined; readonly key: string; readonly bpm: number }): string {
+  return [song.genre === undefined ? null : genreLabel(song.genre), song.key, `${song.bpm} BPM`].filter((x) => x !== null).join(' · ');
 }
 
 /** The song's title: click to rename (Enter saves, Escape cancels). */
