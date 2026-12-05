@@ -159,18 +159,18 @@ describe('Approve and Re-render', () => {
     const plan = approvePlan(ctxOf(withTakes(current, there)), current, true);
     expect([plan.approveId, plan.alsoApprove, plan.place]).toEqual([current.id, [there.id], []]);
     expect(plan.skipped).toEqual([{ segment: 'chorus2', why: '“Me” is not sung there' }]);
-    expect(approveEveryMessage(plan)).toBe('Approved the one already in Chorus 3.');
+    expect(approveEveryMessage(plan)).toBe('Made the one already in Chorus 3 active.');
     // one already approved there: nothing to do in that section
     const done = fx('vocal-fx:chorus3:delayThrow:4', 'chorus3', { effect: 'delayThrow', mode: 'add', words: 'Me', startSec: 1.2, approved: true });
     const already = approvePlan(ctxOf(withTakes(current, done)), current, true);
     expect([already.alsoApprove, already.place]).toEqual([[], []]);
-    expect(already.skipped).toContainEqual({ segment: 'chorus3', why: 'it is approved there already' });
+    expect(already.skipped).toContainEqual({ segment: 'chorus3', why: 'it is active there already' });
     // a pending copy whose take does not play there (stale): not approved, said why
     const silent = approvePlan(ctxOf(withTakes(current, there), ['chorus3']), current, true);
     expect(silent.alsoApprove).toEqual([]);
     expect(silent.skipped).toContainEqual({ segment: 'chorus3', why: 'its effect there is silent: its take does not play (sing the section, or unmute its take)' });
     // copies to render and ones approved, both named
-    expect(approveEveryMessage({ ...plan, place: [plan.approveId as never, plan.approveId as never] })).toBe('Rendering 2 copies (Tasks menu); they arrive approved. Approved the one already in Chorus 3.');
+    expect(approveEveryMessage({ ...plan, place: [plan.approveId as never, plan.approveId as never] })).toBe('Rendering 2 copies (Tasks menu); they arrive active. Made the one already in Chorus 3 active.');
     expect(approveEveryMessage({ ...plan, approvedThere: [] })).toBe('');
   });
 

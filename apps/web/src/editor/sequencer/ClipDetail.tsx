@@ -225,7 +225,7 @@ export function ClipDetail({
     ? (plan: PlacePlan) => {
         setFxNote({ text: 'Starting Add vocal FX…', error: false });
         vocalFx.onPlace(plan.place).then(
-          () => setFxNote({ text: [`Rendering ${plan.place.length === 1 ? 'the effect' : `${plan.place.length} effects`} (Tasks menu); they arrive approved.`, planMessage(plan)].filter(Boolean).join(' '), error: false }),
+          () => setFxNote({ text: [`Rendering ${plan.place.length === 1 ? 'the effect' : `${plan.place.length} effects`} (Tasks menu); they arrive active.`, planMessage(plan)].filter(Boolean).join(' '), error: false }),
           (err: unknown) => setFxNote({ text: `Add vocal effect failed: ${err instanceof Error ? err.message : String(err)}`, error: true }),
         );
       }

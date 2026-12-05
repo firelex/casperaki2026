@@ -201,7 +201,7 @@ export function approvePlan(ctx: PlaceContext, fx: AIArtifact, everywhere: boole
   for (const a of there) {
     const segment = a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '';
     if (a.vocalFx!.approved === true) {
-      if (!instead.has(segment)) instead.set(segment, 'it is approved there already');
+      if (!instead.has(segment)) instead.set(segment, 'it is active there already');
       continue;
     }
     const take = vocalFxTakeOf(ctx.song, a);
@@ -225,9 +225,9 @@ export function approvePlan(ctx: PlaceContext, fx: AIArtifact, everywhere: boole
 /** What "Approve in every Chorus" does besides approving the effect: the copies it renders, and the sections whose
  *  copy already in the song it approves (empty when neither). */
 export function approveEveryMessage(plan: Pick<PlacePlan, 'place'> & { readonly approvedThere: readonly string[] }): string {
-  const rendering = plan.place.length > 0 ? `Rendering ${plan.place.length === 1 ? '1 copy' : `${plan.place.length} copies`} (Tasks menu); they arrive approved.` : '';
+  const rendering = plan.place.length > 0 ? `Rendering ${plan.place.length === 1 ? '1 copy' : `${plan.place.length} copies`} (Tasks menu); they arrive active.` : '';
   const there = plan.approvedThere.map(rapSectionLabel);
-  const approved = there.length > 0 ? `Approved the ${there.length === 1 ? 'one' : 'ones'} already in ${there.join(', ')}.` : '';
+  const approved = there.length > 0 ? `Made the ${there.length === 1 ? 'one' : 'ones'} already in ${there.join(', ')} active.` : '';
   return [rendering, approved].filter(Boolean).join(' ');
 }
 

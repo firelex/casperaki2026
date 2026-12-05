@@ -225,7 +225,7 @@ describe('approved effects on the timeline', () => {
 describe('the Vocal FX list opened from a block on the timeline', () => {
   it('highlights the row of that effect', () => {
     const row = vocalFxRows(song(), NO_STALE)[0]!;
-    const props = { row, editing: false, ticked: true, onTick: () => {}, onPlay: () => {}, onInSong: () => {}, onReject: () => {}, onApprove: () => {}, onUnapprove: () => {} };
+    const props = { row, onPlay: () => {}, onInSong: () => {}, onActivate: () => {}, onDeactivate: () => {}, onDelete: () => {} };
     expect(renderToStaticMarkup(createElement(VocalFxRow, { ...props, highlighted: true }))).toContain('aria-current="true"');
     expect(renderToStaticMarkup(createElement(VocalFxRow, props))).not.toContain('aria-current');
   });

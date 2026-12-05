@@ -1,7 +1,7 @@
 // Alternatives at one position (Task X3 of docs/superpowers/plans/2026-11-30-vocal-fx-alternatives.md): the Vocal FX
 // list shows one row per position (the effects of a section sharing `vocalFx.group`), with each alternative a
 // radio-style choice that has its own Play with and without; choosing another one switches which plays (one edit);
-// Approve and Reject act on the chosen one; the timeline shows only the playing member; and a right-click placement
+// Active/Inactive and Delete act on the chosen one; the timeline shows only the playing member; and a right-click placement
 // over a group names the suggestions it replaces.
 
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,7 @@ import type { AIArtifact, Song } from '@casperaki/song-schema';
 import { linesOf } from '@casperaki/song-schema/vocal-fx-moments';
 
 import { VocalFxGroupRow, VocalFxRow } from '../src/editor/sequencer/VocalFxWindow';
-import { chooseOp, groupTicked, saveOp, selectedOf, toggleGroupTick, vocalFxGroups, vocalFxRows, type VocalFxGroupData } from '../src/editor/sequencer/vocalFxList';
+import { chooseOp, selectedOf, vocalFxGroups, vocalFxRows, type VocalFxGroupData } from '../src/editor/sequencer/vocalFxList';
 import { vocalFxBlocks } from '../src/editor/sequencer/vocalFxTimeline';
 import { addEffectMenu, approvePlan, planMessage, playingTakes, rerenderPlan, type PlaceContext } from '../src/editor/sequencer/vocalFxPlace';
 import { takeKey } from '../src/editor/singing';
@@ -80,21 +80,8 @@ function song(o: { groupMuted?: boolean; approveBloom?: boolean } = {}): Song {
 const NO_STALE: ReadonlySet<string> = new Set();
 const noop = () => {};
 const groupOf = (s: Song, id: string): VocalFxGroupData => vocalFxGroups(s, vocalFxRows(s, NO_STALE)).find((g) => g.members.some((m) => m.id === id))!;
-const renderGroup = (group: VocalFxGroupData, o: { editing?: boolean; ticked?: boolean } = {}) =>
-  renderToStaticMarkup(
-    createElement(VocalFxGroupRow, {
-      group,
-      editing: o.editing ?? false,
-      ticked: o.ticked ?? group.selectedId !== undefined,
-      onTick: noop,
-      onPlay: noop,
-      onChoose: noop,
-      onInSong: noop,
-      onReject: noop,
-      onApprove: noop,
-      onUnapprove: noop,
-    }),
-  );
+const renderGroup = (group: VocalFxGroupData) =>
+  renderToStaticMarkup(createElement(VocalFxGroupRow, { group, onPlay: noop, onChoose: noop, onInSong: noop, onActivate: noop, onDeactivate: noop, onDelete: noop }));
 
 describe('one row per position', () => {
   it('groups the effects of a section that share a group, in song order; an effect without a group is a row of its own', () => {
@@ -147,34 +134,28 @@ describe('a group row', () => {
     for (const id of ['fx-throw', 'fx-syl', 'fx-bloom']) expect(html).toContain(`data-fx-id="${id}"`);
   });
 
-  it('none selected when all are off; Approve and Reject wait for a choice', () => {
+  it('none selected when all are off: the position is Inactive, and Delete removes all its alternatives', () => {
     const html = renderGroup(groupOf(song({ groupMuted: true }), 'fx-throw'));
     expect(html).not.toContain('aria-checked="true"');
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Approve<\/button>/u);
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Reject<\/button>/u);
+    expect(html).toMatch(/<button(?![^>]*disabled="")[^>]*>Inactive<\/button>/u);
+    expect(html).toContain('aria-label="Delete the alternatives on “away” in Chorus 1"');
   });
 
-  it('Approve and Reject name the selected alternative', () => {
+  it('Active and Delete name the selected alternative', () => {
     const html = renderGroup(groupOf(song(), 'fx-throw'));
-    expect(html).toContain('aria-label="Approve the delay throw on “away”"');
-    expect(html).toContain('aria-label="Reject the delay throw on “away”"');
+    expect(html).toContain('● Active');
+    expect(html).toContain('aria-label="Make the delay throw on “away” in Chorus 1 inactive"');
+    expect(html).toContain('aria-label="Delete the delay throw on “away” in Chorus 1"');
     const approved = renderGroup(groupOf(song({ approveBloom: true }), 'fx-throw'));
-    expect(approved).toContain('✓ Approved');
-    expect(approved).toContain('aria-label="Unapprove the reverb bloom on “away”"');
-  });
-
-  it('in Edit the choice waits (Save sends the ticks), as Approve and Reject do', () => {
-    const html = renderGroup(groupOf(song(), 'fx-throw'), { editing: true });
-    const radios = [...html.matchAll(/<button[^>]*role="radio"[^>]*>/gu)].map((m) => m[0]);
-    expect(radios.every((r) => /disabled=""/u.test(r))).toBe(true);
-    expect(html).not.toContain('>Reject<');
+    expect(approved).toContain('aria-label="Make the reverb bloom on “away” in Chorus 1 inactive"');
+    expect(approved).not.toContain('Approve');
   });
 
   it('a group of one looks exactly like the row of an effect without a group', () => {
     const g = groupOf(song(), 'fx-phone');
     const row = vocalFxRows(song(), NO_STALE).find((r) => r.id === 'fx-phone')!;
     const single = renderToStaticMarkup(
-      createElement(VocalFxRow, { row, editing: false, ticked: true, onTick: noop, onPlay: noop, onInSong: noop, onReject: noop, onApprove: noop, onUnapprove: noop }),
+      createElement(VocalFxRow, { row, onPlay: noop, onInSong: noop, onActivate: noop, onDeactivate: noop, onDelete: noop }),
     );
     expect(renderGroup(g)).toBe(single);
   });
@@ -193,15 +174,12 @@ describe('choosing another alternative', () => {
     const chosen: string[] = [];
     const tree = VocalFxGroupRow({
       group: groupOf(song(), 'fx-throw'),
-      editing: false,
-      ticked: true,
-      onTick: noop,
       onPlay: noop,
       onChoose: (id) => chosen.push(id),
       onInSong: noop,
-      onReject: noop,
-      onApprove: noop,
-      onUnapprove: noop,
+      onActivate: noop,
+      onDeactivate: noop,
+      onDelete: noop,
     });
     const radios = elementsOf(tree).filter((e) => e.props.role === 'radio');
     expect(radios.length).toBe(3);
@@ -229,25 +207,6 @@ describe('choosing another alternative', () => {
     const rows = vocalFxRows(s, NO_STALE);
     expect(() => chooseOp(rows, groupOf(s, 'fx-throw'), 'fx-throw')).toThrow(/already/u);
     expect(() => chooseOp(rows, groupOf(s, 'fx-throw'), 'fx-tune')).toThrow(/fx-tune/u);
-  });
-});
-
-describe('Edit with groups', () => {
-  it("a group's tick turns its selected member on, or its first when none is", () => {
-    const s = song({ groupMuted: true });
-    const g = groupOf(s, 'fx-throw');
-    expect(groupTicked(new Set(), g)).toBe(false);
-    const on = toggleGroupTick(new Set(['fx-tune']), g);
-    expect([...on]).toEqual(['fx-tune', 'fx-throw']);
-    expect(groupTicked(on, g)).toBe(true);
-    expect([...toggleGroupTick(on, g)]).toEqual(['fx-tune']);
-    const playing = groupOf(song(), 'fx-throw');
-    expect([...toggleGroupTick(toggleGroupTick(new Set(['fx-throw']), playing), playing)]).toEqual(['fx-throw']);
-  });
-
-  it('Save refuses two ticked alternatives of one position, naming them', () => {
-    const rows = vocalFxRows(song(), NO_STALE);
-    expect(() => saveOp(rows, new Set(['fx-throw', 'fx-syl']))).toThrow(/fx-throw.*fx-syl/u);
   });
 });
 
