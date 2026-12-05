@@ -43,7 +43,7 @@ def test_a_silent_reference_fails_naming_the_singer_before_any_model_loads(tmp_p
 
     from pipeline import breeze, match
 
-    monkeypatch.setattr(breeze, "Breeze", _no_model)
+    monkeypatch.setattr(breeze, "shared", _no_model)
     monkeypatch.setattr(match, "SpeakerMatcher", _no_model)
     silent = tmp_path / "voice.wav"
     sf.write(silent, np.zeros(16000 * 5), 16000)
@@ -63,10 +63,7 @@ def test_a_described_voice_is_spoken_but_not_matched(tmp_path, monkeypatch):
             sf.write(out, 0.2 * np.sin(np.arange(24000 * 2) / 24000 * 2 * np.pi * 200), 24000)
             return out
 
-        def close(self):
-            pass
-
-    monkeypatch.setattr(breeze, "Breeze", FakeBreeze)
+    monkeypatch.setattr(breeze, "shared", FakeBreeze)
     monkeypatch.setattr(match, "SpeakerMatcher", _no_model)
     out = tmp_path / "out"
     speaking_voice.run(params(_voice(tmp_path), seeds=[7], match=False), str(out), None)

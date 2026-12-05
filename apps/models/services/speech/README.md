@@ -9,7 +9,10 @@ Model service (port 16516, harness adapter `speech`) that speaks lines in voices
 
 Every line is finished by `pipeline/post.py`: 1.1x faster (pitch kept), compressed, -16 LUFS, 48 kHz mono.
 
-Breeze loads per job (eager, about 8 GB on the GPU) and is released after it. Its code, weights and venv are not in
+Breeze loads on the first job (eager, about 8 GB on the GPU) and stays loaded in the service process
+(`breeze.shared()`). A `lines` job makes each voice's reference one by one (its own seed), then speaks the copied lines in
+batches of up to 16 (`lines.BATCH_SIZE`; one Breeze `generate` call per batch, sampled from the batch's first seed); a
+failed batch fails the job. Breeze's code, weights and venv are not in
 this repo: `~/breeze-tts-2` on datigator (`code/` at its pinned upstream commit, `weights/`, `.venv/` Python 3.12, all
 made by that folder's `setup.sh`). This service's `.venv` is a link to Breeze's (the adapter's setup makes it). The
 speaker model for matching: `tools/fetch_wavlm.py`.

@@ -5,7 +5,7 @@ Two stages chosen by params["stage"]:
                   (speech/pipeline/lines.py)
   speaking_voice  a singer's speaking voice: candidates from a description, the one closest to the singer's
                   reference kept (speech/pipeline/speaking_voice.py)
-Breeze loads per job and is released after it (one shared GPU); `load` loads nothing heavy. Breeze's code, weights
+Breeze loads on the first job and stays loaded (about 8 GB of the shared GPU); `load` loads nothing heavy. Breeze's code, weights
 and venv live in ~/breeze-tts-2 (speech/pipeline/paths.py, speech/README.md).
 """
 from __future__ import annotations
@@ -41,7 +41,7 @@ def load(ctx):
             raise SystemExit(f"speech: missing {p} (set up ~/breeze-tts-2 with its setup.sh)")
     if str(paths.BREEZE_CODE) not in sys.path:
         sys.path.append(str(paths.BREEZE_CODE))
-    ctx.log("speech: ready (Breeze loads per job)")
+    ctx.log("speech: ready (Breeze loads on the first job and stays loaded)")
     return {"service_dir": SERVICE_DIR}
 
 

@@ -53,18 +53,15 @@ def run(params, out_dir, job):
         voice = matching.voiced_seconds(ref)
         if voice < 1:
             raise ValueError(f"speech: {singer}'s voice reference has {voice:.1f} s of voice; matching needs at least 1 s of voice")
-    Breeze, SpeakerMatcher = breeze.Breeze, matching.SpeakerMatcher
+    SpeakerMatcher = matching.SpeakerMatcher
 
-    breeze = Breeze()
-    try:
-        for seed in seeds:
-            step = job.step(f"speak-{seed}", f"candidate voice {seed}") if job else None
-            raw = breeze.speak(line, description, seed, out / "raw" / f"candidate-{seed}.wav")
-            seconds = post.finish(raw, out / f"candidate-{seed}.wav")
-            if step:
-                step.done(f"{seconds:.1f} s", {"seconds": seconds}, [f"candidate-{seed}.wav"])
-    finally:
-        breeze.close()
+    model = breeze.shared()
+    for seed in seeds:  # one by one: each seed is a different voice, and a batch cannot keep a line's own seed
+        step = job.step(f"speak-{seed}", f"candidate voice {seed}") if job else None
+        raw = model.speak(line, description, seed, out / "raw" / f"candidate-{seed}.wav")
+        seconds = post.finish(raw, out / f"candidate-{seed}.wav")
+        if step:
+            step.done(f"{seconds:.1f} s", {"seconds": seconds}, [f"candidate-{seed}.wav"])
     if not match:
         result = {"best_seed": seeds[0], "scores": {}, "sample": f"candidate-{seeds[0]}.wav"}
         (out / "speaking_voice.json").write_text(json.dumps(result))

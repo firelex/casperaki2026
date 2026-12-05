@@ -11,6 +11,10 @@ keeps one from a description (similarity to the reference 0.95-0.98 against 0.81
 optional direction (the line's delivery, e.g. "dry, withering") steers the copy without changing the person.
 A line with reference_audio is copied from that recording instead (a real person saying reference_text, word for
 word); nothing is generated for its reference.
+
+The references are made one by one (each from its voice's own seed); the copied lines are then spoken in batches
+(`plan`, `BATCH_SIZE`), which cannot keep each line's own seed (a batch samples from one random stream, started from its
+first line's seed). A line spoken from its description alone keeps its own seed: it is spoken by itself.
 """
 from __future__ import annotations
 
@@ -61,33 +65,83 @@ def check(lines) -> list[dict]:
     return lines
 
 
+# Lines spoken in one batched Breeze call. Each decoding step reads every weight once whatever the batch, so a batch
+# takes about the time of its longest line: on a 22-line casting (2026-12-05) a batch of 16 took 29 s and one of 6 took
+# 20 s, against about 9 s per line one by one. A batch of 16 added about 1 GB to Breeze's 8 GB on the shared GPU.
+BATCH_SIZE = 16
+
+
+def plan(lines: list[dict]) -> tuple[list[tuple], list[list[dict]]]:
+    """What to generate: the references to make (one per voice: (instruction, seed, reference_text), in first-use order),
+    and the batches of lines. Lines copied from a reference are grouped by Breeze template (with or without a direction),
+    each template's lines kept together voice by voice (a voice's lines in script order, voices in first-use order),
+    then cut into batches of at most BATCH_SIZE. A line spoken from its description alone is a batch of its own: its
+    seed is its voice, and a batch cannot keep a line's own seed. Every line is in exactly one batch."""
+    references: list[tuple] = []
+    voices: dict[tuple, list[dict]] = {}
+    singles: list[list[dict]] = []
+    for ln in lines:
+        if "reference_text" not in ln:
+            singles.append([ln])
+            continue
+        if "reference_audio" in ln:
+            voice = ("recording", ln["reference_audio"], ln["reference_text"].strip())
+        else:
+            voice = (ln["instruction"].strip(), ln["seed"], ln["reference_text"].strip())
+            if voice not in references:
+                references.append(voice)
+        # Breeze's template: a copied line with a direction (ref_edit_tata) or without one (ref_clone_tata).
+        voices.setdefault(("direction" in ln, voice), []).append(ln)
+    by_template: dict[tuple, list[dict]] = {}
+    for (template, _), group in voices.items():
+        by_template.setdefault(template, []).extend(group)
+    batches = [group[i:i + BATCH_SIZE] for group in by_template.values() for i in range(0, len(group), BATCH_SIZE)]
+    return references, batches + singles
+
+
 def run(params, out_dir, job):
+    """References first (one streamed generation per voice, with the voice's own seed, exactly as before), then the
+    lines in batches (a batch's sampling starts from its first line's seed); a batch that fails fails the job, nothing
+    is retried. Each line's step finishes when its batch does."""
     lines = check(params.get("lines"))
     out = Path(out_dir)
-    from .breeze import Breeze
+    from . import breeze
 
-    breeze = Breeze()
-    done = []
-    try:
-        references: dict[tuple, Path] = {}
-        for ln in lines:
-            step = job.step(ln["id"], ln["text"][:60]) if job else None
+    model = breeze.shared()
+    references, batches = plan(lines)
+    made: dict[tuple, Path] = {}
+    for n, (instruction, seed, text) in enumerate(references, 1):
+        made[(instruction, seed, text)] = model.speak(text, instruction, seed, out / "references" / f"reference-{n}.wav")
+    finished: dict[str, dict] = {}
+    for batch in batches:
+        steps = [job.step(ln["id"], ln["text"][:60]) if job else None for ln in batch]
+        items = []
+        for ln in batch:
+            item = {"text": ln["text"], "out": out / "raw" / f"{ln['id']}.wav"}
             if "reference_audio" in ln:
-                key = ("recording", ln["reference_audio"], ln["reference_text"].strip())
-                references[key] = Path(ln["reference_audio"])
-                raw = breeze.speak(ln["text"], ln.get("direction"), ln["seed"], out / "raw" / f"{ln['id']}.wav", ref_audio=references[key], ref_text=key[2])
+                item.update(instruction=ln.get("direction"), ref_audio=Path(ln["reference_audio"]), ref_text=ln["reference_text"].strip())
             elif "reference_text" in ln:
                 key = (ln["instruction"].strip(), ln["seed"], ln["reference_text"].strip())
-                if key not in references:
-                    references[key] = breeze.speak(key[2], key[0], key[1], out / "references" / f"reference-{len(references) + 1}.wav")
-                raw = breeze.speak(ln["text"], ln.get("direction"), ln["seed"], out / "raw" / f"{ln['id']}.wav", ref_audio=references[key], ref_text=key[2])
+                item.update(instruction=ln.get("direction"), ref_audio=made[key], ref_text=key[2])
             else:
-                raw = breeze.speak(ln["text"], ln["instruction"], ln["seed"], out / "raw" / f"{ln['id']}.wav")
+                item.update(instruction=ln["instruction"])
+            items.append(item)
+        try:
+            if len(items) == 1:  # as before batching: streamed, sampled from the line's own seed
+                it = items[0]
+                raws = [model.speak(it["text"], it["instruction"], batch[0]["seed"], it["out"], ref_audio=it.get("ref_audio"), ref_text=it.get("ref_text"))]
+            else:
+                raws = model.speak_batch(items, batch[0]["seed"])
+        except Exception as e:
+            for step in steps:
+                if step:
+                    step.fail(str(e))
+            raise RuntimeError(f"speech: the batch of lines {[ln['id'] for ln in batch]} failed: {e}") from e
+        for ln, raw, step in zip(batch, raws, steps):
             seconds = post.finish(raw, out / f"{ln['id']}.wav", tempo=float(ln.get("tempo", 1.0)))
-            done.append({"id": ln["id"], "file": f"{ln['id']}.wav", "seconds": round(seconds, 3)})
+            finished[ln["id"]] = {"id": ln["id"], "file": f"{ln['id']}.wav", "seconds": round(seconds, 3)}
             if step:
                 step.done(f"{seconds:.1f} s", {"seconds": seconds}, [f"{ln['id']}.wav"])
-    finally:
-        breeze.close()
+    done = [finished[ln["id"]] for ln in lines]
     (out / "lines.json").write_text(json.dumps({"lines": done}))
     return {"file": str(out / "lines.json"), "kind": "json"}
