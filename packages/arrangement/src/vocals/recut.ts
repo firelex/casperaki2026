@@ -119,6 +119,10 @@ interface Syllable {
   /** A one-syllable word the dictionary leaves either way: leans weak if small, strong if not. */
   readonly lean: '+' | '-' | undefined;
   readonly length: SyllableLength;
+  /** It ends on its vowel, whatever comes before it ("the", "a", the "-ry" of "every"): what a sixteenth may carry
+   *  (owner 2026-12-05: "only allowing vowels on sixteenth notes. That's how humans would write lyrics", "the note has
+   *  to end on a vowel. It can start with a consonant"; SoulX dropped the "sing" of "crossing" on a sixteenth). */
+  readonly light: boolean;
   readonly endsWord: boolean;
   /** The line marks a break after its word (a comma, a full stop, a dash …): a breath is welcome there. */
   readonly breakAfter: boolean;
@@ -162,7 +166,9 @@ function syllablesOf(text: string, subPhraseEnds: readonly number[] = []): Sylla
       const twinStress = p.rhythm[i] === '+' && byStress;
       const small = p.phones.length === 1 && SMALL_WORDS.has(w.toLowerCase().replace(/[‘’`]/gu, "'"));
       const lean = p.phones.length === 1 && p.rhythm[0] === '0' ? (small ? '-' : '+') : undefined;
-      return { stress: p.rhythm[i]!, byStress, twinStress, small, lean, length: syllableLength(phones, endsWord), endsWord, breakAfter: endsWord && breaks[k]!, phraseEnd: endsWord && (breaks[k]! || subPhraseEnds.includes(k)) };
+      const vowel = phones.findIndex((x) => /\d$/u.test(x));
+      const light = vowel === phones.length - 1;
+      return { stress: p.rhythm[i]!, byStress, twinStress, small, lean, length: syllableLength(phones, endsWord), light, endsWord, breakAfter: endsWord && breaks[k]!, phraseEnd: endsWord && (breaks[k]! || subPhraseEnds.includes(k)) };
     });
   });
 }
@@ -298,8 +304,8 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
   // Longest first: on equal cost the longer note wins (an added note fills its time rather than clipping to a
   // sixteenth).
   const durs = [...new Set([...DURATIONS, ...(sixteenths ? [SIXTEENTH, DOTTED_EIGHTH] : []), ...source.map((n) => n.d).filter((d) => sixteenths || d % EIGHTH === 0)])].sort((a, b) => b - a);
-  // A sixteenth carries only an unstressed syllable.
-  const fitsLength = (y: Syllable, d: number) => lengthFits(y.length, d / Q, bpm) && (d < HOLD || y.endsWord) && (d !== SIXTEENTH || (y.stress !== '+' && y.lean !== '+'));
+  // A sixteenth carries only a light, unstressed syllable.
+  const fitsLength = (y: Syllable, d: number) => lengthFits(y.length, d / Q, bpm) && (d < HOLD || y.endsWord) && (d !== SIXTEENTH || (y.light && y.stress !== '+' && y.lean !== '+'));
   // The cost of placing a note: matched to a pattern note after k (moved, re-lengthened, the ones between dropped)
   // or added.
   const newDotted = (d: number) => (phrasing && d === DOTTED_EIGHTH ? DOTTED_COST : 0);
