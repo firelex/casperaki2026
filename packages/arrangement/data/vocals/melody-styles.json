@@ -1158,5 +1158,292 @@
     "ABCD": 0.444
    }
   }
+ },
+ "schlager": {
+  "songs": 28,
+  "minorShare": 0,
+  "sections": {
+   "verse": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.389,
+      "sd": 0.385,
+      "n": 21
+     },
+     "step": {
+      "mean": 0.399,
+      "sd": 0.17,
+      "n": 21
+     },
+     "sameNote": {
+      "mean": 0.31,
+      "sd": 0.13,
+      "n": 21
+     },
+     "range": {
+      "mean": 10.31,
+      "sd": 2.905,
+      "n": 21
+     },
+     "favourite": {
+      "mean": 0.344,
+      "sd": 0.084,
+      "n": 21
+     },
+     "notesPerBar": {
+      "mean": 3.485,
+      "sd": 0.626,
+      "n": 21
+     },
+     "offbeat": {
+      "mean": 0.459,
+      "sd": 0.137,
+      "n": 21
+     },
+     "startOn": {
+      "mean": 0.302,
+      "sd": 0.251,
+      "n": 21
+     },
+     "startAfter": {
+      "mean": 0.139,
+      "sd": 0.276,
+      "n": 21
+     },
+     "startBefore": {
+      "mean": 0.56,
+      "sd": 0.298,
+      "n": 21
+     },
+     "rhythmRepeat": {
+      "mean": 0.677,
+      "sd": 0.296,
+      "n": 21
+     },
+     "lineRest": {
+      "mean": 0.804,
+      "sd": 0.504,
+      "n": 21
+     }
+    }
+   },
+   "preChorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.376,
+      "sd": 0.339,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.431,
+      "sd": 0.106,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.365,
+      "sd": 0.127,
+      "n": 14
+     },
+     "range": {
+      "mean": 10.786,
+      "sd": 2.273,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.304,
+      "sd": 0.077,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 3.25,
+      "sd": 0.5,
+      "n": 14
+     },
+     "offbeat": {
+      "mean": 0.43,
+      "sd": 0.076,
+      "n": 14
+     },
+     "startOn": {
+      "mean": 0.238,
+      "sd": 0.189,
+      "n": 14
+     },
+     "startAfter": {
+      "mean": 0.143,
+      "sd": 0.205,
+      "n": 14
+     },
+     "startBefore": {
+      "mean": 0.619,
+      "sd": 0.166,
+      "n": 14
+     },
+     "rhythmRepeat": {
+      "mean": 0.674,
+      "sd": 0.232,
+      "n": 14
+     },
+     "lineRest": {
+      "mean": 0.661,
+      "sd": 0.5,
+      "n": 14
+     }
+    }
+   },
+   "chorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.263,
+      "sd": 0.32,
+      "n": 27
+     },
+     "step": {
+      "mean": 0.407,
+      "sd": 0.122,
+      "n": 27
+     },
+     "sameNote": {
+      "mean": 0.325,
+      "sd": 0.131,
+      "n": 27
+     },
+     "range": {
+      "mean": 11.444,
+      "sd": 2.123,
+      "n": 27
+     },
+     "favourite": {
+      "mean": 0.295,
+      "sd": 0.095,
+      "n": 27
+     },
+     "notesPerBar": {
+      "mean": 3.564,
+      "sd": 0.797,
+      "n": 27
+     },
+     "offbeat": {
+      "mean": 0.399,
+      "sd": 0.111,
+      "n": 27
+     },
+     "startOn": {
+      "mean": 0.272,
+      "sd": 0.203,
+      "n": 27
+     },
+     "startAfter": {
+      "mean": 0.153,
+      "sd": 0.281,
+      "n": 27
+     },
+     "startBefore": {
+      "mean": 0.576,
+      "sd": 0.233,
+      "n": 27
+     },
+     "rhythmRepeat": {
+      "mean": 0.659,
+      "sd": 0.23,
+      "n": 27
+     },
+     "lineRest": {
+      "mean": 0.665,
+      "sd": 0.5,
+      "n": 27
+     }
+    }
+   },
+   "bridge": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.328,
+      "sd": 0.274,
+      "n": 28
+     },
+     "step": {
+      "mean": 0.414,
+      "sd": 0.103,
+      "n": 28
+     },
+     "sameNote": {
+      "mean": 0.326,
+      "sd": 0.096,
+      "n": 28
+     },
+     "range": {
+      "mean": 10.985,
+      "sd": 1.948,
+      "n": 28
+     },
+     "favourite": {
+      "mean": 0.315,
+      "sd": 0.095,
+      "n": 28
+     },
+     "notesPerBar": {
+      "mean": 3.513,
+      "sd": 0.644,
+      "n": 28
+     },
+     "offbeat": {
+      "mean": 0.422,
+      "sd": 0.104,
+      "n": 28
+     },
+     "startOn": {
+      "mean": 0.269,
+      "sd": 0.156,
+      "n": 28
+     },
+     "startAfter": {
+      "mean": 0.144,
+      "sd": 0.227,
+      "n": 28
+     },
+     "startBefore": {
+      "mean": 0.587,
+      "sd": 0.199,
+      "n": 28
+     },
+     "rhythmRepeat": {
+      "mean": 0.668,
+      "sd": 0.169,
+      "n": 28
+     },
+     "lineRest": {
+      "mean": 0.701,
+      "sd": 0.5,
+      "n": 28
+     }
+    },
+    "from": [
+     "all the style's sections"
+    ]
+   }
+  },
+  "lyrics": {
+   "verse": {
+    "syllables": 7.16,
+    "runUp": 0.62,
+    "neighbours": 0.53,
+    "n": 21
+   },
+   "chorus": {
+    "syllables": 7.19,
+    "runUp": 0.69,
+    "neighbours": 0.52,
+    "n": 27
+   },
+   "forms": {
+    "AAAB": 0.037,
+    "AABA": 0,
+    "ABAB": 0.056,
+    "ABAC": 0.093,
+    "AABC": 0.037,
+    "ABCD": 0.778
+   }
+  }
  }
 }

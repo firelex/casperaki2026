@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { genreTempoRange, type SongGenre } from '@casperaki/song-schema/genres';
-import { MELODY_STYLE_INFO, MELODY_STYLES } from '@casperaki/song-schema/melody-styles';
+import { MELODY_STYLE_INFO } from '@casperaki/song-schema/melody-styles';
 
 import { BrainError } from '../api/client';
 import { songsApi, songsQueryKeys, type GeneratedSong } from '../api/songs';
 import { useSession } from '../state/session';
 import { GENRE_BLURBS, GENRE_LABELS } from '../types/genres';
 import { BASE_GENRES, RECIPE_GENRES } from '../types/song';
-import { hasMelodyStyles, melodyStyleParams, type MelodyChoice } from './melodyStyle';
+import { hasMelodyStyles, melodyChoices, melodyStyleParams, standardMelody, type MelodyChoice } from './melodyStyle';
 
 /**
  * "New song" dialog: pick a genre, optionally a title, tempo and key, and
@@ -40,7 +40,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState<SongGenre>(initialGenre ?? 'brightPop');
   const [key, setKey] = useState('C');
-  const [melody, setMelody] = useState<MelodyChoice>('catchyHook');
+  const [melody, setMelody] = useState<MelodyChoice>(standardMelody(initialGenre ?? 'brightPop'));
   const [bpm, setBpm] = useState(genreTempoRange(initialGenre ?? 'brightPop').defaultBpm);
   const [seed, setSeed] = useState(randomSeed);
   /** An empty song: no generated tracks (upload and record your own), any tempo from 40 to 240. */
@@ -57,7 +57,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
     setKey('C');
     setSeed(randomSeed());
     setEmpty(false);
-    setMelody('catchyHook');
+    setMelody(standardMelody(g));
   }, [open, initialGenre]);
 
   const mutation = useMutation<GeneratedSong, Error>({
@@ -103,6 +103,8 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
 
   const pickGenre = (g: SongGenre) => {
     setGenre(g);
+    // A style the new genre does not offer (Catchy hook for Schlager) becomes its standard.
+    if (!melodyChoices(g).includes(melody)) setMelody(standardMelody(g));
     if (!empty) setBpm(genreTempoRange(g).defaultBpm);
   };
   const pickEmpty = (on: boolean) => {
@@ -179,7 +181,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
           {!empty && hasMelodyStyles(genre) && (
             <fieldset>
               <legend className="mb-3 text-[14px] font-semibold text-white">Melody</legend>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(['catchyHook', ...MELODY_STYLES] as const).map(melodyTile)}</div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{melodyChoices(genre).map(melodyTile)}</div>
             </fieldset>
           )}
 

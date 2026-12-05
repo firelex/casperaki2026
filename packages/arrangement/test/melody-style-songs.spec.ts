@@ -5,7 +5,9 @@ import { MELODY_STYLE_PARAM, MELODY_STYLES, type MelodyStyle } from '@casperaki/
 import { describe, expect, it } from 'vitest';
 
 import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, newMelody, newRhythm, orchestrate, sungSections } from '../src/index.js';
+import { generatorContext } from '../src/context.js';
 import { chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
+import { melodyStyleOf } from '../src/vocals/catchy/params.js';
 import { loadHabits } from '../src/vocals/catchy/habits.js';
 import { loadStyleHooks } from '../src/vocals/catchy/hooks.js';
 import { lineForm, measureMelody, precedentNotes, type Measure, type MelodyNote } from '../src/vocals/catchy/measure.js';
@@ -25,12 +27,25 @@ const WORDS = ['Saw your phone light up again', 'A name I do not know', 'You sai
 const worded = (song: Song) =>
   applyLyricsFirst(song, Object.fromEntries(lyricsFirstParts(generatorParams(song)).map((p) => [p.part, Array.from({ length: p.lines }, (_, i) => WORDS[i % 4]!)])));
 
+describe('Schlager songs', () => {
+  it('are in the Schlager style unless another is picked, and older ones are not', () => {
+    const fresh = orchestrate(freshGenerateParams({ genre: 'schlager', key: 'C', bpm: 124, seed: 'sch1' }));
+    expect(melodyStyleOf(generatorContext(generatorParams(fresh)))).toBe('schlager');
+    const picked = orchestrate(freshGenerateParams({ genre: 'schlager', key: 'C', bpm: 124, seed: 'sch1', params: { [MELODY_STYLE_PARAM]: 'smoothFlow' } }));
+    expect(melodyStyleOf(generatorContext(generatorParams(picked)))).toBe('smoothFlow');
+    const p = freshGenerateParams({ genre: 'schlager', key: 'C', bpm: 124, seed: 'sch1' });
+    delete (p.params as Record<string, unknown>)['phrasing'];
+    expect(melodyStyleOf(generatorContext(generatorParams(orchestrate(p))))).toBeUndefined();
+  });
+});
+
 /** What tells each style apart from Catchy hook. */
 const TELLS: Readonly<Record<MelodyStyle, readonly Measure[]>> = {
   shortAndSweet: ['notesPerBar', 'pitchRepeat', 'lineRest'],
   oneLineLoop: ['pitchRepeat'],
   growingTune: ['pitchRepeat', 'rhythmRepeat', 'range'],
   smoothFlow: ['pitchRepeat', 'lineRest'],
+  schlager: ['lineRest', 'notesPerBar'],
 };
 
 describe.each(MELODY_STYLES)('songs in %s', (style) => {

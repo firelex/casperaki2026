@@ -47,6 +47,7 @@ const NOT_IN: Readonly<Record<MelodyStyle, readonly LineForm[]>> = {
   oneLineLoop: ['AABC', 'ABCD'],
   growingTune: ['AAAB', 'AABA', 'ABAB'],
   smoothFlow: ['AAAB', 'AABA', 'ABAB'],
+  schlager: [],
 };
 
 /** The form of a song's chorus, drawn by the song's seed: mostly a four-bar tune sung twice, as in Dr. Luke's choruses

@@ -1,4 +1,5 @@
-// Writes data/vocals/melody-styles.json from the styles' songs, whose notes hooktheory.py wrote to <work>. Numbers only.
+// Writes data/vocals/melody-styles.json from the styles' songs, whose notes hooktheory.py wrote to <work>, and the
+// Schlager bank (schlager.ts). Numbers only.
 //   pnpm -C packages/arrangement exec tsx scripts/melody-reference/build-styles.ts <work>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -6,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { MELODY_STYLES, type MelodyStyle } from '@casperaki/song-schema/melody-styles';
 
+import { schlagerSections } from './schlager.js';
 import { habit, SUNG_TYPES, type SungType } from '../../src/vocals/catchy/habits.js';
 import { LINE_FORMS, lineForm, measureMelody, measureStress, PITCH_MEASURES, RHYTHM_MEASURES, type MelodyNote } from '../../src/vocals/catchy/measure.js';
 
@@ -15,7 +17,7 @@ const MIN_SONGS = 8;
 interface Section { readonly style: MelodyStyle; readonly song: string; readonly type: SungType | 'any'; readonly minor: boolean; readonly bars: number; readonly notes: MelodyNote[] }
 const work = process.argv[2];
 if (!work) throw new Error('build-styles needs the folder hooktheory.py wrote to');
-const all = (JSON.parse(readFileSync(join(work, 'style-notes.json'), 'utf8')) as Section[]).map((s) => ({ ...s, measures: measureMelody(s.notes, s.bars), stress: measureStress(s.notes, s.bars), form: lineForm(s.notes) }));
+const all = [...(JSON.parse(readFileSync(join(work, 'style-notes.json'), 'utf8')) as Section[]), ...(schlagerSections() as Section[])].map((s) => ({ ...s, measures: measureMelody(s.notes, s.bars), stress: measureStress(s.notes, s.bars), form: lineForm(s.notes) }));
 type Measured = (typeof all)[number];
 
 const mean = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
