@@ -22,8 +22,11 @@ const CHAT_THEME = {
  */
 export function TutorPanel({ lesson, step, settings, checkResult }: { lesson: ProductionLesson; step: PracticeStep; settings: MixSettings; checkResult: CheckResult }) {
   return (
-    <section className="flex h-[480px] flex-col rounded-lg border border-line bg-[#1e1f23] text-white" style={CHAT_THEME} aria-label="Tutor chat">
-      <h2 className="border-b border-black/60 px-3 py-2 text-[15px] font-semibold">Ask the tutor</h2>
+    <section className="flex h-[480px] flex-col rounded-[12px] border border-line bg-[#1e1f23] text-white" style={CHAT_THEME} aria-label="Tutor chat">
+      <div className="border-b border-black/60 px-4 py-3">
+        <h2 className="text-[16px] font-semibold">Your tutor</h2>
+        <p className="text-[13px] leading-snug text-white/55">Stuck? Ask what you hear, or for a hint.</p>
+      </div>
       <div className="min-h-0 flex-1">
         <ChatThread
           endpoint="/api/assistant/school-chat"

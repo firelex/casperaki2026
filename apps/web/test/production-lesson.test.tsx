@@ -298,6 +298,21 @@ describe('the lesson page', () => {
     expect(renderToStaticMarkup(createElement(LessonPractice, { lesson, song: SONG }))).toContain('data-listening-volume');
   });
 
+  it('shows the three parts and a progress line with nothing done yet; Listen is left out when there are no examples', () => {
+    expect(html).toContain('aria-label="Theory"');
+    expect(html).toContain('aria-label="Listen"');
+    expect(html).toContain('aria-label="Practice"');
+    expect(text).toContain(LESSON.teaches);
+    expect(text).toMatch(/Learn ?: not done yet .*Listen ?: not done yet .*Your turn ?: not done yet .*Done ?: not done yet/u);
+    const out = renderToStaticMarkup(createElement(LessonPractice, { lesson: { ...LESSON, examples: [] }, song: SONG }));
+    expect(out).not.toContain('aria-label="Listen"');
+    expect(out.replace(/<[^>]+>/gu, ' ')).not.toMatch(/Listen ?: not done yet/u);
+  });
+
+  it('shows each fader upright, with no numbers', () => {
+    expect(html).toMatch(/<input[^>]*type="range"[^>]*aria-orientation="vertical"[^>]*data-fader="Bass"/u);
+  });
+
   it('names a section the song lacks instead of showing the practice', () => {
     const bad = { ...LESSON, examples: [{ ...LESSON.examples[0]!, section: 'outro9' }] };
     const out = renderToStaticMarkup(createElement(LessonPractice, { lesson: bad, song: SONG }));

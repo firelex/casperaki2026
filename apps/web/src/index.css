@@ -706,3 +706,134 @@ body {
   filter: grayscale(1) contrast(1.15) brightness(1.08);
   mix-blend-mode: multiply;
 }
+
+/*
+ * Production lesson (docs/superpowers/specs/2026-12-05-production-lesson-layout-design.md): the practice desk's upright
+ * faders. The slot has a scale without numbers; the brighter centre mark is where the step started the fader.
+ */
+.desk-scale::before {
+  content: '';
+  position: absolute;
+  inset: 12px 4px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 100%) 0 0 / 9px calc((100% - 1px) / 8) repeat-y,
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 100%) 100% 0 / 9px calc((100% - 1px) / 8) repeat-y;
+}
+/* Where the step started the fader: the middle of its travel. */
+.desk-scale-start::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1px);
+  left: calc(50% - 15px);
+  width: 30px;
+  height: 2px;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.5);
+}
+.desk-fader {
+  -webkit-appearance: none;
+  appearance: none;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  position: relative;
+  z-index: 1;
+  width: 44px;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  cursor: grab;
+}
+.desk-fader:active {
+  cursor: grabbing;
+}
+.desk-fader:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.desk-fader::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to right, transparent 18px, var(--color-line-2) 18px 19px, #050509 19px 25px, var(--color-line-2) 25px 26px, transparent 26px);
+}
+.desk-fader::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 36px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid #000;
+  background:
+    linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 2px no-repeat,
+    linear-gradient(#f2f3f6, #b8bcc6 50%, #e4e6ec);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
+}
+.desk-fader::-moz-range-track {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to right, transparent 18px, var(--color-line-2) 18px 19px, #050509 19px 25px, var(--color-line-2) 25px 26px, transparent 26px);
+}
+.desk-fader::-moz-range-thumb {
+  width: 36px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid #000;
+  background:
+    linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 2px no-repeat,
+    linear-gradient(#f2f3f6, #b8bcc6 50%, #e4e6ec);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
+}
+.desk-fader-monitor::-webkit-slider-thumb {
+  background:
+    linear-gradient(#0a0b10, #0a0b10) center / 100% 2px no-repeat,
+    linear-gradient(#f2f3f6, #b8bcc6 50%, #e4e6ec);
+}
+.desk-fader-monitor::-moz-range-thumb {
+  background:
+    linear-gradient(#0a0b10, #0a0b10) center / 100% 2px no-repeat,
+    linear-gradient(#f2f3f6, #b8bcc6 50%, #e4e6ec);
+}
+
+/* A level meter beside the example that is playing. */
+.lesson-playing > span {
+  width: 3px;
+  border-radius: 1px;
+  background: currentColor;
+  animation: lesson-meter 0.9s ease-in-out infinite;
+}
+.lesson-playing > span:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.lesson-playing > span:nth-child(3) {
+  animation-delay: -0.6s;
+}
+@keyframes lesson-meter {
+  0%,
+  100% {
+    height: 30%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+
+/* Check's answer arrives with one small pop, so the pupil sees it changed. */
+.lesson-banner {
+  animation: lesson-banner-in 0.28s ease-out;
+}
+@keyframes lesson-banner-in {
+  from {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-playing > span {
+    animation: none;
+    height: 70%;
+  }
+  .lesson-banner {
+    animation: none;
+  }
+}
