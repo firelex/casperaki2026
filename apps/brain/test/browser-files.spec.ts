@@ -27,6 +27,52 @@ function glb(png: Buffer): Buffer {
       { buffer: 0, byteOffset: 12 + pad4(png, 0).length, byteLength: 8 },
     ],
     images: [{ bufferView: 1, mimeType: 'image/png' }],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 1, type: 'VEC3' },
+      { bufferView: 2, componentType: 5123, count: 4, type: 'SCALAR' },
+    ],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+  };
+  const j = pad4(Buffer.from(JSON.stringify(json)), 0x20);
+  const header = Buffer.alloc(12);
+  header.writeUInt32LE(0x46546c67, 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(12 + 8 + j.length + 8 + bin.length, 8);
+  const ch = (len: number, type: number) => {
+    const b = Buffer.alloc(8);
+    b.writeUInt32LE(len, 0);
+    b.writeUInt32LE(type, 4);
+    return b;
+  };
+  return Buffer.concat([header, ch(j.length, 0x4e4f534a), j, ch(bin.length, 0x004e4942), bin]);
+}
+
+/** A GLB with one mesh: positions, normals, indices, and one morph target with positions and normals. */
+function morphGlb(): Buffer {
+  const pos = Buffer.alloc(36, 1);
+  const nor = Buffer.alloc(36, 2);
+  const idx = Buffer.alloc(8, 0);
+  const mpos = Buffer.alloc(36, 3);
+  const mnor = Buffer.alloc(36, 4);
+  const bin = Buffer.concat([pos, nor, idx, mpos, mnor]);
+  let at = 0;
+  const view = (b: Buffer) => {
+    const v = { buffer: 0, byteOffset: at, byteLength: b.length };
+    at += b.length;
+    return v;
+  };
+  const json = {
+    asset: { version: '2.0' },
+    buffers: [{ byteLength: bin.length }],
+    bufferViews: [view(pos), view(nor), view(idx), view(mpos), view(mnor)],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 1] },
+      { bufferView: 1, componentType: 5126, count: 3, type: 'VEC3' },
+      { bufferView: 2, componentType: 5123, count: 3, type: 'SCALAR' },
+      { bufferView: 3, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 1] },
+      { bufferView: 4, componentType: 5126, count: 3, type: 'VEC3' },
+    ],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, targets: [{ POSITION: 3, NORMAL: 4 }] }] }],
   };
   const j = pad4(Buffer.from(JSON.stringify(json)), 0x20);
   const header = Buffer.alloc(12);
@@ -62,12 +108,31 @@ describe('optimizeForBrowser', () => {
     expect(json.images[0].mimeType).toBe('image/jpeg');
     expect(json.extensions).toEqual({ VRMC_vrm: { kept: true } });
     const views = json.bufferViews as { byteOffset: number; byteLength: number }[];
+    expect(views.map((v) => v.byteOffset % 4)).toEqual([0, 0, 0]);
     expect(bin.subarray(views[0]!.byteOffset, views[0]!.byteOffset + 12)).toEqual(Buffer.alloc(12, 7));
     expect(bin.subarray(views[2]!.byteOffset, views[2]!.byteOffset + 8)).toEqual(Buffer.alloc(8, 9));
-    expect(views[2]!.byteOffset % 4).toBe(0);
     const jpg = join(dir, 'out.jpg');
     writeFileSync(jpg, bin.subarray(views[1]!.byteOffset, views[1]!.byteOffset + views[1]!.byteLength));
     expect(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width', '-of', 'csv=p=0', jpg]).toString().trim()).toBe('1024');
+  });
+
+  it('drops the morph targets’ normals and the data only they used, keeping the rest in place', async () => {
+    const vrm = join(dir, 'm.vrm');
+    writeFileSync(vrm, morphGlb());
+    await optimizeForBrowser(vrm, join(dir, 'cache'), 'ffmpeg');
+    const { json, bin } = glbParts(readFileSync(vrm));
+    const prim = json.meshes[0].primitives[0];
+    expect(Object.keys(prim.targets[0])).toEqual(['POSITION']);
+    expect(json.accessors).toHaveLength(4);
+    expect(json.bufferViews).toHaveLength(4);
+    const bytesOf = (accessor: number) => {
+      const v = json.bufferViews[json.accessors[accessor].bufferView];
+      return bin.subarray(v.byteOffset, v.byteOffset + v.byteLength);
+    };
+    expect(bytesOf(prim.attributes.POSITION)).toEqual(Buffer.alloc(36, 1));
+    expect(bytesOf(prim.attributes.NORMAL)).toEqual(Buffer.alloc(36, 2));
+    expect(bytesOf(prim.indices)).toEqual(Buffer.alloc(8, 0).subarray(0, 8));
+    expect(bytesOf(prim.targets[0].POSITION)).toEqual(Buffer.alloc(36, 3));
   });
 
   it('keeps a transparent texture PNG (shrunk), and leaves small ones as they are', async () => {
