@@ -18,7 +18,8 @@
 import { withDropChops } from '../sing/dropChops.js';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
@@ -54,6 +55,10 @@ import { wavLevels, wavSeconds } from '../routes/renders.js';
 import { castingVideoInput, isLeadTake, isRapTake, missingJudgeVrms, performedRap, takeLevels } from '../casting/video.js';
 import { LAYOUTS, type CastingRenderRequest, type CastingVideoInput, type VideoPlan } from '@casperaki/video';
 import { liveCastingKey, stageLiveCasting, type LiveCastingManifest } from '../casting/live.js';
+
+/** Which engine stages live castings: where the brain's @casperaki/video link points (pnpm's folder for a git
+ *  dependency holds its commit). */
+const ENGINE_ID = realpathSync(fileURLToPath(new URL('../../node_modules/@casperaki/video', import.meta.url)));
 import { songTiming } from '../video/videoInput.js';
 import { checkDesign, RealisticDesignSchema, type RealisticDesign } from '../avatars/realisticDesign.js';
 import { makeSpeakingVoice, SpeakingVoiceOptionsSchema, type SpeakingSinger, type SpeakingVoiceDeps } from '../singers/speakingVoiceTask.js';
@@ -785,6 +790,7 @@ export class BackgroundTasks {
     const { store } = this.deps;
     const stored = store.getProject(ownerId, songId) ? store.get(songId) : undefined;
     if (!stored) throw new TaskError(404, 'not_found', 'There is no such song.');
+    if (!z.enum(['landscape', 'portrait']).safeParse(start.orientation).success) throw new TaskError(400, 'invalid_orientation', 'Choose the orientation: landscape or portrait.');
     const quality = z.enum(['full', 'preview']).safeParse(start.quality);
     if (!quality.success) throw new TaskError(400, 'invalid_quality', 'Choose the quality: full or preview.');
     const { soundtrack, orientation, dancerIds, rapperId } = this.castingChoice(ownerId, songId, start);
@@ -842,7 +848,10 @@ export class BackgroundTasks {
     if (!this.deps.store.getProject(ownerId, songId)) throw new TaskError(404, 'not_found', 'There is no such song.');
     const { soundtrack, orientation, dancerIds, rapperId } = this.castingChoice(ownerId, songId, start);
     const input = this.castingVideoInputFor(ownerId, soundtrack.id, dancerIds, rapperId);
-    const key = liveCastingKey(input, orientation);
+    // The engine's own folder names its commit (a git dependency); the people's VRM files can be rebuilt in place.
+    const vrms = [input.singer.vrm, ...input.judges.map((j) => j.vrm), ...input.dancers.map((d) => d.vrm), input.rapper?.vrm].filter((v): v is string => v !== undefined);
+    const salt = [ENGINE_ID, ...vrms.map((f) => `${f}@${statSync(f).mtimeMs}`)].join('\n');
+    const key = liveCastingKey(input, orientation, salt);
     const audioUrl = `/api/songs/${songId}/casting/soundtrack.wav`;
     const { width, height } = LAYOUTS[orientation];
     return stageLiveCasting({

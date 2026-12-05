@@ -22,16 +22,28 @@ export interface LiveCastingManifest {
   readonly audioUrl: string;
 }
 
-/** 16 hex characters fixed by the engine input and the orientation: an edited avatar or another choice is another key. */
-export function liveCastingKey(input: CastingVideoInput, orientation: Orientation): string {
-  return createHash('sha256').update(orientation).update('\0').update(JSON.stringify(input)).digest('hex').slice(0, 16);
+/** 16 hex characters fixed by the engine input, the orientation and `salt` (the engine's version and the people
+ *  files' times): an edited avatar, another choice, a new engine or a rebuilt VRM is another key. */
+export function liveCastingKey(input: CastingVideoInput, orientation: Orientation, salt: string): string {
+  return createHash('sha256').update(orientation).update('\0').update(salt).update('\0').update(JSON.stringify(input)).digest('hex').slice(0, 16);
 }
+
+/** Stagings under way, by folder: a second request for the same casting waits for the first. */
+const staging = new Map<string, Promise<LiveCastingManifest>>();
 
 const MANIFEST = 'manifest.json';
 export const LIVE_PUBLIC = 'public';
 
 /** Stages the casting into `dir` (its files in dir/public) unless that was done, and returns its manifest. */
-export async function stageLiveCasting(args: {
+export function stageLiveCasting(args: Parameters<typeof stageOnce>[0]): Promise<LiveCastingManifest> {
+  const running = staging.get(args.dir);
+  if (running) return running;
+  const p = stageOnce(args).finally(() => staging.delete(args.dir));
+  staging.set(args.dir, p);
+  return p;
+}
+
+async function stageOnce(args: {
   dir: string;
   plan: () => Promise<VideoPlan>;
   /** Stages the plan into a folder (the engine's stageLiveFiles). */
@@ -53,6 +65,8 @@ export async function stageLiveCasting(args: {
     throw err;
   }
   const manifest: LiveCastingManifest = { ...args.manifest, compositionId: plan.id, props: plan.props(args.audioUrl) };
-  writeFileSync(manifestPath, JSON.stringify(manifest));
+  // Written whole, then renamed: a reader never meets half a manifest.
+  writeFileSync(`${manifestPath}.tmp-${process.pid}`, JSON.stringify(manifest));
+  renameSync(`${manifestPath}.tmp-${process.pid}`, manifestPath);
   return manifest;
 }

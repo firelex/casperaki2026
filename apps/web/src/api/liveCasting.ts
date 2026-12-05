@@ -42,6 +42,11 @@ export async function castingsOf(projects: readonly Project[], signal?: AbortSig
   return found.filter((c): c is CastingEntry => c !== null);
 }
 
-export function liveCasting(songId: string, signal?: AbortSignal): Promise<LiveCastingManifest> {
-  return defaultBrainClient.get<LiveCastingManifest>(`${castingPath(songId)}/live?orientation=landscape`, { signal });
+/** The manifest's address: landscape (laptops first), with the rapper when the song is rapped. */
+export function liveCastingPath(songId: string, rapperId: string | null): string {
+  return `${castingPath(songId)}/live?orientation=landscape${rapperId === null ? '' : `&rapperId=${encodeURIComponent(rapperId)}`}`;
+}
+
+export function liveCasting(songId: string, rapperId: string | null, signal?: AbortSignal): Promise<LiveCastingManifest> {
+  return defaultBrainClient.get<LiveCastingManifest>(liveCastingPath(songId, rapperId), { signal });
 }

@@ -3,7 +3,7 @@
 // manifest.
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +15,7 @@ import express from 'express';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { UserAvatars } from '../src/avatars/userAvatars.js';
+import { liveCastingKey } from '../src/casting/live.js';
 import { performanceLevels } from '../src/casting/video.js';
 import { layOut, type CastingTimeline } from '../src/casting/timeline.js';
 import { lineVoices } from '../src/casting/voices.js';
@@ -144,6 +145,39 @@ describe('the live casting', () => {
     const portrait = await tasks.liveCasting('me', songId, { ...choice, orientation: 'portrait' });
     expect(portrait.key).not.toBe(m.key);
     expect(portrait).toMatchObject({ compositionId: 'CastingVideoPortrait', width: 1080, height: 1920 });
+  });
+
+  it('stages once when two players ask at the same time', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    soundtrack(mia.id);
+    const [a, b] = await Promise.all([tasks.liveCasting('me', songId, choice), tasks.liveCasting('me', songId, choice)]);
+    expect(a).toEqual(b);
+    expect(plans).toBe(1);
+  });
+
+  it('keys the staging by the engine and by the people files, not only the input', () => {
+    const input = { title: 'x' } as unknown as Parameters<typeof liveCastingKey>[0];
+    const base = liveCastingKey(input, 'landscape', 'engine-a');
+    expect(liveCastingKey(input, 'landscape', 'engine-a')).toBe(base);
+    expect(liveCastingKey(input, 'landscape', 'engine-b')).not.toBe(base);
+    expect(liveCastingKey(input, 'portrait', 'engine-a')).not.toBe(base);
+  });
+
+  it('re-stages when a judge’s VRM file is rebuilt at the same path', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    soundtrack(mia.id);
+    const first = await tasks.liveCasting('me', songId, choice);
+    const later = new Date(Date.now() + 60_000);
+    utimesSync(join(dir, 'judges', 'ice.vrm'), later, later);
+    const second = await tasks.liveCasting('me', songId, choice);
+    expect(second.key).not.toBe(first.key);
+    expect(plans).toBe(2);
+  });
+
+  it('a video start with both orientation and quality wrong names the orientation first', () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    soundtrack(mia.id);
+    expect(() => tasks.startCastingVideo('me', songId, { orientation: 'sideways', quality: 'best', dancerIds: [], rapperId: null })).toThrow(/orientation/);
   });
 
   it("refuses with avatar_gone when the casting's avatar was deleted", async () => {

@@ -29,3 +29,11 @@ describe('the start page for admins', () => {
     expect([...page.matchAll(/<a [^>]*href="([^"]+)"/gu)].map((m) => m[1])).toContain('/talent');
   });
 });
+
+describe('the live casting request', () => {
+  it('asks for landscape, with the chosen rapper when there is one', async () => {
+    const { liveCastingPath } = await import('../src/api/liveCasting');
+    expect(liveCastingPath('a1', null)).toBe('/api/songs/a1/casting/live?orientation=landscape');
+    expect(liveCastingPath('a1', 'av 1')).toBe('/api/songs/a1/casting/live?orientation=landscape&rapperId=av%201');
+  });
+});
