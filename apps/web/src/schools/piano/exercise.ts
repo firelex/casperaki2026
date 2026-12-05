@@ -1,3 +1,5 @@
+import type { SchoolExercise, SchoolVolume } from '../school'
+
 export type Hand = 'right' | 'left'
 
 export interface SchoolNote {
@@ -25,23 +27,10 @@ export interface Allowed {
   leaps: boolean
 }
 
-export interface Exercise {
-  number: number
-  title: string
-  teaches: string
-  meter: 3 | 4
-  bpm: number
-  bars: number
+export interface Exercise extends SchoolExercise {
   notes: readonly SchoolNote[]
   allowed: Allowed
   newThing: string
-  /** Credit for a public-domain melody the exercise uses on purpose, e.g. "Traditional (France)". */
-  source?: string
 }
 
-export interface Volume {
-  number: number
-  title: string
-  topic: string
-  exercises: readonly Exercise[]
-}
+export type Volume = SchoolVolume<Exercise>

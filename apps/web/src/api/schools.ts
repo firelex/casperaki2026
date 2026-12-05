@@ -9,8 +9,17 @@ export interface PianoExerciseNote {
   readonly dynamic?: 'p' | 'f';
 }
 
+/** A drum-school exercise (4/4): the engine's drum notes and when they are hit, in beats from its start. */
+export interface DrumExerciseBody {
+  readonly bpm: number;
+  readonly bars: number;
+  readonly hits: readonly { readonly pitch: number; readonly start: number }[];
+}
+
 export const schoolsApi = {
   /** An exercise as a one-track song on the concert grand (p and f as note velocity), ready for /api/playback. */
   pianoExercise: (body: { bpm: number; meter: 3 | 4; notes: readonly PianoExerciseNote[] }, signal?: AbortSignal) =>
     defaultBrainClient.post<{ song: Song; pianoName: string }>('/api/schools/piano-exercise', body, { signal }),
+  /** A drum exercise as a song with only a Drums track (an acoustic kit), ready for /api/playback. */
+  drumExercise: (body: DrumExerciseBody, signal?: AbortSignal) => defaultBrainClient.post<{ song: Song }>('/api/schools/drum-exercise', body, { signal }),
 };

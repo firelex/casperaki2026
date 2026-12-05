@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Exercise } from '../src/schools/piano/exercise';
-import { exerciseLoop, exerciseRequest, findExercise, findVolume, schoolScoreNotes, staffOfHand } from '../src/schools/piano/playback';
+import { exerciseRequest, schoolScoreNotes, staffOfHand } from '../src/schools/piano/playback';
+import { PIANO_SCHOOL } from '../src/schools/piano/volumes';
+import { exerciseLoop, findExercise, findVolume } from '../src/schools/school';
 import { VOLUME_1 } from '../src/schools/piano/volume1';
+
+const PIANO = { title: 'Piano school', volumes: PIANO_SCHOOL };
 
 /** A made-up exercise (the volume's data is written elsewhere): one right-hand C a beat, `bars` bars of `meter`. */
 const synthetic = (meter: 3 | 4, bars: number): Exercise => ({
@@ -53,12 +57,12 @@ describe('playing a piano-school exercise', () => {
   });
 
   it('finds a volume and an exercise by the address, and names what is not there', () => {
-    expect(findVolume('1')).toMatchObject({ volume: { number: 1 } });
-    expect(findVolume('9')).toEqual({ error: 'The piano school has no volume "9".' });
-    expect(findVolume('one')).toEqual({ error: 'The piano school has no volume "one".' });
-    expect(findExercise('1', '20')).toMatchObject({ exercise: { number: 20 } });
-    expect(findExercise('1', '21')).toEqual({ error: 'Volume 1 of the piano school has no exercise "21".' });
-    expect(findExercise('2', '1')).toEqual({ error: 'Volume 2 of the piano school has no exercise "1".' });
-    expect(findExercise('x', '1')).toEqual({ error: 'The piano school has no volume "x".' });
+    expect(findVolume(PIANO, '1')).toMatchObject({ volume: { number: 1 } });
+    expect(findVolume(PIANO, '9')).toEqual({ error: 'The piano school has no volume "9".' });
+    expect(findVolume(PIANO, 'one')).toEqual({ error: 'The piano school has no volume "one".' });
+    expect(findExercise(PIANO, '1', '20')).toMatchObject({ exercise: { number: 20 } });
+    expect(findExercise(PIANO, '1', '21')).toEqual({ error: 'Volume 1 of the piano school has no exercise "21".' });
+    expect(findExercise(PIANO, '2', '1')).toEqual({ error: 'Volume 2 of the piano school has no exercise "1".' });
+    expect(findExercise(PIANO, 'x', '1')).toEqual({ error: 'The piano school has no volume "x".' });
   });
 });

@@ -3,41 +3,35 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@teamsuzie/ui';
 
 import { playbackApi } from '../api/playback';
-import { schoolsApi } from '../api/schools';
 import { fnv1a } from '../audio/fnv1a';
 import { livePlayer, patternPlayer } from '../audio/livePlayer';
 import { useLivePosition, useLiveState } from '../audio/useLivePlayer';
-import { HandModeToggle, Keyboard, useScoreFollow } from '../editor/sequencer/LearnView';
+import { useScoreFollow } from '../editor/sequencer/LearnView';
 import { useMetronome } from '../editor/sequencer/metronome';
-import { PianoHand } from '../editor/sequencer/PianoHand';
 import { usePlayClock } from '../editor/sequencer/playClock';
 import { PracticeControls } from '../editor/sequencer/PracticeControls';
 import { usePracticeTempo } from '../editor/sequencer/practiceTempo';
-import { Score } from '../editor/sequencer/Score';
-import { AppHeader } from '../layout/AppHeader';
-import type { Exercise, Volume } from '../schools/piano/exercise';
-import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_PRACTICE, INITIAL_VIEW, practiceBpmFor, practiceReducer, viewReducer, type PracticeAction, type PracticeSettings } from '../schools/piano/fullScreen';
-import { exerciseBeats, exerciseLoop, exerciseRequest, findExercise, schoolScoreNotes, staffOfHand } from '../schools/piano/playback';
+import { SchoolHeader } from '../layout/SchoolHeader';
+import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_PRACTICE, INITIAL_VIEW, practiceBpmFor, practiceReducer, viewReducer, type PracticeAction, type PracticeSettings } from '../schools/fullScreen';
+import { exerciseLoop, findExercise, type School, type SchoolExercise, type SchoolVolume, type ScoreLayout } from '../schools/school';
 
 /** The exercises' songs in the detail player (patternPlayer) carry this key prefix. */
-const KEY_PREFIX = 'school:piano:';
+const KEY_PREFIX = 'school:';
 const ownsKey = (key: string) => key.startsWith(KEY_PREFIX);
 
 const NAV_LINK =
   'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-[8px] border border-line px-3 text-[15px] text-white/85 hover:border-white/50';
 
 /**
- * One exercise of the piano school (docs/superpowers/specs/2026-11-29-piano-school-design.md): its title and what it
- * teaches, the score on two staves (the right hand's notes on the treble staff, the left hand's on the bass staff, the
- * fingers above the notes, the words under them, the dynamics), and below it the keyboard with the two hands playing
- * it (3D, or the flat keys with the finger numbers), middle C in the centre. Play starts the concert grand at once; the
- * score, the keys and the hands follow; the child then plays along on their own piano (Casperaki does not listen).
- * Fits a tablet without page scroll: the score scrolls on its own, the hands get the rest.
+ * One exercise of a school (docs/superpowers/specs/2026-11-29-piano-school-design.md): its title and what it teaches, the
+ * score, and below it the instrument being played. Play starts the music at once; the score and the instrument follow;
+ * the child then plays along on their own (Casperaki does not listen). Fits a tablet without page scroll: the score
+ * scrolls on its own, the instrument gets the rest.
  */
-export function PianoExercisePage() {
+export function SchoolExercisePage<E extends SchoolExercise>({ school }: { school: School<E> }) {
   const params = useParams<{ volume: string; exercise: string }>();
-  if (params.volume === undefined || params.exercise === undefined) throw new Error('PianoExercisePage: the route has no :volume or :exercise');
-  const found = findExercise(params.volume, params.exercise);
+  if (params.volume === undefined || params.exercise === undefined) throw new Error('SchoolExercisePage: the route has no :volume or :exercise');
+  const found = findExercise(school, params.volume, params.exercise);
   // Full screen and the hands' choice live here, above the exercise: Previous / Next in full screen stay in it (this
   // element stays the full-screen one) and keep the choice.
   const root = useRef<HTMLDivElement>(null);
@@ -57,7 +51,7 @@ export function PianoExercisePage() {
   // Esc closes the lesson (owner 2026-11-29): back to the volume, which stops the exercise (its player stops when it
   // goes). In full screen the first Esc is the browser's own, leaving full screen; the next one closes.
   const navigate = useNavigate();
-  const volumePath = `/schools/piano/${params.volume}`;
+  const volumePath = `/schools/${school.id}/${params.volume}`;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target instanceof HTMLElement ? { tagName: e.target.tagName, type: (e.target as HTMLInputElement).type, isContentEditable: e.target.isContentEditable } : null;
@@ -86,12 +80,12 @@ export function PianoExercisePage() {
   };
   return (
     <div ref={root} className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
-      {view.full ? null : <AppHeader />}
+      {view.full ? null : <SchoolHeader />}
       {'error' in found ? (
         <main className="min-h-0 flex-1 overflow-y-auto bg-[#1b1c1f] px-4 py-8 sm:px-6">
           <div className="mx-auto flex max-w-[960px] flex-col gap-4">
-            <Link to="/schools" className="inline-flex min-h-[44px] items-center text-[14px] text-white/55 hover:text-white">
-              Schools · Piano
+            <Link to={`/schools/${school.id}`} className="inline-flex min-h-[44px] items-center text-[14px] text-white/55 hover:text-white">
+              {school.title}
             </Link>
             <p className="text-[15px] text-err" role="alert">
               {found.error}
@@ -102,6 +96,7 @@ export function PianoExercisePage() {
         // A new exercise starts afresh: its own tempo, click and player.
         <ExercisePractice
           key={exerciseId}
+          school={school}
           volume={found.volume}
           exercise={found.exercise}
           full={view.full}
@@ -120,7 +115,7 @@ export function PianoExercisePage() {
 }
 
 /** The exercise's number and title, what it teaches, and the credit of a public-domain melody it uses. */
-export function ExerciseHeading({ exercise }: { exercise: Exercise }) {
+export function ExerciseHeading({ exercise }: { exercise: SchoolExercise }) {
   return (
     <div className="min-w-0">
       <h1 className="truncate text-[19px] font-semibold leading-tight">
@@ -135,7 +130,8 @@ export function ExerciseHeading({ exercise }: { exercise: Exercise }) {
   );
 }
 
-function ExercisePractice({
+function ExercisePractice<E extends SchoolExercise>({
+  school,
   volume,
   exercise,
   full,
@@ -148,8 +144,9 @@ function ExercisePractice({
   practice,
   onPractice,
 }: {
-  volume: Volume;
-  exercise: Exercise;
+  school: School<E>;
+  volume: SchoolVolume<E>;
+  exercise: E;
   full: boolean;
   showHands: boolean;
   onToggleHands(): void;
@@ -167,20 +164,20 @@ function ExercisePractice({
 
   // The song played: the exercise at the practice tempo; its key is per exercise and tempo, so a new tempo is rendered
   // again.
-  const body = useMemo(() => exerciseRequest(exercise, playBpm), [exercise, playBpm]);
-  const key = `${KEY_PREFIX}${fnv1a(JSON.stringify(body))}`;
-  const [pianoName, setPianoName] = useState<string | undefined>(undefined);
+  const body = useMemo(() => school.request(exercise, playBpm), [school, exercise, playBpm]);
+  const key = `${KEY_PREFIX}${school.id}:${fnv1a(JSON.stringify(body))}`;
+  const [soundName, setSoundName] = useState<string | undefined>(undefined);
   const fetchSong = useCallback(
     async (signal: AbortSignal) => {
-      const out = await schoolsApi.pianoExercise(body, signal);
-      setPianoName(out.pianoName);
+      const out = await school.song(body, signal);
+      setSoundName(out.soundName);
       return playbackApi.forSong(out.song, signal);
     },
-    [body],
+    [school, body],
   );
 
   const pattern = useLiveState(patternPlayer);
-  const ours = pattern.key !== undefined && pattern.key.startsWith(KEY_PREFIX);
+  const ours = pattern.key !== undefined && ownsKey(pattern.key);
   const playing = ours && pattern.status === 'playing';
   const loading = ours && pattern.status === 'loading';
   // A new tempo while playing is swapped in at the same place in the music; until then the audio heard is the old
@@ -216,7 +213,7 @@ function ExercisePractice({
   useEffect(
     () => () => {
       const st = patternPlayer.getState();
-      if (st.key !== undefined && st.key.startsWith(KEY_PREFIX)) {
+      if (st.key !== undefined && ownsKey(st.key)) {
         patternPlayer.stop();
         patternPlayer.setLoopRange(undefined);
       }
@@ -224,14 +221,12 @@ function ExercisePractice({
     [],
   );
 
-  const notes = useMemo(() => schoolScoreNotes(exercise), [exercise]);
   const scoreBox = useRef<HTMLDivElement>(null);
   useScoreFollow(scoreBox, beat);
-  const twoHands = notes.some((n) => n.hand === 'left') && notes.some((n) => n.hand === 'right');
   const index = volume.exercises.indexOf(exercise);
   const prev = volume.exercises[index - 1];
   const next = volume.exercises[index + 1];
-  const base = `/schools/piano/${volume.number}`;
+  const base = `/schools/${school.id}/${volume.number}`;
 
   const playButton = (
     <Button
@@ -277,7 +272,7 @@ function ExercisePractice({
       {full ? 'Exit full screen' : '⛶ Full screen'}
     </button>
   );
-  const handMode = <HandModeToggle threeD={threeD} onChange={onThreeD} hands={twoHands ? 'hands' : 'hand'} size="touch" />;
+  const handMode = school.ViewToggle ? <school.ViewToggle exercise={exercise} threeD={threeD} onChange={onThreeD} /> : null;
   const alerts = (
     <>
       {fullError ? (
@@ -293,28 +288,9 @@ function ExercisePractice({
       {loading && pattern.step ? <p className="shrink-0 px-4 pt-1 text-[12px] text-white/45">{pattern.step}</p> : null}
     </>
   );
-  const score = (layout?: { barsPerLine: number; staffWidth: number }) => (
-    <Score
-      notes={notes}
-      beats={exerciseBeats(exercise)}
-      songKey="C"
-      bpm={exercise.bpm}
-      beat={beat}
-      meter={meter}
-      grandStaff
-      staffOf={staffOfHand}
-      keepCase
-      caption={full ? '' : 'The numbers above the notes are the fingers: 1 is the thumb, 5 the little finger.'}
-      {...(layout ? { barsPerLine: layout.barsPerLine, staffWidth: layout.staffWidth } : {})}
-    />
-  );
-  const hands = threeD ? (
-    <div className={`min-h-0 px-2 pb-2 ${full ? 'h-[40%] shrink-0' : 'flex-1'}`}>
-      <PianoHand notes={notes} beat={beat} bpm={audioBpm} middleC />
-    </div>
-  ) : (
-    <div className={`flex min-h-0 items-center justify-center overflow-x-auto px-4 pb-4 pt-2 ${full ? 'h-[40%] shrink-0' : 'flex-1'}`}>
-      <Keyboard notes={notes} beat={beat} bpm={audioBpm} scale={1.8} middleC />
+  const instrument = (
+    <div className={`min-h-0 ${full ? 'h-[40%] shrink-0' : 'flex-1'}`}>
+      <school.Instrument exercise={exercise} beat={beat} bpm={audioBpm} threeD={threeD} />
     </div>
   );
 
@@ -336,17 +312,19 @@ function ExercisePractice({
               onClick={onToggleHands}
               aria-pressed={showHands}
               className={`${NAV_LINK} ${showHands ? 'bg-white/15 text-white' : ''}`}
-              title={showHands ? 'Hide the keyboard and the hands' : 'Show the keyboard with the hands below the score'}
+              title={`${showHands ? 'Hide' : 'Show'} the instrument below the score`}
             >
-              Hands
+              {school.instrumentName}
             </button>
             {showHands ? handMode : null}
             {fullButton}
           </span>
         </div>
         {alerts}
-        <FittedScore bars={exercise.bars}>{(layout) => score(layout)}</FittedScore>
-        {showHands ? hands : null}
+        <FittedScore bars={exercise.bars} lineUnits={school.lineUnits}>
+          {(layout) => <school.Score exercise={exercise} beat={beat} layout={layout} />}
+        </FittedScore>
+        {showHands ? instrument : null}
       </main>
     );
   }
@@ -367,7 +345,7 @@ function ExercisePractice({
         {playButton}
         {practiceControls}
         <span className="ml-auto flex items-center gap-3">
-          {pianoName ? <span className="hidden text-[12px] text-white/40 lg:inline">Piano: {pianoName}</span> : null}
+          {soundName ? <span className="hidden text-[12px] text-white/40 lg:inline">{soundName}</span> : null}
           {handMode}
           {fullButton}
         </span>
@@ -375,16 +353,16 @@ function ExercisePractice({
       {alerts}
 
       <div ref={scoreBox} className="mx-auto max-h-[45%] w-full max-w-[1400px] shrink-0 overflow-auto">
-        {score()}
+        <school.Score exercise={exercise} beat={beat} />
       </div>
-      {showHands ? hands : null}
+      {showHands ? instrument : null}
     </main>
   );
 }
 
 /** The score as large as its box allows with all of it in view (full screen): the bars a line and the staff width
  *  chosen for the box's shape, then its width set so the drawing, which keeps its proportions, fits the box. */
-function FittedScore({ bars, children }: { bars: number; children: (layout: { barsPerLine: number; staffWidth: number }) => ReactNode }) {
+function FittedScore({ bars, lineUnits, children }: { bars: number; lineUnits: number; children: (layout: ScoreLayout) => ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | undefined>(undefined);
@@ -401,7 +379,7 @@ function FittedScore({ bars, children }: { bars: number; children: (layout: { ba
     ro.observe(b);
     return () => ro.disconnect();
   }, []);
-  const layout = size ? chooseScoreLayout({ bars, boxW: size.w, boxH: size.h }) : undefined;
+  const layout = size ? chooseScoreLayout({ bars, lineUnits, boxW: size.w, boxH: size.h }) : undefined;
   // After the score is drawn for this layout: its width so all of it fits.
   useEffect(() => {
     if (!size || !layout) return;

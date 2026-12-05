@@ -41,24 +41,23 @@ export function fitScoreWidth(o: { boxW: number; boxH: number; extraW: number; e
 }
 
 /** abcjs units of a bar of the school's notes at a natural spacing (quarter notes with their words), of a line's clefs
- *  and time signature, of one grand-staff system (fingers above, words below), of the tempo line, and of the padding. */
+ *  and time signature, of the tempo line, and of the padding. */
 const BAR_UNITS = 230;
 const CLEF_UNITS = 70;
-const SYSTEM_UNITS = 175;
 const HEAD_UNITS = 20;
 const PAD_UNITS = 24;
 
 /**
  * The score's layout in full screen: how many bars a line (an even split of the exercise, so no line is short) draws
- * it largest in a box of `boxW` × `boxH` px, and the staff width (abcjs units) for that many bars at a natural spacing.
+ * it largest in a box of `boxW` × `boxH` px (`lineUnits`: the height of one line), and the staff width (abcjs units) for that many bars at a natural spacing.
  */
-export function chooseScoreLayout(o: { bars: number; boxW: number; boxH: number }): { barsPerLine: number; staffWidth: number } {
+export function chooseScoreLayout(o: { bars: number; lineUnits: number; boxW: number; boxH: number }): { barsPerLine: number; staffWidth: number } {
   if (!Number.isInteger(o.bars) || o.bars < 1) throw new Error(`chooseScoreLayout: ${o.bars} bars is not a whole number of bars`);
   let best: { barsPerLine: number; scale: number } | undefined;
   for (let n = 1; n <= o.bars; n++) {
     if (o.bars % n !== 0) continue;
     const w = CLEF_UNITS + n * BAR_UNITS + PAD_UNITS;
-    const h = HEAD_UNITS + (o.bars / n) * SYSTEM_UNITS + PAD_UNITS;
+    const h = HEAD_UNITS + (o.bars / n) * o.lineUnits + PAD_UNITS;
     const scale = Math.min(o.boxW / w, o.boxH / h);
     if (!best || scale >= best.scale) best = { barsPerLine: n, scale };
   }

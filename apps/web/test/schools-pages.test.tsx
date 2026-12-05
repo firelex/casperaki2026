@@ -1,4 +1,4 @@
-// The Schools pages (docs/superpowers/specs/2026-11-29-piano-school-design.md): Schools → Piano → the volumes (2-8
+// The schools' pages (docs/superpowers/specs/2026-11-29-piano-school-design.md): a school's volumes (2-8
 // coming soon, not links), a volume's exercise cards, and an exercise with its score and practice controls. An address
 // that names no volume or exercise shows an error naming it (no silent redirect).
 
@@ -7,18 +7,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-// The header needs the signed-in session; the pages are tested without it.
-vi.mock('../src/layout/AppHeader', () => ({ AppHeader: () => null }));
 // The player's state hooks subscribe to the audio player, which a server render cannot: an idle player.
 vi.mock('../src/audio/useLivePlayer', () => ({
   useLiveState: () => ({ status: 'idle', key: undefined, durationSec: 0, step: '', error: undefined, laneNames: [], muted: [], solo: [], looping: false, loopRange: undefined }),
   useLivePosition: () => 0,
 }));
 
-const { SchoolsPage } = await import('../src/pages/SchoolsPage');
-const { PianoVolumePage } = await import('../src/pages/PianoVolumePage');
-const { ExerciseHeading, PianoExercisePage } = await import('../src/pages/PianoExercisePage');
+const { SchoolRoutes } = await import('../src/pages/SchoolRoutes');
+const { ExerciseHeading } = await import('../src/pages/SchoolExercisePage');
 const { PracticeControls } = await import('../src/editor/sequencer/PracticeControls');
+const { DRUM_SCHOOL } = await import('../src/schools/drums/volumes');
 const { PIANO_SCHOOL } = await import('../src/schools/piano/volumes');
 
 const at = (path: string): string =>
@@ -29,9 +27,7 @@ const at = (path: string): string =>
       createElement(
         Routes,
         null,
-        createElement(Route, { path: '/schools', element: createElement(SchoolsPage) }),
-        createElement(Route, { path: '/schools/piano/:volume', element: createElement(PianoVolumePage) }),
-        createElement(Route, { path: '/schools/piano/:volume/:exercise', element: createElement(PianoExercisePage) }),
+        createElement(Route, { path: '/schools/*', element: createElement(SchoolRoutes) }),
       ),
     ),
   );
@@ -39,22 +35,28 @@ const at = (path: string): string =>
 /** The text of the HTML (tags dropped, entities for quotes decoded). */
 const text = (html: string) => html.replace(/<[^>]+>/gu, ' ').replace(/&quot;/gu, '"').replace(/&#x27;/gu, "'").replace(/&amp;/gu, '&').replace(/\s+/gu, ' ');
 
-describe('the Schools page', () => {
-  it('shows the piano school, volume 1 as a link to its exercises', () => {
-    const html = at('/schools');
-    expect(text(html)).toContain('Piano');
-    expect(html).toContain('href="/schools/piano/1"');
-    expect(text(html)).toContain(PIANO_SCHOOL[0]!.title);
-  });
-
-  it('shows volumes 2-8 greyed out as coming soon with their topic, not as links', () => {
-    const html = at('/schools');
-    for (const v of PIANO_SCHOOL.slice(1)) {
-      expect(html).not.toContain(`href="/schools/piano/${v.number}"`);
+describe.each([
+  ['piano', PIANO_SCHOOL],
+  ['drums', DRUM_SCHOOL],
+] as const)('the %s school', (id, volumes) => {
+  it('shows volume 1 as a link to its exercises, volumes 2-8 as coming soon with their topic', () => {
+    const html = at(`/schools/${id}`);
+    expect(html).toContain(`href="/schools/${id}/1"`);
+    for (const v of volumes) {
       expect(text(html)).toContain(v.title);
       expect(text(html)).toContain(v.topic);
+      if (v.number > 1) expect(html).not.toContain(`href="/schools/${id}/${v.number}"`);
     }
     expect(text(html).match(/Coming soon/gu)).toHaveLength(7);
+  });
+
+  it('opens every exercise of volume 1 from its card', () => {
+    const cards = at(`/schools/${id}/1`);
+    expect(cards.match(/data-exercise-card/gu)).toHaveLength(20);
+    for (const e of volumes[0]!.exercises) {
+      expect(cards).toContain(`href="/schools/${id}/1/${e.number}"`);
+      expect(text(at(`/schools/${id}/1/${e.number}`))).toContain(e.teaches);
+    }
   });
 });
 

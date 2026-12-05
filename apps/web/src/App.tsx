@@ -8,6 +8,7 @@ import { ApplyingOverlay, useApplyReadyTasks } from './state/tasks';
 import { useAuth } from './auth/AuthContext';
 import { LandingPage } from './pages/landing/LandingPage';
 import { ProjectsPage } from './pages/ProjectsPage';
+import { SchoolSignIn } from './pages/SchoolSignIn';
 import { SignInPage } from './pages/SignInPage';
 import { StartPage } from './pages/start/StartPage';
 import { TvPage } from './pages/tv/TvPage';
@@ -26,15 +27,13 @@ const CatalogPage = lazy(() => import('./pages/CatalogPage').then((m) => ({ defa
 const WasmTonePage = lazy(() => import('./pages/WasmTonePage').then((m) => ({ default: m.WasmTonePage })));
 const WasmRenderPage = lazy(() => import('./pages/WasmRenderPage').then((m) => ({ default: m.WasmRenderPage })));
 const HumLabPage = lazy(() => import('./pages/HumLabPage').then((m) => ({ default: m.HumLabPage })));
-const SchoolsPage = lazy(() => import('./pages/SchoolsPage').then((m) => ({ default: m.SchoolsPage })));
-const PianoVolumePage = lazy(() => import('./pages/PianoVolumePage').then((m) => ({ default: m.PianoVolumePage })));
-const PianoExercisePage = lazy(() => import('./pages/PianoExercisePage').then((m) => ({ default: m.PianoExercisePage })));
+const SchoolRoutes = lazy(() => import('./pages/SchoolRoutes').then((m) => ({ default: m.SchoolRoutes })));
 const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ default: m.HumSongPage })));
 
 /**
  * Routes mirror rory-fe's three screens (LoginView, ProjectsView, Editor):
  *
- *   /                          → the start page: the four Casperaki apps (public)
+ *   /                          → the start page: the four Casperaki apps and the schools (public)
  *   /tv                        → Casperaki TV: the music videos (public)
  *   /studio                    → Casperaki Studio: Projects (listing + Create CTA)
  *   /sounds                    → Sounds (the sound library)
@@ -42,9 +41,9 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
  *   /avatars                   → Avatars (the user's characters for music videos)
  *   /avatars/new, /avatars/:id → the dressing room (a new avatar, or one to edit)
  *   /avatars/realistic/new, /avatars/realistic/:id → the realistic dressing room (admins)
- *   /schools                   → Schools (the piano school's volumes)
- *   /schools/piano/:volume     → a volume's exercises (an unknown one: an error naming it)
- *   /schools/piano/:volume/:exercise → an exercise: score, hands, practice controls
+ *   /schools/piano, /schools/drums → a school's volumes
+ *   /schools/…/:volume         → a volume's exercises (an unknown one: an error naming it)
+ *   /schools/…/:volume/:exercise → an exercise: score, instrument, practice controls
  *   /editor                    → redirect to Projects (/studio)
  *   /editor/:songId            → redirect to Timeline tab
  *   /editor/:songId/sound      → redirects to the track view (the library is /sounds)
@@ -53,8 +52,8 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
  *   /editor/:songId/structure  → redirects to the track view (Structure was folded in)
  *   /lab/hum                   → Hum lab (beat tracking test bench for "hum a song")
  *
- * Signed-out users see the public pages, and Studio's landing (LandingPage) at
- * every other address. Signed-in users get the full route tree wrapped in
+ * Signed-out users see the public pages, a sign-in page for the schools, and
+ * Studio's landing (LandingPage) at every other address. Signed-in users get the full route tree wrapped in
  * <SessionProvider>; the public pages are in it too, so that going there from
  * the editor keeps the saver and the tasks running.
  */
@@ -74,6 +73,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<StartPage />} />
         <Route path="/tv" element={<TvPage />} />
+        <Route path="/schools/*" element={<SchoolSignIn />} />
         <Route path="/sign-in" element={<SignInPage />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
@@ -101,10 +101,7 @@ export function App() {
         {user.isAdmin ? <Route path="/avatars/realistic/:avatarId" element={<RealisticDressingRoomPage />} /> : null}
         <Route path="/avatars/:avatarId" element={<DressingRoomPage />} />
         <Route path="/melodies" element={<MelodyLibraryPage />} />
-        {/* Schools: the piano school (an address naming no volume or exercise shows an error naming it). */}
-        <Route path="/schools" element={<SchoolsPage />} />
-        <Route path="/schools/piano/:volume" element={<PianoVolumePage />} />
-        <Route path="/schools/piano/:volume/:exercise" element={<PianoExercisePage />} />
+        <Route path="/schools/*" element={<SchoolRoutes />} />
         {user.isAdmin ? <Route path="/catalog" element={<CatalogPage />} /> : null}
         {/* Suggestions (admins): the pattern lab and the Pro-mode mix changes. */}
         {user.isAdmin ? <Route path="/suggestions" element={<SuggestionsPage />} /> : null}

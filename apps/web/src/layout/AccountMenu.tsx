@@ -28,7 +28,6 @@ export function accountMenuLinks({ isAdmin, song }: { isAdmin: boolean; song: { 
     { label: 'Singers', to: '/singers', narrowOnly: true },
     { label: 'Avatars', to: '/avatars', narrowOnly: true },
     { label: 'Melodies', to: '/melodies', narrowOnly: true },
-    { label: 'Schools', to: '/schools', narrowOnly: true },
     ...(isAdmin
       ? [
           { label: 'Suggestions', to: '/suggestions', narrowOnly: false },
