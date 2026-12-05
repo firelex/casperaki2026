@@ -36,3 +36,21 @@ describe('genre recipes', () => {
     expect(formatGenreTempoRange('casperakiPop')).toBe('95-129 bpm');
   });
 });
+
+// Owner 2026-12-05 on "Nobody knows" (Dance): "Louder drums [are] better", then "Give the louder drums to bright pop as
+// well": new Dance and Bright pop songs start with Casperaki Pop's harder drums (drums +4 dB, the kick and drum buses
+// pushed), without its pad, synth and keys cuts.
+describe('harder drums', () => {
+  const harder = { lanes: { Drums: { volumeDb: 4 } }, buses: { kicks: { '1': [0.65, 1], '3': [0.62] }, drums: { '1': [1, 0.499824703, 0.455113977], '3': [0.6] } } };
+  it.each(['edm', 'brightPop', 'casperakiDanceExtended'])('%s starts with them', (genre) => {
+    const mix = genreRecipe(genre)!.mix!;
+    expect(mix.lanes['Drums']).toEqual(harder.lanes.Drums);
+    expect(mix.buses).toEqual(harder.buses);
+    for (const lane of ['Pad', 'Synths', 'PluckedSynths', 'Keys']) expect(mix.lanes[lane]).toBeUndefined();
+  });
+  it('Bright pop keeps its chorus strings and edgy guitar', () => {
+    const mix = genreRecipe('brightPop')!.mix!;
+    expect(mix.lanes['PopStrings']).toBeDefined();
+    expect(mix.inserts).toBeDefined();
+  });
+});
