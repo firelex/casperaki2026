@@ -26,6 +26,12 @@ describe('checkStep', () => {
     expect(checkStep(s, mix())).toEqual({ ok: false, message: 'Mute the drums' });
     expect(checkStep(s, mix({ muted: ['drums'] }))).toEqual({ ok: true });
   });
+  it('does not pass while a part is soloed, if the step offers Solo', () => {
+    const withSolo = step({ controls: [{ kind: 'fader', lane: 'bass' }, { kind: 'solo', lane: 'bass' }] });
+    expect(checkStep(withSolo, mix({ trims: { bass: -4 }, solo: ['bass'] }))).toEqual({ ok: false, message: 'Switch Solo off and listen to the whole song first.' });
+    expect(checkStep(withSolo, mix({ trims: { bass: -4 } }))).toEqual({ ok: true });
+    expect(checkStep(step(), mix({ trims: { bass: -4 }, solo: ['bass'] }))).toEqual({ ok: true });
+  });
   it('reports the first failing rule in order', () => {
     const s = step({ rules: [
       { kind: 'muted', lane: 'drums', want: true, wrong: 'first' },

@@ -133,7 +133,7 @@ fader pulled well down by the lesson's starting changes.
 8. Quiet listening: what disappears and what sticks out.
 9. Verse against chorus: the chorus should feel bigger.
 10. Too much of one thing: a part that hides the rest.
-11. A balance from flat: every fader at the same place, you set them.
+11. A balance from scratch: every fader at the same place, you set them.
 12. Your balance: a whole short song, every main fader yours.
 
 Volumes 2-8 (titles only, "Coming soon"): Space, Tone, Punch, Building a Song, Vocals, Mastering, Your Own Mix.

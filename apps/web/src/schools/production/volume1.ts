@@ -333,7 +333,7 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
   },
   {
     number: 11,
-    title: 'A balance from flat',
+    title: 'A balance from scratch',
     teaches: 'Build a balance in order: the bass against the drums, then the voice, then the rest.',
     song: 'dance',
     theory: [
@@ -352,7 +352,7 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
     ],
     practice: [
       {
-        label: 'A balance from flat',
+        label: 'A balance from scratch',
         task: 'Every part but the drums starts at a wrong level. Build the balance yourself: set the bass against the drums first, then the voice, then the piano (Keys) and the pad.',
         section: 'preChorus1',
         start: DANCE_PRECHORUS1_WRONG,

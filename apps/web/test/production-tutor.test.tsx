@@ -14,7 +14,9 @@ vi.mock('@teamsuzie/ui', () => ({
 }));
 
 import type { MixSettings, PracticeStep, ProductionLesson } from '../src/schools/production/lesson';
-import { settingsInWords, type CheckResult } from '../src/schools/production/check';
+import { controlsInWords, settingsInWords, type CheckResult } from '../src/schools/production/check';
+
+import { partName } from '../src/schools/production/partName';
 
 const { TutorPanel } = await import('../src/schools/production/TutorPanel');
 
@@ -46,6 +48,7 @@ describe('the tutor panel', () => {
       lesson: { title: 'Balance the bass', theory: LESSON.theory, task: 'Make the bass sit under the kick.' },
       songId: 'lesson-1-song',
       settings: settingsInWords(STEP, now),
+      controls: ['Bass fader', 'Drums mute'],
       checkResult: 'not checked yet',
     });
     expect(settingsInWords(STEP, now)).toEqual(['Bass: clearly lower than it started.', 'Drums: muted.']);
@@ -58,9 +61,17 @@ describe('the tutor panel', () => {
     expect(JSON.stringify(thread.props.at(-1))).not.toContain('secret');
   });
 
+  it('says the offered controls in words', () => {
+    const step = { ...STEP, controls: [{ kind: 'fader', lane: 'PopStrings' }, { kind: 'solo', lane: 'Bass' }] } as PracticeStep;
+    expect(controlsInWords(step)).toEqual(['Strings fader', 'Bass solo']);
+  });
+
   it('names parts as the page does', () => {
     const step = { ...STEP, controls: [{ kind: 'fader', lane: 'PopStrings' }, { kind: 'fader', lane: 'PluckedSynths' }] } as PracticeStep;
     expect(settingsInWords(step, { trims: {}, muted: [], solo: [] })).toEqual(['Strings: as it started.', 'Plucked synths: as it started.']);
+    // The brain keeps the same two-entry table (READABLE_LANES in schoolRoute.ts); its test checks the same pairs.
+    expect(partName('PopStrings')).toBe('Strings');
+    expect(partName('PluckedSynths')).toBe('Plucked synths');
   });
 
   it('sends the settings as they are at each render, and never the check\'s rules', () => {

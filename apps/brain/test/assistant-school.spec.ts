@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { canonicalStringifySong, type Song } from '@casperaki/song-schema';
 
 import type { AssistantLlm, ChatMessage, ModelTurn } from '../src/assistant/llm.js';
-import { withoutDecibels } from '../src/assistant/schoolRoute.js';
+import { READABLE_LANES, schoolSystemPrompt, withoutDecibels, withReadableLaneNames } from '../src/assistant/schoolRoute.js';
 import { SCHOOL_TOOLS } from '../src/assistant/tools.js';
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -35,6 +35,7 @@ async function events(res: Response): Promise<Record<string, unknown>[]> {
 
 const SETTINGS = ['Drums: as it started.', 'Bass: quieter than it started.'];
 const MESSAGE = 'zebra-umbrella-question about my bass';
+const CONTROLS = ['Bass fader', 'Drums fader'];
 const lesson = { title: 'Balance the bass', theory: ['The bass carries the low notes.'], task: 'Make the bass sit under the kick.' };
 
 let root: string | undefined;
@@ -61,14 +62,16 @@ async function boot(llm: AssistantLlm | undefined): Promise<{ url: string; song:
   writeFileSync(join(root, 'school-songs', 'fixture.json'), canonicalStringifySong(song, 2));
   return { url, song };
 }
-const body = (over: Record<string, unknown> = {}) => ({ message: MESSAGE, history: [], lesson, songId: 'fixture', settings: SETTINGS, checkResult: 'not checked yet', ...over });
+const body = (over: Record<string, unknown> = {}) => ({ message: MESSAGE, history: [], lesson, songId: 'fixture', settings: SETTINGS, controls: CONTROLS, checkResult: 'not checked yet', ...over });
 
 describe('POST /api/assistant/school-chat', () => {
   it('answers 503 assistant_not_configured without a model', async () => {
     const { url } = await boot(undefined);
     const res = await post(`${url}/api/assistant/school-chat`, body());
     expect(res.status).toBe(503);
-    expect(((await res.json()) as { error: string }).error).toBe('assistant_not_configured');
+    const out = (await res.json()) as { error: string; code: string };
+    expect(out.error).toBe('The tutor is not available right now.');
+    expect(out.code).toBe('assistant_not_configured');
   });
 
   it('answers 400 on a bad body and 404 on an unknown song', async () => {
@@ -78,6 +81,16 @@ describe('POST /api/assistant/school-chat', () => {
     expect((await post(`${url}/api/assistant/school-chat`, body({ history: Array.from({ length: 401 }, () => ({ role: 'user', content: 'a' })) }))).status).toBe(400);
     const missing = await post(`${url}/api/assistant/school-chat`, body({ songId: 'nope' }));
     expect(missing.status).toBe(404);
+    expect((await post(`${url}/api/assistant/school-chat`, body({ controls: undefined }))).status).toBe(400);
+  });
+
+  it('answers a plain sentence in error and a machine code in code', async () => {
+    const { url } = await boot(new FakeLlm(() => ({ content: 'x', toolCalls: [] })));
+    const tooLong = await post(`${url}/api/assistant/school-chat`, body({ message: 'a'.repeat(2001) }));
+    expect(tooLong.status).toBe(400);
+    expect(await tooLong.json()).toMatchObject({ error: 'That message is too long: please make it shorter.', code: 'invalid_body' });
+    const other = await post(`${url}/api/assistant/school-chat`, body({ extra: 1 }));
+    expect(((await other.json()) as { error: string }).error).toBe('The tutor could not read that request. Please try again.');
   });
 
   it('gives the model the lesson, the task and the settings in words, with no digit in them, and only the five tools', async () => {
@@ -96,7 +109,8 @@ describe('POST /api/assistant/school-chat', () => {
     expect(system).toContain('The result of the pupil\'s last check of this step: not checked yet.');
     expect(system).toMatch(/cannot hear the song/iu);
     expect(system).toMatch(/never say which part of the song is wrong/iu);
-    expect(system).toMatch(/Solo/u);
+    expect(system).toContain('- Bass fader');
+    expect(system).toContain('- Drums fader');
     expect(system).toMatch(/If the last check passed, say well done/iu);
     expect(llm.seen[0]!.messages.at(-1)).toEqual({ role: 'user', content: MESSAGE });
     const names = (llm.seen[0]!.tools as { function: { name: string } }[]).map((t) => t.function.name);
@@ -170,6 +184,7 @@ describe('POST /api/assistant/school-chat', () => {
       lesson,
       songId: 'fixture',
       settings: SETTINGS,
+      controls: CONTROLS,
       checkResult: 'the last check passed',
     };
     const res = await post(`${url}/api/assistant/school-chat`, chatThreadBody);
@@ -196,9 +211,35 @@ describe('POST /api/assistant/school-chat', () => {
     const res = await post(`${url}/api/assistant/school-chat`, body({ songId: 'broken' }));
     expect(res.status).toBe(500);
     const out = (await res.json()) as { error: string; id: string; message: string };
-    expect(out.error).toBe('lesson_song_unreadable');
+    expect(out.error).toBe('This lesson\'s song could not be read.');
+    expect((out as { code?: string }).code).toBe('lesson_song_unreadable');
     expect(out.id).toBe('broken');
     expect(out.message).not.toContain('zebra-umbrella');
+  });
+});
+
+describe('the tutor\'s controls', () => {
+  const prompt = (controls: string[]) => schoolSystemPrompt({ message: 'm', history: [], lesson, songId: 'x', settings: SETTINGS, controls, checkResult: 'not checked yet' }, 'SUMMARY');
+  it('lists only faders for a fader-only step and tells no one to use Solo or Mute', () => {
+    const p = prompt(['Pad fader', 'Bass fader']);
+    expect(p).toContain('- Pad fader');
+    expect(p).toContain('- Bass fader');
+    expect(p).not.toMatch(/- \w[\w ]* (solo|mute)\b/u);
+    expect(p).toMatch(/only the controls listed/iu);
+    expect(p).toMatch(/moving one fader a little/iu);
+    expect(p).not.toMatch(/ask them to .*hear one part alone with Solo/iu);
+  });
+  it('lists Solo and Mute when the step offers them', () => {
+    const p = prompt(['Bass mute', 'Bass solo']);
+    expect(p).toContain('- Bass mute');
+    expect(p).toContain('- Bass solo');
+  });
+});
+
+describe('withReadableLaneNames', () => {
+  it('maps lane names as the web partName does', () => {
+    expect(READABLE_LANES).toEqual({ PopStrings: 'Strings', PluckedSynths: 'Plucked synths' });
+    expect(withReadableLaneNames('- PopStrings: x; PluckedSynths plays; Bass')).toBe('- Strings: x; Plucked synths plays; Bass');
   });
 });
 

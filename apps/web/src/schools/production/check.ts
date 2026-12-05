@@ -5,6 +5,9 @@ import type { MixSettings, PracticeStep } from './lesson';
 const trimOf = (m: MixSettings, lane: string): number => m.trims[lane] ?? 0;
 
 export function checkStep(step: PracticeStep, s: MixSettings): { ok: true } | { ok: false; message: string } {
+  if (step.controls.some((c) => c.kind === 'solo') && s.solo.length > 0) {
+    return { ok: false, message: 'Switch Solo off and listen to the whole song first.' };
+  }
   for (const rule of step.rules) {
     if (rule.kind === 'fader') {
       const v = trimOf(s, rule.lane);
@@ -41,6 +44,11 @@ export function settingsInWords(step: PracticeStep, s: MixSettings): string[] {
     if (facts.length === 0) facts.push('as it started');
     return `${partName(lane)}: ${facts.join(', ')}.`;
   });
+}
+
+/** The controls the step offers, in words for the tutor (for example "Pad fader", "Bass mute", "Bass solo"). */
+export function controlsInWords(step: PracticeStep): string[] {
+  return step.controls.map((c) => `${partName(c.lane)} ${c.kind}`);
 }
 
 /** What the last Check said for the step's current settings, in words for the tutor (never the rule's message or a range). */

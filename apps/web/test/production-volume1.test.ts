@@ -65,7 +65,7 @@ const TITLES = [
   'Quiet listening',
   'Verse against chorus',
   'Too much of one thing',
-  'A balance from flat',
+  'A balance from scratch',
   'Your balance',
 ];
 

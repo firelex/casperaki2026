@@ -44,8 +44,15 @@ Add an entry to `volume1.ts` (or a new volume file) and keep these rules; `produ
 
 - It can read the song (five read-only tools) and cannot change anything.
 - It never gives a number, a range or the rule's message. The page sends only the lesson's words, the song id, the
-  pupil's settings in words, and the last Check in words ("not checked yet", "the last check passed", "the last check
+  pupil's settings in words, the controls the step offers in words ("Pad fader", "Bass mute"), and the last Check in words ("not checked yet", "the last check passed", "the last check
   did not pass yet"). The last Check counts only for the settings as they are now.
-- It cannot hear the song, so it never says which part is wrong or too loud. It guides the pupil to listen, solo and
-  mute, and to say what they hear. When the last check passed, it says well done and suggests what to listen for next.
+- It cannot hear the song, so it never says which part is wrong or too loud. It guides the pupil to listen and to say
+  what they hear. The pupil has only the controls the step offers (most steps offer faders only), and the tutor suggests
+  only those: it mentions Solo or Mute only when the step has them, and otherwise guides by moving one fader a little
+  and listening. Lane names in the tutor's tool output are mapped to the readable names (PopStrings is Strings). When the last check passed, it says well done and suggests what to listen for next.
 - Nothing is stored or logged: the chat lives in the page until it is closed, and the brain logs only the kind of error.
+
+## Lesson songs and render seeds
+
+The lesson songs carry no `renderSeeds` on purpose. Without them the engine seeds each instrument's section from the
+song itself, so a lesson song renders the same each time. `renderSeeds` only reproduce an older engine's render.
