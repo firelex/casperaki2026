@@ -61,8 +61,10 @@ after what their tune does and measured in other songs (design: `superpowers/spe
 | One-line loop | Calvin Harris, 22 | 77% |
 | Growing tune | Queen and Disney, 54 | 27% |
 | Smooth flow | ABBA, 12 | 44% |
+| Schlager | our Schlager bank, 28 songs | 27% of ours (the bank: 22%) |
 
 The style is the generator param `melodyStyle`; a song without it makes exactly the melodies it made before. Casperaki Techno has none.
+Schlager is the standard for Schlager songs made with phrasing (below) and can be picked in other genres.
 A style has, and cannot be built without:
 
 - **Habits** (`data/vocals/melody-styles.json`, numbers only): melody, rhythm, how often it is in minor, and its lyric habits: line length,
@@ -72,6 +74,37 @@ A style has, and cannot be built without:
 
 To add one: a name in `packages/song-schema/src/melody-styles.ts`, its artists in `hooktheory.py`, then `build-styles.ts`, the melodies, and
 `build-style-hooks.ts` (`--check <style>` shows how close the melodies are).
+
+## Phrasing
+
+Songs made since 2026-12-05 carry the generator mark `phrasing` (design: `superpowers/specs/2026-12-05-phrase-endings-and-sub-phrases-design.md`).
+The precedents' habits replace our fixed rules; older songs make exactly what they made before.
+
+- **Who learns from what:** pitch and endings from Dr. Luke's songs (Catchy hook) or the style's own songs; rhythm from the style's songs or
+  the genre's rhythm bank, only from precedents within 15 bpm of the song's tempo (half and double tempo count). With fewer than 5 such
+  songs, notes per bar and sixteenths are not compared.
+- **Measured** (`scripts/melody-reference/build-phrasing.ts` → `data/vocals/phrasing.json`, numbers only): how each line ends on its chord
+  (root, third, fifth, other chord note, a colour note, a note leaning onto the next chord note, or one arriving early for the next chord),
+  how held notes inside lines sit, steps and leaps, and each precedent section's rhythm with its tempo.
+- **Drawn, not pushed to the commonest:** each line draws the kind it ends on and each held note whether it may sit off its chord, at the
+  measured shares (`cost.ts drawPhrasing`, `repair.ts`); each line draws whether it may run four or more eighths in a row (`recut.ts`).
+  A repeated line takes its first line's draws.
+- **Sixteenths** are allowed for two unstressed syllables (owner: "we may have to put it back"): `SIXTEENTHS_ALLOWED` in `recut.ts`.
+- **Sub-phrases:** the lyric writer puts " / " between the parts of a line sung in one breath; the marks are stored apart from the words
+  (`params.subPhrases`, `vocals/sub-phrases.ts`). A note of 1.5 beats or more, or a rest of half a beat or more, falls only at a
+  sub-phrase's end, a comma or dash, or the line's end. A line whose word count changes loses its marks.
+
+What it did (40 Bright Pop and Organic songs, 112 bpm):
+
+| | before | with phrasing | precedents |
+|---|---|---|---|
+| Chorus last line ends off the chord | 0% | 31% | 40% |
+| Held notes off the chord (line endings included) | 22% | 40% | 27% |
+| Eighth notes | 67-74% | 51-54% | 41-63% |
+| Lines with 4+ eighths in a row | 42-53% | 4-19% | 10-57% (by genre) |
+| Sixteenths | 0% | 13-14% | 0-32% |
+
+Leaps over a fourth stay rarer than in the precedents (they come from the melody shapes, which seldom leap); the repair no longer forbids them.
 
 ## Changing it
 
