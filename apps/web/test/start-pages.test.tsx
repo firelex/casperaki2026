@@ -35,7 +35,7 @@ describe('the start page', () => {
   it('opens with the owner’s headline over six pictures that exist (the CSS cross-fade is timed for six)', () => {
     const page = html(StartPage);
     expect(page).toContain('<p class="start-brand">Pop music used to be great. Let’s bring it back.</p>');
-    expect(page).toContain('<h1 id="start-title" class="start-headline">Design an artist. Make a song. Win a music video.</h1>');
+    expect(page).toContain('<h1 id="start-title" class="start-headline">Create an artist. Make a hit.</h1>');
     expect(page).toContain('Your prize: we produce a music video for your song.');
     expect(page).not.toContain('Pop deserves better');
     const actions = page.match(/<div class="start-hero-actions">(.*?)<\/div>/u)?.[1] ?? '';

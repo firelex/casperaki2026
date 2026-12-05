@@ -109,7 +109,7 @@ export function StartPage({ signedIn = false }: { signedIn?: boolean }) {
           </div>
           <div className="start-hero-text">
             <p className="start-brand">Pop music used to be great. Let’s bring it back.</p>
-            <h1 id="start-title" className="start-headline">Design an artist. Make a song. Win a music video.</h1>
+            <h1 id="start-title" className="start-headline">Create an artist. Make a hit.</h1>
             <p className="start-hero-line">
               Write an original song in Casperaki Studio and enter 1 in 360 Talent. Our AI judges pick the winner. Your prize: we produce a music video for your song.
             </p>

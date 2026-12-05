@@ -17,7 +17,7 @@ Navigation: Studio · 1 in 360 Talent · Showcase · Learn · Sign in ("Open Stu
 
 Brand line: Pop music used to be great. Let's bring it back.
 
-Hero headline: Design an artist. Make a song. Win a music video.
+Hero headline: Create an artist. Make a hit.
 Hero text: Write an original song in Casperaki Studio and enter 1 in 360 Talent. Our AI judges pick the winner. Your
 prize: we produce a music video for your song.
 Buttons: Start a song (→ Studio) · Watch the videos (→ Showcase)
