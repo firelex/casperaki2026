@@ -73,7 +73,7 @@ async function waitFor(what: string, cond: () => boolean | Promise<boolean>): Pr
 
 /** A saved project whose song has a melody and written lyrics (Write melody, then a Write lyrics task applied). */
 async function songWithLyrics(h: Harness, seed: string, genre = 'brightPop', bpm = 110): Promise<{ id: string; song: Song }> {
-  const made = await send('POST', `${h.url}/api/songs/generate`, { genre, key: 'C', bpm, seed });
+  const made = await send('POST', `${h.url}/api/songs/generate`, { genre, key: 'C', bpm, seed, title: 'Test Song' });
   const edited = await send('POST', `${h.url}/api/tracks/edit`, { song: made.body.song, op: { kind: 'writeMelody' } });
   expect(edited.status).toBe(200);
   const task = (await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: made.body.id, song: edited.body.song })).body.task as TaskJson;
@@ -406,7 +406,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
 
   it('refuses to sing without written lyrics', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
-    const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed: 'sing-i' });
+    const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed: 'sing-i', title: 'Test Song' });
     const edited = await send('POST', `${h.url}/api/tracks/edit`, { song: made.body.song, op: { kind: 'writeMelody' } });
     const r = await startSing(h, made.body.id as string, edited.body.song as Song);
     expect(r.status).toBe(422);

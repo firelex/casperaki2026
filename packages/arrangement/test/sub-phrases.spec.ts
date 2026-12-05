@@ -72,7 +72,9 @@ describe('a recut with sub-phrases, review fixes', () => {
       const r = recutRhythm(p, ['I was quick to judge your ways', 'Hold me closer', 'Your name is on my lips again', 'We danced until the morning came'], { bpm: 110, bars: 8, phrasing: { runs: [true, true, true, true], sixteenths: true, subPhrases: [[2], [], [], [1]] } });
       if (heldOrRested(r.notes.slice(0, 7)).includes(2)) atMark++;
     }
-    expect(atMark).toBeGreaterThanOrEqual(6);
+    // 8 of the 12 before a sixteenth had to end on its vowel (2026-12-05): "was" no longer fits one, so "I was quick"
+    // takes more time and leaves less for a hold at the mark; 5 now.
+    expect(atMark).toBeGreaterThanOrEqual(5);
   });
 
   it('has no sixteenths when the song was made without them', () => {

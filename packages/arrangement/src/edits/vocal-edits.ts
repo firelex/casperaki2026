@@ -234,6 +234,14 @@ const vocalSignature = (song: Song, type: string): string =>
       .map((s) => song.arrangement[s.name]?.overrides?.[LEAD_VOCAL_TRACK]?.bars?.map((b) => b.notes) ?? []),
   );
 
+/** The type's vocal timing (each note's position and length), for a new rhythm: it must change when (not only pitches). */
+const rhythmSignature = (song: Song, type: string): string =>
+  JSON.stringify(
+    song.songStructure
+      .filter((s) => segmentType(s.name) === type)
+      .map((s) => (song.arrangement[s.name]?.overrides?.[LEAD_VOCAL_TRACK]?.bars ?? []).map((b) => Object.entries(b.notes ?? {}).map(([at, ns]) => [at, (ns ?? []).map((n) => n.duration)]))),
+  );
+
 export interface NewMelody {
   /** The working song with every section of the type regenerated (all tracks, chords); its words there are the
    *  phrase bank's until written lyrics are applied. */
@@ -674,20 +682,25 @@ export function newRhythm(working: Song, type: string): Song {
   const current = orchestrate(params);
   const lines = wordsOfParts(params, current, parts);
   const bars = stored[parts[0]!]!.bars;
-  const before = vocalSignature(current, type);
+  const before = rhythmSignature(current, type);
   const variants = rhythmVariantsOf(params.params);
   if (isChosenType(params, type)) {
     const now = chosenOfType(params, type);
-    const v = (variants[type] ?? 0) + 1;
-    const again = withChosenAgain(params, current, type, { bars, parts: parts.map((part) => ({ part, lines: lines[part]! })), keep: { shape: Object.values(now)[0]!.shape }, not: now, stream: `vocals/catchy/${type}#r${v}` });
-    const next = paramsWithoutSung(withRhythms(again.params, new Set([type]), again.recuts, { [type]: v }), new Set([type]));
-    return applyVocalParams(working, next, new Set([type]));
+    // Another rhythm bent to the same words can land on the same notes (a sixteenth takes only a syllable ending on
+    // its vowel, so fewer layouts fit): the next draw is tried, as below.
+    for (let v = (variants[type] ?? 0) + 1, tries = 0; tries < MELODY_TRIES; v++, tries++) {
+      const again = withChosenAgain(params, current, type, { bars, parts: parts.map((part) => ({ part, lines: lines[part]! })), keep: { shape: Object.values(now)[0]!.shape }, not: now, stream: `vocals/catchy/${type}#r${v}` });
+      const next = paramsWithoutSung(withRhythms(again.params, new Set([type]), again.recuts, { [type]: v }), new Set([type]));
+      if (rhythmSignature(orchestrate(next), type) === before) continue;
+      return applyVocalParams(working, next, new Set([type]));
+    }
+    throw new TrackEditError(409, 'no_other_rhythm', `No other ${type} rhythm changes this song.`);
   }
   for (let v = (variants[type] ?? 0) + 1, tries = 0; tries < MELODY_TRIES; v++, tries++) {
     const rhythm = drawRhythm({ desiredPatternLength: bars, segmentType: type, genre: baseGenre(params.genre), tempo: params.bpm, rng: createRng(`${params.seed}/vocals/rhythm/${type}#v${v}`) });
     const recuts = Object.fromEntries(parts.map((part) => [part, recutRhythm(rhythm, lines[part]!, { bpm: params.bpm, bars, echo: ECHO_TYPES.has(type), restBeats: vocalRestBeats(params.genre) })]));
     const next = paramsWithoutSung(withRhythms(params, new Set([type]), recuts, { [type]: v }), new Set([type]));
-    if (vocalSignature(orchestrate(next), type) === before) continue;
+    if (rhythmSignature(orchestrate(next), type) === before) continue;
     return applyVocalParams(working, next, new Set([type]));
   }
   throw new TrackEditError(409, 'no_other_rhythm', `No other ${type} rhythm changes this song.`);

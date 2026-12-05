@@ -1,5 +1,6 @@
 // One lead in the drop (owner 2026-12-05: "the vocal chops are mutually exclusive with a synth drop - only one drop";
-// chose "per song at random"): a song draws once whether its drops carry the vocal chops or their lead synths.
+// chose "per song at random"), then "Maybe we can also have synths together with vocal chops - doesn't sound bad after
+// all" and "Three-way draw sounds right": a song draws once whether its drops carry the chops, their lead synths, or both.
 import { describe, expect, it } from 'vitest';
 
 import { freshGenerateParams, orchestrate } from '@casperaki/arrangement';
@@ -17,13 +18,14 @@ let withLeads: Song[] | undefined;
 const songsWithLeads = () => (withLeads ??= Array.from({ length: 24 }, (_, i) => edm(`drop-lead-${i}`)).filter((s) => drops(s).some((d) => leadsOn(s, d).length > 0)));
 const CHOPS = { sha256: 'a'.repeat(64), durationSeconds: 30, lufs: -20, startSec: 60 };
 
-describe('the drop lead: chops or synths, one per song', () => {
+describe('the drop lead: chops, synths or both, one draw per song', () => {
   it('drawn per song from its seed: some songs get chops, some keep their synths, and a song always draws the same', () => {
     const songs = songsWithLeads();
     expect(songs.length).toBeGreaterThan(5);
     const drawn = songs.map(dropLeadOf);
     expect(drawn).toContain('chops');
     expect(drawn).toContain('synths');
+    expect(drawn).toContain('both');
     expect(songs.map((s) => dropLeadOf(structuredClone(s)))).toEqual(drawn);
   });
 
@@ -37,8 +39,14 @@ describe('the drop lead: chops or synths, one per song', () => {
     expect(() => dropLeadOf(orchestrate(freshGenerateParams({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'x' })))).toThrow(/no drop/u);
   });
 
+  it('a song that draws both keeps its drops\' lead synths with the chops on', () => {
+    const s = songsWithLeads().find((x) => dropLeadOf(x) === 'both')!;
+    const chopped = withDropChops(s, CHOPS);
+    for (const d of drops(chopped)) expect(leadsOn(chopped, d)).toEqual(leadsOn(s, d));
+  });
+
   it('with the chops on, every drop\'s lead synths are off; other parts and other sections keep theirs', () => {
-    const s = songsWithLeads()[0]!;
+    const s = songsWithLeads().find((x) => dropLeadOf(x) === 'chops')!;
     const chopped = withDropChops(s, CHOPS);
     for (const d of drops(chopped)) {
       expect(leadsOn(chopped, d)).toEqual([]);

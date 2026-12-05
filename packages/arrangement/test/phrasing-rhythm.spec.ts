@@ -45,6 +45,29 @@ describe('songs made with phrasing', () => {
     });
   }
 
+  it('a sixteenth carries only a syllable that ends on its vowel, whatever it starts with (and unstressed, as before) (owner 2026-12-05: "only allowing vowels on sixteenth notes", "the note has to end on a vowel. It can start with a consonant")', () => {
+    const heavy: string[] = [];
+    let sixteenths = 0;
+    for (const genre of ['brightPop', 'edm'] as const) {
+      for (let i = 0; i < 4; i++) {
+        const song = worded(orchestrate(freshGenerateParams({ genre, key: 'E', bpm: 124, seed: `light${i}` })));
+        for (const s of sungSections(song)) {
+          for (const b of song.arrangement[s.name]!.overrides['Vocal']?.bars ?? []) {
+            for (const n of Object.values(b.notes ?? {}).flat() as { duration: number; fullWord?: string; vocaloidPhonemes?: string[] }[]) {
+              if (n.duration !== 0.25 || !n.vocaloidPhonemes) continue;
+              sixteenths++;
+              const ph = n.vocaloidPhonemes;
+              const v = ph.findIndex((p) => /\d$/u.test(p));
+              if (v !== ph.length - 1) heavy.push(`${n.fullWord} (${ph.join(' ')})`);
+            }
+          }
+        }
+      }
+    }
+    expect(sixteenths).toBeGreaterThan(0); // sixteenths stay (owner 2026-12-05: "Keep allowing sixteenths")
+    expect(heavy).toEqual([]);
+  });
+
   it('a song at a tempo with too few precedents near it gets no density habits', () => {
     const habits = rhythmHabits('rhythmic-ballad', 200);
     expect(habits.measures.notesPerBar).toBeUndefined();

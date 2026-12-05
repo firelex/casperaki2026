@@ -10,16 +10,18 @@ import { sungSections } from '@casperaki/arrangement';
 import { rapLineCount, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
+import { DEV_OWNER_ID } from '../src/routes/songs.js';
 import { loadConfig } from '../src/config.js';
 import type { ChatModel } from '../src/llm/chatModel.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
+import type { SongTitler } from '../src/titles/songTitler.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
 
 interface Harness { url: string; store: SongsStore; tasks: BackgroundTasks; stop: () => Promise<void> }
 
-async function boot(lyricModel: ChatModel, store: SongsStore = openSongsStore({ path: ':memory:' })): Promise<Harness> {
-  const app = createApp(loadConfig({} as NodeJS.ProcessEnv), { store, lyricModel });
+async function boot(lyricModel: ChatModel, store: SongsStore = openSongsStore({ path: ':memory:' }), songTitler?: SongTitler): Promise<Harness> {
+  const app = createApp(loadConfig({} as NodeJS.ProcessEnv), { store, lyricModel, ...(songTitler ? { songTitler } : {}) });
   const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -39,8 +41,8 @@ const send = async (method: string, url: string, body?: unknown) => {
 interface TaskJson { id: string; kind: string; songId: string; title: string; state: string; message?: string }
 
 /** A generated song (empty vocal tracks) and the same song with its melody written (unsaved). */
-async function songWithMelody(h: Harness): Promise<{ id: string; hidden: Song; working: Song }> {
-  const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed: 'tasks' });
+async function songWithMelody(h: Harness, title: string | null = 'Tasks Song'): Promise<{ id: string; hidden: Song; working: Song }> {
+  const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed: 'tasks', ...(title ? { title } : {}) });
   const hidden = made.body.song as Song;
   const edited = await send('POST', `${h.url}/api/tracks/edit`, { song: hidden, op: { kind: 'writeMelody' } });
   expect(edited.status).toBe(200);
@@ -74,6 +76,42 @@ describe('background tasks', () => {
     await h?.tasks.idle();
     await h?.stop();
     h = undefined;
+  });
+
+  it('Write lyrics on a song that still has its placeholder title fails, naming it, and writes nothing around it (owner 2026-12-05: "Dance in A" sung in the chorus)', async () => {
+    const model = fakeLyricModel();
+    h = await boot(model);
+    const { id, working } = await songWithMelody(h, null);
+    expect(h.store.getProject(DEV_OWNER_ID, id)!.title).toBe('Bright pop in C');
+    await startLyrics(h, id, working);
+    await h.tasks.idle();
+    const t = (await tasksOf(h)).find((x) => x.kind === 'writeLyrics')!;
+    expect(t.state).toBe('failed');
+    expect(t.message).toMatch(/placeholder title "Bright pop in C"/u);
+  });
+
+  it('Write lyrics started while the song is being named waits for its name and writes to it', async () => {
+    let finish!: () => void;
+    const named = new Promise<void>((r) => (finish = r));
+    const prompts: string[] = [];
+    const inner = fakeLyricModel();
+    const model: ChatModel = { complete: (m, o) => (prompts.push(m.map((x) => x.content).join('\n')), inner.complete(m, o)) };
+    const store = openSongsStore({ path: ':memory:' });
+    const titler = {
+      name: () => named,
+      naming: () => named,
+      idle: () => named,
+    } as unknown as SongTitler;
+    h = await boot(model, store, titler);
+    const { id, working } = await songWithMelody(h, null);
+    await startLyrics(h, id, working);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(prompts).toEqual([]); // waiting for the name
+    store.renameProject({ ownerId: DEV_OWNER_ID, songId: id, title: 'Glass Horizon', updatedAt: '2026-12-05T00:00:00Z' });
+    finish();
+    await h.tasks.idle();
+    expect(prompts.join('\n')).toContain('"Glass Horizon"');
+    expect(prompts.join('\n')).not.toContain('Bright pop in C');
   });
 
   it('a new song starts with empty vocal tracks; Write melody shows them', async () => {
