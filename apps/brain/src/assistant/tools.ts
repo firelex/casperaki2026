@@ -2,6 +2,7 @@
 // the brain's working copy of the open song. Edits reuse the editor's own code
 // (arrangement editTrack / addSection / setTransition and the @casperaki/song-edit
 // reducer), so the assistant can change exactly what the user can, no more.
+// The explaining tools read the song and what the page measured of it (explain.ts).
 // Playback and page actions (play, mute, save, undo …) come back as a
 // ClientAction the page carries out.
 
@@ -13,6 +14,7 @@ import { zodToJsonSchema } from 'zod-to-json-schema';
 
 import { drumKitView, transitionState } from '../routes/tracks.js';
 import { searchSounds, soundCatalog } from '../sounds/soundCatalog.js';
+import { explainChords, explainMelody, explainSection, levelsText, partText, type Levels, type Parts } from './explain.js';
 import { busDetail, busSettingAction, MixToolError, mixOverview, SetBusSettingParams, SetTrackMixParams, trackMixAction, type MixSnapshot } from './mixTools.js';
 import { songSummary } from './summary.js';
 
@@ -49,8 +51,15 @@ export class ToolError extends Error {}
 interface ToolContext {
   song: Song;
   readonly title: string;
-  /** Pro mode is on: the open song's mix (the mix tools read and update it). */
-  readonly mix?: MixSnapshot;
+  /** Pro mode is on: the mix can be changed, not only read. */
+  readonly pro: boolean;
+  /** What the page read of the song as it was sent (absent while it is still reading): its mix (the mix tools update
+   *  it), the measured track levels and the notes the engine plays. */
+  readonly mix?: MixSnapshot | undefined;
+  readonly levels?: Levels | undefined;
+  readonly parts?: Parts | undefined;
+  /** The song was changed in this reply: levels and parts are from before. */
+  edited?: boolean;
 }
 
 interface ToolDef<S extends z.ZodTypeAny> {
@@ -107,8 +116,16 @@ function arrangementEdit<T>(fn: () => T): T {
 
 const edited = (ctx: ToolContext, song: Song, summary: string): ToolResult => {
   ctx.song = song;
+  ctx.edited = true;
   return { summary, song };
 };
+
+/** What the page read of the song, or a refusal while it is still reading. */
+function heard<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new ToolError(`The page has no ${what} yet: it is still being ${what === 'track levels' ? 'measured' : 'read'}. Answer without it, and say the user can ask again in a few seconds.`);
+  return value;
+}
+const asHeard = (ctx: ToolContext, text: string) => (ctx.edited ? `(From before the changes made in this reply.)\n${text}` : text);
 
 const Placement = z.enum(['beginningOfSegment', 'midSegment', 'endOfSegment']).describe('Where in the section: its start, middle or end.');
 
@@ -186,6 +203,66 @@ export const TOOLS = [
         .map((k) => `${k.role} (${k.label}, family ${k.family}): ${k.name ? `"${k.name}" [${k.soundId}]` : 'no sound'}${k.overridden ? ' — replaced by the user' : ''}`)
         .join('\n'),
     }),
+  }),
+
+  // ---- explaining ----
+  tool({
+    name: 'explain_chords',
+    description: "The chords of one section or the whole song with their place in the key (Roman numerals), loops, and chords that leave the key. Use it for any question about the harmony.",
+    params: z.object({ section: z.string().optional() }).strict(),
+    run: (a, ctx) => {
+      if (a.section !== undefined) requireSection(ctx.song, a.section);
+      return { summary: explainChords(ctx.song, a.section) };
+    },
+  }),
+  tool({
+    name: 'explain_melody',
+    description: 'The sung melody. With a section: its lines note by note (word, pitch, place in the key, whether it belongs to the chord), which lines repeat, its range. Without: how the sections compare.',
+    params: z.object({ section: z.string().optional() }).strict(),
+    run: (a, ctx) => {
+      if (a.section !== undefined) requireSection(ctx.song, a.section);
+      return { summary: explainMelody(ctx.song, a.section) };
+    },
+  }),
+  tool({
+    name: 'explain_section',
+    description: 'What happens in a section: which tracks play, which joined or left since the section before, filters, fades and pumping, transition sounds and drum fills.',
+    params: z.object({ section: z.string() }).strict(),
+    run: (a, ctx) => {
+      requireSection(ctx.song, a.section);
+      return { summary: explainSection(ctx.song, a.section) };
+    },
+  }),
+  tool({
+    name: 'get_part',
+    description: 'The notes or drum hits a track plays in a section, bar by bar.',
+    params: z.object({ track: z.string(), section: z.string(), bars: z.number().int().min(1).max(16).default(4).describe('How many bars from the start of the section.') }).strict(),
+    run: (a, ctx) => {
+      requireTrack(ctx.song, a.track);
+      requireSection(ctx.song, a.section);
+      return { summary: asHeard(ctx, partText(ctx.song, heard(ctx.parts, 'notes'), a.track, a.section, a.bars)) };
+    },
+  }),
+  tool({
+    name: 'get_levels',
+    description: 'How loud each track really is (measured, in dB): in one section, loudest first, or across all sections. Use it before any advice about levels.',
+    params: z.object({ section: z.string().optional() }).strict(),
+    run: (a, ctx) => {
+      if (a.section !== undefined) requireSection(ctx.song, a.section);
+      return { summary: asHeard(ctx, levelsText(heard(ctx.levels, 'track levels'), a.section)) };
+    },
+  }),
+  tool({
+    name: 'get_mix',
+    description: "The mix: each track's level, effect sends and the bus it plays through (against the standard), and the buses with their plugins.",
+    params: z.object({}).strict(),
+    run: (_a, ctx) => ({ summary: mixOverview(heard(ctx.mix, 'mix'), ctx.song.genre) }),
+  }),
+  tool({
+    name: 'get_bus',
+    description: "One bus's plugins: what each does and its settings (index, name, value shown and raw 0-1).",
+    params: z.object({ bus: z.string() }).strict(),
+    run: (a, ctx) => ({ summary: busDetail(heard(ctx.mix, 'mix'), a.bus) }),
   }),
 
   // ---- tracks ----
@@ -428,33 +505,19 @@ export const TOOLS = [
 
   // ---- Pro mode: the mix ----
   tool({
-    name: 'get_mix',
-    pro: true,
-    description: 'The mix: each track\'s level, sends and output bus (against the standard), and the buses with their plugins.',
-    params: z.object({}).strict(),
-    run: (_a, ctx) => ({ summary: mixOverview(ctx.mix!) }),
-  }),
-  tool({
-    name: 'get_bus',
-    pro: true,
-    description: 'One bus\'s plugins and their settings (index, name, value shown and raw 0-1).',
-    params: z.object({ bus: z.string() }).strict(),
-    run: (a, ctx) => ({ summary: busDetail(ctx.mix!, a.bus) }),
-  }),
-  tool({
     name: 'set_track_mix',
     pro: true,
     description:
       'Change a track\'s level (against the standard), its reverb / delay / chorus sends, or the group bus it plays through. The standard mix sets these per instrument type, so tracks of the same type change together.',
     params: SetTrackMixParams,
-    run: (a, ctx) => trackMixAction(ctx.mix!, a),
+    run: (a, ctx) => trackMixAction(heard(ctx.mix, 'mix'), a),
   }),
   tool({
     name: 'set_bus_setting',
     pro: true,
     description: 'Change one setting of a plugin on a bus (raw value 0-1; see get_bus). It affects every track on that bus.',
     params: SetBusSettingParams,
-    run: (a, ctx) => busSettingAction(ctx.mix!, a),
+    run: (a, ctx) => busSettingAction(heard(ctx.mix, 'mix'), a),
   }),
   tool({
     name: 'reset_mix',
@@ -483,7 +546,7 @@ export function toolSpecs(pro: boolean) {
 export function runTool(name: string, rawArgs: unknown, ctx: ToolContext): ToolResult | Promise<ToolResult> {
   const def = TOOLS.find((t) => t.name === name);
   if (!def) throw new ToolError(`There is no tool "${name}".`);
-  if ('pro' in def && def.pro && !ctx.mix) throw new ToolError('Pro mode is off: the mix can be changed only after the user presses Pro.');
+  if ('pro' in def && def.pro && !ctx.pro) throw new ToolError('Pro mode is off: the mix can be changed only after the user presses Pro.');
   const parsed = (def.params as z.ZodTypeAny).safeParse(rawArgs ?? {});
   if (!parsed.success) {
     throw new ToolError(`The arguments for ${name} are not valid: ${parsed.error.issues.map((i) => `${i.path.join('.') || 'arguments'}: ${i.message}`).join('; ')}`);

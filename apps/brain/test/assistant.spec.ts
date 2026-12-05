@@ -64,7 +64,7 @@ describe('POST /api/assistant/chat', () => {
   it('answers 503 with a clear message when no model is configured', async () => {
     h = await boot(undefined);
     const { id, song } = await newSong(h);
-    const res = await post(`${h.url}/api/assistant/chat`, { message: 'hi', history: [], songId: id, song, title: 't' });
+    const res = await post(`${h.url}/api/assistant/chat`, { message: 'hi', history: [], songId: id, song, title: 't', pro: false });
     expect(res.status).toBe(503);
     expect(((await res.json()) as { message: string }).message).toContain('ASSISTANT_LLM_URL');
   });
@@ -87,7 +87,7 @@ describe('POST /api/assistant/chat', () => {
     });
     h = await boot(llm);
     const { id, song } = await newSong(h);
-    const res = await post(`${h.url}/api/assistant/chat`, { message: 'Add a bridge after chorus 1 and play', chatId: 'x', history: [{ role: 'user', content: 'hello' }, { role: 'assistant', content: 'Hi!' }], songId: id, song, title: 'My song' });
+    const res = await post(`${h.url}/api/assistant/chat`, { message: 'Add a bridge after chorus 1 and play', chatId: 'x', history: [{ role: 'user', content: 'hello' }, { role: 'assistant', content: 'Hi!' }], songId: id, song, title: 'My song', pro: false });
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/event-stream');
     const ev = await events(res);
@@ -111,7 +111,7 @@ describe('POST /api/assistant/chat', () => {
   it('stops after 10 rounds of tool calls with an error event', async () => {
     h = await boot(new FakeLlm(() => ({ content: '', toolCalls: [call('x', 'get_song', {})] })));
     const { id, song } = await newSong(h);
-    const ev = await events(await post(`${h.url}/api/assistant/chat`, { message: 'loop', history: [], songId: id, song, title: '' }));
+    const ev = await events(await post(`${h.url}/api/assistant/chat`, { message: 'loop', history: [], songId: id, song, title: '', pro: false }));
     expect(ev.filter((e) => e.type === 'tool_result')).toHaveLength(10);
     expect(ev.at(-1)).toMatchObject({ type: 'error', message: expect.stringContaining('10 rounds') });
   });
@@ -119,8 +119,8 @@ describe('POST /api/assistant/chat', () => {
   it('refuses a song the user does not own and a broken song', async () => {
     h = await boot(new FakeLlm(() => ({ content: 'x', toolCalls: [] })));
     const { id, song } = await newSong(h);
-    expect((await post(`${h.url}/api/assistant/chat`, { message: 'hi', songId: 'nope', song, title: '' })).status).toBe(404);
-    expect((await post(`${h.url}/api/assistant/chat`, { message: 'hi', songId: id, song: { bpm: 'x' }, title: '' })).status).toBe(400);
+    expect((await post(`${h.url}/api/assistant/chat`, { message: 'hi', songId: 'nope', song, title: '', pro: false })).status).toBe(404);
+    expect((await post(`${h.url}/api/assistant/chat`, { message: 'hi', songId: id, song: { bpm: 'x' }, title: '', pro: false })).status).toBe(400);
   });
 });
 
@@ -138,11 +138,11 @@ describe('assistant tools', () => {
     }
   });
 
-  it('offers the mix tools only in Pro mode', () => {
+  it('changes the mix only in Pro mode', () => {
     const names = (pro: boolean) => toolSpecs(pro).map((t) => t.function.name);
     expect(names(false)).not.toContain('set_track_mix');
     expect(names(true)).toEqual(expect.arrayContaining(['get_mix', 'get_bus', 'set_track_mix', 'set_bus_setting', 'reset_mix']));
-    expect(() => runTool('get_mix', {}, { song, title: 't' })).toThrow(/Pro mode is off/u);
+    expect(() => runTool('reset_mix', {}, { song, title: 't', pro: false })).toThrow(/Pro mode is off/u);
   });
 
   it('changes the mix per instrument type, checked against the mix', () => {
@@ -152,12 +152,12 @@ describe('assistant tools', () => {
         { track: 'Synths 2', types: ['leadSynthsSoft'], bus: 'leadSynths', standardBus: 'leadSynths', levelDb: -3, trimDb: 0, sends: { reverb: -10, delay: 0, chorus: null }, linkedWith: ['Synths'] },
       ],
       buses: [
-        { bus: 'leadSynths', kind: 'group' as const, plugins: [{ slot: 1, name: 'Logical4', params: [{ index: 0, name: 'Threshold', value: 0.3, shown: '-18 dB', standard: 0.3 }] }] },
+        { bus: 'leadSynths', kind: 'group' as const, plugins: [{ slot: 1, name: 'Logical4', role: 'Evens out the level.', params: [{ index: 0, name: 'Threshold', value: 0.3, shown: '-18 dB', standard: 0.3 }] }] },
         { bus: 'synths', kind: 'group' as const, plugins: [] },
         { bus: 'fxPlateReverb', kind: 'return' as const, plugins: [] },
       ],
     };
-    const ctx = { song, title: 't', mix };
+    const ctx = { song, title: 't', pro: true, mix };
     expect(runTool('get_mix', {}, ctx).summary).toMatch(/Synths \(leadSynthsSoft\) → leadSynths bus; level −3 dB;.*same type as Synths 2/u);
     const r = runTool('set_track_mix', { track: 'Synths', changeLevelDb: -2, reverb: 'off', bus: 'synths' }, ctx);
     expect(r.action).toEqual({ kind: 'mixTrack', track: 'Synths', levelDb: -2, reverb: -100, bus: 'synths' });
@@ -177,7 +177,7 @@ describe('assistant tools', () => {
   });
 
   it('moves the playhead, reverts, and writes a new song within the style\'s tempo range', () => {
-    const ctx = { song, title: 't' };
+    const ctx = { song, title: 't', pro: false };
     expect(runTool('go_to', { bar: 9 }, ctx).action).toEqual({ kind: 'goTo', bar: 9 });
     expect(() => runTool('go_to', {}, ctx)).toThrow(/either a section or a bar/u);
     expect(runTool('revert_to_original', {}, ctx).action).toEqual({ kind: 'revert' });
@@ -186,7 +186,7 @@ describe('assistant tools', () => {
   });
 
   it('changes a drum sound, edits sections and drum hits, and validates arguments', async () => {
-    const ctx = { song, title: 't' };
+    const ctx = { song, title: 't', pro: false };
     const kit = runTool('get_drum_kit', {}, ctx).summary;
     expect(kit).toMatch(/snareDrum1/u);
     const found = runTool('search_sounds', { family: 'snareDrums', limit: 5 }, ctx).summary;

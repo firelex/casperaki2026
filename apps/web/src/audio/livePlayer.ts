@@ -10,6 +10,8 @@
  * only fetches what changed.
  */
 
+import type { LaneMixOverride } from '@casperaki/song-schema/schemas';
+
 import type { PlaybackPayload, PlaybackSample } from '../api/playback';
 import { laneGains } from './vocalLanes';
 import { loadProfile, profileStoreKey, saveProfile } from './masteringProfileStore';
@@ -75,6 +77,8 @@ export interface LaneMeters {
   readonly doneBins: number;
   /** Peak level per bin, one array per lane (length doneBins). */
   readonly peaks: readonly Float32Array[];
+  /** Average (RMS) level per bin, one array per lane; only once done. */
+  readonly rms?: readonly Float32Array[];
   /** Peak level per bin of the reverb, delay and chorus returns and the master (in that order). */
   readonly busPeaks: readonly Float32Array[];
   readonly done: boolean;
@@ -131,6 +135,8 @@ export interface ResolvedMix {
 export interface MixConfigJson {
   readonly constants: { readonly masterVolumeDb: number };
   readonly rackChains: readonly { readonly bus: string; readonly plugins: readonly { readonly factory: string; readonly params: readonly number[] }[] }[];
+  /** The song's own mix changes per lane (absent without any). */
+  readonly laneOverrides?: Readonly<Record<string, LaneMixOverride>>;
 }
 
 /** Meter resolution: 1024 frames ≈ 23 ms at 44.1 kHz. */
@@ -227,6 +233,9 @@ export class LivePlayer {
   };
   private meterWorker: Worker | undefined;
   private readonly meterCache = new Map<string, LaneMeters>();
+  /** The last finished measurement (kept when the mix changes), and who waits for the next. */
+  private lastMeters: { readonly key: string; readonly meters: LaneMeters } | undefined;
+  private readonly metersListeners = new Set<() => void>();
   private readonly listeners = new Set<(s: LiveState) => void>();
   private readonly positionListeners = new Set<() => void>();
   /** Device views: the probed plugin (bus + slot) and who listens to its readings. */
@@ -650,6 +659,8 @@ export class LivePlayer {
   ): () => void {
     const cached = this.meterCache.get(key);
     if (cached) {
+      this.lastMeters = { key, meters: cached };
+      for (const fn of this.metersListeners) fn();
       onUpdate(cached);
       return () => undefined;
     }
@@ -673,6 +684,7 @@ export class LivePlayer {
             type: string; names?: string[]; binSec?: number; binCount?: number; doneBins?: number; peaks?: Float32Array[]; message?: string;
             mix?: Omit<ResolvedMix, 'config'>;
             busPeaks?: Float32Array[];
+            rms?: Float32Array[];
           };
           if (d.type === 'lanes') {
             names = d.names!;
@@ -683,8 +695,10 @@ export class LivePlayer {
           } else if (d.type === 'progress' || d.type === 'done') {
             if (!mix) throw new Error('Track levels arrived before the lanes.');
             if (!d.busPeaks) throw new Error('The meter worker sent no bus levels.');
-            const m: LaneMeters = { names, binSec, binCount, doneBins: d.doneBins!, peaks: d.peaks!, busPeaks: d.busPeaks, done: d.type === 'done', mix, versionKey: payload.versionKey };
+            const m: LaneMeters = { names, binSec, binCount, doneBins: d.doneBins!, peaks: d.peaks!, busPeaks: d.busPeaks, done: d.type === 'done', mix, versionKey: payload.versionKey, ...(d.rms ? { rms: d.rms } : {}) };
             if (m.done) {
+              this.lastMeters = { key, meters: m };
+              for (const fn of this.metersListeners) fn();
               this.meterCache.set(key, m);
               while (this.meterCache.size > METERS_CACHED) this.meterCache.delete(this.meterCache.keys().next().value!);
               worker.terminate();
@@ -719,6 +733,18 @@ export class LivePlayer {
         this.meterWorker = undefined;
       }
     };
+  }
+
+  /** The finished track levels of `key`, when it is the version measured last (the timeline measures; a second run
+   *  would cancel its own). With the faders as they were then: mix.config.laneOverrides. */
+  measured(key: string | undefined): LaneMeters | undefined {
+    return key !== undefined && this.lastMeters?.key === key ? this.lastMeters.meters : undefined;
+  }
+
+  /** Calls `fn` whenever a version's track levels are finished. */
+  onMeasured(fn: () => void): () => void {
+    this.metersListeners.add(fn);
+    return () => this.metersListeners.delete(fn);
   }
 
   /**

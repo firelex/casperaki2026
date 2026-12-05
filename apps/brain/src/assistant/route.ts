@@ -1,7 +1,7 @@
 // POST /api/assistant/chat — the song assistant beside the Song tab.
 //
 // Body (the @teamsuzie/ui ChatThread request plus the open song):
-//   { message, chatId (unused), history: [{role, content}], songId, song, title }
+//   { message, chatId (unused), history: [{role, content}], songId, song, title, pro, mix?, levels?, parts? }
 // Answer: server-sent events, one `data: <json>` per event, of the ChatThread kinds
 //   chunk {text} | tool_call {id,name,args} | tool_result {id,name,result} |
 //   tool_error {id,name,error} | done | error {message}
@@ -14,6 +14,7 @@ import { z } from 'zod';
 
 import type { SongsStore } from '../store.js';
 import type { AssistantLlm, ChatMessage } from './llm.js';
+import { LevelsSchema, PartsSchema } from './explain.js';
 import { songSummary } from './summary.js';
 import { MixSnapshotSchema } from './mixTools.js';
 import { runTool, toolSpecs, ToolError, type ToolContext } from './tools.js';
@@ -27,8 +28,12 @@ const Body = z.object({
   songId: z.string().min(1),
   song: z.unknown(),
   title: z.string().default(''),
-  /** Pro mode is on: the mix as the page shows it (the mix tools are offered only then). */
+  /** Pro mode is on: the mix can be changed. */
+  pro: z.boolean(),
+  /** What the page read of the song so far: its mix, measured levels and the notes the engine plays. */
   mix: MixSnapshotSchema.optional(),
+  levels: LevelsSchema.optional(),
+  parts: PartsSchema.optional(),
 });
 
 function systemPrompt(song: Song, title: string, pro: boolean): string {
@@ -77,8 +82,8 @@ export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: 
     const abort = new AbortController();
     res.on('close', () => abort.abort());
 
-    const ctx: ToolContext = { song, title: body.data.title, ...(body.data.mix ? { mix: body.data.mix } : {}) };
-    const pro = Boolean(ctx.mix);
+    const { title, pro, mix, levels, parts } = body.data;
+    const ctx: ToolContext = { song, title, pro, mix, levels, parts };
     const tools = pro ? toolsFor.pro : toolsFor.plain;
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt(ctx.song, ctx.title, pro) },
