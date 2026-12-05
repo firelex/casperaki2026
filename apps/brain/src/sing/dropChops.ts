@@ -336,24 +336,26 @@ export async function makeDropChops(ctx: DropChopsContext, song: Song): Promise<
 /** The song's lead synth parts (instrument group leadSynths: "Synths", "Synths 2"). */
 const leadSynths = (song: Song) => new Set(song.instrumentDefinitions.filter((d) => d.instrumentGroup === 'leadSynths').map((d) => d.name));
 
-/** The drop's one lead (owner 2026-12-05: "the vocal chops are mutually exclusive with a synth drop - only one drop",
- *  chosen per song at random): 'chops' or 'synths', drawn from the song's seed, so singing again draws the same. Drops
- *  with no lead synth playing get the chops. */
-export function dropLeadOf(song: Song): 'chops' | 'synths' {
+/** The drop's lead (owner 2026-12-05: "the vocal chops are mutually exclusive with a synth drop - only one drop", then
+ *  "Maybe we can also have synths together with vocal chops - doesn't sound bad after all", "Three-way draw sounds
+ *  right"): 'chops', 'synths' or 'both', a third each, drawn from the song's seed, so singing again draws the same.
+ *  Drops with no lead synth playing get the chops. */
+export function dropLeadOf(song: Song): 'chops' | 'synths' | 'both' {
   const drop = dropOf(song);
   if (drop === undefined) throw new Error(`dropLeadOf: the genre "${song.genre ?? ''}" has no drop`);
   const leads = leadSynths(song);
   const played = song.songStructure.some((s) => typeOf(s.name) === drop && Object.entries(song.arrangement[s.name]?.instruments ?? {}).some(([n, on]) => on && leads.has(n)));
   if (!played) return 'chops';
-  return createRng(`${String(generatorParams(song).seed)}:drop-lead`).next() < 0.5 ? 'chops' : 'synths';
+  const x = createRng(`${String(generatorParams(song).seed)}:drop-lead`).next();
+  return x < 1 / 3 ? 'chops' : x < 2 / 3 ? 'synths' : 'both';
 }
 
-/** The song with its drop chops on the Vocal chops track (an earlier chops track replaced) and its drops' lead synths
- *  off: the chops are the drop's lead (dropLeadOf). */
+/** The song with its drop chops on the Vocal chops track (an earlier chops track replaced); when the chops alone lead
+ *  the drop (dropLeadOf 'chops'), its drops' lead synths off. */
 export function withDropChops(song: Song, chops: DropChops): Song {
   const cleared = userAudioTracks(song).some((a) => a.attachedTo.instrument === VOCAL_CHOPS_TRACK) ? deleteUserAudioTrack(song, VOCAL_CHOPS_TRACK) : song;
   const drop = dropOf(cleared);
-  const leads = leadSynths(cleared);
+  const leads = dropLeadOf(cleared) === 'chops' ? leadSynths(cleared) : new Set<string>();
   const arrangement = Object.fromEntries(
     Object.entries(cleared.arrangement).map(([name, seg]) =>
       typeOf(name) === drop ? [name, { ...seg, instruments: Object.fromEntries(Object.entries(seg.instruments).map(([n, on]) => [n, leads.has(n) ? false : on])) }] : [name, seg],
