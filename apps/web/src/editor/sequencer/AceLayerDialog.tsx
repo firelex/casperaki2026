@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzie/ui';
 import { ACE_INSTRUMENT_LABELS, ACE_INSTRUMENTS, type AceInstrument } from '@casperaki/song-schema/ace-layer';
 import { AllNone } from './AllNone';
+import type { AceHears } from '../../api/tasks';
 
 const CONTENT = 'w-[min(480px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
@@ -43,7 +44,7 @@ export function AceLayerDialog({
   /** The song's section names, in order. */
   sections: readonly string[];
   /** kinds: the section kinds ticked, or undefined when all are (the whole song). */
-  onStart(instrument: AceInstrument, words: string, range: { startBar: number; endBar: number } | undefined, kinds: string[] | undefined): void;
+  onStart(instrument: AceInstrument, words: string, range: { startBar: number; endBar: number } | undefined, kinds: string[] | undefined, hears: AceHears): void;
   onClose(): void;
 }) {
   const allKinds = sectionKindsOf(sections);
@@ -51,13 +52,15 @@ export function AceLayerDialog({
   const [instrument, setInstrument] = useState<AceInstrument>('guitar');
   const [words, setWords] = useState('');
   const [onSelection, setOnSelection] = useState(selection !== undefined);
+  // Owner 2026-12-05: "just give ACE the harmonies and the drum track so it doesn't get distracted by the rest".
+  const [hears, setHears] = useState<AceHears>('chordsAndDrums');
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent className={CONTENT}>
         <div className="border-b border-line/60 px-5 py-4 pr-12">
           <DialogTitle className="text-[17px] font-semibold text-white">Add AI track</DialogTitle>
           <DialogDescription className="mt-1 text-[13px] text-white/55">
-            AI listens to the song as it is and plays one more part over it. It arrives on its own track, which you can mute or remove.
+            AI listens to the song and plays one more part over it. It arrives on its own track, which you can mute or remove.
           </DialogDescription>
         </div>
         <div className="flex flex-col gap-5 px-5 py-5 text-[14px]">
@@ -85,6 +88,17 @@ export function AceLayerDialog({
               className="h-10 rounded-[8px] border border-line bg-transparent px-3 text-white placeholder:text-white/30"
             />
           </label>
+          <fieldset className="flex flex-col gap-2">
+            <span className="text-[13px] text-white/60">The AI hears</span>
+            <label className="flex items-center gap-3">
+              <input type="radio" checked={hears === 'chordsAndDrums'} onChange={() => setHears('chordsAndDrums')} />
+              <span>Only the drums and chords (drums, bass, pads, keys, guitars, strings)</span>
+            </label>
+            <label className="flex items-center gap-3">
+              <input type="radio" checked={hears === 'song'} onChange={() => setHears('song')} />
+              <span>The whole song</span>
+            </label>
+          </fieldset>
           <fieldset className="flex flex-col gap-2">
             <span className="text-[13px] text-white/60">Covers</span>
             <label className="flex items-center gap-3">
@@ -124,7 +138,7 @@ export function AceLayerDialog({
           <button
             type="button"
             disabled={kinds.length === 0}
-            onClick={() => onStart(instrument, words, onSelection ? selection : undefined, kinds.length === allKinds.length ? undefined : kinds)}
+            onClick={() => onStart(instrument, words, onSelection ? selection : undefined, kinds.length === allKinds.length ? undefined : kinds, hears)}
             className="h-10 rounded-full bg-accent px-5 text-[14px] font-semibold text-white hover:bg-[#e00000] disabled:opacity-40"
           >
             Add layer

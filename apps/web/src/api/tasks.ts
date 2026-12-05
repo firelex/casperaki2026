@@ -24,6 +24,8 @@ import type { AceAdlibVoice, AceInstrument } from '@casperaki/song-schema/ace-la
 
 import { defaultBrainClient } from './client';
 
+/** What ACE hears to play along to (Add AI track). */
+export type AceHears = 'song' | 'chordsAndDrums';
 export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingSoundtrack' | 'castingVideo' | 'vocalFx';
 export type TaskState = 'running' | 'ready' | 'done' | 'failed';
 
@@ -93,9 +95,10 @@ export const tasksApi = {
   startCleanTrack: (songId: string, song: Song, o: { track: string; separate: boolean; dereverb: boolean; chain: boolean }) =>
     defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'cleanTrack', songId, song, ...o }),
   /** Add ACE layer: `range` in bars from the song's start (end exclusive); none = the whole song. */
-  startAceLayer: (songId: string, song: Song, instrument: AceInstrument, words: string, range: { startBar: number; endBar: number } | undefined, sectionKinds: string[] | undefined) =>
+  /** `hears`: what ACE plays along to, the song as it is or only its drums and chords. */
+  startAceLayer: (songId: string, song: Song, instrument: AceInstrument, words: string, range: { startBar: number; endBar: number } | undefined, sectionKinds: string[] | undefined, hears: AceHears) =>
     defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', {
-      kind: 'aceLayer', songId, song, instrument,
+      kind: 'aceLayer', songId, song, instrument, hears,
       ...(words.trim() ? { words: words.trim() } : {}), ...(range ? { range } : {}), ...(sectionKinds ? { sectionKinds } : {}),
     }),
   /** Add ad-libs: ACE sings `lyrics` (under every chorus) in `style` on the chosen voice; clips only in `sections`. */
