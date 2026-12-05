@@ -874,7 +874,7 @@ export class BackgroundTasks {
       sharedDir: this.liveSharedDir(ENGINE_KEY),
       stage: (plan, dir) => c.stageLiveFiles(plan, dir),
       optimize: (file) => c.optimizeForBrowser(file, join(resolve(c.filesDir), 'live', 'optimized'), c.ffmpegBin),
-      plan: () => c.planCastingVideo({ input, orientation, packsDir: c.packsDir, clipsDir: c.clipsDir, assetsDir: c.assetsDir, danceClipsDir: c.danceClipsDir }),
+      plan: () => c.planCastingVideo({ input, orientation, packsDir: c.packsDir, clipsDir: c.clipsDir, assetsDir: c.assetsDir, danceClipsDir: c.danceClipsDir, crowdSprites: true }),
       encodeSoundtrack: (out) => execFileSync(c.ffmpegBin, ['-loglevel', 'error', '-y', '-i', wav, '-codec:a', 'libmp3lame', '-b:a', '192k', out]),
       manifest: { key, width, height, durationSeconds: input.timeline.durationSeconds, filesBase: `/api/songs/${songId}/casting/live/${key}/files/`, sharedBase: `/api/live-files/${ENGINE_KEY}/` },
     });

@@ -10,7 +10,7 @@ import {
   advanceLive,
   CastingVideo,
   CastingVideoPortrait,
-  CastingVideoPropsSchema,
+  CastingVideoPropsChecked,
   continueRender,
   delayRender,
   liveReady,
@@ -44,7 +44,7 @@ function drawAt(t: number): void {
 function sceneOf(manifest: LiveCastingManifest): { Scene: ComponentType<CastingVideoProps>; props: CastingVideoProps } {
   const Scene = COMPONENTS[manifest.compositionId];
   if (!Scene) throw new Error(`The live player cannot play the composition "${manifest.compositionId}" (it plays ${Object.keys(COMPONENTS).join(', ')}).`);
-  return { Scene, props: CastingVideoPropsSchema.parse(manifest.props) };
+  return { Scene, props: CastingVideoPropsChecked.parse(manifest.props) };
 }
 
 /** Releases `onCommit` once the scene beside it has committed (its loaders and its canvas have asked to be waited for). */

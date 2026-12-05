@@ -43,6 +43,7 @@ const recipe = { pack: 'drophunter', parts: { body: '0' }, textures: {}, colors:
 
 describe('the live casting', () => {
   let plans: number;
+  let planned: Omit<CastingRenderRequest, 'outPath'>[];
   let optimized: string[];
   /** What the fake engine stages, by orientation. */
   let stageFiles: (orientation: string) => Record<string, string>;
@@ -67,6 +68,7 @@ describe('the live casting', () => {
     for (const id of ['ice', 'nicky', 'love', 'bob']) writeFileSync(join(dir, 'judges', `${id}.vrm`), 'vrm');
     requests = [];
     plans = 0;
+    planned = [];
     optimized = [];
     stageFiles = () => ({ 'judges/ice.vrm': 'ice bytes' });
     staged = [];
@@ -93,6 +95,7 @@ describe('the live casting', () => {
         renderCastingVideo: (r) => render(r),
         planCastingVideo: async (r) => {
           plans++;
+          planned.push(r);
           return {
             name: 'renderCastingVideo',
             id: r.orientation === 'portrait' ? 'CastingVideoPortrait' : 'CastingVideo',
@@ -185,6 +188,8 @@ describe('the live casting', () => {
     const measured = vi.spyOn(tasks, 'castingVideoInputFor');
     const m = await tasks.liveCasting('me', songId, choice);
     expect((m.props as { crowd: unknown[] }).crowd).toHaveLength(LIVE_CROWD_PEOPLE);
+    // The live player's audience is the baked cut-out sheet.
+    expect(planned[0]!.crowdSprites).toBe(true);
     await tasks.liveCasting('me', songId, choice);
     expect(measured).toHaveBeenCalledTimes(1);
   });
