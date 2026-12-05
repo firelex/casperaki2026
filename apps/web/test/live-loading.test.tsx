@@ -44,3 +44,26 @@ describe('the loading card', () => {
     expect(html.match(/data-state="done"/gu)).toHaveLength(4);
   });
 });
+
+describe('the loading percentage', () => {
+  it('moves forward through the steps: the show, the soundtrack, the scene, the warm-up', async () => {
+    const { loadingPercent } = await import('../src/talent/LoadingCard');
+    const base = { manifest: false, sound: false, soundFraction: 0, pending: [] as string[], scene: { done: 0, seen: 0 }, warm: null };
+    expect(loadingPercent(base)).toBe(0);
+    const shown = loadingPercent({ ...base, manifest: true });
+    expect(shown).toBe(10);
+    const halfSound = loadingPercent({ ...base, manifest: true, soundFraction: 0.5 });
+    expect(halfSound).toBeGreaterThan(shown);
+    const scene = loadingPercent({ ...base, manifest: true, sound: true, soundFraction: 1, scene: { done: 3, seen: 6 } });
+    expect(scene).toBeGreaterThan(halfSound);
+    const warm = loadingPercent({ ...base, manifest: true, sound: true, soundFraction: 1, scene: { done: 6, seen: 6 }, warm: { done: 5, total: 10 } });
+    expect(warm).toBeGreaterThan(scene);
+    expect(loadingPercent({ ...base, manifest: true, sound: true, soundFraction: 1, scene: { done: 6, seen: 6 }, warm: { done: 10, total: 10 } })).toBe(100);
+  });
+
+  it('shows a bar with its percentage', async () => {
+    const html = renderToStaticMarkup(createElement(LoadingCard, { steps: loadingSteps({ manifest: true, sound: true, pending: [], warm: { done: 1, total: 4 } }), percent: 42 }));
+    expect(html).toContain('42%');
+    expect(html).toContain('width:42%');
+  });
+});

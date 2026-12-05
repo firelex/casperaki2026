@@ -53,7 +53,7 @@ export function LiveCastingPage() {
       </div>
       {manifest.isPending ? (
         <div className="flex min-h-[70vh] items-center justify-center">
-          <LoadingCard steps={loadingSteps({ manifest: false, sound: false, pending: [], warm: null })} />
+          <LoadingCard steps={loadingSteps({ manifest: false, sound: false, pending: [], warm: null })} percent={0} />
         </div>
       ) : null}
       {needsRapper && manifest.error ? <RapperChoice message={manifest.error.message} /> : manifest.isError ? <p className="text-red-300">{manifest.error.message}</p> : null}

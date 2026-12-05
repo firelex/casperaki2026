@@ -35,3 +35,23 @@ describe('the warm-up before Play', () => {
     expect(warmUpTimes([{ startSeconds: 0, endSeconds: 31 }, { startSeconds: 31, endSeconds: 40 }], 40)).toEqual([0.5, 15, 30, 30.5, 31.5, 39.5]);
   });
 });
+
+describe('seeking', () => {
+  it('jumps to a time, paused or playing', () => {
+    const ctx = { currentTime: 10 };
+    const clock = new LiveClock(ctx);
+    clock.seek(30);
+    expect(clock.seconds).toBe(30);
+    clock.start();
+    ctx.currentTime = 12;
+    expect(clock.seconds).toBe(32);
+    clock.seek(5);
+    expect(clock.seconds).toBe(5);
+    ctx.currentTime = 13;
+    expect(clock.seconds).toBe(6);
+  });
+
+  it('refuses a time below zero', () => {
+    expect(() => new LiveClock({ currentTime: 0 }).seek(-1)).toThrow(/seek/);
+  });
+});

@@ -21,6 +21,13 @@ export class LiveClock {
     this.startedAt = this.ctx.currentTime;
   }
 
+  /** Jumps to `seconds` of the show; a running clock runs on from there. */
+  seek(seconds: number): void {
+    if (!(seconds >= 0)) throw new Error(`LiveClock: cannot seek to ${seconds} s`);
+    this.before = seconds;
+    if (this.startedAt !== null) this.startedAt = this.ctx.currentTime;
+  }
+
   pause(): void {
     if (this.startedAt === null) throw new Error('LiveClock: not running');
     this.before += this.ctx.currentTime - this.startedAt;
