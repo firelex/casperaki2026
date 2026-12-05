@@ -19,7 +19,7 @@ describe('Showcase videos play in place', () => {
     for (const v of VIDEOS) expect(() => youtubeId(v.youtube)).not.toThrow();
   });
   it('shows the picture and a Play button until played, then the player in its place', () => {
-    const props = { video: VIDEOS[0]!, onWatch: () => undefined, onPlay: () => undefined };
+    const props = { video: VIDEOS[0]!, onWatch: () => undefined };
     const before = renderToStaticMarkup(createElement(VideoSection, { ...props, playing: false }));
     expect(before).toContain('tv-video-image');
     expect(before).toContain('Play the video');

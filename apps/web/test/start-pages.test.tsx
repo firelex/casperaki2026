@@ -146,7 +146,7 @@ describe('Showcase', () => {
     expect(html(TvPage)).toContain('>Showcase</h1>');
   });
 
-  it('offers every video’s song to hear and download, from files that exist', () => {
+  it('offers every video’s song to download, from files that exist', () => {
     const page = html(TvPage);
     for (const video of VIDEOS) {
       expect(page).toContain(`download="${video.artist} - ${video.song}.mp3"`);
