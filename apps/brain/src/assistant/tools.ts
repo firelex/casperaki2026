@@ -15,6 +15,7 @@ import { zodToJsonSchema } from 'zod-to-json-schema';
 import { drumKitView, transitionState } from '../routes/tracks.js';
 import { searchSounds, soundCatalog } from '../sounds/soundCatalog.js';
 import { explainChords, explainMelody, explainSection, levelsText, partText, type Levels, type Parts } from './explain.js';
+import { guideTopics } from './guide.js';
 import { busDetail, busSettingAction, MixToolError, mixOverview, SetBusSettingParams, SetTrackMixParams, trackMixAction, type MixSnapshot } from './mixTools.js';
 import { songSummary } from './summary.js';
 
@@ -206,6 +207,19 @@ export const TOOLS = [
   }),
 
   // ---- explaining ----
+  tool({
+    name: 'read_guide',
+    description: `Open topics of the guide to songwriting, production and the Casperaki app. Read the matching topic before explaining a principle or how the app works. Topics: ${guideTopics()
+      .map((t) => `${t.id}: ${t.summary}`)
+      .join(' ')}`,
+    params: z.object({ topics: z.array(z.enum(guideTopics().map((t) => t.id) as [string, ...string[]])).min(1).max(3) }).strict(),
+    run: (a) => ({
+      summary: guideTopics()
+        .filter((t) => a.topics.includes(t.id))
+        .map((t) => `# ${t.title}\n${t.text}`)
+        .join('\n\n'),
+    }),
+  }),
   tool({
     name: 'explain_chords',
     description: "The chords of one section or the whole song with their place in the key (Roman numerals), loops, and chords that leave the key. Use it for any question about the harmony.",

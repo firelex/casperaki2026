@@ -164,7 +164,7 @@ describe('assistant tools', () => {
     expect(r.summary).toMatch(/level now −5 dB \(standard −3 dB\)/u);
     expect(r.summary).toMatch(/Synths, Synths 2 \(same type\)/u);
     // The snapshot follows, on both tracks of the type.
-    expect(runTool('get_mix', {}, ctx).summary).toMatch(/Synths 2 \(leadSynthsSoft\) → synths bus \(standard leadSynths\); level −5 dB \(standard −3 dB, Pro −2 dB\); sends reverb off/u);
+    expect(runTool('get_mix', {}, ctx).summary).toMatch(/Synths 2 \(leadSynthsSoft\) → synths bus \(standard leadSynths\); level −5 dB \(standard −3 dB, changed by −2 dB\); sends reverb off/u);
     expect(() => runTool('set_track_mix', { track: 'Synths', bus: 'fxPlateReverb' }, ctx)).toThrow(ToolError);
     expect(() => runTool('set_track_mix', { track: 'Nope', changeLevelDb: 1 }, ctx)).toThrow(/no track "Nope"/u);
     // Changes add up from where the level is now (the snapshot followed the first change); standard puts it back.
