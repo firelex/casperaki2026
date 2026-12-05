@@ -152,10 +152,9 @@ function OpenPanel({ onClose }: { onClose(): void }) {
   }, [pro.version, liveKey, fetchPayload, editorDirty, model]);
   const snapshot = useMemo(() => (resolved ? mixSnapshot(resolved.mix, pro.mix, resolved.standard) : undefined), [pro.mix, resolved]);
   // The track levels the timeline measured for this version.
-  const meters = useSyncExternalStore(
-    useCallback((fn: () => void) => livePlayer.onMeasured(fn), []),
-    () => livePlayer.measured(liveKey),
-  );
+  const onMeasured = useCallback((fn: () => void) => livePlayer.onMeasured(fn), []);
+  const meters = useSyncExternalStore(onMeasured, () => livePlayer.measured(liveKey));
+  const metersProblem = useSyncExternalStore(onMeasured, () => livePlayer.measureProblem(liveKey));
   const levels = useMemo(
     () =>
       meters && model && viewSong
@@ -177,6 +176,12 @@ function OpenPanel({ onClose }: { onClose(): void }) {
 
   const perform = useCallback(
     async (a: ClientAction) => {
+      // After an edit the panel reads the mix again in a moment; a change that comes with the edit needs it now.
+      const mixNow = async () => {
+        if (resolved) return resolved.mix;
+        if (!liveKey) throw new Error('No song is open.');
+        return livePlayer.mixOf(liveKey, fetchPayload);
+      };
       switch (a.kind) {
         case 'play':
           if (a.fromSection) transport.seek(sectionSpan(a.fromSection).start);
@@ -235,8 +240,8 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           return;
         }
         case 'mixTrack': {
-          if (!pro.pro || !resolved) throw new Error('Pro mode is off: press Pro to change the mix.');
-          const lanes = linkedLanes(resolved.mix, a.track);
+          if (!pro.pro) throw new Error('Pro mode is off: press Pro to change the mix.');
+          const lanes = linkedLanes(await mixNow(), a.track);
           const patch = {
             ...(a.levelDb !== undefined ? { volumeDb: a.levelDb } : {}),
             ...(a.reverb !== undefined ? { reverb: a.reverb } : {}),
@@ -248,8 +253,8 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           return;
         }
         case 'busSetting': {
-          if (!pro.pro || !resolved) throw new Error('Pro mode is off: press Pro to change the mix.');
-          const chain = resolved.mix.config.rackChains.find((c) => c.bus === a.bus);
+          if (!pro.pro) throw new Error('Pro mode is off: press Pro to change the mix.');
+          const chain = (await mixNow()).config.rackChains.find((c) => c.bus === a.bus);
           const params = pro.mix.buses[a.bus]?.[String(a.slot)] ?? chain?.plugins[a.slot]?.params;
           if (!params) throw new Error(`The ${a.bus} bus has no plugin in slot ${a.slot}.`);
           changeBusParam(transport.liveKey, a.bus, a.slot, params, a.param, a.value);
@@ -261,7 +266,7 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           return;
       }
     },
-    [transport, sectionSpan, applyEdit, save, rename, render, navigate, songId, viewSong, setActiveSong, queryClient, pro, resolved],
+    [transport, sectionSpan, applyEdit, save, rename, render, navigate, songId, viewSong, setActiveSong, queryClient, pro, resolved, liveKey, fetchPayload],
   );
 
   const onToolResult = useCallback(
@@ -308,7 +313,7 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           key={chatKey}
           endpoint="/api/assistant/chat"
           chatId={null}
-          extraBody={{ songId, song: viewSong, title: viewSong?.title, pro: pro.pro, mix: snapshot, levels, parts }}
+          extraBody={{ songId, song: viewSong, title: viewSong?.title, pro: pro.pro, mix: snapshot, levels, parts, problems: { mix: mixError, levels: metersProblem } }}
           onToolResult={onToolResult}
           placeholder="Ask about this song, or say what to change"
           className="casperaki-chat h-full"

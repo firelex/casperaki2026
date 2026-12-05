@@ -17,4 +17,4 @@ Balance is most of a mix. Get the faders right before touching any effect.
 
 **There is no correct number.** A good answer is a direction and a small step: "try the pad 2 dB lower in the mixer, and listen to the words in the chorus".
 
-**In Casperaki.** New songs start from a standard mix made for their style, so start from there. Turn on Pro (at the right of the bar above the mixer) to move faders. Tracks with the same type of sound share one fader setting. Double-click a fader for its standard level; Reset puts the whole mix back.
+**In Casperaki.** New songs start from a standard mix made for their style, so start from there. Turn on Pro (at the right of the bar above the mixer) to move faders. Tracks with the same type of sound share one fader setting. Double-click a fader for its standard level. Reset puts back the plain standard mix, which also removes what the song's style had added (a driven guitar, louder drums), so use it with care.

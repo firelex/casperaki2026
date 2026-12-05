@@ -62,7 +62,7 @@ describe('explain_chords', () => {
   it('names each chord by its place in the key and the notes from outside it', async () => {
     const text = await ask('explain_chords', { section: 'chorus1' });
     expect(text).toContain('I | iv | I | iv');
-    expect(text).toMatch(/Fm.*outside.*G#/u);
+    expect(text).toMatch(/Fm.*outside.*Ab/u);
     expect(text).toMatch(/2-bar loop/u);
   });
   it('refuses an unknown section', async () => {
@@ -70,7 +70,23 @@ describe('explain_chords', () => {
   });
 });
 
+describe('note names', () => {
+  const inKey = (key: string, chords: string[]) => ctx({ song: parseSong({ ...song, key, songStructure: [{ name: 'verse1', bars: chords.map((c) => bar(c)) }], arrangement: { verse1: {} } }) });
+  it('are spelled by the key, whatever the song stores', async () => {
+    expect(await ask('explain_chords', { section: 'verse1' }, inKey('F', ['F', 'A#']))).toMatch(/F \| Bb\n.*I \| IV/u);
+    expect(await ask('explain_chords', { section: 'verse1' }, inKey('G', ['G', 'D#']))).toMatch(/Eb \(bVI\).*outside the key: Eb, Bb/u);
+    expect(await ask('explain_chords', { section: 'verse1' }, inKey('C', ['E']))).toMatch(/outside the key: G#/u);
+  });
+});
+
 describe('explain_melody', () => {
+  it('leaves out what is sung past the end of a shortened section', async () => {
+    const c = ctx({ song: structuredClone(song) });
+    await runTool('set_section_bars', { name: 'chorus1', bars: 2 }, c);
+    const text = await ask('explain_melody', { section: 'chorus1' }, c);
+    expect(text).toContain('now A4');
+    expect(text).not.toContain('close');
+  });
   it('sets the notes against the key and the chords, and finds the line that comes back', async () => {
     const text = await ask('explain_melody', { section: 'chorus1' });
     expect(text).toContain('Hold G4 (5 of the key, in the chord)');
@@ -96,7 +112,31 @@ describe('explain_section', () => {
   });
 });
 
+describe('what plays in a section', () => {
+  const take = (id: string, instrument: string, more: object = {}) => ({
+    id, kind: 'ace-step-conditioned', model: { name: 'm' }, output: { uri: 'x', durationSeconds: 8 }, attachedTo: { scope: 'segment', segment: 'verse1', instrument }, ...more,
+  });
+  const withTracks = () => {
+    const s = structuredClone(song) as unknown as { arrangement: Record<string, { instruments: Record<string, boolean>; overrides: Record<string, unknown> }>; aiArtifacts: unknown[] };
+    s.arrangement.verse1!.instruments = { Pad: true, Drums: true };
+    s.arrangement.verse1!.overrides = { Drums: { bars: [{ notes: {} }, { notes: {} }] } };
+    s.aiArtifacts = [take('a', 'Rap'), take('b', 'Ad-libs', { muted: true })];
+    return s as unknown as Song;
+  };
+  it('leaves out a track that is on but has nothing written, and has the recorded ones', async () => {
+    expect(await ask('explain_section', { section: 'verse1' }, ctx({ song: withTracks() }))).toContain('Playing: Pad, Rap.');
+  });
+  it('says that a recorded track has no notes', async () => {
+    expect(await ask('get_part', { track: 'Rap', section: 'verse1' }, ctx({ song: withTracks(), parts: [] }))).toMatch(/recording/u);
+  });
+});
+
 describe('get_part', () => {
+  it('puts humanly played notes back on the beat, in their bar and section', async () => {
+    const human = [{ track: 'Pad', notes: [[7.985, 1, 60], [8.012, 1, 64], [9.33, 0.5, 67], [11.99, 1, 60]] as [number, number, number][], hits: [] }];
+    expect(await ask('get_part', { track: 'Pad', section: 'chorus1' }, ctx({ parts: human }))).toContain('bar 1: beat 1 C4+E4 (1 beat); beat 2.33 G4 (0.5 beats)\nbar 2: beat 1 C4 (1 beat)');
+    expect(await ask('get_part', { track: 'Pad', section: 'verse1' }, ctx({ parts: human }))).toMatch(/plays nothing/u);
+  });
   const parts = [
     { track: 'Bass', notes: [[8, 2, 36], [12, 2, 41]] as [number, number, number][], hits: [] },
     { track: 'Drums', notes: [], hits: [['bassDrum1', 8], ['snareDrum1', 9], ['bassDrum1', 10.5]] as [string, number][] },
@@ -129,6 +169,17 @@ describe('get_levels', () => {
   });
   it('says when the levels are still being measured', async () => {
     await expect(ask('get_levels', {})).rejects.toThrow(/still being measured/u);
+  });
+  it('says when the fader was moved since', async () => {
+    const c = ctx({ levels, pro: true, mix: mix() });
+    await runTool('set_track_mix', { track: 'Pad', changeLevelDb: 5 }, c);
+    expect(await ask('get_levels', { section: 'chorus1' }, c)).toMatch(/before the changes made in this reply/u);
+    expect(await ask('get_mix', {}, c)).not.toMatch(/before the changes/u);
+    await runTool('undo', {}, c);
+    expect(await ask('get_mix', {}, c)).toMatch(/before the changes/u);
+  });
+  it('says why the levels could not be measured', async () => {
+    await expect(ask('get_levels', {}, ctx({ problems: { levels: 'out of memory' } }))).rejects.toThrow(/out of memory/u);
   });
   it('says when the song was edited since', async () => {
     const c = ctx({ levels, song: structuredClone(song) });

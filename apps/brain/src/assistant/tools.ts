@@ -49,6 +49,8 @@ export interface ToolResult {
 /** A tool's refusal (unknown section, wrong sound …): sent to the model as a tool error it can recover from. */
 export class ToolError extends Error {}
 
+type Heard = 'mix' | 'levels' | 'notes';
+
 interface ToolContext {
   song: Song;
   readonly title: string;
@@ -59,8 +61,10 @@ interface ToolContext {
   readonly mix?: MixSnapshot | undefined;
   readonly levels?: Levels | undefined;
   readonly parts?: Parts | undefined;
-  /** The song was changed in this reply: levels and parts are from before. */
-  edited?: boolean;
+  /** Why the page could not read something. */
+  readonly problems?: { readonly mix?: string | undefined; readonly levels?: string | undefined } | undefined;
+  /** What the page read that this reply has changed since. */
+  stale?: Set<Heard>;
 }
 
 interface ToolDef<S extends z.ZodTypeAny> {
@@ -115,18 +119,30 @@ function arrangementEdit<T>(fn: () => T): T {
   }
 }
 
+const outdate = (ctx: ToolContext, ...what: Heard[]) => {
+  ctx.stale = new Set([...(ctx.stale ?? []), ...what]);
+};
+
 const edited = (ctx: ToolContext, song: Song, summary: string): ToolResult => {
   ctx.song = song;
-  ctx.edited = true;
+  outdate(ctx, 'mix', 'levels', 'notes');
   return { summary, song };
 };
 
-/** What the page read of the song, or a refusal while it is still reading. */
-function heard<T>(value: T | undefined, what: string): T {
-  if (value === undefined) throw new ToolError(`The page has no ${what} yet: it is still being ${what === 'track levels' ? 'measured' : 'read'}. Answer without it, and say the user can ask again in a few seconds.`);
-  return value;
+/** What the page read of the song, or a refusal while it is still reading or when it could not. */
+function heard<T>(ctx: ToolContext, value: T | undefined, what: Heard): T {
+  if (value !== undefined) return value;
+  const problem = what === 'levels' ? ctx.problems?.levels : ctx.problems?.mix;
+  if (problem) throw new ToolError(`The page could not read the ${what} of this song: ${problem}. Answer without it and tell the user.`);
+  throw new ToolError(`The page has no ${what} yet: ${what === 'levels' ? 'they are still being measured' : 'still being read'}. Answer without it, and say the user can ask again in a few seconds.`);
 }
-const asHeard = (ctx: ToolContext, text: string) => (ctx.edited ? `(From before the changes made in this reply.)\n${text}` : text);
+const asHeard = (ctx: ToolContext, what: Heard, text: string) => (ctx.stale?.has(what) ? `(From before the changes made in this reply.)\n${text}` : text);
+
+/** An edit the page makes by itself (the brain does not see its result). */
+const pageEdit = (ctx: ToolContext, summary: string, action: ClientAction): ToolResult => {
+  outdate(ctx, 'mix', 'levels', 'notes');
+  return { summary, action };
+};
 
 const Placement = z.enum(['beginningOfSegment', 'midSegment', 'endOfSegment']).describe('Where in the section: its start, middle or end.');
 
@@ -252,9 +268,10 @@ export const TOOLS = [
     description: 'The notes or drum hits a track plays in a section, bar by bar.',
     params: z.object({ track: z.string(), section: z.string(), bars: z.number().int().min(1).max(16).default(4).describe('How many bars from the start of the section.') }).strict(),
     run: (a, ctx) => {
-      requireTrack(ctx.song, a.track);
+      const recorded = ctx.song.aiArtifacts.some((x) => x.attachedTo.scope !== 'song' && x.attachedTo.instrument === a.track);
+      if (!recorded) requireTrack(ctx.song, a.track);
       requireSection(ctx.song, a.section);
-      return { summary: asHeard(ctx, partText(ctx.song, heard(ctx.parts, 'notes'), a.track, a.section, a.bars)) };
+      return { summary: asHeard(ctx, 'notes', partText(ctx.song, heard(ctx, ctx.parts, 'notes'), a.track, a.section, a.bars)) };
     },
   }),
   tool({
@@ -263,20 +280,20 @@ export const TOOLS = [
     params: z.object({ section: z.string().optional() }).strict(),
     run: (a, ctx) => {
       if (a.section !== undefined) requireSection(ctx.song, a.section);
-      return { summary: asHeard(ctx, levelsText(heard(ctx.levels, 'track levels'), a.section)) };
+      return { summary: asHeard(ctx, 'levels', levelsText(heard(ctx, ctx.levels, 'levels'), a.section)) };
     },
   }),
   tool({
     name: 'get_mix',
     description: "The mix: each track's level, effect sends and the bus it plays through (against the standard), and the buses with their plugins.",
     params: z.object({}).strict(),
-    run: (_a, ctx) => ({ summary: mixOverview(heard(ctx.mix, 'mix'), ctx.song.genre) }),
+    run: (_a, ctx) => ({ summary: asHeard(ctx, 'mix', mixOverview(heard(ctx, ctx.mix, 'mix'), ctx.song.genre)) }),
   }),
   tool({
     name: 'get_bus',
     description: "One bus's plugins: what each does and its settings (index, name, value shown and raw 0-1).",
     params: z.object({ bus: z.string() }).strict(),
-    run: (a, ctx) => ({ summary: busDetail(heard(ctx.mix, 'mix'), a.bus) }),
+    run: (a, ctx) => ({ summary: asHeard(ctx, 'mix', busDetail(heard(ctx, ctx.mix, 'mix'), a.bus)) }),
   }),
 
   // ---- tracks ----
@@ -478,8 +495,8 @@ export const TOOLS = [
       },
     }),
   ),
-  tool({ name: 'undo', description: 'Undo the last edit.', params: z.object({}).strict(), run: () => ({ summary: 'Undid the last edit.', action: { kind: 'undo' } }) }),
-  tool({ name: 'redo', description: 'Redo the edit that was undone.', params: z.object({}).strict(), run: () => ({ summary: 'Redid the edit.', action: { kind: 'redo' } }) }),
+  tool({ name: 'undo', description: 'Undo the last edit.', params: z.object({}).strict(), run: (_a, ctx) => pageEdit(ctx, 'Undid the last edit.', { kind: 'undo' }) }),
+  tool({ name: 'redo', description: 'Redo the edit that was undone.', params: z.object({}).strict(), run: (_a, ctx) => pageEdit(ctx, 'Redid the edit.', { kind: 'redo' }) }),
   tool({ name: 'save', description: 'Save the song (the edits so far).', params: z.object({}).strict(), run: () => ({ summary: 'Saving the song.', action: { kind: 'save' } }) }),
   tool({
     name: 'rename_song',
@@ -502,7 +519,7 @@ export const TOOLS = [
     name: 'revert_to_original',
     description: 'Put the song back as it was generated, dropping every edit (the user can undo this).',
     params: z.object({}).strict(),
-    run: () => ({ summary: 'Put the song back as it was generated.', action: { kind: 'revert' } }),
+    run: (_a, ctx) => pageEdit(ctx, 'Put the song back as it was generated.', { kind: 'revert' }),
   }),
   tool({
     name: 'new_song',
@@ -526,21 +543,28 @@ export const TOOLS = [
     description:
       'Change a track\'s level (against the standard), its reverb / delay / chorus sends, or the group bus it plays through. The standard mix sets these per instrument type, so tracks of the same type change together.',
     params: SetTrackMixParams,
-    run: (a, ctx) => trackMixAction(heard(ctx.mix, 'mix'), a),
+    run: (a, ctx) => {
+      const result = trackMixAction(heard(ctx, ctx.mix, 'mix'), a);
+      outdate(ctx, 'levels');
+      return result;
+    },
   }),
   tool({
     name: 'set_bus_setting',
     pro: true,
     description: 'Change one setting of a plugin on a bus (raw value 0-1; see get_bus). It affects every track on that bus.',
     params: SetBusSettingParams,
-    run: (a, ctx) => busSettingAction(heard(ctx.mix, 'mix'), a),
+    run: (a, ctx) => busSettingAction(heard(ctx, ctx.mix, 'mix'), a),
   }),
   tool({
     name: 'reset_mix',
     pro: true,
     description: 'Put the whole mix back to the standard mix (drops every Pro change of this song).',
     params: z.object({}).strict(),
-    run: () => ({ summary: 'Reset the mix to the standard mix.', action: { kind: 'resetMix' } }),
+    run: (_a, ctx) => {
+      outdate(ctx, 'mix', 'levels');
+      return { summary: 'Reset the mix to the standard mix.', action: { kind: 'resetMix' } };
+    },
   }),
   tool({
     name: 'open_tab',

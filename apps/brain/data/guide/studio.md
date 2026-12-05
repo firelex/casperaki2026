@@ -6,7 +6,7 @@
 - **+ Add track:** a MIDI track (an instrument playing notes), an AI track (a part an AI model plays over the song), an upload of your own audio, or a recording from the microphone.
 - **M and S** on a track mute it or let you hear it alone. Both change only what you hear now.
 - **Mixer:** the Mixer button or the X key shows and hides it. Each strip shows the track's level, its sends and its output bus. Click a plugin to see it working.
-- **Pro** (at the right of the bar above the mixer) lets you change faders, sends and plugins. Reset brings the standard mix back.
+- **Pro** (at the right of the bar above the mixer) lets you change faders, sends and plugins. Reset brings back the plain standard mix, without the changes the song's style had made to it.
 - **Vocals:** right-click the Vocal track: write a melody, write lyrics, Sing, transcribe, add effects. Rap and ad-libs are there too.
 - **Learning:** Band view shows the whole band playing. A part's own window can show it as sheet music, on the keyboard, the fretboard or the drum kit.
 - **Export:** audio, MIDI, separate tracks, and projects for other music programs.

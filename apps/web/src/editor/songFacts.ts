@@ -67,14 +67,19 @@ export function levelsBySection(
   });
 }
 
-/** The engine's notes and hits per song track (the engine splits some: "Bass-long", "Guitar(1)"). */
+/** The engine's notes and hits per song track (the engine splits some: "Bass-long", "Guitar(1)"). A strummed guitar's
+ *  notes ("Guitar(strums)") are numbers of recorded chords, not pitches: each is a stroke of the chord at that moment.
+ *  Fret noises are left out. */
 export function partsOf(events: EngineEvents, tracks: readonly string[]): TrackPart[] {
   return tracks.flatMap((track) => {
-    const own = events.tracks.filter((t) => t.name === track || t.name.startsWith(`${track}-`) || t.name.startsWith(`${track}(`));
+    const all = events.tracks.filter((t) => !t.name.endsWith('(fret noises)')).filter((t) => t.name === track || t.name.startsWith(`${track}-`) || t.name.startsWith(`${track}(`));
+    const strums = all.filter((t) => t.name.endsWith('(strums)'));
+    const own = all.filter((t) => !strums.includes(t));
     const notes = own
       .flatMap((t) => t.notes.map((n) => [round(n.start, 3), round(n.length, 3), n.pitch] as const))
       .sort((a, b) => a[0] - b[0] || a[2] - b[2]);
-    const hits = own.flatMap((t) => t.hits.map((h) => [h.drum, round(h.start, 3)] as const)).sort((a, b) => a[1] - b[1]);
+    const strokes = strums.flatMap((t) => t.notes.map((n) => ['chord strum', round(n.start, 3)] as const));
+    const hits = [...own.flatMap((t) => t.hits.map((h) => [h.drum, round(h.start, 3)] as const)), ...strokes].sort((a, b) => a[1] - b[1]);
     return notes.length || hits.length ? [{ track, notes, hits }] : [];
   });
 }

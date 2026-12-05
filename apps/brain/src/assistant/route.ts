@@ -34,6 +34,8 @@ const Body = z.object({
   mix: MixSnapshotSchema.optional(),
   levels: LevelsSchema.optional(),
   parts: PartsSchema.optional(),
+  /** Why the page could not read the mix and notes, or the levels. */
+  problems: z.object({ mix: z.string().optional(), levels: z.string().optional() }).default({}),
 });
 
 function systemPrompt(song: Song, title: string, pro: boolean): string {
@@ -92,8 +94,8 @@ export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: 
     const abort = new AbortController();
     res.on('close', () => abort.abort());
 
-    const { title, pro, mix, levels, parts } = body.data;
-    const ctx: ToolContext = { song, title, pro, mix, levels, parts };
+    const { title, pro, mix, levels, parts, problems } = body.data;
+    const ctx: ToolContext = { song, title, pro, mix, levels, parts, problems };
     const tools = pro ? toolsFor.pro : toolsFor.plain;
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt(ctx.song, ctx.title, pro) },

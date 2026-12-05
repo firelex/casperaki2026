@@ -236,6 +236,7 @@ export class LivePlayer {
   /** The last finished measurement (kept when the mix changes), and who waits for the next. */
   private lastMeters: { readonly key: string; readonly meters: LaneMeters } | undefined;
   private readonly metersListeners = new Set<() => void>();
+  private metersProblem: { readonly key: string; readonly message: string } | undefined;
   private readonly listeners = new Set<(s: LiveState) => void>();
   private readonly positionListeners = new Set<() => void>();
   /** Device views: the probed plugin (bus + slot) and who listens to its readings. */
@@ -665,11 +666,18 @@ export class LivePlayer {
       return () => undefined;
     }
     this.meterWorker?.terminate();
+    this.metersProblem = undefined;
     let cancelled = false;
+    const failed = (message: string) => {
+      if (cancelled) return;
+      this.metersProblem = { key, message };
+      for (const fn of this.metersListeners) fn();
+      onError(message);
+    };
     const worker = new Worker(`/workers/casperaki-meter-worker.js?v=${__ENGINE_VERSION__}`, { type: 'module' });
     this.meterWorker = worker;
     worker.onerror = (ev) => {
-      if (!cancelled) onError(`The engine worker failed: ${ev.message || 'it could not start'}`);
+      failed(`The engine worker failed: ${ev.message || 'it could not start'}`);
     };
     const ctx = this.context();
     void Promise.all([this.ensurePrepared(key, fetchPayload, () => undefined), this.wasm(), this.stubs(ctx)])
@@ -707,7 +715,7 @@ export class LivePlayer {
           } else if (d.type === 'error') {
             worker.terminate();
             console.error(`[live] measuring track levels failed: ${d.message}`);
-            if (!cancelled) onError(`The engine could not measure this version: ${d.message}`);
+            failed(`The engine could not measure this version: ${d.message}`);
           }
         };
         worker.postMessage({
@@ -724,7 +732,7 @@ export class LivePlayer {
       })
       .catch((err: unknown) => {
         console.error('[live] preparing track levels failed:', err);
-        if (!cancelled) onError(`Preparing this version for the engine failed: ${err instanceof Error ? err.message : String(err)}`);
+        failed(`Preparing this version for the engine failed: ${err instanceof Error ? err.message : String(err)}`);
       });
     return () => {
       cancelled = true;
@@ -741,7 +749,12 @@ export class LivePlayer {
     return key !== undefined && this.lastMeters?.key === key ? this.lastMeters.meters : undefined;
   }
 
-  /** Calls `fn` whenever a version's track levels are finished. */
+  /** Why the track levels of `key` could not be measured. */
+  measureProblem(key: string | undefined): string | undefined {
+    return key !== undefined && this.metersProblem?.key === key ? this.metersProblem.message : undefined;
+  }
+
+  /** Calls `fn` whenever a version's track levels are finished or could not be measured. */
   onMeasured(fn: () => void): () => void {
     this.metersListeners.add(fn);
     return () => this.metersListeners.delete(fn);

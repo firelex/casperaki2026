@@ -62,6 +62,17 @@ describe('partsOf', () => {
   });
 });
 
+describe('strummed guitars', () => {
+  it('are sent as strokes: their engine notes are sample numbers, not pitches', () => {
+    const n = (track: string, pitch: number) => ({ track, pitch, start: 0, length: 1, velocity: 90 });
+    const events: EngineEvents = { tempo: 120, tracks: [
+      { name: 'Guitar(strums)', notes: [n('Guitar(strums)', 54)], hits: [] },
+      { name: 'Guitar(fret noises)', notes: [n('Guitar(fret noises)', 48)], hits: [] },
+    ] };
+    expect(partsOf(events, ['Guitar'])).toEqual([{ track: 'Guitar', notes: [], hits: [['chord strum', 0]] }]);
+  });
+});
+
 describe('mixSnapshot', () => {
   const plugin = (factory: string, params: number[]) => ({ factory, params });
   const standard = [{ bus: 'synths', plugins: [plugin('makeHuge', [0.5, 0.2])] }];
