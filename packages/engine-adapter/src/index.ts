@@ -2389,3 +2389,4 @@ export function drumKitLowLevelTypes(): string[] {
 }
 
 export { normalizeLoopLowLevelType } from './loops.js';
+export { computeSignalProcessor } from './signal-processors.js';

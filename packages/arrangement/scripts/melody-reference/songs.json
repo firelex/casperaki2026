@@ -1,0 +1,10 @@
+{
+  "shape-of-you": { "group": "sheeran", "bpm": 96, "sections": { "verse": [4, 8], "preChorus": [12, 8], "chorus": [20, 8] } },
+  "castle-on-the-hill": { "group": "sheeran", "bpm": 135, "sections": { "verse": [4, 16], "preChorus": [20, 8], "chorus": [30, 16] } },
+  "shivers": { "group": "sheeran", "bpm": 141, "sections": { "verse": [8, 16], "preChorus": [24, 8], "chorus": [32, 16] } },
+  "bad-habits": { "group": "sheeran", "bpm": 126, "sections": { "verse": [10, 16], "chorus": [26, 16] } },
+  "titanium": { "group": "guetta", "bpm": 126, "sections": { "verse": [8, 16], "preChorus": [24, 8], "chorus": [32, 16] } },
+  "without-you": { "group": "guetta", "bpm": 128, "sections": { "verse": [54, 16], "chorus": [8, 16] } },
+  "when-love-takes-over": { "group": "guetta", "bpm": 130, "sections": { "verse": [4, 16], "chorus": [20, 8] } },
+  "memories": { "group": "guetta", "bpm": 130, "sections": { "chorus": [8, 16], "bridge": [80, 16] } }
+}

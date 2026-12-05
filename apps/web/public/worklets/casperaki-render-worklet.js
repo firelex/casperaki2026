@@ -131,6 +131,17 @@ class CasperakiRenderProcessor extends AudioWorkletProcessor {
           }
           this.probeOn = d.slot >= 0;
           this.probeCount = 0;
+        } else if (d.type === 'dryGroup') {
+          // The Dry switch: { bus: Uint8Array (UTF-8, the vocals fxGroup), on } — no aux sends, bus plugins bypassed.
+          const bytes = d.bus;
+          if (bytes.length > 256) {
+            this.port.postMessage({ type: 'error', message: 'dry group name too long' });
+            return;
+          }
+          new Uint8Array(e.memory.buffer, this.probeName, bytes.length).set(bytes);
+          if (e.mixer_set_group_dry(this.probeName, bytes.length, d.on ? 1 : 0) !== 1) {
+            this.port.postMessage({ type: 'error', message: `mixer_set_group_dry failed: ${lastError(e)}` });
+          }
         } else if (d.type === 'proMix') {
           // Pro mode, live: { laneTrim?: { lane, db }, laneSend?: { lane, bus (0 reverb, 1 delay, 2 chorus), db },
           //                   busParam?: { bus: Uint8Array (UTF-8), slot, index, value } }

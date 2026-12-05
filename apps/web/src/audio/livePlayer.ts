@@ -10,7 +10,9 @@
  * only fetches what changed.
  */
 
-import type { PlaybackPayload, PlaybackSample } from '../api/playback';
+import type { LaneMixOverride } from '@casperaki/song-schema/schemas';
+
+import type { FetchPayload, PlaybackPayload, PlaybackSample } from '../api/playback';
 import { laneGains } from './vocalLanes';
 import { loadProfile, profileStoreKey, saveProfile } from './masteringProfileStore';
 
@@ -39,6 +41,10 @@ export interface LiveState {
   readonly masteringError: string | undefined;
   /** How the loaded song's start went, e.g. "Loaded in 3.1 s: song 0.9 s · 12 of 136 sounds fetched 1.8 s · engine 0.4 s". */
   readonly loadReport: string | undefined;
+  /** The Dry switch (audio/vocalSwitches.ts): the vocals play with no effects. Off for every newly opened song. */
+  readonly dryVocals: boolean;
+  /** Whether the loaded song's Tightening and Dry switches can change anything (its payload says). */
+  readonly vocalSwitches: { readonly tightening: boolean; readonly dry: boolean };
 }
 
 /**
@@ -75,6 +81,8 @@ export interface LaneMeters {
   readonly doneBins: number;
   /** Peak level per bin, one array per lane (length doneBins). */
   readonly peaks: readonly Float32Array[];
+  /** Average (RMS) level per bin, one array per lane; only once done. */
+  readonly rms?: readonly Float32Array[];
   /** Peak level per bin of the reverb, delay and chorus returns and the master (in that order). */
   readonly busPeaks: readonly Float32Array[];
   readonly done: boolean;
@@ -131,6 +139,8 @@ export interface ResolvedMix {
 export interface MixConfigJson {
   readonly constants: { readonly masterVolumeDb: number };
   readonly rackChains: readonly { readonly bus: string; readonly plugins: readonly { readonly factory: string; readonly params: readonly number[] }[] }[];
+  /** The song's own mix changes per lane (absent without any). */
+  readonly laneOverrides?: Readonly<Record<string, LaneMixOverride>>;
 }
 
 /** Meter resolution: 1024 frames ≈ 23 ms at 44.1 kHz. */
@@ -224,9 +234,16 @@ export class LivePlayer {
   private state: LiveState = {
     status: 'idle', key: undefined, durationSec: 0, step: '', error: undefined, laneNames: [], muted: [], solo: [],
     loopRange: undefined, looping: false, mastering: 'stand-in', masteringError: undefined, loadReport: undefined,
+    dryVocals: false, vocalSwitches: { tightening: false, dry: false },
   };
+  /** The song last asked to play, for the Dry switch's reload. */
+  private lastPlay: { key: string; fetchPayload: FetchPayload } | undefined;
   private meterWorker: Worker | undefined;
   private readonly meterCache = new Map<string, LaneMeters>();
+  /** The last finished measurement (kept when the mix changes), and who waits for the next. */
+  private lastMeters: { readonly key: string; readonly meters: LaneMeters } | undefined;
+  private readonly metersListeners = new Set<() => void>();
+  private metersProblem: { readonly key: string; readonly message: string } | undefined;
   private readonly listeners = new Set<(s: LiveState) => void>();
   private readonly positionListeners = new Set<() => void>();
   /** Device views: the probed plugin (bus + slot) and who listens to its readings. */
@@ -392,7 +409,7 @@ export class LivePlayer {
    */
   async play(
     key: string,
-    fetchPayload: (signal: AbortSignal) => Promise<PlaybackPayload>,
+    fetchPayload: FetchPayload,
     /** seamless: keep playing while the new version loads, then switch at the same position.
      *  reload: build `key` again even when it is the one loaded (its mix changed).
      *  keepMastering (with seamless): the new version keeps the matched mastering profile of the one playing
@@ -406,6 +423,12 @@ export class LivePlayer {
       throw new Error(`play: timeScale must be a positive number, got ${opts.timeScale}`);
     }
     if (opts.timeScale !== undefined && !opts.seamless) throw new Error('play: timeScale is only for a seamless swap');
+    this.lastPlay = { key, fetchPayload };
+    // While Dry is on, Play prepares the dry song (cached under a key of its own, so a mix, meter run or export of
+    // `key` never gets it).
+    const dry = this.state.dryVocals;
+    const prepKey = dry ? `${key}\u0000dry` : key;
+    const prepFetch: FetchPayload = dry ? (signal) => fetchPayload(signal, { dry: true }) : fetchPayload;
     const ctx = this.context();
     // A swap into a version playing already needs no resume: a pause while it loads must hold (the swap then
     // completes paused). Otherwise resume inside the gesture, before any await, so the browser allows audio.
@@ -432,7 +455,7 @@ export class LivePlayer {
     }
     try {
       const [{ payload, realSamples }, wasmBytes, stubs] = await Promise.all([
-        this.ensurePrepared(key, fetchPayload, (done, total) => {
+        this.ensurePrepared(prepKey, prepFetch, (done, total) => {
           if (token === this.loadToken && !seamless) this.set({ step: `Loading sounds ${done}/${total}` });
         }),
         this.wasm(),
@@ -521,6 +544,7 @@ export class LivePlayer {
       const range = this.state.loopRange;
       if (range && range.end > durationSec) this.set({ loopRange: undefined, looping: false });
       this.postLaneGains();
+      this.postDryVocals(node, payload);
       this.postLoop();
       if (this.probe) this.postProbe();
       const loop = this.activeLoop();
@@ -545,7 +569,7 @@ export class LivePlayer {
       node.connect(this.output(ctx));
       this.anchorTime = ctx.currentTime;
       this.anchorPos = startAt;
-      const t = this.loadTimes.get(key);
+      const t = this.loadTimes.get(prepKey);
       const sec = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
       const loadReport =
         `Loaded in ${sec(performance.now() - playT0)}: ` +
@@ -572,6 +596,18 @@ export class LivePlayer {
       // play() will retry and show the error; keep a trace for debugging.
       console.warn(`[live] preparing ${key} failed:`, err);
     });
+  }
+
+  /**
+   * Get a song ready (as prepare()) and say when it is: resolves once its song is lowered and its sounds are fetched
+   * and decoded, rejects when that fails. `progress` hears the sounds fetched so far.
+   */
+  async prepareAndWait(
+    key: string,
+    fetchPayload: (signal: AbortSignal) => Promise<PlaybackPayload>,
+    progress: (done: number, total: number) => void,
+  ): Promise<void> {
+    await this.ensurePrepared(key, fetchPayload, progress);
   }
 
   /**
@@ -603,6 +639,29 @@ export class LivePlayer {
     this.prepared.clear();
     this.mixes.clear();
     this.meterCache.clear();
+  }
+
+  /**
+   * The Dry switch (docs/superpowers/specs/2026-12-05-vocal-render-design.md): the song that plays is fetched again
+   * with its vocals dry (or as produced), swapped in at the same place when playing; when not playing, the next Play
+   * loads it. It stays on through edits of the song; the editor turns it off when another song opens.
+   */
+  async setDryVocals(on: boolean): Promise<void> {
+    if (on === this.state.dryVocals) return;
+    this.set({ dryVocals: on });
+    const last = this.lastPlay;
+    if (!last || this.state.key !== last.key) return;
+    if (this.state.status === 'playing') await this.play(last.key, last.fetchPayload, { seamless: true, reload: true, keepMastering: true });
+    else this.stop();
+  }
+
+  /** A dry song's vocal group plays with no aux sends and its bus plugins bypassed (the engine's mixer_set_group_dry). */
+  private postDryVocals(node: AudioWorkletNode, payload: PlaybackPayload): void {
+    this.set({ vocalSwitches: payload.vocalSwitches });
+    if (!payload.dryVocals) return;
+    const bus = (JSON.parse(payload.mixConfig) as { typeToFxGroup?: Record<string, string> }).typeToFxGroup?.['vocalsLaSinger'];
+    if (bus === undefined) throw new Error('live player: the mix config has no fxGroup for vocalsLaSinger, so the vocals cannot play dry');
+    node.port.postMessage({ type: 'dryGroup', bus: utf8.encode(bus), on: true });
   }
 
   /** Mute or unmute a track (by lane name). Applies live. */
@@ -650,15 +709,24 @@ export class LivePlayer {
   ): () => void {
     const cached = this.meterCache.get(key);
     if (cached) {
+      this.lastMeters = { key, meters: cached };
+      for (const fn of this.metersListeners) fn();
       onUpdate(cached);
       return () => undefined;
     }
     this.meterWorker?.terminate();
+    this.metersProblem = undefined;
     let cancelled = false;
+    const failed = (message: string) => {
+      if (cancelled) return;
+      this.metersProblem = { key, message };
+      for (const fn of this.metersListeners) fn();
+      onError(message);
+    };
     const worker = new Worker(`/workers/casperaki-meter-worker.js?v=${__ENGINE_VERSION__}`, { type: 'module' });
     this.meterWorker = worker;
     worker.onerror = (ev) => {
-      if (!cancelled) onError(`The engine worker failed: ${ev.message || 'it could not start'}`);
+      failed(`The engine worker failed: ${ev.message || 'it could not start'}`);
     };
     const ctx = this.context();
     void Promise.all([this.ensurePrepared(key, fetchPayload, () => undefined), this.wasm(), this.stubs(ctx)])
@@ -673,6 +741,7 @@ export class LivePlayer {
             type: string; names?: string[]; binSec?: number; binCount?: number; doneBins?: number; peaks?: Float32Array[]; message?: string;
             mix?: Omit<ResolvedMix, 'config'>;
             busPeaks?: Float32Array[];
+            rms?: Float32Array[];
           };
           if (d.type === 'lanes') {
             names = d.names!;
@@ -683,8 +752,10 @@ export class LivePlayer {
           } else if (d.type === 'progress' || d.type === 'done') {
             if (!mix) throw new Error('Track levels arrived before the lanes.');
             if (!d.busPeaks) throw new Error('The meter worker sent no bus levels.');
-            const m: LaneMeters = { names, binSec, binCount, doneBins: d.doneBins!, peaks: d.peaks!, busPeaks: d.busPeaks, done: d.type === 'done', mix, versionKey: payload.versionKey };
+            const m: LaneMeters = { names, binSec, binCount, doneBins: d.doneBins!, peaks: d.peaks!, busPeaks: d.busPeaks, done: d.type === 'done', mix, versionKey: payload.versionKey, ...(d.rms ? { rms: d.rms } : {}) };
             if (m.done) {
+              this.lastMeters = { key, meters: m };
+              for (const fn of this.metersListeners) fn();
               this.meterCache.set(key, m);
               while (this.meterCache.size > METERS_CACHED) this.meterCache.delete(this.meterCache.keys().next().value!);
               worker.terminate();
@@ -693,7 +764,7 @@ export class LivePlayer {
           } else if (d.type === 'error') {
             worker.terminate();
             console.error(`[live] measuring track levels failed: ${d.message}`);
-            if (!cancelled) onError(`The engine could not measure this version: ${d.message}`);
+            failed(`The engine could not measure this version: ${d.message}`);
           }
         };
         worker.postMessage({
@@ -710,7 +781,7 @@ export class LivePlayer {
       })
       .catch((err: unknown) => {
         console.error('[live] preparing track levels failed:', err);
-        if (!cancelled) onError(`Preparing this version for the engine failed: ${err instanceof Error ? err.message : String(err)}`);
+        failed(`Preparing this version for the engine failed: ${err instanceof Error ? err.message : String(err)}`);
       });
     return () => {
       cancelled = true;
@@ -719,6 +790,23 @@ export class LivePlayer {
         this.meterWorker = undefined;
       }
     };
+  }
+
+  /** The finished track levels of `key`, when it is the version measured last (the timeline measures; a second run
+   *  would cancel its own). With the faders as they were then: mix.config.laneOverrides. */
+  measured(key: string | undefined): LaneMeters | undefined {
+    return key !== undefined && this.lastMeters?.key === key ? this.lastMeters.meters : undefined;
+  }
+
+  /** Why the track levels of `key` could not be measured. */
+  measureProblem(key: string | undefined): string | undefined {
+    return key !== undefined && this.metersProblem?.key === key ? this.metersProblem.message : undefined;
+  }
+
+  /** Calls `fn` whenever a version's track levels are finished or could not be measured. */
+  onMeasured(fn: () => void): () => void {
+    this.metersListeners.add(fn);
+    return () => this.metersListeners.delete(fn);
   }
 
   /**
@@ -1053,6 +1141,8 @@ export class LivePlayer {
       this.ctx = undefined;
       this.workletAdded = undefined;
       this.tap = undefined;
+      // The listening level's node belonged to the closed context; the next output() makes one with the same level.
+      this.outGain = undefined;
     }
     if (!this.ctx) this.ctx = new AudioContext({ latencyHint: 'playback', sampleRate: SAMPLE_RATE });
     return this.ctx;
@@ -1067,6 +1157,16 @@ export class LivePlayer {
 
   private tap: AnalyserNode | undefined;
   private tapBuf: Float32Array | undefined;
+  /** The page's own listening level, between the engine and the tap (see setOutputGainDb). */
+  private outGain: GainNode | undefined;
+  private outGainDb = 0;
+
+  /** The page's own listening level (dB, 0 = as mixed), between the engine and the speakers; not part of the mix. */
+  setOutputGainDb(db: number): void {
+    if (!Number.isFinite(db)) throw new Error(`setOutputGainDb: the level must be a number of dB, got ${db}`);
+    this.outGainDb = db;
+    if (this.outGain) this.outGain.gain.value = 10 ** (db / 20);
+  }
 
   /** The loudest sample of the output just now, in dBFS (−Infinity when silent or nothing plays). */
   outputPeakDb(): number {
@@ -1085,17 +1185,20 @@ export class LivePlayer {
     this.postLoop();
   }
 
-  /** The engine output goes straight to the speakers: the engine's mastering
+  /** The engine output goes to the speakers through the listening level only: the engine's mastering
    *  stage (NC-17) already limits the peaks, so no browser compressor colours
    *  the sound (it used to, unlike the server export). */
   private output(ctx: AudioContext): AudioNode {
-    // A pass-through level tap (for "playing, but nothing is audible" checks).
-    if (!this.tap) {
+    // A pass-through level tap (for "playing, but nothing is audible" checks), after the listening level.
+    if (!this.outGain) {
       this.tap = ctx.createAnalyser();
       this.tap.fftSize = 2048;
       this.tap.connect(ctx.destination);
+      this.outGain = ctx.createGain();
+      this.outGain.gain.value = 10 ** (this.outGainDb / 20);
+      this.outGain.connect(this.tap);
     }
-    return this.tap;
+    return this.outGain;
   }
 
   private teardown(): void {

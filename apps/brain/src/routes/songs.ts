@@ -509,7 +509,7 @@ function generateError(res: Response, err: unknown): Response {
   // rather than 500s. The Zod body schema already catches non-canonical
   // genres at the API boundary — these messages cover the secondary
   // gates inside the chord / selection / vocals generators.
-  if (/unsupported genre|only "brightPop"|unknown roman numeral|cannot parse/iu.test(message)) {
+  if (/unsupported genre|melody style|only "brightPop"|unknown roman numeral|cannot parse/iu.test(message)) {
     return res.status(400).json({ error: 'orchestrate_failed', message });
   }
   return res.status(500).json({ error: 'orchestrate_failed', message });

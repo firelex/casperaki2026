@@ -3,13 +3,14 @@
 // envelope (a bass multisample with two slots, one drum lane), the "ffmpeg"
 // writes its arguments into the output file so slicing can be checked.
 
-import { writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { applyLyricsFirst, orchestrate, wordlessMelodyAsPiano } from '@casperaki/arrangement';
-import { canonicalStringifySong, parseSong } from '@casperaki/song-schema';
+import { canonicalStringifySong, dryVocals, parseSong, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -90,6 +91,11 @@ describe('in-browser playback', () => {
     const drum = await (await fetch(h.url + pb.samples[2]!.url)).text();
     expect(drum).not.toContain('-ss');
     expect((await fetch(h.url + pb.stubs[0]!)).status).toBe(200);
+
+    // The Dry switch on a saved song: the dry song's engine input (here, without sung takes, the song itself).
+    const dry = (await (await fetch(`${h.url}/api/songs/${id}/playback?dry=1`)).json()) as Payload & { dryVocals: boolean };
+    expect(dry.dryVocals).toBe(true);
+    expect(dry.songId).toBe(id);
   });
 
   it('a library recording changed on disk gets new slice ids, so browsers fetch it again (owner 2026-11-28: a bass fixed in the library)', async () => {
@@ -181,6 +187,45 @@ describe('in-browser playback', () => {
     });
     await play(withWords);
     expect(lowered.at(-1)).toBe(canonicalStringifySong(parseSong(withWords), 2));
+  });
+
+  // docs/superpowers/specs/2026-12-05-vocal-render-design.md: the Dry switch (listening only) and which switches can
+  // change anything.
+  it('plays the dry vocals when asked: its own id and version, the dry song lowered; and lists the switches', async () => {
+    await h.stop();
+    const service = fakePlayback({ vocalTakesDir: mkdtempSync(join(tmpdir(), 'casperaki-dry-takes-')) });
+    const lowered: string[] = [];
+    const envelope = service.envelope.bind(service);
+    service.envelope = (id, canonical) => {
+      lowered.push(canonical);
+      return envelope(id, canonical);
+    };
+    h = await boot(undefined, service);
+    const plain = parseSong(orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'playback-dry' }));
+    const seg = plain.songStructure[0]!.name;
+    const out = (c: string) => ({ uri: `vocal-take:${c.repeat(64)}.ogg`, sha256: c.repeat(64), durationSeconds: 9 });
+    const song: Song = parseSong({
+      ...plain,
+      aiArtifacts: [{
+        id: 'soulx', kind: 'soulx-vocal', modelId: 'soulx', modelVersion: '1', conditioning: { hashes: [vocalTakeFingerprint(plain, seg, 'Vocal')] },
+        output: out('a'), variants: { dry: out('b') }, attachedTo: { scope: 'segment', segment: seg, instrument: 'Vocal' },
+      }],
+    });
+    const play = async (body: object) => {
+      const res = await fetch(`${h.url}/api/playback`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      if (res.status !== 200) throw new Error(await res.text());
+      return (await res.json()) as Payload & { dryVocals: boolean; vocalSwitches: { tightening: boolean; dry: boolean } };
+    };
+    const wet = await play({ song });
+    const dry = await play({ song, dry: true });
+    expect(wet.dryVocals).toBe(false);
+    expect(dry.dryVocals).toBe(true);
+    expect(lowered.at(-1)).toBe(canonicalStringifySong(wordlessMelodyAsPiano(parseSong(JSON.parse(canonicalStringifySong(dryVocals(song), 2)))), 2));
+    expect(dry.songId).not.toBe(wet.songId);
+    expect(dry.versionKey).not.toBe(wet.versionKey);
+    expect(dry.vocalSwitches).toEqual({ tightening: false, dry: true });
+    expect(wet.vocalSwitches).toEqual({ tightening: false, dry: true });
+    expect((await play({ song: plain })).vocalSwitches).toEqual({ tightening: false, dry: false });
   });
 
   it('refuses a saved song the caller does not own', async () => {

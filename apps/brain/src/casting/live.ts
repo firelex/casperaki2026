@@ -54,6 +54,8 @@ async function stageOnce(args: {
   plan: () => Promise<VideoPlan>;
   /** Stages the plan into a folder (the engine's stageLiveFiles). */
   stage: (plan: VideoPlan, dir: string) => Promise<void>;
+  /** Makes one staged file lighter for the browser, in place (browserFiles.ts). */
+  optimize: (file: string) => Promise<void>;
   /** Writes the soundtrack, compressed for the browser, to the given path. */
   encodeSoundtrack: (outPath: string) => void;
   manifest: Omit<LiveCastingManifest, 'compositionId' | 'props' | 'localFiles' | 'audioUrl'>;
@@ -67,6 +69,7 @@ async function stageOnce(args: {
   let localFiles: string[];
   try {
     await args.stage(plan, tmp);
+    for (const f of filesBelow(tmp)) await args.optimize(join(tmp, f));
     localFiles = shareFiles(tmp, args.sharedDir);
     args.encodeSoundtrack(join(tmp, SOUNDTRACK));
     renameSync(tmp, join(args.dir, LIVE_PUBLIC));

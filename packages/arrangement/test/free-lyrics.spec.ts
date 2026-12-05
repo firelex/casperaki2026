@@ -102,3 +102,14 @@ describe('echoed words (owner 2026-12-03: "knows, knows, knows ... like an echo"
     expect(echoCount('I like it that way')).toBe(1);
   });
 });
+
+describe('a line that comes back', () => {
+  const check = (chorus: string[]) => checkFreeLyrics({ chorus }, { chorus: chorus.length }, 'Paper Crown', []);
+  it('is the same line whatever its commas and capitals', () => {
+    expect(check(['Paper crown is on my head', 'I only want to dance with you,', 'Paper crown is on my head', 'i only want to dance with you.'])).toEqual([]);
+  });
+  it('is never asked for more or fewer syllables than a line may have', () => {
+    const long = check(['Paper crown is on my head', 'Everybody in the city wants the light', 'Paper crown is on my head', 'I only want the night']).find((x) => x.line === 3)!;
+    expect(long.message).toContain('Give it 10 to 11 syllables');
+  });
+});

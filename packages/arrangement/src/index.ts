@@ -403,10 +403,16 @@ export { splitWord, contractSplit, type WordSplit } from './vocals/word-split.js
 export { MELODY_VARIANTS_PARAM, melodyVariantsOf } from './vocals/melody-variants.js';
 export { laneWordsOn, SUNG_MELODY_PARAM, SungMelodySchema, SungNoteSchema, sungMelodyOf, type SungMelody, type SungNote } from './vocals/sung-melody.js';
 export { applyLyricsFirst, lyricsFirstParts, newRhythm, OWN_WORDS_TYPES, recutOfType, type LyricsByType } from './edits/vocal-edits.js';
-export { checkFreeLyrics, ECHO_TYPES, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, type FreeLyricsProblem } from './vocals/free-lyrics.js';
+export { bareLine, checkFreeLyrics, ECHO_TYPES, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, type FreeLyricsProblem } from './vocals/free-lyrics.js';
 export { LYRIC_RHYTHMS_PARAM, lyricRhythmsOf, RHYTHM_VARIANTS_PARAM, rhythmVariantsOf, type LyricRhythms } from './vocals/lyric-rhythms.js';
 export { lengthFits, lineLengthProblems, syllableLength, type SyllableLength } from './vocals/syllable-length.js';
 export { applySungVocals, applySungVocalsOver, applyWrittenLyrics, editLyricSyllables, type ApplySungOptions, lyricsTargets, newMelody, paramsWithLyrics, sungSections, vocalMelodyShown, writeMelody, type NewMelody, type SungSection, type SungTake } from './edits/vocal-edits.js';
+export { habitGroup, loadHabits, type HabitGroup } from './vocals/catchy/habits.js';
+export { generatorContext } from './context.js';
+export { loadMelodyStyles, type StyleHabits } from './vocals/catchy/styles.js';
+export { LINE_FORMS, type LineForm } from './vocals/catchy/measure.js';
+export { hasPhrasing, isCatchy, melodyStyleOf } from './vocals/catchy/params.js';
+export { splitMarks, SUB_PHRASES_PARAM } from './vocals/sub-phrases.js';
 export { VOCAL_MELODY_PARAM } from './vocals/vocal-melody.js';
 export { HOLD_BEATS } from './vocals/written-lyrics.js';
 export { ACE_MODEL_ID, AceLayerResultSchema, applyAceLayer, type AceLayerResult } from './edits/ace-layer.js';
@@ -426,3 +432,4 @@ export {
 } from './edits/user-audio.js';
 export { coverUserAudio, EMPTY_SECTION_BARS, emptySong } from './edits/empty-song.js';
 export { applyRapLyrics, muteUnderRap, RAP_LYRICS_PARAM, rapLyricsOf, rapSections, setTakesMuted } from './edits/rap.js';
+export { LEAD_VOCAL_TRACK } from './edits/vocal-edits.js';

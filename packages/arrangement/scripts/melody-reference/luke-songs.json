@@ -1,0 +1,1060 @@
+[
+ {
+  "song": "girlfriend",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0.25,
+   "step": 0.071,
+   "sameNote": 0.714,
+   "range": 4,
+   "favourite": 0.645,
+   "notesPerBar": 3.875,
+   "offbeat": 0.387,
+   "startOn": 0,
+   "startAfter": 1,
+   "startBefore": 0,
+   "rhythmRepeat": 0.643,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 10.333,
+   "runUp": 0.333,
+   "neighbours": 0.833
+  }
+ },
+ {
+  "song": "girlfriend",
+  "type": "preChorus",
+  "measures": {
+   "pitchRepeat": 0.375,
+   "step": 0.25,
+   "sameNote": 0.3,
+   "range": 12,
+   "favourite": 0.5,
+   "notesPerBar": 3,
+   "offbeat": 0.417,
+   "startOn": 0.25,
+   "startAfter": 0.75,
+   "startBefore": 0,
+   "rhythmRepeat": 0.75,
+   "lineRest": 1.5
+  },
+  "stress": {
+   "syllables": 6,
+   "runUp": 0.5,
+   "neighbours": 0.333
+  }
+ },
+ {
+  "song": "girlfriend",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.222,
+   "sameNote": 0.741,
+   "range": 5,
+   "favourite": 0.733,
+   "notesPerBar": 3.75,
+   "offbeat": 0.2,
+   "startOn": 0.333,
+   "startAfter": 0,
+   "startBefore": 0.667,
+   "rhythmRepeat": 1,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 10,
+   "runUp": 0.667,
+   "neighbours": 0.8
+  }
+ },
+ {
+  "song": "hold-it-against-me",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0,
+   "step": 0.52,
+   "sameNote": 0.04,
+   "range": 7,
+   "favourite": 0.414,
+   "notesPerBar": 3.625,
+   "offbeat": 0.655,
+   "startOn": 0.25,
+   "startAfter": 0.25,
+   "startBefore": 0.5,
+   "rhythmRepeat": 0.857,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 7.25,
+   "runUp": 0.75,
+   "neighbours": 0.268
+  }
+ },
+ {
+  "song": "hold-it-against-me",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.333,
+   "sameNote": 0.633,
+   "range": 5,
+   "favourite": 0.5,
+   "notesPerBar": 4.25,
+   "offbeat": 0.559,
+   "startOn": 0,
+   "startAfter": 0.25,
+   "startBefore": 0.75,
+   "rhythmRepeat": 1,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 8.5,
+   "runUp": 0,
+   "neighbours": 0.75
+  }
+ },
+ {
+  "song": "seal-it-with-a-kiss",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0.25,
+   "step": 0.478,
+   "sameNote": 0.304,
+   "range": 8,
+   "favourite": 0.46,
+   "notesPerBar": 6.25,
+   "offbeat": 0.5,
+   "startOn": 0,
+   "startAfter": 0.5,
+   "startBefore": 0.5,
+   "rhythmRepeat": 0.438,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 12.5,
+   "runUp": 0.5,
+   "neighbours": 0.792
+  }
+ },
+ {
+  "song": "seal-it-with-a-kiss",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 0.889,
+   "step": 0.355,
+   "sameNote": 0.387,
+   "range": 10,
+   "favourite": 0.543,
+   "notesPerBar": 4.375,
+   "offbeat": 0.543,
+   "startOn": 0,
+   "startAfter": 0.25,
+   "startBefore": 0.75,
+   "rhythmRepeat": 0.889,
+   "lineRest": 0.25
+  },
+  "stress": {
+   "syllables": 8.75,
+   "runUp": 0.25,
+   "neighbours": 0.8
+  }
+ },
+ {
+  "song": "till-the-world-ends",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0.444,
+   "step": 0.323,
+   "sameNote": 0.516,
+   "range": 12,
+   "favourite": 0.343,
+   "notesPerBar": 4.375,
+   "offbeat": 0.657,
+   "startOn": 0,
+   "startAfter": 0.25,
+   "startBefore": 0.75,
+   "rhythmRepeat": 0.889,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 8.75,
+   "runUp": 0.75,
+   "neighbours": 0.65
+  }
+ },
+ {
+  "song": "till-the-world-ends",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0,
+   "sameNote": 0.875,
+   "range": 3,
+   "favourite": 0.889,
+   "notesPerBar": 3.375,
+   "offbeat": 0.333,
+   "startOn": 0.667,
+   "startAfter": 0.333,
+   "startBefore": 0,
+   "rhythmRepeat": 1,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 9,
+   "runUp": 0.333,
+   "neighbours": 0.143
+  }
+ },
+ {
+  "song": "domino",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.176,
+   "sameNote": 0.059,
+   "range": 12,
+   "favourite": 0.368,
+   "notesPerBar": 4.75,
+   "offbeat": 0.526,
+   "startOn": 0,
+   "startAfter": 1,
+   "startBefore": 0,
+   "rhythmRepeat": 1,
+   "lineRest": 2.25
+  },
+  "stress": {
+   "syllables": 9.5,
+   "runUp": 1,
+   "neighbours": 0.667
+  }
+ },
+ {
+  "song": "domino",
+  "type": "preChorus",
+  "measures": {
+   "pitchRepeat": 0.273,
+   "step": 0.128,
+   "sameNote": 0.487,
+   "range": 12,
+   "favourite": 0.419,
+   "notesPerBar": 5.375,
+   "offbeat": 0.488,
+   "startOn": 0,
+   "startAfter": 0.5,
+   "startBefore": 0.5,
+   "rhythmRepeat": 0.313,
+   "lineRest": 1
+  },
+  "stress": {
+   "syllables": 10.75,
+   "runUp": 0.75,
+   "neighbours": 0.437
+  }
+ },
+ {
+  "song": "domino",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.467,
+   "sameNote": 0.4,
+   "range": 7,
+   "favourite": 0.353,
+   "notesPerBar": 4.25,
+   "offbeat": 0.529,
+   "startOn": 0,
+   "startAfter": 1,
+   "startBefore": 0,
+   "rhythmRepeat": 1,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 8.5,
+   "runUp": 0,
+   "neighbours": 0.8
+  }
+ },
+ {
+  "song": "birthday",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.125,
+   "sameNote": 0.875,
+   "range": 4,
+   "favourite": 0.889,
+   "notesPerBar": 4.5,
+   "offbeat": 0.556,
+   "startOn": 0,
+   "startAfter": 1,
+   "startBefore": 0,
+   "rhythmRepeat": 1,
+   "lineRest": 1
+  },
+  "stress": {
+   "syllables": 9,
+   "runUp": 1,
+   "neighbours": 0.5
+  }
+ },
+ {
+  "song": "birthday",
+  "type": "preChorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.65,
+   "sameNote": 0.2,
+   "range": 9,
+   "favourite": 0.227,
+   "notesPerBar": 5.5,
+   "offbeat": 0.523,
+   "startOn": 0.25,
+   "startAfter": 0,
+   "startBefore": 0.75,
+   "rhythmRepeat": 1,
+   "lineRest": 0.125
+  },
+  "stress": {
+   "syllables": 11,
+   "runUp": 0.75,
+   "neighbours": 0.55
+  }
+ },
+ {
+  "song": "birthday",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 0.667,
+   "step": 0.525,
+   "sameNote": 0.15,
+   "range": 12,
+   "favourite": 0.273,
+   "notesPerBar": 5.5,
+   "offbeat": 0.432,
+   "startOn": 0.75,
+   "startAfter": 0,
+   "startBefore": 0.25,
+   "rhythmRepeat": 0.846,
+   "lineRest": 0.25
+  },
+  "stress": {
+   "syllables": 11,
+   "runUp": 0.25,
+   "neighbours": 0.55
+  }
+ },
+ {
+  "song": "california-gurls",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0.571,
+   "step": 0.571,
+   "sameNote": 0.238,
+   "range": 7,
+   "favourite": 0.32,
+   "notesPerBar": 3.125,
+   "offbeat": 0.44,
+   "startOn": 0.5,
+   "startAfter": 0,
+   "startBefore": 0.5,
+   "rhythmRepeat": 0.857,
+   "lineRest": 2
+  },
+  "stress": {
+   "syllables": 6.25,
+   "runUp": 0.5,
+   "neighbours": 0.2
+  }
+ },
+ {
+  "song": "california-gurls",
+  "type": "preChorus",
+  "measures": {
+   "pitchRepeat": 0.889,
+   "step": 0.364,
+   "sameNote": 0.242,
+   "range": 9,
+   "favourite": 0.324,
+   "notesPerBar": 4.625,
+   "offbeat": 0.432,
+   "startOn": 0,
+   "startAfter": 0.5,
+   "startBefore": 0.5,
+   "rhythmRepeat": 0.889,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 9.25,
+   "runUp": 0.5,
+   "neighbours": 0.306
+  }
+ },
+ {
+  "song": "california-gurls",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.132,
+   "sameNote": 0.368,
+   "range": 12,
+   "favourite": 0.452,
+   "notesPerBar": 5.25,
+   "offbeat": 0.405,
+   "startOn": 0.5,
+   "startAfter": 0.25,
+   "startBefore": 0.25,
+   "rhythmRepeat": 1,
+   "lineRest": 0.25
+  },
+  "stress": {
+   "syllables": 10.5,
+   "runUp": 0.5,
+   "neighbours": 0.5
+  }
+ },
+ {
+  "song": "dark-horse",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.528,
+   "sameNote": 0,
+   "range": 8,
+   "favourite": 0.263,
+   "notesPerBar": 7.125,
+   "offbeat": 0.491,
+   "startOn": 0.25,
+   "startAfter": 0,
+   "startBefore": 0.75,
+   "rhythmRepeat": 1,
+   "lineRest": 0.875
+  },
+  "stress": {
+   "syllables": 14.25,
+   "runUp": 0.75,
+   "neighbours": 0.813
+  }
+ },
+ {
+  "song": "dark-horse",
+  "type": "preChorus",
+  "measures": {
+   "pitchRepeat": 0.08,
+   "step": 0.216,
+   "sameNote": 0.392,
+   "range": 14,
+   "favourite": 0.449,
+   "notesPerBar": 9.75,
+   "offbeat": 0.641,
+   "startOn": 0.25,
+   "startAfter": 0,
+   "startBefore": 0.75,
+   "rhythmRepeat": 0.429,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 11.143,
+   "runUp": 0.714,
+   "neighbours": 0.255
+  }
+ },
+ {
+  "song": "dark-horse",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 0.556,
+   "step": 0.03,
+   "sameNote": 0.727,
+   "range": 10,
+   "favourite": 0.405,
+   "notesPerBar": 4.625,
+   "offbeat": 0.459,
+   "startOn": 0,
+   "startAfter": 0.75,
+   "startBefore": 0.25,
+   "rhythmRepeat": 0.889,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 9.25,
+   "runUp": 0.25,
+   "neighbours": 0.563
+  }
+ },
+ {
+  "song": "hot-n-cold",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.5,
+   "sameNote": 0.222,
+   "range": 9,
+   "favourite": 0.318,
+   "notesPerBar": 2.75,
+   "offbeat": 0.545,
+   "startOn": 0.25,
+   "startAfter": 0.5,
+   "startBefore": 0.25,
+   "rhythmRepeat": 1,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 5.5,
+   "runUp": 0.75,
+   "neighbours": 0.333
+  }
+ },
+ {
+  "song": "hot-n-cold",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.222,
+   "sameNote": 0.361,
+   "range": 9,
+   "favourite": 0.375,
+   "notesPerBar": 5,
+   "offbeat": 0.425,
+   "startOn": 0,
+   "startAfter": 0.25,
+   "startBefore": 0.75,
+   "rhythmRepeat": 1,
+   "lineRest": 0.125
+  },
+  "stress": {
+   "syllables": 10,
+   "runUp": 1,
+   "neighbours": 0.775
+  }
+ },
+ {
+  "song": "part-of-me",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0,
+   "sameNote": 0.9,
+   "range": 8,
+   "favourite": 0.875,
+   "notesPerBar": 3,
+   "offbeat": 0.292,
+   "startOn": 0.5,
+   "startAfter": 0,
+   "startBefore": 0.5,
+   "rhythmRepeat": 1,
+   "lineRest": 1.5
+  },
+  "stress": {
+   "syllables": 6,
+   "runUp": 0.5,
+   "neighbours": 0
+  }
+ },
+ {
+  "song": "part-of-me",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.368,
+   "sameNote": 0.421,
+   "range": 7,
+   "favourite": 0.476,
+   "notesPerBar": 5.25,
+   "offbeat": 0.429,
+   "startOn": 0,
+   "startAfter": 0.5,
+   "startBefore": 0.5,
+   "rhythmRepeat": 1,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 10.5,
+   "runUp": 1,
+   "neighbours": 0.333
+  }
+ },
+ {
+  "song": "the-one-that-got-away",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0.545,
+   "step": 0.412,
+   "sameNote": 0.559,
+   "range": 8,
+   "favourite": 0.526,
+   "notesPerBar": 4.75,
+   "offbeat": 0.526,
+   "startOn": 0.75,
+   "startAfter": 0.25,
+   "startBefore": 0,
+   "rhythmRepeat": 0.571,
+   "lineRest": 0.5
+  },
+  "stress": {
+   "syllables": 9.5,
+   "runUp": 0,
+   "neighbours": 0.583
+  }
+ },
+ {
+  "song": "the-one-that-got-away",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 0,
+   "step": 0.65,
+   "sameNote": 0.35,
+   "range": 8,
+   "favourite": 0.375,
+   "notesPerBar": 3,
+   "offbeat": 0.667,
+   "startOn": 0.25,
+   "startAfter": 0.5,
+   "startBefore": 0.25,
+   "rhythmRepeat": 0.167,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 6,
+   "runUp": 0,
+   "neighbours": 0.25
+  }
+ },
+ {
+  "song": "unconditionally",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0.714,
+   "step": 0.647,
+   "sameNote": 0.294,
+   "range": 9,
+   "favourite": 0.381,
+   "notesPerBar": 2.625,
+   "offbeat": 0.381,
+   "startOn": 0.5,
+   "startAfter": 0,
+   "startBefore": 0.5,
+   "rhythmRepeat": 0.857,
+   "lineRest": 1.25
+  },
+  "stress": {
+   "syllables": 5.25,
+   "runUp": 0.25,
+   "neighbours": 0.5
+  }
+ },
+ {
+  "song": "unconditionally",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 0.143,
+   "step": 0.368,
+   "sameNote": 0.158,
+   "range": 10,
+   "favourite": 0.391,
+   "notesPerBar": 2.875,
+   "offbeat": 0.522,
+   "startOn": 0.25,
+   "startAfter": 0.5,
+   "startBefore": 0.25,
+   "rhythmRepeat": 0.444,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 5.75,
+   "runUp": 0,
+   "neighbours": 0.5
+  }
+ },
+ {
+  "song": "behind-these-hazel-eyes",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0.429,
+   "step": 0.222,
+   "sameNote": 0.556,
+   "range": 10,
+   "favourite": 0.367,
+   "notesPerBar": 6.125,
+   "offbeat": 0.755,
+   "startOn": 0,
+   "startAfter": 1,
+   "startBefore": 0,
+   "rhythmRepeat": 0.444,
+   "lineRest": 0.188
+  },
+  "stress": {
+   "syllables": 12.25,
+   "runUp": 1,
+   "neighbours": 0.1
+  }
+ },
+ {
+  "song": "behind-these-hazel-eyes",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 0.692,
+   "step": 0.512,
+   "sameNote": 0.195,
+   "range": 10,
+   "favourite": 0.289,
+   "notesPerBar": 5.625,
+   "offbeat": 0.689,
+   "startOn": 0.25,
+   "startAfter": 0.25,
+   "startBefore": 0.5,
+   "rhythmRepeat": 0.529,
+   "lineRest": 0.063
+  },
+  "stress": {
+   "syllables": 9,
+   "runUp": 0.6,
+   "neighbours": 0.35
+  }
+ },
+ {
+  "song": "take-it-off",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0,
+   "step": 0.44,
+   "sameNote": 0.4,
+   "range": 8,
+   "favourite": 0.379,
+   "notesPerBar": 3.625,
+   "offbeat": 0.655,
+   "startOn": 0,
+   "startAfter": 0.25,
+   "startBefore": 0.75,
+   "rhythmRepeat": 0.667,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 7.25,
+   "runUp": 1,
+   "neighbours": 0.417
+  }
+ },
+ {
+  "song": "take-it-off",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 0.167,
+   "step": 0.744,
+   "sameNote": 0.163,
+   "range": 9,
+   "favourite": 0.447,
+   "notesPerBar": 5.875,
+   "offbeat": 0.468,
+   "startOn": 0.25,
+   "startAfter": 0.5,
+   "startBefore": 0.25,
+   "rhythmRepeat": 0.467,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 11.75,
+   "runUp": 0.25,
+   "neighbours": 0.478
+  }
+ },
+ {
+  "song": "primadonna",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0.222,
+   "step": 0.484,
+   "sameNote": 0.323,
+   "range": 9,
+   "favourite": 0.4,
+   "notesPerBar": 4.375,
+   "offbeat": 0.457,
+   "startOn": 0,
+   "startAfter": 0.25,
+   "startBefore": 0.75,
+   "rhythmRepeat": 0.778,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 8.75,
+   "runUp": 0.5,
+   "neighbours": 0.675
+  }
+ },
+ {
+  "song": "primadonna",
+  "type": "preChorus",
+  "measures": {
+   "pitchRepeat": 0.091,
+   "step": 0.273,
+   "sameNote": 0.485,
+   "range": 16,
+   "favourite": 0.27,
+   "notesPerBar": 4.625,
+   "offbeat": 0.405,
+   "startOn": 0,
+   "startAfter": 0.25,
+   "startBefore": 0.75,
+   "rhythmRepeat": 0.429,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 9.25,
+   "runUp": 0.75,
+   "neighbours": 0.405
+  }
+ },
+ {
+  "song": "primadonna",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.303,
+   "sameNote": 0.303,
+   "range": 13,
+   "favourite": 0.324,
+   "notesPerBar": 4.625,
+   "offbeat": 0.595,
+   "startOn": 0,
+   "startAfter": 1,
+   "startBefore": 0,
+   "rhythmRepeat": 1,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 9.25,
+   "runUp": 0.25,
+   "neighbours": 0.55
+  }
+ },
+ {
+  "song": "sugar",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.368,
+   "sameNote": 0.526,
+   "range": 7,
+   "favourite": 0.476,
+   "notesPerBar": 5.25,
+   "offbeat": 0.524,
+   "startOn": 0,
+   "startAfter": 1,
+   "startBefore": 0,
+   "rhythmRepeat": 1,
+   "lineRest": 0.625
+  },
+  "stress": {
+   "syllables": 10.5,
+   "runUp": 1,
+   "neighbours": 0.667
+  }
+ },
+ {
+  "song": "sugar",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.231,
+   "sameNote": 0.308,
+   "range": 11,
+   "favourite": 0.3,
+   "notesPerBar": 3.75,
+   "offbeat": 0.5,
+   "startOn": 0.25,
+   "startAfter": 0,
+   "startBefore": 0.75,
+   "rhythmRepeat": 1,
+   "lineRest": 0.75
+  },
+  "stress": {
+   "syllables": 7.5,
+   "runUp": 0.75,
+   "neighbours": 0.214
+  }
+ },
+ {
+  "song": "party-in-the-usa",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0,
+   "step": 0.214,
+   "sameNote": 0.679,
+   "range": 16,
+   "favourite": 0.417,
+   "notesPerBar": 7.5,
+   "offbeat": 0.683,
+   "startOn": 0,
+   "startAfter": 0.5,
+   "startBefore": 0.5,
+   "rhythmRepeat": 0.4,
+   "lineRest": 0.313
+  },
+  "stress": {
+   "syllables": 10,
+   "runUp": 0.5,
+   "neighbours": 0.1
+  }
+ },
+ {
+  "song": "party-in-the-usa",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 0.353,
+   "step": 0.113,
+   "sameNote": 0.528,
+   "range": 14,
+   "favourite": 0.316,
+   "notesPerBar": 7.125,
+   "offbeat": 0.632,
+   "startOn": 0.25,
+   "startAfter": 0.25,
+   "startBefore": 0.5,
+   "rhythmRepeat": 0.611,
+   "lineRest": 0.25
+  },
+  "stress": {
+   "syllables": 11.4,
+   "runUp": 0.4,
+   "neighbours": 0.313
+  }
+ },
+ {
+  "song": "va-va-voom",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0.833,
+   "step": 0,
+   "sameNote": 0.988,
+   "range": 3,
+   "favourite": 0.977,
+   "notesPerBar": 11,
+   "offbeat": 0.636,
+   "startOn": 0.25,
+   "startAfter": 0,
+   "startBefore": 0.75,
+   "rhythmRepeat": 0.692,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 12.571,
+   "runUp": 0.571,
+   "neighbours": 0.341
+  }
+ },
+ {
+  "song": "va-va-voom",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.35,
+   "sameNote": 0.425,
+   "range": 10,
+   "favourite": 0.364,
+   "notesPerBar": 5.5,
+   "offbeat": 0.477,
+   "startOn": 0,
+   "startAfter": 1,
+   "startBefore": 0,
+   "rhythmRepeat": 1,
+   "lineRest": 0.25
+  },
+  "stress": {
+   "syllables": 11,
+   "runUp": 1,
+   "neighbours": 0.619
+  }
+ },
+ {
+  "song": "who-knew",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0.125,
+   "step": 0.316,
+   "sameNote": 0.263,
+   "range": 12,
+   "favourite": 0.435,
+   "notesPerBar": 2.875,
+   "offbeat": 0.696,
+   "startOn": 0,
+   "startAfter": 0.75,
+   "startBefore": 0.25,
+   "rhythmRepeat": 0.444,
+   "lineRest": 1.75
+  },
+  "stress": {
+   "syllables": 5.75,
+   "runUp": 0.5,
+   "neighbours": 0.3
+  }
+ },
+ {
+  "song": "who-knew",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 1,
+   "step": 0.435,
+   "sameNote": 0.13,
+   "range": 12,
+   "favourite": 0.296,
+   "notesPerBar": 3.375,
+   "offbeat": 0.593,
+   "startOn": 0.25,
+   "startAfter": 0,
+   "startBefore": 0.75,
+   "rhythmRepeat": 1,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 6.75,
+   "runUp": 0.75,
+   "neighbours": 0.283
+  }
+ },
+ {
+  "song": "4ever",
+  "type": "verse",
+  "measures": {
+   "pitchRepeat": 0.75,
+   "step": 0.735,
+   "sameNote": 0.059,
+   "range": 7,
+   "favourite": 0.447,
+   "notesPerBar": 4.75,
+   "offbeat": 0.5,
+   "startOn": 0,
+   "startAfter": 0.75,
+   "startBefore": 0.25,
+   "rhythmRepeat": 0.75,
+   "lineRest": 0.625
+  },
+  "stress": {
+   "syllables": 9.5,
+   "runUp": 0.25,
+   "neighbours": 0.571
+  }
+ },
+ {
+  "song": "4ever",
+  "type": "chorus",
+  "measures": {
+   "pitchRepeat": 0.455,
+   "step": 0.167,
+   "sameNote": 0.667,
+   "range": 13,
+   "favourite": 0.525,
+   "notesPerBar": 5,
+   "offbeat": 0.5,
+   "startOn": 0.25,
+   "startAfter": 0.5,
+   "startBefore": 0.25,
+   "rhythmRepeat": 0.667,
+   "lineRest": 0
+  },
+  "stress": {
+   "syllables": 10,
+   "runUp": 0.5,
+   "neighbours": 0.65
+  }
+ }
+]

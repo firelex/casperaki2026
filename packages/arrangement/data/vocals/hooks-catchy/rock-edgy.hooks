@@ -1,0 +1,409 @@
+# Rock, edgy: defiant, driving chants in a narrow range, off the beat, mostly minor.
+
+hook: Boot Print Choir
+type: Verse
+tempo: 118-140
+feel: stomping
+style: rock
+strategy: edgy
+chords: Am | Am | G | G | Am | Am | G | G
+melody: e4:0.5 r:0.5 e4:0.5 d4:0.5 e4:1 d4:0.5 c4:0.5- | c4:1.5 r:2.5 | r:0.5 d4:0.5 d4:0.5 b3:0.5 d4:1 b3:1 | r:0.5 c4:0.5 d4:1.5 r:1.5 |
+        e4:0.5 r:0.5 e4:0.5 d4:0.5 e4:1 d4:0.5 c4:0.5- | c4:1 e4:1 r:2 | r:0.5 d4:0.5 d4:0.5 b3:0.5 d4:1 c4:1 | r:0.5 c4:0.5 b3:2 r:1
+
+hook: Rattlesnake Sunday
+type: Verse
+tempo: 112-130
+feel: bluesy
+style: rock
+strategy: edgy
+chords: Am | D | Am | D | Am | D | Am | Am
+melody: r:1 c4:0.5 c4:0.5 a3:0.5 c4:1 d4:0.5- | d4:1.5 r:2.5 | r:1 e4:0.5 e4:0.5 c4:0.5 e4:1 d4:0.5- | d4:1.5 r:2.5 |
+        r:1 c4:0.5 c4:0.5 a3:0.5 c4:1 d4:0.5- | d4:0.5 e4:0.5 d4:1 r:2 | r:1 e4:0.5 e4:0.5 c4:0.5 d4:1 c4:0.5- | c4:0.5 a3:2 r:1.5
+
+hook: Engine Block Blues
+type: Verse
+tempo: 120-144
+feel: gritty
+style: rock
+strategy: edgy
+leadin: yes
+chords: G | Dm | Dm | F | G | Dm | Dm | F | G
+melody: r:2.5 a3:0.5 a3:0.5 c4:0.5 | d4:1 d4:0.5 c4:1 d4:0.5 r:1 | r:0.5 c4:0.5 a3:1 r:0.5 a3:0.5 a3:0.5 c4:0.5 | c4:1 c4:0.5 a3:1 c4:0.5 r:1 | r:0.5 a3:0.5 b3:1 r:0.5 a3:0.5 a3:0.5 c4:0.5 |
+        d4:1 d4:0.5 c4:1 d4:0.5 r:1 | r:0.5 e4:0.5 f4:1 r:0.5 f4:0.5 f4:0.5 e4:0.5 | c4:1 c4:0.5 a3:1 c4:0.5 r:1 | r:0.5 c4:0.5 b3:2 r:1
+
+hook: Nails in Velvet
+type: Verse
+tempo: 110-126
+feel: brooding
+style: rock
+strategy: edgy
+chords: Am | F | Dm7 | E | Am | F | Dm7 | E
+melody: r:0.5 a3:0.5 e4:1 e4:0.5 d4:0.5 c4:0.5 d4:0.5- | d4:0.5 c4:1.5 r:2 | r:0.5 d4:1 d4:0.5 c4:0.5 d4:1 c4:0.5- | c4:0.5 b3:1.5 r:2 |
+        r:0.5 a3:0.5 e4:1 e4:0.5 d4:0.5 c4:0.5 e4:0.5- | e4:0.5 d4:0.5 c4:1 r:2 | r:0.5 d4:1 d4:0.5 c4:0.5 c4:1 a3:0.5- | a3:0.5 b3:2 r:1.5
+
+hook: Gravel Communion
+type: Verse
+tempo: 116-136
+feel: swaggering
+style: rock
+strategy: edgy
+chords: Am | C | G | Am | Am | C | G | Am
+melody: a3:1 c4:0.5 a3:0.5 r:0.5 a3:0.5 c4:0.5 d4:0.5- | d4:0.5 c4:1.5 r:2 | r:0.5 d4:0.5 d4:0.5 b3:0.5 r:0.5 b3:0.5 d4:0.5 b3:0.5 | a3:1.5 r:2.5 |
+        a3:1 c4:0.5 a3:0.5 r:0.5 a3:0.5 c4:0.5 d4:0.5- | d4:0.5 e4:1.5 r:2 | r:0.5 d4:0.5 d4:0.5 b3:0.5 r:0.5 b3:0.5 d4:0.5 b3:0.5 | c4:2 r:2
+
+hook: Cut the Postcards
+type: Verse
+tempo: 130-156
+feel: hammering
+style: rock
+strategy: edgy
+chords: Em | F | Em | F | Em | F | Em | Em
+melody: r:0.5 e4:0.5 e4:0.5 e4:0.5 r:0.5 e4:0.5 d4:0.5 e4:0.5- | e4:0.5 c4:1.5 r:2 | r:0.5 e4:0.5 e4:0.5 g4:0.5 r:0.5 e4:0.5 d4:0.5 b3:0.5 | c4:1.5 r:2.5 |
+        r:0.5 e4:0.5 e4:0.5 e4:0.5 r:0.5 e4:0.5 d4:0.5 e4:0.5- | e4:0.5 f4:1.5 r:2 | r:0.5 e4:0.5 e4:0.5 g4:0.5 r:0.5 e4:0.5 d4:0.5 c4:0.5 | b3:2.5 r:1.5
+
+hook: Handcuff Waltz
+type: Verse
+tempo: 124-148
+feel: restless
+style: rock
+strategy: edgy
+chords: Dm | Am | Dm | E | Dm | Am | Dm | E
+melody: d4:1 f4:0.5 d4:1 f4:0.5 e4:0.5 d4:0.5 | c4:1.5 r:2.5 | r:0.5 d4:1 d4:0.5 d4:0.5 e4:0.5 f4:1- | f4:0.5 e4:1.5 r:2 |
+        d4:1 f4:0.5 d4:1 f4:0.5 e4:0.5 d4:0.5 | e4:1.5 r:2.5 | r:0.5 d4:1 d4:0.5 f4:0.5 e4:0.5 d4:1- | d4:0.5 b3:2 r:1.5
+
+hook: Ashes Don't Argue
+type: Verse
+tempo: 122-146
+feel: defiant
+style: rock
+strategy: edgy
+leadin: yes
+chords: G | Am | G | F | G | Am | G | F | G
+melody: r:3 c4:0.5 d4:0.5 | e4:1.5 e4:0.5 r:0.5 e4:0.5 d4:0.5 c4:0.5 | d4:1.5 r:1.5 c4:0.5 d4:0.5 | c4:1.5 c4:0.5 r:0.5 c4:0.5 d4:0.5 c4:0.5 | b3:1.5 r:1.5 c4:0.5 d4:0.5 |
+        e4:1.5 e4:0.5 r:0.5 e4:0.5 d4:0.5 c4:0.5 | d4:0.5 e4:0.5 d4:1 r:1 c4:0.5 c4:0.5 | a3:1.5 a3:0.5 r:0.5 a3:0.5 c4:0.5 a3:0.5 | b3:2 r:2
+
+hook: Black Coffee Thunder
+type: Verse
+tempo: 114-132
+feel: muttered
+style: rock
+strategy: edgy
+chords: Am | Am | F | G | Am | Am | F | G
+melody: c4:0.5 r:0.5 c4:0.5 r:0.5 c4:0.5 a3:0.5 c4:1 | r:0.5 d4:0.5 c4:1 r:2 | a3:0.5 r:0.5 a3:0.5 r:0.5 a3:0.5 c4:0.5 c4:1 | r:0.5 c4:0.5 b3:1 r:2 |
+        c4:0.5 r:0.5 c4:0.5 r:0.5 c4:0.5 a3:0.5 c4:1 | r:0.5 d4:0.5 e4:1 r:2 | c4:0.5 r:0.5 c4:0.5 r:0.5 c4:0.5 d4:0.5 c4:1 | r:0.5 c4:0.5 b3:2 r:1
+
+hook: Fistful of Static
+type: Verse
+tempo: 126-150
+feel: wiry
+style: rock
+strategy: edgy
+chords: Am | Em | F | G | Am | Em | F | G
+melody: r:0.5 c4:1 b3:0.5 c4:1 b3:0.5 a3:0.5 | r:0.5 g3:0.5 b3:1.5 r:1.5 | r:0.5 c4:1 b3:0.5 c4:1 d4:0.5 c4:0.5 | r:0.5 c4:0.5 d4:1.5 r:1.5 |
+        r:0.5 c4:1 b3:0.5 c4:1 b3:0.5 a3:0.5 | r:0.5 b3:0.5 e4:1.5 r:1.5 | r:0.5 f4:1 e4:0.5 c4:1 d4:0.5 c4:0.5 | r:0.5 c4:0.5 b3:2 r:1
+
+hook: Lit End Up
+type: Pre-chorus
+tempo: 124-146
+feel: fuse
+style: rock
+strategy: edgy
+chords: F | G | Am | Am | F | G | F | G
+melody: r:0.5 f4:0.5 f4:0.5 e4:0.5 f4:1 e4:0.5 g4:0.5- | g4:1.5 r:2.5 | r:0.5 a4:0.5 a4:0.5 g4:0.5 a4:1 g4:0.5 a4:0.5- | a4:1.5 r:2.5 |
+        r:0.5 f4:0.5 f4:0.5 e4:0.5 f4:1 e4:0.5 g4:0.5- | g4:1 b4:1 r:2 | r:0.5 c5:0.5 c5:0.5 b4:0.5 c5:1 b4:0.5 r:0.5 | d5:3 r:1
+
+hook: Cage Door Swinging
+type: Pre-chorus
+tempo: 118-138
+feel: swinging
+style: rock
+strategy: edgy
+chords: Dm | C | F | G | Dm | C | F | G
+melody: f4:0.5 a4:1 f4:0.5 a4:1 g4:0.5 e4:0.5- | e4:1.5 r:2.5 | f4:0.5 a4:1 f4:0.5 a4:1 b4:0.5 a4:0.5- | a4:0.5 g4:1.5 r:2 |
+        f4:0.5 a4:1 f4:0.5 a4:1 g4:0.5 c5:0.5- | c5:1.5 r:2.5 | c5:0.5 c5:1 a4:0.5 c5:1 b4:0.5 r:0.5 | d5:3 r:1
+
+hook: Siren School
+type: Pre-chorus
+tempo: 112-130
+feel: alarm
+style: rock
+strategy: edgy
+leadin: yes
+chords: E | F | E | F | E | F | E | F | E
+melody: r:3 e4:0.5 e4:0.5 | f4:1.5 e4:0.5 f4:1 r:1 | r:0.5 f4:0.5 e4:1 r:1 e4:0.5 e4:0.5 | f4:1.5 g4:0.5 a4:1 r:1 | r:0.5 a4:0.5 g#4:1 r:1 e4:0.5 e4:0.5 |
+        f4:1.5 e4:0.5 f4:1 r:1 | r:0.5 c5:0.5 b4:1 r:1 a4:0.5 a4:0.5 | c5:1.5 b4:0.5 c5:1 r:1 | r:0.5 c5:0.5 b4:2 r:1
+
+hook: Kick the Weather
+type: Pre-chorus
+tempo: 132-158
+feel: volley
+style: rock
+strategy: edgy
+chords: Am | F | C | G | Am | F | C | G
+melody: e4:0.5 e4:0.5 e4:0.5 d4:0.5 e4:1 r:1 | r:0.5 e4:0.5 f4:1 r:2 | g4:0.5 g4:0.5 g4:0.5 f4:0.5 g4:1 r:1 | r:0.5 f4:0.5 g4:1 r:2 |
+        e4:0.5 e4:0.5 e4:0.5 d4:0.5 e4:1 r:1 | r:0.5 g4:0.5 a4:1 r:2 | c5:0.5 c5:0.5 c5:0.5 b4:0.5 c5:1 r:1 | r:0.5 c5:0.5 d5:2 r:1
+
+hook: Wolves in Daylight
+type: Pre-chorus
+tempo: 110-126
+feel: stalking
+style: rock
+strategy: edgy
+chords: Dm | Am | Dm | G | Dm | Am | F | G
+melody: r:1 f4:1.5 e4:0.5 d4:1 | e4:2 r:2 | r:1 g4:1.5 f4:0.5 e4:1 | g4:2 r:2 |
+        r:1 f4:1.5 e4:0.5 d4:1 | e4:0.5 a4:1.5 r:2 | r:1 c5:1.5 b4:0.5 a4:1 | b4:3 r:1
+
+hook: Crowbar Lullaby
+type: Pre-chorus
+tempo: 120-142
+feel: rocking
+style: rock
+strategy: edgy
+chords: Em | F | Em | F | Em | F | G | G
+melody: r:0.5 g4:1 e4:0.5 g4:0.5 e4:0.5 g4:1 | r:0.5 g4:0.5 f4:1.5 r:1.5 | r:0.5 g4:1 e4:0.5 g4:0.5 a4:0.5 b4:1 | r:0.5 b4:0.5 a4:1.5 r:1.5 |
+        r:0.5 g4:1 e4:0.5 g4:0.5 e4:0.5 g4:1 | r:0.5 g4:0.5 a4:1.5 r:1.5 | r:0.5 b4:1 g4:0.5 b4:0.5 a4:0.5 b4:1 | r:0.5 c5:0.5 d5:2 r:1
+
+hook: Ladder to Nowhere
+type: Pre-chorus
+tempo: 116-136
+feel: stubborn
+style: rock
+strategy: edgy
+chords: F | G | Am | Em | F | G | Am | E
+melody: a4:0.5 r:1 a4:1 g4:0.5 a4:1 | r:0.5 a4:0.5 g4:1.5 r:1.5 | a4:0.5 r:1 a4:1 g4:0.5 a4:1 | r:0.5 a4:0.5 b4:1.5 r:1.5 |
+        a4:0.5 r:1 a4:1 g4:0.5 a4:1 | r:0.5 c5:0.5 b4:1.5 r:1.5 | c5:0.5 r:1 c5:1 b4:0.5 c5:1 | r:0.5 b4:0.5 g#4:2 r:1
+
+hook: Spit Out Stars
+type: Pre-chorus
+tempo: 126-150
+feel: charging
+style: rock
+strategy: edgy
+leadin: yes
+chords: Am | Dm | G | F | C | Dm | G | F | G
+melody: r:2.5 e4:0.5 f4:0.5 e4:0.5 | f4:1 f4:0.5 e4:1 d4:0.5 r:1 | d4:1.5 r:1 e4:0.5 f4:0.5 e4:0.5 | f4:1 f4:0.5 g4:1 a4:0.5 r:1 | g4:1.5 r:1 e4:0.5 f4:0.5 e4:0.5 |
+        f4:1 f4:0.5 e4:1 d4:0.5 r:1 | d4:0.5 g4:1 r:1 g4:0.5 a4:0.5 g4:0.5 | a4:1 a4:0.5 c5:1 a4:0.5 r:1 | b4:3 r:1
+
+hook: Half Past Reckless
+type: Pre-chorus
+tempo: 128-154
+feel: held back
+style: rock
+strategy: edgy
+chords: Am | F | Am | G | Am | F | Am | G
+melody: r:1.5 a4:0.5 a4:0.5 g4:0.5 a4:1 | r:0.5 g4:0.5 f4:1.5 r:1.5 | r:1.5 a4:0.5 a4:0.5 g4:0.5 a4:1 | r:0.5 a4:0.5 b4:1.5 r:1.5 |
+        r:1.5 a4:0.5 a4:0.5 g4:0.5 a4:1 | r:0.5 a4:0.5 c5:1.5 r:1.5 | r:1.5 c5:0.5 c5:0.5 b4:0.5 c5:1 | r:0.5 c5:0.5 b4:2 r:1
+
+hook: Overdue Lightning
+type: Pre-chorus
+tempo: 114-134
+feel: lifting
+style: rock
+strategy: edgy
+chords: Am | Dm | F | G | Am | Dm | F | E
+melody: e4:0.5 a4:1 a4:1 g4:0.5 a4:1 | r:0.5 g4:0.5 f4:1 r:2 | f4:0.5 a4:1 a4:1 g4:0.5 a4:1 | r:0.5 a4:0.5 g4:1 r:2 |
+        e4:0.5 a4:1 a4:1 g4:0.5 a4:1 | r:0.5 b4:0.5 a4:1 r:2 | a4:0.5 c5:1 c5:1 b4:0.5 c5:1 | r:0.5 d5:0.5 b4:2 r:1
+
+hook: We Kept the Fire
+type: Chorus
+tempo: 124-146
+feel: rallying
+style: rock
+strategy: edgy
+chords: Am | F | C | G | Am | F | C | G
+melody: r:0.5 e5:0.5 e5:1 c5:0.5 d5:0.5 c5:1 | a4:2 r:2 | r:0.5 c5:0.5 c5:1 e5:0.5 d5:0.5 c5:1 | b4:2 r:2 |
+        r:0.5 e5:0.5 e5:1 c5:0.5 d5:0.5 c5:1 | c5:2 r:2 | r:0.5 c5:0.5 e5:1 e5:0.5 d5:0.5 c5:1 | d5:3 r:1
+
+hook: Not Your Statue
+type: Chorus
+tempo: 118-140
+feel: defiant
+style: rock
+strategy: edgy
+chords: Am | G | F | G | Am | G | F | Am
+melody: r:0.5 a4:1 a4:0.5 c5:1.5 a4:0.5 | b4:2 r:2 | r:0.5 a4:1 a4:0.5 c5:1.5 d5:0.5 | d5:1 b4:1 r:2 |
+        r:0.5 a4:1 a4:0.5 c5:1.5 a4:0.5 | b4:0.5 d5:1.5 r:2 | r:0.5 c5:1 c5:0.5 a4:1.5 g4:0.5 | a4:3 r:1
+
+hook: Riot in Reverse
+type: Chorus
+tempo: 130-156
+feel: charging
+style: rock
+strategy: edgy
+leadin: yes
+chords: Am | Dm | F | C | G | Dm | F | C | Am
+melody: r:3 a4:0.5 c5:0.5 | d5:1 c5:0.5 d5:1 r:0.5 c5:0.5 a4:0.5 | c5:2 r:1 a4:0.5 c5:0.5 | e5:1 d5:0.5 e5:1 r:0.5 d5:0.5 c5:0.5 | b4:2 r:1 a4:0.5 c5:0.5 |
+        d5:1 c5:0.5 d5:1 r:0.5 c5:0.5 a4:0.5 | c5:1 a4:1 r:1 a4:0.5 c5:0.5 | e5:1 d5:0.5 e5:1 r:0.5 d5:0.5 c5:0.5 | a4:3 r:1
+
+hook: Bones of Summer
+type: Chorus
+tempo: 110-128
+feel: wide
+style: rock
+strategy: edgy
+chords: F | Am | G | G | F | Am | G | E7
+melody: r:0.5 c5:2 a4:0.5 c5:1- | c5:0.5 b4:0.5 a4:1 r:2 | r:0.5 b4:2 g4:0.5 b4:1- | b4:0.5 a4:0.5 b4:1 r:2 |
+        r:0.5 c5:2 a4:0.5 c5:1- | c5:0.5 e5:1.5 r:2 | r:0.5 d5:2 b4:0.5 d5:1- | d5:0.5 b4:2.5 r:1
+
+hook: Ransom Anthem
+type: Chorus
+tempo: 122-144
+feel: gang chant
+style: rock
+strategy: edgy
+chords: Am | C | G | Am | Am | C | G | Am
+melody: a4:1 a4:0.5 a4:0.5 c5:0.5 a4:1 r:0.5 | g4:1 e4:1 r:2 | g4:1 g4:0.5 g4:0.5 b4:0.5 g4:1 r:0.5 | a4:2 r:2 |
+        a4:1 a4:0.5 a4:0.5 c5:0.5 a4:1 r:0.5 | c5:2 r:2 | b4:1 b4:0.5 b4:0.5 d5:0.5 b4:1 r:0.5 | c5:3 r:1
+
+hook: Louder Than Sermons
+type: Chorus
+tempo: 112-132
+feel: soaring
+style: rock
+strategy: edgy
+chords: Am | F | G | G | Am | F | G | Am
+melody: r:0.5 e4:0.5 e5:1.5 d5:0.5 c5:0.5 d5:0.5- | d5:0.5 c5:1.5 r:2 | r:0.5 b4:0.5 d5:1.5 c5:0.5 b4:0.5 a4:0.5- | a4:0.5 g4:1.5 r:2 |
+        r:0.5 e4:0.5 e5:1.5 d5:0.5 c5:0.5 d5:0.5- | d5:0.5 c5:0.5 a4:1 r:2 | r:0.5 b4:0.5 d5:1.5 c5:0.5 b4:0.5 c5:0.5- | c5:0.5 a4:2.5 r:1
+
+hook: Floor Made of Drums
+type: Chorus
+tempo: 134-160
+feel: pounding
+style: rock
+strategy: edgy
+chords: F | G | Am | Am | F | G | Am | Am
+melody: r:0.5 a4:0.5 a4:0.5 c5:1 r:0.5 c5:0.5 d5:0.5- | d5:2 r:2 | r:0.5 e5:0.5 d5:0.5 c5:1 r:0.5 c5:0.5 b4:0.5- | b4:0.5 a4:1.5 r:2 |
+        r:0.5 a4:0.5 a4:0.5 c5:1 r:0.5 c5:0.5 d5:0.5- | d5:1 b4:1 r:2 | r:0.5 c5:0.5 c5:0.5 e5:1 r:0.5 e5:0.5 d5:0.5- | d5:0.5 c5:2.5 r:1
+
+hook: Hands off Tomorrow
+type: Chorus
+tempo: 126-150
+feel: warning
+style: rock
+strategy: edgy
+leadin: yes
+chords: G | Am | Em | F | C | Am | Em | F | C
+melody: r:2.5 b4:0.5 b4:0.5 b4:0.5 | c5:2 r:0.5 b4:0.5 c5:0.5 b4:0.5 | g4:1.5 r:1 b4:0.5 b4:0.5 b4:0.5 | c5:2 r:0.5 c5:0.5 d5:0.5 c5:0.5 | c5:1.5 r:1 b4:0.5 b4:0.5 b4:0.5 |
+        c5:2 r:0.5 b4:0.5 c5:0.5 b4:0.5 | d5:1.5 r:1 d5:0.5 d5:0.5 d5:0.5 | c5:2 r:0.5 c5:0.5 b4:0.5 a4:0.5 | g4:3 r:1
+
+hook: Halo of Rust
+type: Chorus
+tempo: 114-134
+feel: heavy
+style: rock
+strategy: edgy
+chords: Dm | F | C | G | Dm | F | C | G
+melody: a4:1.5 d5:1.5 c5:1 | a4:2 r:2 | r:0.5 c5:0.5 c5:0.5 d5:0.5 c5:1 b4:0.5 a4:0.5- | a4:0.5 b4:1.5 r:2 |
+        a4:1.5 d5:1.5 c5:1 | d5:0.5 c5:1.5 r:2 | r:0.5 c5:0.5 c5:0.5 d5:0.5 c5:1 b4:0.5 d5:0.5- | d5:0.5 b4:2.5 r:1
+
+hook: Stay Unholy
+type: Chorus
+tempo: 128-152
+feel: snarling
+style: rock
+strategy: edgy
+chords: Am | F | Dm | E | Am | F | Dm | E
+melody: c5:0.5 b4:0.5 a4:1 r:0.5 a4:0.5 c5:0.5 b4:0.5 | a4:2 r:2 | d5:0.5 c5:0.5 d5:1 r:0.5 d5:0.5 c5:0.5 a4:0.5 | b4:2 r:2 |
+        c5:0.5 b4:0.5 a4:1 r:0.5 a4:0.5 c5:0.5 b4:0.5 | c5:2 r:2 | d5:0.5 c5:0.5 d5:1 r:0.5 d5:0.5 e5:0.5 d5:0.5 | e5:3 r:1
+
+hook: Candle in Diesel
+type: Bridge
+tempo: 112-130
+feel: open
+style: rock
+strategy: edgy
+chords: Bb | F | C | G | Bb | F | C | G
+melody: r:0.5 f4:1.5 d4:0.5 f4:1.5 | r:0.5 g4:0.5 f4:1.5 r:1.5 | r:0.5 g4:1.5 e4:0.5 g4:1.5 | r:0.5 a4:0.5 g4:1.5 r:1.5 |
+        r:0.5 f4:1.5 d4:0.5 f4:1.5 | r:0.5 g4:0.5 a4:1.5 r:1.5 | r:0.5 g4:1.5 g4:0.5 c5:1.5 | r:0.5 c5:0.5 b4:2 r:1
+
+hook: Where Rust Sleeps
+type: Bridge
+tempo: 110-124
+feel: half-time
+style: rock
+strategy: edgy
+chords: Am | Em | F | C | Am | Em | F | E
+melody: a4:3 g4:0.5 e4:0.5- | e4:2 r:2 | r:0.5 f4:0.5 a4:2 g4:0.5 f4:0.5 | g4:2 r:2 |
+        a4:3 g4:0.5 e4:0.5- | e4:1 g4:1 r:2 | r:0.5 a4:0.5 c5:2 b4:0.5 a4:0.5 | b4:3 r:1
+
+hook: Court of Crows
+type: Bridge
+tempo: 120-144
+feel: muttered
+style: rock
+strategy: edgy
+chords: Dm | Am | Dm | E | Dm | Am | Dm | E
+melody: r:0.5 d4:0.5 d4:0.5 d4:0.5 f4:0.5 d4:0.5 r:0.5 d4:0.5 | e4:1.5 r:2.5 | r:0.5 f4:0.5 f4:0.5 d4:0.5 f4:0.5 d4:0.5 r:0.5 f4:0.5 | e4:1.5 r:2.5 |
+        r:0.5 d4:0.5 d4:0.5 d4:0.5 f4:0.5 d4:0.5 r:0.5 d4:0.5 | e4:0.5 a4:1.5 r:2 | r:0.5 a4:0.5 a4:0.5 f4:0.5 a4:0.5 f4:0.5 r:0.5 a4:0.5 | g#4:3 r:1
+
+hook: Paper Armor
+type: Bridge
+tempo: 116-136
+feel: hopeful
+style: rock
+strategy: edgy
+chords: C | G | F | F | C | G | F | G
+melody: g4:1 e4:0.5 g4:1.5 a4:1 | b4:1 g4:1 r:2 | r:1 a4:0.5 g4:0.5 a4:1 f4:1 | g4:1 f4:1 r:2 |
+        g4:1 e4:0.5 g4:1.5 a4:1 | b4:0.5 d5:1.5 r:2 | r:1 c5:0.5 b4:0.5 c5:1 a4:1 | b4:3 r:1
+
+hook: Motel Exorcism
+type: Bridge
+tempo: 118-140
+feel: eerie
+style: rock
+strategy: edgy
+leadin: yes
+chords: G | Ab | G | F | G | Ab | G | F | E
+melody: r:3 b4:0.5 b4:0.5 | c5:1 c5:1 c5:0.5 b4:0.5 c5:1 | b4:2 r:1 b4:0.5 b4:0.5 | a4:1 a4:1 a4:0.5 g4:0.5 a4:1 | b4:2 r:1 b4:0.5 b4:0.5 |
+        c5:1 c5:1 c5:0.5 b4:0.5 c5:1 | d5:2 r:1 d5:0.5 d5:0.5 | c5:1 c5:1 c5:0.5 b4:0.5 a4:1 | g#4:3 r:1
+
+hook: Empty Throne Room
+type: Bridge
+tempo: 122-146
+feel: hollow
+style: rock
+strategy: edgy
+chords: Dm | C | Bb | Am | Dm | C | Bb | Am
+melody: r:1.5 f4:0.5 f4:1 e4:0.5 d4:0.5 | r:0.5 d4:0.5 e4:1.5 r:1.5 | r:1.5 f4:0.5 f4:1 d4:0.5 f4:0.5 | r:0.5 f4:0.5 e4:1.5 r:1.5 |
+        r:1.5 f4:0.5 f4:1 e4:0.5 d4:0.5 | r:0.5 e4:0.5 g4:1.5 r:1.5 | r:1.5 g4:0.5 bb4:1 a4:0.5 g4:0.5 | r:0.5 g4:0.5 a4:2 r:1
+
+hook: Sparring with Shadows
+type: Bridge
+tempo: 130-156
+feel: jabbing
+style: rock
+strategy: edgy
+chords: Em | Am | F | C | Em | Am | F | E
+melody: r:0.5 b4:0.5 r:0.5 b4:0.5 g4:0.5 b4:1 a4:0.5- | a4:1.5 r:2.5 | r:0.5 a4:0.5 r:0.5 a4:0.5 f4:0.5 a4:1 g4:0.5- | g4:1.5 r:2.5 |
+        r:0.5 b4:0.5 r:0.5 b4:0.5 g4:0.5 b4:1 a4:0.5- | a4:0.5 c5:1.5 r:2 | r:0.5 c5:0.5 r:0.5 c5:0.5 a4:0.5 c5:1 r:0.5 | b4:3 r:1
+
+hook: Slow Hand Grenade
+type: Bridge
+tempo: 110-122
+feel: sinking
+style: rock
+strategy: edgy
+chords: F | C | Dm | Am | F | C | Dm | E
+melody: r:1 a4:1 a4:1 g4:1 | e4:0.5 g4:1.5 r:2 | r:1 f4:1 f4:1 e4:1 | c4:0.5 e4:1.5 r:2 |
+        r:1 a4:1 a4:1 g4:1 | g4:1 e4:1 r:2 | r:1 f4:1 f4:1 a4:1 | b4:1 g#4:2 r:1
+
+hook: Borrowed Teeth
+type: Bridge
+tempo: 124-148
+feel: sneering
+style: rock
+strategy: edgy
+chords: Am | D | F | E | Am | D | F | E
+melody: r:0.5 c5:0.5 c5:0.5 a4:0.5 r:0.5 c5:0.5 a4:0.5 b4:0.5 | a4:1.5 r:2.5 | r:0.5 a4:0.5 c5:0.5 a4:1 c5:0.5 b4:0.5 a4:0.5- | a4:0.5 g#4:1.5 r:2 |
+        r:0.5 c5:0.5 c5:0.5 a4:0.5 r:0.5 c5:0.5 a4:0.5 b4:0.5 | d5:1.5 r:2.5 | r:0.5 c5:0.5 c5:0.5 a4:1 c5:0.5 b4:0.5 a4:0.5- | a4:0.5 b4:2.5 r:1
+
+hook: Miles of Feedback
+type: Bridge
+tempo: 114-134
+feel: circling
+style: rock
+strategy: edgy
+leadin: yes
+chords: Am | F | Em | Dm | Em | F | Em | F | Am
+melody: r:3.5 g4:0.5 | a4:1 r:0.5 a4:1 g4:0.5 a4:0.5 r:0.5 | g4:1.5 r:2 g4:0.5 | f4:1 r:0.5 f4:1 e4:0.5 f4:0.5 r:0.5 | g4:1.5 r:2 g4:0.5 |
+        a4:1 r:0.5 a4:1 g4:0.5 a4:0.5 r:0.5 | b4:1.5 r:2 b4:0.5 | c5:1 r:0.5 c5:1 b4:0.5 c5:0.5 r:0.5 | a4:3 r:1

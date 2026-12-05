@@ -1,0 +1,2266 @@
+{
+ "luke": {
+  "stress": {
+   "verse": {
+    "syllables": 8.58,
+    "runUp": 0.57,
+    "neighbours": 0.48,
+    "n": 28
+   },
+   "chorus": {
+    "syllables": 8.48,
+    "runUp": 0.47,
+    "neighbours": 0.47,
+    "n": 25
+   }
+  },
+  "sections": {
+   "verse": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.64,
+      "sd": 0.387,
+      "n": 27
+     },
+     "step": {
+      "mean": 0.38,
+      "sd": 0.208,
+      "n": 27
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.295,
+      "n": 27
+     },
+     "range": {
+      "mean": 7.778,
+      "sd": 2.807,
+      "n": 27
+     },
+     "favourite": {
+      "mean": 0.481,
+      "sd": 0.21,
+      "n": 27
+     },
+     "notesPerBar": {
+      "mean": 4.496,
+      "sd": 1.894,
+      "n": 28
+     },
+     "offbeat": {
+      "mean": 0.521,
+      "sd": 0.127,
+      "n": 28
+     },
+     "startOn": {
+      "mean": 0.241,
+      "sd": 0.295,
+      "n": 28
+     },
+     "startAfter": {
+      "mean": 0.438,
+      "sd": 0.421,
+      "n": 28
+     },
+     "startBefore": {
+      "mean": 0.321,
+      "sd": 0.282,
+      "n": 28
+     },
+     "rhythmRepeat": {
+      "mean": 0.821,
+      "sd": 0.196,
+      "n": 28
+     },
+     "lineRest": {
+      "mean": 0.73,
+      "sd": 0.668,
+      "n": 28
+     }
+    }
+   },
+   "preChorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.592,
+      "sd": 0.354,
+      "n": 10
+     },
+     "step": {
+      "mean": 0.318,
+      "sd": 0.169,
+      "n": 10
+     },
+     "sameNote": {
+      "mean": 0.386,
+      "sd": 0.156,
+      "n": 10
+     },
+     "range": {
+      "mean": 11,
+      "sd": 2.49,
+      "n": 10
+     },
+     "favourite": {
+      "mean": 0.431,
+      "sd": 0.155,
+      "n": 10
+     },
+     "notesPerBar": {
+      "mean": 5.125,
+      "sd": 2.131,
+      "n": 10
+     },
+     "offbeat": {
+      "mean": 0.449,
+      "sd": 0.119,
+      "n": 10
+     },
+     "startOn": {
+      "mean": 0.15,
+      "sd": 0.122,
+      "n": 10
+     },
+     "startAfter": {
+      "mean": 0.3,
+      "sd": 0.292,
+      "n": 10
+     },
+     "startBefore": {
+      "mean": 0.55,
+      "sd": 0.245,
+      "n": 10
+     },
+     "rhythmRepeat": {
+      "mean": 0.706,
+      "sd": 0.25,
+      "n": 10
+     },
+     "lineRest": {
+      "mean": 0.4,
+      "sd": 0.5,
+      "n": 10
+     }
+    }
+   },
+   "chorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.705,
+      "sd": 0.355,
+      "n": 24
+     },
+     "step": {
+      "mean": 0.364,
+      "sd": 0.19,
+      "n": 24
+     },
+     "sameNote": {
+      "mean": 0.373,
+      "sd": 0.212,
+      "n": 24
+     },
+     "range": {
+      "mean": 9.458,
+      "sd": 2.723,
+      "n": 24
+     },
+     "favourite": {
+      "mean": 0.41,
+      "sd": 0.121,
+      "n": 24
+     },
+     "notesPerBar": {
+      "mean": 4.245,
+      "sd": 1.243,
+      "n": 25
+     },
+     "offbeat": {
+      "mean": 0.497,
+      "sd": 0.112,
+      "n": 25
+     },
+     "startOn": {
+      "mean": 0.173,
+      "sd": 0.171,
+      "n": 25
+     },
+     "startAfter": {
+      "mean": 0.43,
+      "sd": 0.364,
+      "n": 25
+     },
+     "startBefore": {
+      "mean": 0.397,
+      "sd": 0.288,
+      "n": 25
+     },
+     "rhythmRepeat": {
+      "mean": 0.824,
+      "sd": 0.254,
+      "n": 25
+     },
+     "lineRest": {
+      "mean": 0.27,
+      "sd": 0.5,
+      "n": 25
+     }
+    }
+   },
+   "bridge": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.592,
+      "sd": 0.354,
+      "n": 10
+     },
+     "step": {
+      "mean": 0.318,
+      "sd": 0.169,
+      "n": 10
+     },
+     "sameNote": {
+      "mean": 0.386,
+      "sd": 0.156,
+      "n": 10
+     },
+     "range": {
+      "mean": 11,
+      "sd": 2.49,
+      "n": 10
+     },
+     "favourite": {
+      "mean": 0.431,
+      "sd": 0.155,
+      "n": 10
+     },
+     "notesPerBar": {
+      "mean": 5.125,
+      "sd": 2.131,
+      "n": 10
+     },
+     "offbeat": {
+      "mean": 0.449,
+      "sd": 0.119,
+      "n": 10
+     },
+     "startOn": {
+      "mean": 0.15,
+      "sd": 0.122,
+      "n": 10
+     },
+     "startAfter": {
+      "mean": 0.3,
+      "sd": 0.292,
+      "n": 10
+     },
+     "startBefore": {
+      "mean": 0.55,
+      "sd": 0.245,
+      "n": 10
+     },
+     "rhythmRepeat": {
+      "mean": 0.706,
+      "sd": 0.25,
+      "n": 10
+     },
+     "lineRest": {
+      "mean": 0.4,
+      "sd": 0.5,
+      "n": 10
+     }
+    },
+    "from": [
+     "the pre-chorus"
+    ]
+   }
+  }
+ },
+ "martin": {
+  "stress": {
+   "verse": {
+    "syllables": 9.05,
+    "runUp": 0.66,
+    "neighbours": 0.41,
+    "n": 9
+   },
+   "chorus": {
+    "syllables": 8.61,
+    "runUp": 0.8,
+    "neighbours": 0.33,
+    "n": 7
+   }
+  },
+  "sections": {
+   "verse": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.811,
+      "sd": 0.164,
+      "n": 3
+     },
+     "step": {
+      "mean": 0.386,
+      "sd": 0.055,
+      "n": 3
+     },
+     "sameNote": {
+      "mean": 0.277,
+      "sd": 0.2,
+      "n": 3
+     },
+     "range": {
+      "mean": 10.667,
+      "sd": 1.7,
+      "n": 3
+     },
+     "favourite": {
+      "mean": 0.397,
+      "sd": 0.077,
+      "n": 3
+     },
+     "notesPerBar": {
+      "mean": 4.917,
+      "sd": 1.772,
+      "n": 9
+     },
+     "offbeat": {
+      "mean": 0.544,
+      "sd": 0.118,
+      "n": 9
+     },
+     "startOn": {
+      "mean": 0.25,
+      "sd": 0.236,
+      "n": 9
+     },
+     "startAfter": {
+      "mean": 0.444,
+      "sd": 0.307,
+      "n": 9
+     },
+     "startBefore": {
+      "mean": 0.306,
+      "sd": 0.157,
+      "n": 9
+     },
+     "rhythmRepeat": {
+      "mean": 0.758,
+      "sd": 0.259,
+      "n": 9
+     },
+     "lineRest": {
+      "mean": 0.75,
+      "sd": 0.667,
+      "n": 9
+     }
+    }
+   },
+   "preChorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 4.625,
+      "sd": 0.5,
+      "n": 3
+     },
+     "offbeat": {
+      "mean": 0.406,
+      "sd": 0.051,
+      "n": 3
+     },
+     "startOn": {
+      "mean": 0.167,
+      "sd": 0.236,
+      "n": 3
+     },
+     "startAfter": {
+      "mean": 0.25,
+      "sd": 0.204,
+      "n": 3
+     },
+     "startBefore": {
+      "mean": 0.583,
+      "sd": 0.118,
+      "n": 3
+     },
+     "rhythmRepeat": {
+      "mean": 0.633,
+      "sd": 0.45,
+      "n": 3
+     },
+     "lineRest": {
+      "mean": 0.333,
+      "sd": 0.5,
+      "n": 3
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "chorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.111,
+      "n": 3
+     },
+     "step": {
+      "mean": 0.552,
+      "sd": 0.194,
+      "n": 3
+     },
+     "sameNote": {
+      "mean": 0.336,
+      "sd": 0.17,
+      "n": 3
+     },
+     "range": {
+      "mean": 11.333,
+      "sd": 3.091,
+      "n": 3
+     },
+     "favourite": {
+      "mean": 0.407,
+      "sd": 0.215,
+      "n": 3
+     },
+     "notesPerBar": {
+      "mean": 4.464,
+      "sd": 0.643,
+      "n": 7
+     },
+     "offbeat": {
+      "mean": 0.633,
+      "sd": 0.195,
+      "n": 7
+     },
+     "startOn": {
+      "mean": 0.143,
+      "sd": 0.182,
+      "n": 7
+     },
+     "startAfter": {
+      "mean": 0.321,
+      "sd": 0.22,
+      "n": 7
+     },
+     "startBefore": {
+      "mean": 0.536,
+      "sd": 0.16,
+      "n": 7
+     },
+     "rhythmRepeat": {
+      "mean": 0.796,
+      "sd": 0.229,
+      "n": 7
+     },
+     "lineRest": {
+      "mean": 0.366,
+      "sd": 0.5,
+      "n": 7
+     }
+    }
+   },
+   "bridge": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 4.625,
+      "sd": 0.5,
+      "n": 3
+     },
+     "offbeat": {
+      "mean": 0.406,
+      "sd": 0.051,
+      "n": 3
+     },
+     "startOn": {
+      "mean": 0.167,
+      "sd": 0.236,
+      "n": 3
+     },
+     "startAfter": {
+      "mean": 0.25,
+      "sd": 0.204,
+      "n": 3
+     },
+     "startBefore": {
+      "mean": 0.583,
+      "sd": 0.118,
+      "n": 3
+     },
+     "rhythmRepeat": {
+      "mean": 0.633,
+      "sd": 0.45,
+      "n": 3
+     },
+     "lineRest": {
+      "mean": 0.333,
+      "sd": 0.5,
+      "n": 3
+     }
+    },
+    "from": [
+     "the pre-chorus"
+    ]
+   }
+  }
+ },
+ "sheeran": {
+  "stress": {
+   "verse": {
+    "syllables": 8.64,
+    "runUp": 0.71,
+    "neighbours": 0.39,
+    "n": 11
+   },
+   "chorus": {
+    "syllables": 9.65,
+    "runUp": 0.62,
+    "neighbours": 0.46,
+    "n": 13
+   }
+  },
+  "sections": {
+   "verse": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.574,
+      "sd": 0.389,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.434,
+      "sd": 0.122,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.372,
+      "sd": 0.198,
+      "n": 14
+     },
+     "range": {
+      "mean": 8.643,
+      "sd": 2.223,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.39,
+      "sd": 0.134,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 4.284,
+      "sd": 1.403,
+      "n": 11
+     },
+     "offbeat": {
+      "mean": 0.515,
+      "sd": 0.085,
+      "n": 11
+     },
+     "startOn": {
+      "mean": 0.136,
+      "sd": 0.164,
+      "n": 11
+     },
+     "startAfter": {
+      "mean": 0.487,
+      "sd": 0.436,
+      "n": 11
+     },
+     "startBefore": {
+      "mean": 0.377,
+      "sd": 0.3,
+      "n": 11
+     },
+     "rhythmRepeat": {
+      "mean": 0.745,
+      "sd": 0.228,
+      "n": 11
+     },
+     "lineRest": {
+      "mean": 1.247,
+      "sd": 0.966,
+      "n": 11
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "preChorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 5.563,
+      "sd": 1.095,
+      "n": 8
+     },
+     "offbeat": {
+      "mean": 0.591,
+      "sd": 0.114,
+      "n": 8
+     },
+     "startOn": {
+      "mean": 0.125,
+      "sd": 0.125,
+      "n": 8
+     },
+     "startAfter": {
+      "mean": 0.375,
+      "sd": 0.331,
+      "n": 8
+     },
+     "startBefore": {
+      "mean": 0.5,
+      "sd": 0.217,
+      "n": 8
+     },
+     "rhythmRepeat": {
+      "mean": 0.862,
+      "sd": 0.211,
+      "n": 8
+     },
+     "lineRest": {
+      "mean": 0.5,
+      "sd": 0.5,
+      "n": 8
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "chorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.654,
+      "sd": 0.324,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.459,
+      "sd": 0.212,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.313,
+      "sd": 0.189,
+      "n": 14
+     },
+     "range": {
+      "mean": 10.071,
+      "sd": 2.865,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.391,
+      "sd": 0.149,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 5.394,
+      "sd": 1.532,
+      "n": 13
+     },
+     "offbeat": {
+      "mean": 0.569,
+      "sd": 0.121,
+      "n": 13
+     },
+     "startOn": {
+      "mean": 0.212,
+      "sd": 0.198,
+      "n": 13
+     },
+     "startAfter": {
+      "mean": 0.288,
+      "sd": 0.308,
+      "n": 13
+     },
+     "startBefore": {
+      "mean": 0.5,
+      "sd": 0.255,
+      "n": 13
+     },
+     "rhythmRepeat": {
+      "mean": 0.758,
+      "sd": 0.184,
+      "n": 13
+     },
+     "lineRest": {
+      "mean": 0.447,
+      "sd": 0.5,
+      "n": 13
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "bridge": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 5.563,
+      "sd": 1.095,
+      "n": 8
+     },
+     "offbeat": {
+      "mean": 0.591,
+      "sd": 0.114,
+      "n": 8
+     },
+     "startOn": {
+      "mean": 0.125,
+      "sd": 0.125,
+      "n": 8
+     },
+     "startAfter": {
+      "mean": 0.375,
+      "sd": 0.331,
+      "n": 8
+     },
+     "startBefore": {
+      "mean": 0.5,
+      "sd": 0.217,
+      "n": 8
+     },
+     "rhythmRepeat": {
+      "mean": 0.862,
+      "sd": 0.211,
+      "n": 8
+     },
+     "lineRest": {
+      "mean": 0.5,
+      "sd": 0.5,
+      "n": 8
+     }
+    },
+    "from": [
+     "the pre-chorus"
+    ]
+   }
+  }
+ },
+ "guetta": {
+  "stress": {
+   "verse": {
+    "syllables": 9.5,
+    "runUp": 0.86,
+    "neighbours": 0.38,
+    "n": 6
+   },
+   "chorus": {
+    "syllables": 8.53,
+    "runUp": 0.59,
+    "neighbours": 0.43,
+    "n": 6
+   }
+  },
+  "sections": {
+   "verse": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.574,
+      "sd": 0.389,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.434,
+      "sd": 0.122,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.372,
+      "sd": 0.198,
+      "n": 14
+     },
+     "range": {
+      "mean": 8.643,
+      "sd": 2.223,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.39,
+      "sd": 0.134,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 4.719,
+      "sd": 1.385,
+      "n": 6
+     },
+     "offbeat": {
+      "mean": 0.564,
+      "sd": 0.098,
+      "n": 6
+     },
+     "startOn": {
+      "mean": 0.125,
+      "sd": 0.177,
+      "n": 6
+     },
+     "startAfter": {
+      "mean": 0.403,
+      "sd": 0.298,
+      "n": 6
+     },
+     "startBefore": {
+      "mean": 0.472,
+      "sd": 0.201,
+      "n": 6
+     },
+     "rhythmRepeat": {
+      "mean": 0.671,
+      "sd": 0.124,
+      "n": 6
+     },
+     "lineRest": {
+      "mean": 0.827,
+      "sd": 0.624,
+      "n": 6
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "preChorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 4.413,
+      "sd": 1.09,
+      "n": 15
+     },
+     "offbeat": {
+      "mean": 0.554,
+      "sd": 0.106,
+      "n": 15
+     },
+     "startOn": {
+      "mean": 0.128,
+      "sd": 0.137,
+      "n": 15
+     },
+     "startAfter": {
+      "mean": 0.342,
+      "sd": 0.282,
+      "n": 15
+     },
+     "startBefore": {
+      "mean": 0.531,
+      "sd": 0.188,
+      "n": 15
+     },
+     "rhythmRepeat": {
+      "mean": 0.709,
+      "sd": 0.167,
+      "n": 15
+     },
+     "lineRest": {
+      "mean": 0.671,
+      "sd": 0.517,
+      "n": 15
+     }
+    },
+    "from": [
+     "rhythm: the group's other sections too",
+     "pitch: the drLuke bank"
+    ]
+   },
+   "chorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.654,
+      "sd": 0.324,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.459,
+      "sd": 0.212,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.313,
+      "sd": 0.189,
+      "n": 14
+     },
+     "range": {
+      "mean": 10.071,
+      "sd": 2.865,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.391,
+      "sd": 0.149,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 4.188,
+      "sd": 0.867,
+      "n": 6
+     },
+     "offbeat": {
+      "mean": 0.494,
+      "sd": 0.079,
+      "n": 6
+     },
+     "startOn": {
+      "mean": 0.132,
+      "sd": 0.103,
+      "n": 6
+     },
+     "startAfter": {
+      "mean": 0.326,
+      "sd": 0.285,
+      "n": 6
+     },
+     "startBefore": {
+      "mean": 0.542,
+      "sd": 0.186,
+      "n": 6
+     },
+     "rhythmRepeat": {
+      "mean": 0.692,
+      "sd": 0.203,
+      "n": 6
+     },
+     "lineRest": {
+      "mean": 0.653,
+      "sd": 0.5,
+      "n": 6
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "bridge": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 4.413,
+      "sd": 1.09,
+      "n": 15
+     },
+     "offbeat": {
+      "mean": 0.554,
+      "sd": 0.106,
+      "n": 15
+     },
+     "startOn": {
+      "mean": 0.128,
+      "sd": 0.137,
+      "n": 15
+     },
+     "startAfter": {
+      "mean": 0.342,
+      "sd": 0.282,
+      "n": 15
+     },
+     "startBefore": {
+      "mean": 0.531,
+      "sd": 0.188,
+      "n": 15
+     },
+     "rhythmRepeat": {
+      "mean": 0.709,
+      "sd": 0.167,
+      "n": 15
+     },
+     "lineRest": {
+      "mean": 0.671,
+      "sd": 0.517,
+      "n": 15
+     }
+    },
+    "from": [
+     "the pre-chorus"
+    ]
+   }
+  }
+ },
+ "schlager": {
+  "stress": {
+   "verse": {
+    "syllables": 7.12,
+    "runUp": 0.63,
+    "neighbours": 0.54,
+    "n": 22
+   },
+   "chorus": {
+    "syllables": 7.1,
+    "runUp": 0.67,
+    "neighbours": 0.5,
+    "n": 37
+   }
+  },
+  "sections": {
+   "verse": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.377,
+      "sd": 0.382,
+      "n": 22
+     },
+     "step": {
+      "mean": 0.389,
+      "sd": 0.174,
+      "n": 22
+     },
+     "sameNote": {
+      "mean": 0.312,
+      "sd": 0.128,
+      "n": 22
+     },
+     "range": {
+      "mean": 10.273,
+      "sd": 2.847,
+      "n": 22
+     },
+     "favourite": {
+      "mean": 0.34,
+      "sd": 0.084,
+      "n": 22
+     },
+     "notesPerBar": {
+      "mean": 3.466,
+      "sd": 0.625,
+      "n": 22
+     },
+     "offbeat": {
+      "mean": 0.456,
+      "sd": 0.137,
+      "n": 22
+     },
+     "startOn": {
+      "mean": 0.299,
+      "sd": 0.246,
+      "n": 22
+     },
+     "startAfter": {
+      "mean": 0.133,
+      "sd": 0.271,
+      "n": 22
+     },
+     "startBefore": {
+      "mean": 0.568,
+      "sd": 0.294,
+      "n": 22
+     },
+     "rhythmRepeat": {
+      "mean": 0.681,
+      "sd": 0.299,
+      "n": 22
+     },
+     "lineRest": {
+      "mean": 0.813,
+      "sd": 0.516,
+      "n": 22
+     }
+    }
+   },
+   "preChorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.376,
+      "sd": 0.339,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.431,
+      "sd": 0.106,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.365,
+      "sd": 0.127,
+      "n": 14
+     },
+     "range": {
+      "mean": 10.786,
+      "sd": 2.273,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.304,
+      "sd": 0.077,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 3.25,
+      "sd": 0.5,
+      "n": 14
+     },
+     "offbeat": {
+      "mean": 0.43,
+      "sd": 0.076,
+      "n": 14
+     },
+     "startOn": {
+      "mean": 0.238,
+      "sd": 0.189,
+      "n": 14
+     },
+     "startAfter": {
+      "mean": 0.143,
+      "sd": 0.205,
+      "n": 14
+     },
+     "startBefore": {
+      "mean": 0.619,
+      "sd": 0.166,
+      "n": 14
+     },
+     "rhythmRepeat": {
+      "mean": 0.674,
+      "sd": 0.232,
+      "n": 14
+     },
+     "lineRest": {
+      "mean": 0.661,
+      "sd": 0.5,
+      "n": 14
+     }
+    }
+   },
+   "chorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.241,
+      "sd": 0.318,
+      "n": 37
+     },
+     "step": {
+      "mean": 0.398,
+      "sd": 0.128,
+      "n": 37
+     },
+     "sameNote": {
+      "mean": 0.341,
+      "sd": 0.14,
+      "n": 37
+     },
+     "range": {
+      "mean": 11.297,
+      "sd": 2.312,
+      "n": 37
+     },
+     "favourite": {
+      "mean": 0.292,
+      "sd": 0.086,
+      "n": 37
+     },
+     "notesPerBar": {
+      "mean": 3.507,
+      "sd": 0.795,
+      "n": 37
+     },
+     "offbeat": {
+      "mean": 0.396,
+      "sd": 0.107,
+      "n": 37
+     },
+     "startOn": {
+      "mean": 0.284,
+      "sd": 0.234,
+      "n": 37
+     },
+     "startAfter": {
+      "mean": 0.169,
+      "sd": 0.313,
+      "n": 37
+     },
+     "startBefore": {
+      "mean": 0.547,
+      "sd": 0.265,
+      "n": 37
+     },
+     "rhythmRepeat": {
+      "mean": 0.677,
+      "sd": 0.257,
+      "n": 37
+     },
+     "lineRest": {
+      "mean": 0.676,
+      "sd": 0.5,
+      "n": 37
+     }
+    }
+   },
+   "bridge": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.517,
+      "sd": 0.439,
+      "n": 4
+     },
+     "step": {
+      "mean": 0.427,
+      "sd": 0.185,
+      "n": 4
+     },
+     "sameNote": {
+      "mean": 0.378,
+      "sd": 0.109,
+      "n": 4
+     },
+     "range": {
+      "mean": 11,
+      "sd": 1.581,
+      "n": 4
+     },
+     "favourite": {
+      "mean": 0.314,
+      "sd": 0.062,
+      "n": 4
+     },
+     "notesPerBar": {
+      "mean": 3.406,
+      "sd": 0.821,
+      "n": 4
+     },
+     "offbeat": {
+      "mean": 0.415,
+      "sd": 0.091,
+      "n": 4
+     },
+     "startOn": {
+      "mean": 0.188,
+      "sd": 0.207,
+      "n": 4
+     },
+     "startAfter": {
+      "mean": 0.313,
+      "sd": 0.325,
+      "n": 4
+     },
+     "startBefore": {
+      "mean": 0.5,
+      "sd": 0.177,
+      "n": 4
+     },
+     "rhythmRepeat": {
+      "mean": 0.517,
+      "sd": 0.285,
+      "n": 4
+     },
+     "lineRest": {
+      "mean": 0.625,
+      "sd": 0.5,
+      "n": 4
+     }
+    }
+   }
+  }
+ },
+ "latin": {
+  "stress": {
+   "verse": {
+    "syllables": 9.67,
+    "runUp": 0.68,
+    "neighbours": 0.4,
+    "n": 12
+   },
+   "chorus": {
+    "syllables": 9.55,
+    "runUp": 0.64,
+    "neighbours": 0.4,
+    "n": 12
+   }
+  },
+  "sections": {
+   "verse": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.574,
+      "sd": 0.389,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.434,
+      "sd": 0.122,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.372,
+      "sd": 0.198,
+      "n": 14
+     },
+     "range": {
+      "mean": 8.643,
+      "sd": 2.223,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.39,
+      "sd": 0.134,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 5.281,
+      "sd": 1.662,
+      "n": 12
+     },
+     "offbeat": {
+      "mean": 0.589,
+      "sd": 0.133,
+      "n": 12
+     },
+     "startOn": {
+      "mean": 0.229,
+      "sd": 0.19,
+      "n": 12
+     },
+     "startAfter": {
+      "mean": 0.375,
+      "sd": 0.415,
+      "n": 12
+     },
+     "startBefore": {
+      "mean": 0.396,
+      "sd": 0.279,
+      "n": 12
+     },
+     "rhythmRepeat": {
+      "mean": 0.768,
+      "sd": 0.296,
+      "n": 12
+     },
+     "lineRest": {
+      "mean": 0.646,
+      "sd": 0.851,
+      "n": 12
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "preChorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 5.808,
+      "sd": 2.438,
+      "n": 26
+     },
+     "offbeat": {
+      "mean": 0.582,
+      "sd": 0.132,
+      "n": 26
+     },
+     "startOn": {
+      "mean": 0.24,
+      "sd": 0.162,
+      "n": 26
+     },
+     "startAfter": {
+      "mean": 0.24,
+      "sd": 0.37,
+      "n": 26
+     },
+     "startBefore": {
+      "mean": 0.519,
+      "sd": 0.277,
+      "n": 26
+     },
+     "rhythmRepeat": {
+      "mean": 0.804,
+      "sd": 0.278,
+      "n": 26
+     },
+     "lineRest": {
+      "mean": 0.51,
+      "sd": 0.63,
+      "n": 26
+     }
+    },
+    "from": [
+     "rhythm: the group's other sections too",
+     "pitch: the drLuke bank"
+    ]
+   },
+   "chorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.654,
+      "sd": 0.324,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.459,
+      "sd": 0.212,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.313,
+      "sd": 0.189,
+      "n": 14
+     },
+     "range": {
+      "mean": 10.071,
+      "sd": 2.865,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.391,
+      "sd": 0.149,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 6.51,
+      "sd": 2.984,
+      "n": 12
+     },
+     "offbeat": {
+      "mean": 0.602,
+      "sd": 0.09,
+      "n": 12
+     },
+     "startOn": {
+      "mean": 0.25,
+      "sd": 0.144,
+      "n": 12
+     },
+     "startAfter": {
+      "mean": 0.146,
+      "sd": 0.297,
+      "n": 12
+     },
+     "startBefore": {
+      "mean": 0.604,
+      "sd": 0.238,
+      "n": 12
+     },
+     "rhythmRepeat": {
+      "mean": 0.832,
+      "sd": 0.272,
+      "n": 12
+     },
+     "lineRest": {
+      "mean": 0.396,
+      "sd": 0.5,
+      "n": 12
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "bridge": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 5.808,
+      "sd": 2.438,
+      "n": 26
+     },
+     "offbeat": {
+      "mean": 0.582,
+      "sd": 0.132,
+      "n": 26
+     },
+     "startOn": {
+      "mean": 0.24,
+      "sd": 0.162,
+      "n": 26
+     },
+     "startAfter": {
+      "mean": 0.24,
+      "sd": 0.37,
+      "n": 26
+     },
+     "startBefore": {
+      "mean": 0.519,
+      "sd": 0.277,
+      "n": 26
+     },
+     "rhythmRepeat": {
+      "mean": 0.804,
+      "sd": 0.278,
+      "n": 26
+     },
+     "lineRest": {
+      "mean": 0.51,
+      "sd": 0.63,
+      "n": 26
+     }
+    },
+    "from": [
+     "the pre-chorus"
+    ]
+   }
+  }
+ },
+ "rock": {
+  "stress": {
+   "verse": {
+    "syllables": 8.51,
+    "runUp": 0.55,
+    "neighbours": 0.37,
+    "n": 12
+   },
+   "chorus": {
+    "syllables": 9.15,
+    "runUp": 0.59,
+    "neighbours": 0.44,
+    "n": 10
+   }
+  },
+  "sections": {
+   "verse": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.574,
+      "sd": 0.389,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.434,
+      "sd": 0.122,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.372,
+      "sd": 0.198,
+      "n": 14
+     },
+     "range": {
+      "mean": 8.643,
+      "sd": 2.223,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.39,
+      "sd": 0.134,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 4.073,
+      "sd": 1.275,
+      "n": 12
+     },
+     "offbeat": {
+      "mean": 0.585,
+      "sd": 0.123,
+      "n": 12
+     },
+     "startOn": {
+      "mean": 0.306,
+      "sd": 0.281,
+      "n": 12
+     },
+     "startAfter": {
+      "mean": 0.375,
+      "sd": 0.402,
+      "n": 12
+     },
+     "startBefore": {
+      "mean": 0.319,
+      "sd": 0.252,
+      "n": 12
+     },
+     "rhythmRepeat": {
+      "mean": 0.635,
+      "sd": 0.238,
+      "n": 12
+     },
+     "lineRest": {
+      "mean": 0.733,
+      "sd": 0.588,
+      "n": 12
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "preChorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 4.49,
+      "sd": 1.233,
+      "n": 24
+     },
+     "offbeat": {
+      "mean": 0.557,
+      "sd": 0.118,
+      "n": 24
+     },
+     "startOn": {
+      "mean": 0.247,
+      "sd": 0.233,
+      "n": 24
+     },
+     "startAfter": {
+      "mean": 0.375,
+      "sd": 0.389,
+      "n": 24
+     },
+     "startBefore": {
+      "mean": 0.378,
+      "sd": 0.288,
+      "n": 24
+     },
+     "rhythmRepeat": {
+      "mean": 0.704,
+      "sd": 0.252,
+      "n": 24
+     },
+     "lineRest": {
+      "mean": 0.616,
+      "sd": 0.534,
+      "n": 24
+     }
+    },
+    "from": [
+     "rhythm: the group's other sections too",
+     "pitch: the drLuke bank"
+    ]
+   },
+   "chorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.654,
+      "sd": 0.324,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.459,
+      "sd": 0.212,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.313,
+      "sd": 0.189,
+      "n": 14
+     },
+     "range": {
+      "mean": 10.071,
+      "sd": 2.865,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.391,
+      "sd": 0.149,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 4.688,
+      "sd": 0.996,
+      "n": 10
+     },
+     "offbeat": {
+      "mean": 0.526,
+      "sd": 0.116,
+      "n": 10
+     },
+     "startOn": {
+      "mean": 0.2,
+      "sd": 0.15,
+      "n": 10
+     },
+     "startAfter": {
+      "mean": 0.35,
+      "sd": 0.339,
+      "n": 10
+     },
+     "startBefore": {
+      "mean": 0.45,
+      "sd": 0.292,
+      "n": 10
+     },
+     "rhythmRepeat": {
+      "mean": 0.742,
+      "sd": 0.257,
+      "n": 10
+     },
+     "lineRest": {
+      "mean": 0.525,
+      "sd": 0.5,
+      "n": 10
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "bridge": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 4.49,
+      "sd": 1.233,
+      "n": 24
+     },
+     "offbeat": {
+      "mean": 0.557,
+      "sd": 0.118,
+      "n": 24
+     },
+     "startOn": {
+      "mean": 0.247,
+      "sd": 0.233,
+      "n": 24
+     },
+     "startAfter": {
+      "mean": 0.375,
+      "sd": 0.389,
+      "n": 24
+     },
+     "startBefore": {
+      "mean": 0.378,
+      "sd": 0.288,
+      "n": 24
+     },
+     "rhythmRepeat": {
+      "mean": 0.704,
+      "sd": 0.252,
+      "n": 24
+     },
+     "lineRest": {
+      "mean": 0.616,
+      "sd": 0.534,
+      "n": 24
+     }
+    },
+    "from": [
+     "the pre-chorus"
+    ]
+   }
+  }
+ },
+ "urban": {
+  "stress": {
+   "verse": {
+    "syllables": 10.23,
+    "runUp": 0.64,
+    "neighbours": 0.6,
+    "n": 11
+   },
+   "chorus": {
+    "syllables": 8.92,
+    "runUp": 0.53,
+    "neighbours": 0.47,
+    "n": 9
+   }
+  },
+  "sections": {
+   "verse": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.574,
+      "sd": 0.389,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.434,
+      "sd": 0.122,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.372,
+      "sd": 0.198,
+      "n": 14
+     },
+     "range": {
+      "mean": 8.643,
+      "sd": 2.223,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.39,
+      "sd": 0.134,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 5.864,
+      "sd": 1.135,
+      "n": 11
+     },
+     "offbeat": {
+      "mean": 0.64,
+      "sd": 0.137,
+      "n": 11
+     },
+     "startOn": {
+      "mean": 0.25,
+      "sd": 0.337,
+      "n": 11
+     },
+     "startAfter": {
+      "mean": 0.5,
+      "sd": 0.413,
+      "n": 11
+     },
+     "startBefore": {
+      "mean": 0.25,
+      "sd": 0.261,
+      "n": 11
+     },
+     "rhythmRepeat": {
+      "mean": 0.845,
+      "sd": 0.191,
+      "n": 11
+     },
+     "lineRest": {
+      "mean": 0.83,
+      "sd": 0.5,
+      "n": 11
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "preChorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 6.281,
+      "sd": 1.89,
+      "n": 4
+     },
+     "offbeat": {
+      "mean": 0.556,
+      "sd": 0.112,
+      "n": 4
+     },
+     "startOn": {
+      "mean": 0.25,
+      "sd": 0.177,
+      "n": 4
+     },
+     "startAfter": {
+      "mean": 0.125,
+      "sd": 0.217,
+      "n": 4
+     },
+     "startBefore": {
+      "mean": 0.625,
+      "sd": 0.125,
+      "n": 4
+     },
+     "rhythmRepeat": {
+      "mean": 0.814,
+      "sd": 0.153,
+      "n": 4
+     },
+     "lineRest": {
+      "mean": 0.313,
+      "sd": 0.5,
+      "n": 4
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "chorus": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.654,
+      "sd": 0.324,
+      "n": 14
+     },
+     "step": {
+      "mean": 0.459,
+      "sd": 0.212,
+      "n": 14
+     },
+     "sameNote": {
+      "mean": 0.313,
+      "sd": 0.189,
+      "n": 14
+     },
+     "range": {
+      "mean": 10.071,
+      "sd": 2.865,
+      "n": 14
+     },
+     "favourite": {
+      "mean": 0.391,
+      "sd": 0.149,
+      "n": 14
+     },
+     "notesPerBar": {
+      "mean": 4.458,
+      "sd": 0.695,
+      "n": 9
+     },
+     "offbeat": {
+      "mean": 0.548,
+      "sd": 0.071,
+      "n": 9
+     },
+     "startOn": {
+      "mean": 0.389,
+      "sd": 0.291,
+      "n": 9
+     },
+     "startAfter": {
+      "mean": 0.278,
+      "sd": 0.342,
+      "n": 9
+     },
+     "startBefore": {
+      "mean": 0.333,
+      "sd": 0.264,
+      "n": 9
+     },
+     "rhythmRepeat": {
+      "mean": 0.833,
+      "sd": 0.196,
+      "n": 9
+     },
+     "lineRest": {
+      "mean": 0.833,
+      "sd": 0.5,
+      "n": 9
+     }
+    },
+    "from": [
+     "pitch: the drLuke bank"
+    ]
+   },
+   "bridge": {
+    "measures": {
+     "pitchRepeat": {
+      "mean": 0.559,
+      "sd": 0.381,
+      "n": 8
+     },
+     "step": {
+      "mean": 0.348,
+      "sd": 0.16,
+      "n": 8
+     },
+     "sameNote": {
+      "mean": 0.412,
+      "sd": 0.206,
+      "n": 8
+     },
+     "range": {
+      "mean": 9.375,
+      "sd": 2.497,
+      "n": 8
+     },
+     "favourite": {
+      "mean": 0.433,
+      "sd": 0.17,
+      "n": 8
+     },
+     "notesPerBar": {
+      "mean": 6.281,
+      "sd": 1.89,
+      "n": 4
+     },
+     "offbeat": {
+      "mean": 0.556,
+      "sd": 0.112,
+      "n": 4
+     },
+     "startOn": {
+      "mean": 0.25,
+      "sd": 0.177,
+      "n": 4
+     },
+     "startAfter": {
+      "mean": 0.125,
+      "sd": 0.217,
+      "n": 4
+     },
+     "startBefore": {
+      "mean": 0.625,
+      "sd": 0.125,
+      "n": 4
+     },
+     "rhythmRepeat": {
+      "mean": 0.814,
+      "sd": 0.153,
+      "n": 4
+     },
+     "lineRest": {
+      "mean": 0.313,
+      "sd": 0.5,
+      "n": 4
+     }
+    },
+    "from": [
+     "the pre-chorus"
+    ]
+   }
+  }
+ }
+}

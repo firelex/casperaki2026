@@ -96,9 +96,9 @@ THROW_REVERB = dict(room_size=0.945, damping=0.1, wet_level=1.0, dry_level=0.0, 
 BLOOM_DB, BLOOM_LEVEL_S, BLOOM_MIN_TAIL_S = 0.0, 0.25, 0.1
 BLOOM_REVERB = dict(room_size=0.85, damping=0.1, wet_level=1.0, dry_level=0.0, width=1.0)
 TAPE_STOP_BEATS, TAPE_FADE_FROM = 0.5, 0.65
-# soulx.py RELEASE_SEC: SoulX sings every phrase with this much rest after its score, and the phrase's last sound (a
-# final "s", its hiss, a fade) runs into it. A tape stop's span (silent after the stop) covers it, so no dry release is
-# heard after the stop. Mirrored in the brain (moments.ts RELEASE_SEC).
+# Every phrase ends in a release after its last note's written end (render_phrase.RELEASE_FADE_S, 0.25 s, no longer
+# than this). A tape stop's span (silent after the stop) covers it, so no dry release is heard after the stop.
+# Mirrored in the brain (moments.ts RELEASE_SEC).
 TAPE_STOP_RELEASE_S = 0.3
 DELAY_BEATS, DELAY_REPEATS, DELAY_FIRST_DB, DELAY_FEEDBACK_DB = 0.75, 4, -4.0, -6.0
 DELAY_LOW_HZ, DELAY_HIGH_HZ, DELAY_PAN = 500.0, 4000.0, 0.6

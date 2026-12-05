@@ -3,6 +3,8 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { SongGenreSchema } from '@casperaki/song-schema';
+
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
@@ -37,6 +39,13 @@ describe('POST /api/songs/empty', () => {
     expect(again.id).not.toBe(body.id);
     const list = (await (await fetch(`${h.url}/api/songs`)).json()) as { projects: unknown[] };
     expect(list.projects).toHaveLength(2);
+  });
+
+  it('makes one in every style, each with its own mix', async () => {
+    for (const genre of SongGenreSchema.options) {
+      const res = await post(`${h.url}/api/songs/empty`, { genre, key: 'C', bpm: 100 });
+      expect(res.status, `${genre}: ${await res.text()}`).toBe(201);
+    }
   });
 
   it('takes any tempo from 40 to 240, not only the style range', async () => {

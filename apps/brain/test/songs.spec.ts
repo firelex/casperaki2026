@@ -97,6 +97,12 @@ describe('POST /api/songs/generate', () => {
     expect(a.id).toBe(b.id);
   });
 
+  it('refuses an unknown melody style, naming it', async () => {
+    const res = await fetch(`${h.url}/api/songs/generate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...BRIGHTPOP_BODY, params: { melodyStyle: 'beatles' } }) });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { message: string }).message).toContain('beatles');
+  });
+
   it('returns 400 on invalid body (missing required fields)', async () => {
     const res = await fetch(`${h.url}/api/songs/generate`, {
       method: 'POST',

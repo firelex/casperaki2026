@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
+from pipeline import render_phrase as rp
 from pipeline import levels, paths, sing, soulx, svc
 
 BPM = 120  # a beat is 0.5 s, a bar 2 s
@@ -133,12 +134,12 @@ def test_a_whole_run_with_the_models_stubbed(tmp_path, monkeypatch):
     assert [(t["segment"], t["track"], t["kind"]) for t in out["takes"]] == [
         ("verse1", "Vocal", "soulx-vocal"), ("chorus1", "Vocal", "soulx-vocal"),
         ("chorus1", "Backing vocals 1", "soulx-vocal")]
-    assert job.steps[-1][1] == [t["file"] for t in out["takes"]]
+    assert job.steps[-1][1] == [f for t in out["takes"] for f in (t["file"], *t["variants"].values())]
     verse, _ = sf.read(tmp_path / out["takes"][0]["file"], always_2d=True)
-    assert verse.shape[0] == int((4.0 + 0.5 + levels.FADE_S) * 44100)  # a beat (0.5 s) past the bar line
+    assert verse.shape[0] == int((4.0 + 0.5 + rp.RELEASE_FADE_S + levels.FADE_S) * 44100)  # a beat (0.5 s) past the bar line, then the release
     takes = {t["track"]: sf.read(tmp_path / t["file"], always_2d=True) for t in out["takes"] if t["segment"] == "chorus1"}
     for x, rate in takes.values():
-        assert rate == 44100 and x.shape == (int((4.0 + levels.FADE_S) * 44100), 2)
+        assert rate == 44100 and x.shape == (int((4.0 + rp.RELEASE_FADE_S + levels.FADE_S) * 44100), 2)
     lead, back = takes["Vocal"][0], takes["Backing vocals 1"][0]
     assert 20 * np.log10(levels.loud(back) / levels.loud(lead)) == pytest.approx(-9, abs=0.05)
     assert sf.info(tmp_path / out["takes"][0]["file"]).subtype == "FLOAT"
@@ -163,3 +164,75 @@ def test_backing_vocals_are_panned_apart_at_the_same_loudness():
 def test_the_singer_s_voice_is_required_and_must_exist(voice, message):
     with pytest.raises(ValueError, match=message):
         sing.check_params(params(voice=voice))
+
+
+def stubbed_run(tmp_path, monkeypatch, **over):
+    """sing.run with SoulX and SoulX-SVC stubbed: (sing.json, the job, the lead takes the converter was given)."""
+    sr = 24000
+    given = []
+
+    class Singer:
+        def __init__(self, device, voice_audio, voice_meta):
+            self.sr = sr
+
+        def sing(self, notes, bpm, bars, section, rest_after):
+            t = np.arange(int((bars * 2 + 2) * sr)) / sr
+            return (0.3 * np.sin(2 * np.pi * 440 * t) * (1 + 0.5 * np.sin(2 * np.pi * 3 * t))).astype(np.float32)
+
+        def close(self):
+            pass
+
+    class Converter:
+        def __init__(self, device):
+            self.sr = sr
+
+        def repitch(self, lead, lead_path, bpm, lead_notes, backing_notes, work, what):
+            assert lead_path.is_file()
+            given.append((lead.copy(), lead_path.name))
+            return (0.8 * lead).astype(np.float32)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(soulx, "Singer", Singer)
+    monkeypatch.setattr(svc, "Converter", Converter)
+    monkeypatch.setattr(sing, "_device", lambda: "cpu")
+    monkeypatch.setattr(sing, "_release", lambda: None)
+    job = FakeJob()
+    sing.run(params(**over), tmp_path, job)
+    return json.loads((tmp_path / "sing.json").read_text()), job, given
+
+
+def test_takes_have_dry_and_loose_variants_when_tightened(tmp_path, monkeypatch):
+    out, job, _ = stubbed_run(tmp_path, monkeypatch)
+    listed = job.steps[-1][1]
+    for t in out["takes"]:
+        assert set(t["variants"]) == {"dry", "loose", "looseDry"}
+        main, rate = sf.read(tmp_path / t["file"], always_2d=True)
+        for f in t["variants"].values():
+            assert f in listed
+            x, r = sf.read(tmp_path / f, always_2d=True)
+            assert r == rate == 44100 and x.shape == main.shape
+            assert sf.info(tmp_path / f).subtype == "FLOAT"
+
+
+def test_untightened_takes_have_only_dry(tmp_path, monkeypatch):
+    out, _, _ = stubbed_run(tmp_path, monkeypatch, tighten=False)
+    for t in out["takes"]:
+        assert set(t["variants"]) == {"dry"}
+
+
+def test_dry_variant_matches_processed_loudness(tmp_path, monkeypatch):
+    out, _, _ = stubbed_run(tmp_path, monkeypatch)
+    for t in out["takes"]:
+        pairs = [(t["file"], t["variants"]["dry"]), (t["variants"]["loose"], t["variants"]["looseDry"])]
+        for proc, dry in pairs:
+            a = sf.read(tmp_path / proc, always_2d=True)[0]
+            b = sf.read(tmp_path / dry, always_2d=True)[0]
+            assert abs(20 * np.log10(levels.loud(b) / levels.loud(a))) < 0.5
+
+
+def test_loose_backing_is_repitched_from_the_loose_lead(tmp_path, monkeypatch):
+    out, _, given = stubbed_run(tmp_path, monkeypatch)
+    names = sorted(name for _, name in given)
+    assert names == ["chorus1_soulx.wav", "chorus1_soulx_untightened.wav"]

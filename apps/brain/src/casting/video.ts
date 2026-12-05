@@ -13,6 +13,7 @@ import { rapLyricsOf, rapSections } from '@casperaki/arrangement';
 import { CastingVideoInputSchema, JUDGE_IDS, type CastingVideoInput } from '@casperaki/video';
 import { ACE_LAYER_KIND, aceInstrumentOfTrack, isTakeFresh, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
 
+import { takeShaOf } from '../takeUri.js';
 import { wavLevels } from '../routes/renders.js';
 import { engineAvatarId, lyricLinesWithWords, songTiming } from '../video/videoInput.js';
 import type { CastingTimeline } from './timeline.js';
@@ -91,7 +92,6 @@ const instrumentOf = (a: Take): string | undefined => (a.attachedTo.scope === 's
 export const isLeadTake = (a: Take): boolean => (SUNG_TAKE_KINDS as readonly string[]).includes(a.kind) && instrumentOf(a) === 'Vocal';
 /** The rap's takes: the ACE layer clips on a rap track. */
 export const isRapTake = (a: Take): boolean => a.kind === ACE_LAYER_KIND && aceInstrumentOfTrack(instrumentOf(a) ?? '') === 'rap';
-const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
 
 /**
  * One voice's loudness per bin of `binSeconds` (song time, from its start to `toSeconds`), measured from its own takes:
@@ -116,11 +116,11 @@ export function takeLevels(song: Song, isVoice: (a: Take) => boolean, o: { takes
       const start = segment === undefined ? undefined : starts.get(segment);
       if (start === undefined) throw new Error(`casting video: a take is on the section "${segment}", which the song does not have`);
       if (start >= o.toSeconds) continue;
-      const m = TAKE_URI.exec(a.output.uri);
-      if (!m) throw new Error(`casting video: the take ${a.id} has an unknown uri "${a.output.uri}" (want vocal-take:<sha256>.ogg)`);
-      const file = join(o.takesDir, `${m[1]}.ogg`);
+      const sha = takeShaOf(a.output.uri, `casting video: the take ${a.id}`);
+      if (!sha) throw new Error(`casting video: the take ${a.id} has an unknown uri "${a.output.uri}" (want vocal-take:<sha256>.ogg)`);
+      const file = join(o.takesDir, `${sha}.ogg`);
       if (!existsSync(file)) throw new Error(`casting video: the take ${a.id} is missing from the takes folder (${file})`);
-      const wav = join(dir, `${m[1]}.wav`);
+      const wav = join(dir, `${sha}.wav`);
       execFileSync(o.ffmpegBin, ['-loglevel', 'error', '-y', '-i', file, '-ac', '1', '-ar', '22050', '-c:a', 'pcm_s16le', wav]);
       const first = Math.round(start / o.binSeconds);
       wavLevels(wav, o.binSeconds).forEach((v, i) => {

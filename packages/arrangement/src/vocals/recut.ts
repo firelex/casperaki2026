@@ -16,6 +16,7 @@
 import { z } from 'zod';
 
 import { heardStress, type Stress } from './stress.js';
+import { bareLine } from './free-lyrics.js';
 import { lyricLines } from './lyric-lines.js';
 import { lengthFits, syllableLength, type SyllableLength } from './syllable-length.js';
 import { HOLD_BEATS, pronounceLine, wordsOf } from './written-lyrics.js';
@@ -52,6 +53,34 @@ const MAX_REST = 4 * Q;
  *  straight into a sixteenth jumped). */
 const EIGHTH = 2;
 const DURATIONS = [2, 4, 6, 8, 12, 16];
+/** Songs with phrasing (docs/superpowers/specs/2026-12-05-phrase-endings-and-sub-phrases-design.md): two unstressed
+ *  syllables may share a beat as sixteenths, and a dotted eighth may carry any syllable, as the precedents sing (owner
+ *  2026-12-05: "Let's try to relax the 16th notes rule but we may have to put it back": false puts it back for new
+ *  songs). Each song records the value it was made with (params[SIXTEENTHS_PARAM]), so saved songs keep theirs. */
+export const SIXTEENTHS_ALLOWED = true;
+export const SIXTEENTHS_PARAM = 'sixteenths';
+const SIXTEENTH = 1;
+const DOTTED_EIGHTH = 3;
+
+/** Songs with phrasing: which lines may run four or more eighths in a row, drawn at the precedents' share of such lines
+ *  (owner 2026-12-05: "it often leads to just a series of eighth notes"); in the others each eighth after three in a row
+ *  costs RUN_COST. A dotted eighth the rhythm did not have costs DOTTED_COST (sixteenths otherwise made them twice as
+ *  common as the precedents sing them). */
+export interface RecutPhrasing {
+  /** By line (cycled): whether it may run eighths. */
+  readonly runs: readonly boolean[];
+  /** Whether sixteenths are allowed: the song's own record (SIXTEENTHS_PARAM). */
+  readonly sixteenths: boolean;
+  /** By line: the words (0-based) a sub-phrase ends after (sub-phrases.ts). A note held SUB_PHRASE_HOLD or more, or a
+   *  rest of SUB_PHRASE_REST or more, falls only there, at a comma or dash, or at the line's end; a line without marks is
+   *  one sub-phrase. */
+  readonly subPhrases?: readonly (readonly number[])[];
+}
+const SUB_PHRASE_HOLD = 1.5 * 4;
+const SUB_PHRASE_REST = 0.5 * 4;
+const RUN_COST = 4;
+const DOTTED_COST = 2;
+const RUN = 3;
 const HOLD = HOLD_BEATS * Q;
 
 const COST = { length: 1, movePerStep: 2, moveBeatPerStep: 3, drop: 3, split: 3, add: 4, heldSmallWord: 3, heldSmallWordLong: 9, shortLineEnd: 16 } as const;
@@ -93,6 +122,8 @@ interface Syllable {
   readonly endsWord: boolean;
   /** The line marks a break after its word (a comma, a full stop, a dash …): a breath is welcome there. */
   readonly breakAfter: boolean;
+  /** It ends a sub-phrase: breakAfter, or a sub-phrase mark after its word. */
+  readonly phraseEnd: boolean;
 }
 
 interface Note {
@@ -118,7 +149,7 @@ function breaksAfterWords(text: string): boolean[] {
   return out;
 }
 
-function syllablesOf(text: string): Syllable[] {
+function syllablesOf(text: string, subPhraseEnds: readonly number[] = []): Syllable[] {
   const read = pronounceLine(text);
   const breaks = breaksAfterWords(text);
   if (breaks.length !== wordsOf(text).length) throw new Error(`recut: the line "${text}" splits into ${wordsOf(text).length} words but ${breaks.length} were marked`);
@@ -131,7 +162,7 @@ function syllablesOf(text: string): Syllable[] {
       const twinStress = p.rhythm[i] === '+' && byStress;
       const small = p.phones.length === 1 && SMALL_WORDS.has(w.toLowerCase().replace(/[‘’`]/gu, "'"));
       const lean = p.phones.length === 1 && p.rhythm[0] === '0' ? (small ? '-' : '+') : undefined;
-      return { stress: p.rhythm[i]!, byStress, twinStress, small, lean, length: syllableLength(phones, endsWord), endsWord, breakAfter: endsWord && breaks[k]! };
+      return { stress: p.rhythm[i]!, byStress, twinStress, small, lean, length: syllableLength(phones, endsWord), endsWord, breakAfter: endsWord && breaks[k]!, phraseEnd: endsWord && (breaks[k]! || subPhraseEnds.includes(k)) };
     });
   });
 }
@@ -246,6 +277,8 @@ interface State {
   readonly k: number;
   /** The state it came from (the layout is read back through these). */
   readonly parent: State | undefined;
+  /** Eighths in a row ending with `last`, up to RUN (phrasing). */
+  readonly run: number;
   /** Cost so far (without the estimate). */
   readonly g: number;
 }
@@ -257,15 +290,19 @@ const notesOf = (st: State): Note[] => {
 };
 
 /** The cheapest layout of one line (grid steps from the section start), given the previous line's last note. */
-function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0): Note[] {
+function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0, phrasing?: RecutPhrasing, line = 0): Note[] {
+  const sixteenths = phrasing?.sixteenths === true;
+  const runCostOf = phrasing && !phrasing.runs[line % phrasing.runs.length] ? RUN_COST : 0;
   // A line may leave its last steps empty (a recipe's vocal space, recutRhythm): it ends there.
   const lineEnd = lineStart + LINE_STEPS - restSteps;
   // Longest first: on equal cost the longer note wins (an added note fills its time rather than clipping to a
   // sixteenth).
-  const durs = [...new Set([...DURATIONS, ...source.map((n) => n.d).filter((d) => d % EIGHTH === 0)])].sort((a, b) => b - a);
-  const fitsLength = (y: Syllable, d: number) => lengthFits(y.length, d / Q, bpm) && (d < HOLD || y.endsWord);
+  const durs = [...new Set([...DURATIONS, ...(sixteenths ? [SIXTEENTH, DOTTED_EIGHTH] : []), ...source.map((n) => n.d).filter((d) => sixteenths || d % EIGHTH === 0)])].sort((a, b) => b - a);
+  // A sixteenth carries only an unstressed syllable.
+  const fitsLength = (y: Syllable, d: number) => lengthFits(y.length, d / Q, bpm) && (d < HOLD || y.endsWord) && (d !== SIXTEENTH || (y.stress !== '+' && y.lean !== '+'));
   // The cost of placing a note: matched to a pattern note after k (moved, re-lengthened, the ones between dropped)
   // or added.
+  const newDotted = (d: number) => (phrasing && d === DOTTED_EIGHTH ? DOTTED_COST : 0);
   const placements = (s: number, d: number, k: number): { cost: number; k: number }[] => {
     const out: { cost: number; k: number }[] = [];
     for (let m = k + 1; m < source.length && source[m]!.s <= s + MAX_MOVE; m++) {
@@ -273,23 +310,23 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
       if (o.s < s - MAX_MOVE) continue;
       const steps = Math.abs(o.s - s);
       const move = steps * (onBeatOneOrThree(o.s) || onBeatOneOrThree(s) ? COST.moveBeatPerStep : COST.movePerStep);
-      out.push({ cost: (m - k - 1) * COST.drop + move + (o.d === d ? 0 : COST.length), k: m });
+      out.push({ cost: (m - k - 1) * COST.drop + move + (o.d === d ? 0 : COST.length + newDotted(d)), k: m });
     }
     const inside = source.some((o) => o.s < s && s < o.s + o.d);
-    out.push({ cost: inside ? COST.split : COST.add, k });
+    out.push({ cost: (inside ? COST.split : COST.add) + newDotted(d), k });
     return out;
   };
   // The grade of a note reads the note before it only as an eighth, a sixteenth or anything else (stress.ts), so
   // layouts that differ only there are the same state.
   const pdClass = (pd: number | undefined) => (pd === 2 ? 1 : pd === 1 ? 2 : 0);
-  const key = (st: State) => ((((st.j * 64 + (st.last ? st.last.s + 8 : 0)) * 64 + (st.last?.d ?? 0)) * 3 + pdClass(st.pd)) * 64 + st.k + 1);
+  const key = (st: State) => (((((st.j * 64 + (st.last ? st.last.s + 8 : 0)) * 64 + (st.last?.d ?? 0)) * 3 + pdClass(st.pd)) * 64 + st.k + 1) * (RUN + 1) + st.run);
   const heap = new Heap<State>();
   const done = new Set<number>();
   const best = new Map<number, number>();
   // A* estimate: the syllables and pattern notes still to place can pair up at no cost at best; the rest are
   // added or dropped (3 at least each). Never more than the true cost, so the first finished layout is the cheapest.
   const h = (j: number, k: number) => Math.abs(syl.length - j - (source.length - 1 - k)) * Math.min(COST.drop, COST.split);
-  heap.push(h(0, -1), { j: 0, last: undefined, pd: undefined, k: -1, parent: undefined, g: 0 });
+  heap.push(h(0, -1), { j: 0, last: undefined, pd: undefined, k: -1, parent: undefined, g: 0, run: 0 });
   while (heap.size > 0) {
     const { value: st } = heap.pop();
     const cost = st.g;
@@ -330,7 +367,11 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
       to = Math.min(lineEnd - 1, from + MAX_REST);
     }
     const start = Math.max(from, prev ? prev.s + prev.d : 0);
-    for (let s = Math.ceil(start / EIGHTH) * EIGHTH; s <= to; s += EIGHTH) {
+    // On the eighth grid; with sixteenths also straight after a note that ends between eighths.
+    const starts: number[] = [];
+    for (let s = Math.ceil(start / EIGHTH) * EIGHTH; s <= to; s += EIGHTH) starts.push(s);
+    if (sixteenths && start % EIGHTH !== 0 && start <= to) starts.unshift(start);
+    for (const s of starts) {
       const pickup = s < lineStart;
       // A word is sung straight through: after a syllable that does not end its word, the next starts as it ends.
       if (!first && !syl[st.j - 1]!.endsWord && s !== st.last!.s + st.last!.d) continue;
@@ -371,10 +412,17 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
         const gap = first ? 0 : s - (st.last!.s + st.last!.d);
         const was = first ? undefined : syl[st.j - 1]!;
         const rest = gap > 0 && was
-          ? (was.small ? REST.afterSmallWord : 0) + (gap < Q ? REST.short : 0) + (was.length !== 'any' && !was.breakAfter ? REST.unheld : 0)
+          ? (was.small ? REST.afterSmallWord : 0) + (gap < Q ? REST.short : 0) + (was.length !== 'any' && !was.phraseEnd ? REST.unheld : 0)
           : 0;
+        // Eighths in a row: a fourth and every further one costs (phrasing).
+        // (Older songs keep 0, so their search is as before.)
+        const run = !phrasing ? 0 : d === EIGHTH && !first && gap === 0 && st.last!.d === EIGHTH ? Math.min(RUN, st.run + 1) : d === EIGHTH ? 1 : 0;
+        // Sub-phrases (phrasing): no long note or rest inside one.
+        if (phrasing && st.j < syl.length - 1 && !y.phraseEnd && d >= SUB_PHRASE_HOLD) continue;
+        if (phrasing && was && !was.phraseEnd && gap >= SUB_PHRASE_REST) continue;
+        const runCost = d === EIGHTH && st.run >= RUN && !first && gap === 0 && st.last!.d === EIGHTH ? runCostOf : 0;
         for (const p of placements(s, d, st.k)) {
-          const next: State = { j: st.j + 1, last: note, pd, k: p.k, parent: st, g: cost + p.cost + held + stress + rest };
+          const next: State = { j: st.j + 1, last: note, pd, k: p.k, parent: st, g: cost + p.cost + held + stress + rest + runCost, run };
           const nk = key(next);
           if (done.has(nk) || (best.get(nk) ?? Infinity) <= next.g) continue;
           best.set(nk, next.g);
@@ -450,8 +498,9 @@ function lineEndsSungOn(notes: readonly Note[], lineEnds: readonly number[], bar
 
 /** The rhythm recut to the section's lines (one line per LINE_BARS bars, in order). With `restBeats`, every second line
  *  ends that many beats before its bars do: the voice rests at the end of each 4 bars, room for vocal effects (a genre
- *  recipe's vocal space, owner 2026-12-02, after "Would You", whose vocal rests every 4th bar). */
-export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: { readonly bpm: number; readonly bars: number; readonly echo?: boolean; readonly restBeats?: number }): RecutRhythm {
+ *  recipe's vocal space, owner 2026-12-02, after "Would You", whose vocal rests every 4th bar). With `repeatLines`, a line
+ *  with the words of an earlier one is sung to its rhythm (a chorus's title line, owner 2026-12-04). */
+export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: { readonly bpm: number; readonly bars: number; readonly echo?: boolean; readonly restBeats?: number; readonly repeatLines?: boolean; readonly phrasing?: RecutPhrasing }): RecutRhythm {
   if (lines.length * LINE_BARS !== opts.bars) {
     throw new Error(`recut: ${lines.length} lines for ${opts.bars} bars (one line per ${LINE_BARS} bars)`);
   }
@@ -460,19 +509,28 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
   // Each line as the search laid it (before singOn), for the lines that echo it.
   const asLaid: Note[][] = [];
   const lineEnds: number[] = [];
-  const restSteps = (i: number) => (i % 2 === 1 ? (opts.restBeats ?? 0) * Q : 0);
+  const firstSame = lines.map((text, i) => (opts.repeatLines ? lines.findIndex((l) => bareLine(l) === bareLine(text)) : i));
+  // A repeated line keeps the rhythm it has the first time, its own rests too.
+  const repeated = (i: number) => opts.repeatLines === true && firstSame.some((f, k) => k !== i && f === firstSame[i]);
+  const restSteps = (i: number) => (i % 2 === 1 && !repeated(i) ? (opts.restBeats ?? 0) * Q : 0);
   const lineLimits = lines.map((_, i) => (i + 1) * LINE_STEPS - restSteps(i));
   let prev: Tail | undefined;
   lines.forEach((text, i) => {
     const lineStart = i * LINE_STEPS;
-    const syl = syllablesOf(text);
+    const same = firstSame[i]!;
+    // A line with the words of an earlier one is sung as that one: its marks too.
+    const syl = syllablesOf(text, opts.phrasing?.subPhrases?.[same]);
     if (syl.length === 0) throw new Error(`recut: line ${i + 1} has no words`);
     // With echo (verses and choruses, free-lyrics.ts ECHO_TYPES), lines 3 and 4 of each group of 4 are recut from the
     // rhythm lines 1 and 2 got, pickups too: the same words come out on the same notes, other words on the nearest.
-    const own = opts.echo && i % 4 >= 2
+    const own = same < i
+      ? asLaid[same]!.map((n) => ({ s: n.s + (i - same) * LINE_STEPS, d: n.d }))
+      : opts.echo && i % 4 >= 2
       ? asLaid[i - 2]!.map((n) => ({ s: n.s + 2 * LINE_STEPS, d: n.d }))
       : source.filter((n) => n.s >= lineStart && n.s < lineLimits[i]!);
-    const raw = recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i));
+    // A line sung to an earlier line's rhythm takes that line's draw of eighth runs too, so it comes out the same.
+    const drawn = same < i ? same : opts.echo && i % 4 >= 2 ? i - 2 : i;
+    const raw = recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn);
     asLaid.push(raw);
     const laid = echoed(singOn(raw, syl, lineStart, opts.bpm), text, lineLimits[i]!);
     notes.push(...laid);
@@ -518,7 +576,7 @@ export function recutAsPrecedent(r: RecutRhythm): Precedent {
  * late in its two bars (+1 a beat after the first two) or leaves its first bar empty (+3).
  */
 export function recutFit(r: RecutRhythm, lines: readonly string[]): number {
-  const syl = lines.map(syllablesOf);
+  const syl = lines.map((l) => syllablesOf(l));
   if (syl.reduce((a, l) => a + l.length, 0) !== r.notes.length) throw new Error(`recutFit: ${r.notes.length} notes for ${syl.reduce((a, l) => a + l.length, 0)} syllables`);
   let cost = 0;
   let k = 0;

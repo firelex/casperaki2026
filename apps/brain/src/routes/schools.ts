@@ -4,11 +4,15 @@
 //     -> { song, pianoName }   one track, the concert grand, p/f as note velocity
 //   POST /api/schools/drum-exercise   { bpm, bars, hits: [{ pitch, start }] }
 //     -> { song }               one track, an acoustic drum kit
+//   GET  /api/schools/production/songs/:id
+//     -> { song }               a lesson song of the Music Production school (data/school-songs)
 
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 
 import { drumExerciseSong, MAX_DRUM_EXERCISE_BARS, MAX_EXERCISE_BEATS, pianoExerciseSong, TrackEditError } from '@casperaki/arrangement';
+
+import { lessonSong, lessonSongIds } from '../schools/lessonSongs.js';
 
 const PianoExerciseBody = z
   .object({
@@ -52,9 +56,15 @@ function exerciseRoute<T>(schema: z.ZodType<T>, make: (body: T) => object): Requ
   };
 }
 
-export function createSchoolsRouter(): Router {
+export function createSchoolsRouter(dataDir: string): Router {
   const router = Router();
   router.post('/api/schools/piano-exercise', exerciseRoute(PianoExerciseBody, pianoExerciseSong));
   router.post('/api/schools/drum-exercise', exerciseRoute(DrumExerciseBody, (body) => ({ song: drumExerciseSong(body) })));
+  // The lesson songs of the Music Production school (the /api session gate applies).
+  router.get('/api/schools/production/songs/:id', (req, res) => {
+    const id = req.params.id!;
+    if (!lessonSongIds(dataDir).includes(id)) return res.status(404).json({ error: 'unknown_song', message: `unknown lesson song "${id}"` });
+    return res.json({ song: lessonSong(dataDir, id) });
+  });
   return router;
 }

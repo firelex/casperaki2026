@@ -56,6 +56,7 @@ import {
   type BankEntry,
   type BankRole,
 } from './bank.js';
+import { songProgressions, type SongProgressions } from './progressions.js';
 import {
   loadChordsVocab,
   type ChordsVocab,
@@ -92,14 +93,18 @@ export function generateChords(
 
   const rng = ctx.rng.fork('chords');
   const vocab = loadChordsVocab();
-  const key = parseKey(ctx.params.key);
+  const progressions = songProgressions(ctx);
+  const own = progressions && 'verse' in progressions ? progressions : undefined;
+  const songKey = parseKey(ctx.params.key);
+  // The labelled progressions are read in the major key (a minor song's relative major).
+  const key: ParsedKey = own && songKey.mode === 'minor' ? { ...songKey, tonic: (songKey.tonic + 3) % 12, mode: 'major' } : songKey;
   const beats = beatsPerBar();
 
   // Pick one bank entry per role. Order is fixed (verse → preChorus →
   // chorus) so the RNG stream is stable across structures with
   // different segment compositions.
   const bank = loadChordBank();
-  const picks = pickRoleEntries(bank, rng);
+  const picks = own ? pickedProgressions(own) : pickRoleEntries(bank, rng);
 
   const out: Segment[] = structure.map((s) => ({ ...s }));
 
@@ -116,7 +121,7 @@ export function generateChords(
     } else if (type === 'bridge') {
       // Legacy: bridge falls through to the default candidate pool (the full
       // bank) and is NOT cached — a fresh pick per bridge segment.
-      entry = selectBankEntry(bank, rng);
+      entry = own ? progressionEntry(own.bridge) : selectBankEntry(bank, rng);
     } else {
       continue; // intro / break / outro → Pass 2
     }
@@ -142,8 +147,9 @@ export function generateChords(
 
   // A recipe's chord loop replaces the bank's chords (after every draw, so the stream stays as it was).
   const choices = ctx.recipe?.chordLoopChoices;
-  const loop = ctx.recipe?.chordLoop ?? (choices ? ctx.rng.fork('chords/recipe-loop').pick(choices) : undefined);
-  const looped = loop ? out.map((segment) => withChordLoop(segment, (loop as Readonly<Record<string, readonly string[] | undefined>>)[baseType(segment.name)] ?? loop.default, vocab, key, beats)) : out;
+  const drawn = progressions && 'loop' in progressions ? { default: progressions.loop } : undefined;
+  const loop = drawn ?? ctx.recipe?.chordLoop ?? (choices ? ctx.rng.fork('chords/recipe-loop').pick(choices) : undefined);
+  const looped = loop ? out.map((segment) => withChordLoop(segment, (loop as Readonly<Record<string, readonly string[] | undefined>>)[baseType(segment.name)] ?? loop.default, vocab, songKey, beats)) : out;
   return withExplicitChords(ctx, looped);
 }
 
@@ -223,6 +229,25 @@ function pickRoleEntries(bank: readonly BankEntry[], rng: Rng): RolePicks {
   const chorus = selectBankEntry(filterBankByRole(bank, 'chorus'), rng);
   return { verse, preChorus, chorus };
 }
+
+/** A labelled progression as a bank entry: four numerals a bar. */
+function progressionEntry(bars: readonly string[]): BankEntry {
+  return {
+    precedent: bars.join(' | '),
+    sourceKey: 'C',
+    roles: ['verse'],
+    bars: bars.map((bar) => {
+      const numerals = bar.split(' ');
+      return Array.from({ length: 4 }, (_, beat) => numerals[Math.floor((beat * numerals.length) / 4)]!);
+    }),
+  };
+}
+
+const pickedProgressions = (p: Extract<SongProgressions, { readonly verse: unknown }>): RolePicks => ({
+  verse: progressionEntry(p.verse),
+  preChorus: progressionEntry(p.preChorus),
+  chorus: progressionEntry(p.chorus),
+});
 
 function cloneBar(bar: Segment['bars'][number]): Segment['bars'][number] {
   return { ...bar, chords: [...bar.chords] };

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import type { Song } from '@casperaki/song-schema';
+import { producedVocals } from '@casperaki/song-schema/genres';
+import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
 import { finalChoruses, type AceAdlibVoice, type AceInstrument } from '@casperaki/song-schema/ace-layer';
 import {
   ContextMenu,
@@ -18,6 +20,7 @@ import {
 } from '@teamsuzie/ui';
 
 import { soundsApi, soundsQueryKeys } from '../api/sounds';
+import { firstVocalTrack, VocalSwitches } from './sequencer/VocalSwitches';
 import { livePlayer, patternPlayer, type LaneMeters, type MixConfigJson, type ResolvedMix, type SampledAutomation } from '../audio/livePlayer';
 import { fnv1a, useLiveTransport } from '../audio/useLiveTransport';
 import { useLivePosition, useLiveState } from '../audio/useLivePlayer';
@@ -120,6 +123,20 @@ export function TimelineView() {
   const model = useMemo(() => (viewSong ? buildSequencerModel(viewSong, stale.data) : undefined), [viewSong, stale.data]);
   const defs = useMemo(() => indexInstrumentDefinitions(viewSong), [viewSong]);
   const { currentSeconds, playing, isThisSong, seek, liveKey, fetchPayload, editorDirty, live, playPause } = useLiveTransport();
+  // The Tightening and Dry buttons (they act on every vocal track): on the first vocal track's header and the mixer's Vocal strip.
+  const firstVocal = model ? firstVocalTrack(model.tracks) : undefined;
+  const vocalSwitches = (inline: boolean) =>
+    viewSong ? (
+      <VocalSwitches
+        inline={inline}
+        available={live.vocalSwitches}
+        tightening={isTighteningOn(viewSong)}
+        dry={live.dryVocals}
+        showTightening={producedVocals(viewSong.genre)}
+        onTightening={(on) => applyEdit({ kind: 'replaceSong', song: { ...viewSong, vocals: { tightening: on } } })}
+        onDry={(on) => void livePlayer.setDryVocals(on)}
+      />
+    ) : undefined;
   const edits = useTrackEdits(liveKey);
   const [meters, setMeters] = useState<LaneMeters | undefined>(undefined);
   const [metersError, setMetersError] = useState<string | undefined>(undefined);
@@ -1333,6 +1350,7 @@ export function TimelineView() {
                     notPlayed={Boolean(meters?.done && !meters.names.includes(t.name))}
                   />
                   <MuteSolo lane={t.name} muted={live.muted.includes(t.name)} solo={live.solo.includes(t.name)} anySolo={live.solo.length > 0} />
+                  {t.name === firstVocal ? vocalSwitches(true) : null}
                 </div>
                 <div
                   data-lane
@@ -1501,7 +1519,9 @@ export function TimelineView() {
             aria-label="Drag to resize the mixer (double-click: default, large, hidden)"
             title="Drag to resize the mixer. Double-click: default → large → hidden. X shows/hides it; Shift+X: tracks or mixer full view"
           />
-          <Mixer tracks={model.tracks.filter((t) => !t.wordsOnly)} mix={mix} meters={meters} error={mixError ?? (mix ? undefined : metersError)} seconds={currentSeconds} playing={playing} muted={live.muted} solo={live.solo} soundNames={soundNames} onOpenDevice={setDevice} pro={pro} liveKey={liveKey} fetchPayload={fetchPayload} />
+          <Mixer tracks={model.tracks.filter((t) => !t.wordsOnly)} mix={mix} meters={meters} error={mixError ?? (mix ? undefined : metersError)} seconds={currentSeconds} playing={playing} muted={live.muted} solo={live.solo} soundNames={soundNames} onOpenDevice={setDevice} pro={pro} liveKey={liveKey} fetchPayload={fetchPayload}
+            vocalSwitches={vocalSwitches(false)}
+          />
         </div>
       ) : null}
 

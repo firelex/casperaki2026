@@ -91,7 +91,7 @@ export const DEVICES: Readonly<Record<string, DeviceDef>> = {
     title: 'Huge',
     maker: 'Airwindows',
     kind: 'saturation',
-    role: 'Saturation that makes the bass fatter and louder.',
+    role: 'Saturation that makes a sound fatter and edgier (the bass; driven guitars in some styles).',
     params: [p('Huge', amount), p('Nasty', amount)],
   },
   makeKPlateA: {
@@ -139,6 +139,19 @@ export const DEVICES: Readonly<Record<string, DeviceDef>> = {
       p('Sync', (v) => `${(0.5 + v * 7).toFixed(2)} beats`),
       p('Low cut', (v) => fixed(0, ' Hz')(20 * Math.pow(2000 / 20, v))),
       p('High cut', (v) => fixed(0, ' Hz')(200 * Math.pow(18000 / 200, v))),
+    ],
+  },
+  makeBeatFlanger: {
+    title: 'Beat Flanger',
+    maker: 'Casperaki',
+    kind: 'chorus',
+    role: 'Stereo flanger whose sweep follows the beat: slow movement on pads.',
+    params: [
+      p('Mix', amount),
+      p('Cycle', (v) => `${2 ** Math.round(4 * v)} beats`),
+      p('Depth', (v) => fixed(1, ' ms')(v * 6)),
+      p('Feedback', (v) => amount(v * 0.9)),
+      p('Spread', amount),
     ],
   },
   makeSimpleSide: {

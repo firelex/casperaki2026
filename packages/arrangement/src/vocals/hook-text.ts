@@ -14,6 +14,7 @@
 //                                          for no particular style.
 //   substyle: disco                        optional, with a style: the narrower style it was written in (a short
 //                                          lowercase name, e.g. disco, afrobeats, synthwave), for the library
+//   strategy: bubblegum                    optional: how it is meant to catch on (bubblegum, between, edgy; catchy/strategy.ts)
 //   leadin: yes                            optional: a lead-in bar before the 8 bars (default no)
 //   chords: C | G | Am F | F G C G | ...   per bar: 1, 2 (half bars) or 4 (beats) symbols, in C (minor: A minor)
 //   melody: e4:1 g4:1 c5:2 | b4:4- |       sung pitch (C4 = middle C) : length in beats; r:<beats> is a rest;
@@ -24,6 +25,7 @@
 // Pure (no I/O): scripts/build-hooks.mjs reads the text files and writes the bank.
 
 import { QUALITY_INTERVALS, parseChordSymbol, type Chord } from '../hum/chords.js';
+import { STRATEGIES, type Strategy } from './catchy/strategy.js';
 import type { Precedent } from './precedents.js';
 
 export interface HookEntry {
@@ -46,6 +48,7 @@ export interface HookEntry {
     readonly feel: string;
     readonly style?: HookStyle;
     readonly substyle?: string;
+    readonly strategy?: Strategy;
     readonly useOriginal: true;
     readonly useRemix: true;
     readonly source: { readonly kind: 'casperaki' };
@@ -186,7 +189,7 @@ export function parseHookText(text: string, prefix: string): { hooks: HookEntry[
     const line = raw.replace(/(^|\s)#.*$/u, '');
     if (!line.trim()) continue;
     const kv = /^(\w+):\s*(.*)$/u.exec(line.trim());
-    if (kv && /^\S/u.test(line) && ['hook', 'type', 'tempo', 'feel', 'style', 'substyle', 'leadin', 'chords', 'melody'].includes(kv[1]!)) {
+    if (kv && /^\S/u.test(line) && ['hook', 'type', 'tempo', 'feel', 'style', 'substyle', 'strategy', 'leadin', 'chords', 'melody'].includes(kv[1]!)) {
       if (kv[1] === 'hook') blocks.push((cur = {}));
       if (!cur) {
         errors.push(`"${line.trim()}" comes before the first "hook:" line`);
@@ -212,6 +215,8 @@ export function parseHookText(text: string, prefix: string): { hooks: HookEntry[
     const substyle = b['substyle']?.trim();
     if (substyle !== undefined && !/^[a-z][a-z0-9-]{1,23}$/u.test(substyle)) err(`substyle "${substyle}" must be a short lowercase name (letters, digits, hyphens)`);
     if (substyle !== undefined && style === undefined) err('a substyle needs a style (the song style it belongs to)');
+    const strategy = b['strategy']?.trim() as Strategy | undefined;
+    if (strategy !== undefined && !STRATEGIES.includes(strategy)) err(`strategy "${strategy}" is not one of ${STRATEGIES.join(', ')}`);
     const leadin = (b['leadin'] ?? 'no').trim();
     if (!['yes', 'no'].includes(leadin)) err(`leadin must be yes or no, not "${leadin}"`);
     if (!b['chords'] || !b['melody'] || !tm) return;
@@ -243,7 +248,7 @@ export function parseHookText(text: string, prefix: string): { hooks: HookEntry[
         name, originalKey: 'C', key: 'C', tempo: String(Math.round((Number(tm[1]) + Number(tm[2])) / 2)),
         busyness: bank.length / 8, type, start: leadin === 'yes' ? 1 : 0, end: leadin === 'yes' ? 9 : 8,
         lowestNote: sorted[0]!, highestNote: sorted[sorted.length - 1]!, medianNote: sorted[Math.floor(sorted.length / 2)]!,
-        kind: 'hook', tempoMin: Number(tm[1]), tempoMax: Number(tm[2]), feel: b['feel']!.trim(), ...(style ? { style } : {}), ...(substyle ? { substyle } : {}),
+        kind: 'hook', tempoMin: Number(tm[1]), tempoMax: Number(tm[2]), feel: b['feel']!.trim(), ...(style ? { style } : {}), ...(substyle ? { substyle } : {}), ...(strategy ? { strategy } : {}),
         useOriginal: true, useRemix: true, source: { kind: 'casperaki' },
       },
       melody,

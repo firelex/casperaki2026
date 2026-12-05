@@ -1,0 +1,457 @@
+# Formula, edgy: short figures repeated like a chant, few notes in a narrow range, minor loops of three or four chords.
+
+hook: Crumpled Receipt
+type: Verse
+tempo: 96-124
+feel: clipped
+strategy: edgy
+chords: Am | Fmaj7 | C | G | Am | Fmaj7 | C | G
+melody: r:0.5 e4:0.5 e4:0.5 g4:0.5 e4:0.5 e4:1 d4:0.5 | e4:1 d4:1 a3:1.5 r:0.5 |
+        r:0.5 c4:0.5 c4:0.5 d4:0.5 e4:0.5 e4:1 g4:0.5 | d4:1 d4:0.5 c4:0.5 d4:1.5 r:0.5 |
+        r:0.5 e4:0.5 e4:0.5 g4:0.5 e4:0.5 e4:1 d4:0.5 | e4:1 d4:1 a3:1.5 r:0.5 |
+        r:0.5 c4:0.5 c4:0.5 d4:0.5 e4:0.5 e4:1 g4:0.5 | d4:1 d4:0.5 e4:0.5 g4:1.5 r:0.5 |
+
+hook: Back Stairwell
+type: Verse
+tempo: 90-116
+feel: prowling
+strategy: edgy
+chords: Am | C | F | Dm | Am | C | F | Dm
+melody: r:1 c4:0.5 c4:0.5 a3:0.5 d4:0.5 e4:0.5 d4:0.5- | d4:1 a3:1 c4:1.5 r:0.5 |
+        r:1 d4:0.5 d4:0.5 c4:0.5 c4:0.5 a3:0.5 c4:0.5- | c4:1 d4:1 d4:1.5 r:0.5 |
+        r:1 c4:0.5 c4:0.5 a3:0.5 d4:0.5 e4:0.5 d4:0.5- | d4:1 a3:1 c4:1.5 r:0.5 |
+        r:1 d4:0.5 d4:0.5 c4:0.5 c4:0.5 d4:0.5 e4:0.5- | e4:1 e4:1 f4:1.5 r:0.5 |
+
+hook: Ticket Stub Alibi
+type: Verse
+tempo: 100-128
+feel: talky
+strategy: edgy
+chords: Am | Em | Fmaj7 | G | Am | Em | Fmaj7 | G
+melody: e4:0.5 e4:0.5 d4:0.5 d4:0.5 e4:1 d4:1 | e4:1 g4:1 e4:1 r:1 |
+        c4:0.5 c4:0.5 a3:0.5 c4:0.5 d4:1 d4:1 | d4:1 e4:1 d4:1 r:1 |
+        e4:0.5 e4:0.5 d4:0.5 d4:0.5 e4:1 d4:1 | e4:1 g4:1 e4:1 r:1 |
+        c4:0.5 c4:0.5 a3:0.5 c4:0.5 d4:1 d4:1 | d4:1 e4:1 g4:1 r:1 |
+
+hook: Unpaid Meter
+type: Verse
+tempo: 94-120
+feel: sly
+strategy: edgy
+leadin: yes
+chords: C | Dm7 | Am | F | C | Dm7 | Am | F | C
+melody: r:2.5 e4:0.5 e4:0.5 g4:0.5 |
+        d4:1 e4:0.5 d4:1 c4:1 e4:0.5- | e4:1 r:1.5 e4:0.5 e4:0.5 d4:0.5 |
+        c4:1 e4:0.5 c4:1 a3:1 c4:0.5- | c4:1 r:1.5 e4:0.5 e4:0.5 g4:0.5 |
+        d4:1 e4:0.5 d4:1 c4:1 e4:0.5- | e4:1 r:1.5 e4:0.5 e4:0.5 d4:0.5 |
+        c4:1 e4:0.5 c4:1 d4:1 c4:0.5- | c4:1 r:3 |
+
+hook: Elevator Grudge
+type: Verse
+tempo: 98-126
+feel: tense
+strategy: edgy
+chords: Dm | F | C | G | Dm | F | C | G
+melody: r:0.5 d4:0.5 d4:0.5 c4:1 d4:0.5 e4:0.5 e4:0.5- | e4:1 c4:1 a3:1.5 r:0.5 |
+        r:0.5 c4:0.5 c4:0.5 d4:1 e4:0.5 e4:0.5 d4:0.5- | d4:1 e4:1 d4:1.5 r:0.5 |
+        r:0.5 d4:0.5 d4:0.5 c4:1 d4:0.5 e4:0.5 e4:0.5- | e4:1 c4:1 a3:1.5 r:0.5 |
+        r:0.5 c4:0.5 c4:0.5 d4:1 e4:0.5 e4:0.5 d4:0.5- | d4:1 e4:1 g4:1.5 r:0.5 |
+
+hook: Smoke Detector
+type: Verse
+tempo: 92-118
+feel: offbeat
+strategy: edgy
+chords: Am | G | F | Em | Am | G | F | Em
+melody: r:0.5 e4:1 d4:1 e4:1 d4:0.5- | d4:0.5 e4:0.5 e4:0.5 d4:1 a3:1 r:0.5 |
+        r:0.5 c4:1 d4:1 c4:1 d4:0.5- | d4:0.5 g4:0.5 g4:0.5 e4:1 e4:1 r:0.5 |
+        r:0.5 e4:1 d4:1 e4:1 d4:0.5- | d4:0.5 e4:0.5 e4:0.5 d4:1 a3:1 r:0.5 |
+        r:0.5 c4:1 d4:1 c4:1 d4:0.5- | d4:0.5 g4:0.5 g4:0.5 d4:1 e4:1 r:0.5 |
+
+hook: Second Phone
+type: Verse
+tempo: 90-112
+feel: cool
+strategy: edgy
+chords: F | Dm | Am | C | F | Dm | Am | C
+melody: c4:1.5 r:0.5 c4:0.5 c4:0.5 a3:0.5 d4:0.5 | d4:1 e4:1 d4:1 r:1 |
+        e4:1.5 r:0.5 c4:0.5 c4:0.5 d4:0.5 e4:0.5 | g4:1 e4:1 c4:1 r:1 |
+        c4:1.5 r:0.5 c4:0.5 c4:0.5 a3:0.5 d4:0.5 | d4:1 e4:1 d4:1 r:1 |
+        e4:1.5 r:0.5 c4:0.5 c4:0.5 d4:0.5 e4:0.5 | g4:1 e4:1 g4:1 r:1 |
+
+hook: Parking Lot Verdict
+type: Verse
+tempo: 104-132
+feel: chant
+strategy: edgy
+chords: Am | F | Am | G | Am | F | Am | G
+melody: r:0.5 e4:0.5 e4:0.5 g4:1 e4:0.5 e4:0.5 g4:0.5- | g4:0.5 e4:0.5 e4:0.5 d4:1 a3:1 r:0.5 |
+        r:0.5 d4:0.5 d4:0.5 c4:1 d4:0.5 d4:0.5 e4:0.5- | e4:0.5 d4:0.5 d4:0.5 e4:1 g4:1 r:0.5 |
+        r:0.5 e4:0.5 e4:0.5 g4:1 e4:0.5 e4:0.5 g4:0.5- | g4:0.5 e4:0.5 e4:0.5 d4:1 a3:1 r:0.5 |
+        r:0.5 d4:0.5 d4:0.5 c4:1 d4:0.5 d4:0.5 e4:0.5- | e4:0.5 d4:0.5 d4:0.5 e4:1 d4:1 r:0.5 |
+
+hook: Late Reply
+type: Verse
+tempo: 96-122
+feel: dry
+strategy: edgy
+chords: Am | Em7 | F | C | Am | Em7 | F | C
+melody: r:1.5 e4:0.5 e4:0.5 g4:0.5 e4:0.5 e4:0.5 | d4:1 g4:1 e4:1.5 r:0.5 |
+        r:1.5 c4:0.5 c4:0.5 a3:0.5 c4:0.5 c4:0.5 | d4:1 e4:1 c4:1.5 r:0.5 |
+        r:1.5 e4:0.5 e4:0.5 g4:0.5 e4:0.5 e4:0.5 | d4:1 g4:1 e4:1.5 r:0.5 |
+        r:1.5 c4:0.5 c4:0.5 a3:0.5 c4:0.5 c4:0.5 | d4:1 e4:1 g4:1.5 r:0.5 |
+
+hook: Stolen Denim
+type: Verse
+tempo: 90-114
+feel: swagger
+strategy: edgy
+leadin: yes
+chords: F | Am | C | Dm | F | Am | C | Dm | F
+melody: r:3 c4:0.5 c4:0.5 |
+        e4:1 c4:0.5 d4:1 g4:1 e4:0.5- | e4:0.5 c4:1.5 r:1 c4:0.5 c4:0.5 |
+        d4:1 d4:0.5 e4:1 d4:1 e4:0.5- | e4:0.5 c4:1.5 r:1 c4:0.5 c4:0.5 |
+        e4:1 c4:0.5 d4:1 g4:1 e4:0.5- | e4:0.5 c4:1.5 r:1 c4:0.5 c4:0.5 |
+        d4:1 d4:0.5 e4:1 d4:1 c4:0.5- | c4:0.5 a3:1.5 r:2 |
+
+hook: Boiler Needle
+type: Pre-chorus
+tempo: 98-128
+feel: rising
+strategy: edgy
+chords: F | G | Am | Em | F | G | Am | Em
+melody: r:1 c4:0.5 e4:0.5 c4:0.5 e4:0.5 d4:0.5 e4:0.5- | e4:1 e4:1 d4:1.5 r:0.5 |
+        r:1 e4:0.5 g4:0.5 e4:0.5 g4:0.5 g4:0.5 a4:0.5- | a4:1 g4:1 e4:1.5 r:0.5 |
+        r:1 c4:0.5 e4:0.5 c4:0.5 e4:0.5 d4:0.5 e4:0.5- | e4:1 e4:1 d4:1.5 r:0.5 |
+        r:1 e4:0.5 g4:0.5 e4:0.5 g4:0.5 g4:0.5 a4:0.5- | a4:1 a4:1 b4:1.5 r:0.5 |
+
+hook: Fuse Counting
+type: Pre-chorus
+tempo: 100-130
+feel: offbeat
+strategy: edgy
+chords: Dm7 | C | Am7 | G | Dm7 | C | Am7 | G
+melody: r:0.5 e4:1 e4:1 d4:1 e4:0.5- | e4:0.5 g4:0.5 e4:0.5 e4:0.5 g4:1.5 r:0.5 |
+        r:0.5 g4:1 g4:1 e4:1 g4:0.5- | g4:0.5 a4:0.5 g4:0.5 a4:0.5 g4:1.5 r:0.5 |
+        r:0.5 e4:1 e4:1 d4:1 e4:0.5- | e4:0.5 g4:0.5 e4:0.5 e4:0.5 g4:1.5 r:0.5 |
+        r:0.5 g4:1 g4:1 e4:1 g4:0.5- | g4:0.5 a4:0.5 g4:0.5 a4:0.5 b4:1.5 r:0.5 |
+
+hook: Knuckles White
+type: Pre-chorus
+tempo: 94-122
+feel: driving
+strategy: edgy
+leadin: yes
+chords: G | F | Am | Dm | G | F | Am | Dm | G
+melody: r:2.5 e4:0.5 e4:0.5 g4:0.5 |
+        a4:1 a4:0.5 a4:1 g4:1 a4:0.5- | a4:1 r:1.5 e4:0.5 e4:0.5 g4:0.5 |
+        a4:1 a4:0.5 c5:1 a4:1 g4:0.5- | g4:1 r:1.5 e4:0.5 e4:0.5 g4:0.5 |
+        a4:1 a4:0.5 a4:1 g4:1 a4:0.5- | a4:1 r:1.5 e4:0.5 e4:0.5 g4:0.5 |
+        a4:1 a4:0.5 c5:1 b4:1 d5:0.5- | d5:1 r:3 |
+
+hook: Red Line Talk
+type: Pre-chorus
+tempo: 104-134
+feel: urgent
+strategy: edgy
+chords: Am | Dm | F | Em | Am | Dm | F | Em
+melody: e4:0.5 e4:0.5 e4:0.5 e4:0.5 g4:1 e4:1 | d4:1 e4:1 f4:1 r:1 |
+        a4:0.5 a4:0.5 g4:0.5 g4:0.5 a4:1 g4:1 | e4:1 g4:1 g4:1 r:1 |
+        e4:0.5 e4:0.5 e4:0.5 e4:0.5 g4:1 e4:1 | d4:1 e4:1 f4:1 r:1 |
+        a4:0.5 a4:0.5 g4:0.5 g4:0.5 a4:1 g4:1 | e4:1 g4:1 b4:1 r:1 |
+
+hook: Locked Jaw
+type: Pre-chorus
+tempo: 96-126
+feel: simmering
+strategy: edgy
+chords: Dm7 | Em7 | G | Am | Dm7 | Em7 | G | Am
+melody: d4:1 d4:0.5 d4:1 e4:0.5 d4:0.5 e4:0.5- | e4:1 g4:1 e4:1 r:1 |
+        d4:1 d4:0.5 d4:1 g4:0.5 a4:0.5 g4:0.5- | g4:1 a4:1 a4:1 r:1 |
+        d4:1 d4:0.5 d4:1 e4:0.5 d4:0.5 e4:0.5- | e4:1 g4:1 e4:1 r:1 |
+        d4:1 d4:0.5 d4:1 g4:0.5 a4:0.5 g4:0.5- | g4:1 a4:1 c5:1 r:1 |
+
+hook: Warning Flares
+type: Pre-chorus
+tempo: 92-120
+feel: tense
+strategy: edgy
+chords: F | Em | Am | G | F | Em | Am | G
+melody: r:1 e4:0.5 e4:1 g4:0.5 e4:0.5 e4:0.5- | e4:0.5 g4:0.5 e4:1 g4:1.5 r:0.5 |
+        r:1 g4:0.5 g4:1 a4:0.5 e4:0.5 e4:0.5- | e4:0.5 a4:0.5 b4:1 g4:1.5 r:0.5 |
+        r:1 e4:0.5 e4:1 g4:0.5 e4:0.5 e4:0.5- | e4:0.5 g4:0.5 e4:1 g4:1.5 r:0.5 |
+        r:1 g4:0.5 g4:1 a4:0.5 e4:0.5 e4:0.5- | e4:0.5 a4:0.5 b4:1 d5:1.5 r:0.5 |
+
+hook: Doorframe Standoff
+type: Pre-chorus
+tempo: 90-118
+feel: defiant
+strategy: edgy
+chords: C | Am | Dm | G | C | Am | Dm | G
+melody: g4:1.5 r:0.5 e4:0.5 e4:0.5 g4:0.5 g4:0.5 | a4:1 g4:1 e4:1 r:1 |
+        a4:1.5 r:0.5 a4:0.5 c5:0.5 g4:0.5 g4:0.5 | b4:1 a4:1 g4:1 r:1 |
+        g4:1.5 r:0.5 e4:0.5 e4:0.5 g4:0.5 g4:0.5 | a4:1 g4:1 e4:1 r:1 |
+        a4:1.5 r:0.5 a4:0.5 c5:0.5 g4:0.5 g4:0.5 | g4:1 a4:1 b4:1 r:1 |
+
+hook: Boiling Quiet
+type: Pre-chorus
+tempo: 96-124
+feel: coiled
+strategy: edgy
+chords: Am | F | Em | G | Am | F | Em | G
+melody: r:0.5 e4:1.5 e4:0.5 d4:0.5 e4:0.5 d4:0.5 | e4:0.5 g4:1.5 a4:1.5 r:0.5 |
+        r:0.5 g4:1.5 g4:0.5 e4:0.5 g4:0.5 e4:0.5 | g4:0.5 a4:1.5 g4:1.5 r:0.5 |
+        r:0.5 e4:1.5 e4:0.5 d4:0.5 e4:0.5 d4:0.5 | e4:0.5 g4:1.5 a4:1.5 r:0.5 |
+        r:0.5 g4:1.5 g4:0.5 e4:0.5 g4:0.5 e4:0.5 | g4:0.5 a4:1.5 b4:1.5 r:0.5 |
+
+hook: Ladder Up Wrong
+type: Pre-chorus
+tempo: 100-130
+feel: climbing
+strategy: edgy
+leadin: yes
+chords: Dm | F | C | Am | Dm | F | C | Am | Dm
+melody: r:3 e4:0.5 g4:0.5 |
+        a4:1 g4:1 a4:0.5 g4:0.5 g4:0.5 e4:0.5- | e4:1 r:2 g4:0.5 a4:0.5 |
+        c5:1 a4:1 a4:0.5 g4:0.5 g4:0.5 a4:0.5- | a4:1 r:2 e4:0.5 g4:0.5 |
+        a4:1 g4:1 a4:0.5 g4:0.5 g4:0.5 e4:0.5- | e4:1 r:2 g4:0.5 a4:0.5 |
+        c5:1 a4:1 a4:0.5 c5:0.5 d5:0.5 a4:0.5- | a4:1 r:3 |
+
+hook: Three Strike Pulse
+type: Pre-chorus
+tempo: 94-126
+feel: lurching
+strategy: edgy
+chords: Am | G | C | F | Am | G | C | F
+melody: e4:1.5 e4:1 d4:0.5 d4:0.5 e4:0.5- | e4:0.5 e4:0.5 e4:1 g4:1 r:1 |
+        g4:1.5 e4:1 g4:0.5 g4:0.5 e4:0.5- | e4:0.5 a4:0.5 a4:1 c5:1 r:1 |
+        e4:1.5 e4:1 d4:0.5 d4:0.5 e4:0.5- | e4:0.5 e4:0.5 e4:1 g4:1 r:1 |
+        g4:1.5 e4:1 g4:0.5 g4:0.5 e4:0.5- | e4:0.5 a4:0.5 c5:1 c5:1 r:1 |
+
+hook: Bite Mark Melody
+type: Chorus
+tempo: 100-130
+feel: chant
+strategy: edgy
+chords: Am | F | C | Dm7 | Am | F | C | Dm7
+melody: r:0.5 c5:1 c5:0.5 c5:0.5 c5:0.5 e5:0.5 d5:0.5 | c5:2 a4:1.5 r:0.5 |
+        r:0.5 g4:1 g4:0.5 g4:0.5 a4:0.5 g4:0.5 a4:0.5 | c5:2 a4:1.5 r:0.5 |
+        r:0.5 c5:1 c5:0.5 c5:0.5 c5:0.5 e5:0.5 d5:0.5 | c5:2 a4:1.5 r:0.5 |
+        r:0.5 g4:1 g4:0.5 g4:0.5 a4:0.5 g4:0.5 a4:0.5 | c5:2 d5:1.5 r:0.5 |
+
+hook: Glass Knuckle
+type: Chorus
+tempo: 98-128
+feel: hard
+strategy: edgy
+chords: Em | C | Am | G | Em | C | Am | G
+melody: r:1 g4:0.5 g4:0.5 g4:0.5 a4:0.5 g4:0.5 e4:0.5 | g4:2 e4:1.5 r:0.5 |
+        r:1 a4:0.5 a4:0.5 a4:0.5 c5:0.5 a4:0.5 g4:0.5 | b4:2 g4:1.5 r:0.5 |
+        r:1 g4:0.5 g4:0.5 g4:0.5 a4:0.5 g4:0.5 e4:0.5 | g4:2 e4:1.5 r:0.5 |
+        r:1 a4:0.5 a4:0.5 a4:0.5 c5:0.5 a4:0.5 g4:0.5 | b4:2 d5:1.5 r:0.5 |
+
+hook: No Apology Parade
+type: Chorus
+tempo: 96-126
+feel: defiant
+strategy: edgy
+leadin: yes
+chords: C | Am | F | Dm7 | C | Am | F | Dm7 | C
+melody: r:2.5 a4:0.5 a4:0.5 c5:0.5 |
+        e5:1.5 c5:0.5 c5:0.5 a4:1 c5:0.5- | c5:1.5 r:1 a4:0.5 a4:0.5 c5:0.5 |
+        d5:1.5 c5:0.5 c5:0.5 a4:1 g4:0.5- | g4:1.5 r:1 a4:0.5 a4:0.5 c5:0.5 |
+        e5:1.5 c5:0.5 c5:0.5 a4:1 c5:0.5- | c5:1.5 r:1 a4:0.5 a4:0.5 c5:0.5 |
+        d5:1.5 c5:0.5 c5:0.5 d5:1 c5:0.5- | c5:1.5 r:2.5 |
+
+hook: Say It Louder Liar
+type: Chorus
+tempo: 104-134
+feel: taunting
+strategy: edgy
+chords: Am | F | Dm | F | Am | F | Dm | F
+melody: a4:0.5 a4:0.5 g4:1 a4:0.5 e4:0.5 g4:1 | a4:1.5 g4:1 r:1.5 |
+        a4:0.5 a4:0.5 g4:1 a4:0.5 e4:0.5 g4:1 | a4:1.5 g4:1 r:1.5 |
+        a4:0.5 a4:0.5 g4:1 a4:0.5 e4:0.5 g4:1 | a4:1.5 g4:1 r:1.5 |
+        d5:0.5 d5:0.5 c5:1 c5:0.5 c5:0.5 a4:1 | c5:1.5 a4:1 r:1.5 |
+
+hook: Villain Hour
+type: Chorus
+tempo: 94-124
+feel: dark
+strategy: edgy
+chords: F | C | Am | Em | F | C | Am | Em
+melody: r:0.5 g4:0.5 g4:0.5 a4:0.5 a4:0.5 g4:1 c5:0.5- | c5:1 a4:1 g4:1.5 r:0.5 |
+        r:0.5 e4:0.5 e4:0.5 a4:0.5 a4:0.5 g4:1 a4:0.5- | a4:1 g4:1 e4:1.5 r:0.5 |
+        r:0.5 g4:0.5 g4:0.5 a4:0.5 a4:0.5 g4:1 c5:0.5- | c5:1 a4:1 g4:1.5 r:0.5 |
+        r:0.5 e4:0.5 e4:0.5 a4:0.5 a4:0.5 g4:1 a4:0.5- | a4:1 g4:1 b4:1.5 r:0.5 |
+
+hook: Burn My Number
+type: Chorus
+tempo: 102-132
+feel: stomping
+strategy: edgy
+chords: F | Dm | Am | G | F | Dm | Am | G
+melody: c5:1 c5:1 c5:0.5 a4:0.5 c5:0.5 a4:0.5 | d5:2 a4:1 r:1 |
+        c5:1 c5:1 a4:0.5 g4:0.5 a4:0.5 g4:0.5 | b4:2 g4:1 r:1 |
+        c5:1 c5:1 c5:0.5 a4:0.5 c5:0.5 a4:0.5 | d5:2 a4:1 r:1 |
+        c5:1 c5:1 a4:0.5 g4:0.5 a4:0.5 g4:0.5 | b4:2 d5:1 r:1 |
+
+hook: Crooked Halo Club
+type: Chorus
+tempo: 98-128
+feel: swagger
+strategy: edgy
+chords: F | G | Am | C | F | G | Am | C
+melody: r:1 c5:0.5 c5:1 a4:0.5 c5:0.5 g4:0.5- | g4:0.5 a4:0.5 a4:0.5 g4:1.5 r:1 |
+        r:1 c5:0.5 c5:1 a4:0.5 c5:0.5 g4:0.5- | g4:0.5 a4:0.5 a4:0.5 g4:1.5 r:1 |
+        r:1 c5:0.5 c5:1 a4:0.5 c5:0.5 g4:0.5- | g4:0.5 a4:0.5 a4:0.5 g4:1.5 r:1 |
+        r:1 c5:0.5 c5:1 e5:0.5 c5:0.5 d5:0.5- | d5:0.5 d5:0.5 c5:0.5 c5:1.5 r:1 |
+
+hook: Teeth Behind Roses
+type: Chorus
+tempo: 92-122
+feel: sly
+strategy: edgy
+chords: Em | Am | Dm | G | Em | Am | Dm | G
+melody: r:1.5 g4:0.5 g4:0.5 a4:0.5 g4:0.5 g4:0.5 | a4:1.5 g4:1 e4:1 r:0.5 |
+        r:1.5 a4:0.5 a4:0.5 c5:0.5 a4:0.5 a4:0.5 | b4:1.5 a4:1 g4:1 r:0.5 |
+        r:1.5 g4:0.5 g4:0.5 a4:0.5 g4:0.5 g4:0.5 | a4:1.5 g4:1 e4:1 r:0.5 |
+        r:1.5 a4:0.5 a4:0.5 c5:0.5 a4:0.5 a4:0.5 | b4:1.5 d5:1 b4:1 r:0.5 |
+
+hook: Wreck the Quiet
+type: Chorus
+tempo: 100-130
+feel: anthem
+strategy: edgy
+leadin: yes
+chords: Am | F | C | Dm7 | Am | F | C | Dm7 | Am
+melody: r:3 g4:0.5 g4:0.5 |
+        c5:1.5 c5:1 a4:0.5 c5:0.5 a4:0.5 | g4:2 r:1 g4:0.5 g4:0.5 |
+        c5:1.5 c5:1 a4:0.5 d5:0.5 e5:0.5 | c5:2 r:1 g4:0.5 g4:0.5 |
+        c5:1.5 c5:1 a4:0.5 c5:0.5 a4:0.5 | g4:2 r:1 g4:0.5 g4:0.5 |
+        c5:1.5 c5:1 a4:0.5 d5:0.5 c5:0.5 | a4:2 r:2 |
+
+hook: Midnight Has Claws
+type: Chorus
+tempo: 96-128
+feel: minor
+strategy: edgy
+chords: Am | Em | F | Dm | Am | Em | F | Dm
+melody: r:0.5 a4:1 a4:0.5 a4:0.5 g4:0.5 a4:0.5 b4:0.5- | b4:0.5 a4:1.5 g4:1.5 r:0.5 |
+        r:0.5 c5:1 c5:0.5 c5:0.5 a4:0.5 c5:0.5 d5:0.5- | d5:0.5 c5:1.5 a4:1.5 r:0.5 |
+        r:0.5 a4:1 a4:0.5 a4:0.5 g4:0.5 a4:0.5 b4:0.5- | b4:0.5 a4:1.5 g4:1.5 r:0.5 |
+        r:0.5 c5:1 c5:0.5 c5:0.5 a4:0.5 c5:0.5 d5:0.5- | d5:0.5 c5:1.5 d5:1.5 r:0.5 |
+
+hook: Empty Courtroom
+type: Bridge
+tempo: 92-122
+feel: hushed
+strategy: edgy
+chords: Dm7 | G | Am | Am | Dm7 | G | Am | Am
+melody: d4:1 e4:1 d4:1 e4:0.5 d4:0.5- | d4:0.5 d4:1 g4:0.5 g4:1 r:1 |
+        e4:1 d4:1 e4:1 d4:0.5 e4:0.5- | e4:0.5 d4:1 c4:0.5 a3:1 r:1 |
+        d4:1 e4:1 d4:1 e4:0.5 d4:0.5- | d4:0.5 d4:1 g4:0.5 g4:1 r:1 |
+        e4:1 d4:1 e4:1 d4:0.5 e4:0.5- | e4:0.5 d4:1 e4:0.5 e4:1 r:1 |
+
+hook: Falling Evidence
+type: Bridge
+tempo: 98-130
+feel: stark
+strategy: edgy
+chords: F | Am | Dm | C | F | Am | Dm | C
+melody: r:0.5 e5:0.5 e5:0.5 c5:0.5 a4:0.5 a4:0.5 a4:0.5 c5:0.5- | c5:1.5 a4:1 r:1.5 |
+        r:0.5 d5:0.5 d5:0.5 a4:0.5 a4:0.5 g4:0.5 g4:0.5 a4:0.5- | a4:1.5 g4:1 r:1.5 |
+        r:0.5 e5:0.5 e5:0.5 c5:0.5 a4:0.5 a4:0.5 a4:0.5 c5:0.5- | c5:1.5 a4:1 r:1.5 |
+        r:0.5 d5:0.5 d5:0.5 a4:0.5 a4:0.5 g4:0.5 g4:0.5 a4:0.5- | a4:1.5 c5:1 r:1.5 |
+
+hook: Rumour Engine
+type: Bridge
+tempo: 100-128
+feel: muttered
+strategy: edgy
+chords: Am | Dm7 | Em | F | Am | Dm7 | Em | F
+melody: r:0.5 e4:0.5 e4:0.5 e4:0.5 e4:0.5 d4:0.5 e4:0.5 d4:0.5 | d4:1 e4:1.5 r:1.5 |
+        r:0.5 g4:0.5 g4:0.5 g4:0.5 g4:0.5 e4:0.5 g4:0.5 e4:0.5 | a4:1 g4:1.5 r:1.5 |
+        r:0.5 e4:0.5 e4:0.5 e4:0.5 e4:0.5 d4:0.5 e4:0.5 d4:0.5 | d4:1 e4:1.5 r:1.5 |
+        r:0.5 g4:0.5 g4:0.5 g4:0.5 g4:0.5 e4:0.5 g4:0.5 e4:0.5 | a4:1 c5:1.5 r:1.5 |
+
+hook: Last Match Standing
+type: Bridge
+tempo: 94-124
+feel: building
+strategy: edgy
+leadin: yes
+chords: Am | Em | F | G | Am | Em | F | G | Am
+melody: r:2.5 g4:0.5 a4:0.5 g4:0.5 |
+        e4:1 e4:0.5 e4:1 g4:1 a4:0.5- | a4:1 r:1.5 g4:0.5 a4:0.5 g4:0.5 |
+        d4:1 e4:0.5 e4:1 g4:1 a4:0.5- | a4:1 r:1.5 g4:0.5 a4:0.5 g4:0.5 |
+        e4:1 e4:0.5 e4:1 g4:1 a4:0.5- | a4:1 r:1.5 g4:0.5 a4:0.5 g4:0.5 |
+        d4:1 e4:0.5 e4:1 g4:1 a4:0.5 | c5:1.5 r:2.5 |
+
+hook: Tilted Mirror
+type: Bridge
+tempo: 90-118
+feel: lurching
+strategy: edgy
+chords: Am | G | Dm7 | F | Am | G | Dm7 | F
+melody: c5:1.5 a4:1 c5:0.5 c5:0.5 a4:0.5- | a4:0.5 b4:0.5 a4:0.5 g4:1.5 r:1 |
+        c5:1.5 a4:1 a4:0.5 c5:0.5 a4:0.5- | a4:0.5 d5:0.5 c5:0.5 a4:1.5 r:1 |
+        c5:1.5 a4:1 c5:0.5 c5:0.5 a4:0.5- | a4:0.5 b4:0.5 a4:0.5 g4:1.5 r:1 |
+        c5:1.5 a4:1 a4:0.5 c5:0.5 a4:0.5- | a4:0.5 d5:0.5 c5:0.5 c5:1.5 r:1 |
+
+hook: Basement Frequency
+type: Bridge
+tempo: 90-116
+feel: low
+strategy: edgy
+chords: F | Dm7 | C | Am | F | Dm7 | C | Am
+melody: r:1 c4:0.5 c4:0.5 c4:0.5 d4:0.5 d4:0.5 a3:0.5- | a3:0.5 d4:1.5 c4:1.5 r:0.5 |
+        r:1 e4:0.5 e4:0.5 e4:0.5 d4:0.5 d4:0.5 e4:0.5- | e4:0.5 g4:1.5 e4:1.5 r:0.5 |
+        r:1 c4:0.5 c4:0.5 c4:0.5 d4:0.5 d4:0.5 a3:0.5- | a3:0.5 d4:1.5 c4:1.5 r:0.5 |
+        r:1 e4:0.5 e4:0.5 e4:0.5 d4:0.5 d4:0.5 e4:0.5- | e4:0.5 d4:1.5 c4:1.5 r:0.5 |
+
+hook: Sirens For Company
+type: Bridge
+tempo: 102-134
+feel: stuttering
+strategy: edgy
+chords: Em | G | Am7 | F | Em | G | Am7 | F
+melody: e4:0.5 e4:1 g4:0.5 g4:1 a4:0.5 g4:0.5- | g4:0.5 b4:0.5 g4:1.5 r:1.5 |
+        a4:0.5 a4:1 g4:0.5 g4:1 e4:0.5 a4:0.5- | a4:0.5 g4:0.5 a4:1.5 r:1.5 |
+        e4:0.5 e4:1 g4:0.5 g4:1 a4:0.5 g4:0.5- | g4:0.5 b4:0.5 g4:1.5 r:1.5 |
+        a4:0.5 a4:1 g4:0.5 g4:1 e4:0.5 a4:0.5- | a4:0.5 g4:0.5 c5:1.5 r:1.5 |
+
+hook: Confession Booth Static
+type: Bridge
+tempo: 94-124
+feel: raw
+strategy: edgy
+chords: Am | C | Dm7 | G | Am | C | Dm7 | G
+melody: e5:1.5 c5:0.5 c5:0.5 a4:0.5 a4:0.5 c5:0.5- | c5:0.5 g4:1 c5:1.5 r:1 |
+        d5:1.5 c5:0.5 c5:0.5 c5:0.5 a4:0.5 g4:0.5- | g4:0.5 a4:1 b4:1.5 r:1 |
+        e5:1.5 c5:0.5 c5:0.5 a4:0.5 a4:0.5 c5:0.5- | c5:0.5 g4:1 c5:1.5 r:1 |
+        d5:1.5 c5:0.5 c5:0.5 c5:0.5 a4:0.5 g4:0.5- | g4:0.5 a4:1 g4:1.5 r:1 |
+
+hook: Pulled Wires
+type: Bridge
+tempo: 100-132
+feel: staccato
+strategy: edgy
+chords: Dm | Am | Em | F | Dm | Am | Em | F
+melody: r:0.5 a4:0.5 r:0.5 a4:0.5 r:0.5 g4:0.5 a4:0.5 a4:0.5- | a4:0.5 g4:0.5 g4:0.5 e4:1 r:1.5 |
+        r:0.5 e4:0.5 r:0.5 e4:0.5 r:0.5 d4:0.5 e4:0.5 g4:0.5- | g4:0.5 g4:0.5 g4:0.5 a4:1 r:1.5 |
+        r:0.5 a4:0.5 r:0.5 a4:0.5 r:0.5 g4:0.5 a4:0.5 a4:0.5- | a4:0.5 g4:0.5 g4:0.5 e4:1 r:1.5 |
+        r:0.5 e4:0.5 r:0.5 e4:0.5 r:0.5 d4:0.5 e4:0.5 g4:0.5- | g4:0.5 g4:0.5 g4:0.5 c5:1 r:1.5 |
+
+hook: Exit Wound
+type: Bridge
+tempo: 96-126
+feel: dramatic
+strategy: edgy
+leadin: yes
+chords: Am | F | Em | Dm | Am | F | Em | Dm | Am
+melody: r:3 c5:0.5 a4:0.5 |
+        c5:1 a4:1 a4:0.5 a4:0.5 g4:0.5 g4:0.5- | g4:0.5 g4:1.5 r:1 c5:0.5 a4:0.5 |
+        d5:1 c5:1 a4:0.5 a4:0.5 g4:0.5 g4:0.5- | g4:0.5 a4:1.5 r:1 c5:0.5 a4:0.5 |
+        c5:1 a4:1 a4:0.5 a4:0.5 g4:0.5 g4:0.5- | g4:0.5 g4:1.5 r:1 c5:0.5 a4:0.5 |
+        d5:1 c5:1 a4:0.5 a4:0.5 c5:0.5 d5:0.5- | d5:0.5 e5:1.5 r:2 |

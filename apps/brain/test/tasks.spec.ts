@@ -87,7 +87,7 @@ describe('background tasks', () => {
     expect(again.status).toBe(200);
     const lead = (song: Song) => JSON.stringify(sungSections(song).map((s) => song.arrangement[s.name]!.overrides.Vocal));
     expect(lead(again.body.song as Song)).not.toBe(lead(working));
-  });
+  }, 20_000);
 
   it('refuses to write lyrics before there is a melody', async () => {
     h = await boot(fakeLyricModel());

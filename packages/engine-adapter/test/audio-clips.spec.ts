@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { SONG_SECTION_TYPES, SongSchema, sectionStartSec, vocalTakeFingerprint, type Sha256, type Song } from '@casperaki/song-schema';
+import { dryVocals, SONG_SECTION_TYPES, SongSchema, sectionStartSec, vocalTakeFingerprint, type Sha256, type Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import { applyVocalFx, SECTION_TYPES } from '@casperaki/arrangement';
@@ -240,6 +240,38 @@ describe('vocal fx patches', () => {
     const song = applyVocalFx({ ...base(), aiArtifacts: [soulx(seg)] } as Song, { patches: [old], dropped: [] });
     expect(song.aiArtifacts.find((a) => a.kind === 'vocal-fx')?.vocalFx?.mode).toBe('replace');
     expect(wet(song)).toEqual([whole]);
+  });
+
+  // docs/superpowers/specs/2026-12-05-vocal-render-design.md: the Tightening and Dry switches.
+  const out = (c: string) => ({ uri: `vocal-take:${sha(c)}.ogg`, sha256: sha(c), durationSeconds: 9.7 });
+  const versions = { variants: { dry: out('b'), loose: out('c'), looseDry: out('d') } };
+  const clipOf = (c: string) => ({ segment: seg, key: `take-${sha(c)}.ogg`, sourcePath: `/t/${sha(c)}.ogg`, durationSec: 9.7 });
+
+  it('tightening off plays the as-sung take; patches made from the take put on the beat do not play over it', () => {
+    const song = { ...withFx([fx(seg, 'hardTune', 2, 3)], [soulx(seg, versions)]), vocals: { tightening: false } } as Song;
+    expect(wet(song)).toEqual([clipOf('c')]);
+  });
+
+  it('dry plays the dry take and no FX patches', () => {
+    const song = withFx([fx(seg, 'hardTune', 2, 3), fx(seg, 'delayThrow', 5, 6)], [soulx(seg, versions)]);
+    expect(wet(song)).toHaveLength(4);
+    expect(wet(dryVocals(song))).toEqual([clipOf('b')]);
+    expect(wet(dryVocals({ ...song, vocals: { tightening: false } } as Song))).toEqual([clipOf('d')]);
+  });
+
+  it('dry with a telephone patch leaves the backings whole', () => {
+    const backing = { ...take(seg, 'Backing vocals 1', 'soulx-vocal'), ...versions, id: 'b1' };
+    const tel = { ...fx(seg, 'hardTune', 2, 3), fx: { ...fx(seg, 'hardTune', 2, 3).fx, effect: 'telephone' as never } };
+    const song = withFx([tel], [soulx(seg, versions), backing]);
+    const bv = (s: Song) => clipsInsts(lower(s, '/t')).find((j) => j.name.startsWith('Backing vocals 1'))!.clips as unknown[];
+    expect(bv(song).length).toBeGreaterThan(1);
+    expect(bv(dryVocals(song))).toEqual([clipOf('b')]);
+  });
+
+  it('a take without versions plays its stored file with tightening off and dry', () => {
+    const song = { ...base(), aiArtifacts: [soulx(seg)], vocals: { tightening: false } } as Song;
+    expect(wet(song)).toEqual([whole]);
+    expect(wet(dryVocals(song))).toEqual([whole]);
   });
 
   it('a muted take (rap): patches stop playing, nothing plays on the lane', () => {

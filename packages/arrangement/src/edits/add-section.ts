@@ -8,6 +8,7 @@ import { orchestrate } from '../orchestrate/index.js';
 import { SECTION_TYPES } from '../structure/index.js';
 import { parseSong, type Song } from '@casperaki/song-schema';
 
+import { CHOSEN_MELODIES_PARAM } from '../vocals/catchy/choose.js';
 import { WRITTEN_LYRICS_PARAM } from '../vocals/written-lyrics.js';
 import { generatorParams, TrackEditError } from './track-edits.js';
 
@@ -76,7 +77,10 @@ export function addSection(working: Song, type: string, index: number, bars?: nu
   // The sections are recorded in the generator params, so what regenerates the song (lyrics first, a new melody, Sing's
   // checks) knows the new section; a song with renamed sections keeps its params (the generator cannot name them).
   const named = structure.every((s, i) => i === index || s.name === working.songStructure[i < index ? i : i - 1]!.name);
-  const generator = named ? { ...working.generator, params: { ...params, params: { ...(params.params ?? {}), structure } } } : working.generator;
+  // and the melody chosen for a type the song did not sing before.
+  const chosen = generatorParams(regenerated).params?.[CHOSEN_MELODIES_PARAM];
+  const melodies = chosen === undefined ? {} : { [CHOSEN_MELODIES_PARAM]: chosen };
+  const generator = named ? { ...working.generator, params: { ...params, params: { ...(params.params ?? {}), structure, ...melodies } } } : working.generator;
   const song = parseSong({ ...working, generator, songStructure, arrangement: { ...working.arrangement, [name]: filtered } });
   return { song, name };
 }

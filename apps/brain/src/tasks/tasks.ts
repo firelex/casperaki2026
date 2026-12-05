@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorParams, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { canonicalStringifySong, parseSong, producedVocals, rapLineCount, userAudioTracks, type MixOverrides, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -32,6 +32,7 @@ import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionL
 import type { EventHub } from '../events.js';
 import type { ChatModel } from '../llm/chatModel.js';
 import { drawInspiration } from '../lyrics/inspiration.js';
+import { chorusFormOf, lyricHabits } from '../lyrics/genreHabits.js';
 import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst } from '../lyrics/lyricsFirst.js';
 import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, planSinging, SingError } from '../sing/plan.js';
@@ -54,13 +55,15 @@ import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, gainTo, OUTRO_LUFS, TALK_BED_L
 import { wavLevels, wavSeconds } from '../routes/renders.js';
 import { castingVideoInput, isLeadTake, isRapTake, judgeVrmPath, missingJudgeVrms, performedRap, takeLevels } from '../casting/video.js';
 import { JUDGE_IDS, LAYOUTS, type CastingRenderRequest, type CastingVideoInput, type VideoPlan } from '@casperaki/video';
+import { BROWSER_FILES_VERSION } from '../casting/browserFiles.js';
 import { liveCastingKey, stageLiveCasting, type LiveCastingManifest } from '../casting/live.js';
 
 /** Which engine stages live castings: where the brain's @casperaki/video link points (pnpm's folder for a git
  *  dependency holds its commit). */
 const ENGINE_ID = realpathSync(fileURLToPath(new URL('../../node_modules/@casperaki/video', import.meta.url)));
-/** The shared live files' folder name: one per engine. */
-const ENGINE_KEY = createHash('sha256').update(ENGINE_ID).digest('hex').slice(0, 16);
+/** The shared live files' folder name: one per engine and way of shrinking files for the browser (a shared file is
+ *  never changed once there). */
+const ENGINE_KEY = createHash('sha256').update(ENGINE_ID).update(`\0browser-files-v${BROWSER_FILES_VERSION}`).digest('hex').slice(0, 16);
 import { songTiming } from '../video/videoInput.js';
 import { checkDesign, RealisticDesignSchema, type RealisticDesign } from '../avatars/realisticDesign.js';
 import { makeSpeakingVoice, SpeakingVoiceOptionsSchema, type SpeakingSinger, type SpeakingVoiceDeps } from '../singers/speakingVoiceTask.js';
@@ -235,6 +238,8 @@ export interface CastingVideoDeps {
   readonly planCastingVideo: (request: Omit<CastingRenderRequest, 'outPath'>) => Promise<VideoPlan>;
   /** The engine's stageLiveFiles: the bundled assets (fonts, logo, lighting) and a plan's files into a folder. */
   readonly stageLiveFiles: (plan: VideoPlan, publicDir: string) => Promise<void>;
+  /** Makes a staged file lighter for the browser in place (browserFiles.ts optimizeForBrowser; tests pass none). */
+  readonly optimizeForBrowser: (file: string, cacheDir: string, ffmpegBin: string) => Promise<void>;
 }
 export const CASTING_VIDEO_NOT_SET_UP =
   'Casting videos are not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR, BRAIN_DANCE_CLIPS_DIR and BRAIN_VOCAL_TAKES_DIR.';
@@ -861,7 +866,7 @@ export class BackgroundTasks {
     const input = this.castingVideoInputFor(ownerId, soundtrack.id, dancerIds, rapperId);
     // The engine's own folder names its commit (a git dependency); the people's VRM files can be rebuilt in place.
     const vrms = [input.singer.vrm, ...input.judges.map((j) => j.vrm), ...input.dancers.map((d) => d.vrm), input.rapper?.vrm].filter((v): v is string => v !== undefined);
-    const salt = [ENGINE_ID, ...vrms.map((f) => `${f}@${statSync(f).mtimeMs}`)].join('\n');
+    const salt = [ENGINE_KEY, ...vrms.map((f) => `${f}@${statSync(f).mtimeMs}`)].join('\n');
     const key = liveCastingKey(input, orientation, salt);
     const { width, height } = LAYOUTS[orientation];
     const wav = this.soundtrackWav(soundtrack.id);
@@ -869,7 +874,8 @@ export class BackgroundTasks {
       dir: this.liveCastingDir(ownerId, key),
       sharedDir: this.liveSharedDir(ENGINE_KEY),
       stage: (plan, dir) => c.stageLiveFiles(plan, dir),
-      plan: () => c.planCastingVideo({ input, orientation, packsDir: c.packsDir, clipsDir: c.clipsDir, assetsDir: c.assetsDir, danceClipsDir: c.danceClipsDir }),
+      optimize: (file) => c.optimizeForBrowser(file, join(resolve(c.filesDir), 'live', 'optimized'), c.ffmpegBin),
+      plan: () => c.planCastingVideo({ input, orientation, packsDir: c.packsDir, clipsDir: c.clipsDir, assetsDir: c.assetsDir, danceClipsDir: c.danceClipsDir, crowdSprites: true }),
       encodeSoundtrack: (out) => execFileSync(c.ffmpegBin, ['-loglevel', 'error', '-y', '-i', wav, '-codec:a', 'libmp3lame', '-b:a', '192k', out]),
       manifest: { key, width, height, durationSeconds: input.timeline.durationSeconds, filesBase: `/api/songs/${songId}/casting/live/${key}/files/`, sharedBase: `/api/live-files/${ENGINE_KEY}/` },
     });
@@ -1342,6 +1348,7 @@ export class BackgroundTasks {
           const words = sung.find((x) => x.name === p.part || x.type === p.part)?.words.filter((w) => w.length > 0) ?? [];
           return words.length >= p.lines ? [{ type: p.part, label: label(p.part, p.type), lines: words.slice(0, p.lines) }] : [];
         });
+      const melodyStyle = melodyStyleOf(generatorContext(params));
       const lyrics = await writeLyricsFirst(model, {
         types,
         ...(chosen ? { kept } : {}),
@@ -1349,6 +1356,8 @@ export class BackgroundTasks {
         genre: params.genre,
         recentOpenings: recentOpenings(this.deps.store, task.ownerId, songId),
         inspiration: drawInspiration(Math.random),
+        ...(hasPhrasing(generatorContext(params)) ? { subPhrases: true } : {}),
+        ...(isCatchy(generatorContext(params)) ? { habits: lyricHabits(params.genre, melodyStyle), chorusForm: chorusFormOf(params.seed, melodyStyle), ...(melodyStyle ? { melodyStyle } : {}) } : {}),
       });
       return { lyricsFirst: lyrics };
     }

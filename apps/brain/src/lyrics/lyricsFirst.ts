@@ -7,7 +7,10 @@
 // naming the lines. The arrangement then bends a rhythm to the words (applyLyricsFirst).
 
 import { baseGenre, genreRecipe } from '@casperaki/song-schema';
-import { checkFreeLyrics, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, type FreeLyricsProblem, type LyricsByType } from '@casperaki/arrangement';
+import type { MelodyStyle } from '@casperaki/song-schema/melody-styles';
+
+import { chorusFormText, chorusProblems, type ChorusForm } from './genreHabits.js';
+import { checkFreeLyrics, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, splitMarks, type FreeLyricsProblem, type LyricsByType } from '@casperaki/arrangement';
 import { z } from 'zod';
 
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
@@ -56,10 +59,35 @@ export interface LyricsFirstRequest {
   /** First lines of the owner's recent songs (the new song must not start like them). */
   readonly recentOpenings: readonly string[];
   readonly inspiration: { readonly artist: string; readonly situation: string };
+  /** How the genre's lyrics are built (lyricHabits), for songs with the new melodies. */
+  readonly habits?: readonly string[];
+  /** How the chorus repeats, for the same songs. */
+  readonly chorusForm?: ChorusForm;
+  /** The song's melody style, whose form it is. */
+  readonly melodyStyle?: MelodyStyle;
   /** Parts that keep their words (Write lyrics of some kinds only): shown to the model so the new words go with them,
    *  and checked with them (a rhyme word not used twice in the song). */
   readonly kept?: readonly { readonly type: string; readonly label: string; readonly lines: readonly string[] }[];
+  /** Songs made with phrasing: the writer marks each line's sub-phrases with " / " (the arrangement stores them apart
+   *  from the words and holds notes only at their ends). */
+  readonly subPhrases?: boolean;
 }
+
+const SUB_PHRASES_ASK = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
+const SUB_PHRASES_REPAIR = "Do not start or end a line with ' / ', and never put two in a row.";
+/** A line without its sub-phrase marks, as the checks read it. */
+const unmarked = (line: string) => line.replace(/\s*\/\s*/gu, ' ').trim();
+/** A line's marks are wrong as the arrangement reads them (splitMarks: one at its start or end, or two with no word between). */
+const badMarks = (line: string): boolean => {
+  try {
+    splitMarks(line);
+    return false;
+  } catch (err) {
+    // Only the arrangement's refusal of the marks; anything else is a bug and stands.
+    if (err instanceof Error && err.message.startsWith('sub-phrases:')) return true;
+    throw err;
+  }
+};
 
 const GENRE_LABELS: Readonly<Record<string, string>> = {
   ballad: 'pop ballad',
@@ -83,10 +111,13 @@ function verses(r: LyricsFirstRequest): string {
 }
 
 /** The most syllables a line may have: the genre recipe's (EDM: short lines for its simple hooks), else the standard. */
-const lineMax = (r: LyricsFirstRequest): number => genreRecipe(r.genre)?.lyricLineMaxSyllables ?? MAX_LINE_SYLLABLES;
+/** Songs with the new melodies follow their own rules for lines, not the recipe's (owner 2026-12-04: "The new rules trump
+ *  everything"). */
+const recipeRules = (r: LyricsFirstRequest) => (r.chorusForm ? undefined : genreRecipe(r.genre));
+const lineMax = (r: LyricsFirstRequest): number => recipeRules(r)?.lyricLineMaxSyllables ?? MAX_LINE_SYLLABLES;
 
 /** A genre recipe's vocal space (Casperaki Pop): every second line ends early, the singer resting after it. */
-const shortLineMax = (r: LyricsFirstRequest): number | undefined => genreRecipe(r.genre)?.vocalSpace?.shortLineMaxSyllables;
+const shortLineMax = (r: LyricsFirstRequest): number | undefined => recipeRules(r)?.vocalSpace?.shortLineMaxSyllables;
 
 function shortLines(r: LyricsFirstRequest): string[] {
   const max = shortLineMax(r);
@@ -105,17 +136,20 @@ function brief(r: LyricsFirstRequest): string {
     "How today's chart pop lyrics are written:",
     '- Plain, conversational words, the way people talk and text now: contractions, everyday slang where it fits, mostly short words. Nothing poetic or old-fashioned.',
     lineMax(r) === MAX_LINE_SYLLABLES
-      ? `- Short, punchy lines: every line has ${MIN_LINE_SYLLABLES} to ${MAX_LINE_SYLLABLES} syllables, most of them 5 to 9.`
+      ? `- Short, punchy lines: every line has ${MIN_LINE_SYLLABLES} to ${MAX_LINE_SYLLABLES} syllables${r.habits ? '' : ', most of them 5 to 9'}.`
       : `- Very short lines, because the melody is simple, with few long notes: every line has ${MIN_LINE_SYLLABLES} to ${lineMax(r)} syllables, most of them ${MIN_LINE_SYLLABLES} or ${MIN_LINE_SYLLABLES + 1}.`,
     ...shortLines(r),
-    ...(genreRecipe(r.genre)?.lyricBrief ?? []).map((line) => `- ${line}`),
-    '- The chorus is the hook: it is built on the title (or a short phrase from it), sung at least twice in the chorus. Repeating a line, or a line with one word changed, is good. It should be easy to sing along to after one listen.',
+    ...(recipeRules(r)?.lyricBrief ?? []).map((line) => `- ${line}`),
+    ...(r.habits ?? []).map((line) => `- ${line}`),
+    ...(r.chorusForm ? [`- ${chorusFormText(r.chorusForm, r.melodyStyle)}`] : []),
+    `- The chorus is the hook: it is built on the title (or a short phrase from it), sung at least twice in the chorus.${r.chorusForm ? '' : ' Repeating a line, or a line with one word changed, is good.'} It should be easy to sing along to after one listen.`,
     '- Verses tell a simple, relatable situation with one or two specific details (a place, a thing, a moment), not a list of images.',
     '- Direct emotion and attitude: confident, cheeky, hurt, defiant, giddy or in love. Say what you feel.',
     '- A pre-chorus builds tension toward the chorus; a bridge turns the story or the feeling.',
     '- Use only common English words: no made-up words, no numbers written as digits. The singer may be a man or a woman, so never say what the singer is (no "girl", "boy", "man", "woman" about the singer).',
     'Same shape twice: in the verses and the chorus, lines 3 and 4 are sung to the same rhythm as lines 1 and 2. So line 3 has the same number of syllables as line 1 (one more or one fewer at most), and line 4 the same as line 2, with the stressed syllables in about the same places. The bridge and the pre-chorus are free.',
     'Rhymes: in each group of 4 lines, line 4 rhymes with line 2 (lines 1 and 3 need not rhyme); in a group of 2 lines, the two lines rhyme; in a group of 3, line 3 rhymes with line 1. Near rhymes are fine, as in real pop. A word may end two lines of the song only when it is a word of the title or the whole line is repeated.',
+    ...(r.subPhrases ? [SUB_PHRASES_ASK] : []),
     `Write it the way ${r.inspiration.artist} writes: their attitude, their kind of hook and their everyday wording. Write completely new lines; do not reuse any of their actual lyrics.`,
     `The song is about: ${r.inspiration.situation}.`,
     ...(r.kept && r.kept.length > 0
@@ -170,7 +204,16 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
     // Checked with the parts that keep their words; only the new parts' problems are sent back.
     const keptLines = Object.fromEntries((r.kept ?? []).map((k) => [k.type, k.lines]));
     const keptCounts = Object.fromEntries((r.kept ?? []).map((k) => [k.type, k.lines.length]));
-    const problems = checkFreeLyrics({ ...keptLines, ...parsed }, { ...keptCounts, ...counts }, r.title, r.recentOpenings, shortLineMax(r), lineMax(r)).filter((p) => p.type in counts);
+    // The checks read the lines without their sub-phrase marks.
+    const plain = r.subPhrases ? Object.fromEntries(Object.entries(parsed).map(([type, lines]) => [type, lines.map(unmarked)])) : parsed;
+    const problems = checkFreeLyrics({ ...keptLines, ...plain }, { ...keptCounts, ...counts }, r.title, r.recentOpenings, shortLineMax(r), lineMax(r)).filter((p) => p.type in counts);
+    const form = r.chorusForm;
+    if (form) {
+      for (const t of r.types.filter((x) => x.type === 'chorus')) problems.push(...chorusProblems(plain[t.type] ?? [], form, r.title, r.melodyStyle).map((p) => ({ ...p, type: t.type })));
+    }
+    if (r.subPhrases) {
+      for (const [type, lines] of Object.entries(parsed)) lines.forEach((line, i) => badMarks(line) && problems.push({ type, line: i, message: SUB_PHRASES_REPAIR }));
+    }
     if (problems.length === 0) return parsed;
     wrong = problems.map((p) => describeProblem(p, r)).join('\n');
     messages.push(

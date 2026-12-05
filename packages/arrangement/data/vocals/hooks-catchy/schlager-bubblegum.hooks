@@ -1,0 +1,416 @@
+# Schlager, bubblegum: 10 verses, 10 pre-choruses, 10 choruses, 10 bridges. Warm, swaying lines on chord notes; the main
+# idea always comes back on the same pitches.
+
+hook: Cafe By The Pier
+type: Verse
+tempo: 108-128
+feel: sunny
+style: schlager
+strategy: bubblegum
+chords: C | Am | F | G | C | Am | F | G
+melody: r:0.5 e4:0.5 e4:0.5 e4:0.5 g4:1 e4:1 | c4:1.5 a3:1.5 r:1 | r:0.5 a3:0.5 a3:0.5 c4:0.5 f4:1 c4:1 | d4:2 r:2 |
+        r:0.5 e4:0.5 e4:0.5 e4:0.5 g4:1 e4:1 | c4:1.5 e4:1.5 r:1 | r:0.5 a3:0.5 a3:0.5 c4:0.5 f4:1 c4:1 | d4:1 b3:2 r:1 |
+
+hook: Postcard Summer
+type: Verse
+tempo: 112-130
+feel: swaying
+style: schlager
+strategy: bubblegum
+leadin: yes
+chords: G | C | F | G | C | C | F | G | C
+melody: r:3 g3:0.5 b3:0.5 |
+        c4:1.5 e4:0.5 c4:2 | a3:2 r:2 | b3:1.5 d4:0.5 b3:2 | c4:2 r:1 g3:0.5 b3:0.5 |
+        c4:1.5 e4:0.5 c4:2 | f4:2 r:2 | d4:1.5 f4:0.5 d4:1 b3:1 | c4:3 r:1 |
+
+hook: Two Coffees Please
+type: Verse
+tempo: 104-122
+feel: chatty
+style: schlager
+strategy: bubblegum
+chords: C | G | G | C | C | G | G7 | C
+melody: e4:0.5 e4:1 d4:0.5 e4:1 c4:1 | d4:1 b3:1.5 r:1.5 | d4:0.5 d4:1 c4:0.5 d4:1 b3:1 | c4:1 e4:1.5 r:1.5 |
+        e4:0.5 e4:1 d4:0.5 e4:1 c4:1 | d4:1 g4:1.5 r:1.5 | f4:0.5 f4:1 e4:0.5 d4:1 b3:1 | c4:2.5 r:1.5 |
+
+hook: Harbour Lamps
+type: Verse
+tempo: 100-118
+feel: longing
+style: schlager
+strategy: bubblegum
+chords: Am | F | C | G | Am | F | C | G
+melody: r:1 a3:0.5 c4:0.5 e4:1.5 c4:0.5 | c4:1 a3:2 r:1 | r:1 g3:0.5 c4:0.5 e4:1.5 c4:0.5 | d4:3 r:1 |
+        r:1 a3:0.5 c4:0.5 e4:1.5 c4:0.5 | c4:1 f4:2 r:1 | r:1 e4:0.5 e4:0.5 c4:1.5 e4:0.5 | d4:3 r:1 |
+
+hook: Mountain Bus
+type: Verse
+tempo: 116-134
+feel: cheerful
+style: schlager
+strategy: bubblegum
+chords: C | C | Fmaj7 | Fmaj7 | C | C | G | C
+melody: g3:1 c4:0.5 c4:1 e4:1.5 | d4:1 c4:2 r:1 | a3:1 c4:0.5 c4:1 f4:1.5 | e4:1 c4:2 r:1 |
+        g3:1 c4:0.5 c4:1 e4:1.5 | d4:1 e4:2 r:1 | d4:1 d4:0.5 b3:1 d4:1.5 | c4:3 r:1 |
+
+hook: Red Umbrella
+type: Verse
+tempo: 108-126
+feel: flirty
+style: schlager
+strategy: bubblegum
+chords: F | C | G | Am | F | C | G7 | C
+melody: r:0.5 c4:1 a3:0.5 c4:1 c4:1 | e4:1.5 c4:1 r:1.5 | r:0.5 d4:1 b3:0.5 d4:1 d4:1 | c4:1.5 a3:1 r:1.5 |
+        r:0.5 c4:1 a3:0.5 c4:1 c4:1 | e4:1.5 g4:1 r:1.5 | r:0.5 f4:1 d4:0.5 b3:1 d4:1 | c4:2.5 r:1.5 |
+
+hook: Our Old Street
+type: Verse
+tempo: 100-116
+feel: nostalgic
+style: schlager
+strategy: bubblegum
+chords: C | Em | F | G | C | Em | F | G
+melody: e4:2 c4:0.5 e4:1.5 | b3:1 g3:1.5 r:1.5 | a3:2 a3:0.5 c4:1.5 | d4:1 b3:1.5 r:1.5 |
+        e4:2 c4:0.5 e4:1.5 | b3:1 e4:1.5 r:1.5 | f4:2 c4:0.5 a3:1.5 | b3:2.5 r:1.5 |
+
+hook: Borrowed Accordion
+type: Verse
+tempo: 112-130
+feel: dancing
+style: schlager
+strategy: bubblegum
+leadin: yes
+chords: G | C | A7 | Dm | G | C | A7 | Dm | G
+melody: r:3 e4:0.5 f4:0.5 |
+        g4:1.5 e4:0.5 g4:1 e4:1 | e4:2 r:2 | d4:1.5 f4:0.5 d4:2 | b3:2 r:1 e4:0.5 f4:0.5 |
+        g4:1.5 e4:0.5 g4:1 e4:1 | c#4:2 r:2 | f4:1.5 d4:0.5 f4:1 d4:1 | d4:3 r:1 |
+
+hook: Saturday Shoes
+type: Verse
+tempo: 118-135
+feel: bouncy
+style: schlager
+strategy: bubblegum
+chords: C | F | C | G | C | F | C | G
+melody: c4:0.5 c4:0.5 r:0.5 c4:0.5 e4:1 c4:1 | f4:2 r:2 | c4:0.5 c4:0.5 r:0.5 c4:0.5 e4:1 c4:1 | d4:2 r:2 |
+        c4:0.5 c4:0.5 r:0.5 c4:0.5 e4:1 c4:1 | a3:2 r:2 | e4:0.5 e4:0.5 r:0.5 e4:0.5 g4:1 e4:1 | d4:2 r:2 |
+
+hook: Slow Sunday River
+type: Verse
+tempo: 100-114
+feel: gentle
+style: schlager
+strategy: bubblegum
+chords: F | G | C | Am | F | G | C | C
+melody: c4:1 a3:1.5 c4:1.5 | b3:1 d4:2 r:1 | e4:1 c4:1.5 e4:1.5 | c4:1 a3:2 r:1 |
+        c4:1 a3:1.5 c4:1.5 | b3:1 d4:1 g4:1 r:1 | e4:1 c4:1.5 d4:1.5 | c4:3 r:1 |
+
+hook: Nearly Midnight Now
+type: Pre-chorus
+tempo: 108-128
+feel: rising
+style: schlager
+strategy: bubblegum
+chords: F | G | Em | Am | F | G | F | G
+melody: f4:1.5 f4:0.5 a4:1 f4:1 | g4:2 r:2 | g4:1.5 g4:0.5 b4:1 g4:1 | a4:2 r:2 |
+        f4:1.5 f4:0.5 a4:1 f4:1 | g4:1 b4:1.5 r:1.5 | a4:1.5 a4:0.5 c5:1 a4:1 | b4:3 r:1 |
+
+hook: Take My Coat
+type: Pre-chorus
+tempo: 112-130
+feel: flirty
+style: schlager
+strategy: bubblegum
+chords: Dm | G | C | A7 | Dm | G | F | G
+melody: r:0.5 d4:0.5 f4:0.5 f4:0.5 f4:1 a4:1 | g4:2 r:2 | r:0.5 e4:0.5 g4:0.5 g4:0.5 g4:1 e4:1 | a4:2 r:2 |
+        r:0.5 d4:0.5 f4:0.5 f4:0.5 f4:1 a4:1 | b4:2 r:2 | r:0.5 a4:0.5 c5:0.5 c5:0.5 c5:1 a4:1 | d5:3 r:1 |
+
+hook: Lantern Procession
+type: Pre-chorus
+tempo: 104-122
+feel: solemn
+style: schlager
+strategy: bubblegum
+leadin: yes
+chords: C | F | C | G | Am | F | C | Dm | G
+melody: r:3 e4:0.5 g4:0.5 |
+        a4:2 f4:1 a4:1 | g4:2 r:2 | g4:2 b4:1 g4:1 | a4:2 r:1 e4:0.5 g4:0.5 |
+        a4:2 f4:1 a4:1 | c5:2 r:2 | a4:2 d5:1 c5:1 | b4:3 r:1 |
+
+hook: Warm Sand Boogie
+type: Pre-chorus
+tempo: 116-134
+feel: dancing
+style: schlager
+strategy: bubblegum
+chords: Am | G | F | G | Am | G | F | G
+melody: e4:0.5 a4:1 g4:0.5 a4:1 e4:1 | g4:1.5 d4:1 r:1.5 | f4:0.5 a4:1 g4:0.5 a4:1 f4:1 | g4:2.5 r:1.5 |
+        e4:0.5 a4:1 g4:0.5 a4:1 e4:1 | g4:1.5 b4:1 r:1.5 | a4:0.5 c5:1 b4:0.5 c5:1 a4:1 | b4:2.5 r:1.5 |
+
+hook: Ribbon Sky
+type: Pre-chorus
+tempo: 100-118
+feel: dreamy
+style: schlager
+strategy: bubblegum
+chords: C | C7 | F | Fm | C | C7 | Dm | G
+melody: r:1 e4:0.5 g4:1 g4:1.5 | bb4:2 g4:1 r:1 | r:1 f4:0.5 a4:1 a4:1.5 | ab4:2 f4:1 r:1 |
+        r:1 e4:0.5 g4:1 g4:1.5 | bb4:2 c5:1 r:1 | r:1 f4:0.5 a4:1 d5:1.5 | b4:3 r:1 |
+
+hook: Turn The Key
+type: Pre-chorus
+tempo: 110-128
+feel: eager
+style: schlager
+strategy: bubblegum
+chords: F | C | Dm | Am | F | C | D7 | G
+melody: a4:1 f4:1 r:0.5 a4:1.5 | g4:1 e4:1.5 r:1.5 | f4:1 d4:1 r:0.5 f4:1.5 | e4:2.5 r:1.5 |
+        a4:1 f4:1 r:0.5 a4:1.5 | g4:1 c5:1.5 r:1.5 | a4:1 f#4:1 r:0.5 a4:1.5 | b4:2.5 r:1.5 |
+
+hook: Soft Thunder Coming
+type: Pre-chorus
+tempo: 104-120
+feel: stirring
+style: schlager
+strategy: bubblegum
+chords: Am | Em | F | C | Am | Em | F | G
+melody: r:1.5 e4:0.5 a4:1 c5:1 | b4:2 g4:1 r:1 | r:1.5 f4:0.5 a4:1 c5:1 | g4:3 r:1 |
+        r:1.5 e4:0.5 a4:1 c5:1 | b4:3 r:1 | r:1.5 a4:0.5 c5:1 c5:1 | d5:3 r:1 |
+
+hook: Count My Heartbeats
+type: Pre-chorus
+tempo: 118-135
+feel: pulsing
+style: schlager
+strategy: bubblegum
+chords: F | F | G | G | F | F | G | G
+melody: f4:0.5 f4:0.5 r:0.5 f4:0.5 a4:1.5 f4:0.5 | c5:2 r:2 | g4:0.5 g4:0.5 r:0.5 g4:0.5 b4:1.5 g4:0.5 | d5:2 r:2 |
+        f4:0.5 f4:0.5 r:0.5 f4:0.5 a4:1.5 f4:0.5 | a4:2 r:2 | g4:0.5 g4:0.5 r:0.5 g4:0.5 b4:1.5 g4:0.5 | b4:3 r:1 |
+
+hook: Across The Table
+type: Pre-chorus
+tempo: 102-120
+feel: intimate
+style: schlager
+strategy: bubblegum
+leadin: yes
+chords: G | Dm | Em | F | G | Dm | Em | F | G
+melody: r:2.5 d4:0.5 d4:0.5 e4:0.5 |
+        f4:2 a4:2 | g4:2 r:2 | a4:1.5 f4:0.5 a4:2 | g4:2 r:0.5 d4:0.5 d4:0.5 e4:0.5 |
+        f4:2 a4:2 | b4:2 r:2 | c5:1.5 a4:0.5 c5:2 | d5:3 r:1 |
+
+hook: Pockets Of Starlight
+type: Pre-chorus
+tempo: 108-126
+feel: romantic
+style: schlager
+strategy: bubblegum
+chords: C | E7 | Am | F | C | E7 | F | G
+melody: r:0.5 g4:1 e4:0.5 g4:1 e4:1 | g#4:2 e4:1 r:1 | r:0.5 a4:1 e4:0.5 a4:1 c5:1 | a4:3 r:1 |
+        r:0.5 g4:1 e4:0.5 g4:1 e4:1 | g#4:2 b4:1 r:1 | r:0.5 c5:1 a4:0.5 c5:1 a4:1 | b4:3 r:1 |
+
+hook: Roses For Lena
+type: Chorus
+tempo: 110-130
+feel: anthem
+style: schlager
+strategy: bubblegum
+chords: C | Am | F | G | C | Am | F G | C
+melody: e5:1.5 c5:0.5 e5:1 c5:1 | a4:2 r:2 | a4:2 c5:2 | d5:3 r:1 |
+        e5:1.5 c5:0.5 e5:1 c5:1 | c5:1 e5:1.5 r:1.5 | c5:1 a4:1 b4:1 d5:1 | c5:3 r:1 |
+
+hook: Carousel Of Kisses
+type: Chorus
+tempo: 114-132
+feel: dancing
+style: schlager
+strategy: bubblegum
+chords: F | G | C | Am | F | G | C | C
+melody: r:0.5 c5:0.5 c5:0.5 c5:0.5 a4:1 c5:1 | b4:1 d5:2 r:1 | r:0.5 e5:0.5 e5:0.5 e5:0.5 c5:1 e5:1 | c5:3 r:1 |
+        r:0.5 c5:0.5 c5:0.5 c5:0.5 a4:1 c5:1 | b4:1 g4:2 r:1 | r:0.5 g4:0.5 g4:0.5 c5:0.5 e5:1 d5:1 | c5:3 r:1 |
+
+hook: Wine And Moonlight
+type: Chorus
+tempo: 102-120
+feel: romantic
+style: schlager
+strategy: bubblegum
+leadin: yes
+chords: G | C | G | Dm | G | C | G | F G | C
+melody: r:3 g4:0.5 g4:0.5 |
+        c5:2 e5:1.5 d5:0.5 | b4:2 r:2 | a4:2 d5:1.5 c5:0.5 | b4:2 r:1 g4:0.5 g4:0.5 |
+        c5:2 e5:1.5 d5:0.5 | d5:2 r:2 | a4:1 c5:1 d5:1.5 b4:0.5 | c5:3 r:1 |
+
+hook: Barefoot In Rimini
+type: Chorus
+tempo: 112-130
+feel: sunny
+style: schlager
+strategy: bubblegum
+chords: C | F | G | C | C | F | G | C
+melody: g4:1.5 c5:1.5 e5:1 | a4:1.5 c5:1.5 r:1 | b4:1.5 d5:1.5 b4:1 | c5:3 r:1 |
+        g4:1.5 c5:1.5 e5:1 | c5:1.5 a4:1.5 r:1 | b4:1.5 g4:1.5 d5:1 | e5:3 r:1 |
+
+hook: Hearts On Parade
+type: Chorus
+tempo: 108-126
+feel: wide
+style: schlager
+strategy: bubblegum
+chords: Am | F | C | G | Am | F | G | C
+melody: r:1 a4:0.5 c5:0.5 e5:2 | c5:1 a4:1.5 r:1.5 | r:1 g4:0.5 c5:0.5 e5:2 | d5:3 r:1 |
+        r:1 a4:0.5 c5:0.5 e5:2 | c5:2.5 r:1.5 | r:1 d5:0.5 d5:0.5 b4:2 | c5:3 r:1 |
+
+hook: Once More Darling
+type: Chorus
+tempo: 104-122
+feel: yearning
+style: schlager
+strategy: bubblegum
+chords: C | E7 | F | G | C | E7 | F G | C
+melody: e5:2 r:0.5 c5:0.5 e5:1 | d5:1 b4:2 r:1 | c5:2 r:0.5 a4:0.5 c5:1 | b4:1 g4:2 r:1 |
+        e5:2 r:0.5 c5:0.5 e5:1 | d5:1 e5:2 r:1 | c5:2 r:0.5 b4:0.5 d5:1 | c5:3 r:1 |
+
+hook: Balcony Serenade
+type: Chorus
+tempo: 112-130
+feel: singalong
+style: schlager
+strategy: bubblegum
+chords: F | C | G | C | F | C | G | C
+melody: a4:0.5 c5:1 c5:1.5 a4:1 | g4:2.5 r:1.5 | b4:0.5 d5:1 d5:1.5 b4:1 | c5:2.5 r:1.5 |
+        a4:0.5 c5:1 c5:1.5 a4:1 | g4:1 c5:1.5 r:1.5 | d5:0.5 d5:1 b4:1.5 d5:1 | e5:2.5 r:1.5 |
+
+hook: Sugar And Sunshine
+type: Chorus
+tempo: 116-134
+feel: joyful
+style: schlager
+strategy: bubblegum
+leadin: yes
+chords: G | C | Am | Dm | G | C | Am | Dm G | C
+melody: r:2.5 c5:0.5 c5:0.5 d5:0.5 |
+        e5:3 c5:1 | a4:2 r:2 | a4:2 f4:1 a4:1 | b4:2 r:0.5 c5:0.5 c5:0.5 d5:0.5 |
+        e5:3 c5:1 | e5:2 r:2 | d5:1 a4:1 b4:2 | c5:3 r:1 |
+
+hook: Golden Gondola
+type: Chorus
+tempo: 110-128
+feel: swaying
+style: schlager
+strategy: bubblegum
+chords: C | G | F | C | C | G | F G | C
+melody: c5:1 e5:0.5 e5:1 c5:1.5 | d5:1 b4:1.5 r:1.5 | a4:1 c5:0.5 c5:1 a4:1.5 | g4:2.5 r:1.5 |
+        c5:1 e5:0.5 e5:1 c5:1.5 | d5:2.5 r:1.5 | c5:1 c5:0.5 a4:1 b4:1.5 | c5:2.5 r:1.5 |
+
+hook: Kiss The Captain
+type: Chorus
+tempo: 106-124
+feel: hearty
+style: schlager
+strategy: bubblegum
+chords: C | F | Dm | G | C | F | G | C
+melody: r:0.5 g4:0.5 e5:1.5 d5:0.5 c5:1 | a4:2 r:2 | r:0.5 a4:0.5 d5:1.5 c5:0.5 a4:1 | b4:2 r:2 |
+        r:0.5 g4:0.5 e5:1.5 d5:0.5 c5:1 | c5:2 r:2 | r:0.5 b4:0.5 d5:1.5 b4:0.5 d5:1 | c5:3 r:1 |
+
+hook: Winter In Venice
+type: Bridge
+tempo: 104-122
+feel: minor
+style: schlager
+strategy: bubblegum
+chords: Am | E7 | Am | G | Am | E7 | F | G
+melody: a4:1.5 c5:0.5 a4:1 e4:1 | g#4:2 b4:1 r:1 | c5:1.5 a4:0.5 c5:2 | b4:3 r:1 |
+        a4:1.5 c5:0.5 a4:1 e4:1 | g#4:2 e4:1 r:1 | f4:1.5 a4:0.5 c5:2 | d5:3 r:1 |
+
+hook: Letter Never Sent
+type: Bridge
+tempo: 100-118
+feel: wistful
+style: schlager
+strategy: bubblegum
+chords: F | G | Em | Am | F | G | C | C
+melody: r:1 a4:1.5 a4:0.5 c5:1 | b4:3 r:1 | r:1 g4:1.5 g4:0.5 b4:1 | a4:3 r:1 |
+        r:1 a4:1.5 a4:0.5 c5:1 | d5:3 r:1 | r:1 c5:1.5 c5:0.5 e5:1 | c5:3 r:1 |
+
+hook: Moon Over Ferry
+type: Bridge
+tempo: 102-120
+feel: tender
+style: schlager
+strategy: bubblegum
+chords: F | Fm | C | A7 | F | Fm | Dm | G
+melody: c5:1 a4:0.5 c5:1.5 a4:1 | ab4:2 f4:1 r:1 | g4:1 e4:0.5 g4:1.5 e4:1 | a4:3 r:1 |
+        c5:1 a4:0.5 c5:1.5 a4:1 | ab4:2 c5:1 r:1 | d5:1 a4:0.5 d5:1.5 a4:1 | b4:3 r:1 |
+
+hook: If Music Stops
+type: Bridge
+tempo: 110-128
+feel: dramatic
+style: schlager
+strategy: bubblegum
+chords: Dm | Am | F | C | Dm | Am | F | G
+melody: d5:1 d5:0.5 a4:2.5 | c5:1 a4:1.5 r:1.5 | c5:1 c5:0.5 a4:2.5 | g4:2.5 r:1.5 |
+        d5:1 d5:0.5 a4:2.5 | c5:1 e5:1.5 r:1.5 | c5:1 c5:0.5 a4:2.5 | b4:2.5 r:1.5 |
+
+hook: Closer Than Yesterday
+type: Bridge
+tempo: 104-122
+feel: hopeful
+style: schlager
+strategy: bubblegum
+leadin: yes
+chords: G | Em | F | Dm | G | Em | F | Dm | G
+melody: r:3 b4:0.5 a4:0.5 |
+        g4:2 b4:1 g4:1 | a4:2 r:2 | f4:2 a4:1 f4:1 | g4:2 r:1 b4:0.5 a4:0.5 |
+        g4:2 b4:1 g4:1 | c5:2 r:2 | d5:2 a4:1 d5:1 | b4:3 r:1 |
+
+hook: Hillside Vineyard
+type: Bridge
+tempo: 106-124
+feel: open
+style: schlager
+strategy: bubblegum
+chords: C | Bb | F | C | C | Bb | F | G
+melody: r:0.5 e4:0.5 g4:1 c5:2 | bb4:2.5 r:1.5 | r:0.5 a4:0.5 c5:1 a4:2 | g4:2.5 r:1.5 |
+        r:0.5 e4:0.5 g4:1 c5:2 | bb4:1 d5:1.5 r:1.5 | r:0.5 a4:0.5 c5:1 c5:2 | d5:2.5 r:1.5 |
+
+hook: Rain On Copper
+type: Bridge
+tempo: 112-130
+feel: stormy
+style: schlager
+strategy: bubblegum
+chords: Am | Dm | G | C | Am | Dm | E7 | Am
+melody: e5:1 r:0.5 c5:0.5 a4:2 | a4:1 f4:1.5 r:1.5 | d5:1 r:0.5 b4:0.5 g4:2 | c5:2.5 r:1.5 |
+        e5:1 r:0.5 c5:0.5 a4:2 | a4:1 d5:1.5 r:1.5 | b4:1 r:0.5 b4:0.5 g#4:2 | a4:2.5 r:1.5 |
+
+hook: Islands Between Us
+type: Bridge
+tempo: 100-118
+feel: longing
+style: schlager
+strategy: bubblegum
+chords: F | C | E7 | Am | F | C | D7 | G
+melody: a4:2 f4:0.5 a4:1.5 | g4:1 c5:2 r:1 | b4:2 g#4:0.5 b4:1.5 | a4:3 r:1 |
+        a4:2 f4:0.5 a4:1.5 | g4:3 r:1 | a4:2 f#4:0.5 a4:1.5 | b4:3 r:1 |
+
+hook: Stay Another Dance
+type: Bridge
+tempo: 114-132
+feel: pleading
+style: schlager
+strategy: bubblegum
+chords: Am | F | Dm | G | Am | F | Dm | G
+melody: e4:0.5 e4:0.5 e4:1.5 a4:1.5 | a4:1 f4:1.5 r:1.5 | f4:0.5 f4:0.5 f4:1.5 a4:1.5 | g4:2.5 r:1.5 |
+        e4:0.5 e4:0.5 e4:1.5 a4:1.5 | a4:1 c5:1.5 r:1.5 | a4:0.5 a4:0.5 a4:1.5 d5:1.5 | b4:2.5 r:1.5 |
+
+hook: Morning Boat Home
+type: Bridge
+tempo: 102-120
+feel: soft
+style: schlager
+strategy: bubblegum
+chords: F | Em | Dm | G | F | Em | Dm G | C
+melody: r:1.5 c5:0.5 c5:1 a4:1 | b4:1.5 g4:1.5 r:1 | r:1.5 a4:0.5 a4:1 f4:1 | g4:3 r:1 |
+        r:1.5 c5:0.5 c5:1 a4:1 | b4:1.5 e5:1.5 r:1 | r:1.5 d5:0.5 b4:1 d5:1 | c5:3 r:1 |
