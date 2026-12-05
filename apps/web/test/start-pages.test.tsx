@@ -43,7 +43,7 @@ describe('the start page', () => {
   it('gives each picture of the opening its own headline; only the first is shown to screen readers at first', () => {
     const page = html(StartPage);
     const slides = [...page.matchAll(/<div class="start-hero-slide"( data-state="current")?(?: data-state="leaving")?( aria-hidden="true")?><p class="start-headline">([^<]+)<\/p>/gu)];
-    expect(slides.map((m) => m[3])).toEqual(['Write your song.', 'See it on stage.', 'Be the next star.', 'Learn to play it.', 'Keep the beat.', 'Mix it like a pro.']);
+    expect(slides.map((m) => m[3])).toEqual(['Write your own song.', 'Enter the casting show.', 'Win your music video.', 'Learn to play it.', 'Keep the beat.', 'Mix it like a pro.']);
     expect(slides.map((m) => [m[1] !== undefined, m[2] !== undefined])).toEqual([[true, false], ...Array.from({ length: 5 }, () => [false, true])]);
   });
 
@@ -98,7 +98,7 @@ describe('Showcase', () => {
     const page = html(TvPage);
     for (const video of VIDEOS) {
       expect(page).toContain(`download="${video.artist} - ${video.song}.mp3"`);
-      expect(page).toContain(`href="${video.youtube}"`);
+      expect(page).toContain(`aria-label="${video.song} by ${video.artist}"`);
       expect(existsSync(PUBLIC + video.mp3), video.mp3).toBe(true);
       expect(existsSync(PUBLIC + video.image), video.image).toBe(true);
     }

@@ -33,11 +33,12 @@ const SCHOOL_SLIDES: Record<(typeof SCHOOL_ENTRIES)[number]['to'], { readonly he
 };
 
 /** The opening: its pictures one after another, each named under the headline while it shows, and the headline and
- *  line changing with them (useHeroSlide). */
+ *  line changing with them (useHeroSlide). The order tells the journey (owner 2026-12-05): write your song, enter the
+ *  casting show, win a music video; then the schools. */
 const SLIDES = [
-  { name: 'Studio', image: '/landing/studio-wide.webp', focus: '70% 50%', headline: 'Write your song.', line: 'Pick a style or hum a tune. Studio plays the whole band, and you shape every part.' },
-  { name: 'Showcase', image: '/start/tv.webp', focus: '50% 35%', headline: 'See it on stage.', line: 'Our songs and their music videos, to watch, hear and download.' },
-  { name: '1 in 360 Talent', image: '/start/talent.webp', focus: '50% 40%', headline: 'Be the next star.', line: 'A casting show for the new voices of pop.' },
+  { name: 'Studio', image: '/landing/studio-wide.webp', focus: '70% 50%', headline: 'Write your own song.', line: 'Write it, arrange it and mix it in Casperaki Studio.' },
+  { name: '1 in 360 Talent', image: '/start/talent.webp', focus: '50% 40%', headline: 'Enter the casting show.', line: 'Send in your song, and the judges pick the winners. Opening soon.' },
+  { name: 'Showcase', image: '/start/tv.webp', focus: '50% 35%', headline: 'Win your music video.', line: 'The winners get a music video made with AI, theirs to share.' },
   ...SCHOOL_ENTRIES.map((s) => ({ name: s.name, image: s.image, focus: s.focus, ...SCHOOL_SLIDES[s.to] })),
 ] as const;
 

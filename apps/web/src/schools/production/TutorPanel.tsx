@@ -39,6 +39,8 @@ export function TutorPanel({ lesson, step, settings, checkResult }: { lesson: Pr
             checkResult,
           }}
           placeholder="Ask what you are hearing, or for a hint"
+          // A learner sees the tutor's words only, not the lookups it makes first (e.g. read_guide {...}).
+          renderToolCall={() => null}
           className="casperaki-chat h-full"
         />
       </div>
