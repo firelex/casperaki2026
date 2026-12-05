@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { LivePlayer } from '../src/audio/livePlayer';
 import { playbackApi } from '../src/api/playback';
 import { defaultBrainClient } from '../src/api/client';
-import { VocalSwitches, SING_AGAIN } from '../src/editor/sequencer/VocalSwitches';
+import { VocalSwitches, SING_AGAIN, firstVocalTrack } from '../src/editor/sequencer/VocalSwitches';
 import { makeFixtureSong } from './fixture';
 
 const SR = 44100;
@@ -164,9 +164,23 @@ describe('the Tightening and Dry buttons', () => {
     expect(SING_AGAIN).toBe('Sing again to use this');
   });
 
+  it('the tightening button says what plays: Tight or Loose', () => {
+    expect(html({ tightening: true })).toMatch(/aria-label="Tightening"[^>]*>Tight</u);
+    expect(html({ tightening: false })).toMatch(/aria-label="Tightening"[^>]*>Loose</u);
+  });
+
   it('a song that is never tightened shows only Dry', () => {
     const h = html({ available: { tightening: false, dry: true }, showTightening: false });
     expect(h).not.toContain('Tightening');
     expect(h).toContain('Dry');
+  });
+});
+
+describe('where the buttons show', () => {
+  const t = (name: string, isVocal: boolean) => ({ name, isVocal });
+  it('on the first vocal track only (they act on every vocal track)', () => {
+    expect(firstVocalTrack([t('Vocal', true), t('Backing vocals 1', true), t('Drums', false)])).toBe('Vocal');
+    expect(firstVocalTrack([t('Backing vocals 1', true), t('Drums', false)])).toBe('Backing vocals 1');
+    expect(firstVocalTrack([t('Drums', false)])).toBeUndefined();
   });
 });
