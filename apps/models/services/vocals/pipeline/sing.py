@@ -36,7 +36,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import chain, levels, tighten
+from . import chain, levels, tighten, word_check
 from . import render_phrase as rp
 from .soulx import tail_beats
 
@@ -273,13 +273,14 @@ def _sing(p, out, device, job) -> dict:
             job.check_cancelled()
             st = job.step(f"soulx:{item['segment']}", f"SoulX sings {item['what']}")
             raw = singer.sing(item["notes"], p["bpm"], item["bars"], item["segment"], item["rest_after"])
+            checked = word_check.describe(singer.reports)  # the lines sung again (pipeline.word_check)
             if not p["tighten"]:
                 # Sung as SoulX sang it: only Dance, Bright Pop and Latin songs are put on the beat (the brain's
                 # producedVocals, owner 2026-12-05).
                 name = f"{item['tag']}_soulx.wav"
                 sf.write(out / name, raw, singer.sr)
                 sung[item["tag"]] = {"loose": (raw, singer.sr)}
-                st.done(f"{len(item['notes'])} notes, {len(raw) / singer.sr:.1f} s; as sung (not put on the beat)",
+                st.done(f"{len(item['notes'])} notes, {len(raw) / singer.sr:.1f} s; as sung (not put on the beat){checked}",
                         {"notes": len(item["notes"]), "seconds": round(len(raw) / singer.sr, 2), "anchored": 0}, [name])
                 continue
             raw_name = f"{item['tag']}_soulx_untightened.wav"
@@ -292,7 +293,7 @@ def _sing(p, out, device, job) -> dict:
             sung[item["tag"]] = {"tight": (audio, singer.sr), "loose": (raw, singer.sr)}
             moved = [abs(a - s) * 1000 for a, s in anc[1:-1]]
             st.done(f"{len(item['notes'])} notes, {len(audio) / singer.sr:.1f} s; {len(moved)} notes put on the beat "
-                    f"(median move {float(np.median(moved)) if moved else 0:.0f} ms)",
+                    f"(median move {float(np.median(moved)) if moved else 0:.0f} ms){checked}",
                     {"notes": len(item["notes"]), "seconds": round(len(audio) / singer.sr, 2), "anchored": len(moved)},
                     [name, raw_name])
     finally:

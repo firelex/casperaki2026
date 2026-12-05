@@ -15,7 +15,7 @@ import json
 import numpy as np
 import torch
 
-from . import paths
+from . import paths, word_check
 from . import render_phrase as rp
 
 LINE_BARS, SPLIT_REST_BEATS, LEAD_REST_SEC, MIN_REST_SEC = 4, 1.0, 0.25, 0.02
@@ -149,7 +149,7 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
             ph.append(n["phones"]); du.append((e - n["start"]) * beat_s); pi.append(n["midi"]); ty.append(n["type"])
             end = e * beat_s
         out.append({"start": first - (lead if lead >= MIN_REST_SEC else 0), "phoneme": ph, "duration": du,
-                    "pitch": pi, "type": ty})
+                    "pitch": pi, "type": ty, "text": word_check.phrase_text([x for x in g if "word" in x])})
         prev_end = end
     return out
 
@@ -186,6 +186,10 @@ class Singer:
                 raise FileNotFoundError(f"SoulX voice prompt missing: {p}")
         meta = json.loads(voice_meta.read_text())[0]
         self.prompt = self.dp.process(meta, str(voice_audio))
+        # Every phrase is checked word by word after it is sung, and sung again while a word is unlikely
+        # (pipeline.word_check); self.reports: the last section's phrases, how their checks went.
+        self.scorer = word_check.WordScorer(device)
+        self.reports: list[word_check.Report] = []
 
     def sing(self, notes, bpm, bars: int, section: str, rest_after=None) -> np.ndarray:
         """The section sung (mono, self.sr) at the song's tempo, every phrase placed at its time; bars * 4 beats +
@@ -198,6 +202,7 @@ class Singer:
         fade = rp.RELEASE_FADE_S * bpm / sung  # at sung tempo: RELEASE_FADE_S once stretched back
         out = np.zeros(int((bars * 4 * 60.0 / sung + soulx_tail(bpm, sung)) * self.sr), dtype=np.float32)
         ps_ = phrases(notes, sung, bars * 4, rest_after=rest_after, section=section)
+        self.reports = []
         for k, p in enumerate(ps_):
             # The phrase, then RELEASE_ROOM_S of rest for its release.
             duration, phoneme = [*p["duration"], rp.RELEASE_ROOM_S], [*p["phoneme"], "<SP>"]
@@ -205,11 +210,17 @@ class Singer:
             meta = {"duration": " ".join(f"{d:.4f}" for d in duration), "phoneme": " ".join(phoneme),
                     "note_pitch": " ".join(str(x) for x in pitch),
                     "note_type": " ".join(str(x) for x in kind), "language": "English"}
-            with torch.no_grad():
-                audio = self.model.infer({"prompt": self.prompt, "target": self.dp.process(meta, None)}, auto_shift=False,
-                                         pitch_shift=0, n_steps=self.config.infer.n_steps, cfg=self.config.infer.cfg,
-                                         control="score", use_fp16=False)
-            a = audio.squeeze().float().cpu().numpy()
+            # SoulX rewrites the description it is given: each take gets a copy (dict(meta)).
+            def sing_once(meta=meta) -> np.ndarray:
+                with torch.no_grad():
+                    audio = self.model.infer({"prompt": self.prompt, "target": self.dp.process(dict(meta), None)}, auto_shift=False,
+                                             pitch_shift=0, n_steps=self.config.infer.n_steps, cfg=self.config.infer.cfg,
+                                             control="score", use_fp16=False)
+                return audio.squeeze().float().cpu().numpy()
+
+            lead = ps_[k - 1]["text"] if k > 0 else None
+            a, report = word_check.sung_until_clear(sing_once, lambda x, p=p, lead=lead: self.scorer.score(x, self.sr, p["text"], lead), p["text"])
+            self.reports.append(report)
             written_end = float(sum(p["duration"]))
             # The last word's last note; a final "s" sung as its own short note goes with the note before it.
             last = len(p["duration"]) - (2 if p["phoneme"][-1] == "en_S" and len(p["duration"]) > 1 else 1)
@@ -236,5 +247,6 @@ class Singer:
     def close(self):
         self.model = None
         self.prompt = None
+        self.scorer.close()
         gc.collect()
         torch.cuda.empty_cache()

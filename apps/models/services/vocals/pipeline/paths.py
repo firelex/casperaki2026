@@ -17,6 +17,8 @@ SOULX_RMVPE = MODELS / "Soul-AILab__SoulX-Singer-Preprocess" / "rmvpe" / "rmvpe.
 BS_ROFORMER_WEIGHTS = MODELS / "viperx__bs-roformer-ep317-sdr12.9755"
 # De-reverb for Add a singer (pipeline/dereverb.py): anvuew's room-reverb BS-RoFormer (huggingface.co/anvuew/dereverb_room).
 DEREVERB_ROOM_WEIGHTS = MODELS / "anvuew__dereverb_room"
+# The word check after singing (pipeline/word_check.py): Whisper large-v3 (MIT).
+WHISPER_MODEL = MODELS / "openai__whisper-large-v3"
 
 # The voice of the owner's approved demo (2026-11-25): a dry female voice prompt with its SoulX metadata (the sung
 # phonemes, notes and timing of the recording). Copied from the SoulX repo's example/audio/yue2_female_dry2.*.
