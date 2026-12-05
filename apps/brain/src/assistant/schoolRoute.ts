@@ -5,6 +5,7 @@
 // (never the check's ranges or any dB value). Answer: server-sent events, as the Studio route's.
 // The tutor only reads: five read-only tools, no change to any song. Nothing the pupil writes is logged or stored.
 
+import type { Song } from '@casperaki/song-schema';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -14,10 +15,16 @@ import { runToolLoop } from './loop.js';
 import { songSummary } from './summary.js';
 import { runTool, schoolToolSpecs, SCHOOL_TOOLS, ToolError, type ToolContext } from './tools.js';
 
+/** How many of the latest earlier messages the model is given. */
+const MODEL_HISTORY = 40;
+
 const Body = z
   .object({
     message: z.string().min(1).max(2000),
-    history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string() }).strict()).max(40),
+    /** ChatThread always sends this key (null for a chat that is not stored); it is not used. */
+    chatId: z.null().optional(),
+    /** ChatThread sends the whole thread: any length is accepted (bounded at 400 items), the model gets the latest 40. */
+    history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string() }).strict()).max(400),
     lesson: z.object({ title: z.string().min(1), theory: z.array(z.string()), task: z.string().min(1) }).strict(),
     songId: z.string().min(1),
     settings: z.array(z.string()),
@@ -57,7 +64,7 @@ export function schoolSystemPrompt(b: z.infer<typeof Body>, summary: string): st
 export function withoutDecibels(text: string): string {
   return text
     .split('\n')
-    .map((line) => line.split(/(?<=[.!?])\s+/u).filter((sentence) => !/\bdB\b/u.test(sentence)).join(' '))
+    .map((line) => line.split(/(?<=[.!?])\s+/u).filter((sentence) => !/(?<![A-Za-z])dB\b/u.test(sentence)).join(' '))
     .filter((line, i, all) => line !== '' || all[i - 1] !== '')
     .join('\n');
 }
@@ -77,7 +84,13 @@ export function createSchoolAssistantRouter(deps: { dataDir: string; llm: Assist
     }
     const body = parsed.data;
     if (!lessonSongIds(deps.dataDir).includes(body.songId)) return res.status(404).json({ error: 'not_found', id: body.songId });
-    const song = lessonSong(deps.dataDir, body.songId);
+    let song: Song;
+    try {
+      song = lessonSong(deps.dataDir, body.songId);
+    } catch (err) {
+      // The lesson song's own error names its id and file; nothing the pupil wrote is in it.
+      return res.status(500).json({ error: 'lesson_song_unreadable', id: body.songId, message: err instanceof Error ? err.message : String(err) });
+    }
 
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
     const send = (event: Record<string, unknown>) => res.write(`data: ${JSON.stringify(event)}\n\n`);
@@ -87,7 +100,7 @@ export function createSchoolAssistantRouter(deps: { dataDir: string; llm: Assist
     const ctx: ToolContext = { song, title: '', pro: false, problems: {} };
     const messages: ChatMessage[] = [
       { role: 'system', content: schoolSystemPrompt(body, songSummary(song, '')) },
-      ...body.history.map((m) => ({ role: m.role, content: m.content })),
+      ...body.history.slice(-MODEL_HISTORY).map((m) => ({ role: m.role, content: m.content })),
       { role: 'user', content: body.message },
     ];
     try {

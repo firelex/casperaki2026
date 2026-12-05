@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { canonicalStringifySong, type Song } from '@casperaki/song-schema';
 
 import type { AssistantLlm, ChatMessage, ModelTurn } from '../src/assistant/llm.js';
+import { withoutDecibels } from '../src/assistant/schoolRoute.js';
 import { SCHOOL_TOOLS } from '../src/assistant/tools.js';
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -74,7 +75,7 @@ describe('POST /api/assistant/school-chat', () => {
     const { url } = await boot(new FakeLlm(() => ({ content: 'x', toolCalls: [] })));
     expect((await post(`${url}/api/assistant/school-chat`, body({ message: '' }))).status).toBe(400);
     expect((await post(`${url}/api/assistant/school-chat`, body({ extra: 1 }))).status).toBe(400);
-    expect((await post(`${url}/api/assistant/school-chat`, body({ history: Array.from({ length: 41 }, () => ({ role: 'user', content: 'a' })) }))).status).toBe(400);
+    expect((await post(`${url}/api/assistant/school-chat`, body({ history: Array.from({ length: 401 }, () => ({ role: 'user', content: 'a' })) }))).status).toBe(400);
     const missing = await post(`${url}/api/assistant/school-chat`, body({ songId: 'nope' }));
     expect(missing.status).toBe(404);
   });
@@ -140,5 +141,54 @@ describe('POST /api/assistant/school-chat', () => {
     const ev = await events(await post(`${url}/api/assistant/school-chat`, body()));
     expect(ev.at(-1)?.type).toBe('error');
     for (const s of spies) for (const c of s.mock.calls) expect(JSON.stringify(c)).not.toContain('zebra-umbrella');
+  });
+
+  it('accepts the exact body ChatThread posts (message, chatId null, history, then the panel\'s extra fields)', async () => {
+    const llm = new FakeLlm(() => ({ content: 'ok', toolCalls: [] }));
+    const { url } = await boot(llm);
+    // The shape TutorPanel's extraBody has: lesson { title, theory, task }, songId, settings.
+    const chatThreadBody = {
+      message: MESSAGE,
+      chatId: null,
+      history: [{ role: 'user', content: 'hello' }, { role: 'assistant', content: 'hi' }],
+      lesson,
+      songId: 'fixture',
+      settings: SETTINGS,
+    };
+    const res = await post(`${url}/api/assistant/school-chat`, chatThreadBody);
+    expect(res.status).toBe(200);
+    expect((await events(res)).at(-1)).toEqual({ type: 'done' });
+  });
+
+  it('accepts a long chat but gives the model only the latest 40 earlier messages', async () => {
+    const llm = new FakeLlm(() => ({ content: 'ok', toolCalls: [] }));
+    const { url } = await boot(llm);
+    const history = Array.from({ length: 100 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `m${i}` }));
+    const res = await post(`${url}/api/assistant/school-chat`, body({ chatId: null, history }));
+    expect(res.status).toBe(200);
+    await res.text();
+    const sent = llm.seen[0]!.messages;
+    expect(sent).toHaveLength(1 + 40 + 1);
+    expect(sent[1]!.content).toBe('m60');
+    expect(sent.at(-2)!.content).toBe('m99');
+  });
+
+  it('answers an error naming the song when its file is broken', async () => {
+    const { url } = await boot(new FakeLlm(() => ({ content: 'x', toolCalls: [] })));
+    writeFileSync(join(root!, 'school-songs', 'broken.json'), '{ not json');
+    const res = await post(`${url}/api/assistant/school-chat`, body({ songId: 'broken' }));
+    expect(res.status).toBe(500);
+    const out = (await res.json()) as { error: string; id: string; message: string };
+    expect(out.error).toBe('lesson_song_unreadable');
+    expect(out.id).toBe('broken');
+    expect(out.message).not.toContain('zebra-umbrella');
+  });
+});
+
+describe('withoutDecibels', () => {
+  it('drops sentences with dB, spaced or not, and keeps the rest', () => {
+    const out = withoutDecibels('Keep the voice clear. Try 6dB lower. Or 2 dB higher. Listen again.\nThe pad is 3 dB under.');
+    expect(out).toBe('Keep the voice clear. Listen again.\n');
+    expect(withoutDecibels('The dBase is fine.')).toBe('The dBase is fine.');
   });
 });
