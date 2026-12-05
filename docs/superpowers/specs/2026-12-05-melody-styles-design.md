@@ -1,7 +1,7 @@
 # Melody styles, starting with "Short and sweet"
 
-Date: 2026-12-05. Status: waiting for the owner's approval. The owner approved the split into styles, their names and the order
-("let's do it exactly like that"). "(My call)" marks everything else.
+Date: 2026-12-05. Status: approved by the owner, who added that every style gets its own lyric and stress habits
+("we need to do this for each of our melody styles"). "(My call)" marks what the owner has not decided.
 Builds on `2026-12-04-catchier-melodies-design.md` and `docs/77-catchier-melodies.md`.
 
 ## Why
@@ -17,7 +17,7 @@ The New song dialog gets a melody style, separate from the genre:
 |---|---|---|---|
 | Catchy hook (standard) | few notes, lots of repetition | Dr. Luke | 47 |
 | Short and sweet | short phrases, major keys, less repetition | The Beatles | 114 |
-| One-line loop | one short line that keeps coming back | Calvin Harris, perhaps with Avicii and David Guetta | 22 and more |
+| One-line loop | one short line that keeps coming back | Calvin Harris (mixed with Avicii and David Guetta it becomes ordinary pop) | 22 |
 | Growing tune | keeps developing instead of repeating | Queen and Disney | 54 |
 | Smooth flow | a new tune each line, few jumps | ABBA | 12 |
 
@@ -43,10 +43,22 @@ Choruses, measured in the Hooktheory data (verse and chorus are guessed from whe
 A melody with 7 notes in two bars needs lines of about 7 syllables, and a tune that repeats less needs a chorus that repeats less.
 Today the line lengths and stresses come from the genre, and the chorus always repeats whole lines. Short and sweet brings its own:
 
-- **Line length and stresses:** measured from the Beatles melodies with the code that measured the other references. The Hooktheory
-  data has almost no lyrics, so the stresses are those the melody gives its syllables: which notes are long or on strong beats.
-- **How the chorus repeats:** lines 1 and 3 are the same in about 4 songs in 10. In the others, all four lines differ and only the title
-  phrase comes back. The same line three times does not happen. (My call)
+- **Line length and stresses:** measured from the melodies with the code that measured the other references. The Hooktheory data has
+  almost no lyrics, so the stresses are those the melody gives its syllables: which notes are long or on strong beats.
+- **How the lines come back:** drawn per song in the proportions of the style's own songs, the title phrase coming back in any case.
+
+**Every style has these habits, and a style without them cannot be built.** Measured over all sections, one value per song:
+
+| | Songs | Syllables per line | Lines that lead in unstressed | Neighbouring lines stressed alike | Four lines all different |
+|---|---|---|---|---|---|
+| Catchy hook | 47 | 9.3 | 55% | 49% | 16% |
+| Short and sweet | 114 | 7.7 | 53% | 36% | 51% |
+| One-line loop | 22 | 9.2 | 71% | 48% | 20% |
+| Growing tune | 54 | 8.7 | 62% | 41% | 68% |
+| Smooth flow | 12 | 8.3 | 60% | 33% | 58% |
+
+Catchy hook keeps the habits it has: the genre's own line lengths and stresses, and a repetitive chorus.
+
 - **Subject and tone** still come from the genre.
 
 ## Approaches
@@ -62,10 +74,10 @@ Today the line lengths and stresses come from the genre, and the chorus always r
   An unknown style is an error.
 - **Targets:** pitch, repetition and rhythm all follow the chosen style, in every genre. The genre still decides the production.
   The bubblegum, in between and edgy strategies apply to Catchy hook only. (My call)
-- **Hooks:** about 60 new original choruses written to the style, checked by the existing copy check. Real tunes and lyrics never
+- **Hooks:** 60 new original melodies written to the style (30 choruses, 10 each for verse, pre-chorus and bridge), checked by the
+  existing copy check. Real tunes and lyrics never
   enter the repo, a bank or a prompt. (My call)
-- **Chords:** the song draws from the major-key progressions already labelled for its genre. If a genre has too few, new ones are
-  written and labelled. Dance and the recipes with a fixed chord loop keep it. (My call)
+- **Chords:** the song draws from the progressions already labelled for its genre, major or minor in the style's own proportions. Dance and the recipes with a fixed chord loop keep it. (My call)
 - **Edits:** Write lyrics, Change melody and New rhythm follow the song's style.
 - **Casperaki Techno** has no melody style, because it keeps its older melodies.
 
