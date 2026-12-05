@@ -58,6 +58,10 @@
     "./vocal-fx-rejected": {
       "types": "./dist/vocal-fx-rejected.d.ts",
       "import": "./dist/vocal-fx-rejected.js"
+    },
+    "./vocal-switches": {
+      "types": "./dist/vocal-switches.d.ts",
+      "import": "./dist/vocal-switches.js"
     }
   },
   "files": [

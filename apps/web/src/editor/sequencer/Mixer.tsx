@@ -70,6 +70,7 @@ export function Mixer({
   pro,
   liveKey,
   fetchPayload,
+  vocalSwitches,
 }: {
   tracks: readonly SeqTrack[];
   /** The mix as the engine resolved it for this version. */
@@ -92,6 +93,8 @@ export function Mixer({
   liveKey: string | undefined;
   /** Loads the song the player plays (a route change swaps in a new version of it). */
   fetchPayload: ((signal: AbortSignal) => Promise<PlaybackPayload>) | undefined;
+  /** The Tightening and Dry buttons, shown on the Vocal strip (VocalSwitches). */
+  vocalSwitches?: ReactNode;
 }) {
   const [routeError, setRouteError] = useState<string | undefined>(undefined);
   // "Out → bus" on a track scrolls to that bus's strip and highlights it briefly.
@@ -200,6 +203,7 @@ export function Mixer({
           override={pro.mix.lanes[lanesOf.get(lane)![0]!]}
           linkedWith={[...new Set(linked(lane).filter((l) => !lanesOf.get(lane)!.includes(l)).map(trackOfLane))].filter((t) => t !== lane)}
           onChange={(patch) => changeLane(liveKey, linked(lane), patch)}
+          extra={lane === 'Vocal' ? vocalSwitches : undefined}
           routable={routable}
           onRoute={(bus) => {
             setRouteError(undefined);
@@ -323,7 +327,10 @@ function ChannelStrip({
   onChange,
   routable,
   onRoute,
+  extra,
 }: {
+  /** Shown under Mute and Solo (the Vocal strip's Tightening and Dry). */
+  extra?: ReactNode;
   name: string;
   color: string;
   parts: readonly ResolvedMixLane[];
@@ -438,6 +445,7 @@ function ChannelStrip({
               S
             </button>
           </div>
+          {extra}
         </>
       }
     >

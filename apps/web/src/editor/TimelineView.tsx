@@ -3,6 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import type { Song } from '@casperaki/song-schema';
+import { producedVocals } from '@casperaki/song-schema/genres';
+import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
 import { finalChoruses, type AceAdlibVoice, type AceInstrument } from '@casperaki/song-schema/ace-layer';
 import {
   ContextMenu,
@@ -18,6 +20,7 @@ import {
 } from '@teamsuzie/ui';
 
 import { soundsApi, soundsQueryKeys } from '../api/sounds';
+import { VocalSwitches } from './sequencer/VocalSwitches';
 import { livePlayer, patternPlayer, type LaneMeters, type MixConfigJson, type ResolvedMix, type SampledAutomation } from '../audio/livePlayer';
 import { fnv1a, useLiveTransport } from '../audio/useLiveTransport';
 import { useLivePosition, useLiveState } from '../audio/useLivePlayer';
@@ -1501,7 +1504,20 @@ export function TimelineView() {
             aria-label="Drag to resize the mixer (double-click: default, large, hidden)"
             title="Drag to resize the mixer. Double-click: default → large → hidden. X shows/hides it; Shift+X: tracks or mixer full view"
           />
-          <Mixer tracks={model.tracks.filter((t) => !t.wordsOnly)} mix={mix} meters={meters} error={mixError ?? (mix ? undefined : metersError)} seconds={currentSeconds} playing={playing} muted={live.muted} solo={live.solo} soundNames={soundNames} onOpenDevice={setDevice} pro={pro} liveKey={liveKey} fetchPayload={fetchPayload} />
+          <Mixer tracks={model.tracks.filter((t) => !t.wordsOnly)} mix={mix} meters={meters} error={mixError ?? (mix ? undefined : metersError)} seconds={currentSeconds} playing={playing} muted={live.muted} solo={live.solo} soundNames={soundNames} onOpenDevice={setDevice} pro={pro} liveKey={liveKey} fetchPayload={fetchPayload}
+            vocalSwitches={
+              viewSong ? (
+                <VocalSwitches
+                  available={live.vocalSwitches}
+                  tightening={isTighteningOn(viewSong)}
+                  dry={live.dryVocals}
+                  showTightening={producedVocals(viewSong.genre)}
+                  onTightening={(on) => applyEdit({ kind: 'replaceSong', song: { ...viewSong, vocals: { tightening: on } } })}
+                  onDry={(on) => void livePlayer.setDryVocals(on)}
+                />
+              ) : undefined
+            }
+          />
         </div>
       ) : null}
 

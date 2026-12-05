@@ -12,7 +12,8 @@ export {
   normalizeBarBeatKey,
   contentHash,
 } from './canonical/index.js';
-export { vocalTakeFingerprint, isTakeFresh, isVocalFxPlaying, SUNG_TAKE_KINDS, isTighteningOn, takeOutputAsHeard, vocalSwitchesAvailable, dryVocals } from './vocal-takes.js';
+export { vocalTakeFingerprint, isTakeFresh, isVocalFxPlaying, SUNG_TAKE_KINDS } from './vocal-takes.js';
+export { isTighteningOn, takeOutputAsHeard, vocalSwitchesAvailable, dryVocals } from './vocal-switches.js';
 export * from './ace-layer.js';
 export * from './vocal-fx.js';
 export * from './user-audio.js';
