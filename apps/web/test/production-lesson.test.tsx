@@ -73,6 +73,8 @@ const fake = vi.hoisted(() => {
   };
 });
 
+// The chat thread cannot be rendered to HTML in this suite; the tutor panel has its own test.
+vi.mock('../src/schools/production/TutorPanel', () => ({ TutorPanel: () => null }));
 vi.mock('../src/audio/livePlayer', () => ({ livePlayer: fake.livePlayer, patternPlayer: fake.patternPlayer }));
 vi.mock('../src/audio/useLivePlayer', () => ({
   useLiveState: () => ({ status: 'idle', key: undefined, durationSec: 0, step: '', error: undefined, laneNames: [], muted: [], solo: [], looping: false, loopRange: undefined }),

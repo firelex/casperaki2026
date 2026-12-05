@@ -10,6 +10,7 @@ import { useLiveState } from '../audio/useLivePlayer';
 import { SchoolHeader } from '../layout/SchoolHeader';
 import { checkStep } from '../schools/production/check';
 import { FADER_MAX_DB, FADER_MIN_DB, FADER_STEP_DB, type Control, type MixSettings, type PracticeStep, type ProductionLesson } from '../schools/production/lesson';
+import { TutorPanel } from '../schools/production/TutorPanel';
 import { LessonAudio, lessonKey, lessonLanes, lessonSongProblems, sectionLoop } from '../schools/production/lessonAudio';
 import { PRODUCTION } from '../schools/production/school';
 import { usePracticeMix, withMuted, withSolo, withTrim } from '../schools/production/usePracticeMix';
@@ -143,7 +144,7 @@ export function LessonView({ volume, lesson, children }: { volume: SchoolVolume<
 }
 
 /** The examples and the practice on the lesson's song, and the tutor's place beside them. */
-export function LessonPractice({ lesson, song, tutor }: { lesson: ProductionLesson; song: Song; tutor?: ReactNode }) {
+export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; song: Song }) {
   if (lesson.practice.length === 0) throw new Error(`Lesson ${lesson.number} ("${lesson.title}") has no practice step`);
   const problems = lessonSongProblems(lesson, song);
   const key = lessonKey(lesson.song);
@@ -379,9 +380,9 @@ export function LessonPractice({ lesson, song, tutor }: { lesson: ProductionLess
           </div>
         </section>
       </div>
-      {/* The tutor (a later task fills it): beside the practice on a wide screen, below it otherwise. */}
+      {/* The tutor: beside the practice on a wide screen, below it otherwise. */}
       <aside className="min-w-0" aria-label="Tutor" data-tutor-slot>
-        {tutor}
+        <TutorPanel lesson={lesson} step={step} settings={practice.settings} />
       </aside>
     </div>
   );
