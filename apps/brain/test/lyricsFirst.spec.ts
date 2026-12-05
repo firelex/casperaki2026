@@ -176,10 +176,14 @@ describe('the form of a chorus', () => {
 describe("a melody style's lyrics", () => {
   const STYLES = ['shortAndSweet', 'oneLineLoop', 'growingTune', 'smoothFlow'] as const;
 
-  it("choruses come back as often, and in the same ways, as in the style's own songs", () => {
+  it("choruses come back as in the style's own songs, without the forms that contradict its name", () => {
+    const contradict: Record<string, string[]> = { shortAndSweet: [], oneLineLoop: ['AABC', 'ABCD'], growingTune: ['AAAB', 'AABA', 'ABAB'], smoothFlow: ['AAAB', 'AABA', 'ABAB'] };
     for (const style of STYLES) {
-      const forms = Array.from({ length: 1000 }, (_, i) => chorusFormOf(`song-${i}`, style));
-      for (const [form, share] of Object.entries(loadMelodyStyles()[style].lyrics.forms)) expect(Math.abs(forms.filter((f) => f === form).length / 1000 - share), `${style} ${form}`).toBeLessThan(0.05);
+      const drawn = Array.from({ length: 1000 }, (_, i) => chorusFormOf(`song-${i}`, style));
+      const forms = Object.entries(loadMelodyStyles()[style].lyrics.forms).filter(([f]) => !contradict[style]!.includes(f));
+      const total = forms.reduce((a, [, x]) => a + x, 0);
+      expect(drawn.filter((f) => contradict[style]!.includes(f)), style).toEqual([]);
+      for (const [form, share] of forms) expect(Math.abs(drawn.filter((f) => f === form).length / 1000 - share / total), `${style} ${form}`).toBeLessThan(0.05);
     }
   });
 

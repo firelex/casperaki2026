@@ -41,15 +41,23 @@ const NEIGHBOURS_MATCH = 0.5;
 /** How a chorus repeats (owner 2026-12-04: "the choruses need to be more repetitive"), per group of four lines: the same
  *  letter is the same line, word for word. Drawn per song. */
 export type ChorusForm = LineForm;
+/** Forms that a style's own songs sometimes have, but that contradict what its name promises. */
+const NOT_IN: Readonly<Record<MelodyStyle, readonly LineForm[]>> = {
+  shortAndSweet: [],
+  oneLineLoop: ['AABC', 'ABCD'],
+  growingTune: ['AAAB', 'AABA', 'ABAB'],
+  smoothFlow: ['AAAB', 'AABA', 'ABAB'],
+};
+
 /** The form of a song's chorus, drawn by the song's seed: mostly a four-bar tune sung twice, as in Dr. Luke's choruses
  *  (docs/77), or as often as in the songs of its melody style. */
 export const chorusFormOf = (seed: string | number, style?: MelodyStyle): ChorusForm => {
   const r = createHash('sha256').update(`chorus form ${seed}`).digest().readUInt32BE() / 2 ** 32;
   if (!style) return r < 0.65 ? 'ABAB' : r < 0.85 ? 'AAAB' : 'AABA';
   const { forms } = loadMelodyStyles()[style].lyrics;
-  const total = LINE_FORMS.reduce((a, f) => a + forms[f], 0);
-  let left = r * total;
-  return LINE_FORMS.find((f) => (left -= forms[f]) < 0)!;
+  const fitting = LINE_FORMS.filter((f) => !NOT_IN[style].includes(f));
+  let left = r * fitting.reduce((a, f) => a + forms[f], 0);
+  return fitting.find((f) => (left -= forms[f]) < 0)!;
 };
 
 const FORM_TEXT: Readonly<Record<ChorusForm, string>> = {
