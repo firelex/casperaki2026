@@ -47,6 +47,9 @@ class FakeContext {
   createAnalyser() {
     return { fftSize: 0, connect() {} };
   }
+  createGain() {
+    return { gain: { value: 1 }, connect() {}, disconnect() {} };
+  }
 }
 const g = globalThis as Record<string, unknown>;
 const MIX = JSON.stringify({ typeToFxGroup: { vocalsLaSinger: 'vocals' } });
