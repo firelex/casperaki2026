@@ -2,13 +2,13 @@ import { Link } from 'react-router-dom';
 import { Card } from '@teamsuzie/ui';
 
 import { SchoolHeader } from '../layout/SchoolHeader';
-import type { School, SchoolExercise } from '../schools/school';
+import type { SchoolCatalogue, SchoolItem } from '../schools/school';
 
 /**
  * A school (docs/superpowers/specs/2026-11-29-piano-school-design.md): its volumes, one after the other. Those without
  * exercises yet show the shape of the school, greyed out as "Coming soon" with their topic, and are not links.
  */
-export function SchoolPage<E extends SchoolExercise>({ school }: { school: School<E> }) {
+export function SchoolPage<I extends SchoolItem>({ school }: { school: SchoolCatalogue<I> }) {
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
       <SchoolHeader />

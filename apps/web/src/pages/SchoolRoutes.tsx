@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { DRUMS } from '../schools/drums/school';
+import { PRODUCTION } from '../schools/production/school';
 import { PIANO } from '../schools/piano/school';
 import type { School, SchoolExercise } from '../schools/school';
 import { SchoolExercisePage } from './SchoolExercisePage';
@@ -14,6 +15,11 @@ export function SchoolRoutes() {
     <Routes>
       {schoolRoutes(PIANO)}
       {schoolRoutes(DRUMS)}
+      {/* The lesson route (:volume/:lesson) comes with the lesson page; until then a lesson's address goes to /. */}
+      <Route key={PRODUCTION.id} path={PRODUCTION.id}>
+        <Route index element={<SchoolPage school={PRODUCTION} />} />
+        <Route path=":volume" element={<SchoolVolumePage school={PRODUCTION} />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

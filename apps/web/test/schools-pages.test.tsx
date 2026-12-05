@@ -17,6 +17,8 @@ const { SchoolRoutes } = await import('../src/pages/SchoolRoutes');
 const { ExerciseHeading } = await import('../src/pages/SchoolExercisePage');
 const { PracticeControls } = await import('../src/editor/sequencer/PracticeControls');
 const { DRUM_SCHOOL } = await import('../src/schools/drums/volumes');
+const { SchoolVolumePage } = await import('../src/pages/SchoolVolumePage');
+const { PRODUCTION } = await import('../src/schools/production/school');
 const { PIANO_SCHOOL } = await import('../src/schools/piano/volumes');
 
 const at = (path: string): string =>
@@ -147,5 +149,34 @@ describe('the practice controls (shared by Learn and the piano school)', () => {
     expect(text(html)).toContain('Repeat');
     expect(html).toContain('min-h-[44px]');
     expect(html).not.toContain('Back to the song');
+  });
+});
+
+describe('the production school', () => {
+  it('lists its eight volumes, all coming soon for now, with their topics', () => {
+    const html = at('/schools/production');
+    expect(PRODUCTION.volumes).toHaveLength(8);
+    expect(PRODUCTION.volumes[0]!.title).toBe('Listening and Balance');
+    for (const v of PRODUCTION.volumes) {
+      expect(text(html)).toContain(v.title);
+      expect(text(html)).toContain(v.topic);
+    }
+    expect(text(at('/schools/production/2'))).toContain('Coming soon');
+  });
+
+  it('prints "Theory and practice" at the foot of a lesson card', () => {
+    const lesson = { number: 1, title: 'What each part does', teaches: 'The jobs in a song.' };
+    expect(PRODUCTION.cardNote(lesson)).toBe('Theory and practice');
+    const school = { ...PRODUCTION, volumes: [{ number: 1, title: 'Test volume', topic: 'A topic.', exercises: [lesson] }] };
+    const html = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ['/schools/production/1'] },
+        createElement(Routes, null, createElement(Route, { path: '/schools/production/:volume', element: createElement(SchoolVolumePage, { school }) })),
+      ),
+    );
+    expect(text(html)).toContain('What each part does');
+    expect(text(html)).toContain('Theory and practice');
+    expect(html).toContain('href="/schools/production/1/1"');
   });
 });

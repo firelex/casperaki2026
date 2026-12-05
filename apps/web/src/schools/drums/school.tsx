@@ -16,6 +16,7 @@ export const DRUMS: School<DrumExercise> = {
   id: 'drums',
   title: 'Drum school',
   intro: 'From the first knock on the snare drum to beats, fills and whole songs. Watch, listen, then play along: on a drum kit, or on cushions with two sticks.',
+  cardNote: (e) => `${e.meter}/4 · ${e.bars} bars`,
   volumes: DRUM_SCHOOL,
   request: (e, bpm): DrumExerciseBody => ({ bpm, bars: e.bars, hits: kitHits(e) }),
   song: (body, signal) => schoolsApi.drumExercise(body as DrumExerciseBody, signal),

@@ -1,14 +1,18 @@
-// What the schools (piano, drums) have in common: volumes of exercises, found by the page's address. The pages
+// What the schools (piano, drums, production) have in common: volumes of exercises, found by the page's address. The pages
 // (src/pages/School*.tsx) show any school; what differs (the score, the instrument, the sound) comes with the school.
 
 import type { ComponentType } from 'react';
 
 import type { Song } from '@casperaki/song-schema';
 
-export interface SchoolExercise {
+/** What every school's item (a piano or drum exercise, a production lesson) has: a number, a title, what it teaches. */
+export interface SchoolItem {
   readonly number: number;
   readonly title: string;
   readonly teaches: string;
+}
+
+export interface SchoolExercise extends SchoolItem {
   /** Beats a bar. */
   readonly meter: 3 | 4;
   readonly bpm: number;
@@ -17,12 +21,12 @@ export interface SchoolExercise {
   readonly source?: string;
 }
 
-export interface SchoolVolume<E extends SchoolExercise> {
+export interface SchoolVolume<I extends SchoolItem> {
   readonly number: number;
   readonly title: string;
   readonly topic: string;
   /** None yet: the volume shows as "Coming soon". */
-  readonly exercises: readonly E[];
+  readonly exercises: readonly I[];
 }
 
 /** The score's lines: how many bars on each, and the staff's width (abcjs units). */
@@ -31,11 +35,18 @@ export interface ScoreLayout {
   readonly staffWidth: number;
 }
 
-export interface School<E extends SchoolExercise> {
-  readonly id: 'piano' | 'drums';
+/** What every school has, instrument or not: volumes of items, and the small print on an item's card. */
+export interface SchoolCatalogue<I extends SchoolItem> {
+  readonly id: 'piano' | 'drums' | 'production';
   readonly title: string;
   readonly intro: string;
-  readonly volumes: readonly SchoolVolume<E>[];
+  readonly volumes: readonly SchoolVolume<I>[];
+  /** The small print at the foot of an item's card, e.g. "4/4 · 8 bars" or "Theory and practice". */
+  cardNote(item: I): string;
+}
+
+export interface School<E extends SchoolExercise> extends SchoolCatalogue<E> {
+  readonly id: 'piano' | 'drums';
   /** What the brain is asked to play for an exercise at a tempo (the same body is the same sound). */
   request(exercise: E, bpm: number): object;
   /** The song for that request, and the name of the sound it plays on when there is one to show. */
@@ -61,16 +72,16 @@ export function exerciseLoop(ex: SchoolExercise, bpm: number): { start: number; 
   return { start: 0, end: (exerciseBeats(ex) * 60) / bpm };
 }
 
-type Named<E extends SchoolExercise> = Pick<School<E>, 'title' | 'volumes'>;
+type Named<I extends SchoolItem> = Pick<SchoolCatalogue<I>, 'title' | 'volumes'>;
 
 /** The volume an address names ("1"), or an error naming what is not there. */
-export function findVolume<E extends SchoolExercise>(school: Named<E>, volume: string): { volume: SchoolVolume<E> } | { error: string } {
+export function findVolume<I extends SchoolItem>(school: Named<I>, volume: string): { volume: SchoolVolume<I> } | { error: string } {
   const v = /^\d+$/u.test(volume) ? school.volumes.find((x) => x.number === Number(volume)) : undefined;
   return v ? { volume: v } : { error: `The ${school.title.toLowerCase()} has no volume "${volume}".` };
 }
 
 /** The exercise an address names (volume "1", exercise "16"), or an error naming what is not there. */
-export function findExercise<E extends SchoolExercise>(school: Named<E>, volume: string, exercise: string): { volume: SchoolVolume<E>; exercise: E } | { error: string } {
+export function findExercise<I extends SchoolItem>(school: Named<I>, volume: string, exercise: string): { volume: SchoolVolume<I>; exercise: I } | { error: string } {
   const found = findVolume(school, volume);
   if ('error' in found) return found;
   const e = /^\d+$/u.test(exercise) ? found.volume.exercises.find((x) => x.number === Number(exercise)) : undefined;
