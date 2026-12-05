@@ -46,6 +46,7 @@ import {
   type ArrangementTransitions,
 } from '../arrangement-polish/index.js';
 import { resolveArrangementClashes } from '../arrangement-polish/clashes.js';
+import { applyFollowMelody } from '../arrangement-polish/follow-melody.js';
 import { PROGRESSIONS_PARAM, songProgressions } from '../chords/progressions.js';
 import { CHOSEN_MELODIES_PARAM } from '../vocals/catchy/choose.js';
 import { addThinPartners, recordedThinPartners, replayThinPartners, THIN_PARTNERS_PARAM, type AddedPartner } from '../arrangement-polish/thin-sections.js';
@@ -266,7 +267,7 @@ export function arrangeParts(
       ? partners.patterns
       : withEditedTracks(partners.patterns, written(selection, edited.laneVariants, partners.laneForks), editedTracks);
   // A recipe's stop bar before each chorus, last: no later step brings the kick or the bass back.
-  return { selection, patterns: applyDropBreath(ctx, structureWithChords, applyChorusStops(ctx, structureWithChords, selection, applyBassRegister(ctx, selection, applyTechnoLines(ctx, structureWithChords, selection, applyClubLines(ctx, structureWithChords, selection, applyStringAccents(ctx, selection, patterns), vocals))))), drumDecisions, thinPartners: partners.added };
+  return { selection, patterns: applyDropBreath(ctx, structureWithChords, applyChorusStops(ctx, structureWithChords, selection, applyBassRegister(ctx, selection, applyTechnoLines(ctx, structureWithChords, selection, applyClubLines(ctx, structureWithChords, selection, applyStringAccents(ctx, selection, applyFollowMelody(ctx, structureWithChords, selection, patterns, vocals, editedTracks)), vocals))))), drumDecisions, thinPartners: partners.added };
 }
 
 /** The song's patterns: the edited tracks as written with their edits, every other lane as resolved without them. */

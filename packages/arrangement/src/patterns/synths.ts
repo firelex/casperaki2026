@@ -329,6 +329,14 @@ function emitPianoLibrary(
 // re-indexed differently. Documented as the "playful pitch
 // approximation" in docs/56c §"Per-genre synth pools".
 
+/** A note the playful style wrote: a chord-walk relative note over 5 chord tones from the centre (its _addNoteRelative
+ *  shape, which no other generator emits; test/playful-provenance.spec.ts keeps it that way). Parts written by playful
+ *  follow the sung melody, whatever their instrument (arrangement-polish/follow-melody.ts). */
+export function isPlayfulNote(e: unknown): boolean {
+  const n = e as { type?: unknown; direction?: unknown; numberOfNotes?: unknown; note?: unknown; offset?: unknown };
+  return n.type === 'noteRelative' && n.direction === 'center' && n.numberOfNotes === 5 && typeof n.note === 'number' && typeof n.offset === 'number';
+}
+
 const PLAYFUL_FULL_PATTERNS: readonly (readonly number[])[] = [
   [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5],
   [0, 0.5, 1, 1.5, 2, 3],
