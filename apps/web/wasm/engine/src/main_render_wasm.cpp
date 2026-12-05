@@ -620,6 +620,16 @@ int mixer_set_lane_send(int lane, int bus, float db) {
         return 1;
     });
 }
+// The Dry switch (docs/superpowers/specs/2026-12-05-vocal-render-design.md), live: the lanes of the fxGroup `bus`
+// send nothing to the aux buses and its submix plugins are bypassed (on != 0), or play as before (on == 0).
+// Return 1, or 0 on error (an fxGroup no lane plays on).
+int mixer_set_group_dry(const char* bus, int len, int on) {
+    const std::string name(bus, (size_t)len);
+    return laneCall("mixer_set_group_dry", 0, [&name, on](Mixer& m) {
+        m.setGroupDry(name, on != 0);
+        return 1;
+    });
+}
 int mixer_set_bus_param(const char* bus, int len, int slot, int index, float value) {
     const std::string name(bus, (size_t)len);
     return laneCall("mixer_set_bus_param", 0, [&name, slot, index, value](Mixer& m) {
