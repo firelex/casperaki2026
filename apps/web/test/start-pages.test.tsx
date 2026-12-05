@@ -1,4 +1,4 @@
-// The public pages: the start page with the four Casperaki apps, and Casperaki TV with its songs.
+// The public pages: the start page with the three Casperaki apps, and Showcase with its songs.
 
 import { existsSync } from 'node:fs';
 import { createElement, type ComponentType } from 'react';
@@ -15,13 +15,33 @@ const html = (page: ComponentType) => renderToStaticMarkup(createElement(MemoryR
 const PUBLIC = new URL('../public', import.meta.url).pathname;
 
 describe('the start page', () => {
-  it('names the four apps and links to the two that exist, then the three schools', () => {
+  it('names the three apps and links to the two that are open, then the three schools', () => {
     const page = html(StartPage);
-    for (const name of ['Casperaki Studio', 'Casperaki Films', 'Casperaki TV', '1 in 360 Talent']) expect(page).toContain(name);
-    expect([...page.matchAll(/<a [^>]*href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/tv', '/schools/piano', '/schools/drums', '/schools/production']);
-    expect(page.match(/Coming soon/gu)).toHaveLength(2);
+    for (const name of ['Casperaki Studio', 'Showcase', '1 in 360 Talent']) expect(page).toContain(name);
+    expect(page).not.toContain('Casperaki Films');
+    expect(page).not.toContain('Casperaki TV');
+    expect([...page.matchAll(/<a [^>]*href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/showcase', '/schools/piano', '/schools/drums', '/schools/production']);
+    expect(page.match(/Coming soon/gu)).toHaveLength(1);
     expect(page).toContain('Learn to play, and learn to mix.');
-    expect(page).not.toContain('Watch, listen, then play along.');
+  });
+
+  it('opens 1 in 360 for admins', () => {
+    const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(StartPage, { talent: true })));
+    expect(page).toContain('href="/talent"');
+    expect(page).not.toContain('Coming soon');
+  });
+
+  it('opens with "Pop deserves better." over six pictures that exist (the CSS cross-fade is timed for six)', () => {
+    const page = html(StartPage);
+    expect(page).toContain('<h1 id="start-title" class="start-headline">Pop deserves better.</h1>');
+    const pictures = [...page.matchAll(/<img src="([^"]+)" alt="" class="start-hero-picture"/gu)].map((m) => m[1]);
+    expect(pictures).toHaveLength(6);
+    for (const picture of pictures) expect(existsSync(PUBLIC + picture), picture).toBe(true);
+    expect(pictures).not.toContain('/start/films.webp');
+  });
+
+  it('renders no reveal on the server: it is decided in the browser, before the first paint', () => {
+    expect(html(StartPage)).not.toContain('start-reveal');
   });
 });
 
@@ -37,7 +57,11 @@ describe('the school entries', () => {
   });
 });
 
-describe('Casperaki TV', () => {
+describe('Showcase', () => {
+  it('is called Showcase', () => {
+    expect(html(TvPage)).toContain('>Showcase</h1>');
+  });
+
   it('offers every video’s song to hear and download, from files that exist', () => {
     const page = html(TvPage);
     for (const video of VIDEOS) {

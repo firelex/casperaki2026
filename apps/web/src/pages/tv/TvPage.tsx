@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { VIDEOS, type MusicVideo } from './videos';
 
-/** Casperaki TV, for everyone (signed in or not): the music videos, each with its song to hear and download. The videos
+/** Showcase (at /showcase; /tv redirects there), for everyone (signed in or not): the music videos, each with its song to hear and download. The videos
  *  are links to YouTube, not embedded players: the site's cross-origin isolation blocks YouTube frames. */
 export function TvPage() {
   const main = useRef<HTMLElement>(null);
@@ -18,7 +18,7 @@ export function TvPage() {
         <Link to="/" aria-label="Casperaki start page">
           <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={162} height={19} className="block h-[19px] w-auto" />
         </Link>
-        <h1 className="text-[16px] text-white/75">Casperaki TV</h1>
+        <h1 className="text-[16px] text-white/75">Showcase</h1>
       </header>
       <main ref={main}>
         {VIDEOS.map((video) => (

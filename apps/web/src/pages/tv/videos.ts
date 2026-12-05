@@ -1,4 +1,4 @@
-/** A music video on Casperaki TV and its song (files in public/tv). */
+/** A music video on Showcase and its song (files in public/tv). */
 export interface MusicVideo {
   readonly artist: string;
   readonly song: string;

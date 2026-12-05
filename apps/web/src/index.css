@@ -352,16 +352,137 @@ body {
   backdrop-filter: blur(6px);
 }
 
-/* Start page (src/pages/start): the four apps as equal posters filling the window; rows on a phone. */
+/* Start page (src/pages/start): the opening (the apps' pictures cross-fading under the headline), the three apps as
+ * tall posters, the schools, a footer. The reveal plays over it once per browser session (useReveal.ts). */
 .start-page {
+  min-height: 100dvh;
+  color-scheme: dark;
+}
+
+/* The opening. The pictures' keyframes are timed for six pictures (StartPage's SLIDES; a test holds it to six): each
+ * fades in over the first 1/24 of the cycle, holds to 1/6, fades out by 5/24, zooming slowly the whole time. */
+.start-hero {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  justify-content: space-between;
+  height: 92svh;
+  min-height: 600px;
+  overflow: hidden;
+  --cycle: calc(var(--slides) * var(--slide));
 }
-.start-apps {
-  flex: 1;
+.start-hero-pictures {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #000;
+}
+.start-hero-pictures::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, var(--color-bg) 0%, rgb(13 13 23 / 0.72) 26%, rgb(13 13 23 / 0) 58%),
+    linear-gradient(to bottom, rgb(13 13 23 / 0.6) 0%, rgb(13 13 23 / 0) 18%),
+    linear-gradient(to right, rgb(13 13 23 / 0.45) 0%, rgb(13 13 23 / 0) 50%);
+}
+.start-hero-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform-origin: 60% 45%;
+  animation: start-slide var(--cycle) linear infinite both;
+  animation-delay: calc(var(--i) * var(--slide) - 1.5s);
+  will-change: opacity, transform;
+}
+@keyframes start-slide {
+  0% { opacity: 0; transform: scale(1.01); }
+  4.17% { opacity: 1; }
+  16.67% { opacity: 1; }
+  20.83% { opacity: 0; transform: scale(1.13); }
+  100% { opacity: 0; transform: scale(1.13); }
+}
+.start-hero-bar {
+  padding: 26px 20px;
+}
+.start-hero-text {
+  padding: 0 20px 40px;
+}
+.start-headline {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: clamp(54px, 9.4vw, 164px);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: #fff;
+  max-width: 7.6em;
+  text-wrap: balance;
+}
+/* Which picture is showing: a red bar fills under each name while its picture holds, like the logo's red bars. */
+.start-hero-reel {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 920px;
+  margin-top: 40px;
+}
+.start-hero-reel-bar {
+  position: relative;
+  display: block;
+  height: 3px;
+  background: rgb(255 255 255 / 0.22);
+  overflow: hidden;
+}
+.start-hero-reel-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent);
+  box-shadow: 0 0 10px rgb(255 0 0 / 0.8);
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: start-reel var(--cycle) linear infinite both;
+  animation-delay: calc(var(--i) * var(--slide) - 1.5s);
+}
+@keyframes start-reel {
+  0% { transform: scaleX(0); opacity: 1; }
+  20.83% { transform: scaleX(1); opacity: 1; }
+  22% { transform: scaleX(1); opacity: 0; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+.start-hero-reel-name {
+  display: block;
+  margin-top: 10px;
+  font-size: 14px;
+  font-stretch: 85%;
+  color: rgb(255 255 255 / 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: start-reel-name var(--cycle) linear infinite both;
+  animation-delay: calc(var(--i) * var(--slide) - 1.5s);
+}
+@keyframes start-reel-name {
+  0%, 20.83% { color: #fff; }
+  22%, 100% { color: rgb(255 255 255 / 0.5); }
+}
+@media (min-width: 640px) {
+  .start-hero-bar {
+    padding: 32px;
+  }
+  .start-hero-text {
+    padding: 0 32px 56px;
+  }
+}
+
+/* The apps and the schools: posters, the picture filling each. */
+.start-apps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 3px;
 }
 .start-schools {
@@ -373,14 +494,18 @@ body {
   position: relative;
   display: flex;
   align-items: flex-end;
-  min-height: 520px;
+  min-height: 300px;
   overflow: hidden;
+  background: #000;
+}
+.start-apps .start-app {
+  min-height: max(560px, 76svh);
 }
 .start-app::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgb(13 13 23 / 0.94), rgb(13 13 23 / 0.66) 30%, transparent 52%);
+  background: linear-gradient(to top, rgb(13 13 23 / 0.94), rgb(13 13 23 / 0.62) 32%, transparent 56%);
 }
 .start-app-image {
   position: absolute;
@@ -388,14 +513,16 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.6) saturate(0.7);
+  filter: brightness(0.55) saturate(0.7);
 }
 .start-app-open .start-app-image {
-  filter: none;
-  transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  filter: brightness(0.82);
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1), filter 400ms;
 }
-.start-app-open:hover .start-app-image {
-  transform: scale(1.03);
+.start-app-open:hover .start-app-image,
+.start-app-open:focus-visible .start-app-image {
+  transform: scale(1.07);
+  filter: brightness(1);
 }
 .landing .start-app-open:focus-visible {
   outline-offset: -4px;
@@ -406,15 +533,41 @@ body {
   z-index: 1;
   padding: 32px;
 }
-.start-schools .start-app {
-  min-height: 300px;
+/* An app's button: quiet until its poster is pointed at or focused, then it lights up in the brand red. */
+.start-app-btn {
+  border: 1px solid rgb(255 255 255 / 0.4);
+  background: rgb(13 13 23 / 0.35);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  transition: background-color 200ms, border-color 200ms, box-shadow 300ms;
+}
+.start-app-open:hover .start-app-btn,
+.start-app-open:focus-visible .start-app-btn {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 28px rgb(255 0 0 / 0.55), 0 0 2px rgb(255 0 0);
+}
+.start-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-top: 72px;
+  padding: 28px 20px 36px;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+@media (min-width: 640px) {
+  .start-footer {
+    padding: 32px;
+  }
 }
 @media (max-width: 1100px) {
   .start-apps {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
-  .start-app {
-    min-height: 420px;
+  .start-apps .start-app {
+    min-height: 460px;
   }
 }
 @media (max-width: 800px) {
@@ -423,26 +576,121 @@ body {
   }
 }
 @media (max-width: 640px) {
-  .start-apps {
-    grid-template-columns: 1fr;
-  }
-  .start-app {
-    min-height: 330px;
+  .start-apps .start-app {
+    min-height: 400px;
   }
   .start-app-text {
-    padding: 20px;
+    padding: 20px 20px 28px;
+  }
+  .start-hero-reel {
+    gap: 6px;
+    margin-top: 32px;
+  }
+  .start-hero-reel-name {
+    display: none;
   }
 }
+
+/* The reveal: black; the logo fades and grows in (0.2–1.5 s); a red light runs through its letters and a red bar traces
+ * under it (1.1–2.3 s); the black lifts and the page rises in behind (2.2–3.3 s). useReveal ends it at 3.4 s. */
+.start-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #000;
+  cursor: pointer;
+  animation: start-reveal-lift 1000ms cubic-bezier(0.4, 0, 0.2, 1) 2250ms both;
+}
+@keyframes start-reveal-lift {
+  to { background-color: rgb(0 0 0 / 0); }
+}
+.start-reveal-mark {
+  position: relative;
+  width: min(860px, max(56vw, min(80vw, 310px)));
+  aspect-ratio: 162 / 19;
+  animation:
+    start-reveal-in 1300ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both,
+    start-reveal-out 900ms cubic-bezier(0.4, 0, 0.2, 1) 2250ms forwards;
+}
+@keyframes start-reveal-in {
+  from { opacity: 0; transform: scale(0.8); filter: blur(14px); }
+  to { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+@keyframes start-reveal-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.12); }
+}
+.start-reveal-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The light: a red-hot band, cut to the letters' shapes (the logo as a mask), crossing left to right. */
+.start-reveal-light {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: url('/brand/casperaki-logo.svg') center / 100% 100% no-repeat;
+  mask: url('/brand/casperaki-logo.svg') center / 100% 100% no-repeat;
+  background: linear-gradient(100deg, transparent 0%, transparent 38%, rgb(255 0 0 / 0.9) 45%, #ff7a6a 50%, rgb(255 0 0 / 0.9) 55%, transparent 62%, transparent 100%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  animation: start-reveal-sweep 1200ms cubic-bezier(0.45, 0, 0.55, 1) 1100ms both;
+}
+@keyframes start-reveal-sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+/* The bar: a thin red line tracing under the logo with the light, glowing, then gone. */
+.start-reveal-mark::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -22%;
+  height: max(3px, 0.6%);
+  min-height: 3px;
+  background: var(--color-accent);
+  box-shadow: 0 0 18px 2px rgb(255 0 0 / 0.85), 0 0 60px 6px rgb(255 0 0 / 0.35);
+  transform-origin: left;
+  animation: start-reveal-bar 1200ms cubic-bezier(0.45, 0, 0.55, 1) 1100ms both;
+}
+@keyframes start-reveal-bar {
+  0% { transform: scaleX(0); opacity: 1; }
+  70% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+.start-rise {
+  animation: start-rise 1100ms cubic-bezier(0.16, 1, 0.3, 1) 2200ms both;
+}
+@keyframes start-rise {
+  from { opacity: 0; transform: translateY(56px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .start-app-open .start-app-image {
+  .start-hero-picture {
+    animation: none;
+    transform: none;
+  }
+  .start-hero-picture:first-child {
+    opacity: 1;
+  }
+  .start-hero-reel {
+    display: none;
+  }
+  .start-app-open .start-app-image,
+  .start-app-btn {
     transition: none;
   }
-  .start-app-open:hover .start-app-image {
+  .start-app-open:hover .start-app-image,
+  .start-app-open:focus-visible .start-app-image {
     transform: none;
   }
 }
 
-/* Casperaki TV (src/pages/tv): each video fills the width, its song beside the singer; below the picture on a phone. */
+/* Showcase (src/pages/tv): each video fills the width, its song beside the singer; below the picture on a phone. */
 .tv-page {
   color-scheme: dark;
 }

@@ -35,8 +35,8 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
 /**
  * Routes mirror rory-fe's three screens (LoginView, ProjectsView, Editor):
  *
- *   /                          → the start page: the four Casperaki apps and the schools (public)
- *   /tv                        → Casperaki TV: the music videos (public)
+ *   /                          → the start page: the reveal, the three Casperaki apps and the schools (public)
+ *   /showcase                  → Showcase: the music videos (public); /tv redirects there (old links)
  *   /studio                    → Casperaki Studio: Projects (listing + Create CTA)
  *   /sounds                    → Sounds (the sound library)
  *   /catalog                   → Sample catalog (admins: source names, audit)
@@ -74,7 +74,8 @@ export function App() {
     return (
       <Routes>
         <Route path="/" element={<StartPage />} />
-        <Route path="/tv" element={<TvPage />} />
+        <Route path="/showcase" element={<TvPage />} />
+        <Route path="/tv" element={<Navigate to="/showcase" replace />} />
         <Route path="/schools/*" element={<SchoolSignIn />} />
         <Route path="/sign-in" element={<SignInPage />} />
         <Route path="*" element={<LandingPage />} />
@@ -90,7 +91,8 @@ export function App() {
       <Suspense fallback={<PageSplash />}>
       <Routes>
         <Route path="/" element={<StartPage talent={user.isAdmin} />} />
-        <Route path="/tv" element={<TvPage />} />
+        <Route path="/showcase" element={<TvPage />} />
+        <Route path="/tv" element={<Navigate to="/showcase" replace />} />
         <Route path="/studio" element={<ProjectsPage />} />
         {/* The sound library lists source names: admins only. */}
         <Route path="/sounds" element={<SoundLibraryPage />} />
