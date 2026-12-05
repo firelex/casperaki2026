@@ -9,6 +9,7 @@
 //   POST /api/songs/:id/casting/video  { orientation: 'landscape' | 'portrait', quality: 'full' | 'preview', dancerIds: avatar ids (0-4), rapperId: avatar id | null } → 202 { task }
 //                                        (kind castingVideo, from the latest soundtrack; 400 naming a missing precondition)
 //   GET  /api/songs/:id/casting/video.mp4 → the latest finished casting video (404 none)
+//   GET  /api/castings → { castings: [{ songId, title }] } the owner's songs with a finished casting soundtrack, latest first
 //   GET  /api/songs/:id/casting/live?orientation=landscape|portrait&dancerIds=a,b&rapperId=x → the live player's manifest
 //                                        (docs/superpowers/specs/2026-12-05-realtime-casting-design.md; 404 no soundtrack)
 //   GET  /api/songs/:id/casting/live/:key/files/<path> → a file of that staged casting (400 for a path leaving it)
@@ -56,6 +57,17 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
       .listTasks(owner, '')
       .filter((t) => t.kind === kind && t.songId === songId && t.state === 'done')
       .sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''))[0];
+
+  router.get('/api/castings', (req, res) => {
+    if (!admin(req, res)) return;
+    const seen = new Set<string>();
+    const castings = deps.store
+      .listTasks(deps.ownerOf(req), '')
+      .filter((t) => t.kind === 'castingSoundtrack' && t.state === 'done')
+      .sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''))
+      .flatMap((t) => (t.songId === null || seen.has(t.songId) ? [] : (seen.add(t.songId), [{ songId: t.songId, title: t.title }])));
+    return res.json({ castings });
+  });
 
   router.post('/api/songs/:id/casting/soundtrack', (req, res) => {
     if (!admin(req, res)) return;

@@ -198,6 +198,18 @@ describe('the live casting', () => {
       return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => new Promise<void>((r) => server.close(() => r())) };
     }
 
+    it('list the songs that have a casting, in one request', async () => {
+      const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+      const s = await serve();
+      try {
+        expect(await (await fetch(`${s.url}/api/castings`)).json()).toEqual({ castings: [] });
+        soundtrack(mia.id);
+        expect(await (await fetch(`${s.url}/api/castings`)).json()).toEqual({ castings: [{ songId, title: 'Electric Daydream' }] });
+      } finally {
+        await s.close();
+      }
+    });
+
     it('serve the manifest and the staged files, and nothing outside them', async () => {
       const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
       const s = await serve();

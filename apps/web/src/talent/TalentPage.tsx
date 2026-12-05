@@ -3,8 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 
-import { castingsOf, type CastingEntry } from '../api/liveCasting';
-import { songsApi } from '../api/songs';
+import { castings as listCastings, type CastingEntry } from '../api/liveCasting';
 
 export function TalentList({ castings }: { castings: readonly CastingEntry[] }) {
   if (castings.length === 0) return <p className="text-white/70">No casting yet: write one for a song in Studio (Video tab).</p>;
@@ -25,7 +24,7 @@ export function TalentList({ castings }: { castings: readonly CastingEntry[] }) 
 export function TalentPage() {
   const castings = useQuery({
     queryKey: ['talent', 'castings'],
-    queryFn: async ({ signal }) => castingsOf((await songsApi.list(signal)).projects, signal),
+    queryFn: ({ signal }) => listCastings(signal),
   });
   return (
     <div className="landing min-h-screen px-5 py-8 sm:px-8">
