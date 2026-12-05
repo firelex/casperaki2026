@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 
 import { SCHOOL_ENTRIES } from '../../schools/entries';
+import { useHeroSlide } from './useHeroSlide';
 import { useReveal } from './useReveal';
 
 interface CasperakiApp {
@@ -11,33 +12,55 @@ interface CasperakiApp {
   readonly image: string;
   /** The part of the picture kept in view when the card crops it (CSS object-position). */
   readonly focus: string;
+  /** The picture is a screen of the app: shown as a screen standing in the poster, not filling it. */
+  readonly screen: boolean;
   /** Where the app opens; null: not open yet, shown as "Coming soon". */
   readonly to: string | null;
   readonly action: string;
 }
 
 const APPS: readonly CasperakiApp[] = [
-  { name: 'Casperaki Studio', body: 'Write, arrange and mix your song.', image: '/landing/studio-wide.webp', focus: '78% 50%', to: '/studio', action: 'Open Studio' },
-  { name: 'Showcase', body: 'Watch the music videos.', image: '/start/tv.webp', focus: '50% 40%', to: '/showcase', action: 'Watch videos' },
-  { name: '1 in 360 Talent', body: 'Casting the new stars of pop.', image: '/start/talent.webp', focus: '51% 50%', to: null, action: 'Coming soon' },
+  { name: 'Casperaki Studio', body: 'Write, arrange and mix your song.', image: '/start/inside/studio.webp', focus: '0% 0%', screen: true, to: '/studio', action: 'Open Studio' },
+  { name: 'Showcase', body: 'Watch the music videos.', image: '/start/inside/showcase.webp', focus: '0% 0%', screen: true, to: '/showcase', action: 'Watch videos' },
+  { name: '1 in 360 Talent', body: 'Casting the new stars of pop.', image: '/start/talent.webp', focus: '51% 50%', screen: false, to: null, action: 'Coming soon' },
 ];
 
-/** The opening's pictures, shown one after another (each named under the headline while it shows). */
+/** What the opening says while each school's picture shows. */
+const SCHOOL_SLIDES: Record<(typeof SCHOOL_ENTRIES)[number]['to'], { readonly headline: string; readonly line: string }> = {
+  '/schools/piano': { headline: 'Learn to play it.', line: 'Your first songs on the piano, with the keys lighting up under your hand.' },
+  '/schools/drums': { headline: 'Keep the beat.', line: 'Your first grooves, from one snare drum, on a kit that plays along.' },
+  '/schools/production': { headline: 'Mix it like a pro.', line: 'Learn what each part does, then balance a real song with a tutor beside you.' },
+};
+
+/** The opening: its pictures one after another, each named under the headline while it shows, and the headline and
+ *  line changing with them (useHeroSlide). */
 const SLIDES = [
-  { name: 'Studio', image: '/landing/studio-wide.webp', focus: '70% 50%' },
-  { name: 'Showcase', image: '/start/tv.webp', focus: '50% 35%' },
-  { name: '1 in 360 Talent', image: '/start/talent.webp', focus: '50% 40%' },
-  ...SCHOOL_ENTRIES.map((s) => ({ name: s.name, image: s.image, focus: s.focus })),
+  { name: 'Studio', image: '/landing/studio-wide.webp', focus: '70% 50%', headline: 'Write your song.', line: 'Pick a style or hum a tune. Studio plays the whole band, and you shape every part.' },
+  { name: 'Showcase', image: '/start/tv.webp', focus: '50% 35%', headline: 'See it on stage.', line: 'Our songs and their music videos, to watch, hear and download.' },
+  { name: '1 in 360 Talent', image: '/start/talent.webp', focus: '50% 40%', headline: 'Be the next star.', line: 'A casting show for the new voices of pop.' },
+  ...SCHOOL_ENTRIES.map((s) => ({ name: s.name, image: s.image, focus: s.focus, ...SCHOOL_SLIDES[s.to] })),
+] as const;
+
+/** Inside Casperaki: real screens of the app (captured from the running app, public/start/inside), each linking to
+ *  where it is. `area`: its place in the grid (index.css, `.start-inside`). */
+const INSIDE = [
+  { area: 'console', name: 'The mixing console', body: 'Every part on its own channel: faders, sends and plug-ins, with meters that move as the song plays.', image: '/start/inside/console.webp', to: '/studio' },
+  { area: 'songs', name: 'All your songs', body: 'Every song you start, each with its own cover.', image: '/start/inside/songs.webp', to: '/studio' },
+  { area: 'learn', name: 'Learn any part', body: 'The score over a keyboard that lights up as each note plays.', image: '/start/inside/learn.webp', to: '/studio' },
+  { area: 'piano', name: 'Piano School', body: 'A hand shows you where to play.', image: '/start/inside/piano.webp', to: '/schools/piano/1/12' },
+  { area: 'drums', name: 'Drum School', body: 'Beats on a kit whose sticks play along.', image: '/start/inside/drums.webp', to: '/schools/drums/1/10' },
+  { area: 'production', name: 'Music Production', body: 'Balance a real song, with a tutor to ask.', image: '/start/inside/production.webp', to: '/schools/production/1/12' },
 ] as const;
 
 /** Seconds each picture of the opening holds (the CSS cycle is SLIDES.length times this). */
 const SLIDE_SECONDS = 6;
 
-/** The start page, for everyone (signed in or not): the opening (the apps' pictures under "Pop deserves better."), the
- *  three Casperaki apps, the schools and a footer. Once per browser session the reveal plays first (useReveal).
+/** The start page, for everyone (signed in or not): the opening (the apps' pictures under "Pop deserves better.", the
+ *  headline changing with each), Inside Casperaki (real screens), the three Casperaki apps, the schools and a footer. Once per browser session the reveal plays first (useReveal).
  *  `talent`: 1 in 360 opens (admins, while the casting is admins-only). */
 export function StartPage({ talent = false }: { talent?: boolean }) {
   const { revealing, skip } = useReveal();
+  const current = useHeroSlide(SLIDES.length, SLIDE_SECONDS);
   const apps = talent ? APPS.map((a) => (a.name === '1 in 360 Talent' ? { ...a, to: '/talent', action: 'Open 1 in 360' } : a)) : APPS;
   const cycle = { '--slides': SLIDES.length, '--slide': `${SLIDE_SECONDS}s` } as CSSProperties;
   return (
@@ -61,10 +84,20 @@ export function StartPage({ talent = false }: { talent?: boolean }) {
             <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={162} height={19} className="block h-[19px] w-auto sm:h-[22px]" />
           </header>
           <div className="start-hero-text">
-            <h1 id="start-title" className="start-headline">Pop deserves better.</h1>
-            <p className="mt-5 max-w-[44ch] text-[clamp(18px,1.6vw,22px)] leading-[1.45] text-white/85">
-              Write your song, see it on stage, and learn to play it.
-            </p>
+            <h1 id="start-title" className="start-brand">Pop deserves better.</h1>
+            <div className="start-hero-slides">
+              {SLIDES.map((s, i) => (
+                <div
+                  key={s.image}
+                  className="start-hero-slide"
+                  data-state={i === current ? 'current' : i === (current + SLIDES.length - 1) % SLIDES.length ? 'leaving' : undefined}
+                  aria-hidden={i === current ? undefined : true}
+                >
+                  <p className="start-headline">{s.headline}</p>
+                  <p className="mt-5 max-w-[44ch] text-[clamp(18px,1.6vw,22px)] leading-[1.45] text-white/85">{s.line}</p>
+                </div>
+              ))}
+            </div>
             <ol className="start-hero-reel" aria-hidden="true">
               {SLIDES.map((s, i) => (
                 <li key={s.image} style={{ '--i': i } as CSSProperties}>
@@ -76,6 +109,25 @@ export function StartPage({ talent = false }: { talent?: boolean }) {
           </div>
         </section>
         <main>
+          <section aria-labelledby="inside" className="start-inside-section">
+            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-5 pb-6 pt-14 sm:px-8">
+              <h2 id="inside" className="landing-display text-[clamp(30px,3vw,44px)]">Inside Casperaki</h2>
+              <p className="text-[17px] text-white/75">Real screens from the app, as it is today.</p>
+            </div>
+            <div className="start-inside">
+              {INSIDE.map((t) => (
+                <Link key={t.area} to={t.to} className={`start-inside-tile start-inside-${t.area}`}>
+                  <div className="start-inside-frame">
+                    <img src={t.image} alt="" loading="lazy" className="start-inside-image" />
+                  </div>
+                  <div className="start-inside-text">
+                    <h3 className="start-inside-name landing-display">{t.name}</h3>
+                    <p className="mt-2 text-[16px] leading-[1.45] text-white/70">{t.body}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
           <section className="start-apps" aria-label="Casperaki apps">
             {apps.map((app) =>
               app.to ? (
@@ -119,7 +171,16 @@ export function StartPage({ talent = false }: { talent?: boolean }) {
 function AppPanel({ app }: { app: CasperakiApp }) {
   return (
     <>
-      <img src={app.image} alt="" loading="lazy" className="start-app-image" style={{ objectPosition: app.focus }} />
+      {app.screen ? (
+        <>
+          <img src={app.image} alt="" loading="lazy" className="start-app-image start-app-backdrop" />
+          <div className="start-app-screen">
+            <img src={app.image} alt="" loading="lazy" style={{ objectPosition: app.focus }} />
+          </div>
+        </>
+      ) : (
+        <img src={app.image} alt="" loading="lazy" className="start-app-image" style={{ objectPosition: app.focus }} />
+      )}
       <div className="start-app-text">
         <h2 className="landing-display text-[clamp(32px,2.6vw,44px)]">{app.name}</h2>
         <p className="mt-3 max-w-[30ch] text-[17px] leading-[1.5] text-white/85">{app.body}</p>

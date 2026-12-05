@@ -422,6 +422,38 @@ body {
   max-width: 7.6em;
   text-wrap: balance;
 }
+/* The brand line stays; under it each picture's headline and line take their turn (useHeroSlide): the outgoing one
+ * lifts away, the next rises in. All share one grid cell, so the opening's height never jumps. */
+.start-brand {
+  font-stretch: 125%;
+  font-weight: 700;
+  font-size: clamp(20px, 2vw, 30px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: rgb(255 255 255 / 0.92);
+  margin-bottom: clamp(14px, 1.6vw, 24px);
+}
+.start-hero-slides {
+  display: grid;
+}
+.start-hero-slide {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1), transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.start-hero-slide[data-state='leaving'] {
+  transform: translateY(-20px);
+  transition-duration: 450ms, 600ms;
+}
+.start-hero-slide[data-state='current'] {
+  opacity: 1;
+  transform: none;
+  transition-delay: 250ms;
+  transition-duration: 700ms, 1000ms;
+  pointer-events: auto;
+}
 /* Which picture is showing: a red bar fills under each name while its picture holds, like the logo's red bars. */
 .start-hero-reel {
   display: grid;
@@ -479,6 +511,123 @@ body {
   }
 }
 
+/* Inside Casperaki: real screens of the app in a grid, the mixing console and the production lesson largest. Each screen sits on black with its
+ * name under it; pointing at one brings its screen up to full brightness and draws the red bar under its name. */
+.start-inside {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-areas:
+    'console console console console songs songs'
+    'console console console console learn learn'
+    'piano piano production production production production'
+    'drums drums production production production production';
+  gap: 3px;
+}
+.start-inside-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #000;
+}
+.start-inside-console { grid-area: console; }
+.start-inside-songs { grid-area: songs; }
+.start-inside-learn { grid-area: learn; }
+.start-inside-piano { grid-area: piano; }
+.start-inside-drums { grid-area: drums; }
+.start-inside-production { grid-area: production; }
+.start-inside-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+}
+.start-inside-console .start-inside-frame,
+.start-inside-production .start-inside-frame {
+  flex: 1;
+  aspect-ratio: auto;
+  min-height: 320px;
+}
+.start-inside-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 0% 0%;
+  filter: brightness(0.86);
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1), filter 400ms;
+}
+.start-inside-songs .start-inside-image,
+.start-inside-piano .start-inside-image,
+.start-inside-drums .start-inside-image,
+.start-inside-production .start-inside-image {
+  object-position: 50% 0%;
+}
+.start-inside-tile:hover .start-inside-image,
+.start-inside-tile:focus-visible .start-inside-image {
+  transform: scale(1.03);
+  filter: brightness(1);
+}
+.start-inside-text {
+  padding: 18px 20px 24px;
+}
+.start-inside-name {
+  position: relative;
+  display: inline-block;
+  font-size: 22px;
+  padding-bottom: 8px;
+}
+.start-inside-name::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--color-accent);
+  box-shadow: 0 0 10px rgb(255 0 0 / 0.7);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 350ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.start-inside-tile:hover .start-inside-name::after,
+.start-inside-tile:focus-visible .start-inside-name::after {
+  transform: scaleX(1);
+}
+.landing .start-inside-tile:focus-visible {
+  outline-offset: -4px;
+  border-radius: 0;
+}
+@media (max-width: 1100px) {
+  .start-inside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'console console'
+      'songs learn'
+      'piano drums'
+      'production production';
+  }
+  .start-inside-console .start-inside-frame,
+  .start-inside-production .start-inside-frame {
+    flex: none;
+    aspect-ratio: 16 / 8;
+    min-height: 0;
+  }
+}
+@media (max-width: 640px) {
+  .start-inside {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'console' 'songs' 'learn' 'piano' 'drums' 'production';
+  }
+  .start-inside-console .start-inside-frame,
+  .start-inside-production .start-inside-frame {
+    aspect-ratio: 16 / 10;
+  }
+  .start-inside-text {
+    padding: 14px 20px 20px;
+  }
+}
+
 /* The apps and the schools: posters, the picture filling each. */
 .start-apps {
   display: grid;
@@ -533,6 +682,38 @@ body {
   z-index: 1;
   padding: 32px;
 }
+/* An app shown by its own screen: the screen stands in the upper poster, tilted and running off the right edge, over a
+ * dark, blurred wash of itself; it turns towards you when the poster is pointed at. */
+.start-app-backdrop,
+.start-app-open .start-app-backdrop,
+.start-app-open:hover .start-app-backdrop,
+.start-app-open:focus-visible .start-app-backdrop {
+  filter: blur(26px) brightness(0.4) saturate(1.5);
+  transform: scale(1.25);
+}
+.start-app-screen {
+  position: absolute;
+  top: 9%;
+  left: 9%;
+  width: 150%;
+  aspect-ratio: 1500 / 747;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 10px;
+  box-shadow: 0 40px 80px -20px rgb(0 0 0 / 0.9), 0 0 60px -10px rgb(255 0 0 / 0.25);
+  transform: perspective(1600px) rotateY(-16deg) rotateX(5deg);
+  transform-origin: 0% 50%;
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.start-app-screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.start-app-open:hover .start-app-screen,
+.start-app-open:focus-visible .start-app-screen {
+  transform: perspective(1600px) rotateY(-7deg) rotateX(2deg) translateY(-6px);
+}
 /* An app's button: quiet until its poster is pointed at or focused, then it lights up in the brand red. */
 .start-app-btn {
   border: 1px solid rgb(255 255 255 / 0.4);
@@ -578,6 +759,15 @@ body {
 @media (max-width: 640px) {
   .start-apps .start-app {
     min-height: 400px;
+  }
+  /* A screen needs the room above the poster's words: its own words must not run into them. */
+  .start-apps .start-app:has(.start-app-screen) {
+    min-height: 470px;
+  }
+  .start-app-screen {
+    top: 6%;
+    left: 7%;
+    width: 122%;
   }
   .start-app-text {
     padding: 20px 20px 28px;
@@ -680,9 +870,23 @@ body {
   .start-hero-reel {
     display: none;
   }
-  .start-app-open .start-app-image,
-  .start-app-btn {
+  .start-hero-slide {
     transition: none;
+  }
+  .start-app-open .start-app-image,
+  .start-app-btn,
+  .start-app-screen,
+  .start-inside-image,
+  .start-inside-name::after {
+    transition: none;
+  }
+  .start-app-open:hover .start-app-screen,
+  .start-app-open:focus-visible .start-app-screen {
+    transform: perspective(1600px) rotateY(-16deg) rotateX(5deg);
+  }
+  .start-inside-tile:hover .start-inside-image,
+  .start-inside-tile:focus-visible .start-inside-image {
+    transform: none;
   }
   .start-app-open:hover .start-app-image,
   .start-app-open:focus-visible .start-app-image {
