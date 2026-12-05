@@ -38,7 +38,7 @@ describe('the loading card', () => {
   });
 
   it('draws each step with its state', () => {
-    const html = renderToStaticMarkup(createElement(LoadingCard, { steps: loadingSteps({ manifest: true, sound: true, pending: [], warm: { done: 1, total: 4 } }) }));
+    const html = renderToStaticMarkup(createElement(LoadingCard, { steps: loadingSteps({ manifest: true, sound: true, pending: [], warm: { done: 1, total: 4 } }), percent: 50 }));
     expect(html).toContain('Warming up the lights');
     expect(html).toContain('1 of 4');
     expect(html.match(/data-state="done"/gu)).toHaveLength(4);
