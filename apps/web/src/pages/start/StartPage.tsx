@@ -27,8 +27,8 @@ interface CasperakiApp {
 
 const APPS: readonly CasperakiApp[] = [
   { name: 'Casperaki Studio', body: 'Write, arrange and mix your song.', image: '/start/inside/studio.webp', focus: '0% 0%', screen: true, to: '/studio', action: 'Open Studio' },
-  { name: 'Showcase', body: 'Watch the music videos.', image: '/start/inside/showcase.webp', focus: '0% 0%', screen: true, to: '/showcase', action: 'Watch videos' },
   { name: '1 in 360 Talent', body: 'Casting the new stars of pop.', image: '/start/talent.webp', focus: '51% 50%', screen: false, to: null, action: 'Coming soon' },
+  { name: 'Showcase', body: 'Watch the music videos.', image: '/start/inside/showcase.webp', focus: '0% 0%', screen: true, to: '/showcase', action: 'Watch videos' },
 ];
 
 /** What the opening says while each school's picture shows. */
@@ -150,25 +150,6 @@ export function StartPage({ signedIn = false, talent = false }: { signedIn?: boo
           </div>
         </section>
         <main>
-          <section aria-labelledby="inside" className="start-inside-section">
-            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-5 pb-6 pt-14 sm:px-8">
-              <h2 id="inside" className="landing-display text-[clamp(30px,3vw,44px)]">Inside Casperaki</h2>
-              <p className="text-[17px] text-white/75">Real screens from the app, as it is today.</p>
-            </div>
-            <div className="start-inside">
-              {INSIDE.map((t) => (
-                <Link key={t.area} to={t.to} className={`start-inside-tile start-inside-${t.area}`}>
-                  <div className="start-inside-frame">
-                    <img src={t.image} srcSet={srcSet(t.image)} sizes={t.area === 'console' || t.area === 'production' ? '(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 66vw' : '(max-width: 640px) 100vw, 50vw'} alt="" loading="lazy" className="start-inside-image" />
-                  </div>
-                  <div className="start-inside-text">
-                    <h3 className="start-inside-name landing-display">{t.name}</h3>
-                    <p className="mt-2 text-[16px] leading-[1.45] text-white/70">{t.body}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
           <section className="start-apps" aria-label="Casperaki apps">
             {apps.map((app) =>
               app.to ? (
@@ -194,6 +175,25 @@ export function StartPage({ signedIn = false, talent = false }: { signedIn?: boo
                   <div className="start-app-text">
                     <h3 className="landing-display text-[30px] min-[1101px]:text-[2.1vw]">{s.name}</h3>
                     <p className="mt-3 text-[17px] leading-[1.5] text-white/85">{s.body}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+          <section aria-labelledby="inside" className="start-inside-section">
+            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-5 pb-6 pt-14 sm:px-8">
+              <h2 id="inside" className="landing-display text-[clamp(30px,3vw,44px)]">Inside Casperaki</h2>
+              <p className="text-[17px] text-white/75">Real screens from the app, as it is today.</p>
+            </div>
+            <div className="start-inside">
+              {INSIDE.map((t) => (
+                <Link key={t.area} to={t.to} className={`start-inside-tile start-inside-${t.area}`}>
+                  <div className="start-inside-frame">
+                    <img src={t.image} srcSet={srcSet(t.image)} sizes={t.area === 'console' || t.area === 'production' ? '(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 66vw' : '(max-width: 640px) 100vw, 50vw'} alt="" loading="lazy" className="start-inside-image" />
+                  </div>
+                  <div className="start-inside-text">
+                    <h3 className="start-inside-name landing-display">{t.name}</h3>
+                    <p className="mt-2 text-[16px] leading-[1.45] text-white/70">{t.body}</p>
                   </div>
                 </Link>
               ))}
