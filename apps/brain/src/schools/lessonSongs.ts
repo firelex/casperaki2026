@@ -8,30 +8,17 @@ import { fileURLToPath } from 'node:url';
 
 import { parseSong, type Song } from '@casperaki/song-schema';
 
+import { songTakeShas } from '../takeUri.js';
+
 /** The brain's data folder (apps/brain/data). */
 export const BRAIN_DATA_DIR = fileURLToPath(new URL('../../data/', import.meta.url));
 
 const SONGS = 'school-songs';
 const TAKES = 'school-takes';
-/** A sung take is stored by the sha256 of its audio: the artifact's uri is vocal-take:<sha256>.ogg and the file is
- *  <sha256>.ogg in the takes folder (the same rule as the engine adapter and the casting video). */
-const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
 const SONG_ID = /^[A-Za-z0-9][A-Za-z0-9_-]*$/u;
 
 function checkId(id: string): void {
   if (!SONG_ID.test(id)) throw new Error(`lesson song id "${id}" is not valid (letters, digits, - and _ only)`);
-}
-
-/** The sha256 of every sung take (and vocal FX patch) a song plays, in order, without repeats. */
-export function songTakeShas(song: Song): string[] {
-  const shas = new Set<string>();
-  for (const a of song.aiArtifacts) {
-    if (!a.output.uri.startsWith('vocal-take:')) continue;
-    const m = TAKE_URI.exec(a.output.uri);
-    if (!m) throw new Error(`the artifact ${a.id} has an unknown take uri "${a.output.uri}" (want vocal-take:<sha256>.ogg)`);
-    shas.add(m[1]!);
-  }
-  return [...shas];
 }
 
 export function lessonSongIds(dataDir: string): string[] {

@@ -10,7 +10,8 @@ import { pathToFileURL } from 'node:url';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 
 import { loadConfig } from '../src/config.js';
-import { BRAIN_DATA_DIR, songTakeShas } from '../src/schools/lessonSongs.js';
+import { BRAIN_DATA_DIR } from '../src/schools/lessonSongs.js';
+import { songTakeShas } from '../src/takeUri.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
 
 export function exportSchoolSong(store: SongsStore, takesDir: string | undefined, dataDir: string, projectSongId: string, lessonSongId: string): { takes: number } {

@@ -144,6 +144,12 @@ describe('exportSchoolSong', () => {
     expect(lessonSong(dataDir, 'lesson-a').aiArtifacts).toHaveLength(1);
     expect(readFileSync(join(dataDir, 'school-takes', `${AUDIO_SHA}.ogg`))).toEqual(AUDIO);
   });
+  it('keeps the render seeds', () => {
+    const seeded = parseSong({ ...base, renderSeeds: { main: 11, velocity: 22, timing: 33 } });
+    put('p2', seeded);
+    exportSchoolSong(store, undefined, dataDir, 'p2', 'seeded');
+    expect(lessonSong(dataDir, 'seeded').renderSeeds).toEqual({ main: 11, velocity: 22, timing: 33 });
+  });
   it('throws for an unknown song id', () => {
     expect(() => exportSchoolSong(store, takesDir, dataDir, 'missing', 'x')).toThrow(/unknown song id "missing"/);
   });
@@ -151,5 +157,21 @@ describe('exportSchoolSong', () => {
     mkdirSync(takesDir);
     put('p1', withTake(base, AUDIO_SHA));
     expect(() => exportSchoolSong(store, takesDir, dataDir, 'p1', 'x')).toThrow(new RegExp(`${AUDIO_SHA}.*missing`));
+  });
+});
+
+describe('the sign-in gate', () => {
+  it('answers 401 to a signed-out request when sign-in is on', async () => {
+    writeSong('verse-1', base);
+    const store = openSongsStore({ path: ':memory:' });
+    const config = loadConfig({ BRAIN_SONGS_DB_PATH: ':memory:', SESSION_SECRET: 'test-secret', BRAIN_DEMO_LOGIN: '1', WEB_ORIGIN: 'http://localhost:5173' } as NodeJS.ProcessEnv);
+    const app = createApp(config, { store, schoolsDataDir: dataDir });
+    const server = await new Promise<ReturnType<typeof app.listen>>((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
+    try {
+      const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/schools/production/songs/verse-1`);
+      expect(res.status).toBe(401);
+    } finally {
+      await new Promise<void>((r) => server.close(() => { store.close(); r(); }));
+    }
   });
 });
