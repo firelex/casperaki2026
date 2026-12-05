@@ -150,7 +150,8 @@ export class HarnessImageService implements ImageService {
     const submit = await fetch(`${base}/generate`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ prompt, seed, steps: 25, size: 512 }),
+      // The service picks its picture size and steps (each model its own: small-sd 512 px, Z-Image-Turbo 1024 px).
+      body: JSON.stringify({ prompt, seed }),
     });
     if (submit.status !== 202) throw new Error(`the image service answered ${submit.status}: ${await submit.text()}`);
     const { job_id: job } = (await submit.json()) as { job_id: string };

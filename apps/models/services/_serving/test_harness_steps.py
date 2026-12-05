@@ -196,3 +196,17 @@ def test_three_argument_adapter_still_works(tmp_path):
 
 def test_cancelled_is_an_exception():
     assert issubclass(common.Cancelled, Exception)
+
+
+def test_host_defaults_to_this_machine_only():
+    args = harness.parse_args(["--adapter", "x", "--port", "1"])
+    assert args.host == "127.0.0.1"
+
+
+def test_host_is_passed_on_to_the_served_harness():
+    """A service on another machine (the Spark's image model) listens on its network address; the re-exec into the
+    venv keeps the --host it was started with."""
+    args = harness.parse_args(["--adapter", "x", "--port", "16518", "--host", "0.0.0.0"])
+    argv = harness.serve_argv(args, Path("/py"), None, Path("/venv"))
+    assert argv[argv.index("--host") + 1] == "0.0.0.0"
+    assert argv[argv.index("--port") + 1] == "16518"

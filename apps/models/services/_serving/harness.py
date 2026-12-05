@@ -398,7 +398,7 @@ def make_handler(jobs: Jobs, manifest: dict, routes: dict | None = None, handle=
     return H
 
 
-def serve(adapter_name: str, port: int, model_dir: str, service_dir: str, repo_dir, venv_dir):
+def serve(adapter_name: str, port: int, model_dir: str, service_dir: str, repo_dir, venv_dir, host: str):
     adapter = load_adapter(adapter_name)
     manifest = adapter.MANIFEST
     ctx = Ctx(manifest, service_dir, repo_dir, venv_dir, model_dir, port)
@@ -408,29 +408,44 @@ def serve(adapter_name: str, port: int, model_dir: str, service_dir: str, repo_d
     out_root.mkdir(parents=True, exist_ok=True)
     jobs = Jobs()
     threading.Thread(target=worker, args=(jobs, adapter, handle, out_root), daemon=True).start()
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(jobs, manifest, getattr(adapter, "ROUTES", None), handle))
-    log(f"ready on http://127.0.0.1:{port}")
+    server = ThreadingHTTPServer((host, port), make_handler(jobs, manifest, getattr(adapter, "ROUTES", None), handle))
+    log(f"ready on http://{host}:{port}")
     server.serve_forever()
 
 
 # --------------------------------------------------------------------------- #
 
-def main():
+def parse_args(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--adapter", required=True)
     ap.add_argument("--port", type=int, required=True)
+    # 127.0.0.1: only this machine (every service on datigator); a service another machine calls (the Spark's image
+    # model, called by datigator's brain) listens on 0.0.0.0.
+    ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--models-dir", default=str(Path.home() / "models"))
     ap.add_argument("--serve", action="store_true", help="internal: already in venv")
     ap.add_argument("--repo-dir", default="")
     ap.add_argument("--venv-dir", default="")
-    args = ap.parse_args()
+    return ap.parse_args(argv)
+
+
+def serve_argv(args, py: Path, repo_dir, venv_dir) -> list[str]:
+    """The command that re-runs this harness in the adapter's venv to serve."""
+    return [str(py), str(SERVING_DIR / "harness.py"),
+            "--serve", "--adapter", args.adapter, "--port", str(args.port), "--host", args.host,
+            "--models-dir", args.models_dir,
+            "--repo-dir", str(repo_dir or ""), "--venv-dir", str(venv_dir)]
+
+
+def main():
+    args = parse_args()
 
     service_dir = SERVICES_DIR / args.adapter
     service_dir.mkdir(parents=True, exist_ok=True)
 
     if args.serve:
         serve(args.adapter, args.port, args.models_dir, str(service_dir),
-              args.repo_dir or None, args.venv_dir or None)
+              args.repo_dir or None, args.venv_dir or None, args.host)
         return
 
     # Bootstrap phase under base python.
@@ -443,10 +458,7 @@ def main():
     # Re-exec into the venv to serve.
     py = venv_dir / "bin" / "python"
     log(f"re-exec into venv: {py}")
-    os.execv(str(py), [str(py), str(SERVING_DIR / "harness.py"),
-                       "--serve", "--adapter", args.adapter, "--port", str(args.port),
-                       "--models-dir", args.models_dir,
-                       "--repo-dir", str(repo_dir or ""), "--venv-dir", str(venv_dir)])
+    os.execv(str(py), serve_argv(args, py, repo_dir, venv_dir))
 
 
 if __name__ == "__main__":
