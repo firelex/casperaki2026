@@ -35,6 +35,10 @@ Measured in 47 Dr. Luke songs against all others in the Hooktheory data:
 | Range (semitones) | 11 | 14 |
 
 In choruses, 43% of his long notes are outside the chord (30% for everyone): the tune stays in the key while the chords move.
+Checked on 2026-12-05 with 15 more of his songs, found through Wikipedia's discography and not used for the formula: the pitch and
+repetition habits came out much the same (most-used note 44%, same note again 38%, line 3 like line 1 74%, range 11). Sixteenths did
+not (14%, like everyone). Adding them to the 47 hardly moves the averages, so more of his songs would not change the formula.
+
 Lead-ins before beat 1 and phrases that end on the 1st or 3rd of the key are ordinary pop habits, not his.
 
 The targets the generator aims for (`data/vocals/habits.json`) come from about 25 of his songs, where the sections could be told apart.
