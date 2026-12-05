@@ -30,8 +30,14 @@ Bright Pop at 118 bpm):
    is slower. Signalsmith Stretch (pitch kept) then brings the take back to the song's tempo. Songs at 100 bpm or
    slower are sung as today.
 2. **Full phrase releases.** Every phrase's last note sounds for its full written length, then fades out smoothly
-   (raised cosine) over `RELEASE_FADE_S` = 0.25 s, measured in the final take at song tempo. Nothing is chopped. A
-   release may overlap the next phrase's start.
+   (raised cosine) over `RELEASE_FADE_S` = 0.25 s, measured in the final take at song tempo. Nothing is chopped.
+   - **No collisions** (owner, 2026-12-05: stretching beats fading, which could lose a final "s").
+     - When the next phrase starts before the release would end, the last note's audio (word and final consonant
+       whole) is time-compressed with pitch kept, so the note plus its release end at the next phrase's start.
+     - The note is compressed to no less than 60% of its length (`MIN_LAST_NOTE_FACTOR` = 0.6, tightening's limit).
+       Past that, the release overlaps the next phrase by the remainder.
+   - A final S or Z is already its own short note inside the written length (`soulx.phrases`), so the fade never
+     touches it.
 3. **Tightening button** (owner: "two buttons - one for tightening and one for dry"). It switches the lead between
    the take put on the beat and the take as sung.
 4. **Dry button.** It plays the vocals with no effects at all:
@@ -63,8 +69,9 @@ Bright Pop at 118 bpm):
   one factor, `SING_BPM / bpm`. Phrase placement scales exactly, it is one stretch call per section, and tightening
   (produced genres) then runs on the stretched take as today.
 - **Stretch each phrase separately.** This gives the same result with more seams and more code. Rejected.
-- **Shorten long last notes with a stretch** (the owner's idea). It moves the chop earlier rather than removing it,
-  since SoulX never releases on its own. Rejected after the measurement above.
+- **Shorten long last notes with a stretch everywhere** (the owner's first idea). It moves the chop earlier rather
+  than removing it, since SoulX never releases on its own. Rejected as the general fix. It is kept for the one case
+  where it helps: a release that would collide with the next phrase (Goal 2).
 
 ## Design
 
@@ -76,6 +83,10 @@ Bright Pop at 118 bpm):
 - Each phrase is rendered with `RELEASE_ROOM_S` (0.6 s at sung tempo, replacing `RELEASE_SEC`) of `<SP>` after it.
   It is then cut at the written end plus the fade, faded with a raised cosine, and added at its start.
   - The fade at sung tempo is `RELEASE_FADE_S * bpm / sung_bpm`, so it is 0.25 s after the stretch back.
+  - Collision: if the next phrase starts less than one fade after the written end, the last note's span (from its
+    start to its written end) is compressed by the factor that makes note plus fade end at the next phrase's start.
+    The factor is never below 0.6. This uses the same `python_stretch` approach, with the phrase render kept up to
+    the note's start and the compressed note spliced on.
 - When `sung_bpm < bpm`, the summed section is stretched to `bars * 4 * 60 / bpm + TAIL_S` seconds with one
   `python_stretch` call.
   - Reuse the approach in `pipeline/fx.py` `_stretch`: one `process()` call, context padding.
@@ -127,6 +138,8 @@ Bright Pop at 118 bpm):
 **Service (pytest, CPU where possible)**
 - **Phrase placement:** with a stub model that returns a click at each phrase start, the stretched take has each
   click within 10 ms of its beat at song tempo.
+- **Collision:** a phrase whose next phrase starts 100 ms after its written end has its last note compressed, so
+  the fade ends at the next phrase's start (±10 ms). A gap that would need a factor below 0.6 stops at 0.6.
 - **Release:** the last 5 ms of each phrase render are below -60 dB relative to the phrase peak, and the fade length
   is 0.25 s ± 10 ms at song tempo.
 - **Sung tempo:** a 90 bpm song is not stretched (`sung_bpm == bpm`).
