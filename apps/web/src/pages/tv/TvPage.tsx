@@ -1,20 +1,18 @@
 import '@fontsource-variable/archivo/wdth.css';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import './tv.css';
-import { VIDEOS, type MusicVideo } from './videos';
+import { ARTISTS, VIDEOS, type MusicVideo } from './videos';
 import { youtubeEmbed } from './youtube';
 
 /** Set while Showcase reloads itself to leave cross-origin isolation (once per arrival, so a server that still isolates
  *  the page shows an error instead of reloading for ever). */
 const RELOADED = 'showcase-left-isolation';
 
-/** Showcase (at /showcase; /tv redirects there), for everyone (signed in or not): the music videos, each played in
- *  place by a YouTube player, with its song to download. YouTube frames cannot play on a cross-origin
- *  isolated page, so the brain serves Showcase without isolation (apps/brain/src/web/isolation.ts); reached by a link
- *  from an isolated page of the app, it loads itself afresh once, and its own links out load their page afresh. */
-export function TvPage() {
+/** Leaves cross-origin isolation when Showcase (or a singer's page) arrives isolated: reloads once; the message to
+ *  show when even the reloaded page is isolated (the server isolates it). */
+export function useLeaveIsolation(): string | undefined {
   const [isolationError, setIsolationError] = useState<string | undefined>(undefined);
   useEffect(() => {
     if (!window.crossOriginIsolated) {
@@ -29,6 +27,18 @@ export function TvPage() {
     sessionStorage.setItem(RELOADED, '1');
     window.location.replace(window.location.href);
   }, []);
+  return isolationError;
+}
+
+/** Showcase (at /showcase; /tv redirects there), for everyone (signed in or not): the music videos, each played in
+ *  place by a YouTube player, with its song to download. YouTube frames cannot play on a cross-origin
+ *  isolated page, so the brain serves Showcase without isolation (apps/brain/src/web/isolation.ts); reached by a link
+ *  from an isolated page of the app, it loads itself afresh once, and its own links out load their page afresh. */
+export function TvPage() {
+  const isolationError = useLeaveIsolation();
+  const [search] = useSearchParams();
+  const chosen = search.get('artist');
+  const shown = chosen === null ? VIDEOS : VIDEOS.filter((v) => v.artistId === chosen);
   const [playing, setPlaying] = useState<string | undefined>(undefined);
   return (
     <div className="landing tv-page min-h-full">
@@ -44,7 +54,18 @@ export function TvPage() {
             {isolationError}
           </p>
         ) : null}
-        {VIDEOS.map((video) => (
+        <nav aria-label="Pop stars" className="flex flex-wrap gap-2 px-5 pb-5 sm:px-8">
+          <Link to="/showcase" className={chosen === null ? 'tv-chip is-on' : 'tv-chip'}>
+            All
+          </Link>
+          {ARTISTS.map((a) => (
+            <Link key={a.id} to={`/showcase?artist=${a.id}`} className={chosen === a.id ? 'tv-chip is-on' : 'tv-chip'}>
+              {a.name}
+            </Link>
+          ))}
+        </nav>
+        {shown.length === 0 ? <p className="px-5 pb-8 text-white/70 sm:px-8">No pop star called "{chosen}" on Showcase.</p> : null}
+        {shown.map((video) => (
           <VideoSection
             key={video.mp3}
             video={video}
@@ -74,7 +95,11 @@ export function VideoSection({ video, playing, onWatch }: { video: MusicVideo; p
       )}
       <div className="tv-video-text">
         <h2 className="landing-display text-[clamp(40px,5.4vw,84px)]">{video.song}</h2>
-        <p className="mt-3 text-[clamp(20px,1.8vw,26px)] text-white/85">{video.artist}</p>
+        <p className="mt-3 text-[clamp(20px,1.8vw,26px)] text-white/85">
+          <Link to={`/showcase/${video.artistId}`} className="underline decoration-white/30 underline-offset-4 hover:decoration-white">
+            {video.artist}
+          </Link>
+        </p>
         <div className="mt-6 flex flex-wrap gap-3">
           {playing ? (
             <a href={video.youtube} target="_blank" rel="noreferrer" className="landing-btn landing-btn-quiet landing-btn-glass !h-12">

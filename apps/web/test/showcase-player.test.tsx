@@ -1,5 +1,6 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { VideoSection } from '../src/pages/tv/TvPage';
@@ -20,11 +21,11 @@ describe('Showcase videos play in place', () => {
   });
   it('shows the picture and a Play button until played, then the player in its place', () => {
     const props = { video: VIDEOS[0]!, onWatch: () => undefined };
-    const before = renderToStaticMarkup(createElement(VideoSection, { ...props, playing: false }));
+    const before = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(VideoSection, { ...props, playing: false })));
     expect(before).toContain('tv-video-image');
     expect(before).toContain('Play the video');
     expect(before).not.toContain('<iframe');
-    const after = renderToStaticMarkup(createElement(VideoSection, { ...props, playing: true }));
+    const after = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(VideoSection, { ...props, playing: true })));
     expect(after).toContain('youtube-nocookie.com/embed/YUp3U9xRxFA');
     expect(after).not.toContain('tv-video-image');
     expect(after).toContain('Open on YouTube');

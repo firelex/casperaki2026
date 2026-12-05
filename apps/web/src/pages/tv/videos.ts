@@ -1,5 +1,7 @@
 /** A music video on Showcase and its song (files in public/tv). */
 export interface MusicVideo {
+  /** The pop star's id (ARTISTS). */
+  readonly artistId: string;
   readonly artist: string;
   readonly song: string;
   readonly image: string;
@@ -9,8 +11,68 @@ export interface MusicVideo {
   readonly youtube: string;
 }
 
+/** A pop star on Showcase, with their own page for fans and press (/showcase/<id>; the brain serves those pages
+ *  without cross-origin isolation for the YouTube player: apps/brain/src/web/isolation.ts lists them). */
+export interface Artist {
+  readonly id: string;
+  readonly name: string;
+  readonly tagline: string;
+  /** The backstory, in paragraphs. */
+  readonly backstory: readonly string[];
+  /** For press: who and what the artist is, plainly. */
+  readonly about: string;
+  readonly portrait: string;
+  readonly portraitAlt: string;
+  /** The pop-star model card (a comp card: photos and details), shown and downloadable. */
+  readonly modelCard: string;
+  /** Stills from the music video, downloadable. */
+  readonly stills: readonly string[];
+  /** The music video as a file for press (served by the brain from its Showcase folder). */
+  readonly musicVideo: string;
+}
+
+const ABOUT_MADE =
+  'is a virtual pop star created with Casperaki: the song was written and produced in Casperaki, the singing voice is an AI ' +
+  'singing voice, and the music video was made with an AI video model. She is not a real person.';
+
+export const ARTISTS: readonly Artist[] = [
+  {
+    id: 'cassie',
+    name: 'Cassie',
+    tagline: 'Rooftop songs about the moments that change you.',
+    backstory: [
+      'Cassie grew up writing songs on the rooftop of her block, headphones on, the city below her.',
+      "Magenta hair, cargo trousers and a voice that's bright but never sweet, she sings about the moments that change you: a summer, a friendship, a goodbye.",
+      'Casper Pop is her first single, a song about holding on to the good parts when everything moves on.',
+    ],
+    about: `Cassie ${ABOUT_MADE}`,
+    portrait: '/tv/cassie/portrait.jpg',
+    portraitAlt: 'Cassie: magenta hair tied up, blue-green eyes, a light blue hoodie',
+    modelCard: '/tv/cassie/model-card.jpg',
+    stills: [1, 2, 3, 4, 5, 6].map((n) => `/tv/cassie/still-${n}.jpg`),
+    musicVideo: '/api/showcase/files/cassie-casper-pop-music-video.mp4',
+  },
+  {
+    id: 'marbox',
+    name: 'Marbox',
+    tagline: 'Noise out of heartbreak.',
+    backstory: [
+      'Marbox makes noise out of heartbreak.',
+      'Rainbow hair, glitter tears, boots that have seen too many car parks: she found her sound in garages and late-night clubs with her best friend Jess, and she sings like she has nothing left to lose.',
+      'Hold Me Now is about the night after it ends, when you still want someone to hold on.',
+    ],
+    about: `Marbox ${ABOUT_MADE}`,
+    portrait: '/tv/marbox/portrait.jpg',
+    portraitAlt: 'Marbox: rainbow hair, green eyes, glitter tears, a holographic jacket',
+    modelCard: '/tv/marbox/model-card.jpg',
+    stills: [1, 2, 3, 4, 5, 6].map((n) => `/tv/marbox/still-${n}.jpg`),
+    musicVideo: '/api/showcase/files/marbox-hold-me-now-music-video.mp4',
+  },
+];
+
 export const VIDEOS: readonly MusicVideo[] = [
   {
+    artistId: 'cassie',
     artist: 'Cassie',
     song: 'Casper Pop',
     image: '/tv/cassie.webp',
@@ -19,6 +81,7 @@ export const VIDEOS: readonly MusicVideo[] = [
     youtube: 'https://youtu.be/YUp3U9xRxFA',
   },
   {
+    artistId: 'marbox',
     artist: 'Marbox',
     song: 'Hold Me Now',
     image: '/tv/marbox.webp',

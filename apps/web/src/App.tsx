@@ -12,6 +12,7 @@ import { SchoolSignIn } from './pages/SchoolSignIn';
 import { SignInPage } from './pages/SignInPage';
 import { StartPage } from './pages/start/StartPage';
 import { LegalPage } from './pages/start/LegalPage';
+import { ArtistPage } from './pages/tv/ArtistPage';
 import { TvPage } from './pages/tv/TvPage';
 
 // Code-split: the signed-out landing and the projects list load first; the
@@ -38,6 +39,7 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
  *
  *   /                          → the start page: the reveal, the three Casperaki apps and the schools (public)
  *   /showcase                  → Showcase: the music videos (public); /tv redirects there (old links)
+ *   /showcase/:artist          → a pop star's page: backstory, video, model card, press kit (public)
  *   /studio                    → Casperaki Studio: Projects (listing + Create CTA)
  *   /sounds                    → Sounds (the sound library)
  *   /catalog                   → Sample catalog (admins: source names, audit)
@@ -76,6 +78,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<StartPage />} />
         <Route path="/showcase" element={<TvPage />} />
+        <Route path="/showcase/:artist" element={<ArtistPage />} />
         <Route path="/imprint" element={<LegalPage title="Imprint" />} />
         <Route path="/privacy" element={<LegalPage title="Privacy" />} />
         <Route path="/terms" element={<LegalPage title="Terms" />} />
@@ -96,6 +99,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<StartPage signedIn talent={user.isAdmin} />} />
         <Route path="/showcase" element={<TvPage />} />
+        <Route path="/showcase/:artist" element={<ArtistPage />} />
         <Route path="/imprint" element={<LegalPage title="Imprint" />} />
         <Route path="/privacy" element={<LegalPage title="Privacy" />} />
         <Route path="/terms" element={<LegalPage title="Terms" />} />

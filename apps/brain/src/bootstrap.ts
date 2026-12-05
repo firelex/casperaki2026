@@ -74,6 +74,7 @@ import { VideoService } from './video/videoService.js';
 import { authRouter } from './routes/auth.js';
 import { attachDemoSession, demoAuthRouter } from './auth/demoAuth.js';
 import { optimizeForBrowser } from './casting/browserFiles.js';
+import { createShowcaseRouter } from './routes/showcase.js';
 
 /** How often the brain polls a running vocals-service job (ms). */
 const SING_POLL_MS = 2000;
@@ -179,6 +180,9 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     };
   }
 
+  // Showcase's press downloads are public (Showcase is): mounted before the /api session check.
+  if (!config.showcaseDir) console.warn('[brain] BRAIN_SHOWCASE_DIR not set — Showcase downloads answer 503.');
+  app.use(createShowcaseRouter({ showcaseDir: config.showcaseDir }));
   app.get('/healthz', (_req, res) => {
     res.json({ ok: true, service: '@casperaki/brain' });
   });
