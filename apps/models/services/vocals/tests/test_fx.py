@@ -482,12 +482,14 @@ def patches():
                                     "reverb_throw"])
 def test_no_clicks(effect, patches):
     """Patches whose edges are silence or the dry take: the largest sample-to-sample jump in the first and last 10 ms
-    is below 0.05 (the take's own largest jump is about 0.034)."""
+    is below 0.05 (the take's own largest jump is about 0.034). Inside an add patch the bound scales with its level:
+    below 0.2 of its peak (the take's own jumps are 0.13 of its peak; the louder reverse swell of 2026-12-05 jumps 0.068
+    at a 0.6 peak, 0.11 of it, smooth but over a fixed 0.05)."""
     patch, where = patches[effect]
     assert max_jump(patch[:n(0.01)]) < 0.05
     assert max_jump(patch[-n(0.01):]) < 0.05
     if where is None:  # an add patch: no jump anywhere, and it starts and ends at silence
-        assert max_jump(patch) < 0.05
+        assert max_jump(patch) < 0.2 * np.abs(patch).max()
         assert np.abs(patch[0]).max() < 1e-3 and np.abs(patch[-1]).max() < 1e-3
 
 

@@ -104,7 +104,8 @@ DELAY_BEATS, DELAY_REPEATS, DELAY_FIRST_DB, DELAY_FEEDBACK_DB = 0.75, 4, -4.0, -
 DELAY_LOW_HZ, DELAY_HIGH_HZ, DELAY_PAN = 500.0, 4000.0, 0.6
 WORD_FADE_IN_S, WORD_FADE_OUT_S = 0.005, 0.03
 # SWELL_BEATS mirrored in the brain (moments.ts SWELL_BEATS: the swell rises into a word on a bar's first beat)
-SWELL_BEATS, SWELL_HIGH_PASS_HZ, SWELL_DB, SWELL_FADE_IN, SWELL_FADE_OUT_S = 2.0, 250.0, -3.0, 0.5, 0.015
+# SWELL_DB: +1 dB over the word (owner 2026-12-05: "a bit louder"; it was -3 dB and got lost under the build into the chorus)
+SWELL_BEATS, SWELL_HIGH_PASS_HZ, SWELL_DB, SWELL_FADE_IN, SWELL_FADE_OUT_S = 2.0, 250.0, 1.0, 0.5, 0.015
 # Hard tune (the listening spike's "B3-hard-steps", owner 2026-11-29): WORLD at 1 ms frames, every voiced frame locked.
 HARD_TUNE_FRAME_MS = 1.0  # WORLD's frame period: it interpolates the pitch between frames, so a note change takes 1 ms
 HARD_TUNE_F0_FLOOR, HARD_TUNE_F0_CEIL = 70.0, 1000.0  # harvest's pitch search range, Hz
