@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
+from pipeline import word_check
 from pipeline import render_phrase as rp
 from pipeline import levels, paths, sing, soulx, svc
 
@@ -79,6 +80,7 @@ def test_target_pitch_moves_the_lead_by_the_interval_between_the_lines():
 class FakeJob:
     def __init__(self):
         self.steps = []
+        self.texts = {}
 
     def check_cancelled(self):
         pass
@@ -89,6 +91,7 @@ class FakeJob:
         class Step:
             def done(self, text, numbers, files):
                 job.steps.append((step_id, files))
+                job.texts[step_id] = text
 
         return Step()
 
@@ -100,9 +103,12 @@ def test_a_whole_run_with_the_models_stubbed(tmp_path, monkeypatch):
         def __init__(self, device, voice_audio, voice_meta):
             assert voice_audio == paths.VOICE_AUDIO and voice_meta == paths.VOICE_META  # the job's singer
             self.sr = sr
+            self.reports = []
 
         def sing(self, notes, bpm, bars, section, rest_after):
             assert rest_after == {"verse1": 2, "chorus1": None}[section]
+            # the word check sang one verse line twice (pipeline.word_check)
+            self.reports = [word_check.Report("count it down", 2, "it", 0.6)] if section == "verse1" else []
             t = np.arange(int((bars * 2 + 2) * sr)) / sr
             return (0.3 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
 
@@ -129,6 +135,8 @@ def test_a_whole_run_with_the_models_stubbed(tmp_path, monkeypatch):
     result = sing.run(params(), tmp_path, job)
     assert [s for s, _ in job.steps] == ["soulx:verse1", "soulx:chorus1", "harmony:Backing vocals 1:chorus1",
                                          "chain:verse1", "chain:chorus1", "chain:Backing vocals 1:chorus1", "levels"]
+    assert job.texts["soulx:verse1"].endswith('; sung again: "count it down" (2 takes)')
+    assert "sung again" not in job.texts["soulx:chorus1"]
     out = json.loads((tmp_path / "sing.json").read_text())
     assert result == {"file": str(tmp_path / "sing.json"), "kind": "json"}
     assert [(t["segment"], t["track"], t["kind"]) for t in out["takes"]] == [
@@ -174,6 +182,7 @@ def stubbed_run(tmp_path, monkeypatch, **over):
     class Singer:
         def __init__(self, device, voice_audio, voice_meta):
             self.sr = sr
+            self.reports = []
 
         def sing(self, notes, bpm, bars, section, rest_after):
             t = np.arange(int((bars * 2 + 2) * sr)) / sr

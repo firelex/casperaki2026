@@ -2,6 +2,7 @@
 line, split at a rest of a beat or more, a short breath rest before each phrase, phonemes as SoulX writes them."""
 import pytest
 
+from conftest import ClearScorer
 from pipeline import render_phrase as rp
 from pipeline import soulx
 
@@ -154,8 +155,9 @@ def test_every_phrase_ends_on_a_rest_so_its_last_sound_is_sung(monkeypatch):
 
     singer = object.__new__(soulx.Singer)
     singer.sr, singer.dp, singer.model, singer.prompt = 100, DP(), Model(), None
+    singer.scorer = ClearScorer()
     singer.config = type("C", (), {"infer": type("I", (), {"n_steps": 1, "cfg": 1})()})()
-    monkeypatch.setattr(rp, "SING_BPM", 1000.0)  # sung at the song's tempo: this test is about the phrase's end
+    monkeypatch.setattr(rp, "line_bpm", lambda beats, bpm: bpm)  # sung at the song's tempo: this test is about the phrase's end
     notes = [n(0, 1, 60), n(1, 1, 62), n(8, 1, 64, "voice", ("v", "oy1", "s"))]
     out = singer.sing(notes, BPM, 4, "test")
     assert len(seen) == 2
@@ -169,3 +171,12 @@ def test_every_phrase_ends_on_a_rest_so_its_last_sound_is_sung(monkeypatch):
     written_end = 4.0 - soulx.LEAD_REST_SEC + sum(float(x) for x in last["duration"].split()[:-1])
     assert np.abs(out[int((written_end - 0.05) * 100)]) > 0
     assert np.all(out[int((written_end + rp.RELEASE_FADE_S + 0.02) * 100):] == 0)
+
+
+def test_each_phrase_carries_its_lyrics_for_the_word_check():
+    """The word check (pipeline.word_check) scores a phrase against its words: syllables joined, held notes and a final
+    "s" sung as its own note adding none."""
+    notes = [n(0, 0.5, 60, "No-"), n(0.5, 0.5, 62, "bo-"), n(1, 1, 64, "dy"), n(2, 1, 64, "-"), n(3, 1, 65, "knows", ("n", "ow1", "z")),
+             n(8, 1, 60, "Count"), n(9, 1, 62, "it")]
+    ph = soulx.phrases(notes, BPM, 16)
+    assert [p["text"] for p in ph] == ["Nobody knows", "Count it"]
