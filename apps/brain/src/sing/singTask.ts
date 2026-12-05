@@ -34,6 +34,8 @@ export const BACKING_DB = -9;
 
 /** Every take Sing makes is SoulX-Singer's. */
 const TAKE_KIND = 'soulx-vocal' as const;
+/** A sung take's other versions (docs/superpowers/specs/2026-12-05-vocal-render-design.md). */
+const TAKE_VARIANTS = ['dry', 'loose', 'looseDry'] as const;
 const MODEL = { modelId: 'Soul-AILab/SoulX-Singer', modelVersion: 'SoulX-Singer + SoulX-Singer-SVC' } as const;
 
 /** The task was cancelled. */
@@ -73,6 +75,11 @@ const SungTakeSchema = z
     modelId: z.string().min(1),
     modelVersion: z.string().min(1),
     seed: z.number().int().optional(),
+    variants: z
+      .object(Object.fromEntries(TAKE_VARIANTS.map((k) => [k, z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/u), durationSeconds: z.number().positive() }).strict()])))
+      .partial()
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -92,6 +99,8 @@ const SingJsonSchema = z.object({
       kind: z.literal(TAKE_KIND),
       file: z.string().min(1),
       durationSeconds: z.number(),
+      // The take's other versions (pipeline/sing.py): without the vocal chain, as sung, and both.
+      variants: z.object(Object.fromEntries(TAKE_VARIANTS.map((k) => [k, z.string().min(1)]))).partial().strict(),
     }),
   ),
 });
@@ -425,7 +434,11 @@ export function encodePatch(ffmpegBin: string, src: string, dest: string): Promi
 
 /** Every take of the sing stage encoded and stored as <sha256>.ogg; every sung section must have its lead take and
  *  every backing line its take. */
-async function storeTakes(ctx: SingContext, plan: SingPlan, sung: readonly { segment: string; track: string; file: string }[]): Promise<SungTake[]> {
+async function storeTakes(
+  ctx: SingContext,
+  plan: SingPlan,
+  sung: readonly { segment: string; track: string; file: string; variants: Partial<Record<(typeof TAKE_VARIANTS)[number], string>> }[],
+): Promise<SungTake[]> {
   const wanted = [...plan.sections.map((s) => `${s.segment}/Vocal`), ...plan.backings.map((b) => `${b.segment}/${b.track}`)];
   const got = sung.map((t) => `${t.segment}/${t.track}`);
   const missing = wanted.filter((w) => !got.includes(w));
@@ -434,25 +447,37 @@ async function storeTakes(ctx: SingContext, plan: SingPlan, sung: readonly { seg
   if (extra.length > 0) throw new Error(`the vocal service's sing.json has takes nobody asked for: ${extra.join(', ')}`);
 
   mkdirSync(ctx.takesDir, { recursive: true });
-  const fileOf = (t: { file: string }) => join(ctx.filesDir, SING_STAGE, t.file);
+  const fileOf = (f: string) => join(ctx.filesDir, SING_STAGE, f);
   for (const t of sung) {
-    if (!existsSync(fileOf(t))) throw new Error(`the take ${t.file} (${t.track} in ${t.segment}) was not among the files the vocal service's steps made`);
+    for (const f of [t.file, ...Object.values(t.variants)]) {
+      if (!existsSync(fileOf(f))) throw new Error(`the take ${f} (${t.track} in ${t.segment}) was not among the files the vocal service's steps made`);
+    }
   }
   const leads = sung.filter((t) => t.track === 'Vocal');
-  const leadLufs = await integratedLoudnessOf(ctx.ffmpegBin, leads.map(fileOf), "the song's lead takes");
+  const leadLufs = await integratedLoudnessOf(ctx.ffmpegBin, leads.map((t) => fileOf(t.file)), "the song's lead takes");
   const gainDb = LEAD_TAKE_LUFS - leadLufs;
-  const takes: SungTake[] = [];
-  for (const t of sung) {
+  /** One file stored as <sha256>.ogg with the songs' lead gain (every version of a take gets the same). */
+  const store = async (f: string): Promise<{ sha256: string; durationSeconds: number }> => {
     if (ctx.signal.aborted) throw new CancelledError();
-    const src = fileOf(t);
-    const durationSeconds = wavSeconds(readFileSync(src), t.file);
-    const tmp = join(ctx.takesDir, `.${ctx.taskId}-${SING_STAGE}-${t.file}.ogg`);
+    const src = fileOf(f);
+    const durationSeconds = wavSeconds(readFileSync(src), f);
+    const tmp = join(ctx.takesDir, `.${ctx.taskId}-${SING_STAGE}-${f}.ogg`);
     await encodeTake(ctx.ffmpegBin, src, tmp, gainDb);
     const sha256 = createHash('sha256').update(readFileSync(tmp)).digest('hex');
     const dest = join(ctx.takesDir, `${sha256}.ogg`);
     if (existsSync(dest)) unlinkSync(tmp);
     else renameSync(tmp, dest);
-    takes.push({ segment: t.segment, track: t.track, kind: TAKE_KIND, sha256, durationSeconds, ...MODEL });
+    return { sha256, durationSeconds };
+  };
+  const takes: SungTake[] = [];
+  for (const t of sung) {
+    const main = await store(t.file);
+    const variants: NonNullable<SungTake['variants']> = {};
+    for (const k of TAKE_VARIANTS) {
+      const f = t.variants[k];
+      if (f !== undefined) variants[k] = await store(f);
+    }
+    takes.push({ segment: t.segment, track: t.track, kind: TAKE_KIND, ...main, ...MODEL, ...(Object.keys(variants).length > 0 ? { variants } : {}) });
   }
   // Sections sung exactly as an earlier one get its takes (the same files).
   for (const r of plan.reuses) {
