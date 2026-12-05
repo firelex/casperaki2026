@@ -30,8 +30,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/song-schema
       '@casperaki/video':
-        specifier: git+https://github.com/firelex/casperaki-video.git#beba2d56d150365a3dcb65e3b6e1dba7018f2a74
-        version: git+https://git@github.com:firelex/casperaki-video.git#beba2d56d150365a3dcb65e3b6e1dba7018f2a74(lightningcss@1.32.0)(typescript@5.8.3)
+        specifier: git+https://github.com/firelex/casperaki-video.git#48656053e03dbf649cfffb7fdb372e415f450da9
+        version: git+https://git@github.com:firelex/casperaki-video.git#48656053e03dbf649cfffb7fdb372e415f450da9(@types/react@19.2.17)(lightningcss@1.32.0)(postcss@8.5.15)(typescript@5.8.3)
       better-sqlite3:
         specifier: ^11.3.0
         version: 11.10.0
@@ -168,8 +168,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/song-schema
       '@casperaki/video':
-        specifier: git+https://github.com/firelex/casperaki-video.git#beba2d56d150365a3dcb65e3b6e1dba7018f2a74
-        version: git+https://git@github.com:firelex/casperaki-video.git#beba2d56d150365a3dcb65e3b6e1dba7018f2a74(@types/react@19.2.17)(lightningcss@1.32.0)(postcss@8.5.15)(typescript@5.8.3)
+        specifier: git+https://github.com/firelex/casperaki-video.git#48656053e03dbf649cfffb7fdb372e415f450da9
+        version: git+https://git@github.com:firelex/casperaki-video.git#48656053e03dbf649cfffb7fdb372e415f450da9(@types/react@19.2.17)(lightningcss@1.32.0)(typescript@5.8.3)
       '@fontsource-variable/archivo':
         specifier: ^5.3.0
         version: 5.3.0
@@ -451,8 +451,8 @@ packages:
     resolution: {integrity: sha512-4zBIxpPzowiZpusoFkyGVwakdRJUyuH5PxQ/PrqghfdFWWasvnCdPfQXHrenDai+gyLARulZjZowCOj6fjT4pA==}
     engines: {node: '>=6.9.0'}
 
-  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#beba2d56d150365a3dcb65e3b6e1dba7018f2a74':
-    resolution: {commit: beba2d56d150365a3dcb65e3b6e1dba7018f2a74, repo: git@github.com:firelex/casperaki-video.git, type: git}
+  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#48656053e03dbf649cfffb7fdb372e415f450da9':
+    resolution: {commit: 48656053e03dbf649cfffb7fdb372e415f450da9, repo: git@github.com:firelex/casperaki-video.git, type: git}
     version: 0.1.0
 
   '@dimforge/rapier3d-compat@0.12.0':
@@ -4211,14 +4211,14 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#beba2d56d150365a3dcb65e3b6e1dba7018f2a74(@types/react@19.2.17)(lightningcss@1.32.0)(postcss@8.5.15)(typescript@5.8.3)':
+  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#48656053e03dbf649cfffb7fdb372e415f450da9(@types/react@19.2.17)(lightningcss@1.32.0)(postcss@8.5.15)(typescript@5.8.3)':
     dependencies:
       '@pixiv/three-vrm': 3.6.0(three@0.187.0)
       '@react-three/fiber': 9.8.2(@types/react@19.2.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
       '@remotion/bundler': 4.0.545(lightningcss@1.32.0)(postcss@8.5.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/cli': 4.0.545(lightningcss@1.32.0)(postcss@8.5.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.8.3)
       '@remotion/renderer': 4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@remotion/three': 4.0.545(@react-three/fiber@9.8.2(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(three@0.187.0)
+      '@remotion/three': 4.0.545(@react-three/fiber@9.8.2(@types/react@19.2.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(three@0.187.0)
       esbuild: 0.28.2
       puppeteer-core: 25.19.0
       react: 19.3.1
@@ -4259,14 +4259,14 @@ snapshots:
       - webpack-cli
       - yauzl
 
-  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#beba2d56d150365a3dcb65e3b6e1dba7018f2a74(lightningcss@1.32.0)(typescript@5.8.3)':
+  '@casperaki/video@git+https://git@github.com:firelex/casperaki-video.git#48656053e03dbf649cfffb7fdb372e415f450da9(@types/react@19.2.17)(lightningcss@1.32.0)(typescript@5.8.3)':
     dependencies:
       '@pixiv/three-vrm': 3.6.0(three@0.187.0)
-      '@react-three/fiber': 9.8.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@react-three/fiber': 9.8.2(@types/react@19.2.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
       '@remotion/bundler': 4.0.545(lightningcss@1.32.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/cli': 4.0.545(lightningcss@1.32.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.8.3)
       '@remotion/renderer': 4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@remotion/three': 4.0.545(@react-three/fiber@9.8.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(three@0.187.0)
+      '@remotion/three': 4.0.545(@react-three/fiber@9.8.2(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(three@0.187.0)
       esbuild: 0.28.2
       puppeteer-core: 25.19.0
       react: 19.3.1
@@ -4870,27 +4870,7 @@ snapshots:
       suspend-react: 0.1.3(react@19.3.1)
       three: 0.187.0
       use-sync-external-store: 1.7.0(react@19.3.1)
-      zustand: 5.1.0(@types/react@19.2.17)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.2.7))
-    optionalDependencies:
-      react-dom: 19.3.1(react@19.3.1)
-    transitivePeerDependencies:
-      - '@types/react'
-      - immer
-
-  '@react-three/fiber@9.8.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)':
-    dependencies:
-      '@babel/runtime': 7.29.15
-      '@types/webxr': 0.5.24
-      base64-js: 1.5.1
-      buffer: 6.0.3
-      its-fine: 2.1.1(react@19.3.1)
-      react: 19.3.1
-      react-use-measure: 2.1.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      scheduler: 0.28.0
-      suspend-react: 0.1.3(react@19.3.1)
-      three: 0.187.0
-      use-sync-external-store: 1.7.0(react@19.3.1)
-      zustand: 5.1.0(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+      zustand: 5.1.0(@types/react@19.2.17)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     optionalDependencies:
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
@@ -5297,7 +5277,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@remotion/three@4.0.545(@react-three/fiber@9.8.2(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(three@0.187.0)':
+  '@remotion/three@4.0.545(@react-three/fiber@9.8.2(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(three@0.187.0)':
     dependencies:
       '@react-three/fiber': 9.8.2(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(three@0.187.0)
       react: 19.3.1
@@ -5305,9 +5285,9 @@ snapshots:
       remotion: 4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       three: 0.187.0
 
-  '@remotion/three@4.0.545(@react-three/fiber@9.8.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(three@0.187.0)':
+  '@remotion/three@4.0.545(@react-three/fiber@9.8.2(@types/react@19.2.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(three@0.187.0)':
     dependencies:
-      '@react-three/fiber': 9.8.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@react-three/fiber': 9.8.2(@types/react@19.2.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       remotion: 4.0.545(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -6809,13 +6789,6 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
 
-  its-fine@2.1.1(react@19.3.1):
-    dependencies:
-      '@types/react-reconciler': 0.28.9(@types/react@19.2.17)
-      react: 19.3.1
-    transitivePeerDependencies:
-      - '@types/react'
-
   jest-worker@27.5.1:
     dependencies:
       '@types/node': 22.19.20
@@ -7626,6 +7599,17 @@ snapshots:
       esbuild: 0.28.1
       lightningcss: 1.32.0
 
+  terser-webpack-plugin@5.6.1(lightningcss@1.32.0)(postcss@8.5.15)(webpack@5.105.0(lightningcss@1.32.0)(postcss@8.5.15)):
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      jest-worker: 27.5.1
+      schema-utils: 4.8.5(webpack@5.105.0(lightningcss@1.32.0)(postcss@8.5.15))
+      terser: 5.51.4
+      webpack: 5.105.0(lightningcss@1.32.0)(postcss@8.5.15)
+    optionalDependencies:
+      lightningcss: 1.32.0
+      postcss: 8.5.15
+
   terser@5.51.4:
     dependencies:
       '@jridgewell/source-map': 0.3.11
@@ -7930,7 +7914,7 @@ snapshots:
       neo-async: 2.6.2
       schema-utils: 4.8.5(webpack@5.105.0(lightningcss@1.32.0)(postcss@8.5.15))
       tapable: 2.3.3
-      terser-webpack-plugin: 5.6.1(esbuild@0.28.1)(lightningcss@1.32.0)(postcss@8.5.15)(webpack@5.105.0(lightningcss@1.32.0)(postcss@8.5.15))
+      terser-webpack-plugin: 5.6.1(lightningcss@1.32.0)(postcss@8.5.15)(webpack@5.105.0(lightningcss@1.32.0)(postcss@8.5.15))
       watchpack: 2.6.4
       webpack-sources: 3.7.1
     transitivePeerDependencies:
@@ -8043,13 +8027,8 @@ snapshots:
       react: 19.2.7
       use-sync-external-store: 1.7.0(react@19.2.7)
 
-  zustand@5.1.0(@types/react@19.2.17)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.2.7)):
+  zustand@5.1.0(@types/react@19.2.17)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)):
     optionalDependencies:
       '@types/react': 19.2.17
-      react: 19.3.1
-      use-sync-external-store: 1.7.0(react@19.2.7)
-
-  zustand@5.1.0(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)):
-    optionalDependencies:
       react: 19.3.1
       use-sync-external-store: 1.7.0(react@19.3.1)
