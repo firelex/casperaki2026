@@ -68,6 +68,7 @@ import { createLabRouter } from './routes/lab.js';
 import { createHumRouter } from './routes/hum.js';
 import { OpenAiCompatibleLlm, type AssistantLlm } from './assistant/llm.js';
 import { createAssistantRouter } from './assistant/route.js';
+import { isolatedPage } from './web/isolation.js';
 import { createSchoolAssistantRouter } from './assistant/schoolRoute.js';
 import { VideoService } from './video/videoService.js';
 import { authRouter } from './routes/auth.js';
@@ -589,9 +590,11 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     readFileSync(indexHtml); // fail at startup, naming the path, if the web build is missing
     // Same cross-origin isolation headers the Vite dev/preview servers send
     // (the in-browser WASM engine pages need SharedArrayBuffer).
-    app.use((_req, res, next) => {
-      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-      res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    app.use((req, res, next) => {
+      if (isolatedPage(req.path)) {
+        res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+        res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+      }
       next();
     });
     // Vite's /assets/ files carry a content hash in their names: cache them for

@@ -1,0 +1,27 @@
+/* Showcase: a video playing in place of its picture (TvPage's VideoSection). The player takes the full width at
+   16:9; the song's title, audio and links move below it. */
+.tv-video.is-playing {
+  display: block;
+  min-height: 0;
+  margin-bottom: 24px;
+}
+.tv-video.is-playing::after {
+  display: none;
+}
+.tv-video-player {
+  display: block;
+  width: 100%;
+  max-height: 86dvh;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  background: #000;
+}
+.tv-video.is-playing .tv-video-text {
+  width: min(100%, 1100px);
+  padding: 24px 32px 8px;
+}
+@media (max-width: 860px) {
+  .tv-video.is-playing .tv-video-text {
+    padding: 20px;
+  }
+}
