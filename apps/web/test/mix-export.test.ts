@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 // Plain JS modules the engine worker uses (public/engine).
 // @ts-expect-error -- untyped ES module
-import { encodeMp3, encodeWav24, instantiateLame } from '../public/engine/casperaki-audio-files.js';
+import { cutRange, encodeMp3, encodeWav24, instantiateLame } from '../public/engine/casperaki-audio-files.js';
 // @ts-expect-error -- untyped ES module
 import { instantiateEngine, masterSong, masteringProfile } from '../public/engine/casperaki-engine.js';
 import { masteringLabel } from '../src/audio/masteringStatus';
@@ -17,6 +17,26 @@ function int24At(wav: Uint8Array, sample: number): number {
   const v = wav[o]! | (wav[o + 1]! << 8) | (wav[o + 2]! << 16);
   return v & 0x800000 ? v - 0x1000000 : v;
 }
+
+// Owner 2026-12-05: "put an option on the export to export the whole thing or only the selection made by the user in
+// the song". The song is rendered and mastered whole (so the selection sounds as it does in the song), then cut.
+describe('cutRange', () => {
+  const left = Float32Array.from({ length: 10 }, (_, i) => i);
+  const right = Float32Array.from({ length: 10 }, (_, i) => -i);
+
+  it('keeps the frames from the start to the end of the selection (seconds at the sample rate)', () => {
+    const cut = cutRange(left, right, { start: 0.2, end: 0.5 }, 10);
+    expect([...cut.left]).toEqual([2, 3, 4]);
+    expect([...cut.right]).toEqual([-2, -3, -4]);
+  });
+
+  it('refuses a selection that is empty, backwards or outside the song', () => {
+    expect(() => cutRange(left, right, { start: 0.5, end: 0.5 }, 10)).toThrow(/selection/);
+    expect(() => cutRange(left, right, { start: 0.6, end: 0.2 }, 10)).toThrow(/selection/);
+    expect(() => cutRange(left, right, { start: -0.1, end: 0.2 }, 10)).toThrow(/selection/);
+    expect(() => cutRange(left, right, { start: 0.2, end: 1.5 }, 10)).toThrow(/selection/);
+  });
+});
 
 describe('encodeWav24', () => {
   const left = new Float32Array([0, 0.5, -0.5, 1, -1, 1.5, 0.5 / 8388608]);

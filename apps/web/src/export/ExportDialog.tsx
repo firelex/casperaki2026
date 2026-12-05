@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@teamsuzi
 import { dawExportApi, dawExportLabel, type DawExportStatus, type DawFormat } from '../api/dawExport';
 import { livePlayer, type MixExportFiles, type ResolvedMix } from '../audio/livePlayer';
 import { useLiveTransport } from '../audio/useLiveTransport';
+import { useLiveState } from '../audio/useLivePlayer';
 import { exportTracks } from '../audio/vocalLanes';
 import { colorHex } from '../editor/sequencer/layout';
 import { buildSequencerModel, trackColor } from '../editor/sequencerModel';
@@ -38,6 +39,9 @@ const FORMATS: readonly { id: Format; name: string; detail: string }[] = [
 export function ExportDialog({ onClose }: { onClose(): void }) {
   const { activeSong, viewSong, editorDirty } = useSession();
   const { liveKey, fetchPayload } = useLiveTransport();
+  // The timeline's selection (the player's loop range, seconds): MP3 and WAV can be only that part (owner 2026-12-05).
+  const selection = useLiveState().loopRange;
+  const [onlySelection, setOnlySelection] = useState(false);
   const save = useSaveSong();
   const [format, setFormat] = useState<Format>('stems');
   const [mix, setMix] = useState<ResolvedMix | { error: string } | undefined>(undefined);
@@ -89,6 +93,15 @@ export function ExportDialog({ onClose }: { onClose(): void }) {
 
   if (!activeSong || !viewSong || !model) return null;
   const title = activeSong.project.title;
+  const range = onlySelection && selection ? selection : undefined;
+  const secondsPerBar = (60 / viewSong.bpm) * 4;
+  /** Bars from 1, end inclusive, as the timeline names them ("bars 5–12"). */
+  const barsOf = (r: { start: number; end: number }) => {
+    const first = Math.floor(r.start / secondsPerBar + 1e-6) + 1;
+    const last = Math.max(first, Math.ceil(r.end / secondsPerBar - 1e-6));
+    return first === last ? `bar ${first}` : `bars ${first}–${last}`;
+  };
+  const mixKey = `${liveKey}|${range ? `${range.start}-${range.end}` : 'whole'}`;
   const tracksUsed = !isMix(format);
   const choice = lanes.filter((l) => selected.has(l));
 
@@ -137,19 +150,19 @@ export function ExportDialog({ onClose }: { onClose(): void }) {
 
   const makeMix = async () => {
     if (!liveKey) throw new Error('Nothing to export yet.');
-    const key = liveKey;
+    const key = mixKey;
     setMixJob({ running: { share: 0, label: 'Preparing the song' } });
     try {
-      const files = await livePlayer.mixExport(key, fetchPayload, (p) => setMixJob({ running: mixExportStatus(p) }));
+      const files = await livePlayer.mixExport(liveKey, fetchPayload, (p) => setMixJob({ running: mixExportStatus(p) }), undefined, range);
       // A song with a YuE2 vocal take carries its credit in the MP3s, as the server's render writes it.
       setMixJob({ files: { ...files, masteredMp3: creditedMp3(viewSong, files.masteredMp3), unmasteredMp3: creditedMp3(viewSong, files.unmasteredMp3) }, key });
     } catch (err) {
       setMixJob({ error: err instanceof Error ? err.message : String(err) });
     }
   };
-  const stem = fileStem(title);
-  // Files made from another version (the song was edited since) are not offered.
-  const mixFiles = mixJob && 'files' in mixJob && mixJob.key === liveKey ? mixJob.files : undefined;
+  const stem = range ? `${fileStem(title)} (${barsOf(range)})` : fileStem(title);
+  // Files made from another version (the song was edited since), or of another part of it, are not offered.
+  const mixFiles = mixJob && 'files' in mixJob && mixJob.key === mixKey ? mixJob.files : undefined;
   const mixRunning = mixJob && 'running' in mixJob ? mixJob.running : undefined;
   const busy = job === 'saving' || job === 'midi' || Boolean(running);
   const statusText =
@@ -193,6 +206,20 @@ export function ExportDialog({ onClose }: { onClose(): void }) {
           <div className="flex flex-col p-5">
             {isMix(format) ? (
               <div className="flex flex-col gap-3 text-[14px]">
+                <div className="flex flex-col gap-1.5 text-[13px]" role="radiogroup" aria-label="How much of the song">
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input type="radio" checked={!range} onChange={() => setOnlySelection(false)} className="accent-[#ff0000]" />
+                    Whole song
+                  </label>
+                  {selection ? (
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <input type="radio" checked={Boolean(range)} onChange={() => setOnlySelection(true)} className="accent-[#ff0000]" />
+                      Only the selection ({barsOf(selection)}, {(selection.end - selection.start).toFixed(1)} s)
+                    </label>
+                  ) : (
+                    <span className="text-white/45">To export only a part, select it on the timeline first.</span>
+                  )}
+                </div>
                 {mixFiles ? (
                   <>
                     <p className="text-white/75">The mix of the version on screen is ready.</p>
@@ -219,7 +246,7 @@ export function ExportDialog({ onClose }: { onClose(): void }) {
                     <p className={mixJob && 'error' in mixJob ? 'text-err' : 'text-white/75'}>
                       {mixJob && 'error' in mixJob
                         ? `Making the mix failed: ${mixJob.error}`
-                        : `Render the ${editorDirty ? 'version on screen (your unsaved edits)' : 'song'} in your browser, mastered and unmastered, as ${format === 'mp3' ? 'MP3 (VBR -V2)' : '24-bit WAV'}.`}
+                        : `Render the ${editorDirty ? 'version on screen (your unsaved edits)' : 'song'}${range ? `'s ${barsOf(range)}` : ''} in your browser, mastered and unmastered, as ${format === 'mp3' ? 'MP3 (VBR -V2)' : '24-bit WAV'}.`}
                     </p>
                     <button
                       type="button"
