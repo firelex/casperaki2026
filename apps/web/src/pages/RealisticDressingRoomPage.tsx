@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { buildVrmAvatar, type Avatar } from '@casperaki/video/avatar';
 
-import { avatarsApi, avatarsQueryKey, realisticLibraryQueryKey, type AvatarInfo } from '../api/avatars';
+import { avatarsApi, avatarsQueryKey, BACKSTORY_MAX, realisticLibraryQueryKey, type AvatarInfo } from '../api/avatars';
 import { singersApi, singersQueryKey, type SingerInfo } from '../api/singers';
 import { AvatarStage } from '../avatars/AvatarStage';
 import {
@@ -21,7 +21,8 @@ import {
   type RealisticDesign,
   type RealisticLibraryInfo,
 } from '../avatars/realisticDesign';
-import { AppHeader } from '../layout/AppHeader';
+import { BackstoryField } from '../avatars/BackstoryField';
+import { SingerDesignerFrame, singerTrail } from './DressingRoomPage';
 import { useTasks } from '../state/tasks';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -62,12 +63,7 @@ export function RealisticDressingRoomPage() {
   } else {
     body = <Room key={avatarId ?? 'new'} library={library.data.library} singers={singers.data.singers} existing={existing} />;
   }
-  return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
-      <AppHeader />
-      {body}
-    </div>
-  );
+  return <SingerDesignerFrame trail={singerTrail(avatarId, avatars.data?.avatars)}>{body}</SingerDesignerFrame>;
 }
 
 function Room({ library, singers, existing }: { library: RealisticLibraryInfo; singers: readonly SingerInfo[]; existing: AvatarInfo | undefined }) {
@@ -76,6 +72,7 @@ function Room({ library, singers, existing }: { library: RealisticLibraryInfo; s
   const [design, setDesign] = useState<RealisticDesign>(() => existing?.design ?? defaultDesign(library));
   const [name, setName] = useState(existing?.name ?? '');
   const [singerId, setSingerId] = useState<string | null>(existing?.singerId ?? null);
+  const [backstory, setBackstory] = useState(existing?.backstory ?? '');
   /** The build started for a design (its key): the task id. */
   const [build, setBuild] = useState<{ taskId: string; key: string } | undefined>(undefined);
   const [startError, setStartError] = useState<string | undefined>(undefined);
@@ -143,7 +140,9 @@ function Room({ library, singers, existing }: { library: RealisticLibraryInfo; s
 
   const problem = !name.trim()
     ? 'Give the avatar a name.'
-    : building
+    : backstory.length > BACKSTORY_MAX
+      ? `The backstory is longer than ${BACKSTORY_MAX} characters.`
+      : building
       ? 'Wait for the build.'
       : !builtCurrent
         ? 'Press Update to build this design first.'
@@ -156,7 +155,7 @@ function Room({ library, singers, existing }: { library: RealisticLibraryInfo; s
     try {
       const stage = stageRef.current;
       if (!stage || !build) throw new Error('The 3D view is not ready.');
-      const form = { name: name.trim(), singerId, buildTaskId: build.taskId, portrait: stage.portrait() };
+      const form = { name: name.trim(), singerId, buildTaskId: build.taskId, portrait: stage.portrait(), backstory: backstory.trim() };
       if (existing) await avatarsApi.updateRealistic(existing.id, form);
       else await avatarsApi.createRealistic(form);
       await queryClient.invalidateQueries({ queryKey: avatarsQueryKey });
@@ -217,6 +216,7 @@ function Room({ library, singers, existing }: { library: RealisticLibraryInfo; s
                 {singerId !== null && !singers.some((s) => s.id === singerId) ? <option value={singerId}>A singer you no longer have ({singerId})</option> : null}
               </select>
             </label>
+            <BackstoryField value={backstory} onChange={setBackstory} name={name} draftRequest={() => ({ style: 'realistic', name: name.trim(), singerId, design })} />
           </div>
 
           <Section title="Body">

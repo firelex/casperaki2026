@@ -30,6 +30,8 @@ export interface AvatarInfo {
   /** Realistic avatars: the CC-BY assets they use, to credit. */
   readonly credits?: readonly { readonly name: string; readonly author: string; readonly licence: string }[];
   readonly singerId: string | null;
+  /** Who the singer is, a few sentences (absent: none written). */
+  readonly backstory?: string;
   readonly portraitUrl: string;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -41,6 +43,8 @@ export interface AvatarForm {
   readonly recipe: AvatarRecipe;
   readonly singerId: string | null;
   readonly portrait: string;
+  /** At most BACKSTORY_MAX characters; blank: none. */
+  readonly backstory: string;
 }
 
 /** What Save sends for a realistic avatar: the finished build to keep, and a portrait from the 3D view. */
@@ -49,7 +53,16 @@ export interface RealisticAvatarForm {
   readonly singerId: string | null;
   readonly buildTaskId: string;
   readonly portrait: string;
+  readonly backstory: string;
 }
+
+/** The longest backstory the brain keeps (characters). */
+export const BACKSTORY_MAX = 1200;
+
+/** What a backstory draft is written from: the singer as the designer shows it (saved or not). */
+export type BackstoryDraftRequest =
+  | { readonly style: 'anime'; readonly name: string; readonly singerId: string | null; readonly recipe: AvatarRecipe }
+  | { readonly style: 'realistic'; readonly name: string; readonly singerId: string | null; readonly design: RealisticDesign };
 
 export const realisticLibraryQueryKey = ['realistic-avatar-library'] as const;
 
@@ -84,5 +97,9 @@ export const avatarsApi = {
   buildVrmUrl: (taskId: string) => `/api/avatars/realistic/builds/${encodeURIComponent(taskId)}/vrm`,
   createRealistic: (f: RealisticAvatarForm) => defaultBrainClient.post<{ avatar: AvatarInfo }>('/api/avatars/realistic', f),
   updateRealistic: (id: string, f: RealisticAvatarForm) => defaultBrainClient.put<{ avatar: AvatarInfo }>(`/api/avatars/realistic/${encodeURIComponent(id)}`, f),
+  /** A short backstory written by the brain's language model from the singer's name, voice and look. */
+  draftBackstory: async (req: BackstoryDraftRequest): Promise<string> => (await defaultBrainClient.post<{ backstory: string }>('/api/avatars/backstory/draft', req)).backstory,
+  /** The text improved by the brain's language model (facts and voice kept, language fixed, tightened). */
+  polishBackstory: async (name: string, text: string): Promise<string> => (await defaultBrainClient.post<{ backstory: string }>('/api/avatars/backstory/polish', { name, text })).backstory,
   remove: (id: string) => defaultBrainClient.delete<{ deleted: string }>(`/api/avatars/${encodeURIComponent(id)}`),
 };

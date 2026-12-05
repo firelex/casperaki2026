@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { avatarsApi, avatarsQueryKey, type AvatarInfo } from '../api/avatars';
 import { singersApi, singersQueryKey, type SingerInfo } from '../api/singers';
-import { AppHeader } from '../layout/AppHeader';
+import { TalentTop } from '../talent/TalentHeader';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -25,16 +25,13 @@ export function AvatarsPage() {
   const avatars = useQuery({ queryKey: avatarsQueryKey, queryFn: ({ signal }) => avatarsApi.list(signal) });
   const singers = useQuery({ queryKey: singersQueryKey, queryFn: ({ signal }) => singersApi.list(signal), staleTime: 60_000 });
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
-      <AppHeader />
-      <main className="min-h-0 flex-1 overflow-y-auto bg-[#1b1c1f] px-6 py-8">
+    <div className="landing min-h-screen px-5 py-8 text-white sm:px-8">
+      <main>
         <div className="mx-auto flex max-w-[960px] flex-col gap-6">
+          <TalentTop trail={[{ label: 'Your singers' }]} className="" />
           <div className="flex items-end gap-4">
             <div className="min-w-0 flex-1">
-              <Link to="/talent" className="text-[14px] text-white/60 hover:text-white">
-                ← 1 in 360 Talent
-              </Link>
-              <h1 className="mt-2 text-[22px] font-semibold">Your singers</h1>
+              <h1 className="landing-display text-[30px]">Your singers</h1>
               <p className="mt-1 text-[14px] text-white/55">
                 Each singer is a look and a singing voice: they perform in your castings and dance in your music videos.
               </p>

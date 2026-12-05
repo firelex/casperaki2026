@@ -14,7 +14,7 @@ vi.mock('../src/state/session', () => ({ useSession: () => ({ activeSong: undefi
 vi.mock('../src/layout/TasksMenu', () => ({ TasksMenu: () => null }));
 vi.mock('../src/layout/AccountMenu', () => ({ AccountMenu: () => null }));
 
-const singer = (id: string, voiceName: string | null): TalentSinger => ({ id, name: id.toUpperCase(), portraitUrl: `/p/${id}.png`, singerId: voiceName === null ? null : `v-${id}`, voiceName });
+const singer = (id: string, voiceName: string | null): TalentSinger => ({ id, name: id.toUpperCase(), portraitUrl: `/p/${id}.png`, singerId: voiceName === null ? null : `v-${id}`, voiceName, backstory: null });
 const song = (songId: string, rapInPerformance = false): TalentSong => ({ songId, title: `Song ${songId}`, hasRap: rapInPerformance, rapInPerformance });
 const inRouter = (el: ReactElement) => renderToStaticMarkup(createElement(MemoryRouter, null, el));
 const links = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/gu)].map((m) => m[1]);

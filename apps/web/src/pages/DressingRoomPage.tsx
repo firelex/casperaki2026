@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { buildAvatar, packGroup, packItem, type Avatar, type AvatarRecipe, type PackItem, type PackManifest } from '@casperaki/video/avatar';
 
-import { avatarPacksQueryKey, avatarsApi, avatarsQueryKey, packFileUrl, type AvatarInfo, type AvatarPackInfo } from '../api/avatars';
+import { avatarPacksQueryKey, avatarsApi, BACKSTORY_MAX, avatarsQueryKey, packFileUrl, type AvatarInfo, type AvatarPackInfo } from '../api/avatars';
 import { singersApi, singersQueryKey, type SingerInfo } from '../api/singers';
 import { AvatarStage } from '../avatars/AvatarStage';
 import {
@@ -20,7 +20,9 @@ import {
   startingRecipe,
   textureChoices,
 } from '../avatars/recipeEdit';
-import { AppHeader } from '../layout/AppHeader';
+import { BackstoryField } from '../avatars/BackstoryField';
+import { TalentTop } from '../talent/TalentHeader';
+import type { Crumb } from '../talent/Breadcrumbs';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -52,10 +54,24 @@ export function DressingRoomPage() {
     if (avatarId !== undefined && !existing) body = <Problem lines={[`You have no avatar with the id "${avatarId}".`]} />;
     else body = <DressingRoom key={avatarId ?? 'new'} packs={packs.data!} singers={singers.data!.singers} existing={existing} />;
   }
+  return <SingerDesignerFrame trail={singerTrail(avatarId, avatars.data?.avatars)}>{body}</SingerDesignerFrame>;
+}
+
+/** The breadcrumbs of a dressing room: Your singers, then the singer's name (or New singer; while the singers load,
+ *  the id asked for). */
+export function singerTrail(avatarId: string | undefined, avatars: readonly AvatarInfo[] | undefined): Crumb[] {
+  const last = avatarId === undefined ? 'New singer' : (avatars?.find((a) => a.id === avatarId)?.name ?? avatarId);
+  return [{ label: 'Your singers', to: '/talent/singers' }, { label: last }];
+}
+
+/** A dressing room's page: 1 in 360's header and breadcrumbs over the full-height designer. */
+export function SingerDesignerFrame({ trail, children }: { trail: readonly Crumb[]; children: ReactNode }) {
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
-      <AppHeader />
-      {body}
+      <div className="landing shrink-0 border-b border-line/60 px-5 py-3 sm:px-8">
+        <TalentTop trail={trail} className="" />
+      </div>
+      {children}
     </div>
   );
 }
@@ -84,6 +100,7 @@ export function DressingRoom({ packs, singers, existing }: { packs: readonly Ava
   const [recipe, setRecipe] = useState<AvatarRecipe>(() => existing?.recipe ?? startingRecipe(packs[0]!.name, packs[0]!.manifest));
   const [name, setName] = useState(existing?.name ?? '');
   const [singerId, setSingerId] = useState<string | null>(existing?.singerId ?? null);
+  const [backstory, setBackstory] = useState(existing?.backstory ?? '');
   const [focus, setFocus] = useState<string | undefined>(undefined);
   const [notice, setNotice] = useState<string | undefined>(undefined);
   const [choiceError, setChoiceError] = useState<string | undefined>(undefined);
@@ -168,14 +185,14 @@ export function DressingRoom({ packs, singers, existing }: { packs: readonly Ava
       setFocus(undefined);
     });
 
-  const problem = !name.trim() ? 'Give the avatar a name.' : buildError ? 'The avatar could not be built.' : building ? 'Wait for the avatar to load.' : undefined;
+  const problem = !name.trim() ? 'Give the avatar a name.' : backstory.length > BACKSTORY_MAX ? `The backstory is longer than ${BACKSTORY_MAX} characters.` : buildError ? 'The avatar could not be built.' : building ? 'Wait for the avatar to load.' : undefined;
   const save = async () => {
     setSaveError(undefined);
     setSaving(true);
     try {
       const stage = stageRef.current;
       if (!stage) throw new Error('The 3D view is not ready.');
-      const form = { name: name.trim(), recipe, singerId, portrait: stage.portrait() };
+      const form = { name: name.trim(), recipe, singerId, portrait: stage.portrait(), backstory: backstory.trim() };
       if (existing) await avatarsApi.update(existing.id, form);
       else await avatarsApi.create(form);
       await queryClient.invalidateQueries({ queryKey: avatarsQueryKey });
@@ -221,6 +238,7 @@ export function DressingRoom({ packs, singers, existing }: { packs: readonly Ava
                 {singerId !== null && !singers.some((s) => s.id === singerId) ? <option value={singerId}>A singer you no longer have ({singerId})</option> : null}
               </select>
             </label>
+            <BackstoryField value={backstory} onChange={setBackstory} name={name} draftRequest={() => ({ style: 'anime', name: name.trim(), singerId, recipe })} />
           </div>
 
           <Section title="Character" onFocus={() => setFocus(undefined)}>

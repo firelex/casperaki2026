@@ -15,6 +15,8 @@ export interface TalentSinger {
   readonly portraitUrl: string;
   readonly singerId: string | null;
   readonly voiceName: string | null;
+  /** The singer's backstory, written in the designer (null: none). */
+  readonly backstory: string | null;
 }
 
 /** A song the chosen singer can perform. `rapInPerformance`: the recut performance has a rap part (a rapper is needed). */

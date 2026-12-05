@@ -6,9 +6,18 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { talentApi, talentCastingsQueryKey, talentSingersQueryKey, talentSongsQueryKey, type NewCasting, type TalentSinger, type TalentSong } from '../api/talent';
-import { TalentHeader } from './TalentHeader';
+import { TalentTop } from './TalentHeader';
 
-export const BACKSTORY_MAX = 1200;
+import { BACKSTORY_MAX } from '../api/avatars';
+
+export { BACKSTORY_MAX };
+
+/** The back story a casting starts with when this singer is chosen: the singer's own (empty when none was written). */
+export function singerBackstory(singers: readonly TalentSinger[] | undefined, id: string): string {
+  const s = singers?.find((x) => x.id === id);
+  if (!s) throw new Error(`singerBackstory: the singer "${id}" is not among your singers`);
+  return s.backstory ?? '';
+}
 
 /** A singer can perform only with a voice. */
 export function canPerform(s: TalentSinger): boolean {
@@ -217,13 +226,15 @@ export function NewCastingPage() {
   const problem = draftProblem(draft);
   const chooseSinger = (id: string) => {
     setAvatarId(id);
+    // The singer's own backstory, still editable for this casting.
+    setBackstory(singerBackstory(singers.data, id));
     setSong(null);
     setRapperId(null);
   };
   return (
     <div className="landing min-h-screen px-5 py-8 sm:px-8">
       <div className="mx-auto flex max-w-[960px] flex-col gap-8">
-        <TalentHeader />
+        <TalentTop trail={[{ label: 'New casting' }]} className="" />
         <h1 className="landing-display text-[30px]">New casting</h1>
         <Step n={1} title="Your singer">
           {singers.isPending ? <p className="text-white/70">Loading your singers…</p> : null}

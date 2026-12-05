@@ -1,13 +1,21 @@
 // A song's casting, played live (1 in 360). `?rapper=<avatar id>` names the rapper of a rapped song (the brain asks
 // for one: needs_rapper, and the page offers the user's avatars); `?stats` shows the frames drawn per second.
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 
 import { avatarsApi } from '../api/avatars';
+import { talentApi, talentCastingsQueryKey, type TalentCasting } from '../api/talent';
 import { BrainError } from '../api/client';
 import { liveCasting } from '../api/liveCasting';
 import { LiveCastingPlayer } from './LiveCastingPlayer';
 import { LoadingCard, loadingSteps } from './LoadingCard';
+import { TalentTop } from './TalentHeader';
+
+/** The watch page's last crumb: the song's title from the castings list (while it loads, or for a casting not in it:
+ *  "Casting"). */
+export function castingCrumb(castings: readonly TalentCasting[] | undefined, songId: string): string {
+  return castings?.find((c) => c.songId === songId)?.title ?? 'Casting';
+}
 
 function RapperChoice({ message }: { message: string }) {
   const [search, setSearch] = useSearchParams();
@@ -43,14 +51,11 @@ export function LiveCastingPage() {
   const rapperId = search.get('rapper');
   // Staging a casting the first time takes a while (people, packs, clips); later it is reused.
   const manifest = useQuery({ queryKey: ['talent', 'live', songId, rapperId], queryFn: ({ signal }) => liveCasting(songId, rapperId, signal), staleTime: Infinity, retry: false });
+  const castings = useQuery({ queryKey: talentCastingsQueryKey, queryFn: ({ signal }) => talentApi.castings(signal) });
   const needsRapper = manifest.error instanceof BrainError && manifest.error.body?.error === 'needs_rapper';
   return (
     <div className="landing min-h-screen px-4 py-3">
-      <div className="mb-2">
-        <Link to="/talent" className="text-white/70 hover:text-white">
-          ← 1 in 360 Talent
-        </Link>
-      </div>
+      <TalentTop trail={[{ label: 'Your castings', to: '/talent' }, { label: castingCrumb(castings.data, songId) }]} className="mb-3" />
       {manifest.isPending ? (
         <div className="flex min-h-[70vh] items-center justify-center">
           <LoadingCard steps={loadingSteps({ manifest: false, sound: false, pending: [], warm: null })} percent={0} />
