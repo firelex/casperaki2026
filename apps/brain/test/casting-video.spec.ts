@@ -81,6 +81,7 @@ describe('the castingVideo task', () => {
         renderCastingVideo: (r) => render(r),
         planCastingVideo: () => Promise.reject(new Error('this spec does not plan live castings')),
         stageLiveFiles: () => Promise.reject(new Error('this spec does not stage live castings')),
+        optimizeForBrowser: () => Promise.reject(new Error('this spec does not stage live castings')),
       },
     });
     const spoken = new Map(lineVoices(script, { description: 'x', seed: 1, referenceText: 'x' }, '/voices').map((r) => [r.id, { seconds: 2, levels: [0.1, 0.4, 0.2] }]));

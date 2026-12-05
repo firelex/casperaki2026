@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
+import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 
 import { orchestrate } from '@casperaki/arrangement';
@@ -42,6 +43,7 @@ const recipe = { pack: 'drophunter', parts: { body: '0' }, textures: {}, colors:
 
 describe('the live casting', () => {
   let plans: number;
+  let optimized: string[];
   /** What the fake engine stages, by orientation. */
   let stageFiles: (orientation: string) => Record<string, string>;
   let staged: string[];
@@ -65,6 +67,7 @@ describe('the live casting', () => {
     for (const id of ['ice', 'nicky', 'love', 'bob']) writeFileSync(join(dir, 'judges', `${id}.vrm`), 'vrm');
     requests = [];
     plans = 0;
+    optimized = [];
     stageFiles = () => ({ 'judges/ice.vrm': 'ice bytes' });
     staged = [];
     render = async (r) => {
@@ -105,6 +108,7 @@ describe('the live casting', () => {
           } as unknown as VideoPlan;
         },
         stageLiveFiles: (plan, dir) => plan.stage(dir),
+        optimizeForBrowser: async (file) => void optimized.push(file.split('/').slice(-2).join('/')),
       },
     });
     const spoken = new Map(lineVoices(script, { description: 'x', seed: 1, referenceText: 'x' }, '/voices').map((r) => [r.id, { seconds: 2, levels: [0.1, 0.4, 0.2] }]));
@@ -143,6 +147,8 @@ describe('the live casting', () => {
     expect(m.durationSeconds).toBeCloseTo(timeline.durationSeconds, 3);
     expect((m.props as { input: { audio: { path: string } } }).input.audio.path).toBe(m.audioUrl);
     expect(m.localFiles).toEqual([]);
+    // Every staged file went through the browser's shrinking before it was shared.
+    expect(optimized).toEqual(['judges/ice.vrm']);
     const again = await tasks.liveCasting('me', songId, choice);
     expect(again).toEqual(m);
     expect(plans).toBe(1);
@@ -268,6 +274,15 @@ describe('the live casting', () => {
         expect(ice.headers.get('cache-control')).toContain('immutable');
         expect(await ice.text()).toBe('ice bytes');
         expect((await fetch(`${s.url}${m.sharedBase}..%2F..%2Fetc%2Fpasswd`)).status).toBe(400);
+        // A JSON file with a gzipped copy beside it is sent gzipped to a browser that takes gzip.
+        const dirOfShared = tasks.liveSharedDir(m.sharedBase.split('/')[3]!);
+        mkdirSync(join(dirOfShared, 'clips'), { recursive: true });
+        writeFileSync(join(dirOfShared, 'clips', 'c.json'), '{"a":1}');
+        writeFileSync(join(dirOfShared, 'clips', 'c.json.gz'), gzipSync('{"a":1}'));
+        const clip = await fetch(`${s.url}${m.sharedBase}clips/c.json`, { headers: { 'accept-encoding': 'gzip' } });
+        expect(clip.headers.get('content-encoding')).toBe('gzip');
+        expect(clip.headers.get('content-type')).toContain('application/json');
+        expect(await clip.json()).toEqual({ a: 1 });
         const mp3 = await fetch(`${s.url}${m.audioUrl}`);
         expect(mp3.status).toBe(200);
         expect((await mp3.arrayBuffer()).byteLength).toBeGreaterThan(1000);

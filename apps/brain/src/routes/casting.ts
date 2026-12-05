@@ -164,6 +164,10 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
       throw err;
     }
     if (!existsSync(join(root, clean))) return res.status(404).json({ error: 'not_found', message: `There is no file ${rel} here.` });
+    // A JSON file with a gzipped copy beside it (browserFiles.ts) goes gzipped to a browser that takes gzip.
+    if (clean.endsWith('.json') && req.acceptsEncodings('gzip') === 'gzip' && existsSync(join(root, `${clean}.gz`))) {
+      return res.sendFile(`${clean}.gz`, { root, dotfiles: 'deny', maxAge: '365d', immutable: true, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } });
+    }
     return res.sendFile(clean, { root, dotfiles: 'deny', maxAge: '365d', immutable: true });
   };
   router.get('/api/songs/:id/casting/live/:key/files/*', serveBelow((req) => join(deps.tasks.liveCastingDir(deps.ownerOf(req), req.params.key!), LIVE_PUBLIC)));

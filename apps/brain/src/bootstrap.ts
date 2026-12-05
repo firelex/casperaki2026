@@ -70,6 +70,7 @@ import { createAssistantRouter } from './assistant/route.js';
 import { VideoService } from './video/videoService.js';
 import { authRouter } from './routes/auth.js';
 import { attachDemoSession, demoAuthRouter } from './auth/demoAuth.js';
+import { optimizeForBrowser } from './casting/browserFiles.js';
 
 /** How often the brain polls a running vocals-service job (ms). */
 const SING_POLL_MS = 2000;
@@ -465,6 +466,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
           renderCastingVideo: deps.renderCastingVideo ?? renderCastingVideo,
           planCastingVideo,
           stageLiveFiles,
+          optimizeForBrowser,
         }
       : undefined;
   if (!castingVideo) console.warn('[brain] BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR, BRAIN_DANCE_CLIPS_DIR, BRAIN_VOCAL_TAKES_DIR (with BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR) not set — casting videos answer 503.');
