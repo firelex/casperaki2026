@@ -9,8 +9,18 @@
 //   POST /api/songs/:id/casting/video  { orientation: 'landscape' | 'portrait', quality: 'full' | 'preview', dancerIds: avatar ids (0-4), rapperId: avatar id | null } → 202 { task }
 //                                        (kind castingVideo, from the latest soundtrack; 400 naming a missing precondition)
 //   GET  /api/songs/:id/casting/video.mp4 → the latest finished casting video (404 none)
+//   GET  /api/castings → { castings: [{ songId, title }] } the owner's songs with a finished casting soundtrack, latest first
+//   GET  /api/songs/:id/casting/live?orientation=landscape|portrait&dancerIds=a,b&rapperId=x → the live player's manifest
+//                                        (docs/superpowers/specs/2026-12-05-realtime-casting-design.md; 404 no soundtrack)
+//   GET  /api/songs/:id/casting/live/:key/files/<path> → a file of that staged casting (400 for a path leaving it)
+//   GET  /api/live-files/:engine/<path> → a file every live casting shares (kept by browsers)
+
+import { existsSync } from 'node:fs';
+import { isAbsolute, join, normalize } from 'node:path';
 
 import { Router, type Request, type Response } from 'express';
+
+import { LIVE_PUBLIC } from '../casting/live.js';
 
 import type { SongsStore } from '../store.js';
 import { CASTING_VIDEO_FILE, CASTING_VIDEO_STAGE, TaskError, type BackgroundTasks } from '../tasks/tasks.js';
@@ -18,7 +28,7 @@ import { taskJson } from './tasks.js';
 
 export interface CastingRouterDeps {
   readonly store: SongsStore;
-  readonly tasks: Pick<BackgroundTasks, 'startCastingScript' | 'startCastingSoundtrack' | 'startCastingVideo' | 'stepFile'>;
+  readonly tasks: Pick<BackgroundTasks, 'startCastingScript' | 'startCastingSoundtrack' | 'startCastingVideo' | 'stepFile' | 'liveCasting' | 'liveCastingDir' | 'liveSharedDir'>;
   readonly isAdminRequest: (req: Request) => boolean;
   readonly ownerOf: (req: Request) => string;
 }
@@ -48,6 +58,17 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
       .listTasks(owner, '')
       .filter((t) => t.kind === kind && t.songId === songId && t.state === 'done')
       .sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''))[0];
+
+  router.get('/api/castings', (req, res) => {
+    if (!admin(req, res)) return;
+    const seen = new Set<string>();
+    const castings = deps.store
+      .listTasks(deps.ownerOf(req), '')
+      .filter((t) => t.kind === 'castingSoundtrack' && t.state === 'done')
+      .sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''))
+      .flatMap((t) => (t.songId === null || seen.has(t.songId) ? [] : (seen.add(t.songId), [{ songId: t.songId, title: t.title }])));
+    return res.json({ castings });
+  });
 
   router.post('/api/songs/:id/casting/soundtrack', (req, res) => {
     if (!admin(req, res)) return;
@@ -106,6 +127,51 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
     if (!done) return res.status(404).json({ error: 'not_found', message: 'No casting script has been written for this song yet.' });
     return res.json({ script: done.result, taskId: done.id });
   });
+
+  router.get('/api/songs/:id/casting/live', async (req, res, next) => {
+    if (!admin(req, res)) return;
+    const owner = deps.ownerOf(req);
+    if (!latest(owner, req.params.id, 'castingSoundtrack')) return res.status(404).json({ error: 'not_found', message: 'No casting soundtrack has been made for this song yet.' });
+    const q = req.query as Record<string, unknown>;
+    const list = (v: unknown) => (typeof v === 'string' && v.length > 0 ? v.split(',') : v === undefined || v === '' ? [] : v);
+    try {
+      const manifest = await deps.tasks.liveCasting(owner, req.params.id, {
+        orientation: q.orientation,
+        dancerIds: list(q.dancerIds),
+        rapperId: typeof q.rapperId === 'string' && q.rapperId.length > 0 ? q.rapperId : null,
+      });
+      return res.json(manifest);
+    } catch (err) {
+      if (err instanceof TaskError) return res.status(err.status).json({ error: err.code, message: err.message });
+      return next(err); // Express 4 does not catch an async handler's throw
+    }
+  });
+
+  /** Sends the file at the request's wildcard path below the folder `dirOf` gives (400 for a path leaving it). Both
+   *  folders' files never change at an address, so browsers keep them. */
+  const serveBelow = (dirOf: (req: Request) => string) => (req: Request, res: Response) => {
+    if (!admin(req, res)) return;
+    const rel = (req.params as Record<string, string>)[0] ?? '';
+    const clean = normalize(rel);
+    if (rel.length === 0 || isAbsolute(rel) || clean.startsWith('..') || clean.split(/[\\/]/u).includes('..')) {
+      return res.status(400).json({ error: 'invalid_path', message: 'That file path leaves the casting.' });
+    }
+    let root: string;
+    try {
+      root = dirOf(req);
+    } catch (err) {
+      if (err instanceof TaskError) return res.status(err.status).json({ error: err.code, message: err.message });
+      throw err;
+    }
+    if (!existsSync(join(root, clean))) return res.status(404).json({ error: 'not_found', message: `There is no file ${rel} here.` });
+    // A JSON file with a gzipped copy beside it (browserFiles.ts) goes gzipped to a browser that takes gzip.
+    if (clean.endsWith('.json') && req.acceptsEncodings('gzip') === 'gzip' && existsSync(join(root, `${clean}.gz`))) {
+      return res.sendFile(`${clean}.gz`, { root, dotfiles: 'deny', maxAge: '365d', immutable: true, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } });
+    }
+    return res.sendFile(clean, { root, dotfiles: 'deny', maxAge: '365d', immutable: true });
+  };
+  router.get('/api/songs/:id/casting/live/:key/files/*', serveBelow((req) => join(deps.tasks.liveCastingDir(deps.ownerOf(req), req.params.key!), LIVE_PUBLIC)));
+  router.get('/api/live-files/:engine/*', serveBelow((req) => deps.tasks.liveSharedDir(req.params.engine!)));
 
   return router;
 }

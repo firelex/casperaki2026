@@ -19,6 +19,8 @@ const EditorPage = lazy(() => import('./pages/EditorPage').then((m) => ({ defaul
 const SuggestionsPage = lazy(() => import('./pages/SuggestionsPage').then((m) => ({ default: m.SuggestionsPage })));
 const MelodyLibraryPage = lazy(() => import('./pages/MelodyLibraryPage').then((m) => ({ default: m.MelodyLibraryPage })));
 const SoundLibraryPage = lazy(() => import('./pages/SoundLibraryPage').then((m) => ({ default: m.SoundLibraryPage })));
+const TalentPage = lazy(() => import('./talent/TalentPage').then((m) => ({ default: m.TalentPage })));
+const LiveCastingPage = lazy(() => import('./talent/LiveCastingPage').then((m) => ({ default: m.LiveCastingPage })));
 const SingersPage = lazy(() => import('./pages/SingersPage').then((m) => ({ default: m.SingersPage })));
 const AvatarsPage = lazy(() => import('./pages/AvatarsPage').then((m) => ({ default: m.AvatarsPage })));
 const DressingRoomPage = lazy(() => import('./pages/DressingRoomPage').then((m) => ({ default: m.DressingRoomPage })));
@@ -87,7 +89,7 @@ export function App() {
       <BrainEvents />
       <Suspense fallback={<PageSplash />}>
       <Routes>
-        <Route path="/" element={<StartPage />} />
+        <Route path="/" element={<StartPage talent={user.isAdmin} />} />
         <Route path="/tv" element={<TvPage />} />
         <Route path="/studio" element={<ProjectsPage />} />
         {/* The sound library lists source names: admins only. */}
@@ -103,6 +105,8 @@ export function App() {
         <Route path="/melodies" element={<MelodyLibraryPage />} />
         <Route path="/schools/*" element={<SchoolRoutes />} />
         {user.isAdmin ? <Route path="/catalog" element={<CatalogPage />} /> : null}
+        {user.isAdmin ? <Route path="/talent" element={<TalentPage />} /> : null}
+        {user.isAdmin ? <Route path="/talent/casting/:songId" element={<LiveCastingPage />} /> : null}
         {/* Suggestions (admins): the pattern lab and the Pro-mode mix changes. */}
         {user.isAdmin ? <Route path="/suggestions" element={<SuggestionsPage />} /> : null}
         {user.isAdmin ? <Route path="/patterns" element={<Navigate to="/suggestions" replace />} /> : null}

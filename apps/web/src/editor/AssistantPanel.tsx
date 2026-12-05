@@ -1,17 +1,19 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChatThread, type ChatToolCall } from '@teamsuzie/ui';
 
 import { songsApi, songsQueryKeys } from '../api/songs';
 import { livePlayer, type MixConfigJson, type ResolvedMix } from '../audio/livePlayer';
+import { resolveEngineEvents } from '../audio/resolveNotes';
 import { changeBusParam, changeLane, changeLaneRoute, linkedLanes, resetProMix, useProMix } from '../audio/proMix';
 import { useLiveTransport } from '../audio/useLiveTransport';
 import { useSession } from '../state/session';
 import { useSaveSong } from '../state/useSongActions';
-import type { Song } from '@casperaki/song-schema/schemas';
+import { withVocalTrackLanes, type Song } from '@casperaki/song-schema/schemas';
 import { mixSnapshot } from './mixSnapshot';
 import { buildSequencerModel } from './sequencerModel';
+import { levelsBySection, partsOf, type TrackPart } from './songFacts';
 
 const OPEN_STORAGE = 'casperaki.assistant.open';
 
@@ -71,9 +73,10 @@ function writeOpen(on: boolean): void {
 }
 
 /**
- * The song assistant, on the Song tab: a chat that edits the open song with
- * the same moves as the page (sounds, patterns, tracks, sections, transitions,
- * drums) and drives playback, save and export. Every change it makes is one
+ * The song assistant, on the Song tab: a chat that explains the open song (how
+ * it is written, how it is mixed and why) and edits it with the same moves as
+ * the page (sounds, patterns, tracks, sections, transitions, drums); it also
+ * drives playback, save and export. Every change it makes is one
  * undoable edit, applied here as the brain's tools return it.
  */
 export function AssistantPanel() {
@@ -105,9 +108,10 @@ function OpenPanel({ onClose }: { onClose(): void }) {
   const navigate = useNavigate();
   const { viewSong, applyEdit, setActiveTitle, setActiveSong } = useSession();
   const queryClient = useQueryClient();
-  // Pro mode: the assistant can read and change the mix (the mix tools are offered only then).
+  // The assistant always reads the mix; it can change it in Pro mode only.
   const pro = useProMix();
   const [resolved, setResolved] = useState<{ mix: ResolvedMix; standard: MixConfigJson['rackChains'] } | undefined>(undefined);
+  const [parts, setParts] = useState<readonly TrackPart[] | undefined>(undefined);
   const [mixError, setMixError] = useState<string | undefined>(undefined);
   const transport = useLiveTransport();
   const save = useSaveSong();
@@ -119,23 +123,46 @@ function OpenPanel({ onClose }: { onClose(): void }) {
   const [actionError, setActionError] = useState<string | undefined>(undefined);
   const [chatKey, setChatKey] = useState(0); // "New chat" remounts the thread
 
+  const model = useMemo(() => (viewSong ? buildSequencerModel(viewSong) : undefined), [viewSong]);
+  // What the engine makes of the version on screen: its mix and the notes it plays (a moment after editing stops, as
+  // the timeline's level measurement, with which it shares the lowered song).
+  const { liveKey, fetchPayload, editorDirty } = transport;
   useEffect(() => {
     setResolved(undefined);
+    setParts(undefined);
     setMixError(undefined);
-    if (!pro.pro || !transport.liveKey) return;
+    if (!liveKey || !model) return;
     let cancelled = false;
-    Promise.all([livePlayer.mixOf(transport.liveKey, transport.fetchPayload), livePlayer.payloadOf(transport.liveKey, transport.fetchPayload)]).then(
-      ([mix, payload]) => !cancelled && setResolved({ mix, standard: payload.standardRackChains }),
-      (err: unknown) => !cancelled && setMixError(`The assistant cannot read the mix: ${err instanceof Error ? err.message : String(err)}`),
+    const read = async () => {
+      const [mix, payload] = await Promise.all([livePlayer.mixOf(liveKey, fetchPayload), livePlayer.payloadOf(liveKey, fetchPayload)]);
+      const events = await resolveEngineEvents(payload);
+      if (cancelled) return;
+      setResolved({ mix, standard: payload.standardRackChains });
+      setParts(partsOf(events, model.tracks.map((t) => t.name)));
+    };
+    const t = setTimeout(
+      () => read().catch((err: unknown) => !cancelled && setMixError(`The assistant cannot read the mix: ${err instanceof Error ? err.message : String(err)}`)),
+      editorDirty ? 1500 : 0,
     );
     return () => {
       cancelled = true;
+      clearTimeout(t);
     };
     // pro.version: the mix was reset or rerouted (the engine resolved it again).
-  }, [pro.pro, pro.version, transport.liveKey, transport.fetchPayload]);
-  const snapshot = useMemo(() => (pro.pro && resolved ? mixSnapshot(resolved.mix, pro.mix, resolved.standard) : undefined), [pro.pro, pro.mix, resolved]);
+  }, [pro.version, liveKey, fetchPayload, editorDirty, model]);
+  const snapshot = useMemo(() => (resolved ? mixSnapshot(resolved.mix, pro.mix, resolved.standard) : undefined), [pro.mix, resolved]);
+  // The track levels the timeline measured for this version.
+  const onMeasured = useCallback((fn: () => void) => livePlayer.onMeasured(fn), []);
+  const meters = useSyncExternalStore(onMeasured, () => livePlayer.measured(liveKey));
+  const metersProblem = useSyncExternalStore(onMeasured, () => livePlayer.measureProblem(liveKey));
+  const levels = useMemo(
+    () =>
+      meters && model && viewSong
+        ? levelsBySection(meters, model.sections, viewSong.bpm, { measured: meters.mix.config.laneOverrides ?? {}, now: withVocalTrackLanes(pro.mix.lanes, viewSong) })
+        : undefined,
+    [meters, model, viewSong, pro.mix],
+  );
 
-  const model = useMemo(() => (viewSong ? buildSequencerModel(viewSong) : undefined), [viewSong]);
   const sectionSpan = useCallback(
     (name: string) => {
       if (!model || !viewSong) throw new Error('No song is open.');
@@ -149,6 +176,12 @@ function OpenPanel({ onClose }: { onClose(): void }) {
 
   const perform = useCallback(
     async (a: ClientAction) => {
+      // After an edit the panel reads the mix again in a moment; a change that comes with the edit needs it now.
+      const mixNow = async () => {
+        if (resolved) return resolved.mix;
+        if (!liveKey) throw new Error('No song is open.');
+        return livePlayer.mixOf(liveKey, fetchPayload);
+      };
       switch (a.kind) {
         case 'play':
           if (a.fromSection) transport.seek(sectionSpan(a.fromSection).start);
@@ -207,8 +240,8 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           return;
         }
         case 'mixTrack': {
-          if (!pro.pro || !resolved) throw new Error('Pro mode is off: press Pro to change the mix.');
-          const lanes = linkedLanes(resolved.mix, a.track);
+          if (!pro.pro) throw new Error('Pro mode is off: press Pro to change the mix.');
+          const lanes = linkedLanes(await mixNow(), a.track);
           const patch = {
             ...(a.levelDb !== undefined ? { volumeDb: a.levelDb } : {}),
             ...(a.reverb !== undefined ? { reverb: a.reverb } : {}),
@@ -220,8 +253,8 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           return;
         }
         case 'busSetting': {
-          if (!pro.pro || !resolved) throw new Error('Pro mode is off: press Pro to change the mix.');
-          const chain = resolved.mix.config.rackChains.find((c) => c.bus === a.bus);
+          if (!pro.pro) throw new Error('Pro mode is off: press Pro to change the mix.');
+          const chain = (await mixNow()).config.rackChains.find((c) => c.bus === a.bus);
           const params = pro.mix.buses[a.bus]?.[String(a.slot)] ?? chain?.plugins[a.slot]?.params;
           if (!params) throw new Error(`The ${a.bus} bus has no plugin in slot ${a.slot}.`);
           changeBusParam(transport.liveKey, a.bus, a.slot, params, a.param, a.value);
@@ -233,7 +266,7 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           return;
       }
     },
-    [transport, sectionSpan, applyEdit, save, rename, render, navigate, songId, viewSong, setActiveSong, queryClient, pro, resolved],
+    [transport, sectionSpan, applyEdit, save, rename, render, navigate, songId, viewSong, setActiveSong, queryClient, pro, resolved, liveKey, fetchPayload],
   );
 
   const onToolResult = useCallback(
@@ -257,7 +290,7 @@ function OpenPanel({ onClose }: { onClose(): void }) {
     <aside className="flex w-[380px] shrink-0 flex-col border-l border-black/70 bg-[#1e1f23] text-white" style={CHAT_THEME} aria-label="Song assistant">
       <div className="flex items-center gap-2 border-b border-black/60 px-3 py-2">
         <span className="text-[14px] font-semibold">Assistant</span>
-        <span className="text-[12px] text-white/45">{pro.pro ? (snapshot ? 'edits this song and its mix' : 'reading the mix…') : 'edits this song'}</span>
+        <span className="text-[12px] text-white/45">{snapshot ? (pro.pro ? 'explains and edits this song and its mix' : 'explains and edits this song') : 'reading the song…'}</span>
         <button type="button" onClick={() => setChatKey((k) => k + 1)} className="ml-auto h-7 rounded-full border border-white/20 px-3 text-[12px] text-white/70 hover:border-white/60 hover:text-white" title="Start a new conversation">
           New chat
         </button>
@@ -280,9 +313,9 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           key={chatKey}
           endpoint="/api/assistant/chat"
           chatId={null}
-          extraBody={{ songId, song: viewSong, title: viewSong?.title, ...(snapshot ? { mix: snapshot } : {}) }}
+          extraBody={{ songId, song: viewSong, title: viewSong?.title, pro: pro.pro, mix: snapshot, levels, parts, problems: { mix: mixError, levels: metersProblem } }}
           onToolResult={onToolResult}
-          placeholder="Message the assistant"
+          placeholder="Ask about this song, or say what to change"
           className="casperaki-chat h-full"
         />
       </div>

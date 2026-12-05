@@ -22,4 +22,7 @@ export const schoolsApi = {
     defaultBrainClient.post<{ song: Song; pianoName: string }>('/api/schools/piano-exercise', body, { signal }),
   /** A drum exercise as a song with only a Drums track (an acoustic kit), ready for /api/playback. */
   drumExercise: (body: DrumExerciseBody, signal?: AbortSignal) => defaultBrainClient.post<{ song: Song }>('/api/schools/drum-exercise', body, { signal }),
+  /** A production lesson's song (a fixed song file the brain keeps), ready for /api/playback. */
+  lessonSong: async (id: string, signal: AbortSignal): Promise<Song> =>
+    (await defaultBrainClient.get<{ song: Song }>(`/api/schools/production/songs/${encodeURIComponent(id)}`, { signal })).song,
 };

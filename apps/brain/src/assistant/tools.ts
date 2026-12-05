@@ -2,6 +2,7 @@
 // the brain's working copy of the open song. Edits reuse the editor's own code
 // (arrangement editTrack / addSection / setTransition and the @casperaki/song-edit
 // reducer), so the assistant can change exactly what the user can, no more.
+// The explaining tools read the song and what the page measured of it (explain.ts).
 // Playback and page actions (play, mute, save, undo …) come back as a
 // ClientAction the page carries out.
 
@@ -13,6 +14,8 @@ import { zodToJsonSchema } from 'zod-to-json-schema';
 
 import { drumKitView, transitionState } from '../routes/tracks.js';
 import { searchSounds, soundCatalog } from '../sounds/soundCatalog.js';
+import { explainChords, explainMelody, explainSection, levelsText, partText, type Levels, type Parts } from './explain.js';
+import { guideTopics } from './guide.js';
 import { busDetail, busSettingAction, MixToolError, mixOverview, SetBusSettingParams, SetTrackMixParams, trackMixAction, type MixSnapshot } from './mixTools.js';
 import { songSummary } from './summary.js';
 
@@ -46,11 +49,22 @@ export interface ToolResult {
 /** A tool's refusal (unknown section, wrong sound …): sent to the model as a tool error it can recover from. */
 export class ToolError extends Error {}
 
+type Heard = 'mix' | 'levels' | 'notes';
+
 interface ToolContext {
   song: Song;
   readonly title: string;
-  /** Pro mode is on: the open song's mix (the mix tools read and update it). */
-  readonly mix?: MixSnapshot;
+  /** Pro mode is on: the mix can be changed, not only read. */
+  readonly pro: boolean;
+  /** What the page read of the song as it was sent (absent while it is still reading): its mix (the mix tools update
+   *  it), the measured track levels and the notes the engine plays. */
+  readonly mix?: MixSnapshot | undefined;
+  readonly levels?: Levels | undefined;
+  readonly parts?: Parts | undefined;
+  /** Why the page could not read something. */
+  readonly problems?: { readonly mix?: string | undefined; readonly levels?: string | undefined } | undefined;
+  /** What the page read that this reply has changed since. */
+  stale?: Set<Heard>;
 }
 
 interface ToolDef<S extends z.ZodTypeAny> {
@@ -105,9 +119,29 @@ function arrangementEdit<T>(fn: () => T): T {
   }
 }
 
+const outdate = (ctx: ToolContext, ...what: Heard[]) => {
+  ctx.stale = new Set([...(ctx.stale ?? []), ...what]);
+};
+
 const edited = (ctx: ToolContext, song: Song, summary: string): ToolResult => {
   ctx.song = song;
+  outdate(ctx, 'mix', 'levels', 'notes');
   return { summary, song };
+};
+
+/** What the page read of the song, or a refusal while it is still reading or when it could not. */
+function heard<T>(ctx: ToolContext, value: T | undefined, what: Heard): T {
+  if (value !== undefined) return value;
+  const problem = what === 'levels' ? ctx.problems?.levels : ctx.problems?.mix;
+  if (problem) throw new ToolError(`The page could not read the ${what} of this song: ${problem}. Answer without it and tell the user.`);
+  throw new ToolError(`The page has no ${what} yet: ${what === 'levels' ? 'they are still being measured' : 'still being read'}. Answer without it, and say the user can ask again in a few seconds.`);
+}
+const asHeard = (ctx: ToolContext, what: Heard, text: string) => (ctx.stale?.has(what) ? `(From before the changes made in this reply.)\n${text}` : text);
+
+/** An edit the page makes by itself (the brain does not see its result). */
+const pageEdit = (ctx: ToolContext, summary: string, action: ClientAction): ToolResult => {
+  outdate(ctx, 'mix', 'levels', 'notes');
+  return { summary, action };
 };
 
 const Placement = z.enum(['beginningOfSegment', 'midSegment', 'endOfSegment']).describe('Where in the section: its start, middle or end.');
@@ -186,6 +220,80 @@ export const TOOLS = [
         .map((k) => `${k.role} (${k.label}, family ${k.family}): ${k.name ? `"${k.name}" [${k.soundId}]` : 'no sound'}${k.overridden ? ' — replaced by the user' : ''}`)
         .join('\n'),
     }),
+  }),
+
+  // ---- explaining ----
+  tool({
+    name: 'read_guide',
+    description: `Open topics of the guide to songwriting, production and the Casperaki app. Read the matching topic before explaining a principle or how the app works. Topics: ${guideTopics()
+      .map((t) => `${t.id}: ${t.summary}`)
+      .join(' ')}`,
+    params: z.object({ topics: z.array(z.enum(guideTopics().map((t) => t.id) as [string, ...string[]])).min(1).max(3) }).strict(),
+    run: (a) => ({
+      summary: guideTopics()
+        .filter((t) => a.topics.includes(t.id))
+        .map((t) => `# ${t.title}\n${t.text}`)
+        .join('\n\n'),
+    }),
+  }),
+  tool({
+    name: 'explain_chords',
+    description: "The chords of one section or the whole song with their place in the key (Roman numerals), loops, and chords that leave the key. Use it for any question about the harmony.",
+    params: z.object({ section: z.string().optional() }).strict(),
+    run: (a, ctx) => {
+      if (a.section !== undefined) requireSection(ctx.song, a.section);
+      return { summary: explainChords(ctx.song, a.section) };
+    },
+  }),
+  tool({
+    name: 'explain_melody',
+    description: 'The sung melody. With a section: its lines note by note (word, pitch, place in the key, whether it belongs to the chord), which lines repeat, its range. Without: how the sections compare.',
+    params: z.object({ section: z.string().optional() }).strict(),
+    run: (a, ctx) => {
+      if (a.section !== undefined) requireSection(ctx.song, a.section);
+      return { summary: explainMelody(ctx.song, a.section) };
+    },
+  }),
+  tool({
+    name: 'explain_section',
+    description: 'What happens in a section: which tracks play, which joined or left since the section before, filters, fades and pumping, transition sounds and drum fills.',
+    params: z.object({ section: z.string() }).strict(),
+    run: (a, ctx) => {
+      requireSection(ctx.song, a.section);
+      return { summary: explainSection(ctx.song, a.section) };
+    },
+  }),
+  tool({
+    name: 'get_part',
+    description: 'The notes or drum hits a track plays in a section, bar by bar.',
+    params: z.object({ track: z.string(), section: z.string(), bars: z.number().int().min(1).max(16).default(4).describe('How many bars from the start of the section.') }).strict(),
+    run: (a, ctx) => {
+      const recorded = ctx.song.aiArtifacts.some((x) => x.attachedTo.scope !== 'song' && x.attachedTo.instrument === a.track);
+      if (!recorded) requireTrack(ctx.song, a.track);
+      requireSection(ctx.song, a.section);
+      return { summary: asHeard(ctx, 'notes', partText(ctx.song, heard(ctx, ctx.parts, 'notes'), a.track, a.section, a.bars)) };
+    },
+  }),
+  tool({
+    name: 'get_levels',
+    description: 'How loud each track really is (measured, in dB): in one section, loudest first, or across all sections. Use it before any advice about levels.',
+    params: z.object({ section: z.string().optional() }).strict(),
+    run: (a, ctx) => {
+      if (a.section !== undefined) requireSection(ctx.song, a.section);
+      return { summary: asHeard(ctx, 'levels', levelsText(heard(ctx, ctx.levels, 'levels'), a.section)) };
+    },
+  }),
+  tool({
+    name: 'get_mix',
+    description: "The mix: each track's level, effect sends and the bus it plays through (against the standard), and the buses with their plugins.",
+    params: z.object({}).strict(),
+    run: (_a, ctx) => ({ summary: asHeard(ctx, 'mix', mixOverview(heard(ctx, ctx.mix, 'mix'), ctx.song.genre)) }),
+  }),
+  tool({
+    name: 'get_bus',
+    description: "One bus's plugins: what each does and its settings (index, name, value shown and raw 0-1).",
+    params: z.object({ bus: z.string() }).strict(),
+    run: (a, ctx) => ({ summary: asHeard(ctx, 'mix', busDetail(heard(ctx, ctx.mix, 'mix'), a.bus)) }),
   }),
 
   // ---- tracks ----
@@ -312,7 +420,9 @@ export const TOOLS = [
     params: z.object({ name: z.string(), bars: z.number().int().min(1).max(64) }).strict(),
     run: (a, ctx) => {
       requireSection(ctx.song, a.name);
-      return edited(ctx, songEdit(ctx.song, { kind: 'setBarCount', segmentName: a.name, bars: a.bars }), `${a.name} now has ${a.bars} bars.`);
+      const seg = ctx.song.songStructure.find((x) => x.name === a.name)!;
+      const before = seg.lengthInBars ?? seg.bars.length;
+      return edited(ctx, songEdit(ctx.song, { kind: 'setBarCount', segmentName: a.name, bars: a.bars }), `Changed ${a.name} from ${before} to ${a.bars} bars.`);
     },
   }),
 
@@ -385,8 +495,8 @@ export const TOOLS = [
       },
     }),
   ),
-  tool({ name: 'undo', description: 'Undo the last edit.', params: z.object({}).strict(), run: () => ({ summary: 'Undid the last edit.', action: { kind: 'undo' } }) }),
-  tool({ name: 'redo', description: 'Redo the edit that was undone.', params: z.object({}).strict(), run: () => ({ summary: 'Redid the edit.', action: { kind: 'redo' } }) }),
+  tool({ name: 'undo', description: 'Undo the last edit.', params: z.object({}).strict(), run: (_a, ctx) => pageEdit(ctx, 'Undid the last edit.', { kind: 'undo' }) }),
+  tool({ name: 'redo', description: 'Redo the edit that was undone.', params: z.object({}).strict(), run: (_a, ctx) => pageEdit(ctx, 'Redid the edit.', { kind: 'redo' }) }),
   tool({ name: 'save', description: 'Save the song (the edits so far).', params: z.object({}).strict(), run: () => ({ summary: 'Saving the song.', action: { kind: 'save' } }) }),
   tool({
     name: 'rename_song',
@@ -409,7 +519,7 @@ export const TOOLS = [
     name: 'revert_to_original',
     description: 'Put the song back as it was generated, dropping every edit (the user can undo this).',
     params: z.object({}).strict(),
-    run: () => ({ summary: 'Put the song back as it was generated.', action: { kind: 'revert' } }),
+    run: (_a, ctx) => pageEdit(ctx, 'Put the song back as it was generated.', { kind: 'revert' }),
   }),
   tool({
     name: 'new_song',
@@ -428,40 +538,33 @@ export const TOOLS = [
 
   // ---- Pro mode: the mix ----
   tool({
-    name: 'get_mix',
-    pro: true,
-    description: 'The mix: each track\'s level, sends and output bus (against the standard), and the buses with their plugins.',
-    params: z.object({}).strict(),
-    run: (_a, ctx) => ({ summary: mixOverview(ctx.mix!) }),
-  }),
-  tool({
-    name: 'get_bus',
-    pro: true,
-    description: 'One bus\'s plugins and their settings (index, name, value shown and raw 0-1).',
-    params: z.object({ bus: z.string() }).strict(),
-    run: (a, ctx) => ({ summary: busDetail(ctx.mix!, a.bus) }),
-  }),
-  tool({
     name: 'set_track_mix',
     pro: true,
     description:
       'Change a track\'s level (against the standard), its reverb / delay / chorus sends, or the group bus it plays through. The standard mix sets these per instrument type, so tracks of the same type change together.',
     params: SetTrackMixParams,
-    run: (a, ctx) => trackMixAction(ctx.mix!, a),
+    run: (a, ctx) => {
+      const result = trackMixAction(heard(ctx, ctx.mix, 'mix'), a);
+      outdate(ctx, 'levels');
+      return result;
+    },
   }),
   tool({
     name: 'set_bus_setting',
     pro: true,
     description: 'Change one setting of a plugin on a bus (raw value 0-1; see get_bus). It affects every track on that bus.',
     params: SetBusSettingParams,
-    run: (a, ctx) => busSettingAction(ctx.mix!, a),
+    run: (a, ctx) => busSettingAction(heard(ctx, ctx.mix, 'mix'), a),
   }),
   tool({
     name: 'reset_mix',
     pro: true,
     description: 'Put the whole mix back to the standard mix (drops every Pro change of this song).',
     params: z.object({}).strict(),
-    run: () => ({ summary: 'Reset the mix to the standard mix.', action: { kind: 'resetMix' } }),
+    run: (_a, ctx) => {
+      outdate(ctx, 'mix', 'levels');
+      return { summary: 'Reset the mix to the standard mix.', action: { kind: 'resetMix' } };
+    },
   }),
   tool({
     name: 'open_tab',
@@ -479,11 +582,18 @@ export function toolSpecs(pro: boolean) {
   });
 }
 
+/** The only tools the production school's tutor may use: all read-only, none changes the song. */
+export const SCHOOL_TOOLS = ['get_song', 'read_guide', 'explain_chords', 'explain_melody', 'explain_section'] as const;
+
+export function schoolToolSpecs() {
+  return toolSpecs(false).filter((t) => (SCHOOL_TOOLS as readonly string[]).includes(t.function.name));
+}
+
 /** Run one tool call on the working song: validated args, a ToolResult, or a ToolError for the model. */
 export function runTool(name: string, rawArgs: unknown, ctx: ToolContext): ToolResult | Promise<ToolResult> {
   const def = TOOLS.find((t) => t.name === name);
   if (!def) throw new ToolError(`There is no tool "${name}".`);
-  if ('pro' in def && def.pro && !ctx.mix) throw new ToolError('Pro mode is off: the mix can be changed only after the user presses Pro.');
+  if ('pro' in def && def.pro && !ctx.pro) throw new ToolError('Pro mode is off: the mix can be changed only after the user presses Pro.');
   const parsed = (def.params as z.ZodTypeAny).safeParse(rawArgs ?? {});
   if (!parsed.success) {
     throw new ToolError(`The arguments for ${name} are not valid: ${parsed.error.issues.map((i) => `${i.path.join('.') || 'arguments'}: ${i.message}`).join('; ')}`);

@@ -16,7 +16,7 @@
 //             soloLanes: only these tracks are heard (the pattern lab's "solo" download)
 // Out: { type: 'lanes', names, binCount, binSec, mix }   (mix: laneInfo, the resolved mix)
 //      { type: 'progress', doneBins, peaks: Float32Array[], busPeaks: Float32Array[4] }   (repeated, then)
-//      { type: 'done', doneBins, peaks }  |  { type: 'error', message }
+//      { type: 'done', doneBins, peaks, rms }  |  { type: 'error', message }
 
 import { buildMixer, instantiateEngine, laneInfo, laneNames, lastError, masterSong, masteringProfile } from '../engine/casperaki-engine.js';
 import { encodeMp3, encodeWav24, instantiateLame, MP3_HEADROOM_DB } from '../engine/casperaki-audio-files.js';
@@ -192,7 +192,9 @@ self.onmessage = (ev) => {
     }
     const peaks = snapshot(binCount);
     const busPeaks = busSnapshot(binCount);
-    self.postMessage({ type: 'done', doneBins: binCount, peaks, busPeaks, totalFrames }, [...peaks, ...busPeaks].map((p) => p.buffer));
+    // Average levels too, once the whole song is measured (the song assistant's level advice).
+    const rms = names.map((_, i) => new Float32Array(e.memory.buffer, e.mixer_lane_rms(i), binCount).slice());
+    self.postMessage({ type: 'done', doneBins: binCount, peaks, rms, busPeaks, totalFrames }, [...peaks, ...rms, ...busPeaks].map((p) => p.buffer));
   } catch (err) {
     self.postMessage({ type: 'error', message: String(err && err.stack ? err.stack : err) });
   }

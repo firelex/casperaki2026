@@ -13,7 +13,7 @@ import { PracticeControls } from '../editor/sequencer/PracticeControls';
 import { usePracticeTempo } from '../editor/sequencer/practiceTempo';
 import { SchoolHeader } from '../layout/SchoolHeader';
 import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_PRACTICE, INITIAL_VIEW, practiceBpmFor, practiceReducer, viewReducer, type PracticeAction, type PracticeSettings } from '../schools/fullScreen';
-import { exerciseLoop, findExercise, type School, type SchoolExercise, type SchoolVolume, type ScoreLayout } from '../schools/school';
+import { exerciseLoop, findExercise, type School, type SchoolExercise, type SchoolItem, type SchoolVolume, type ScoreLayout } from '../schools/school';
 
 /** The exercises' songs in the detail player (patternPlayer) carry this key prefix. */
 const KEY_PREFIX = 'school:';
@@ -114,8 +114,8 @@ export function SchoolExercisePage<E extends SchoolExercise>({ school }: { schoo
   );
 }
 
-/** The exercise's number and title, what it teaches, and the credit of a public-domain melody it uses. */
-export function ExerciseHeading({ exercise }: { exercise: SchoolExercise }) {
+/** An exercise's or lesson's number and title, what it teaches, and the credit of a public-domain melody it uses. */
+export function ExerciseHeading({ exercise }: { exercise: SchoolItem & { readonly source?: string } }) {
   return (
     <div className="min-w-0">
       <h1 className="truncate text-[19px] font-semibold leading-tight">

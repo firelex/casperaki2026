@@ -44,6 +44,14 @@ export function pluginTitle(factory: string): string {
   return factory === 'makeLogical4' ? 'Logical4' : (DEVICES[factory]?.title ?? factory.replace(/^make/u, ''));
 }
 
+/** What a plugin does in the mix, in a line. */
+export function pluginRole(factory: string): string {
+  if (factory === 'makeLogical4') return 'Console bus compressor: evens out the level of everything on the bus and glues it together.';
+  const d = DEVICES[factory];
+  if (!d) throw new Error(`${factory} is not described in deviceDefs.ts`);
+  return d.role;
+}
+
 /**
  * Pro mode: a slider per parameter of a bus plugin, labelled in the plugin's own
  * units. Changes play at once and are saved with the song.

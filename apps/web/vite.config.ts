@@ -352,7 +352,15 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), renderDemoFixtures(), versionEngineImports()],
   // The video engine (@casperaki/video/avatar) is a git dependency whose pnpm folder name holds a "#": Rollup cannot
   // resolve its own imports from there, so they come from this app's copies (same versions as the engine's).
-  resolve: { dedupe: ['zod', 'three', '@pixiv/three-vrm', 'three-mesh-bvh'] },
+  resolve: {
+    dedupe: ['zod', 'three', '@pixiv/three-vrm', 'three-mesh-bvh', '@react-three/fiber', 'react', 'react-dom'],
+    // The live casting (1 in 360) plays the video engine's casting scene in the browser: its Remotion imports reach
+    // the engine's live host, whose frame comes from the player's audio clock (@casperaki/video/live).
+    alias: {
+      remotion: fileURLToPath(import.meta.resolve('@casperaki/video/live/remotion')),
+      '@remotion/three': fileURLToPath(import.meta.resolve('@casperaki/video/live/three')),
+    },
+  },
   server: {
     port: 5173,
     headers: crossOriginIsolation,

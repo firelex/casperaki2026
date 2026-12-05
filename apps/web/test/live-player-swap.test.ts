@@ -49,6 +49,9 @@ class FakeContext {
   createAnalyser() {
     return { fftSize: 0, connect() {} };
   }
+  createGain() {
+    return { gain: { value: 1 }, connect() {} };
+  }
 }
 
 const g = globalThis as Record<string, unknown>;
