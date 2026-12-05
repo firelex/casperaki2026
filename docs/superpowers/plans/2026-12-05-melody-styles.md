@@ -2,7 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A new song can be made in the melody style "Short and sweet", with melodies and lyrics to match, and the lyric habits of all styles are measured.
+**Goal:** A new song can be made in any of four new melody styles, with melodies and lyrics to match.
+
+**Changed by the owner on 2026-12-05 ("Please build all of them overnight"):** all four styles are built at once. Where a step below names Short and sweet, it holds for every style, with that style's own numbers.
 
 **Architecture:** A style is data beside the genre: targets, lyric habits and hooks. `choose.ts` reads them where it now reads Dr. Luke's. The style is a generator param, so edits follow it. A song without the param is Catchy hook and takes exactly today's path.
 
@@ -14,7 +16,7 @@
 
 - Branch `feat/melody-styles`, from the tip of `feat/catchier-melodies`, in a worktree. Never build or edit in `~/apps/casperaki`. Merging and deploying wait for the owner's yes.
 - Songs without a style stay byte for byte the same, new ones included. No golden is updated.
-- No fallbacks: an unknown or unfinished style, or missing style data, is an error that names it.
+- No fallbacks: an unknown style, or missing style data, is an error that names it.
 - Real tunes and lyrics never enter the repo, a bank or a prompt; only numbers do. The Hooktheory data stays in `~/casperaki-data/hooktheory`.
 - Prompts to the language model are in plain English and understandable on their own.
 - After a change in `packages/*/src`, build that package before testing what uses it.
@@ -40,7 +42,6 @@
 **Interfaces:**
 - Produces, in song-schema:
   - `MELODY_STYLES = ['shortAndSweet', 'oneLineLoop', 'growingTune', 'smoothFlow'] as const`, `type MelodyStyle`
-  - `AVAILABLE_MELODY_STYLES: readonly MelodyStyle[] = ['shortAndSweet']`
   - `MELODY_STYLE_INFO: Record<MelodyStyle | 'catchyHook', { label: string; listenFor: string }>`
 - Produces, in `measure.ts`: `LINE_FORMS = ['AAAB', 'AABA', 'ABAB', 'ABAC', 'AABC', 'ABCD'] as const`, `type LineForm`, `lineForm(notes: readonly MelodyNote[]): LineForm`
 - Produces, in `styles.ts`: `loadMelodyStyles(): Record<MelodyStyle, StyleHabits>`, where `StyleHabits = { songs: number; minorShare: number; sections: Record<SungType, { measures: Record<Measure, Habit> }>; lyrics: { verse: Stress; chorus: Stress; forms: Record<LineForm, number> } }` and `Stress` is the stress object of `habits.json`
@@ -67,17 +68,17 @@
 
 - [ ] **Step 1: Write the failing tests**
   - `melodyStyleOf` is `undefined` without the param, and `'shortAndSweet'` with it.
-  - `freshGenerateParams` throws for `'beatles'`, for the unfinished `'smoothFlow'`, and for `casperakiTechno` with `'shortAndSweet'`. Each message names the style.
+  - `freshGenerateParams` throws for `'beatles'` and for `casperakiTechno` with `'shortAndSweet'`. Each message names the style.
   - `POST /api/songs/generate` with `params: { melodyStyle: 'beatles' }` answers 400.
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run them.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(melody-styles): a song records its melody style`
 
-### Task 3: Sixty melodies for Short and sweet
+### Task 3: Sixty melodies for each style
 
 **Files:**
-- Create: `packages/arrangement/data/vocals/hooks-styles/shortAndSweet.hooks`, `packages/arrangement/scripts/build-style-hooks.ts`, `packages/arrangement/data/vocals/style-hooks.json`
+- Create: `packages/arrangement/data/vocals/hooks-styles/<style>.hooks` (four files), `packages/arrangement/scripts/build-style-hooks.ts`, `packages/arrangement/data/vocals/style-hooks.json`
 - Modify: `packages/arrangement/src/vocals/catchy/hooks.ts`
 - Test: `packages/arrangement/test/melody-styles.spec.ts`
 
@@ -90,9 +91,9 @@
   - No hook copies a known song (`copiedSong`), or has a name or melody used in any other bank.
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Write the hooks** in the format of `hook-text.ts`, without a `style:` line and with `strategy: between`: original tunes, short phrases with rests between them, mostly major, and line endings that differ. No nursery tunes.
-- [ ] **Step 4: `build-style-hooks.ts`** checks them as `build-catchy-hooks.ts` does and writes `style-hooks.json`. Expected: `60 hooks, all correct`.
+- [ ] **Step 4: `build-style-hooks.ts`** checks them as `build-catchy-hooks.ts` does and writes `style-hooks.json`. Expected: `240 hooks, all correct`.
 - [ ] **Step 5: Run the tests.** Expected: PASS.
-- [ ] **Step 6: Commit** `feat(melody-styles): sixty original melodies for Short and sweet`
+- [ ] **Step 6: Commit** `feat(melody-styles): sixty original melodies for each style`
 
 ### Task 4: Melodies follow the style
 
@@ -152,16 +153,15 @@ With a style: line lengths, lead-ins and matching lines come from its `lyrics`; 
 
 - [ ] **Step 1: Write the failing test:** `{}` for `catchyHook`, `{}` for `casperakiTechno` with any style, and `{ params: { melodyStyle: 'shortAndSweet' } }` for Bright Pop.
 - [ ] **Step 2: Run it.** `pnpm -C apps/web exec vitest run test/melody-style.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement**, with a "Melody" group of tiles under the genres: Catchy hook (chosen at first) and the available styles, each with its `listenFor` sentence. It is hidden for Techno and for empty songs.
+- [ ] **Step 3: Implement**, with a "Melody" group of tiles under the genres: Catchy hook (chosen at first) and the four styles, each with its `listenFor` sentence. It is hidden for Techno and for empty songs.
 - [ ] **Step 4: Run the test and the web type check.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(web): choose a melody style for a new song`
 
-### Task 7: Two songs for the owner
+### Task 7: Two songs per style for the owner
 
 **Files:**
 - Modify: `scripts/listening-songs.mjs` (an optional sixth part, the style), `docs/77-catchier-melodies.md`
 
-- [ ] **Step 1:** Start `scripts/listening-brain.sh` and make one Organic and one Bright Pop song in Short and sweet. Expected: both are sung and rendered.
+- [ ] **Step 1:** Start `scripts/listening-brain.sh` and make one Organic and one Bright Pop song in each style. Expected: all eight are sung and rendered.
 - [ ] **Step 2:** Add them to the owner's app with `scripts/songs-to-app.mjs`, if the live app accepts songs with the new param; otherwise give the owner the sound files with a ready `scp` line. Stop the listening brain.
 - [ ] **Step 3:** Describe the styles and how to add one in `docs/77-catchier-melodies.md`, and commit `docs: melody styles`.
-- [ ] **Step 4:** The other styles wait for the owner's verdict on these songs.

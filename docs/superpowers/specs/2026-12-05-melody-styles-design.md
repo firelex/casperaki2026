@@ -21,8 +21,8 @@ The New song dialog gets a melody style, separate from the genre:
 | Growing tune | keeps developing instead of repeating | Queen and Disney | 54 |
 | Smooth flow | a new tune each line, few jumps | ABBA | 12 |
 
-**This design builds Short and sweet only.** The owner hears two songs before any other style is built. The dialog lists only
-finished styles, each with one sentence on what to listen for. (My call)
+All four new styles are built at once (owner 2026-12-05: "Please build all of them overnight"). The dialog gives each one sentence on
+what to listen for. (My call)
 
 ## What sets Short and sweet apart
 
@@ -74,7 +74,7 @@ Catchy hook keeps the habits it has: the genre's own line lengths and stresses, 
   An unknown style is an error.
 - **Targets:** pitch, repetition and rhythm all follow the chosen style, in every genre. The genre still decides the production.
   The bubblegum, in between and edgy strategies apply to Catchy hook only. (My call)
-- **Hooks:** 60 new original melodies written to the style (30 choruses, 10 each for verse, pre-chorus and bridge), checked by the
+- **Hooks:** 60 new original melodies per style (30 choruses, 10 each for verse, pre-chorus and bridge), checked by the
   existing copy check. Real tunes and lyrics never
   enter the repo, a bank or a prompt. (My call)
 - **Chords:** the song draws from the progressions already labelled for its genre, major or minor in the style's own proportions. Dance and the recipes with a fixed chord loop keep it. (My call)
@@ -84,10 +84,10 @@ Catchy hook keeps the habits it has: the genre's own line lengths and stresses, 
 ## Success
 
 - Over 50 generated songs, the averages for notes per line, repetition and range lie nearer the Beatles' numbers than Dr. Luke's.
-- Two sung songs, one in Organic and one in Bright Pop, that the owner likes and can tell from Catchy hook. (My call)
+- Two sung songs per style, one in Organic and one in Bright Pop, that the owner likes and can tell from Catchy hook. (My call)
 - All existing tests and saved songs stay the same.
 
-**Not included:** the other styles, lessons for schools, changing the style of an existing song, and changes to the singing.
+**Not included:** lessons for schools, changing the style of an existing song, and changes to the singing.
 
 ## Before it is sold
 
