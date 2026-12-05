@@ -12,13 +12,16 @@ optional direction (the line's delivery, e.g. "dry, withering") steers the copy 
 A line with reference_audio is copied from that recording instead (a real person saying reference_text, word for
 word); nothing is generated for its reference.
 
-The references are made one by one (each from its voice's own seed); the copied lines are then spoken in batches
+The references are made one by one (each from its voice's own seed) and kept between jobs (references_dir): a voice
+sounds the same in every show and is made only once; the copied lines are then spoken in batches
 (`plan`, `BATCH_SIZE`), which cannot keep each line's own seed (a batch samples from one random stream, started from its
 first line's seed). A line spoken from its description alone keeps its own seed: it is spoken by itself.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 from pathlib import Path
 
@@ -99,6 +102,30 @@ def plan(lines: list[dict]) -> tuple[list[tuple], list[list[dict]]]:
     return references, batches + singles
 
 
+# A voice's reference is kept between jobs (the owner: the panel sounds the same in every show; references were most
+# of a job's time): one file per voice, named by its description, seed and words, made once and never changed.
+REFERENCES_VERSION = 1
+
+
+def references_dir() -> Path:
+    """Where the voices' references are kept: SPEECH_REFERENCES_DIR, else references/ beside the service's code."""
+    d = Path(os.environ.get("SPEECH_REFERENCES_DIR") or Path(__file__).resolve().parents[1] / "references")
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def kept_reference(model, kept: Path, instruction: str, seed: int, text: str) -> Path:
+    """The voice's reference: the kept one, or made now (written whole, then renamed, so a half file is never kept)."""
+    key = hashlib.sha256(f"v{REFERENCES_VERSION}\0{instruction}\0{seed}\0{text}".encode()).hexdigest()[:24]
+    path = kept / f"{key}.wav"
+    if path.is_file():
+        return path
+    tmp = kept / f".{key}.{os.getpid()}.wav"
+    model.speak(text, instruction, seed, tmp)
+    tmp.replace(path)
+    return path
+
+
 def run(params, out_dir, job):
     """References first (one streamed generation per voice, with the voice's own seed, exactly as before), then the
     lines in batches (a batch's sampling starts from its first line's seed); a batch that fails fails the job, nothing
@@ -110,8 +137,9 @@ def run(params, out_dir, job):
     model = breeze.shared()
     references, batches = plan(lines)
     made: dict[tuple, Path] = {}
-    for n, (instruction, seed, text) in enumerate(references, 1):
-        made[(instruction, seed, text)] = model.speak(text, instruction, seed, out / "references" / f"reference-{n}.wav")
+    kept = references_dir()
+    for instruction, seed, text in references:
+        made[(instruction, seed, text)] = kept_reference(model, kept, instruction, seed, text)
     finished: dict[str, dict] = {}
     for batch in batches:
         steps = [job.step(ln["id"], ln["text"][:60]) if job else None for ln in batch]

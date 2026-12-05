@@ -1,3 +1,4 @@
+from pathlib import Path
 """The lines stage checks every line before any model loads."""
 import pytest
 
@@ -60,6 +61,14 @@ class FakeBreeze:
             raise RuntimeError("CUDA out of memory")
         self.batches.append({"seed": seed, "items": [dict(it) for it in items]})
         return [_tone(it["out"]) for it in items]
+
+
+@pytest.fixture(autouse=True)
+def references(tmp_path_factory, monkeypatch):
+    """Each test keeps its voices' references in a folder of its own."""
+    d = tmp_path_factory.mktemp("references")
+    monkeypatch.setenv("SPEECH_REFERENCES_DIR", str(d))
+    return d
 
 
 @pytest.fixture
@@ -179,3 +188,20 @@ def test_a_failing_batch_fails_the_job_loudly_without_retrying(tmp_path, monkeyp
     assert [c["text"] for c in model.calls] == ["Right then, let us begin."]  # the reference only: no line retried alone
     assert [s.state for s in job.steps] == ["failed", "failed"]
     assert not (tmp_path / "lines.json").exists()
+
+
+def test_a_voice_keeps_its_reference_from_one_casting_to_the_next(tmp_path, fake, references):
+    """The owner wants the panel to sound the same in every show (and the references were most of a job's time): a
+    voice's reference is made once and kept; a changed voice (here: another seed) gets a new one."""
+    given = [{"id": "ice-1", "text": "Shame about the verses.", "direction": "withering", **ICE},
+             {"id": "bob-1", "text": "Grand!", "direction": "beaming", **BOB}]
+    lines.run({"stage": "lines", "lines": given}, str(tmp_path / "one"), None)
+    assert len(fake.calls) == 2
+    lines.run({"stage": "lines", "lines": given}, str(tmp_path / "two"), None)
+    assert len(fake.calls) == 2  # nothing new made: both references kept
+    first, second = fake.batches
+    assert [it["ref_audio"] for it in first["items"]] == [it["ref_audio"] for it in second["items"]]
+    assert all(Path(it["ref_audio"]).parent == references for it in second["items"])
+    lines.run({"stage": "lines", "lines": [{**given[0], "seed": 8}]}, str(tmp_path / "three"), None)
+    made = [c for c in fake.calls if c["ref_audio"] is None]  # references are spoken from the description alone
+    assert len(made) == 3 and made[-1]["seed"] == 8
