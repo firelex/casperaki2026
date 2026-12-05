@@ -963,6 +963,7 @@ export function TimelineView() {
   };
   const vocalFxTask = tasks?.find((t) => t.kind === 'vocalFx' && t.songId === activeSong?.id && (t.state === 'running' || t.state === 'ready'));
   const vocalFxItems = vocalFxMenu({
+    genre: viewSong?.genre,
     freshLeadTake: viewSong !== undefined && stale.data !== undefined && hasFreshLeadTake(viewSong, stale.data),
     hasVocalFx: viewSong?.aiArtifacts.some((a) => a.kind === 'vocal-fx') ?? false,
     task: vocalFxTask,

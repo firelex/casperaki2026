@@ -767,6 +767,16 @@ export function baseGenre(genre: string): Genre {
   return genreRecipe(genre)?.base ?? (genre as Genre);
 }
 
+/** The base genres whose vocals are produced (owner 2026-12-05): SoulX's takes tightened onto the beat, and vocal
+ *  effects (hard tune and the rest of Add vocal FX). Their derived genres too (Casperaki Pop, Techno, ...). */
+export const PRODUCED_VOCAL_GENRES: readonly Genre[] = ['edm', 'brightPop', 'latin'];
+
+/** Whether a song's vocals are produced (PRODUCED_VOCAL_GENRES); a song with no genre is not. Throws for an unknown
+ *  genre. */
+export function producedVocals(genre: string | undefined): boolean {
+  return genre !== undefined && PRODUCED_VOCAL_GENRES.includes(baseGenre(genre));
+}
+
 // The wetter chorus (docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md) is turned off by the owner
 // (2026-11-29): no genre lifts any section type, so every sung take plays on the plain wet lane. The lift machinery
 // stays (a recipe's vocalSendLiftDb still works); a type a genre does not list gets 0.

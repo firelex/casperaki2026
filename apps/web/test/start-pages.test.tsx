@@ -14,10 +14,10 @@ const html = (page: ComponentType) => renderToStaticMarkup(createElement(MemoryR
 const PUBLIC = new URL('../public', import.meta.url).pathname;
 
 describe('the start page', () => {
-  it('names the four apps and links to the two that exist', () => {
+  it('names the four apps and links to the two that exist, then the two schools', () => {
     const page = html(StartPage);
     for (const name of ['Casperaki Studio', 'Casperaki Films', 'Casperaki TV', '1 in 360 Talent']) expect(page).toContain(name);
-    expect([...page.matchAll(/<a [^>]*href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/tv']);
+    expect([...page.matchAll(/<a [^>]*href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/tv', '/schools/piano', '/schools/drums']);
     expect(page.match(/Coming soon/gu)).toHaveLength(2);
   });
 });

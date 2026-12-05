@@ -59,3 +59,26 @@ describe('POST /api/schools/piano-exercise', () => {
     expect(((await res.json()) as { message: string }).message).toMatch(/notes\.0\.start/);
   });
 });
+
+describe('POST /api/schools/drum-exercise', () => {
+  let h: Harness;
+  beforeEach(async () => { h = await boot(); });
+  afterEach(async () => { await h.stop(); });
+
+  it('returns a song with only a Drums track', async () => {
+    const res = await post(`${h.url}/api/schools/drum-exercise`, { bpm: 80, bars: 1, hits: [{ pitch: 36, start: 0 }, { pitch: 38, start: 1 }] });
+    expect(res.status).toBe(200);
+    const { song } = (await res.json()) as { song: { instrumentDefinitions: { name: string }[] } };
+    expect(song.instrumentDefinitions.map((d) => d.name)).toEqual(['Drums']);
+  });
+
+  it('refuses an unknown drum and a hit after the last bar, naming them', async () => {
+    const message = async (body: unknown) => {
+      const res = await post(`${h.url}/api/schools/drum-exercise`, body);
+      expect(res.status).toBe(400);
+      return ((await res.json()) as { message: string }).message;
+    };
+    expect(await message({ bpm: 80, bars: 1, hits: [{ pitch: 99, start: 0 }] })).toMatch(/hits\[0\]\.pitch 99/);
+    expect(await message({ bpm: 80, bars: 1, hits: [{ pitch: 36, start: 4 }] })).toMatch(/hits\[0\]\.start/);
+  });
+});

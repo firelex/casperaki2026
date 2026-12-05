@@ -1,6 +1,8 @@
 import '@fontsource-variable/archivo/wdth.css';
 import { Link } from 'react-router-dom';
 
+import { SCHOOL_ENTRIES } from '../../schools/entries';
+
 interface CasperakiApp {
   readonly name: string;
   readonly body: string;
@@ -19,7 +21,8 @@ const APPS: readonly CasperakiApp[] = [
   { name: '1 in 360 Talent', body: 'Casting the new stars of pop.', image: '/start/talent.webp', focus: '51% 50%', to: null, action: 'Coming soon' },
 ];
 
-/** The start page, for everyone (signed in or not): the four Casperaki apps side by side, stacked on a phone. */
+/** The start page, for everyone (signed in or not): the four Casperaki apps side by side (stacked on a phone), and
+ *  the schools below them. */
 export function StartPage() {
   return (
     <div className="landing start-page">
@@ -27,18 +30,37 @@ export function StartPage() {
         <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={162} height={19} className="block h-[19px] w-auto" />
         <h1 className="text-[16px] text-white/75">Pop deserves better.</h1>
       </header>
-      <main className="start-apps">
-        {APPS.map((app) =>
-          app.to ? (
-            <Link key={app.name} to={app.to} className="start-app start-app-open">
-              <AppPanel app={app} />
-            </Link>
-          ) : (
-            <div key={app.name} className="start-app">
-              <AppPanel app={app} />
-            </div>
-          ),
-        )}
+      <main className="flex flex-1 flex-col">
+        <div className="start-apps">
+          {APPS.map((app) =>
+            app.to ? (
+              <Link key={app.name} to={app.to} className="start-app start-app-open">
+                <AppPanel app={app} />
+              </Link>
+            ) : (
+              <div key={app.name} className="start-app">
+                <AppPanel app={app} />
+              </div>
+            ),
+          )}
+        </div>
+        <section aria-labelledby="schools">
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-5 pb-5 pt-8 sm:px-8">
+            <h2 id="schools" className="landing-display text-[30px]">Schools</h2>
+            <p className="text-[17px] text-white/75">Watch, listen, then play along.</p>
+          </div>
+          <div className="start-schools">
+            {SCHOOL_ENTRIES.map((s) => (
+              <Link key={s.to} to={s.to} className="start-app start-app-open">
+                <img src={s.image} alt="" className="start-app-image" style={{ objectPosition: s.focus }} />
+                <div className="start-app-text">
+                  <h3 className="landing-display text-[30px] min-[1101px]:text-[2.1vw]">{s.name}</h3>
+                  <p className="mt-3 text-[17px] leading-[1.5] text-white/85">{s.body}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
       </main>
     </div>
   );

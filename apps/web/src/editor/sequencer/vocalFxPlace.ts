@@ -1,4 +1,5 @@
 import type { AIArtifact, Song } from '@casperaki/song-schema';
+import { producedVocals } from '@casperaki/song-schema/genres';
 import { vocalFxAlternativesOf, vocalFxOf, vocalFxTakeOf, type VocalFxEffect } from '@casperaki/song-schema/vocal-fx';
 import {
   checkPlaced,
@@ -275,6 +276,7 @@ const REASON = 'Added by hand.';
 export function addEffectMenu(ctx: PlaceContext, segment: string, starts: readonly number[]): AddEffectMenu {
   if (starts.length === 0) throw new Error('addEffectMenu: no notes');
   const { song, lines } = ctx;
+  if (!producedVocals(song.genre)) return { none: 'Vocal effects are for Dance, Bright Pop and Latin songs only.' };
   const sectionLines = lines.filter((l) => l.segment === segment);
   if (sectionLines.length === 0) return { none: `${rapSectionLabel(segment)} has no sung words: write the lyrics and sing it first.` };
   const at = starts.map((b) => {

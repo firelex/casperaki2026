@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 
 import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
-import { canonicalStringifySong, parseSong, rapLineCount, userAudioTracks, type MixOverrides, type Song } from '@casperaki/song-schema';
+import { canonicalStringifySong, parseSong, producedVocals, rapLineCount, userAudioTracks, type MixOverrides, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
 import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionLabel, songWordsOf, type AceLayerOptions } from '../ace/aceLayerTask.js';
@@ -127,6 +127,8 @@ export const RETRY_SONG_CHANGED = 'The song changed since this sing started, so 
 export const RETRY_TRANSCRIBE_CHANGED = 'The song changed since this transcription started, so it cannot be started again: Transcribe melody again instead.';
 export const RETRY_VOCAL_FX_CHANGED = 'The vocal was sung again since these effects were started, so they cannot be started again: run Add vocal FX again instead.';
 /** Add vocal FX needs the vocals service and the folders Sing needs. */
+/** Vocal effects belong to the produced-vocal genres only (owner 2026-12-05). */
+export const VOCAL_FX_GENRES_ONLY = 'Vocal effects are for Dance, Bright Pop and Latin songs (and the styles made from them).';
 export const VOCAL_FX_NOT_SET_UP = 'Add vocal FX is not set up: the brain needs VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.';
 
 /** Why a task cannot start or be applied: an HTTP status, a code and a message for the user. */
@@ -954,6 +956,7 @@ export class BackgroundTasks {
       if (unknown.length) throw new TaskError(400, 'unknown_section', `The song has no section ${unknown.map((n) => `"${n}"`).join(', ')}.`);
     }
     if (kind === 'vocalFx') {
+      if (!producedVocals(song.genre)) throw new TaskError(400, 'genre_no_vocal_fx', VOCAL_FX_GENRES_ONLY);
       if (!this.deps.sing) throw new TaskError(503, 'no_vocals_service', VOCAL_FX_NOT_SET_UP);
       // a run on placed moments asks no language model
       if (!o.vocalFx && !this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'Add vocal FX cannot read the lyrics: the brain has no language model (ASSISTANT_LLM_URL).');
@@ -1093,6 +1096,10 @@ export class BackgroundTasks {
       this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId: task.songId, state: 'failed' });
       throw new TaskError(409, 'song_changed', err.message);
     }
+    // A sung Dance, Bright Pop or Latin song gets its vocal effects at once (owner 2026-12-05): Add vocal FX starts on
+    // the new version below. What it needs is checked first, so the takes do not go in without them.
+    const autoVocalFx = task.kind === 'sing' && producedVocals(song.genre);
+    if (autoVocalFx && !this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'The sung takes cannot go in: Dance, Bright Pop and Latin songs get their vocal effects at once, and Add vocal FX needs the brain\'s language model (ASSISTANT_LLM_URL).');
     const canonical = canonicalStringifySong(song, 2);
     const songHash = hash(canonical);
     const newId = songHash.slice(0, 16);
@@ -1111,6 +1118,8 @@ export class BackgroundTasks {
     store.setTaskState(id, { state: 'done', result: task.result, message: appliedNote(task, current.song), finishedAt: at });
     if (newId !== songId) this.deps.onSongReplaced?.(songId);
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId: newId, state: 'done' });
+    // Its result goes into the song as any ready task's does, the chosen effects on; the Vocal FX list turns them off.
+    if (autoVocalFx) this.startVocalFx(ownerId, newId, song);
     return { task: store.getTask(ownerId, id)!, songId: newId };
   }
 

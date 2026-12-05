@@ -1,23 +1,23 @@
 import { Link, useParams } from 'react-router-dom';
 import { Card } from '@teamsuzie/ui';
 
-import { AppHeader } from '../layout/AppHeader';
-import { findVolume } from '../schools/piano/playback';
+import { SchoolHeader } from '../layout/SchoolHeader';
+import { findVolume, type School, type SchoolExercise } from '../schools/school';
 
-/** A volume of the piano school: its exercises as cards (number, title and what each teaches), each opening the
+/** A volume of a school: its exercises as cards (number, title and what each teaches), each opening the
  *  exercise. An address that names no volume shows an error naming it. */
-export function PianoVolumePage() {
+export function SchoolVolumePage<E extends SchoolExercise>({ school }: { school: School<E> }) {
   const params = useParams<{ volume: string }>();
-  if (params.volume === undefined) throw new Error('PianoVolumePage: the route has no :volume');
-  const found = findVolume(params.volume);
+  if (params.volume === undefined) throw new Error('SchoolVolumePage: the route has no :volume');
+  const found = findVolume(school, params.volume);
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
-      <AppHeader />
+      <SchoolHeader />
       <main className="min-h-0 flex-1 overflow-y-auto bg-[#1b1c1f] px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-[1100px] flex-col gap-6">
           <nav className="text-[14px] text-white/55" aria-label="Breadcrumb">
-            <Link to="/schools" className="inline-flex min-h-[44px] items-center hover:text-white">
-              Schools · Piano
+            <Link to={`/schools/${school.id}`} className="inline-flex min-h-[44px] items-center hover:text-white">
+              ‹ {school.title}
             </Link>
           </nav>
           {'error' in found ? (
@@ -41,7 +41,7 @@ export function PianoVolumePage() {
                   {found.volume.exercises.map((e) => (
                     <Link
                       key={e.number}
-                      to={`/schools/piano/${found.volume.number}/${e.number}`}
+                      to={`/schools/${school.id}/${found.volume.number}/${e.number}`}
                       className="block min-h-[44px] rounded-[12px] focus-visible:outline-2 focus-visible:outline-white"
                       data-exercise-card
                     >

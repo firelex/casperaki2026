@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_PRACTICE, INITIAL_VIEW, practiceBpmFor, practiceReducer, viewReducer } from '../src/schools/piano/fullScreen';
+import { chooseScoreLayout, escapeCloses, fitScoreWidth, handsShown, INITIAL_PRACTICE, INITIAL_VIEW, practiceBpmFor, practiceReducer, viewReducer } from '../src/schools/fullScreen';
 
 describe('the exercise page in full screen', () => {
   it('outside full screen the hands always show; entering full screen hides them', () => {
@@ -43,20 +43,20 @@ describe('the exercise page in full screen', () => {
 describe('the score’s layout in full screen', () => {
   it('chooses the bars a line that draw the score largest in the box, from the even splits of the exercise', () => {
     // 8 bars on a wide screen: 4 a line (two systems)
-    expect(chooseScoreLayout({ bars: 8, boxW: 1920, boxH: 1020 }).barsPerLine).toBe(4);
+    expect(chooseScoreLayout({ lineUnits: 175, bars: 8, boxW: 1920, boxH: 1020 }).barsPerLine).toBe(4);
     // upright tablet: 2 a line (four systems)
-    expect(chooseScoreLayout({ bars: 8, boxW: 768, boxH: 970 }).barsPerLine).toBe(2);
+    expect(chooseScoreLayout({ lineUnits: 175, bars: 8, boxW: 768, boxH: 970 }).barsPerLine).toBe(2);
     // 4 bars, wide and short (the hands shown below): all on one line
-    expect(chooseScoreLayout({ bars: 4, boxW: 1920, boxH: 420 }).barsPerLine).toBe(4);
+    expect(chooseScoreLayout({ lineUnits: 175, bars: 4, boxW: 1920, boxH: 420 }).barsPerLine).toBe(4);
     // only even splits: 6 bars never 4 a line
-    expect([1, 2, 3, 6]).toContain(chooseScoreLayout({ bars: 6, boxW: 1300, boxH: 700 }).barsPerLine);
+    expect([1, 2, 3, 6]).toContain(chooseScoreLayout({ lineUnits: 175, bars: 6, boxW: 1300, boxH: 700 }).barsPerLine);
   });
   it('gives the staff a natural width for its bars a line (not stretched to the screen)', () => {
-    const one = chooseScoreLayout({ bars: 8, boxW: 1920, boxH: 1020 });
-    const two = chooseScoreLayout({ bars: 8, boxW: 768, boxH: 970 });
+    const one = chooseScoreLayout({ lineUnits: 175, bars: 8, boxW: 1920, boxH: 1020 });
+    const two = chooseScoreLayout({ lineUnits: 175, bars: 8, boxW: 768, boxH: 970 });
     expect(one.staffWidth).toBeGreaterThan(two.staffWidth);
     expect(one.staffWidth / one.barsPerLine).toBeLessThan(300);
-    expect(() => chooseScoreLayout({ bars: 0, boxW: 100, boxH: 100 })).toThrow(/bars/u);
+    expect(() => chooseScoreLayout({ lineUnits: 175, bars: 0, boxW: 100, boxH: 100 })).toThrow(/bars/u);
   });
 });
 

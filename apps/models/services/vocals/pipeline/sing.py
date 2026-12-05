@@ -41,7 +41,7 @@ from .soulx import tail_beats
 OUT_SR = 44100
 LEAD_TRACK = "Vocal"
 KIND = "soulx-vocal"
-REQUIRED = ("bpm", "backing_db", "sections", "backings", "voice")
+REQUIRED = ("bpm", "backing_db", "tighten", "sections", "backings", "voice")
 SECTION_KEYS = ("segment", "section_bars", "rest_after_beats", "notes")
 BACKING_KEYS = ("track", "segment", "notes")
 SUNG_NOTE_KEYS = ("start", "duration", "midi", "word", "phonemes")
@@ -79,6 +79,9 @@ def check_params(params: dict) -> dict:
     backing_db = float(params["backing_db"])
     if backing_db > 0:
         raise ValueError(f"sing: backing_db {backing_db} must not put the backings above the lead")
+    tight = params["tighten"]
+    if not isinstance(tight, bool):
+        raise ValueError(f"sing: tighten must be true or false (put the takes on the beat or not), got {tight!r}")
     if not isinstance(params["sections"], list) or not params["sections"]:
         raise ValueError("sing: no sections to sing")
 
@@ -128,7 +131,7 @@ def check_params(params: dict) -> dict:
         path = voice[k]
         if not isinstance(path, str) or not os.path.isabs(path) or not os.path.isfile(path):
             raise ValueError(f"sing: voice {k} {path!r} is not an existing absolute file path")
-    return {"bpm": bpm, "backing_db": backing_db, "leads": leads, "backings": backings, "voice": voice}
+    return {"bpm": bpm, "backing_db": backing_db, "tighten": tight, "leads": leads, "backings": backings, "voice": voice}
 
 
 # Backing vocals sit apart from the centred lead (owner, 2026-11-25): Backing vocals 1 left, 2 right, at +-PAN.
@@ -234,6 +237,15 @@ def _sing(p, out, device, job) -> dict:
             job.check_cancelled()
             st = job.step(f"soulx:{item['segment']}", f"SoulX sings {item['what']}")
             raw = singer.sing(item["notes"], p["bpm"], item["bars"], item["segment"], item["rest_after"])
+            if not p["tighten"]:
+                # Sung as SoulX sang it: only Dance, Bright Pop and Latin songs are put on the beat (the brain's
+                # producedVocals, owner 2026-12-05).
+                name = f"{item['tag']}_soulx.wav"
+                sf.write(out / name, raw, singer.sr)
+                sung[item["tag"]] = (raw, singer.sr)
+                st.done(f"{len(item['notes'])} notes, {len(raw) / singer.sr:.1f} s; as sung (not put on the beat)",
+                        {"notes": len(item["notes"]), "seconds": round(len(raw) / singer.sr, 2), "anchored": 0}, [name])
+                continue
             raw_name = f"{item['tag']}_soulx_untightened.wav"
             sf.write(out / raw_name, raw, singer.sr)
             # Tightened onto the score (pipeline.tighten); the backing vocals are re-pitched from this take, so they

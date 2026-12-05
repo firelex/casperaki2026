@@ -41,7 +41,6 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
           <HeaderLink to="/singers">Singers</HeaderLink>
           <HeaderLink to="/avatars" lit={pathname.startsWith('/avatars/')}>Avatars</HeaderLink>
           <HeaderLink to="/melodies">Melodies</HeaderLink>
-          <HeaderLink to="/schools" lit={pathname.startsWith('/schools/')}>Schools</HeaderLink>
           {user?.isAdmin ? <HeaderLink to="/suggestions">Suggestions</HeaderLink> : null}
         </nav>
         <div className="ml-auto flex items-center gap-3">

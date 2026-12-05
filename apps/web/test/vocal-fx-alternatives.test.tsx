@@ -275,6 +275,7 @@ const TAKE_SHA = sha('a');
 function placeSong(notes: ReturnType<typeof n>[], artifacts: AIArtifact[]): Song {
   return {
     bpm: 120,
+    genre: 'brightPop',
     songStructure: [{ name: 'chorus1', bars: [{}, {}, {}, {}] }, { name: 'chorus3', bars: [{}, {}, {}, {}] }],
     generator: { seed: 1, params: { genre: 'pop', key: 'C', bpm: 120, params: { sungMelody: { chorus1: notes, chorus3: notes } } } },
     aiArtifacts: [take('chorus1', TAKE_SHA), { ...take('chorus3', TAKE_SHA), id: 'take-chorus3' } as AIArtifact, ...artifacts],

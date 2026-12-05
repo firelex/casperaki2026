@@ -12,7 +12,6 @@ describe('the account menu', () => {
       ['Singers', '/singers'],
       ['Avatars', '/avatars'],
       ['Melodies', '/melodies'],
-      ['Schools', '/schools'],
     ]);
   });
   it('no song open: no song link; admins also get Suggestions and the sample catalog at every width', () => {
