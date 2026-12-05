@@ -16,7 +16,7 @@
 // FX, effect patches on the sung lead; applied only while the takes they were made from are the song's).
 
 import { withDropChops } from '../sing/dropChops.js';
-import { randomInt, randomUUID } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -52,7 +52,8 @@ import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
 import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, gainTo, OUTRO_LUFS, TALK_BED_LUFS, mixSoundtrack, pickFor, speakerGains } from '../casting/mix.js';
 import { wavLevels, wavSeconds } from '../routes/renders.js';
 import { castingVideoInput, isLeadTake, isRapTake, missingJudgeVrms, performedRap, takeLevels } from '../casting/video.js';
-import type { CastingRenderRequest, CastingVideoInput } from '@casperaki/video';
+import { LAYOUTS, type CastingRenderRequest, type CastingVideoInput, type VideoPlan } from '@casperaki/video';
+import { liveCastingKey, stageLiveCasting, type LiveCastingManifest } from '../casting/live.js';
 import { songTiming } from '../video/videoInput.js';
 import { checkDesign, RealisticDesignSchema, type RealisticDesign } from '../avatars/realisticDesign.js';
 import { makeSpeakingVoice, SpeakingVoiceOptionsSchema, type SpeakingSinger, type SpeakingVoiceDeps } from '../singers/speakingVoiceTask.js';
@@ -223,6 +224,8 @@ export interface CastingVideoDeps {
   readonly renderConcurrency?: number | undefined;
   /** The engine's renderCastingVideo (injected so tests need no Chrome). */
   readonly renderCastingVideo: (request: CastingRenderRequest) => Promise<string>;
+  /** The engine's planCastingVideo: stages a casting's files for the live player (injected so tests need no packs). */
+  readonly planCastingVideo: (request: Omit<CastingRenderRequest, 'outPath'>) => Promise<VideoPlan>;
 }
 export const CASTING_VIDEO_NOT_SET_UP =
   'Casting videos are not set up: the brain needs BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR, BRAIN_AVATAR_PACKS_DIR, BRAIN_CASTING_CLIPS_DIR, BRAIN_CASTING_ASSETS_DIR, BRAIN_JUDGES_VRM_DIR, BRAIN_DANCE_CLIPS_DIR and BRAIN_VOCAL_TAKES_DIR.';
@@ -780,10 +783,30 @@ export class BackgroundTasks {
     const { store } = this.deps;
     const stored = store.getProject(ownerId, songId) ? store.get(songId) : undefined;
     if (!stored) throw new TaskError(404, 'not_found', 'There is no such song.');
-    const orientation = z.enum(['landscape', 'portrait']).safeParse(start.orientation);
-    if (!orientation.success) throw new TaskError(400, 'invalid_orientation', 'Choose the orientation: landscape or portrait.');
     const quality = z.enum(['full', 'preview']).safeParse(start.quality);
     if (!quality.success) throw new TaskError(400, 'invalid_quality', 'Choose the quality: full or preview.');
+    const { soundtrack, orientation, dancerIds, rapperId } = this.castingChoice(ownerId, songId, start);
+    if (store.runningTask(ownerId, songId, 'castingVideo')) throw new TaskError(409, 'already_running', 'A casting video for this song is already being made.');
+    const options = CastingVideoOptionsSchema.parse({ soundtrackTaskId: soundtrack.id, orientation, quality: quality.data, dancerIds, rapperId });
+    const id = randomUUID();
+    store.insertTask({ id, ownerId, songId, kind: 'castingVideo', input: soundtrack.input, startedAt: this.deps.clock(), options });
+    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
+    this.enqueue(ownerId, id, 'castingVideo');
+    return store.getTask(ownerId, id)!;
+  }
+
+  /** A casting video's choices checked against the owner's latest finished soundtrack (shared by the MP4 task and the
+   *  live player): TaskError 400 naming what is wrong. */
+  private castingChoice(
+    ownerId: string,
+    songId: string,
+    start: { orientation: unknown; dancerIds: unknown; rapperId: unknown },
+  ): { soundtrack: TaskRow; orientation: 'landscape' | 'portrait'; dancerIds: string[]; rapperId: string | null } {
+    const c = this.deps.castingVideo;
+    if (!c) throw new TaskError(503, 'no_casting', CASTING_VIDEO_NOT_SET_UP);
+    const { store } = this.deps;
+    const orientation = z.enum(['landscape', 'portrait']).safeParse(start.orientation);
+    if (!orientation.success) throw new TaskError(400, 'invalid_orientation', 'Choose the orientation: landscape or portrait.');
     const soundtrack = latestDone(store, ownerId, songId, 'castingSoundtrack');
     if (!soundtrack) throw new TaskError(400, 'no_soundtrack', 'Make the casting soundtrack first.');
     const { singer } = this.castingSinger(ownerId, soundtrack);
@@ -806,13 +829,34 @@ export class BackgroundTasks {
     const missing = missingJudgeVrms(c.judgesVrmDir);
     if (missing.length) throw new TaskError(503, 'judge_missing', `The judges' people are missing: ${missing.join(', ')}.`);
     if (!existsSync(this.soundtrackWav(soundtrack.id))) throw new TaskError(400, 'soundtrack_gone', 'The casting soundtrack\'s file is gone: make the soundtrack again.');
-    if (store.runningTask(ownerId, songId, 'castingVideo')) throw new TaskError(409, 'already_running', 'A casting video for this song is already being made.');
-    const options = CastingVideoOptionsSchema.parse({ soundtrackTaskId: soundtrack.id, orientation: orientation.data, quality: quality.data, dancerIds: dancerIds.data, rapperId: rapperId.data });
-    const id = randomUUID();
-    store.insertTask({ id, ownerId, songId, kind: 'castingVideo', input: soundtrack.input, startedAt: this.deps.clock(), options });
-    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
-    this.enqueue(ownerId, id, 'castingVideo');
-    return store.getTask(ownerId, id)!;
+    return { soundtrack, orientation: orientation.data, dancerIds: dancerIds.data, rapperId: rapperId.data };
+  }
+
+  /** The live player's casting (docs/superpowers/specs/2026-12-05-realtime-casting-design.md): the latest soundtrack
+   *  with these choices, its files staged once (reused while the engine input is unchanged), and its manifest. */
+  async liveCasting(ownerId: string, songId: string, start: { orientation: unknown; dancerIds: unknown; rapperId: unknown }): Promise<LiveCastingManifest> {
+    const c = this.deps.castingVideo;
+    if (!c) throw new TaskError(503, 'no_casting', CASTING_VIDEO_NOT_SET_UP);
+    if (!this.deps.store.getProject(ownerId, songId)) throw new TaskError(404, 'not_found', 'There is no such song.');
+    const { soundtrack, orientation, dancerIds, rapperId } = this.castingChoice(ownerId, songId, start);
+    const input = this.castingVideoInputFor(ownerId, soundtrack.id, dancerIds, rapperId);
+    const key = liveCastingKey(input, orientation);
+    const audioUrl = `/api/songs/${songId}/casting/soundtrack.wav`;
+    const { width, height } = LAYOUTS[orientation];
+    return stageLiveCasting({
+      dir: this.liveCastingDir(ownerId, key),
+      plan: () => c.planCastingVideo({ input, orientation, packsDir: c.packsDir, clipsDir: c.clipsDir, assetsDir: c.assetsDir, danceClipsDir: c.danceClipsDir }),
+      audioUrl,
+      manifest: { key, width, height, durationSeconds: input.timeline.durationSeconds, filesBase: `/api/songs/${songId}/casting/live/${key}/files/`, audioUrl },
+    });
+  }
+
+  /** Where a live casting's files are staged: per owner (a hash of the id), per key. */
+  liveCastingDir(ownerId: string, key: string): string {
+    const c = this.deps.castingVideo;
+    if (!c) throw new Error(CASTING_VIDEO_NOT_SET_UP);
+    if (!/^[0-9a-f]{16}$/u.test(key)) throw new TaskError(400, 'invalid_key', 'That is not a live casting key.');
+    return join(resolve(c.filesDir), 'live', createHash('sha256').update(ownerId).digest('hex').slice(0, 16), key);
   }
 
   /** A casting soundtrack's mixed WAV (soundtracks keep their files in the same task files folder as videos). */

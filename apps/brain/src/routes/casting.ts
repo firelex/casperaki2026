@@ -9,8 +9,16 @@
 //   POST /api/songs/:id/casting/video  { orientation: 'landscape' | 'portrait', quality: 'full' | 'preview', dancerIds: avatar ids (0-4), rapperId: avatar id | null } → 202 { task }
 //                                        (kind castingVideo, from the latest soundtrack; 400 naming a missing precondition)
 //   GET  /api/songs/:id/casting/video.mp4 → the latest finished casting video (404 none)
+//   GET  /api/songs/:id/casting/live?orientation=landscape|portrait&dancerIds=a,b&rapperId=x → the live player's manifest
+//                                        (docs/superpowers/specs/2026-12-05-realtime-casting-design.md; 404 no soundtrack)
+//   GET  /api/songs/:id/casting/live/:key/files/<path> → a file of that staged casting (400 for a path leaving it)
+
+import { existsSync } from 'node:fs';
+import { isAbsolute, join, normalize } from 'node:path';
 
 import { Router, type Request, type Response } from 'express';
+
+import { LIVE_PUBLIC } from '../casting/live.js';
 
 import type { SongsStore } from '../store.js';
 import { CASTING_VIDEO_FILE, CASTING_VIDEO_STAGE, TaskError, type BackgroundTasks } from '../tasks/tasks.js';
@@ -18,7 +26,7 @@ import { taskJson } from './tasks.js';
 
 export interface CastingRouterDeps {
   readonly store: SongsStore;
-  readonly tasks: Pick<BackgroundTasks, 'startCastingScript' | 'startCastingSoundtrack' | 'startCastingVideo' | 'stepFile'>;
+  readonly tasks: Pick<BackgroundTasks, 'startCastingScript' | 'startCastingSoundtrack' | 'startCastingVideo' | 'stepFile' | 'liveCasting' | 'liveCastingDir'>;
   readonly isAdminRequest: (req: Request) => boolean;
   readonly ownerOf: (req: Request) => string;
 }
@@ -105,6 +113,44 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
     const done = latest(deps.ownerOf(req), req.params.id, 'castingScript');
     if (!done) return res.status(404).json({ error: 'not_found', message: 'No casting script has been written for this song yet.' });
     return res.json({ script: done.result, taskId: done.id });
+  });
+
+  router.get('/api/songs/:id/casting/live', async (req, res, next) => {
+    if (!admin(req, res)) return;
+    const owner = deps.ownerOf(req);
+    if (!latest(owner, req.params.id, 'castingSoundtrack')) return res.status(404).json({ error: 'not_found', message: 'No casting soundtrack has been made for this song yet.' });
+    const q = req.query as Record<string, unknown>;
+    const list = (v: unknown) => (typeof v === 'string' && v.length > 0 ? v.split(',') : v === undefined || v === '' ? [] : v);
+    try {
+      const manifest = await deps.tasks.liveCasting(owner, req.params.id, {
+        orientation: q.orientation,
+        dancerIds: list(q.dancerIds),
+        rapperId: typeof q.rapperId === 'string' && q.rapperId.length > 0 ? q.rapperId : null,
+      });
+      return res.json(manifest);
+    } catch (err) {
+      if (err instanceof TaskError) return res.status(err.status).json({ error: err.code, message: err.message });
+      return next(err); // Express 4 does not catch an async handler's throw
+    }
+  });
+
+  router.get('/api/songs/:id/casting/live/:key/files/*', (req, res) => {
+    if (!admin(req, res)) return;
+    const rel = (req.params as Record<string, string>)[0] ?? '';
+    const clean = normalize(rel);
+    if (rel.length === 0 || isAbsolute(rel) || clean.startsWith('..') || clean.split(/[\\/]/u).includes('..')) {
+      return res.status(400).json({ error: 'invalid_path', message: 'That file path leaves the casting.' });
+    }
+    let dir: string;
+    try {
+      dir = deps.tasks.liveCastingDir(deps.ownerOf(req), req.params.key);
+    } catch (err) {
+      if (err instanceof TaskError) return res.status(err.status).json({ error: err.code, message: err.message });
+      throw err;
+    }
+    const root = join(dir, LIVE_PUBLIC);
+    if (!existsSync(join(root, clean))) return res.status(404).json({ error: 'not_found', message: `This casting has no file ${rel}.` });
+    return res.sendFile(clean, { root, dotfiles: 'deny', maxAge: '1d', immutable: true });
   });
 
   return router;
