@@ -36,6 +36,7 @@ import numpy as np
 import soundfile as sf
 
 from . import chain, levels, tighten
+from . import render_phrase as rp
 from .soulx import tail_beats
 
 OUT_SR = 44100
@@ -214,7 +215,8 @@ def run(params: dict, out_dir, job):
         x = _stereo(x, chain.OUT_SR)
         if item["track"] in BACKING_PAN:
             x = panned(x, BACKING_PAN[item["track"]])
-        x = levels.fit(x, OUT_SR, item["bars"] * bar_s + by_tag_tail[item["tag"]] * bar_s / 4)
+        # Kept to the last phrase's end and its release (render_phrase.RELEASE_FADE_S).
+        x = levels.fit(x, OUT_SR, item["bars"] * bar_s + by_tag_tail[item["tag"]] * bar_s / 4 + rp.RELEASE_FADE_S)
         sf.write(out / item["take"], x, OUT_SR, subtype="FLOAT")
         files.append(item["take"])
         takes.append({"segment": item["segment"], "track": item["track"], "kind": KIND, "file": item["take"],
