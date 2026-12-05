@@ -49,8 +49,8 @@ export interface LiveState {
 }
 
 /**
- * Live mastering: 'stand-in' = +5 dB into NC-17 (the engine's quick stage; the
- * pattern player always, the song player until its profile is ready);
+ * Live mastering: 'stand-in' = the engine's quick stage (the pattern player: +5 dB into NC-17 in the mix; the song
+ * player until its profile is ready: +2 dB into NC-17 and a -1.2 dBTP true-peak ceiling, docs/67 "Live stand-in master");
  * 'analysing' = the stand-in plays while a worker renders the song unmastered and
  * matches it to the reference (the server's `casperaki_master sergree`);
  * 'matched' = that matched master plays; 'failed' = matching failed (the
@@ -493,9 +493,10 @@ export class LivePlayer {
           sampleRate: ctx.sampleRate,
           masterGain: MASTER_GAIN,
           mixConfig: utf8.encode(payload.mixConfig),
-          // Matched mastering: the live layer plays the +5 dB NC-17 stand-in until
-          // the profile arrives, then the matched master. Without it, the stand-in
-          // in the engine's mix (docs/67 #1). Both bound the peaks.
+          // Matched mastering: the live layer plays its stand-in (+2 dB into NC-17, a -1.2 dBTP
+          // true-peak ceiling; as loud as the matched master, docs/67 "Live stand-in master") until the profile
+          // arrives, then the matched master. Without it, the +5 dB NC-17 stage in the
+          // engine's mix (docs/67 #1). Both bound the peaks.
           ...(this.opts.matchedMastering ? { liveMastering: true } : { mastered: true }),
           seekPrerollFrames: Math.round(SEEK_PREROLL_SEC * ctx.sampleRate),
           laneGains: {},

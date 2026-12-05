@@ -17,7 +17,8 @@
 //                                    effect tails refill (mix on)
 //   laneGains          {[lane: string]: number}  initial mute/solo gains
 //   liveMastering      boolean       the live mastering layer (engine live_*): the
-//                                    +5 dB NC-17 stand-in until a 'profile' message,
+//                                    stand-in (+2 dB into NC-17, -1.2 dBTP ceiling,
+//                                    docs/67 "Live stand-in master") until a 'profile' message,
 //                                    then the matched master (casperaki_master sergree).
 //                                    The engine renders live_latency_frames() ahead of
 //                                    what is heard; live_seek/live_position account for

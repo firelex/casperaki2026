@@ -254,3 +254,39 @@ repeats 1–6 within 0.16 dB, timing within 0.4 ms, shift within 0.01 Hz, ⅓-oc
 8 kHz; L/R correlation −0.02 (Valhalla 0.01). Residual: on long overlapping notes later repeats
 differ by up to ~1.5 dB (Valhalla's shifter phase differs). This restores the lead echo that fills
 the gaps between short notes — the likely main cause of the "choppier" sound.
+
+### Live stand-in master: loudness and true peak (2026-12-05)
+
+The song player's live layer plays a stand-in master until the song's matched-mastering
+profile arrives (`main_render_wasm.cpp`, live mastering). It was the #1 production stage,
++5 dB into NC-17 (0, 0.89): audibly louder than the matched master that replaces it, with
+inter-sample overs. Measured over whole songs (the demo user's songs on the test brain, the
+native render's `out-unmastered.wav` through the stand-in, against the brain's matched
+`out.wav`; BS.1770-4 integrated loudness and 4x true peak with the console's meter,
+`apps/web/src/audio/loudness.ts` + its worklet):
+
+| Song (genre) | stand-in before | stand-in after | matched master |
+|---|---|---|---|
+| Bright Pop (brightPop) | −6.54 LUFS, +1.93 dBTP | −9.18 LUFS, −1.20 dBTP | −9.73 LUFS, −0.49 dBTP |
+| Dance in A (edm) | −7.04 LUFS, +1.80 dBTP | −9.67 LUFS, −1.20 dBTP | −9.10 LUFS, −0.06 dBTP |
+| This Party's Mine (ballad) | −7.86 LUFS, +1.72 dBTP | −10.52 LUFS, −1.20 dBTP | −9.07 LUFS, +0.86 dBTP |
+| Rock in E (rock) | −6.56 LUFS, +2.11 dBTP | −9.22 LUFS, −1.20 dBTP | −9.75 LUFS, +0.38 dBTP |
+| stand-in − matched, median | +2.63 LU | −0.02 LU | |
+
+Now (`audio/LiveStandIn.h`): **+2 dB into NC-17 (0, 0.89), then a lookahead true-peak
+limiter at −1.2 dBTP** (`audio/TruePeakLimiter.h`: the meter's 4x interpolator, 64-frame
+attack ramp, 100 ms release, linked stereo). +2 dB is the boost whose median difference to the
+matched master is ~0 (+1 dB: −0.8 LU, +5 dB: +2.3 LU with the limiter). A lower NC-17 output
+alone would not bound inter-sample peaks (NC-17 saturates per sample), so the ceiling is a real
+true-peak limiter; −1.2 rather than −1.0 leaves room for the gain moving inside the
+interpolator's window (worst test signal −1.195 dBTP). The limiter's 71-frame lookahead is read
+from the live ring, which already holds 128 frames (the SERGREE stream latency) past the
+output, so the stand-in keeps the matched master's clock and crossfade; a seek or loop re-prime
+resets it. The WASM live output equals `LiveStandIn` run natively on the same mix (−81 dB
+difference, sample-aligned). `test/live_standin_test.cpp` pins the gain and ceiling and drives
+loud and inter-sample-heavy signals through it (all ≤ −1.0 dBTP).
+
+Unchanged: the matched master, the export, and the in-mix stage (`mixer_set_mastering`,
++5 dB into NC-17: the pattern player and native `CASPERAKI_MASTERED` renders). Open: the matched
+master itself peaks above −1 dBTP on whole songs (up to +0.86 dBTP here); the per-song spread
+of the stand-in against it is ±1.5 LU (the ballad's stand-in is 1.45 LU quieter).

@@ -55,6 +55,7 @@
 // allocate).
 
 #include "Resolver.h"
+#include "audio/LiveStandIn.h"
 #include "audio/Matchering.h"
 #include "audio/MixConfig.h"
 #include "audio/Mixer.h"
@@ -78,8 +79,11 @@ namespace {
 // never moves the clock:
 //  - every raw (unmastered) block the mixer renders is written to a ring, with
 //    the song frame of each sample (a loop jump makes them non-contiguous);
-//  - stand-in (no profile yet): output = the ring `delay` frames back, +5 dB into
-//    the mixer's NC-17 (exactly the in-graph stand-in mixer_set_mastering uses);
+//  - stand-in (no profile yet): output = the ring `delay` frames back through
+//    audio/LiveStandIn.h (+2 dB into NC-17, then a -1.2 dBTP true-peak limiter; was
+//    the in-graph +5 dB stage of mixer_set_mastering, ~2.6 LU louder than the matched
+//    master with overs to +2 dBTP: docs/67 "Live stand-in master"). Its limiter looks LiveStandIn::
+//    latencyFrames() ahead, read from the ring (which holds `delay` frames ahead);
 //  - matched: output = the MasteringStream fed with each raw block as it is
 //    rendered; its output is the master of the frame `delay` back.
 // A seek re-renders `kFftSize` frames of history (the FIR's length) plus `delay`
@@ -97,8 +101,7 @@ struct LiveMaster {
     std::vector<long> ringPos;                // song frame of each ring sample
     int64_t written = 0;                      // raw frames written (free-running)
     AudioBuffer raw, scratch, standIn, discard;
-    std::unique_ptr<aw::Plugin> standInLimiter;
-    float standInBoost = 1.0f;
+    std::unique_ptr<LiveStandIn> standInMaster;
     std::unique_ptr<matchering::MasteringStream> stream;
     int crossfadeLeft = 0;
     long loopStart = -1, loopEnd = -1;
@@ -331,6 +334,22 @@ void livePrime(State& s, long frame, long prerollFrames) {
     }
     if (l.stream) liveFeedStreamFromRing(s, firstWritten, (int)(l.written - firstWritten));
     l.crossfadeLeft = 0;
+    // The stand-in's lookahead: forget the audio before the jump, then fill it with the
+    // frames from the output position on, so the next live_pull outputs `frame`.
+    l.standInMaster->reset();
+    const int64_t outStart = l.written - l.delay;
+    for (int done = 0; done < LiveStandIn::latencyFrames();) {
+        const int n = std::min(s.blockSize, LiveStandIn::latencyFrames() - done);
+        float* sL = l.standIn.getWritePointer(0);
+        float* sR = l.standIn.getWritePointer(1);
+        for (int i = 0; i < n; ++i) {
+            const size_t k = (size_t)((outStart + done + i) % LiveMaster::kRing);
+            sL[i] = l.ringL[k];
+            sR[i] = l.ringR[k];
+        }
+        l.standInMaster->process(sL, sR, n);
+        done += n;
+    }
 }
 
 template <class R, class F>
@@ -364,16 +383,14 @@ void initLive(State& s) {
     l.scratch.setSize(2, s.blockSize);
     l.standIn.setSize(2, s.blockSize);
     l.discard.setSize(2, s.blockSize);
-    // The stand-in: the same stage as MixGraph's mixer_set_mastering(1). Its
-    // constructor draws rand() for its dither seeds; the mixer's own generator
-    // state is put back so the mix renders as it would without live mastering.
+    // The stand-in (audio/LiveStandIn.h). Its NC-17 draws rand() for its dither
+    // seeds; the mixer's own generator state is put back so the mix renders as it
+    // would without live mastering.
+    if (LiveStandIn::latencyFrames() > l.delay)
+        throw std::logic_error("live mastering: the stand-in looks further ahead than the live layer renders");
     const aw::PortableRandState randState = aw::portableRandState();
-    l.standInLimiter = aw::makeNC17();
+    l.standInMaster = std::make_unique<LiveStandIn>(s.sampleRate, LiveStandIn::kBoostDb);
     aw::portableRandState() = randState;
-    l.standInLimiter->setSampleRate(s.sampleRate);
-    l.standInLimiter->setParam(0, 0.0f);
-    l.standInLimiter->setParam(1, 0.89f);
-    l.standInBoost = mix::dbToGain(MixGraph::kMasteringBoostDb);
     livePrime(s, 0, 0);
 }
 
@@ -892,13 +909,14 @@ int live_pull(int numFrames) {
         if (!l.stream || l.crossfadeLeft > 0) {
             float* sL = l.standIn.getWritePointer(0);
             float* sR = l.standIn.getWritePointer(1);
+            // The stand-in's input runs latencyFrames() ahead of its output.
+            const int64_t inStart = outStart + LiveStandIn::latencyFrames();
             for (int i = 0; i < n; ++i) {
-                const size_t k = (size_t)((outStart + i) % LiveMaster::kRing);
-                sL[i] = l.ringL[k] * l.standInBoost;
-                sR[i] = l.ringR[k] * l.standInBoost;
+                const size_t k = (size_t)((inStart + i) % LiveMaster::kRing);
+                sL[i] = l.ringL[k];
+                sR[i] = l.ringR[k];
             }
-            float* io[2] = {sL, sR};
-            l.standInLimiter->process(io, io, n);
+            l.standInMaster->process(sL, sR, n);
             if (!l.stream) {
                 std::copy(sL, sL + n, oL);
                 std::copy(sR, sR + n, oR);

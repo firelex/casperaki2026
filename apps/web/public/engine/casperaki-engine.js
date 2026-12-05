@@ -13,8 +13,9 @@
 //   realSamples       {key: Uint8Array, ch0, ch1?, sampleRate}[]  library PCM by join key
 //   mixConfig         Uint8Array?   mix-config.json; turns the mix + rack FX on
 //   mastered          boolean?      legacy mastering stage (+5 dB into NC-17); needs mixConfig
-//   liveMastering     boolean?      the live mastering layer instead (playback worklet): the same
-//                                   stand-in until live_set_profile, then the matched master
+//   liveMastering     boolean?      the live mastering layer instead (playback worklet): its own
+//                                   stand-in (+2 dB into NC-17, -1.2 dBTP true-peak ceiling,
+//                                   docs/67 "Live stand-in master") until live_set_profile, then the matched master
 //   meterBinFrames    number?       record per-lane peak/RMS per bin of this many frames
 
 const ROLE_COUNT = 5;

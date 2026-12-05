@@ -124,6 +124,9 @@ add_executable(casperaki_master src/main_master.cpp vendor/kissfft/kiss_fft.c)
 # A mastering reference's data (as Atemlos's), for casperaki_master's optional reference file.
 add_executable(casperaki_master_reference src/main_reference.cpp vendor/kissfft/kiss_fft.c)
 add_executable(matchering_test test/matchering_test.cpp vendor/kissfft/kiss_fft.c)
+# The live layer's stand-in master (boost, NC-17, true-peak ceiling; docs/67 "Live stand-in master").
+add_executable(live_standin_test test/live_standin_test.cpp)
+target_link_libraries(live_standin_test PRIVATE aw_fx)
 
 enable_testing()
 add_test(NAME random_test COMMAND random_test)
@@ -141,6 +144,7 @@ add_test(NAME fixed_velocity_test COMMAND fixed_velocity_test)
 add_test(NAME guitar_strum_position_test COMMAND guitar_strum_position_test)
 add_test(NAME arpeggio_test COMMAND arpeggio_test)
 add_test(NAME transition_pattern_test COMMAND transition_pattern_test)
+add_test(NAME live_standin_test COMMAND live_standin_test)
 add_test(NAME matchering_test COMMAND matchering_test
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../casperaki_engine/dependencies/matchering/Source/atemlos.json
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../casperaki_engine/assets/referenceAtemlos.wav)
