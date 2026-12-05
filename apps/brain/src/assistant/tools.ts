@@ -582,6 +582,13 @@ export function toolSpecs(pro: boolean) {
   });
 }
 
+/** The only tools the production school's tutor may use: all read-only, none changes the song. */
+export const SCHOOL_TOOLS = ['get_song', 'read_guide', 'explain_chords', 'explain_melody', 'explain_section'] as const;
+
+export function schoolToolSpecs() {
+  return toolSpecs(false).filter((t) => (SCHOOL_TOOLS as readonly string[]).includes(t.function.name));
+}
+
 /** Run one tool call on the working song: validated args, a ToolResult, or a ToolError for the model. */
 export function runTool(name: string, rawArgs: unknown, ctx: ToolContext): ToolResult | Promise<ToolResult> {
   const def = TOOLS.find((t) => t.name === name);

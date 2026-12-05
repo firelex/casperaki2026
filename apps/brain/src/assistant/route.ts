@@ -17,9 +17,8 @@ import type { AssistantLlm, ChatMessage } from './llm.js';
 import { LevelsSchema, PartsSchema } from './explain.js';
 import { songSummary } from './summary.js';
 import { MixSnapshotSchema } from './mixTools.js';
-import { runTool, toolSpecs, ToolError, type ToolContext } from './tools.js';
-
-const MAX_ROUNDS = 10;
+import { MAX_ROUNDS, runToolLoop } from './loop.js';
+import { runTool, toolSpecs, type ToolContext } from './tools.js';
 
 const Body = z.object({
   message: z.string().min(1).max(4000),
@@ -103,39 +102,18 @@ export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: 
       { role: 'user', content: body.data.message },
     ];
     try {
-      for (let round = 0; round < MAX_ROUNDS; round++) {
-        const turn = await deps.llm.turn(messages, tools, (text) => send({ type: 'chunk', text }), abort.signal);
-        if (turn.toolCalls.length === 0) {
-          send({ type: 'done' });
-          return res.end();
-        }
-        messages.push({ role: 'assistant', content: turn.content || null, tool_calls: turn.toolCalls });
-        let changed = false;
-        for (const call of turn.toolCalls) {
-          const { id, function: fn } = call;
-          let args: unknown;
-          try {
-            args = JSON.parse(fn.arguments);
-          } catch {
-            const error = `The arguments for ${fn.name} are not valid JSON.`;
-            send({ type: 'tool_error', id, name: fn.name, error });
-            messages.push({ role: 'tool', tool_call_id: id, content: `Error: ${error}` });
-            continue;
-          }
-          send({ type: 'tool_call', id, name: fn.name, args });
-          try {
-            const result = await runTool(fn.name, args, ctx);
-            if (result.song) changed = true;
-            send({ type: 'tool_result', id, name: fn.name, result });
-            messages.push({ role: 'tool', tool_call_id: id, content: result.summary });
-          } catch (err) {
-            if (!(err instanceof ToolError)) throw err;
-            send({ type: 'tool_error', id, name: fn.name, error: err.message });
-            messages.push({ role: 'tool', tool_call_id: id, content: `Error: ${err.message}` });
-          }
-        }
-        // The model always sees the song as it is now.
-        if (changed) messages[0] = { role: 'system', content: systemPrompt(ctx.song, ctx.title, pro) };
+      const finished = await runToolLoop({
+        llm: deps.llm,
+        messages,
+        tools,
+        send,
+        signal: abort.signal,
+        runTool: (name, args) => runTool(name, args, ctx),
+        refreshSystem: () => systemPrompt(ctx.song, ctx.title, pro),
+      });
+      if (finished) {
+        send({ type: 'done' });
+        return res.end();
       }
       send({ type: 'error', message: `The assistant stopped after ${MAX_ROUNDS} rounds of tool calls without finishing. The edits made so far are kept.` });
       res.end();

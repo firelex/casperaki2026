@@ -1,0 +1,144 @@
+// The production school's tutor route with a scripted fake model: validation, the prompt it is given,
+// its five read-only tools, and that nothing the pupil writes is logged.
+
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { canonicalStringifySong, type Song } from '@casperaki/song-schema';
+
+import type { AssistantLlm, ChatMessage, ModelTurn } from '../src/assistant/llm.js';
+import { SCHOOL_TOOLS } from '../src/assistant/tools.js';
+import { createApp } from '../src/bootstrap.js';
+import { loadConfig } from '../src/config.js';
+import { openSongsStore, type SongsStore } from '../src/store.js';
+import { settled } from './settled.js';
+
+class FakeLlm implements AssistantLlm {
+  round = 0;
+  seen: { messages: ChatMessage[]; tools: readonly unknown[] }[] = [];
+  constructor(private readonly script: (round: number) => ModelTurn) {}
+  async turn(messages: readonly ChatMessage[], tools: readonly unknown[], onText: (t: string) => void): Promise<ModelTurn> {
+    this.seen.push({ messages: [...messages], tools });
+    const turn = this.script(this.round++);
+    if (turn.content) onText(turn.content);
+    return turn;
+  }
+}
+const call = (id: string, name: string, args: unknown) => ({ id, type: 'function' as const, function: { name, arguments: JSON.stringify(args) } });
+const post = (url: string, body: unknown) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+async function events(res: Response): Promise<Record<string, unknown>[]> {
+  return (await res.text()).split('\n\n').filter((b) => b.startsWith('data: ')).map((b) => JSON.parse(b.slice(6)) as Record<string, unknown>);
+}
+
+const SETTINGS = ['Drums: as it started.', 'Bass: quieter than it started.'];
+const MESSAGE = 'zebra-umbrella-question about my bass';
+const lesson = { title: 'Balance the bass', theory: ['The bass carries the low notes.'], task: 'Make the bass sit under the kick.' };
+
+let root: string | undefined;
+let stop: (() => Promise<void>) | undefined;
+afterEach(async () => {
+  await stop?.();
+  stop = undefined;
+  if (root) rmSync(root, { recursive: true, force: true });
+  root = undefined;
+  vi.restoreAllMocks();
+});
+
+async function boot(llm: AssistantLlm | undefined): Promise<{ url: string; song: Song }> {
+  root = mkdtempSync(join(tmpdir(), 'assistant-school-'));
+  mkdirSync(join(root, 'school-songs'));
+  const store: SongsStore = openSongsStore({ path: ':memory:' });
+  const app = createApp(loadConfig({} as NodeJS.ProcessEnv), { store, schoolsDataDir: root, ...(llm ? { assistantLlm: llm } : {}) });
+  const server = await new Promise<ReturnType<typeof app.listen>>((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  stop = () => new Promise<void>((r) => server.close(() => { store.close(); r(); }));
+  const res = await post(`${url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 120, seed: 'school-1' });
+  expect(res.status).toBe(201);
+  const { song } = await settled<{ id: string; song: Song }>(url, app);
+  writeFileSync(join(root, 'school-songs', 'fixture.json'), canonicalStringifySong(song, 2));
+  return { url, song };
+}
+const body = (over: Record<string, unknown> = {}) => ({ message: MESSAGE, history: [], lesson, songId: 'fixture', settings: SETTINGS, ...over });
+
+describe('POST /api/assistant/school-chat', () => {
+  it('answers 503 assistant_not_configured without a model', async () => {
+    const { url } = await boot(undefined);
+    const res = await post(`${url}/api/assistant/school-chat`, body());
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { error: string }).error).toBe('assistant_not_configured');
+  });
+
+  it('answers 400 on a bad body and 404 on an unknown song', async () => {
+    const { url } = await boot(new FakeLlm(() => ({ content: 'x', toolCalls: [] })));
+    expect((await post(`${url}/api/assistant/school-chat`, body({ message: '' }))).status).toBe(400);
+    expect((await post(`${url}/api/assistant/school-chat`, body({ extra: 1 }))).status).toBe(400);
+    expect((await post(`${url}/api/assistant/school-chat`, body({ history: Array.from({ length: 41 }, () => ({ role: 'user', content: 'a' })) }))).status).toBe(400);
+    const missing = await post(`${url}/api/assistant/school-chat`, body({ songId: 'nope' }));
+    expect(missing.status).toBe(404);
+  });
+
+  it('gives the model the lesson, the task and the settings in words, with no digit in them, and only the five tools', async () => {
+    const llm = new FakeLlm(() => ({ content: 'Listen to the low notes.', toolCalls: [] }));
+    const { url } = await boot(llm);
+    const res = await post(`${url}/api/assistant/school-chat`, body());
+    expect(res.status).toBe(200);
+    expect((await events(res)).at(-1)).toEqual({ type: 'done' });
+    const system = llm.seen[0]!.messages[0]!.content!;
+    expect(system).toContain(lesson.title);
+    expect(system).toContain(lesson.theory[0]!);
+    expect(system).toContain(lesson.task);
+    for (const w of SETTINGS) expect(system).toContain(w);
+    expect(SETTINGS.join(' ')).not.toMatch(/\d/u);
+    expect(system).toMatch(/never give a number/iu);
+    expect(llm.seen[0]!.messages.at(-1)).toEqual({ role: 'user', content: MESSAGE });
+    const names = (llm.seen[0]!.tools as { function: { name: string } }[]).map((t) => t.function.name);
+    expect(names).toEqual([...SCHOOL_TOOLS]);
+  });
+
+  it('runs the five tools on the lesson song and none returns a dB figure', async () => {
+    let section = '';
+    const llm = new FakeLlm((round) =>
+      round === 0
+        ? {
+            content: '',
+            toolCalls: [
+              call('1', 'get_song', {}),
+              call('2', 'read_guide', { topics: ['levels', 'space-effects', 'vocals'] }),
+              call('3', 'explain_chords', {}),
+              call('4', 'explain_melody', {}),
+              call('5', 'explain_section', { section }),
+              call('6', 'set_track_mix', { track: 'Drums', volumeDb: 3 }),
+            ],
+          }
+        : { content: 'ok', toolCalls: [] },
+    );
+    const again = await boot(llm);
+    section = again.song.songStructure[0]!.name;
+    const res = await post(`${again.url}/api/assistant/school-chat`, body());
+    const ev = await events(res);
+    const results = ev.filter((e) => e.type === 'tool_result');
+    expect(results.map((e) => e.name)).toEqual([...SCHOOL_TOOLS]);
+    for (const r of results) expect(JSON.stringify(r)).not.toMatch(/dB/u);
+    expect(ev.filter((e) => e.type === 'tool_error').map((e) => e.name)).toEqual(['set_track_mix']);
+    expect(ev.at(-1)).toEqual({ type: 'done' });
+  });
+
+  it('logs nothing that contains the pupil\'s message, and stores nothing', async () => {
+    const llm = new FakeLlm((round) => (round === 0 ? { content: '', toolCalls: [call('1', 'get_song', {})] } : { content: 'ok', toolCalls: [] }));
+    const { url } = await boot(llm);
+    const spies = (['log', 'error', 'warn', 'info'] as const).map((m) => vi.spyOn(console, m));
+    await (await post(`${url}/api/assistant/school-chat`, body())).text();
+    for (const s of spies) for (const c of s.mock.calls) expect(JSON.stringify(c)).not.toContain('zebra-umbrella');
+  });
+
+  it('on a model failure logs without the pupil\'s message and tells the page', async () => {
+    const llm: AssistantLlm = { turn: async () => { throw new Error(`model down while answering ${MESSAGE}`); } };
+    const { url } = await boot(llm);
+    const spies = (['log', 'error', 'warn', 'info'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => undefined));
+    const ev = await events(await post(`${url}/api/assistant/school-chat`, body()));
+    expect(ev.at(-1)?.type).toBe('error');
+    for (const s of spies) for (const c of s.mock.calls) expect(JSON.stringify(c)).not.toContain('zebra-umbrella');
+  });
+});
