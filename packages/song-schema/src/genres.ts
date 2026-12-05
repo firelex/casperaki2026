@@ -237,8 +237,18 @@ export interface VocalSendLift {
 export type VocalSendLifts = Readonly<Partial<Record<SongSectionType, VocalSendLift>>>;
 
 /** EDM's own recipe (BASE_GENRE_RECIPES.edm, docs/71-edm-club.md), shared by Casperaki Dance – Extended. */
+/** Casperaki Pop's harder drums (owner 2026-11-28): the drums +4 dB, the kick bus's Thunder 0.41 -> 0.65 and its output
+ *  0.53 -> 0.62, the drum bus's Pyewacket input 0.83 -> 1.0 and its output 0.5 -> 0.6. Owner 2026-12-05 on "Nobody
+ *  knows" (Dance): "Louder drums [are] better", then "Give the louder drums to bright pop as well": new Dance and Bright
+ *  pop songs start with them too (without Casperaki Pop's pad, synth and keys cuts). */
+const HARDER_DRUMS: { readonly lanes: { readonly Drums: { readonly volumeDb: number } }; readonly buses: Record<string, Record<string, number[]>> } = {
+  lanes: { Drums: { volumeDb: 4 } },
+  buses: { kicks: { '1': [0.65, 1], '3': [0.62] }, drums: { '1': [1, 0.499824703, 0.455113977], '3': [0.6] } },
+};
+
 const EDM_CLUB: GenreRecipe = {
     label: 'Dance',
+    mix: { lanes: { ...HARDER_DRUMS.lanes }, buses: HARDER_DRUMS.buses },
     blurb: 'Club drops and synth leads',
     base: 'edm',
     // Measured: a sung intro over chords with no drums; a verse of kick, clap and offbeat bass under chord stabs; a
@@ -695,7 +705,7 @@ export const BASE_GENRE_RECIPES: Readonly<Partial<Record<Genre, GenreRecipe>>> =
     // Owner 2026-12-04: Casperaki Pop's lessons from "Hold Me Now 2" in Bright Pop too: chorus string accents in fewer
     // songs, the driven guitar in all (new songs start with this mix).
     lessons: { chorusStringAccents: { share: 0.2 } },
-    mix: { lanes: { PopStrings: CHORUS_STRINGS_MIX }, buses: {}, inserts: EDGY_GUITAR_INSERTS },
+    mix: { lanes: { ...HARDER_DRUMS.lanes, PopStrings: CHORUS_STRINGS_MIX }, buses: HARDER_DRUMS.buses, inserts: EDGY_GUITAR_INSERTS },
   },
   // Owner 2026-12-02: "fix organic vibes in the same way as we fixed bright pop" (docs/75). Measured on 40 legacy songs:
   // the bass met the kick badly in 18% of sections, 30 songs had two keyboards and 16 two guitars at once, and the verse

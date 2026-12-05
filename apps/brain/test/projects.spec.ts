@@ -89,6 +89,11 @@ async function boot(renders?: RenderService): Promise<Harness> {
 
 const BODY = { genre: 'edm', key: 'A', bpm: 124, seed: 'projects-spec' } as const;
 
+/** Clears a new song's recipe mix (Dance's harder drums): this test brain has no mix config to apply it to. */
+async function withoutRecipeMix(h: Harness, id: string) {
+  await fetch(`${h.url}/api/songs/${id}/mix`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mixOverrides: null }) });
+}
+
 async function generate(h: Harness, extra: Record<string, unknown> = {}) {
   const res = await fetch(`${h.url}/api/songs/generate`, {
     method: 'POST',
@@ -220,15 +225,18 @@ describe('per-song render', () => {
     const h = await boot(renders);
     try {
       const pop = (await generate(h, { genre: 'casperakiPop', bpm: 120 })).id;
-      // Its recipe's mix needs the mix config, which this test brain has none of; the mastering is what is tested.
+      // Its recipe's mix needs the mix config, which this test brain has none of; the mastering is what is tested. (So do
+      // Dance's and Bright pop's harder drums, since 2026-12-05.)
       await fetch(`${h.url}/api/songs/${pop}/mix`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mixOverrides: null }) });
       await fetch(`${h.url}/api/songs/${pop}/render`, { method: 'POST' });
       expect(await waitForRender(h, pop)).toMatchObject({ state: 'done' });
       // EDM (Dance) has its own recipe since 2026-12-02 (docs/71), mastered towards the club reference.
       const dance = (await generate(h, { seed: 'other' })).id;
+      await fetch(`${h.url}/api/songs/${dance}/mix`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mixOverrides: null }) });
       await fetch(`${h.url}/api/songs/${dance}/render`, { method: 'POST' });
       expect(await waitForRender(h, dance)).toMatchObject({ state: 'done' });
       const bright = (await generate(h, { genre: 'brightPop', seed: 'bright' })).id;
+      await fetch(`${h.url}/api/songs/${bright}/mix`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mixOverrides: null }) });
       await fetch(`${h.url}/api/songs/${bright}/render`, { method: 'POST' });
       expect(await waitForRender(h, bright)).toMatchObject({ state: 'done' });
       const refs = (renders as unknown as { config: { masteringReferencesDir: string } }).config.masteringReferencesDir;
@@ -245,6 +253,7 @@ describe('per-song render', () => {
     const h = await boot(fakeRenderService());
     try {
       const { id } = await generate(h);
+      await withoutRecipeMix(h, id);
       expect((await fetch(`${h.url}/api/songs/${id}/render.mp3`)).status).toBe(404);
       const start = await fetch(`${h.url}/api/songs/${id}/render`, { method: 'POST' });
       expect(start.status).toBe(202);
@@ -276,6 +285,7 @@ describe('per-song render', () => {
     const h = await boot(fakeRenderService({ failRender: true }));
     try {
       const { id } = await generate(h);
+      await withoutRecipeMix(h, id);
       await fetch(`${h.url}/api/songs/${id}/render`, { method: 'POST' });
       const failed = await waitForRender(h, id);
       expect(failed.state).toBe('failed');
