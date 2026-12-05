@@ -73,7 +73,7 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
         if not n.get("phonemes"):
             raise ValueError(f"{section}: the note at beat {n['start']:g} has no phonemes")
         start = float(n["start"])
-        ns.append({"bar": int(start // 4), "start": start, "end": start + float(n["duration"]), "word": str(n.get("word", "")),
+        ns.append({"bar": int(start // 4), "start": start, "end": start + float(n["duration"]), "beats": float(n["duration"]), "word": str(n.get("word", "")),
                    "midi": int(n["midi"]), "phones": "en_" + "-".join(p.upper() for p in n["phonemes"])})
     # A word over several notes is given whole on each of them, its first note a note (type 2) and the rest its
     # continuation (type 3), as in SoulX's own scores (example/audio/en_target.json: "beautiful" on two notes as
@@ -149,14 +149,11 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
             ph.append(n["phones"]); du.append((e - n["start"]) * beat_s); pi.append(n["midi"]); ty.append(n["type"])
             end = e * beat_s
         out.append({"start": first - (lead if lead >= MIN_REST_SEC else 0), "phoneme": ph, "duration": du,
-                    "pitch": pi, "type": ty, "text": word_check.phrase_text([x for x in g if "word" in x])})
+                    "pitch": pi, "type": ty, "text": word_check.phrase_text([x for x in g if "word" in x]),
+                    "beats": [x["beats"] for x in g if "beats" in x]})
         prev_end = end
     return out
 
-
-def soulx_tail(bpm: float, sung: float) -> float:
-    """TAIL_S at sung tempo (TAIL_S once stretched back)."""
-    return TAIL_S * bpm / sung
 
 
 class Singer:
@@ -194,16 +191,24 @@ class Singer:
     def sing(self, notes, bpm, bars: int, section: str, rest_after=None) -> np.ndarray:
         """The section sung (mono, self.sr) at the song's tempo, every phrase placed at its time; bars * 4 beats +
         TAIL_S long. rest_after: beats from the section end to the next section's first sung note (None: nothing is
-        sung after). SoulX sings at rp.sung_bpm(bpm); a faster song's take is stretched back to its tempo. Every
+        sung after). Every line is sung at its own tempo (rp.line_bpm) and stretched back to the song's. Every
         phrase ends in a release (rp.release), its last note compressed first when the next phrase is close
         (rp.fit_last_note)."""
         bpm = float(bpm)
-        sung = rp.sung_bpm(bpm)
-        fade = rp.RELEASE_FADE_S * bpm / sung  # at sung tempo: RELEASE_FADE_S once stretched back
-        out = np.zeros(int((bars * 4 * 60.0 / sung + soulx_tail(bpm, sung)) * self.sr), dtype=np.float32)
-        ps_ = phrases(notes, sung, bars * 4, rest_after=rest_after, section=section)
+        out = np.zeros(int((bars * 4 * 60.0 / bpm + TAIL_S) * self.sr), dtype=np.float32)
+        at_song = phrases(notes, bpm, bars * 4, rest_after=rest_after, section=section)
+        by_tempo: dict[float, list] = {}
         self.reports = []
-        for k, p in enumerate(ps_):
+        for k, q0 in enumerate(at_song):
+            # The line at its own tempo (rp.line_bpm): its phrases laid out at that tempo, this one sung.
+            sung = rp.line_bpm(q0["beats"], bpm)
+            if sung not in by_tempo:
+                by_tempo[sung] = phrases(notes, sung, bars * 4, rest_after=rest_after, section=section)
+                if len(by_tempo[sung]) != len(at_song):
+                    raise RuntimeError(f"{section}: {len(by_tempo[sung])} phrases at {sung:.0f} bpm, {len(at_song)} at the song's tempo")
+            ps_ = by_tempo[sung]
+            p = ps_[k]
+            fade = rp.RELEASE_FADE_S * bpm / sung  # at sung tempo: RELEASE_FADE_S once stretched back
             # The phrase, then RELEASE_ROOM_S of rest for its release.
             duration, phoneme = [*p["duration"], rp.RELEASE_ROOM_S], [*p["phoneme"], "<SP>"]
             pitch, kind = [*p["pitch"], 0], [*p["type"], 1]
@@ -218,7 +223,7 @@ class Singer:
                                              control="score", use_fp16=False)
                 return audio.squeeze().float().cpu().numpy()
 
-            lead = ps_[k - 1]["text"] if k > 0 else None
+            lead = at_song[k - 1]["text"] if k > 0 else None
             a, report = word_check.sung_until_clear(sing_once, lambda x, p=p, lead=lead: self.scorer.score(x, self.sr, p["text"], lead), p["text"])
             self.reports.append(report)
             written_end = float(sum(p["duration"]))
@@ -234,14 +239,15 @@ class Singer:
                 nxt = (bars * 4 + float(rest_after)) * 60.0 / sung - p["start"]
             a, end = rp.fit_last_note(a, self.sr, note_start, written_end, fade, nxt)
             a = rp.release(a, self.sr, end, fade)
-            i0 = int(p["start"] * self.sr)
+            if sung != bpm:
+                a = rp.stretch_to(a, self.sr, int(round(len(a) * sung / bpm)))
+            # Placed at its start once stretched back: its notes on the song's beat.
+            i0 = int(p["start"] * sung / bpm * self.sr)
             if i0 >= len(out):
                 raise ValueError(f"{section}: a phrase starts after the section ends")
             out[i0:i0 + len(a)] += a[: len(out) - i0]
         if not np.any(np.abs(out) > 1e-3):
             raise RuntimeError(f"{section}: SoulX sang nothing")
-        if sung < bpm:
-            out = rp.stretch_to(out, self.sr, int((bars * 4 * 60.0 / bpm + TAIL_S) * self.sr))
         return out
 
     def close(self):

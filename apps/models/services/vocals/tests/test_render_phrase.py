@@ -20,10 +20,20 @@ def db(x):
     return 20 * np.log10(np.sqrt(np.mean(np.square(x, dtype=np.float64))) + 1e-12)
 
 
-def test_sung_bpm_caps_at_100():
-    assert rp.sung_bpm(118) == 100
-    assert rp.sung_bpm(90) == 90
-    assert rp.SING_BPM == 100
+def test_a_line_is_sung_where_its_typical_syllable_lasts_about_0_4_s():
+    """The singing-tempo sweep (2026-12-05, 12 songs, every line at up to seven tempos, scored by the word check):
+    words came out clearest where a line's median syllable lasted 0.36-0.45 s as sung, worst under 0.25 s."""
+    assert rp.LINE_SYLLABLE_S == 0.4 and rp.MIN_SING_BPM == 70
+    assert rp.line_bpm([0.5, 0.5, 0.5, 1.0], 128) == pytest.approx(75)       # eighths: 0.4 s at 75 bpm
+    assert rp.line_bpm([0.25, 0.5, 0.5, 0.5, 1.0], 128) == pytest.approx(75)  # a sixteenth is sung at the line's tempo
+    assert rp.line_bpm([1.0, 1.0, 2.0], 128) == 128                           # quarters: the song's own tempo at most
+    assert rp.line_bpm([0.25, 0.25, 0.25], 128) == 70                         # never under MIN_SING_BPM
+    assert rp.line_bpm([0.5, 0.5], 64) == 64                                  # a slow song: its own tempo
+
+
+def test_a_line_s_tempo_needs_notes():
+    with pytest.raises(ValueError, match="no notes"):
+        rp.line_bpm([], 120)
 
 
 def test_release_fades_over_250ms():
@@ -173,3 +183,20 @@ def test_sing_compresses_the_last_note_before_the_next_section(monkeypatch):
     # The phrase starts with a breath (soulx.LEAD_REST_SEC) before beat 14; the next section's first note is 0.5
     # beat after beat 16.
     assert seen[-1] == pytest.approx((16.5 - 14) * beat + soulx.LEAD_REST_SEC, abs=1e-6)
+
+
+def test_each_line_is_sung_at_its_own_tempo_and_placed_on_the_song_s_beat():
+    """A line of eighths (sung at 75 bpm, then stretched back) and a line of quarters (sung at the song's 128 bpm):
+    each line's notes reach SoulX at its own tempo, and every line starts on the song's beat."""
+    bpm, bars = 128.0, 8
+    s = stub_singer()
+    seen = []
+    real = s.model.infer
+    s.model.infer = lambda inputs, **kw: (seen.append([float(d) for d in inputs["target"]["duration"].split()]), real(inputs, **kw))[1]
+    notes = [n(0.0, 0.5), n(0.5, 0.5), n(1.0, 0.5), n(1.5, 0.5), n(16.0, 1.0), n(17.0, 1.0), n(18.0, 1.0)]
+    y = s.sing(notes, bpm, bars, "verse1")
+    assert seen[0][0] == pytest.approx(0.4, abs=1e-4)          # an eighth at 75 bpm (the score is written to 4 places)
+    assert seen[1][1] == pytest.approx(60 / 128, abs=1e-4)     # a quarter at 128 bpm (after the breath before the line)
+    assert len(y) == pytest.approx(int((bars * 4 * 60 / bpm + soulx.TAIL_S) * SR), abs=2)
+    for g, beat in zip(click_times(y, n=2), (0.0, 16.0)):
+        assert g == pytest.approx(beat * 60 / bpm, abs=0.01)

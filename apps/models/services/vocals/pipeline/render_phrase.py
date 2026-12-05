@@ -1,8 +1,12 @@
 """Slower singing and phrase releases (docs/superpowers/specs/2026-12-05-vocal-render-design.md).
 
-- SoulX sings at no more than SING_BPM: quick notes get time to form (owner's listening test 2026-12-05: "Neon
-  Promises" verse at 118 bpm, 85% speed = about 100 bpm was best). The take is stretched back to the song's tempo
-  with pitch kept (Signalsmith Stretch).
+- Every line is sung at its own tempo (line_bpm): the one where its typical (median) syllable lasts LINE_SYLLABLE_S,
+  never faster than the song nor slower than MIN_SING_BPM (owner 2026-12-05: "set the tempo based on the note durations
+  in the line we're singing"; sixteenths stay, sung slowly enough). Measured by the singing-tempo sweep (2026-12-05: 12
+  songs, every line of a verse and a chorus at up to seven tempos, scored by the word check, each line against itself
+  at its other tempos): words came out clearest where the median syllable lasted 0.36-0.45 s as sung, clearly worse
+  under 0.25 s, a little worse over 0.45 s. The line is stretched back to the song's tempo with pitch kept
+  (Signalsmith Stretch).
 - SoulX holds a phrase's last sound as long as its score lasts and never releases on its own (measured 2026-12-05:
   still voiced at the end of 3 s of room). Every phrase therefore ends at its last note's written end with a
   RELEASE_FADE_S raised-cosine fade (owner: "release sounds right").
@@ -15,16 +19,21 @@ from __future__ import annotations
 import numpy as np
 import python_stretch as ps
 
-SING_BPM = 100.0
+LINE_SYLLABLE_S = 0.4  # a line's median syllable, as sung
+MIN_SING_BPM = 70.0
 RELEASE_FADE_S = 0.25  # at song tempo
 RELEASE_ROOM_S = 0.6  # rest SoulX is given after a phrase, at sung tempo: room for the fade
 MIN_LAST_NOTE_FACTOR = 0.6  # tightening's limit (pipeline.tighten MIN_FACTOR)
 STRETCH_CONTEXT_S = 0.05  # audio either side of a compressed note fed to the stretch with it
 
 
-def sung_bpm(bpm: float) -> float:
-    """The tempo SoulX sings at: the song's, or SING_BPM when the song is faster."""
-    return min(float(bpm), SING_BPM)
+def line_bpm(beats, bpm: float) -> float:
+    """The tempo a line is sung at, from its notes' written lengths (beats): where its median syllable lasts
+    LINE_SYLLABLE_S, at most the song's tempo, at least MIN_SING_BPM (or the song's, when it is slower)."""
+    if not beats:
+        raise ValueError("line_bpm: the line has no notes")
+    tempo = float(np.median(np.asarray(beats, dtype=float))) * 60.0 / LINE_SYLLABLE_S
+    return max(min(tempo, float(bpm)), min(MIN_SING_BPM, float(bpm)))
 
 
 def release(audio: np.ndarray, sr: int, written_end_s: float, fade_s: float) -> np.ndarray:

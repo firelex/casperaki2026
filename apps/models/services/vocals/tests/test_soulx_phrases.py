@@ -157,7 +157,7 @@ def test_every_phrase_ends_on_a_rest_so_its_last_sound_is_sung(monkeypatch):
     singer.sr, singer.dp, singer.model, singer.prompt = 100, DP(), Model(), None
     singer.scorer = ClearScorer()
     singer.config = type("C", (), {"infer": type("I", (), {"n_steps": 1, "cfg": 1})()})()
-    monkeypatch.setattr(rp, "SING_BPM", 1000.0)  # sung at the song's tempo: this test is about the phrase's end
+    monkeypatch.setattr(rp, "line_bpm", lambda beats, bpm: bpm)  # sung at the song's tempo: this test is about the phrase's end
     notes = [n(0, 1, 60), n(1, 1, 62), n(8, 1, 64, "voice", ("v", "oy1", "s"))]
     out = singer.sing(notes, BPM, 4, "test")
     assert len(seen) == 2
