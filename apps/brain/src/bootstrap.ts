@@ -33,6 +33,7 @@ import { songMixConfig } from './render/songVersion.js';
 import { createPatternsRouter } from './routes/patterns.js';
 import { createSuggestionsRouter } from './routes/suggestions.js';
 import { createSchoolsRouter } from './routes/schools.js';
+import { BRAIN_DATA_DIR, installSchoolTakes } from './schools/lessonSongs.js';
 import { createTracksRouter } from './routes/tracks.js';
 import { createUploadsRouter } from './routes/uploads.js';
 import { createSoundsRouter } from './routes/sounds.js';
@@ -75,6 +76,8 @@ import { attachDemoSession, demoAuthRouter } from './auth/demoAuth.js';
 const SING_POLL_MS = 2000;
 
 export interface CreateAppDeps {
+  /** Tests: the folder holding school-songs/ and school-takes/ (default: apps/brain/data). */
+  readonly schoolsDataDir?: string;
   /** Optional injected store. Tests pass an in-memory store; bootstrap
    *  uses the configured songsDbPath when no store is provided. */
   readonly store?: SongsStore;
@@ -489,7 +492,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   const musicVideo = lyricModel && config.taskFilesDir ? { chat: lyricModel, filesDir: resolve(config.taskFilesDir), ...(musicVideoRender ? { render: musicVideoRender } : {}) } : undefined;
   if (!musicVideo) console.warn('[brain] ASSISTANT_LLM_URL and BRAIN_TASK_FILES_DIR not set — music video shot lists answer 503.');
   const tasks = new BackgroundTasks({ store, events, ...(musicVideo ? { musicVideo } : {}), ...(lyricModel ? { lyricModel } : {}), ...(sing ? { sing } : {}), ...(ace ? { ace } : {}), ...(addSinger ? { addSinger } : {}), ...(speakingVoice ? { speakingVoice } : {}), ...(avatarBuild ? { avatarBuild } : {}), ...(casting ? { casting } : {}), ...(castingSoundtrack ? { castingSoundtrack } : {}), ...(castingVideo ? { castingVideo } : {}), transcribe, hash: hashCanonical, clock: () => new Date().toISOString() });
-  app.use(createSchoolsRouter());
+  app.use(createSchoolsRouter(deps.schoolsDataDir ?? BRAIN_DATA_DIR));
   app.use(createTracksRouter({ isSinging: (owner, songId) => tasks.isSinging(owner, songId) }));
   app.use(createUploadsRouter({ takesDir: config.vocalTakesDir, ffmpegBin: config.ffmpegBin }));
   (app.locals as { tasks?: BackgroundTasks }).tasks = tasks;
@@ -615,6 +618,8 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
 
 export function startServer(): { stop: () => Promise<void> } {
   const config = loadConfig();
+  // The lesson songs' sung takes must be in the takes folder before anyone plays a lesson.
+  installSchoolTakes(BRAIN_DATA_DIR, config.vocalTakesDir);
   const app = createApp(config, { commit: commitAndPush });
   const server = app.listen(config.port, config.host, () => {
     console.log(`[brain] listening on http://${config.host}:${config.port}`);
