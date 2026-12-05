@@ -44,3 +44,38 @@ describe('noun/verb stress shifts are read from the sentence (owner, 2026-11-27:
     expect(fect.start % 1, `"fect" at ${fect.start}`).not.toBe(0);
   });
 });
+
+describe('words spelled alike but said two ways are said as the sentence uses them (owner 2026-12-05, "Live Check Tonight": "live is pronounced wrong")', () => {
+  const sounds = (line: string, word: string) => {
+    const words = line.split(' ');
+    return pronounceLine(line)[words.findIndex((w) => w.toLowerCase().replace(/[^a-z']/gu, '') === word)]!.phones.map((s) => s.join(' ')).join(' | ');
+  };
+
+  it('"live": a verb rhymes with "give", anything else with "five"; "go live" is the show', () => {
+    expect(sounds('Live check tonight', 'live')).toBe('L AY1 V');
+    expect(sounds('We are live', 'live')).toBe('L AY1 V');
+    expect(sounds('A live wire', 'live')).toBe('L AY1 V');
+    expect(sounds('We go live tonight', 'live')).toBe('L AY1 V');
+    expect(sounds('I live for you', 'live')).toBe('L IH1 V');
+    expect(sounds('Live your life', 'live')).toBe('L IH1 V');
+    expect(sounds('I wanna live', 'live')).toBe('L IH1 V');
+  });
+
+  it('"close", "wind", "tear", "tears", "use", "lives"', () => {
+    expect(sounds('Close the door', 'close')).toBe('K L OW1 Z');
+    expect(sounds('Stay close to me', 'close')).toBe('K L OW1 S');
+    expect(sounds('The wind is cold', 'wind')).toBe('W IH1 N D');
+    expect(sounds('Wind me up', 'wind')).toBe('W AY1 N D');
+    expect(sounds('I tear it down', 'tear')).toBe('T EH1 R');
+    expect(sounds('A tear on my face', 'tear')).toBe('T IH1 R');
+    expect(sounds('Tears in my eyes', 'tears')).toBe('T IH1 R Z');
+    expect(sounds('What is the use', 'use')).toBe('Y UW1 S');
+    expect(sounds('I use my heart', 'use')).toBe('Y UW1 Z');
+    expect(sounds('She lives for the night', 'lives')).toBe('L IH1 V Z');
+    expect(sounds('Nine lives to burn', 'lives')).toBe('L AY1 V Z');
+    expect(sounds('Two lives collide', 'lives')).toBe('L AY1 V Z');
+    expect(sounds('Saving lives tonight', 'lives')).toBe('L AY1 V Z');
+    expect(sounds('The time of our lives', 'lives')).toBe('L AY1 V Z');
+    expect(sounds('Everybody lives for the weekend', 'lives')).toBe('L IH1 V Z');
+  });
+});
