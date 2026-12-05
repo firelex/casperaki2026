@@ -130,6 +130,24 @@ function stressShifts(): ReadonlyMap<string, { readonly early: readonly string[]
   return shifts;
 }
 
+const HeteronymsSchema = z
+  .object({ $schemaVersion: z.literal(1), $source: z.string(), words: z.record(z.string(), z.object({ verb: z.array(z.string()).min(1), other: z.array(z.string()).min(1) }).strict()) })
+  .strict();
+let heteronyms: ReadonlyMap<string, { readonly verb: readonly string[]; readonly other: readonly string[] }> | undefined;
+
+/** Words spelled alike but said one way as a verb and another otherwise ("I live" / "a live show"; data/lyrics/
+ *  heteronyms.json). */
+function heteronymTable(): ReadonlyMap<string, { readonly verb: readonly string[]; readonly other: readonly string[] }> {
+  if (heteronyms) return heteronyms;
+  const path = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'lyrics', 'heteronyms.json');
+  heteronyms = new Map(Object.entries(HeteronymsSchema.parse(JSON.parse(readFileSync(path, 'utf8'))).words));
+  return heteronyms;
+}
+
+/** After a form of "go" a word is the show, not the verb ("we go live"), whatever the tagger reads. */
+const AFTER_GO = new Set(['go', 'goes', 'going', 'gone', 'went']);
+const NUMBERS = new Set(['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'hundred', 'thousand', 'million', 'many', 'few', 'all', 'both']);
+
 const plain = (w: string) => w.toLowerCase().replace(/[‘’`]/gu, "'").replace(/[^a-z']/gu, '');
 
 /**
@@ -141,19 +159,30 @@ const plain = (w: string) => w.toLowerCase().replace(/[‘’`]/gu, "'").replace
 export function pronounceLine(text: string): (Pronunciation | undefined)[] {
   const words = wordsOf(text);
   const table = stressShifts();
-  if (!words.some((w) => table.has(plain(w)))) return words.map((w) => pronounce(w));
+  const twoWays = heteronymTable();
+  if (!words.some((w) => table.has(plain(w)) || twoWays.has(plain(w)))) return words.map((w) => pronounce(w));
   const terms = nlp(text).terms().json() as { terms: { text: string; tags: string[] }[] }[];
   const tagged = terms.map((t) => ({ word: plain(t.terms[0]!.text), verb: t.terms[0]!.tags.includes('Verb') }));
   const seen = new Map<string, number>();
-  return words.map((w) => {
+  return words.map((w, i) => {
     const key = plain(w);
     const forms = table.get(key);
-    if (!forms) return pronounce(w);
+    const said = twoWays.get(key);
+    if (!forms && !said) return pronounce(w);
     const k = seen.get(key) ?? 0;
     seen.set(key, k + 1);
     const term = tagged.filter((t) => t.word === key)[k];
     if (!term) throw new Error(`written lyrics: the tagger lost "${w}" in "${text}"`);
-    const phones = (term.verb ? forms.late : forms.early).map((x) => x.split(' '));
+    if (said) {
+      const before = i > 0 ? plain(words[i - 1]!) : undefined;
+      // A verb form in "-s" ("lives", "tears") never follows a number or another verb: there it is the plural noun
+      // ("nine lives", "saving lives"), which the tagger misreads.
+      const nounPlace = key.endsWith('s') && before !== undefined && (NUMBERS.has(before) || tagged.find((t) => t.word === before)?.verb === true);
+      const verb = term.verb && !(before !== undefined && AFTER_GO.has(before)) && !nounPlace;
+      const phones = (verb ? said.verb : said.other).map((x) => x.split(' '));
+      return pronunciation(key, phones, splitWord(key, phones));
+    }
+    const phones = (term.verb ? forms!.late : forms!.early).map((x) => x.split(' '));
     return pronunciation(key, phones, splitWord(key, phones));
   });
 }

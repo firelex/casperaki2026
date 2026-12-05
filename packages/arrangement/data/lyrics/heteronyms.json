@@ -1,0 +1,13 @@
+{
+ "$schemaVersion": 1,
+ "$source": "one-syllable words with two pronunciations in the CMU dictionary that tell a verb from anything else (owner 2026-12-05: \"live is pronounced wrong\")",
+ "words": {
+  "live": { "verb": ["L IH1 V"], "other": ["L AY1 V"] },
+  "lives": { "verb": ["L IH1 V Z"], "other": ["L AY1 V Z"] },
+  "close": { "verb": ["K L OW1 Z"], "other": ["K L OW1 S"] },
+  "wind": { "verb": ["W AY1 N D"], "other": ["W IH1 N D"] },
+  "tear": { "verb": ["T EH1 R"], "other": ["T IH1 R"] },
+  "tears": { "verb": ["T EH1 R Z"], "other": ["T IH1 R Z"] },
+  "use": { "verb": ["Y UW1 Z"], "other": ["Y UW1 S"] }
+ }
+}
