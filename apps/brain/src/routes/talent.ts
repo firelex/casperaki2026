@@ -29,7 +29,7 @@ export interface TalentRouterDeps {
   readonly avatars?: UserAvatars;
   /** The name of one of the owner's singers (a voice), or null when there is no such singer (deleted). */
   readonly voiceName: (ownerId: string, singerId: string) => string | null;
-  /** Draws the show's verdict (Math.random; tests pass a seeded one). */
+  /** Draws the show's verdict (verdictRandom; tests pass a seeded one). */
   readonly random: () => number;
   readonly ownerOf: (req: Request) => string;
 }

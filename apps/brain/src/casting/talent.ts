@@ -15,6 +15,9 @@ export const VERDICT_WEIGHTS: readonly (readonly [Verdict, number])[] = [
   ['notThisTime', 0.3],
 ];
 
+/** The random source the brain draws verdicts with (tests pass a seeded one). */
+export const verdictRandom = (): number => Math.random();
+
 /** The show's verdict, drawn with `random` (a number in [0, 1), as Math.random gives). */
 export function drawVerdict(random: () => number): Verdict {
   const u = random();
