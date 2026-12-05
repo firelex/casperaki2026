@@ -165,7 +165,7 @@ describe('the production school', () => {
   });
 
   it('prints "Theory and practice" at the foot of a lesson card', () => {
-    const lesson = { number: 1, title: 'What each part does', teaches: 'The jobs in a song.' };
+    const lesson = { number: 1, title: 'What each part does', teaches: 'The jobs in a song.', song: 'test-song', theory: [], examples: [], practice: [] };
     expect(PRODUCTION.cardNote(lesson)).toBe('Theory and practice');
     const school = { ...PRODUCTION, volumes: [{ number: 1, title: 'Test volume', topic: 'A topic.', exercises: [lesson] }] };
     const html = renderToStaticMarkup(
