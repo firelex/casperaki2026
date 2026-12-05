@@ -38,6 +38,7 @@ struct StepHit {
     int ch = 0;            // index into Clip::channels
     int step = 0;          // step in the clip: 32 a bar (32nds), or 192 a bar on the fine drum grid
     int vel = 0;
+    float semis = 0.0f;    // played this many semitones up (an EDM roll's rise)
 };
 struct StepPattern {
     std::string name;      // te pattern name — "" in the fixtures

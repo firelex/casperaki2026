@@ -69,6 +69,7 @@ struct SamplerSound {
 
 class SampledNote {
 public:
+    double ratio() const { return playbackRatio; }
     // Default-constructible so the Sampler can preallocate a voice pool; the real
     // setup happens in init() (mirrors the old constructor) on each note-on.
     SampledNote() = default;
@@ -78,7 +79,7 @@ public:
     void init(int midiNote, int keyNote, float velocity,
               std::shared_ptr<SampleData> data, double engineSampleRate,
               int sampleDelayFromBufferStart, int fileLengthSamples, float gainDb,
-              float pan, bool openEndedFlag) {
+              float pan, bool openEndedFlag, float semis = 0.0f) {
         note = midiNote;
         offset = -sampleDelayFromBufferStart;
         data_ = std::move(data);
@@ -96,6 +97,7 @@ public:
 
         const double hz = midiNoteInHertz(midiNote);
         playbackRatio = hz / midiNoteInHertz(keyNote);
+        if (semis != 0.0f) playbackRatio *= std::pow(2.0, (double)semis / 12.0);  // pitched up (an EDM roll's rise)
         playbackRatio *= (double)data_->sampleRate / engineSampleRate;
         samplesLeftToPlay = playbackRatio > 0 ? (1 + (int)(fileLengthSamples / playbackRatio)) : 0;
         initialLeft = samplesLeftToPlay;
@@ -305,7 +307,7 @@ public:
     // 2026-11-28): a note-on first stops every voice that is sounding, whatever its pitch, with the note-off stop.
     void setMonophonic(bool mono) { monophonic_ = mono; }
 
-    void noteOn(int note, int sampleDelayFromBufferStart, float velocity = 0.75f) {
+    void noteOn(int note, int sampleDelayFromBufferStart, float velocity = 0.75f, float semis = 0.0f) {
         // A new note-on first stops any non-open-ended voice already playing this
         // pitch, exactly as a note-off would (te::SamplerPlugin.cpp:311-320).
         noteOff(note, sampleDelayFromBufferStart);
@@ -318,7 +320,7 @@ public:
                 free_.pop_back();
                 v->init(note, ss.keyNote, velocity, ss.data, engineSampleRate_,
                         sampleDelayFromBufferStart, ss.data->frames, ss.gainDb, ss.pan,
-                        ss.openEnded);
+                        ss.openEnded, semis);
                 ensureFadeScratch(v->maxFadeScratchLen());
                 playing_.push_back(v);
             }
@@ -336,7 +338,7 @@ public:
     // whose sample has already run out are skipped; so are non-open-ended zones
     // when the note was already released (`released`) — what is left of those is
     // at most the ~100-sample stop fade. Same layering + 32-voice cap as noteOn.
-    void restoreNote(int note, float velocity, long elapsed, bool released) {
+    void restoreNote(int note, float velocity, long elapsed, bool released, float semis = 0.0f) {
         for (auto& ss : soundList_) {
             if (!(ss.minNote <= note && ss.maxNote >= note && ss.data && ss.data->frames > 0))
                 continue;
@@ -344,7 +346,7 @@ public:
             if ((int)playing_.size() >= kMaxVoices) return;
             SampledNote* v = free_.back();
             v->init(note, ss.keyNote, velocity, ss.data, engineSampleRate_, 0, ss.data->frames,
-                    ss.gainDb, ss.pan, ss.openEnded);
+                    ss.gainDb, ss.pan, ss.openEnded, semis);
             if (elapsed >= (long)v->samplesLeftToPlay) continue;  // already ran out
             free_.pop_back();
             v->skipFrames((int)elapsed);

@@ -397,7 +397,7 @@ export interface BuiltSnareRoll {
     sequenceStartPosition: number;
     sequenceStartPositionOffsetInSeconds: number;
     /** Engine reads `config.details.pattern` (channel→grid) + `lengthInBars`. */
-    config: { details: { pattern: Readonly<Record<string, string>>; lengthInBars: number } };
+    config: { details: { pattern: Readonly<Record<string, string>>; lengthInBars: number; stepsPerBar?: number; rise?: SnareRollRise } };
   };
 }
 
@@ -413,7 +413,19 @@ export interface BuildSnareRollInput {
   /** The brain-generated grid (`arrangement[seg].transitions.edmSnareDrumRoll.pattern`). */
   pattern: Readonly<Record<string, string>>;
   lengthInBars: number;
+  /** A build roll's grid: 192 steps a bar (triplets); absent = the legacy 32. */
+  stepsPerBar?: number;
+  /** A build roll's rise (engine: velocity and pitch ramp over the roll); absent on legacy rolls. */
+  rise?: SnareRollRise;
   timing: { sequenceStartPosition: number; sequenceStartPositionOffsetInSeconds: number };
+}
+
+/** How a build's snare roll rises (owner 2026-12-05): the velocity from `fromVelocity` to `toVelocity` (0..1) and the
+ *  pitch from 0 up to `semitones`, from the roll's first hit to its last. */
+export interface SnareRollRise {
+  readonly fromVelocity: number;
+  readonly toVelocity: number;
+  readonly semitones: number;
 }
 
 /** Build the transitionPattern inst-N.json + arrangement block. */
@@ -445,7 +457,14 @@ export function buildSnareRollPatternAssets(input: BuildSnareRollInput): BuiltSn
       id: input.instId,
       sequenceStartPosition: input.timing.sequenceStartPosition,
       sequenceStartPositionOffsetInSeconds: input.timing.sequenceStartPositionOffsetInSeconds,
-      config: { details: { pattern: input.pattern, lengthInBars: input.lengthInBars } },
+      config: {
+        details: {
+          pattern: input.pattern,
+          lengthInBars: input.lengthInBars,
+          ...(input.stepsPerBar !== undefined ? { stepsPerBar: input.stepsPerBar } : {}),
+          ...(input.rise !== undefined ? { rise: input.rise } : {}),
+        },
+      },
     },
   };
 }

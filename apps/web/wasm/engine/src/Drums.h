@@ -99,7 +99,7 @@ inline std::string retainStepChars(const std::string& s) {
     std::string out;
     for (char c : s) {
         char l = (char)std::tolower((unsigned char)c);
-        if (l == '0' || l == 'x' || l == '-') out.push_back(l);
+        if (l == '0' || l == 'x' || l == '-' || l == 'a' || l == 'g') out.push_back(l);
     }
     return out;
 }
@@ -158,6 +158,16 @@ inline int drumVelocity(int stepInSegment, int stepsPerBar, bool hipHop) {
     const int per32nd = stepsPerBar / kDrumStepsPerBar;
     if (stepInSegment % per32nd == 0) return legacyDrumVelocity(stepInSegment / per32nd, hipHop);
     return legacyDrumVelocity(1, hipHop);
+}
+
+// A drum grid hit's velocity: 'x' by its place in the bar (drumVelocity), 'a' an accent at full velocity, 'g' a ghost
+// note, soft wherever it falls (legacy scale 25; owner 2026-12-05, EDM fills "more varied/professional").
+constexpr int kGhostLegacyVelocity = 25;
+inline int drumHitVelocity(char c, int stepInSegment, int stepsPerBar, bool hipHop) {
+    if (c == 'x') return drumVelocity(stepInSegment, stepsPerBar, hipHop);
+    if (c == 'a') return 127;
+    if (c == 'g') return (int)std::lround(127.0 * kGhostLegacyVelocity / 100.0);
+    throw std::runtime_error(std::string("drum grid: '") + c + "' is not a hit");
 }
 
 } // namespace casperaki

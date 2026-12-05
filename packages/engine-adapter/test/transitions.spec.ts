@@ -373,6 +373,17 @@ describe('edmSnareDrumRoll — TransitionPattern lowering', () => {
     it('tag constant matches the brain tag', () => {
       expect(EDM_SNARE_DRUM_ROLL_TAG).toBe('edmSnareDrumRoll');
     });
+
+    it('carries a build roll\'s rise and finer grid to the engine, and leaves them out of a legacy roll', () => {
+      const rise = { fromVelocity: 0.35, toVelocity: 1, semitones: 7 };
+      const build = buildSnareRollPatternAssets({
+        segmentName: 'preChorus1', instId: 41000, sampleIds: [41001, 41002],
+        filenameIndex: 8, samples, pattern: { snareDrum1: 'x'.repeat(192) }, lengthInBars: 1, stepsPerBar: 192, rise,
+        timing: { sequenceStartPosition: 96, sequenceStartPositionOffsetInSeconds: 0 },
+      });
+      expect(build.block.config.details).toEqual({ pattern: { snareDrum1: 'x'.repeat(192) }, lengthInBars: 1, stepsPerBar: 192, rise });
+      expect(Object.keys(built.block.config.details).sort()).toEqual(['lengthInBars', 'pattern']);
+    });
   });
 });
 

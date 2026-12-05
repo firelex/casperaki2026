@@ -47,6 +47,7 @@ import {
 } from '../arrangement-polish/index.js';
 import { resolveArrangementClashes } from '../arrangement-polish/clashes.js';
 import { applyFollowMelody } from '../arrangement-polish/follow-melody.js';
+import { applyEdmBuilds } from '../arrangement-polish/edm-builds.js';
 import { PROGRESSIONS_PARAM, songProgressions } from '../chords/progressions.js';
 import { CHOSEN_MELODIES_PARAM } from '../vocals/catchy/choose.js';
 import { addThinPartners, recordedThinPartners, replayThinPartners, THIN_PARTNERS_PARAM, type AddedPartner } from '../arrangement-polish/thin-sections.js';
@@ -184,9 +185,12 @@ export function orchestrate(params: GenerateParams): Song {
   const { vocals, structure: structureWithChords, melodies } = writeVocals(ctx, generateChords(ctx, structure));
   const progressions = songProgressions(ctx);
   const { selection, patterns, drumDecisions, thinPartners } = arrangeParts(ctx, structureWithChords, vocals);
-  const fills = generateFills(ctx, structureWithChords, selection);
+  // EDM builds: the rolls first, so the fills know which sections a roll ends (separate streams: the order changes
+  // no draw).
+  const builds = applyEdmBuilds(ctx, structureWithChords, generateTransitions(ctx, structureWithChords, drumDecisions).bySegment);
+  const transitions = { bySegment: builds.bySegment };
+  const fills = generateFills(ctx, structureWithChords, selection, builds.rolled);
   const mutes = generateMutes(ctx, structureWithChords, selection);
-  const transitions = generateTransitions(ctx, structureWithChords, drumDecisions);
   const signalProcessors = applyDropSignals(ctx, structureWithChords, selection, applySimmerFilter(ctx, structureWithChords, selection, applyQuieterParts(ctx, structureWithChords, selection, applySidechainPump(ctx, structureWithChords, selection, generateSignalProcessors(ctx, structureWithChords, selection)))));
   return lowerToSong({
     // The song records its partner tracks, so regenerating it (edits, new sections) keeps them.
