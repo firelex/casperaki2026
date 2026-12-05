@@ -517,20 +517,15 @@ async function storePatch(ctx: VocalFxContext, src: string, name: string): Promi
 }
 
 /** Runs Add vocal FX on the song: the patches, and the moments left out. */
-/** The share of Add vocal FX runs that switch on the bigger chorus reverb (owner 2026-12-03: "a randomly selected FX
- *  vocal effect setting"). */
-export const CHORUS_REVERB_SHARE = 0.5;
-
-/** Whether this run switches on the bigger chorus reverb: a coin from the run's own files folder (the same when a run
- *  resumes), for a run choosing its own moments on a song whose choruses have no lift yet. A run never switches it
- *  off: like an approved effect, it stays. */
-export function drawsChorusReverb(song: Song, filesDir: string, placed: boolean): boolean {
-  if (placed || song.generator === undefined || hasChorusLift(song)) return false;
-  return createHash('sha256').update(`chorus-reverb:${filesDir}`).digest()[0]! / 256 < CHORUS_REVERB_SHARE;
+/** Whether this run switches on the bigger chorus reverb (owner 2026-12-05: always, no longer a coin): every run
+ *  choosing its own moments on a generated song whose choruses have no lift yet. A run never switches it off: like an
+ *  approved effect, it stays. */
+export function drawsChorusReverb(song: Song, placed: boolean): boolean {
+  return !placed && song.generator !== undefined && !hasChorusLift(song);
 }
 
 export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
-  const chorusReverb = drawsChorusReverb(ctx.input, ctx.filesDir, ctx.options?.place !== undefined) ? ({ chorusReverb: true } as const) : {};
+  const chorusReverb = drawsChorusReverb(ctx.input, ctx.options?.place !== undefined) ? ({ chorusReverb: true } as const) : {};
   const reverbText = 'chorusReverb' in chorusReverb ? '; the bigger chorus reverb switched on' : '';
   const brain = new Map<StepId, TaskStep>((Object.keys(LABELS) as StepId[]).map((id) => [id, { id, label: LABELS[id], state: 'waiting' }]));
   let service: TaskStep[] = [];
