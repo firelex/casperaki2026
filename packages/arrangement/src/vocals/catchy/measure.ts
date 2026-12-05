@@ -146,3 +146,41 @@ export function precedentNotes(p: Precedent): { readonly notes: MelodyNote[]; re
     .sort((x, y) => x.start - y.start);
   return { notes, bars };
 }
+
+/** Where a line's last note lands on the chord sounding under it (docs/superpowers/specs/2026-12-05-phrase-endings-and-sub-phrases-design.md). */
+export const ENDING_KINDS = ['root', 'third', 'fifth', 'otherChord', 'outside'] as const;
+export type EndingKind = (typeof ENDING_KINDS)[number];
+export const ENDING_DEGREES = ['1', '2', '3', '4', '5', '6', '7', 'chromatic'] as const;
+export type EndingDegree = (typeof ENDING_DEGREES)[number];
+
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const NATURAL_MINOR = [0, 2, 3, 5, 7, 8, 10];
+
+/** The note against its chord (root pitch class, intervals above it) and as a degree of its key (tonic pitch class). */
+export function endingOf(midi: number, chord: { readonly root: number; readonly intervals: readonly number[] }, tonic: number, minor: boolean): { kind: EndingKind; degree: EndingDegree } {
+  const pc = (x: number) => ((x % 12) + 12) % 12;
+  const above = pc(midi - chord.root);
+  const inChord = above === 0 || chord.intervals.some((iv) => pc(iv) === above);
+  const kind: EndingKind = above === 0 ? 'root' : !inChord ? 'outside' : above === 3 || above === 4 ? 'third' : above >= 6 && above <= 8 ? 'fifth' : 'otherChord';
+  const step = (minor ? NATURAL_MINOR : MAJOR).indexOf(pc(midi - tonic));
+  return { kind, degree: step < 0 ? 'chromatic' : ENDING_DEGREES[step]! };
+}
+
+/** A breath: a rest this long ends a phrase. */
+const BREATH = 0.5;
+
+/** Each sung line's ending (lines of LINE_BEATS): its last note before a breath, or, where the line has no breath, its
+ *  longest note (the later of equals). A short note in the section's last beat is the next section's pickup, never an
+ *  ending. Empty lines have none. */
+export function lineEndings(notes: readonly MelodyNote[], bars: number): { readonly line: number; readonly note: MelodyNote }[] {
+  const sorted = [...notes].sort((a, b) => a.start - b.start);
+  const breathes = (n: MelodyNote, i: number) => i === sorted.length - 1 || sorted[i + 1]!.start - (n.start + n.duration) >= BREATH;
+  return notesByLine(sorted, bars).flatMap((line, k) => {
+    if (line.length === 0) return [];
+    // A short note in the section's last beat leads into the next section: a pickup, not an ending.
+    const pickup = (n: MelodyNote) => n.start >= bars * 4 - 1 && n.duration <= 1;
+    const ends = line.filter((n) => !pickup(n) && breathes(n, sorted.indexOf(n)));
+    const note = ends.at(-1) ?? line.reduce((a, n) => (n.duration >= a.duration ? n : a));
+    return [{ line: k, note }];
+  });
+}

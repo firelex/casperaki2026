@@ -22,6 +22,15 @@ SONGS = {
 }
 # Whose songs each melody style is measured in (the spec of 2026-12-05).
 STYLES = {'shortAndSweet': '^the-beatles', 'oneLineLoop': 'calvin-harris', 'growingTune': '^queen$|disney|alan-menken|lin-manuel', 'smoothFlow': '^abba'}
+
+
+def harmony(a):
+    """The chords of a section's first 8 bars, its key's tonic and whether the key is minor (for where lines end)."""
+    key = a['keys'][0]
+    chords = [{'start': c['onset'], 'end': min(c['offset'], 32), 'root': c['root_pitch_class'], 'intervals': list(__import__('itertools').accumulate(c['root_position_intervals']))} for c in a.get('harmony') or [] if c['onset'] < 32]
+    return {'chords': chords, 'tonic': key['tonic_pitch_class'], 'minor': key['scale_degree_intervals'][:2] == [2, 1]}
+
+
 WANTED = {(a, s) for a, songs in SONGS.items() for s in songs.split()}
 
 data = json.load(gzip.open(sys.argv[1]))
@@ -33,15 +42,15 @@ for v in data.values():
     if len(a['keys']) != 1 or any(m['beats_per_bar'] != 4 for m in a['meters']):
         continue
     notes = [{'start': n['onset'], 'duration': min(n['offset'], 32) - n['onset'], 'midi': 60 + 12 * n['octave'] + n['pitch_class']} for n in a['melody'] if n['onset'] < 32 and n['offset'] > n['onset']]
-    if len(notes) >= 10:
-        songs[(h['artist'], h['song'])].append((al['times'][0], notes))
+    if len(notes) >= 10 and a.get('harmony'):
+        songs[(h['artist'], h['song'])].append((al['times'][0], notes, harmony(a)))
 out = []
 for (artist, song), sections in sorted(songs.items()):
-    early = [notes for start, notes in sorted(sections, key=lambda s: s[0]) if start < 85]
+    early = [(notes, chords) for start, notes, chords in sorted(sections, key=lambda s: s[0]) if start < 85]
     if len(early) < 2:
         continue
-    for i, notes in enumerate(early):
-        out.append({'song': song, 'type': 'verse' if i == 0 else 'chorus' if i == len(early) - 1 else 'preChorus', 'bars': 8, 'notes': notes})
+    for i, (notes, chords) in enumerate(early):
+        out.append({'song': song, 'type': 'verse' if i == 0 else 'chorus' if i == len(early) - 1 else 'preChorus', 'bars': 8, 'notes': notes, **chords})
 json.dump(out, open(f'{sys.argv[2]}/luke-notes.json', 'w'))
 print(len(out), 'sections of', len({o['song'] for o in out}), 'songs')
 
@@ -54,13 +63,13 @@ for v in data.values():
     if len(a['keys']) != 1 or any(m['beats_per_bar'] != 4 for m in a['meters']) or sum(n['offset'] > n['onset'] for n in a['melody']) < 10:
         continue
     notes = [{'start': n['onset'], 'duration': min(n['offset'], 32) - n['onset'], 'midi': 60 + 12 * n['octave'] + n['pitch_class']} for n in a['melody'] if n['onset'] < 32 and n['offset'] > n['onset']]
-    styled[(style, h['artist'], h['song'])].append((al['times'][0], notes, a['keys'][0]['scale_degree_intervals'][:2] == [2, 1]))
+    styled[(style, h['artist'], h['song'])].append((al['times'][0], notes, harmony(a)))
 out = []
 for (style, artist, song), sections in sorted(styled.items()):
     sections.sort(key=lambda s: s[0])
     early = sum(start < 85 for start, _, _ in sections)
-    for i, (_, notes, minor) in enumerate(sections):
+    for i, (_, notes, chords) in enumerate(sections):
         kind = 'any' if early < 2 or i >= early else 'verse' if i == 0 else 'chorus' if i == early - 1 else 'preChorus'
-        out.append({'style': style, 'song': f'{artist}/{song}', 'type': kind, 'minor': minor, 'bars': 8, 'notes': notes})
+        out.append({'style': style, 'song': f'{artist}/{song}', 'type': kind, 'bars': 8, 'notes': notes, **chords})
 json.dump(out, open(f'{sys.argv[2]}/style-notes.json', 'w'))
 print(len(out), 'sections of', {s: len({o['song'] for o in out if o['style'] == s}) for s in STYLES})
