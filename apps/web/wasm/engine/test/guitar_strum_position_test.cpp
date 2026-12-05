@@ -22,11 +22,9 @@ int main() {
     for (size_t i = 0; i < out.timeStrums.size() && i < 4; ++i) {
         expect(std::fabs(out.timeStrums[i].gridBeat - want[i]) < 1e-9, "gridBeat is the written beat");
         expect(out.timeStrums[i].start < out.timeStrums[i].gridBeat, "the sample starts a little before it");
-        // ... and lasts at least to its written end, counted from the beat (owner 2026-11-28: strums cut too short
-        // once they stopped at their length: the early start was not made up)
+        // ... and its length is the legacy's: written + 0.1 s at 110 bpm (TonalInstrument.h:118-122)
         const double written = (i % 2 == 0) ? 0.25 : 1.0;
-        expect(out.timeStrums[i].start + out.timeStrums[i].duration >= out.timeStrums[i].gridBeat + written,
-               "the strum sounds until its written end");
+        expect(std::fabs(out.timeStrums[i].duration - (written + 0.1 / 60.0 * 110.0)) < 1e-9, "the legacy's strum length");
     }
     if (failures == 0) std::printf("guitar_strum_position_test: all passed\n");
     return failures == 0 ? 0 : 1;
