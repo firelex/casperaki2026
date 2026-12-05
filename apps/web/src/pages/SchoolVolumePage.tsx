@@ -2,11 +2,11 @@ import { Link, useParams } from 'react-router-dom';
 import { Card } from '@teamsuzie/ui';
 
 import { SchoolHeader } from '../layout/SchoolHeader';
-import { findVolume, type School, type SchoolExercise } from '../schools/school';
+import { findVolume, type SchoolCatalogue, type SchoolItem } from '../schools/school';
 
 /** A volume of a school: its exercises as cards (number, title and what each teaches), each opening the
  *  exercise. An address that names no volume shows an error naming it. */
-export function SchoolVolumePage<E extends SchoolExercise>({ school }: { school: School<E> }) {
+export function SchoolVolumePage<I extends SchoolItem>({ school }: { school: SchoolCatalogue<I> }) {
   const params = useParams<{ volume: string }>();
   if (params.volume === undefined) throw new Error('SchoolVolumePage: the route has no :volume');
   const found = findVolume(school, params.volume);
@@ -34,7 +34,7 @@ export function SchoolVolumePage<E extends SchoolExercise>({ school }: { school:
               </div>
               {found.volume.exercises.length === 0 ? (
                 <p className="rounded-[12px] border border-dashed border-line bg-panel p-6 text-[14px] text-white/60">
-                  Coming soon: the exercises of this volume are not written yet.
+                  Coming soon: the {school.itemName}s of this volume are not written yet.
                 </p>
               ) : (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
@@ -52,7 +52,7 @@ export function SchoolVolumePage<E extends SchoolExercise>({ school }: { school:
                         </span>
                         <span className="text-[13px] leading-snug text-white/60">{e.teaches}</span>
                         <span className="mt-auto pt-1 text-[12px] text-white/40">
-                          {e.meter}/4 · {e.bars} bars
+                          {school.cardNote(e)}
                         </span>
                       </Card>
                     </Link>

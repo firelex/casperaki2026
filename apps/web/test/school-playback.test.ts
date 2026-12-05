@@ -6,7 +6,7 @@ import { PIANO_SCHOOL } from '../src/schools/piano/volumes';
 import { exerciseLoop, findExercise, findVolume } from '../src/schools/school';
 import { VOLUME_1 } from '../src/schools/piano/volume1';
 
-const PIANO = { title: 'Piano school', volumes: PIANO_SCHOOL };
+const PIANO = { title: 'Piano school', volumes: PIANO_SCHOOL, itemName: 'exercise' as const };
 
 /** A made-up exercise (the volume's data is written elsewhere): one right-hand C a beat, `bars` bars of `meter`. */
 const synthetic = (meter: 3 | 4, bars: number): Exercise => ({

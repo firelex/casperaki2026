@@ -101,7 +101,7 @@
     readonly examples: readonly Example[];
     readonly practice: readonly PracticeStep[];
   }
-  export const FADER_MIN_DB = -30; export const FADER_MAX_DB = 12; export const FADER_STEP_DB = 1;
+  export const FADER_TRAVEL_DB = 24; export const FADER_STEP_DB = 1; // NOTE: FADER_TRAVEL_DB replaced FADER_MIN_DB/FADER_MAX_DB: a fader moves ±24 from the step's start
   ```
 - Produces (`check.ts`):
   ```ts
@@ -163,7 +163,7 @@
   `usePracticeMix` keeps the settings in state, starts from `step.start`, and (re)applies every lane's trim, the muted set and the solo set to `patternPlayer` whenever the settings change **and** whenever the player reports `key` loaded (state `key === key` and status leaves `loading`). Switching step or lesson resets to that step's `start`.
   `setOutputGainDb`: a `GainNode` inserted in `output()` before the analyser tap; default 0 dB.
 
-- Page layout (match the drum and piano lesson pages' header, colours and spacing): title and "teaches"; theory paragraphs; each example as a pair of buttons "Play: <a.label>" / "Play: <b.label>" that loop the example's section with that mix (switching while playing changes the mix live, no reload); the practice step(s) as tabs when more than one; Play/Stop, the step's task text, one fader per `fader` control (range `FADER_MIN_DB..FADER_MAX_DB`, step `FADER_STEP_DB`, the value is **not** shown as a number, only the fader position), Mute/Solo toggles, a listening-volume slider when `listeningVolume`, Reset, Check (shows "Well done!" or the rule's message); the tutor panel (Task 7) beside it at ≥1024 px wide, below it otherwise.
+- Page layout (match the drum and piano lesson pages' header, colours and spacing): title and "teaches"; theory paragraphs; each example as a pair of buttons "Play: <a.label>" / "Play: <b.label>" that loop the example's section with that mix (switching while playing changes the mix live, no reload); the practice step(s) as tabs when more than one; Play/Stop, the step's task text, one fader per `fader` control (range `-FADER_TRAVEL_DB..FADER_TRAVEL_DB` (FADER_TRAVEL_DB replaced the old FADER_MIN_DB/FADER_MAX_DB), step `FADER_STEP_DB`, the value is **not** shown as a number, only the fader position), Mute/Solo toggles, a listening-volume slider when `listeningVolume`, Reset, Check (shows "Well done!" or the rule's message); the tutor panel (Task 7) beside it at ≥1024 px wide, below it otherwise.
 - Song key: `production:<songId>` (the mix changes are live, so one load per song).
 
 - [ ] **Step 1: Write the failing tests:** with a fake player: opening a lesson pauses `livePlayer`; a fader moved before load is applied when the fake reports loaded; Reset returns to `start` and re-applies it; Check shows the rule's message, then "Well done!" after moving the fader into range; a second step's tab starts from its own `start`; `setOutputGainDb(-12)` sets the gain node to `10 ** (-12/20)`.
@@ -196,7 +196,7 @@
 
 **Content:** the 12 lessons of the spec's volume 1 list, in that order, titles as listed. For each: 2-4 theory paragraphs drawn from `apps/brain/data/guide/*.md` (levels, studio, drums, bass, vocals, arrangement, song-form), rewritten for beginners of school age; one or two examples; the practice step(s) with rules. Shapes fixed by the spec: lesson 8 has `listeningVolume`; lesson 9 has two steps ("Verse" on a verse, "Chorus" on a chorus); lesson 11 starts with every offered fader at −20 dB; lesson 12 offers every main lane's fader. Ranges are tuned by listening on the approved songs (Task 5).
 
-- [ ] **Step 1: Write the failing tests:** web: 12 lessons numbered 1-12; every lane named in a control, rule, start or example exists in the lesson's song (the test reads the song files from `apps/brain/data/school-songs/` by path); every section exists; every fader range lies within `FADER_MIN_DB..FADER_MAX_DB`; for every step `checkStep(step, step.start).ok === false`, and a target built from the middle of each fader range and each muted rule's `want` passes; no theory or message text contains a dB number (`/\d+\s*dB/`). Brain: every song a lesson names exists.
+- [ ] **Step 1: Write the failing tests:** web: 12 lessons numbered 1-12; every lane named in a control, rule, start or example exists in the lesson's song (the test reads the song files from `apps/brain/data/school-songs/` by path); every section exists; every fader range lies within `-FADER_TRAVEL_DB..FADER_TRAVEL_DB` (FADER_TRAVEL_DB replaced the old FADER_MIN_DB/FADER_MAX_DB); for every step `checkStep(step, step.start).ok === false`, and a target built from the middle of each fader range and each muted rule's `want` passes; no theory or message text contains a dB number (`/\d+\s*dB/`). Brain: every song a lesson names exists.
 - [ ] **Step 2:** Run; FAIL. **Step 3:** Write the lessons; tune ranges by listening on the approved songs. **Step 4:** Run; PASS. **Step 5:** Commit.
 
 ### Task 9: Try it in a browser, document, hand over

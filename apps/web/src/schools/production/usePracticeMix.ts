@@ -1,0 +1,63 @@
+// The pupil's settings for one practice step: they start from the step's `start` (the mix that is wrong) and go back
+// to it on Reset, on another step and on another lesson. What is heard is applied to the player by LessonAudio
+// (lessonAudio.ts): the examples and the practice share one loaded song, and only the part playing sets its mix.
+
+import { useState } from 'react';
+
+import type { MixSettings, PracticeStep } from './lesson';
+
+export interface PracticeMixState {
+  readonly key: string;
+  readonly step: PracticeStep;
+  readonly settings: MixSettings;
+}
+
+/** The state for `key` and `step`: kept while both are the same, else the step's start. */
+export function practiceMixFor(prev: PracticeMixState | undefined, key: string, step: PracticeStep): PracticeMixState {
+  return prev && prev.key === key && prev.step === step ? prev : { key, step, settings: step.start };
+}
+
+/** Reset: the step's start again, for the same key and step. */
+export function practiceMixReset(st: PracticeMixState): PracticeMixState {
+  return { key: st.key, step: st.step, settings: st.step.start };
+}
+
+/** The settings with one lane's fader at `db` (dB from the song's standard mix). */
+export function withTrim(s: MixSettings, lane: string, db: number): MixSettings {
+  if (!Number.isFinite(db)) throw new Error(`withTrim: the level of "${lane}" must be a number of dB, got ${db}`);
+  return { ...s, trims: { ...s.trims, [lane]: db } };
+}
+
+/** Where a lane's fader sits on its slider: the movement from the step's start (0 = where the step started it). */
+export function faderPosition(step: PracticeStep, s: MixSettings, lane: string): number {
+  return (s.trims[lane] ?? 0) - (step.start.trims[lane] ?? 0); // a lane missing from trims is at the standard mix (0)
+}
+
+/** The settings with one lane's fader moved to `position` on its slider: its trim is the start's plus the position. */
+export function withFaderAt(step: PracticeStep, s: MixSettings, lane: string, position: number): MixSettings {
+  return withTrim(s, lane, (step.start.trims[lane] ?? 0) + position);
+}
+
+/** The settings with one lane muted or not. */
+export function withMuted(s: MixSettings, lane: string, on: boolean): MixSettings {
+  const muted = s.muted.filter((l) => l !== lane);
+  return { ...s, muted: on ? [...muted, lane] : muted };
+}
+
+/** The settings with one lane soloed or not. */
+export function withSolo(s: MixSettings, lane: string, on: boolean): MixSettings {
+  const solo = s.solo.filter((l) => l !== lane);
+  return { ...s, solo: on ? [...solo, lane] : solo };
+}
+
+/** The practice settings of `step` on the song played under `key`; a new key or step starts again from its start. */
+export function usePracticeMix(key: string, step: PracticeStep): { settings: MixSettings; set(next: MixSettings): void; reset(): void } {
+  const [stored, setStored] = useState<PracticeMixState>(() => practiceMixFor(undefined, key, step));
+  const current = practiceMixFor(stored, key, step);
+  if (current !== stored) setStored(current);
+  return {
+    settings: current.settings,
+    set: (next) => setStored({ key, step, settings: next }),
+    reset: () => setStored(practiceMixReset(current)),
+  };
+}

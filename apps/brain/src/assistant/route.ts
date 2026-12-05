@@ -1,7 +1,7 @@
 // POST /api/assistant/chat — the song assistant beside the Song tab.
 //
 // Body (the @teamsuzie/ui ChatThread request plus the open song):
-//   { message, chatId (unused), history: [{role, content}], songId, song, title }
+//   { message, chatId (unused), history: [{role, content}], songId, song, title, pro, mix?, levels?, parts? }
 // Answer: server-sent events, one `data: <json>` per event, of the ChatThread kinds
 //   chunk {text} | tool_call {id,name,args} | tool_result {id,name,result} |
 //   tool_error {id,name,error} | done | error {message}
@@ -14,11 +14,11 @@ import { z } from 'zod';
 
 import type { SongsStore } from '../store.js';
 import type { AssistantLlm, ChatMessage } from './llm.js';
+import { LevelsSchema, PartsSchema } from './explain.js';
 import { songSummary } from './summary.js';
 import { MixSnapshotSchema } from './mixTools.js';
-import { runTool, toolSpecs, ToolError, type ToolContext } from './tools.js';
-
-const MAX_ROUNDS = 10;
+import { MAX_ROUNDS, runToolLoop } from './loop.js';
+import { runTool, toolSpecs, type ToolContext } from './tools.js';
 
 const Body = z.object({
   message: z.string().min(1).max(4000),
@@ -27,24 +27,40 @@ const Body = z.object({
   songId: z.string().min(1),
   song: z.unknown(),
   title: z.string().default(''),
-  /** Pro mode is on: the mix as the page shows it (the mix tools are offered only then). */
+  /** Pro mode is on: the mix can be changed. */
+  pro: z.boolean(),
+  /** What the page read of the song so far: its mix, measured levels and the notes the engine plays. */
   mix: MixSnapshotSchema.optional(),
+  levels: LevelsSchema.optional(),
+  parts: PartsSchema.optional(),
+  /** Why the page could not read the mix and notes, or the levels. */
+  problems: z.object({ mix: z.string().optional(), levels: z.string().optional() }).default({}),
 });
 
 function systemPrompt(song: Song, title: string, pro: boolean): string {
   return [
-    'You are the assistant inside Casperaki, an app that writes songs. The user has one song open in the song editor, and you help them change and play it.',
-    'You change the song only through the tools you are given. Each tool does exactly one thing the user could also do by hand in the editor. Every change you make can be undone by the user.',
-    'How to work:',
+    'You are the assistant inside Casperaki, an app for learning how songs are written and produced. The user has one song open in the song editor. You do two things: you explain this song (how it is composed, how it is mixed, and why), and you change or play it when asked.',
+    '',
+    'Answering questions:',
+    '- A question is never a request to change the song. Answer it; you may offer one change at the end, but only one that your tools can make.',
+    '- Look before you answer. Use the explain_ and get_ tools to see what this song really does, and read_guide for the principle behind it. Then connect the two: what happens here, why it works, and what to listen for or try. Do not announce that you are going to look, and never mention your tools or the guide: the user cannot see them.',
+    '- The user may name an effect plugin (Thunder, Huge, Logical4, Simple Side …): get_mix lists the plugins on every bus, get_bus explains them.',
+    '- Speak to a learner: plain words, and explain a technical term the first time you use it. Teach principles, not statistics. Give numbers only where they help (a bar, a note, a level in dB).',
+    '- Be as short as the question allows: usually under 150 words, as one to three short paragraphs or a short list. Give more when the user asks for detail. No tables.',
+    '- Level advice: look at get_levels and get_mix first. Suggest a direction and a small step in dB for a named track, and what to listen for. There is no single correct level, so do not claim one.',
+    '- Be honest about reasons. The tools and the guide say what Casperaki does and why; many single choices were drawn by chance among options that fit. Never invent an intention, and never defend a weakness: if a part can hardly be heard, or clashes, say that it may be worth fixing. If you cannot find something out, say so.',
+    '',
+    'Changing the song:',
+    '- You change the song only through the tools you are given. Each tool does exactly one thing the user could also do by hand in the editor. Every change you make can be undone by the user.',
     '- Do what the user asks with as few tool calls as needed, then answer in one or two short, friendly sentences saying what you did. Do not list ids.',
     '- Use the exact section and track names shown below. Section names are like verse1, chorus1, bridge1.',
     '- To change a sound, first find one with search_sounds and use the id it gives you. For a track, search with useAs set to the track kind; for a drum part, search with the family of that part (see get_drum_kit). Prefer sounds in the song\'s style. Never make up an id.',
     '- If a tool refuses, read why, fix the arguments and try again, or tell the user plainly what is not possible.',
-    '- If the request is unclear, ask one short question instead of guessing.',
-    '- You cannot sing or make the music video here, and you cannot change the lyrics (the user right-clicks the Vocal track for a new melody); say so if asked.',
+    '- If a request for a change is unclear, ask one short question instead of guessing.',
+    '- You cannot sing or make the music video here, and you cannot change notes of the melody or lyrics (the user right-clicks the Vocal track for a melody and lyrics); say so if asked. Chords cannot be edited anywhere in Casperaki. Never describe a menu, button or window you have not read about here or in read_guide.',
     pro
-      ? '- Pro mode is on: you can read the mix (get_mix, get_bus) and change it (set_track_mix, set_bus_setting, reset_mix). Levels, sends and buses are set per instrument type, so tracks of the same type change together; say so when it happens. Read the mix before changing it.'
-      : '- Pro mode is off, so you cannot read or change the mix (levels, sends, buses, plugins). If asked, tell the user to press the Pro button above the mixer first.',
+      ? '- Pro mode is on: you can change the mix (set_track_mix, set_bus_setting, reset_mix). Levels, sends and buses are set per instrument type, so tracks of the same type change together; say so when it happens. Read the mix before changing it.'
+      : '- Pro mode is off: you can read the mix and give advice on it, but not change it. To change it, the user turns on Pro (at the right of the bar above the mixer).',
     '',
     'The song as it is right now:',
     songSummary(song, title),
@@ -77,8 +93,8 @@ export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: 
     const abort = new AbortController();
     res.on('close', () => abort.abort());
 
-    const ctx: ToolContext = { song, title: body.data.title, ...(body.data.mix ? { mix: body.data.mix } : {}) };
-    const pro = Boolean(ctx.mix);
+    const { title, pro, mix, levels, parts, problems } = body.data;
+    const ctx: ToolContext = { song, title, pro, mix, levels, parts, problems };
     const tools = pro ? toolsFor.pro : toolsFor.plain;
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt(ctx.song, ctx.title, pro) },
@@ -86,39 +102,18 @@ export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: 
       { role: 'user', content: body.data.message },
     ];
     try {
-      for (let round = 0; round < MAX_ROUNDS; round++) {
-        const turn = await deps.llm.turn(messages, tools, (text) => send({ type: 'chunk', text }), abort.signal);
-        if (turn.toolCalls.length === 0) {
-          send({ type: 'done' });
-          return res.end();
-        }
-        messages.push({ role: 'assistant', content: turn.content || null, tool_calls: turn.toolCalls });
-        let changed = false;
-        for (const call of turn.toolCalls) {
-          const { id, function: fn } = call;
-          let args: unknown;
-          try {
-            args = JSON.parse(fn.arguments);
-          } catch {
-            const error = `The arguments for ${fn.name} are not valid JSON.`;
-            send({ type: 'tool_error', id, name: fn.name, error });
-            messages.push({ role: 'tool', tool_call_id: id, content: `Error: ${error}` });
-            continue;
-          }
-          send({ type: 'tool_call', id, name: fn.name, args });
-          try {
-            const result = await runTool(fn.name, args, ctx);
-            if (result.song) changed = true;
-            send({ type: 'tool_result', id, name: fn.name, result });
-            messages.push({ role: 'tool', tool_call_id: id, content: result.summary });
-          } catch (err) {
-            if (!(err instanceof ToolError)) throw err;
-            send({ type: 'tool_error', id, name: fn.name, error: err.message });
-            messages.push({ role: 'tool', tool_call_id: id, content: `Error: ${err.message}` });
-          }
-        }
-        // The model always sees the song as it is now.
-        if (changed) messages[0] = { role: 'system', content: systemPrompt(ctx.song, ctx.title, pro) };
+      const finished = await runToolLoop({
+        llm: deps.llm,
+        messages,
+        tools,
+        send,
+        signal: abort.signal,
+        runTool: (name, args) => runTool(name, args, ctx),
+        refreshSystem: () => systemPrompt(ctx.song, ctx.title, pro),
+      });
+      if (finished) {
+        send({ type: 'done' });
+        return res.end();
       }
       send({ type: 'error', message: `The assistant stopped after ${MAX_ROUNDS} rounds of tool calls without finishing. The edits made so far are kept.` });
       res.end();
