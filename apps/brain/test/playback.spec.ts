@@ -92,10 +92,10 @@ describe('in-browser playback', () => {
     expect(drum).not.toContain('-ss');
     expect((await fetch(h.url + pb.stubs[0]!)).status).toBe(200);
 
-    // The Dry switch on a saved song: its own engine input.
+    // The Dry switch on a saved song: the dry song's engine input (here, without sung takes, the song itself).
     const dry = (await (await fetch(`${h.url}/api/songs/${id}/playback?dry=1`)).json()) as Payload & { dryVocals: boolean };
     expect(dry.dryVocals).toBe(true);
-    expect(dry.songId).not.toBe(id);
+    expect(dry.songId).toBe(id);
   });
 
   it('a library recording changed on disk gets new slice ids, so browsers fetch it again (owner 2026-11-28: a bass fixed in the library)', async () => {
