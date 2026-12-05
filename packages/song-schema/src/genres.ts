@@ -239,16 +239,23 @@ export type VocalSendLifts = Readonly<Partial<Record<SongSectionType, VocalSendL
 /** EDM's own recipe (BASE_GENRE_RECIPES.edm, docs/71-edm-club.md), shared by Casperaki Dance – Extended. */
 /** Casperaki Pop's harder drums (owner 2026-11-28): the drums +4 dB, the kick bus's Thunder 0.41 -> 0.65 and its output
  *  0.53 -> 0.62, the drum bus's Pyewacket input 0.83 -> 1.0 and its output 0.5 -> 0.6. Owner 2026-12-05 on "Nobody
- *  knows" (Dance): "Louder drums [are] better", then "Give the louder drums to bright pop as well": new Dance and Bright
- *  pop songs start with them too (without Casperaki Pop's pad, synth and keys cuts). */
+ *  knows" (Dance): "Louder drums [are] better", then "Give the louder drums to bright pop as well": new Bright pop songs
+ *  start with them too (without Casperaki Pop's pad, synth and keys cuts). Dance then took only the kick (HARDER_KICK). */
 const HARDER_DRUMS: { readonly lanes: { readonly Drums: { readonly volumeDb: number } }; readonly buses: Record<string, Record<string, number[]>> } = {
   lanes: { Drums: { volumeDb: 4 } },
   buses: { kicks: { '1': [0.65, 1], '3': [0.62] }, drums: { '1': [1, 0.499824703, 0.455113977], '3': [0.6] } },
 };
 
+/** Dance's harder kick (owner 2026-12-05, of the whole kit louder or only the kick: "I like the harder kick"): the kick
+ *  as loud as with HARDER_DRUMS, carried by the kick bus alone (Thunder pushed, its output 0.62 -> 0.7805: Console8SubOut
+ *  is 40 log10(p / p0) dB, so 4 dB more), the snares, claps and hats at the standard level. */
+const HARDER_KICK: { readonly buses: Record<string, Record<string, number[]>> } = {
+  buses: { kicks: { '1': [0.65, 1], '3': [0.7805] } },
+};
+
 const EDM_CLUB: GenreRecipe = {
     label: 'Dance',
-    mix: { lanes: { ...HARDER_DRUMS.lanes }, buses: HARDER_DRUMS.buses },
+    mix: { lanes: {}, buses: HARDER_KICK.buses },
     blurb: 'Club drops and synth leads',
     base: 'edm',
     // Measured: a sung intro over chords with no drums; a verse of kick, clap and offbeat bass under chord stabs; a
