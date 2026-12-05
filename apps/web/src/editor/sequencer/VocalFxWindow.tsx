@@ -57,7 +57,7 @@ export function savedNotice(r: { readonly withOtherEdits: boolean }): string | u
 const SMALL = 'h-7 rounded-full border border-white/25 bg-transparent px-3 text-[12px] text-white hover:border-white/60 hover:bg-transparent';
 
 /** The Active button's look when on, and the hint on each state. */
-const ACTIVE = 'h-7 shrink-0 rounded-full border border-emerald-400/50 bg-emerald-500/15 px-3 text-[12px] text-emerald-300 hover:border-emerald-300 hover:bg-emerald-500/25';
+const ACTIVE = 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300 hover:border-emerald-300 hover:bg-emerald-500/25';
 const ACTIVE_HINT = 'Active: it plays, and every new run of Add vocal FX keeps it. Click to make it inactive.';
 const INACTIVE_HINT = 'Inactive: it is silent, and a new run of Add vocal FX may replace it. Click to make it active.';
 
@@ -76,8 +76,9 @@ export interface RowButtons {
   busy?: boolean;
 }
 
-/** One effect: section, words, effect, reason, its play buttons (none when it is out of date), Active or Inactive, and
- *  Delete (owner 2026-12-05). */
+/** One effect, on two lines (owner 2026-12-05: too many buttons, Delete ran past the edge): the section, the effect
+ *  and its words, its play buttons (none when it is out of date), Active or Inactive and a Delete icon on top; why it
+ *  is there, any note and Re-render small underneath. */
 export function VocalFxRow({
   row,
   onPlay,
@@ -91,59 +92,117 @@ export function VocalFxRow({
   /** The row of the effect clicked on the timeline (Pro mode): marked and scrolled to. */
   highlighted?: boolean;
 } & RowButtons) {
+  const { rerender, ...actions } = buttons;
   return (
     <li
       data-fx-id={row.id}
-      className={`flex items-center gap-3 rounded-[8px] px-3 py-2 text-[13px] ${highlighted ? 'bg-white/[0.10] ring-1 ring-accent' : 'bg-white/[0.04]'}`}
+      className={`flex min-w-0 flex-col gap-0.5 rounded-[8px] px-3 py-2 text-[13px] ${highlighted ? 'bg-white/[0.10] ring-1 ring-accent' : 'bg-white/[0.04]'}`}
       aria-label={`${row.effect} on “${row.words}” in ${row.section}`}
       {...(highlighted ? { 'aria-current': true } : {})}
     >
-      <span className="w-[84px] shrink-0 text-white/70">{row.section}</span>
-      <span className="w-[140px] shrink-0 truncate text-white">“{row.words}”</span>
-      <span className="w-[100px] shrink-0 font-medium text-white">{row.effect}</span>
-      <span className="min-w-0 flex-1 truncate text-white/55">{row.reason}</span>
-      {row.backingsNote !== undefined ? <span className="shrink-0 text-[12px] text-white/45">{row.backingsNote}</span> : null}
-      <RowPreviews row={row} onPlay={onPlay} onInSong={onInSong} />
-      <RowActions row={row} active={row.on} what={`the ${row.effect.toLowerCase()} on “${row.words}”`} {...buttons} />
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="w-[72px] shrink-0 truncate text-white/70">{row.section}</span>
+        <span className="min-w-0 flex-1 truncate">
+          <span className="font-medium text-white">{row.effect}</span>
+          <span className="text-white/70"> on “{row.words}”</span>
+        </span>
+        <RowPreviews row={row} onPlay={onPlay} onInSong={onInSong} />
+        <RowActions row={row} active={row.on} what={`the ${row.effect.toLowerCase()} on “${row.words}”`} {...actions} />
+      </div>
+      <RowNotes row={row} {...(rerender !== undefined ? { rerender } : {})} busy={buttons.busy ?? false} />
     </li>
   );
 }
 
-/** An effect's play buttons ("▶ with", "▶ without", and "▶ in song" when `onInSong` is given), or why it has none. */
-function RowPreviews({ row, onPlay, onInSong }: { row: VocalFxRowData; onPlay(which: 'with' | 'without'): void; onInSong?: (() => void) | undefined }) {
+/** Why the effect is there, and what to know about it (out of date, its take muted, no previews, the backing vocals
+ *  silent under it), with Re-render for one made by an older version: one small line under the effect. */
+function RowNotes({ row, rerender, busy }: { row: VocalFxRowData; rerender?: RowButtons['rerender']; busy: boolean }) {
+  const notes = [
+    row.state === 'outOfDate' ? (row.outOfDateNote ?? 'out of date: run Add vocal FX again') : undefined,
+    row.state === 'takeMuted' ? 'silent: its take is muted here (for example under the rap)' : undefined,
+    row.state !== 'outOfDate' ? row.previewNote : undefined,
+    row.backingsNote,
+  ].filter((n): n is string => n !== undefined);
   return (
-    <>
-      {row.state === 'outOfDate' ? (
-        <span className="shrink-0 text-[12px] text-white/45">{row.outOfDateNote !== undefined ? row.outOfDateNote : 'out of date: run Add vocal FX again'}</span>
-      ) : (
-        <span className="flex shrink-0 items-center gap-1">
-          {row.state === 'takeMuted' ? <span className="mr-1 text-[12px] text-white/45">silent: its take is muted here (for example under the rap)</span> : null}
-          {row.previewNote !== undefined ? (
-            <span className="mr-1 text-[12px] text-white/45">{row.previewNote}</span>
-          ) : (
-            <>
-              <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => onPlay('with')}>
-                ▶ with
-              </Button>
-              <Button type="button" size="sm" variant="outline" className={SMALL} onClick={() => onPlay('without')}>
-                ▶ without
-              </Button>
-            </>
-          )}
-          {onInSong !== undefined && row.state === 'playing' ? (
-            <Button type="button" size="sm" variant="outline" className={SMALL} onClick={onInSong} disabled={!row.on} {...(row.on ? {} : { title: IN_SONG_OFF_HINT })}>
-              ▶ in song
-            </Button>
-          ) : null}
+    <div className="flex min-w-0 items-baseline gap-2 pl-[84px] text-[12px] text-white/50">
+      <span className="min-w-0 flex-1 truncate" title={row.reason}>
+        {row.reason}
+      </span>
+      {notes.map((n) => (
+        <span key={n} className="shrink-0 text-white/45">
+          {n}
         </span>
-      )}
-    </>
+      ))}
+      <Rerender row={row} rerender={rerender} busy={busy} />
+    </div>
   );
 }
 
-const QUIET = 'h-7 shrink-0 rounded-full px-3 text-[12px] text-white/60 hover:bg-white/10 hover:text-white';
+/** Re-render as a small link, or why there is none (absent: not made by an older version). */
+function Rerender({ row, rerender, busy }: { row: VocalFxRowData; rerender: RowButtons['rerender']; busy: boolean }) {
+  if (rerender === undefined) return null;
+  if (!('onSelect' in rerender)) {
+    return (
+      <span className="shrink-0 text-white/45" title="Made by an older version: it plays as it is, but cannot be rendered again">
+        no re-render: {rerender.why}
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="shrink-0 text-white/70 underline underline-offset-2 hover:text-white disabled:opacity-50"
+      disabled={busy}
+      title={`Made by an older version (its preview is the old kind): render it again in its place, with full previews; it arrives active.${rerender.note ? ` ${rerender.note}` : ''}`}
+      aria-label={`Re-render the ${row.effect.toLowerCase()} on “${row.words}”`}
+      onClick={rerender.onSelect}
+    >
+      Re-render
+    </button>
+  );
+}
 
-/** An effect's Active or Inactive, Re-render and Delete. `row`: the effect they act on (a position's chosen one);
+/** The play buttons joined in one small pill: "▶ with", "▶ without", and "▶ in song" when `onInSong` is given. None
+ *  when it is out of date or has no previews (RowNotes says why). */
+function RowPreviews({ row, onPlay, onInSong }: { row: VocalFxRowData; onPlay(which: 'with' | 'without'): void; onInSong?: (() => void) | undefined }) {
+  if (row.state === 'outOfDate') return null;
+  const previews = row.previewNote === undefined;
+  const inSong = onInSong !== undefined && row.state === 'playing';
+  if (!previews && !inSong) return null;
+  return (
+    <span className="flex shrink-0 items-center divide-x divide-white/20 overflow-hidden rounded-full border border-white/25 text-[12px]">
+      {previews ? (
+        <>
+          <button type="button" className={PILL} onClick={() => onPlay('with')}>
+            ▶ with
+          </button>
+          <button type="button" className={PILL} onClick={() => onPlay('without')}>
+            ▶ without
+          </button>
+        </>
+      ) : null}
+      {inSong ? (
+        <button type="button" className={PILL} onClick={onInSong} disabled={!row.on} {...(row.on ? {} : { title: IN_SONG_OFF_HINT })}>
+          ▶ in song
+        </button>
+      ) : null}
+    </span>
+  );
+}
+
+/** One part of the joined play pill. */
+const PILL = 'h-7 px-2.5 text-white hover:bg-white/10 disabled:cursor-default disabled:text-white/35 disabled:hover:bg-transparent';
+
+/** The Delete icon: a bin. */
+function BinIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+    </svg>
+  );
+}
+
+/** An effect's Active or Inactive, and Delete (a bin icon). `row`: the effect they act on (a position's chosen one);
  *  undefined at a position with none chosen. `active`: whether it plays. `what`: it in words, for the labels. */
 function RowActions({
   row,
@@ -153,14 +212,14 @@ function RowActions({
   onDeactivate,
   onDelete,
   activateEvery,
-  rerender,
   busy = false,
-}: { row: VocalFxRowData | undefined; active: boolean; what: string } & RowButtons) {
+}: { row: VocalFxRowData | undefined; active: boolean; what: string } & Omit<RowButtons, 'rerender'>) {
   const outOfDate = row?.state === 'outOfDate';
+  const toggle = 'h-7 w-[92px] shrink-0 rounded-full px-0 text-[12px]';
   return (
     <>
       {active ? (
-        <Button type="button" size="sm" variant="outline" className={ACTIVE} disabled={busy} title={ACTIVE_HINT} aria-pressed aria-label={`Make ${what} inactive`} onClick={onDeactivate}>
+        <Button type="button" size="sm" variant="outline" className={`${toggle} ${ACTIVE}`} disabled={busy} title={ACTIVE_HINT} aria-pressed aria-label={`Make ${what} inactive`} onClick={onDeactivate}>
           ● Active
         </Button>
       ) : activateEvery === undefined ? (
@@ -168,7 +227,7 @@ function RowActions({
           type="button"
           size="sm"
           variant="outline"
-          className={SMALL}
+          className={`${toggle} ${SMALL}`}
           disabled={busy || outOfDate}
           title={outOfDate ? 'Out of date: it cannot be made active' : INACTIVE_HINT}
           aria-pressed={false}
@@ -184,7 +243,7 @@ function RowActions({
               type="button"
               size="sm"
               variant="outline"
-              className={SMALL}
+              className={`${toggle} ${SMALL}`}
               disabled={busy || outOfDate}
               title={outOfDate ? 'Out of date: it cannot be made active' : INACTIVE_HINT}
               aria-pressed={false}
@@ -203,36 +262,17 @@ function RowActions({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {rerender === undefined || !('onSelect' in rerender) ? null : (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className={QUIET}
-          disabled={busy}
-          title={`Made by an older version (its preview is the old kind): render it again in its place, with full previews; it arrives active.${rerender.note ? ` ${rerender.note}` : ''}`}
-          aria-label={`Re-render ${what}`}
-          onClick={rerender.onSelect}
-        >
-          Re-render
-        </Button>
-      )}
-      {rerender === undefined || 'onSelect' in rerender ? null : (
-        <span className="shrink-0 text-[12px] text-white/45" title="Made by an older version: it plays as it is, but cannot be rendered again">
-          no re-render: {rerender.why}
-        </span>
-      )}
       <Button
         type="button"
         size="sm"
         variant="ghost"
-        className={QUIET}
+        className="size-7 shrink-0 rounded-full p-0 text-white/50 hover:bg-red-500/15 hover:text-red-300"
         disabled={busy}
-        title={row === undefined ? 'Remove all these alternatives; Add vocal FX will not suggest them on these words here again' : 'Remove this effect from the list; Add vocal FX will not suggest it on these words here again'}
+        title={row === undefined ? 'Delete all these alternatives; Add vocal FX will not suggest them on these words here again' : 'Delete this effect; Add vocal FX will not suggest it on these words here again'}
         aria-label={`Delete ${what}`}
         onClick={onDelete}
       >
-        Delete
+        <BinIcon />
       </Button>
     </>
   );
@@ -261,6 +301,7 @@ export function VocalFxGroupRow({
   highlighted?: boolean;
 } & RowButtons) {
   const busy = buttons.busy ?? false;
+  const { rerender, ...actions } = buttons;
   if (group.members.length === 1) {
     const row = group.members[0]!;
     return <VocalFxRow row={row} onPlay={(which) => onPlay(row, which)} onInSong={onInSong} highlighted={highlighted} {...buttons} />;
@@ -271,39 +312,46 @@ export function VocalFxGroupRow({
   const where = `“${group.words}” in ${group.section}`;
   return (
     <li
-      className={`flex flex-col gap-1.5 rounded-[8px] px-3 py-2 text-[13px] ${highlighted ? 'bg-white/[0.10] ring-1 ring-accent' : 'bg-white/[0.04]'}`}
+      className={`flex min-w-0 flex-col gap-1 rounded-[8px] px-3 py-2 text-[13px] ${highlighted ? 'bg-white/[0.10] ring-1 ring-accent' : 'bg-white/[0.04]'}`}
       aria-label={`${group.members.length} alternative effects on ${where}`}
       {...(highlighted ? { 'aria-current': true } : {})}
     >
-      <div className="flex items-center gap-3">
-        <span className="w-[84px] shrink-0 text-white/70">{group.section}</span>
-        <span className="w-[140px] shrink-0 truncate text-white">“{group.words}”</span>
-        <span className="w-[100px] shrink-0 font-mono text-[12px] text-white/55">{group.time}</span>
-        <span className="min-w-0 flex-1 truncate text-white/55">{group.members.length} alternatives</span>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="w-[72px] shrink-0 truncate text-white/70">{group.section}</span>
+        <span className="min-w-0 flex-1 truncate">
+          <span className="text-white">“{group.words}”</span>
+          <span className="text-white/55">
+            {' '}
+            · <span className="font-mono text-[12px]">{group.time}</span> · {group.members.length} alternatives
+          </span>
+        </span>
+        {selected !== undefined ? <Rerender row={selected} rerender={rerender} busy={busy} /> : null}
         {state === 'playing' ? (
-          <Button type="button" size="sm" variant="outline" className={SMALL} onClick={onInSong} disabled={selected === undefined} {...(selected === undefined ? { title: IN_SONG_NONE_HINT } : {})}>
-            ▶ in song
-          </Button>
+          <span className="flex shrink-0 overflow-hidden rounded-full border border-white/25 text-[12px]">
+            <button type="button" className={PILL} onClick={onInSong} disabled={selected === undefined} {...(selected === undefined ? { title: IN_SONG_NONE_HINT } : {})}>
+              ▶ in song
+            </button>
+          </span>
         ) : null}
         <RowActions
           row={selected}
           active={selected !== undefined}
           what={selected !== undefined ? `the ${selected.effect.toLowerCase()} on ${where}` : `the alternatives on ${where}`}
-          {...buttons}
+          {...actions}
         />
       </div>
-      <div role="radiogroup" aria-label={`The alternatives on ${where}`} className="flex flex-col gap-1 pl-8">
+      <div role="radiogroup" aria-label={`The alternatives on ${where}`} className="flex min-w-0 flex-col gap-1 pl-[72px]">
         {group.members.map((m) => {
           const isSelected = m.id === group.selectedId;
           return (
-            <div key={m.id} data-fx-id={m.id} className="flex items-center gap-3">
+            <div key={m.id} data-fx-id={m.id} className="flex min-w-0 items-center gap-3">
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
                 role="radio"
                 aria-checked={isSelected}
-                className={`h-7 w-[184px] shrink-0 justify-start gap-2 rounded-full px-2 text-[12px] ${isSelected ? 'bg-white/10 font-medium text-white' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}
+                className={`h-7 w-[170px] shrink-0 justify-start gap-2 rounded-full px-2 text-[12px] ${isSelected ? 'bg-white/10 font-medium text-white' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}
                 disabled={busy || m.state === 'outOfDate'}
                 title={isSelected ? 'This one plays' : 'Play this one instead'}
                 onClick={() => {
@@ -315,8 +363,12 @@ export function VocalFxGroupRow({
                 </span>
                 {m.effect}
               </Button>
-              {m.words !== group.words ? <span className="w-[140px] shrink-0 truncate text-white/70">“{m.words}”</span> : null}
-              <span className="min-w-0 flex-1 truncate text-white/55">{m.reason}</span>
+              <span className="min-w-0 flex-1 truncate text-[12px] text-white/50" title={m.reason}>
+                {m.words !== group.words ? <span className="text-white/70">“{m.words}” </span> : null}
+                {m.reason}
+              </span>
+              {m.state === 'outOfDate' ? <span className="shrink-0 text-[12px] text-white/45">{m.outOfDateNote ?? 'out of date: run Add vocal FX again'}</span> : null}
+              {m.state !== 'outOfDate' && m.previewNote !== undefined ? <span className="shrink-0 text-[12px] text-white/45">{m.previewNote}</span> : null}
               {m.backingsNote !== undefined ? <span className="shrink-0 text-[12px] text-white/45">{m.backingsNote}</span> : null}
               <RowPreviews row={m} onPlay={(which) => onPlay(m, which)} />
             </div>
@@ -476,7 +528,7 @@ export function VocalFxWindow({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 py-4">
           {stale.isError ? (
             <p className="text-[13px] text-err">Could not check the sung takes: {stale.error.message}</p>
           ) : !rows ? (

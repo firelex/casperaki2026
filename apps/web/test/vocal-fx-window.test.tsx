@@ -100,12 +100,12 @@ describe('active and inactive vocal effects (owner 2026-12-05)', () => {
     for (const html of [render(rows[1]!), render(rows[2]!)]) {
       expect(html).toContain('● Active');
       expect(html).toContain('aria-pressed="true"');
-      expect(html).toContain('>Delete<');
+      expect(html).toMatch(/aria-label="Delete the [^"]+"/u);
     }
     expect(render(rows[1]!)).toContain('aria-label="Make the hard tune on “believe” inactive"');
     const off = render(rows[3]!);
     expect(off).toContain('>Inactive<');
-    expect(off).toContain('>Delete<');
+    expect(off).toContain('aria-label="Delete the tape stop on “falling”"');
     for (const html of rows.map(render)) {
       expect(html).not.toMatch(/>(Approve|Unapprove|Reject|Pending)</u);
       expect(html).not.toContain('Approved');
@@ -116,7 +116,7 @@ describe('active and inactive vocal effects (owner 2026-12-05)', () => {
   it('an out-of-date inactive row cannot be made active, but can be deleted', () => {
     const html = render(vocalFxRows(song(), NO_STALE)[3]!);
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Inactive<\/button>/u);
-    expect(html).toMatch(/<button(?![^>]*disabled="")[^>]*>Delete<\/button>/u);
+    expect(html).toMatch(/<button(?![^>]*disabled="")[^>]*aria-label="Delete the tape stop on “falling”"/u);
   });
 
   it('Inactive mutes the row and keeps the others as they are; an approved one is un-approved first', () => {
