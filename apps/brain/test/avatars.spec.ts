@@ -240,7 +240,11 @@ describe('backstories', () => {
     expect(user!.content).toContain('Female pop voice, clear and dry');
     expect(user!.content).toContain('"Female" set of parts');
     expect(user!.content).toMatch(/head: Buns, colour "Lime"/u);
-    expect(user!.content).toMatch(/body: Body, colouring "Tan"/u);
+    // The base body (the same for everyone) and the voice's name (a label, possibly a person's name) are left out;
+    // the part names are catalogue labels the model must not repeat (a draft said "a fitness body").
+    expect(user!.content).not.toMatch(/body:/u);
+    expect(user!.content).not.toMatch(/voice is called/u);
+    expect(user!.content).toMatch(/names of parts in a catalogue/u);
   });
 
   it('polishes the user’s text, keeping the facts and the voice', async () => {

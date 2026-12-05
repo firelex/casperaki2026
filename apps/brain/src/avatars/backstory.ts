@@ -23,8 +23,13 @@ export interface BackstoryFacts {
 
 /** An anime singer's look in plain words: the character pack, then each part with its colouring and colour. */
 export function animeLook(recipe: AvatarRecipe, packTitle: string, manifest: PackManifest): string {
-  const lines = [`A cartoon (anime-style) 3D character, from the "${packTitle}" set of parts.`];
+  const lines = [
+    `A cartoon (anime-style) 3D character, from the "${packTitle}" set of parts. The words in quotes below are the names of ` +
+      'parts in a catalogue: describe what the singer looks like in your own words and never repeat those names.',
+  ];
   for (const [group, id] of Object.entries(recipe.parts)) {
+    // The base body is the same for every singer of the set: nothing to say about it.
+    if (group === 'body') continue;
     const item = packItem(manifest, group, id);
     if (!item) throw new Error(`backstory: the pack "${recipe.pack}" has no part "${id}" in "${group}"`);
     const extras: string[] = [];
@@ -103,7 +108,10 @@ export function draftMessages(facts: BackstoryFacts) {
     'describe their clothes or colours one by one; let the look set the mood and the character. ' +
     RULES;
   const voice = facts.voice
-    ? `Their singing voice is called "${facts.voice.name}"${facts.voice.description ? `. A description of the voice: "${facts.voice.description}"` : ' (no description of it is available)'}.`
+    ? // The voice's name is a label (it may be a person's name): only its description is given.
+      facts.voice.description
+      ? `A description of their singing voice: "${facts.voice.description}".`
+      : 'Their singing voice has no description.'
     : 'They have no singing voice chosen yet.';
   const user = `Write a backstory for a singer called "${facts.name}".\n${voice}\nHow they look:\n${facts.look}`;
   return [
