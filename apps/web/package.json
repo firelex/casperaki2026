@@ -28,7 +28,7 @@
     "react-router-dom": "^7.17.0",
     "svg2pdf.js": "^2.9.0",
     "@react-three/fiber": "^9.8.2",
-    "@casperaki/video": "git+https://github.com/firelex/casperaki-video.git#58c3eea7eb72dbb062c18b9e81ab15d9d51be911",
+    "@casperaki/video": "git+https://github.com/firelex/casperaki-video.git#70275e9e6efcca5d4bd8ba204ccc9c431080af88",
     "three": "^0.187.0",
     "@pixiv/three-vrm": "^3.6.0",
     "zod": "^4.6.7",

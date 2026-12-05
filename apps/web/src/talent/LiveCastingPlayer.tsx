@@ -14,6 +14,8 @@ import {
   continueRender,
   delayRender,
   liveReady,
+  liveRendererInfo,
+  type LiveRendererInfo,
   pendingLabels,
   resetLive,
   setLiveConfig,
@@ -61,6 +63,7 @@ export function LiveCastingPlayer({ manifest, stats }: { manifest: LiveCastingMa
   const [scene] = useState(() => sceneOf(manifest));
   const [scale, setScale] = useState(1);
   const [fps, setFps] = useState(0);
+  const [info, setInfo] = useState<LiveRendererInfo | null>(null);
   /** Seconds from opening the player to Play being offered (shown with ?stats). */
   const [loadSeconds, setLoadSeconds] = useState<number | null>(null);
   const [openedAt] = useState(() => performance.now());
@@ -203,6 +206,7 @@ export function LiveCastingPlayer({ manifest, stats }: { manifest: LiveCastingMa
       const now = performance.now();
       if (now - since >= 1000) {
         setFps(Math.round((drawn * 1000) / (now - since)));
+        setInfo(liveRendererInfo());
         drawn = 0;
         since = now;
       }
@@ -255,6 +259,7 @@ export function LiveCastingPlayer({ manifest, stats }: { manifest: LiveCastingMa
         {stats && loadSeconds !== null ? (
           <div className="absolute right-2 top-2 rounded bg-black/70 px-2 py-1 font-mono text-[12px] text-white">
             ready in {loadSeconds.toFixed(1)} s{phase.kind === 'playing' ? ` · ${fps} fps` : ''}
+            {info ? ` · ${info.shaders} shaders · ${info.drawCalls} draws · ${Math.round(info.triangles / 1000)}k tris` : ''}
           </div>
         ) : null}
       </div>
