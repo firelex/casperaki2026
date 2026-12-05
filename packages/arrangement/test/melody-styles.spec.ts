@@ -2,8 +2,10 @@
 import { MELODY_STYLES } from '@casperaki/song-schema/melody-styles';
 import { describe, expect, it } from 'vitest';
 
+import { freshGenerateParams, generatorContext } from '../src/context.js';
 import { SUNG_TYPES } from '../src/vocals/catchy/habits.js';
 import { LINE_FORMS, lineForm, type LineForm, type MelodyNote } from '../src/vocals/catchy/measure.js';
+import { melodyStyleOf } from '../src/vocals/catchy/params.js';
 import { loadMelodyStyles } from '../src/vocals/catchy/styles.js';
 
 /** Four lines of five notes; the same letter is the same tune. */
@@ -36,5 +38,19 @@ describe('what a style is measured by', () => {
     expect(s.lyrics.verse.syllables).toBeLessThan(8.2);
     expect(s.sections.chorus.measures.pitchRepeat.mean).toBeLessThan(0.45);
     expect(s.minorShare).toBeLessThan(0.25);
+  });
+});
+
+describe("a song's melody style", () => {
+  const params = (genre: string, melodyStyle?: string) => freshGenerateParams({ genre, key: 'C', bpm: 120, seed: 's', params: melodyStyle ? { melodyStyle } : {} });
+
+  it('is recorded with the song; none is the standard, Catchy hook', () => {
+    expect(melodyStyleOf(generatorContext(params('brightPop')))).toBeUndefined();
+    for (const style of MELODY_STYLES) expect(melodyStyleOf(generatorContext(params('brightPop', style)))).toBe(style);
+  });
+
+  it('an unknown one is refused, and so is any for Casperaki Techno, which keeps its older melodies', () => {
+    expect(() => params('brightPop', 'beatles')).toThrow(/melody style.*beatles/u);
+    expect(() => params('casperakiTechno', 'smoothFlow')).toThrow(/melody style.*Techno/u);
   });
 });
