@@ -1,4 +1,4 @@
-"""Adapter: Z-Image-Turbo — song artwork (text to image), on the Spark.
+"""Adapter: Z-Image-Turbo — song artwork (text to image).
 
 Z-Image-Turbo (https://huggingface.co/Tongyi-MAI/Z-Image-Turbo, Apache 2.0) is a 6B distilled text-to-image model
 (Qwen3-4B text encoder): 9 steps (8 model evaluations) without guidance, at 1024 px. It replaced segmind small-sd on
