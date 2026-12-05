@@ -20,8 +20,9 @@ export interface Judge {
  *  love2-7, bob2-21; Ice: ~/casperaki-data/casting/ice-takes/ice-gravel-7, the same words), so the speech service's reference (the same description, seed and words) IS that take, and every
  *  line is copied from it. */
 const APPROVED_TAKE_TEXT = {
-  // Ice is a real person's recording (a friend of the owner's, consented): <BRAIN_CASTING_MUSIC_DIR>/judge-voices/ice.wav.
-  ice: "The tv company hired some. Um, when we went to New York, it all kicked off in New York, they go really, really stroppy, and I was critical to some people, and they were waiting for me outside with base",
+  // Ice speaks in a made voice (owner 2026-12-05: ice-camp-42 of ~/casperaki-data/voicetest/ice-new, replacing the
+  // real recording before castings go public); these are that take's words.
+  ice: "Right. I'll be honest with you. The voice is there, the song is there, but you looked like you were waiting for a bus. Wake up, and you might just have something.",
   nicky: 'Okay, okay, hold on, Ice. Baby, that chorus? That chorus was everything. You owned that stage.',
   // Love is a real person's recording too (the owner's sample, 2026-11-29): <BRAIN_CASTING_MUSIC_DIR>/judge-voices/love.wav.
   love: "Camilla, honestly, don't make a production out of this. If you know what went wrong, then improve it. Sulking won't help anyone. Use your melodramatic behavior in the acting.",
@@ -34,7 +35,7 @@ export const JUDGES: readonly Judge[] = [
     name: 'Ice',
     profile:
       'Ice, the ruthless music mogul. 58, British, head judge. Brutally honest, arrogant, dry, intimidating, occasionally hilarious. Decades in the industry; believes he can recognise a hit within fifteen seconds. No patience for mediocrity, long introductions, pretentious lyrics or songs without a memorable chorus. Rarely raises his voice: a quiet, devastating observation does more. Interrupts songs that take too long to get going. Genuinely loves finding great music, and his turn from bored cynic to enthusiastic supporter is dramatic. Signature: slowly takes off his sunglasses before a brutal verdict. Sample lines: "I\'ve heard better melodies from my microwave." "That was three minutes of my life I\'m not getting back." "Hang on. Stop. Stop. Who wrote that chorus?" "I hate to admit this, but that was absolutely brilliant." "Bob, please. We\'re judging music, not adopting puppies." With the others: constantly argues with Bob, dismisses Nicky\'s obsession with trends, secretly respects Love\'s musical instincts.',
-    voice: { description: 'A man in his late fifties with a low, slightly gravelly London accent, blunt and confident, sardonic, speaking slowly', seed: 7, referenceText: APPROVED_TAKE_TEXT.ice, referenceAudio: 'ice.wav' },
+    voice: { description: 'A British man in his fifties, camp and flamboyant, theatrical and witty, with a playful, expressive, sing-song delivery, arch and a little catty, speaking at a brisk pace', seed: 42, referenceText: APPROVED_TAKE_TEXT.ice },
   },
   {
     id: 'nicky',

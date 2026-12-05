@@ -41,9 +41,11 @@ describe('the voices', () => {
     const ice = JUDGES.find((j) => j.id === 'ice')!.voice;
     expect(reqs[0]).toMatchObject({ instruction: NARRATOR_VOICE.description, seed: NARRATOR_VOICE.seed, reference_text: NARRATOR_VOICE.referenceText, text: 'This is Kesha, and tonight is her night.' });
     expect(reqs[3]).toMatchObject({ instruction: singerVoice.description, seed: 33, reference_text: "Hi, I'm Kesha." });
-    expect(reqs[4]).toMatchObject({ instruction: ice.description, seed: ice.seed, reference_text: ice.referenceText, reference_audio: '/voices/ice.wav' });
+    // Ice speaks in a made voice (owner 2026-12-05), copied from its approved take: no recording.
+    expect(reqs[4]).toMatchObject({ instruction: ice.description, seed: ice.seed, reference_text: ice.referenceText });
+    expect(reqs[4]).not.toHaveProperty('reference_audio');
     expect(reqs[4]).not.toHaveProperty('tempo');
-    expect(ice.description).toMatch(/gravelly London/);
+    expect(ice.description).toMatch(/camp and flamboyant/);
     expect(reqs[2]).not.toHaveProperty('tempo');
     // Every line is copied from its voice's reference, its delivery note steering the copy (the description stays the voice's).
     expect(reqs.every((r) => r.direction === 'zzz-delivery' && !r.instruction.includes('zzz-delivery'))).toBe(true);
@@ -279,7 +281,7 @@ describe('the castingSoundtrack task', () => {
   it("fails naming a judge's missing recorded voice", () => {
     const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
     written(mia.id);
-    rmSync(join(dir, 'music', 'judge-voices', 'ice.wav'));
+    rmSync(join(dir, 'music', 'judge-voices', 'love.wav'));
     refused(() => tasks.startCastingSoundtrack('me', songId), 503, 'voice_missing');
   });
   it('speaks the script, lays it out and mixes one file, recording which script it came from', async () => {

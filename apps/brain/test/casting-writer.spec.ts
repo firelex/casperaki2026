@@ -13,10 +13,10 @@ const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'castin
 describe('the cast', () => {
   it('is the four judges with their approved voices, in plain-English profiles naming no real person', () => {
     expect(JUDGES.map((j) => j.id)).toEqual(['ice', 'nicky', 'love', 'bob']);
-    expect(JUDGES.map((j) => j.voice.seed)).toEqual([7, 7, 7, 21]);
+    expect(JUDGES.map((j) => j.voice.seed)).toEqual([42, 7, 7, 21]);
     expect(JUDGES.find((j) => j.id === 'bob')!.voice.description).toMatch(/Irish man/);
     // Each judge's reference says the words of the take the owner approved.
-    expect(JUDGES.find((j) => j.id === 'ice')!.voice.referenceText).toMatch(/^The tv company hired some/);
+    expect(JUDGES.find((j) => j.id === 'ice')!.voice.referenceText).toMatch(/^Right\. I'll be honest with you/);
     expect(JUDGES.find((j) => j.id === 'love')!.voice.referenceText).toMatch(/melodramatic behavior in the acting/);
     expect(new Set(JUDGES.map((j) => j.voice.referenceText)).size).toBe(4);
     for (const j of JUDGES) {
