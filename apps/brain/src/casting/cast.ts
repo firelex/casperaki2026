@@ -79,7 +79,8 @@ export const NARRATOR_VOICE = {
 
 /** The narrator: heard, never seen. */
 export const NARRATOR_PROFILE =
-  'The narrator of a television talent show: a warm, confident announcer heard over pictures of the contestant backstage, never seen. Builds excitement and sympathy, tells the audience who the singer is and what is at stake, short punchy sentences, a little drama, never sarcastic.';
+  'The narrator of a television talent show: a warm, confident announcer heard over pictures of the contestant backstage, never seen. Builds excitement and sympathy, tells the audience who the singer is and what is at stake, short punchy sentences, a little drama, never sarcastic. ' +
+  "The music under the backstage pictures is the show's own theme tune, not the contestant's song (the song is heard only when they perform): never say what music is playing, and never say the audience can hear the contestant's song yet.";
 
 export type Outcome = 'fourYes' | 'threeOne' | 'notThisTime';
 export const OUTCOMES: readonly Outcome[] = ['fourYes', 'threeOne', 'notThisTime'];

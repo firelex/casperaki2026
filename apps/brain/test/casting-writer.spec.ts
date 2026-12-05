@@ -316,6 +316,16 @@ describe('review fixes', () => {
   });
 });
 
+describe('the narrator and the music', () => {
+  it('never says what music is heard: the backstage music is the show’s theme, not the singer’s song', async () => {
+    const { chat, calls } = fakeModel();
+    await run(chat);
+    const narratorTurns = calls.filter((c) => c.some((m) => m.content.includes('confident announcer')));
+    expect(narratorTurns.length).toBeGreaterThan(0);
+    for (const c of narratorTurns) expect(c.map((m) => m.content).join('\n')).toMatch(/never say what music is playing/u);
+  });
+});
+
 describe('the writer follows the director\'s plan', () => {
   const all = ['ice', 'nicky', 'love', 'bob', 'singer'] as const;
   const plan = (moments: CastingPlan['moments']): CastingPlan => ({
