@@ -48,6 +48,7 @@ import { AdlibsDialog } from './sequencer/AdlibsDialog';
 import { SingerDialog } from './sequencer/SingerDialog';
 import { useSession } from '../state/session';
 import { LyricsDialog, MelodyDialog, melodyTypesOf } from './sequencer/MelodyDialog';
+import { LyricsWindow } from './sequencer/LyricsWindow';
 import { BEATS_PER_BAR, buildSequencerModel, clipTakes, trackOffersRap, type SeqNote, type SeqSection, type SeqTrack } from './sequencerModel';
 import { ClipDetail } from './sequencer/ClipDetail';
 import { ADD_ROW_H, BARS_H, CHORD_H, HEADER_W, LOOP_H, MARKERS_H, MAX_PX_PER_BAR, MAX_ROW_H, MIN_PX_PER_BAR, MIN_ROW_H, RULER_H, TIME_H, TRACK_DIVIDER_H } from './sequencer/layout';
@@ -696,6 +697,8 @@ export function TimelineView() {
       return startOnSaved({ dirty: saver.unsaved(), songId: saver.versionOf(now.songId), song: now.working, save: () => save(), start });
     });
   };
+  /** The Lyrics window (owner 2026-12-05): opens as Write lyrics starts, and from the Vocal track's menu. */
+  const [lyricsOpen, setLyricsOpen] = useState(false);
   const startTask = async (kind: 'writeLyrics', label: string, types?: string[]) => {
     if (!activeSong || !viewSong) throw new Error('No song is open.');
     setTaskError(undefined);
@@ -703,6 +706,7 @@ export function TimelineView() {
       // on the saved song (unsaved edits saved first), like Sing and Rap
       await onSaved((songId, song) => tasksApi.start(kind, songId, song, types));
       await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
+      setLyricsOpen(true);
     } catch (err) {
       setTaskError(`${label} failed: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -1291,6 +1295,7 @@ export function TimelineView() {
                       menu,
                       onWriteMelody: writeMelody,
                       onWriteLyrics: () => void writeLyrics(),
+                      onLyrics: () => setLyricsOpen(true),
                       onSing: () => void sing(),
                       onTranscribe: (s) => setTranscribing({ section: s === undefined ? undefined : model.sections[s]!.name }),
                       vocalFx: vocalFxItems,
@@ -1581,6 +1586,17 @@ export function TimelineView() {
       ) : null}
       {choosingMelody ? <MelodyDialog types={choosingMelody} onClose={() => setChoosingMelody(undefined)} onStart={writeMelodyOf} /> : null}
       {choosingLyrics ? <LyricsDialog types={choosingLyrics} onClose={() => setChoosingLyrics(undefined)} onStart={writeLyricsOf} /> : null}
+      {lyricsOpen && viewSong && activeSong ? (
+        <LyricsWindow
+          song={viewSong}
+          songId={activeSong.id}
+          title={activeSong.project.title}
+          task={lyricsTask}
+          onClose={() => setLyricsOpen(false)}
+          runEdit={(ops, label) => edits.runAndSave(ops, label)}
+          applySong={(song) => applyEdit({ kind: 'replaceSong', song })}
+        />
+      ) : null}
       {choosingSinger && viewSong ? (
         <SingerDialog preselected={lastSinger} sections={transcribeSections(viewSong)} onClose={() => setChoosingSinger(false)} onStart={(id, secs) => void startSing(id, secs)} />
       ) : null}
@@ -1934,6 +1950,9 @@ function TrackMenu({
             </ContextMenuItem>
             <ContextMenuItem className={ITEM} disabled={busy || vocal.menu.writeLyrics.disabled} onSelect={vocal.onWriteLyrics}>
               Write lyrics <MenuHint text={vocal.menu.writeLyrics.hint} />
+            </ContextMenuItem>
+            <ContextMenuItem className={ITEM} disabled={busy} onSelect={vocal.onLyrics}>
+              Lyrics…
             </ContextMenuItem>
             <ContextMenuItem className={ITEM} disabled={busy || vocal.menu.sing.disabled} onSelect={vocal.onSing}>
               {vocal.menu.sing.label} <MenuHint text={vocal.menu.sing.hint} />
@@ -2291,6 +2310,8 @@ interface VocalSteps {
   readonly menu: VocalMenu;
   onWriteMelody(): void;
   onWriteLyrics(): void;
+  /** Opens the Lyrics window (the words, editable, with the lyrics chat). */
+  onLyrics(): void;
   onSing(): void;
   /** Opens Transcribe melody's dialog on the clicked section (undefined: the track header). */
   onTranscribe(section: number | undefined): void;

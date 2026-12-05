@@ -33,7 +33,7 @@ import type { EventHub } from '../events.js';
 import type { ChatModel } from '../llm/chatModel.js';
 import { drawInspiration } from '../lyrics/inspiration.js';
 import { chorusFormOf, lyricHabits } from '../lyrics/genreHabits.js';
-import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst } from '../lyrics/lyricsFirst.js';
+import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst, type LyricsDraft } from '../lyrics/lyricsFirst.js';
 import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, planSinging, SingError } from '../sing/plan.js';
 import { checkUnchanged, isPlainFileName, runSing, SingResultSchema, SONG_CHANGED, SongChangedError, TASK_FILE_STAGES } from '../sing/singTask.js';
@@ -1426,7 +1426,9 @@ export class BackgroundTasks {
           return words.length >= p.lines ? [{ type: p.part, label: label(p.part, p.type), lines: words.slice(0, p.lines) }] : [];
         });
       const melodyStyle = melodyStyleOf(generatorContext(params));
+      const draft = draftPublisher((d) => this.deps.events.publish(task.ownerId, { type: 'lyricsDraft', taskId: task.id, songId, ...d }));
       const lyrics = await writeLyricsFirst(model, {
+        onDraft: draft.publish,
         types,
         ...(chosen ? { kept } : {}),
         title: project.title,
@@ -1435,7 +1437,7 @@ export class BackgroundTasks {
         inspiration: drawInspiration(Math.random),
         ...(hasPhrasing(generatorContext(params)) ? { subPhrases: true } : {}),
         ...(isCatchy(generatorContext(params)) ? { habits: lyricHabits(params.genre, melodyStyle), chorusForm: chorusFormOf(params.seed, melodyStyle), ...(melodyStyle ? { melodyStyle } : {}) } : {}),
-      });
+      }).finally(draft.flush);
       return { lyricsFirst: lyrics };
     }
     if (task.kind === 'writeRapLyrics') {
@@ -2017,3 +2019,24 @@ function latestDone(store: SongsStore, ownerId: string, songId: string, kind: Ta
     .sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''))[0];
 }
 
+/** How often the words being written go to the open pages at most (an event per streamed token would flood them). */
+export const DRAFT_EVERY_MS = 120;
+
+/** Sends the latest draft at most every DRAFT_EVERY_MS; `flush` sends the one still waiting at once. */
+export function draftPublisher(send: (d: LyricsDraft) => void): { publish: (d: LyricsDraft) => void; flush: () => void } {
+  let waiting: LyricsDraft | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const flush = () => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+    if (waiting !== undefined) send(waiting);
+    waiting = undefined;
+  };
+  return {
+    publish: (d) => {
+      waiting = d;
+      timer ??= setTimeout(flush, DRAFT_EVERY_MS);
+    },
+    flush,
+  };
+}

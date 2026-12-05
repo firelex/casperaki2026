@@ -406,7 +406,7 @@ export { applyLyricsFirst, lyricsFirstParts, newRhythm, OWN_WORDS_TYPES, recutOf
 export { bareLine, checkFreeLyrics, ECHO_TYPES, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, type FreeLyricsProblem } from './vocals/free-lyrics.js';
 export { LYRIC_RHYTHMS_PARAM, lyricRhythmsOf, RHYTHM_VARIANTS_PARAM, rhythmVariantsOf, type LyricRhythms } from './vocals/lyric-rhythms.js';
 export { lengthFits, lineLengthProblems, syllableLength, type SyllableLength } from './vocals/syllable-length.js';
-export { applySungVocals, applySungVocalsOver, applyWrittenLyrics, editLyricSyllables, type ApplySungOptions, lyricsTargets, newMelody, paramsWithLyrics, sungSections, vocalMelodyShown, writeMelody, type NewMelody, type SungSection, type SungTake } from './edits/vocal-edits.js';
+export { applySungVocals, applySungVocalsOver, applyWrittenLyrics, editLyricSyllables, setLyricLines, type ApplySungOptions, lyricsTargets, newMelody, paramsWithLyrics, sungSections, vocalMelodyShown, writeMelody, type NewMelody, type SungSection, type SungTake } from './edits/vocal-edits.js';
 export { habitGroup, loadHabits, type HabitGroup } from './vocals/catchy/habits.js';
 export { generatorContext } from './context.js';
 export { loadMelodyStyles, type StyleHabits } from './vocals/catchy/styles.js';

@@ -52,6 +52,7 @@ export type TrackEdit =
   | { readonly kind: 'setTakesMuted'; readonly track: string; readonly segment: string; readonly muted: boolean }
   /** The lead's words in a section edited note by note: every lead note's syllable in time order. */
   | { readonly kind: 'editLyrics'; readonly section: string; readonly syllables: readonly string[] }
+  | { readonly kind: 'setLyrics'; readonly section: string; readonly lines: readonly string[] }
   /** Uploaded and recorded tracks: added after its audio went up (uploadTrackAudio), moved, deleted; a vocal's notes. */
   | {
       readonly kind: 'addUserAudio';

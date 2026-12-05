@@ -22,7 +22,7 @@ const OPEN_STORAGE = 'casperaki.assistant.open';
  * tool rows), in this app's dark palette. Set on the panel only: the app's
  * own `--color-muted` is a text colour, the chat's is a surface.
  */
-const CHAT_THEME = {
+export const CHAT_THEME = {
   '--color-background': '#1e1f23',
   '--color-foreground': '#e6e7ea',
   '--color-primary': '#6fa8e8',

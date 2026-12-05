@@ -748,11 +748,29 @@ export function editLyricSyllables(working: Song, section: string, syllables: re
     at += l.length;
     return line;
   });
-  const unknown = text.flatMap((t) => wordsOfLine(t).filter((w) => !pronounce(w)));
+  return setLyricLines(working, section, text);
+}
+
+/**
+ * The song with the lead's words in `section` replaced line by line (the Lyrics window: a line typed by hand, or a
+ * part the lyrics chat rewrote; owner 2026-12-05), put into every section that sings the same words (a verse alone,
+ * every chorus). When every line still fits its notes the notes stay (applyWrittenLyrics); otherwise the melody is
+ * kept and its rhythm recut to the words (applyLyricsFirst, keepMelody). Unknown words or an empty line throw.
+ */
+export function setLyricLines(working: Song, section: string, text: readonly string[]): Song {
+  const bars = working.arrangement[section]?.overrides?.['Vocal']?.bars;
+  if (!bars) throw new TrackEditError(400, 'no_lead', `${section} has no lead vocal to set the words of`);
+  const lines = lyricLines(bars as Parameters<typeof lyricLines>[0]);
+  const empty = text.findIndex((t) => !t.trim());
+  if (empty >= 0) throw new TrackEditError(400, 'empty_line', `line ${empty + 1} of ${section} has no words`);
+  const unknown = text.flatMap((t) => wordsOfLine(t.replace(/\s*\/\s*/gu, ' ')).filter((w) => !pronounce(w)));
   if (unknown.length) throw new TrackEditError(400, 'unknown_words', `these words are not in the dictionary: ${[...new Set(unknown)].join(', ')}`);
   const type = segmentType(section);
   const sameWords = OWN_WORDS_TYPES.has(type) ? [section] : sungSections(working).filter((s) => s.type === type).map((s) => s.name);
-  const fits = text.every((t, i) => sungLineSyllables(t, lines[i]!, true) !== undefined);
-  if (fits) return applyWrittenLyrics(working, Object.fromEntries(sameWords.map((n) => [n, text])));
-  return applyLyricsFirst(working, { [OWN_WORDS_TYPES.has(type) ? section : type]: text }, { keepMelody: true });
+  const fits = text.length === lines.length && text.every((t, i) => !t.includes('/') && sungLineSyllables(t, lines[i]!, true) !== undefined);
+  if (fits) return applyWrittenLyrics(working, Object.fromEntries(sameWords.map((n) => [n, [...text]])));
+  if (!OWN_WORDS_TYPES.has(type)) return applyLyricsFirst(working, { [type]: text }, { keepMelody: true });
+  // every section of a verse-like type needs its own words for the recut: the others keep theirs
+  const others = sungSections(working).filter((s) => s.type === type && s.name !== section);
+  return applyLyricsFirst(working, { ...Object.fromEntries(others.map((s) => [s.name, s.words])), [section]: text }, { keepMelody: true });
 }

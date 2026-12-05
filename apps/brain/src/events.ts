@@ -15,7 +15,17 @@ export type BrainEvent =
   | { readonly type: 'artwork'; readonly state: 'failed'; readonly songId: string; readonly message: string }
   /** A background task started, has its result ready, was applied (a new version of the song), or failed
    *  (GET /api/tasks has the details). */
-  | { readonly type: 'task'; readonly taskId: string; readonly songId: string | null; readonly state: 'running' | 'ready' | 'done' | 'failed' };
+  | { readonly type: 'task'; readonly taskId: string; readonly songId: string | null; readonly state: 'running' | 'ready' | 'done' | 'failed' }
+  /** A Write lyrics task's words as far as they are written (owner 2026-12-05: the Lyrics window shows them coming in):
+   *  the answer `round` (1: the draft, then repairs) and its parts by the writer's names ("Verse 1", "Chorus"). Not
+   *  stored: the finished words come with the task's result. */
+  | {
+      readonly type: 'lyricsDraft';
+      readonly taskId: string;
+      readonly songId: string | null;
+      readonly round: number;
+      readonly sections: readonly { readonly name: string; readonly lines: readonly string[]; readonly writing?: string }[];
+    };
 
 export class EventHub {
   private readonly streams = new Map<string, Set<(event: BrainEvent) => void>>();

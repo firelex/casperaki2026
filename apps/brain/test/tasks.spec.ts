@@ -16,12 +16,12 @@ import type { ChatModel } from '../src/llm/chatModel.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import type { SongTitler } from '../src/titles/songTitler.js';
-import { fakeLyricModel } from './fakeLyricModel.js';
+import { fakeLyricModel, withStream } from './fakeLyricModel.js';
 
 interface Harness { url: string; store: SongsStore; tasks: BackgroundTasks; stop: () => Promise<void> }
 
 async function boot(lyricModel: ChatModel, store: SongsStore = openSongsStore({ path: ':memory:' }), songTitler?: SongTitler): Promise<Harness> {
-  const app = createApp(loadConfig({} as NodeJS.ProcessEnv), { store, lyricModel, ...(songTitler ? { songTitler } : {}) });
+  const app = createApp(loadConfig({} as NodeJS.ProcessEnv), { store, lyricModel: withStream(lyricModel), ...(songTitler ? { songTitler } : {}) });
   const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });

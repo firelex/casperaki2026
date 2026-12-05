@@ -25,8 +25,15 @@ export interface FakeCall {
 
 export function fakeLyricModel(script: Readonly<Record<number, (messages: readonly ChatMessage[]) => string>> = {}): ChatModel & { readonly calls: FakeCall[] } {
   const calls: FakeCall[] = [];
-  return {
+  const model: ChatModel & { readonly calls: FakeCall[] } = {
     calls,
+    // streamed: the whole answer in two pieces
+    async stream(messages, options, onText) {
+      const text = await model.complete(messages, options);
+      onText(text.slice(0, Math.floor(text.length / 2)));
+      onText(text);
+      return text;
+    },
     async complete(messages: readonly ChatMessage[], options: { readonly thinking: boolean }): Promise<string> {
       calls.push({ messages, thinking: options.thinking });
       const scripted = script[calls.length];
@@ -38,6 +45,7 @@ export function fakeLyricModel(script: Readonly<Record<number, (messages: readon
       return JSON.stringify(asVersions(fittingParts(messages[1]!.content)));
     },
   };
+  return model;
 }
 
 /** The lines as the writer's answer: each line of each part with that one version. */
@@ -116,4 +124,17 @@ function lyricsFirstAnswer(brief: string, call: number): string {
     return { name: s.name, lines: lines.map((_, i) => lines[i - (i % 4) + source(chorusForm[i % 4]!)]!) };
   });
   return JSON.stringify({ sections });
+}
+
+/** A test model that streams by answering whole (the Write lyrics task streams the words: owner 2026-12-05). */
+export function withStream<M extends ChatModel>(model: M): M {
+  return {
+    ...model,
+    complete: model.complete.bind(model),
+    async stream(messages: readonly ChatMessage[], options: { readonly thinking: boolean }, onText: (soFar: string) => void) {
+      const text = await model.complete(messages, options);
+      onText(text);
+      return text;
+    },
+  };
 }

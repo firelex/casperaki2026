@@ -69,6 +69,7 @@ import { createLabRouter } from './routes/lab.js';
 import { createHumRouter } from './routes/hum.js';
 import { OpenAiCompatibleLlm, type AssistantLlm } from './assistant/llm.js';
 import { createAssistantRouter } from './assistant/route.js';
+import { createLyricsRouter } from './routes/lyrics.js';
 import { isolatedPage } from './web/isolation.js';
 import { createSchoolAssistantRouter } from './assistant/schoolRoute.js';
 import { VideoService } from './video/videoService.js';
@@ -531,6 +532,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   const assistantEp = assistantEndpoint(config);
   const assistantLlm = deps.assistantLlm ?? (assistantEp ? new OpenAiCompatibleLlm(assistantEp) : undefined);
   app.use(createAssistantRouter({ store, ownerOf, llm: assistantLlm }));
+  app.use(createLyricsRouter({ store, ownerOf, model: lyricModel }));
   app.use(createSchoolAssistantRouter({ dataDir: deps.schoolsDataDir ?? BRAIN_DATA_DIR, llm: assistantLlm }));
   app.use(createVideoRouter({ store, videos, ownerOf }));
   app.use(

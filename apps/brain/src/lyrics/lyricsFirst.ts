@@ -71,6 +71,48 @@ export interface LyricsFirstRequest {
   /** Songs made with phrasing: the writer marks each line's sub-phrases with " / " (the arrangement stores them apart
    *  from the words and holds notes only at their ends). */
   readonly subPhrases?: boolean;
+  /** Called as the words are written (owner 2026-12-05: the Lyrics window shows them coming in): each answer's parts
+   *  as far as they have arrived, by the model's part names. Needs a model that streams (ChatModel.stream). */
+  readonly onDraft?: (draft: LyricsDraft) => void;
+}
+
+/** The words of one answer as far as they have arrived: its parts in order, each with its finished lines and the line
+ *  being written (`writing`, absent between lines). `round`: which answer (1: the draft, then the repairs). */
+export interface LyricsDraft {
+  readonly round: number;
+  readonly sections: readonly { readonly name: string; readonly lines: readonly string[]; readonly writing?: string }[];
+}
+
+const STRING = /"((?:[^"\\]|\\.)*)"/uy;
+const unescape = (s: string): string => JSON.parse(`"${s}"`) as string;
+
+/** The parts of a partial answer in the form {"sections": [{"name": …, "lines": […]}, …]}, as far as it goes. */
+export function draftSections(text: string): LyricsDraft['sections'] {
+  const out: { name: string; lines: string[]; writing?: string }[] = [];
+  const head = /"name"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"lines"\s*:\s*\[/gu;
+  let m: RegExpExecArray | null;
+  while ((m = head.exec(text)) !== null) {
+    const part: { name: string; lines: string[]; writing?: string } = { name: unescape(m[1]!), lines: [] };
+    let at = head.lastIndex;
+    for (;;) {
+      while (at < text.length && /[\s,]/u.test(text[at]!)) at++;
+      if (at >= text.length || text[at] === ']') break;
+      if (text[at] !== '"') break;
+      STRING.lastIndex = at;
+      const str = STRING.exec(text);
+      if (str) {
+        part.lines.push(unescape(str[1]!));
+        at = STRING.lastIndex;
+        continue;
+      }
+      // the line being written: what has arrived of it (a half escape at its end left off)
+      const rest = text.slice(at + 1).replace(/\\$/u, '');
+      if (rest.length > 0) part.writing = unescape(rest.replace(/\\u[0-9a-fA-F]{0,3}$/u, ''));
+      break;
+    }
+    out.push(part);
+  }
+  return out;
 }
 
 const SUB_PHRASES_ASK = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
@@ -193,8 +235,14 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
   ];
   const counts = Object.fromEntries(r.types.map((t) => [t.type, t.lines]));
   let wrong = '';
+  const answer = async (round: number, thinking: boolean): Promise<string> => {
+    const onDraft = r.onDraft;
+    if (!onDraft) return model.complete(messages, { thinking });
+    if (!model.stream) throw new Error('lyrics first: the language model cannot stream, so the words cannot be shown as they are written');
+    return model.stream(messages, { thinking }, (soFar) => onDraft({ round, sections: draftSections(soFar) }));
+  };
   for (let round = 1; round <= MAX_ROUNDS; round++) {
-    const text = await model.complete(messages, { thinking: round > MAX_ROUNDS - REASONING_ROUNDS });
+    const text = await answer(round, round > MAX_ROUNDS - REASONING_ROUNDS);
     const parsed = parse(text, r);
     if (typeof parsed === 'string') {
       wrong = parsed;

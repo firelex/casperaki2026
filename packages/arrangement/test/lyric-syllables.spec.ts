@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Song } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, editLyricSyllables, orchestrate, sungSections } from '../src/index.js';
+import { applyLyricsFirst, editLyricSyllables, orchestrate, setLyricLines, sungSections } from '../src/index.js';
 
 const PARAMS = { genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' } as const;
 const LYRICS = {
@@ -71,5 +71,36 @@ describe('editLyricSyllables', () => {
     expect(() => editLyricSyllables(written, c1, syl.slice(1))).toThrow(/notes/u);
     expect(() => editLyricSyllables(written, c1, ['  ', ...syl.slice(1)])).toThrow(/no syllable/u);
     expect(() => editLyricSyllables(written, c1, ['Zqxv', ...syl.slice(1)])).toThrow(/zqxv/iu);
+  });
+});
+
+describe('setLyricLines (the Lyrics window: a line typed, or a part the lyrics chat rewrote)', () => {
+  const words = (song: Song, section: string) => sungSections(song).find((s) => s.name === section)!.words;
+
+  it('a line that still fits its notes keeps them, in every chorus', () => {
+    const [c1] = choruses as [string];
+    const lines = [...words(written, c1)];
+    lines[0] = lines[0]!.replace(/^You/u, 'We');
+    const out = setLyricLines(written, c1, lines);
+    for (const c of choruses) {
+      expect(onsets(out, c), c).toEqual(onsets(written, c));
+      expect(words(out, c)[0], c).toBe(lines[0]);
+    }
+  });
+
+  it('a longer line keeps the melody and recuts its rhythm, in that verse only', () => {
+    const [v1, v2] = verses as [string, string];
+    const lines = [...words(written, v1)];
+    lines[1] = 'A name I never ever knew before';
+    const out = setLyricLines(written, v1, lines);
+    expect(words(out, v1)[1]!.toLowerCase()).toBe('a name i never ever knew before');
+    expect(syllables(out, v2)).toEqual(syllables(written, v2));
+  });
+
+  it('refuses an empty line or a word not in the dictionary, naming it', () => {
+    const [c1] = choruses as [string];
+    const lines = [...words(written, c1)];
+    expect(() => setLyricLines(written, c1, ['', ...lines.slice(1)])).toThrow(/line 1/u);
+    expect(() => setLyricLines(written, c1, ['Zorblax the night', ...lines.slice(1)])).toThrow(/zorblax/iu);
   });
 });

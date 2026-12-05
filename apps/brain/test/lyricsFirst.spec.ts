@@ -7,7 +7,7 @@ import { ARTISTS, drawInspiration, situations } from '../src/lyrics/inspiration.
 import { applyLyricsFirst, loadMelodyStyles, orchestrate } from '@casperaki/arrangement';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 
-import { MAX_ROUNDS, REASONING_ROUNDS, recentOpenings, writeLyricsFirst, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
+import { draftSections, MAX_ROUNDS, REASONING_ROUNDS, recentOpenings, writeLyricsFirst, type LyricsDraft, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
 import { openSongsStore } from '../src/store.js';
 
 const GOOD = {
@@ -119,6 +119,41 @@ describe('the lyrics-first lyricist', () => {
     const model = scripted(['not json', answer(GOOD)]);
     expect(await writeLyricsFirst(model, REQUEST)).toEqual(GOOD);
     expect(model.calls[1]!.messages.at(-1)!.content).toMatch(/form/u);
+  });
+});
+
+describe('the words shown as they are written (owner 2026-12-05)', () => {
+  it('reads the parts of a partial answer: finished lines, and the line being written', () => {
+    expect(draftSections('{"sec')).toEqual([]);
+    expect(draftSections('{"sections": [{"name": "Verse", "lines": ["Saw your phone", "A na')).toEqual([{ name: 'Verse', lines: ['Saw your phone'], writing: 'A na' }]);
+    expect(draftSections('{"sections":[{"name":"Verse","lines":["a \\"b\\"","c"]},{"name":"Chorus","lines":[')).toEqual([
+      { name: 'Verse', lines: ['a "b"', 'c'] },
+      { name: 'Chorus', lines: [] },
+    ]);
+  });
+
+  it('streams every answer, the repair too, numbering the rounds; the words come back as without streaming', async () => {
+    const bad = answer({ verse: [...GOOD.verse.slice(0, 3), 'But I could feel it then'], chorus: GOOD.chorus });
+    const texts = [bad, answer(GOOD)];
+    let call = 0;
+    const model: ChatModel = {
+      complete: () => Promise.reject(new Error('streaming was asked for')),
+      async stream(_messages, _options, onText) {
+        const text = texts[call++]!;
+        for (let i = 10; i < text.length; i += 10) onText(text.slice(0, i));
+        onText(text);
+        return text;
+      },
+    };
+    const drafts: LyricsDraft[] = [];
+    expect(await writeLyricsFirst(model, { ...REQUEST, onDraft: (d) => drafts.push(d) })).toEqual(GOOD);
+    expect(new Set(drafts.map((d) => d.round))).toEqual(new Set([1, 2]));
+    expect(drafts.filter((d) => d.round === 1).at(-1)!.sections.map((x) => x.name)).toEqual(['Verse', 'Chorus']);
+    expect(drafts.at(-1)!.sections[0]!.lines).toEqual(GOOD.verse);
+  });
+
+  it('refuses to show the words as they come from a model that cannot stream', async () => {
+    await expect(writeLyricsFirst(scripted([answer(GOOD)]), { ...REQUEST, onDraft: () => {} })).rejects.toThrow(/cannot stream/u);
   });
 });
 

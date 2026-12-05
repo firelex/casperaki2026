@@ -24,6 +24,7 @@
 //       | { kind: 'addUserAudio' | 'moveUserAudio' | 'deleteUserAudio' | 'setUserAudioNotes', track, ... }  uploaded tracks
 //       | { kind: 'setTrackOrder', order }  the track list in the order the user dragged it
 //       | { kind: 'editLyrics', section, syllables }  the lead's words edited note by note (every chorus, the backings follow)
+//       | { kind: 'setLyrics', section, lines }  the lead's words replaced line by line (the Lyrics window)
 //       | { kind: 'applyLyrics', lyrics }  written lyrics (section → lines) on the vocal tracks (a finished Write
 //                                          lyrics task merged into unsaved edits, tasks before 2026-11-27)
 //       | { kind: 'applyLyricsFirst', lyrics }  lyrics written first (section type → lines): a rhythm bent to them
@@ -61,7 +62,7 @@ import {
   TrackEditRequestSchema,
   trackOptions,
 } from '@casperaki/arrangement';
-import { AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, rejectVocalFx, setVocalFxOn, unapproveVocalFx, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, rejectVocalFx, setVocalFxOn, unapproveVocalFx, VocalFxResultSchema, applyLyricsFirst, applyRapLyrics, editLyricSyllables, setLyricLines, setTakesMuted, applySungVocalsOver, applyWrittenLyrics, newMelody, newRhythm, segmentType, writeMelody, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { addUserAudioTrack, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioFades, setUserAudioNotes, setUserAudioTake, trimUserAudio } from '@casperaki/arrangement';
 import { contentHash, parseSong, USER_AUDIO_GROUPS, type Song } from '@casperaki/song-schema';
 
@@ -89,6 +90,8 @@ const VocalEditSchema = z.union([
   z.object({ kind: z.literal('setTakesMuted'), track: z.string().min(1), segment: z.string().min(1), muted: z.boolean() }).strict(),
   // The lead's words in a section edited note by note (every lead note's syllable, in order).
   z.object({ kind: z.literal('editLyrics'), section: z.string().min(1), syllables: z.array(z.string()).min(1) }).strict(),
+  // The lead's words in a section replaced line by line (the Lyrics window: typed, or rewritten by the lyrics chat).
+  z.object({ kind: z.literal('setLyrics'), section: z.string().min(1), lines: z.array(z.string()).min(1) }).strict(),
   // Uploaded and recorded tracks (docs/superpowers/specs/2026-11-29-upload-and-record-tracks-design.md): added (after
   // the audio went up to POST /api/uploads/track), moved left or right, deleted, a vocal's notes; the track order.
   z
@@ -168,7 +171,7 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
     if (!song) return;
     const op = body.data.op;
     const songId = body.data.songId;
-    if ((op.kind === 'newMelody' || op.kind === 'newRhythm' || op.kind === 'writeMelody' || op.kind === 'editLyrics') && songId !== undefined && isSinging(ownerOf(req), songId)) {
+    if ((op.kind === 'newMelody' || op.kind === 'newRhythm' || op.kind === 'writeMelody' || op.kind === 'editLyrics' || op.kind === 'setLyrics') && songId !== undefined && isSinging(ownerOf(req), songId)) {
       return res.status(409).json({ error: 'already_singing', message: 'Already singing' });
     }
     if (op.kind === 'newMelody') return run(res, () => ({ song: newMelody(song, segmentType(op.section)).song, track: 'Vocal' }));
@@ -179,6 +182,7 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
     if (op.kind === 'applyLyrics') return run(res, () => ({ song: applyWrittenLyrics(song, op.lyrics), track: 'Vocal' }));
     if (op.kind === 'setRapLyrics') return run(res, () => ({ song: applyRapLyrics(song, op.lyrics), track: 'Vocal' }));
     if (op.kind === 'editLyrics') return run(res, () => ({ song: editLyricSyllables(song, op.section, op.syllables), track: 'Vocal' }));
+    if (op.kind === 'setLyrics') return run(res, () => ({ song: setLyricLines(song, op.section, op.lines), track: 'Vocal' }));
     if (op.kind === 'addUserAudio') {
       const { kind: _k, ...upload } = op;
       return run(res, () => ({ song: addUserAudioTrack(song, upload), track: op.track }));
