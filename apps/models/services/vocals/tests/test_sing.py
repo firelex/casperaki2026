@@ -15,7 +15,7 @@ def sung_note(start, duration, midi, word="la"):
 
 
 def params(**over):
-    p = {"bpm": BPM, "backing_db": -9,
+    p = {"bpm": BPM, "backing_db": -9, "tighten": True,
          # verse1 sings to its last beat, and chorus1 starts singing 2 beats into its first bar: verse1's last note is
          # sung a beat past the bar line, and its take kept that long.
          "sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": 2, "notes": [sung_note(0, 2, 64), sung_note(4, 4, 67)]},
@@ -32,18 +32,22 @@ def test_params_checked():
     assert p["backings"][0]["take"] == "take_chorus1_backing_vocals_1.wav"
     assert p["backings"][0]["lead"]["segment"] == "chorus1"
     assert p["leads"][0]["take"] == "take_verse1_vocal.wav"
+    assert p["tighten"] is True
+    assert sing.check_params(params(tighten=False))["tighten"] is False
 
 
-def test_a_missing_param_is_an_error():
+@pytest.mark.parametrize("key", ["backing_db", "tighten"])
+def test_a_missing_param_is_an_error(key):
     p = params()
-    del p["backing_db"]
-    with pytest.raises(ValueError, match="missing 'backing_db'"):
+    del p[key]
+    with pytest.raises(ValueError, match=f"missing '{key}'"):
         sing.check_params(p)
 
 
 @pytest.mark.parametrize("change, message", [
     ({"sections": []}, "no sections"),
     ({"backing_db": 3}, "above the lead"),
+    ({"tighten": "yes"}, "tighten must be true or false"),
     ({"backings": [{"track": "Backing vocals 1", "segment": "bridge1", "notes": [{"start": 0, "duration": 1, "midi": 60}]}]},
      "not among the sung sections"),
     ({"sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": None, "notes": [{**sung_note(0, 1, 60), "phonemes": []}]}]},

@@ -17,7 +17,7 @@ import { isTakeFresh, sectionStartSec, SUNG_TAKE_KINDS, userAudioTracks, type So
 import { createApp } from '../src/bootstrap.js';
 import { DEV_OWNER_ID } from '../src/routes/songs.js';
 import { integratedLoudness, integratedLoudnessOf } from '../src/audio/loudness.js';
-import { encodeTake, LEAD_TAKE_LUFS, TAKE_DELAY_MS } from '../src/sing/singTask.js';
+import { encodeTake, LEAD_TAKE_LUFS, singParams, TAKE_DELAY_MS } from '../src/sing/singTask.js';
 import { loadConfig } from '../src/config.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
@@ -67,8 +67,8 @@ async function waitFor(what: string, cond: () => boolean | Promise<boolean>): Pr
   }
   throw new Error(`timed out waiting for ${what}`);
 }
-
-// Seed 'sing-a' gives a brightPop song with backing vocal lines; the tests that only need a sing under way use other
+// Seed 'sing-a2' gives a brightPop song with backing vocal lines ('sing-a' did until generated songs changed: its
+// Backing vocals 1 fell below the singable range); the tests that only need a sing under way use other
 // seeds.
 
 /** A saved project whose song has a melody and written lyrics (Write melody, then a Write lyrics task applied). */
@@ -111,6 +111,15 @@ function laneMidi(song: Song, section: string, track: string): number[] {
     .map(([, note]) => note);
 }
 
+describe('singParams', () => {
+  const plan = { sections: [], backings: [], reuses: [] } as unknown as Parameters<typeof singParams>[1];
+  const voice = { audio: '/v.wav', meta: '/v.json' };
+  it('puts the takes on the beat only for Dance, Bright Pop and Latin songs (and the styles made from them)', () => {
+    for (const genre of ['edm', 'brightPop', 'latin', 'casperakiPop', 'casperakiTechno']) expect(singParams({ bpm: 120, genre } as Song, plan, voice).tighten).toBe(true);
+    for (const genre of ['ballad', 'rock', 'organicVibes', 'schlager', 'urban', undefined]) expect(singParams({ bpm: 120, genre } as Song, plan, voice).tighten).toBe(false);
+  });
+});
+
 describe('the Sing task', { timeout: 60_000 }, () => {
   beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), 'sing-task-'));
@@ -125,7 +134,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
 
   it('runs the sing stage, lists every step in order with its state, and keeps the steps\' files', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
-    const { id, song } = await songWithLyrics(h, 'sing-a');
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
     const started = await startSing(h, id, song);
     expect(started.status).toBe(201);
     const taskId = (started.body.task as TaskJson).id;
@@ -151,7 +160,9 @@ describe('the Sing task', { timeout: 60_000 }, () => {
       backings: { track: string; segment: string; notes: { midi: number }[] }[];
     };
     expect(params).toMatchObject({ stage: 'sing', bpm: 110, backing_db: -9 });
-    expect(Object.keys(params).sort()).toEqual(['backing_db', 'backings', 'bpm', 'sections', 'stage', 'voice']);
+    expect(Object.keys(params).sort()).toEqual(['backing_db', 'backings', 'bpm', 'sections', 'stage', 'tighten', 'voice']);
+    // Bright Pop: the takes are put on the beat (only Dance, Bright Pop and Latin are; singParams below)
+    expect(params).toMatchObject({ tighten: true });
     // Sections that repeat an earlier one word for word are not sent again (their takes are reused).
     const sent = params.sections.map((s) => s.segment);
     expect(sent.length).toBeLessThanOrEqual(sungSections(song).length);
@@ -199,7 +210,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
 
   it('fails on apply when a sung section changed (a chord in chorus1)', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
-    const { id, song } = await songWithLyrics(h, 'sing-a');
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
     const taskId = ((await startSing(h, id, song)).body.task as TaskJson).id;
     await h.tasks.idle();
     const changed = structuredClone(song);
@@ -217,7 +228,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
 
   it('refuses to sing while the song\'s lyrics are being written (running or waiting its turn)', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
-    const { id, song } = await songWithLyrics(h, 'sing-a');
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
     // A Write lyrics task recorded as running (it runs, or waits for its turn behind another song's).
     h.store.insertTask({ id: 'lyrics-running', ownerId: DEV_OWNER_ID, songId: id, kind: 'writeLyrics', input: JSON.stringify(song), startedAt: new Date().toISOString() });
     expect(await startSing(h, id, song)).toMatchObject({ status: 409, body: { error: 'already_writing_lyrics', message: 'Already writing lyrics' } });
@@ -226,7 +237,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
 
   it('applies after a drum edit: fresh takes on the vocal tracks and the sung melody recorded', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
-    const { id, song } = await songWithLyrics(h, 'sing-a');
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
     const taskId = ((await startSing(h, id, song)).body.task as TaskJson).id;
     await h.tasks.idle();
     const edited = await send('POST', `${h.url}/api/tracks/edit`, { song, op: { kind: 'newPattern', track: 'Drums' } });
@@ -338,7 +349,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
 
   it('a failed sing is not started again while another sing runs on the song', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
-    const { id, song } = await songWithLyrics(h, 'sing-a');
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
     svc.hold('sing');
     const first = ((await startSing(h, id, song)).body.task as TaskJson).id;
     await waitFor('the first sing job', () => svc.jobs.length === 1);
@@ -368,7 +379,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
   it('a restart that finds a sing started before Sing was SoulX-only (a YuE2 lead job) fails it, saying to sing again', async () => {
     const store = openSongsStore({ path: ':memory:' });
     const h = await boot(store);
-    const { id, song } = await songWithLyrics(h, 'sing-a');
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
     store.insertTask({ id: 'old-sing', ownerId: DEV_OWNER_ID, songId: id, kind: 'sing', input: JSON.stringify(song), startedAt: new Date().toISOString(), options: { singerId: 'yue2_female_dry2' } });
     store.setTaskJobs('old-sing', { lead: 'job-from-before' } as never);
     h.tasks.resumeAll();
@@ -383,7 +394,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
   it('a sing started before singers could be chosen fails, saying to sing again', async () => {
     const store = openSongsStore({ path: ':memory:' });
     const h = await boot(store);
-    const { id, song } = await songWithLyrics(h, 'sing-a');
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
     store.insertTask({ id: 'no-singer', ownerId: DEV_OWNER_ID, songId: id, kind: 'sing', input: JSON.stringify(song), startedAt: new Date().toISOString() });
     h.tasks.resumeAll();
     await h.tasks.idle();
@@ -392,7 +403,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
 
   it('sends the chosen singer\'s voice to the vocals service, and refuses a singer that does not exist', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
-    const { id, song } = await songWithLyrics(h, 'sing-a');
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
     const bad = await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: id, song, singerId: 'nobody' });
     expect(bad).toMatchObject({ status: 400, body: { error: 'unknown_singer', message: 'There is no singer "nobody".' } });
     expect((await startSing(h, id, song)).status).toBe(201);

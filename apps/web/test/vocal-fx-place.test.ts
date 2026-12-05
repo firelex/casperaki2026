@@ -33,6 +33,7 @@ function song(sections: { name: string; bars: number; notes?: ReturnType<typeof 
   if (!artifacts.some((a) => a.kind === 'soulx-vocal')) artifacts = [...sections.filter((s) => s.notes).map((s) => take(s.name)), ...artifacts];
   return {
     bpm: BPM,
+    genre: 'brightPop',
     songStructure: sections.map((s) => ({ name: s.name, bars: Array.from({ length: s.bars }, () => ({})), ...(s.type ? { type: s.type } : {}) })),
     generator: { seed: 1, params: { genre: 'pop', key: 'C', bpm: BPM, params: { sungMelody } } },
     aiArtifacts: artifacts,
@@ -116,6 +117,7 @@ describe('the Add vocal effect menu', () => {
     expect(two.items.find((it) => it.effect === 'delayThrow')!.why).toBe('it goes on one word: choose notes of one word');
     expect(two.items.find((it) => it.effect === 'underwater')!.plan).toBeDefined();
     expect(addEffectMenu(ctxOf(s), 'chorus1', [2.5, 8])).toEqual({ none: 'Choose notes of one sung line.' });
+    expect(addEffectMenu(ctxOf({ ...s, genre: 'ballad' } as Song), 'chorus1', [2.5])).toEqual({ none: 'Vocal effects are for Dance, Bright Pop and Latin songs only.' });
     expect(addEffectMenu(ctxOf(s), 'chorus1', [3])).toEqual({ none: 'These notes are not the sung melody (sing the section first).' });
     expect(addEffectMenu(ctxOf(song([...sections, { name: 'outro1', bars: 2 }])), 'outro1', [0])).toEqual({ none: 'Outro 1 has no sung words: write the lyrics and sing it first.' });
   });

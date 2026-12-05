@@ -93,7 +93,20 @@ async function sungSong(h: Harness, seed = 'vocal-fx-key'): Promise<{ id: string
   const applied = await send('POST', `${h.url}/api/tasks/${(r.body.task as TaskJson).id}/apply`);
   expect(applied.status).toBe(200);
   const sid = applied.body.songId as string;
+  // A sung Bright Pop song gets its vocal effects at once (Add vocal FX starts on apply): cancelled here, so that each
+  // test starts its own run on the plain sung song.
+  const auto = autoVocalFx(await tasksOf(h), sid);
+  expect((await send('POST', `${h.url}/api/tasks/${auto.id}/cancel`)).status).toBe(200);
+  await h.tasks.idle();
   return { id: sid, song: (await send('GET', `${h.url}/api/songs/${sid}`)).body.song as Song };
+}
+
+const tasksOf = async (h: Harness) => (await send('GET', `${h.url}/api/tasks`)).body.tasks as TaskJson[];
+/** The Add vocal FX run a Sing result started on the song `songId` as it went in. */
+function autoVocalFx(tasks: readonly TaskJson[], songId: string): TaskJson {
+  const found = tasks.filter((t) => t.kind === 'vocalFx' && t.songId === songId);
+  expect(found).toHaveLength(1);
+  return found[0]!;
 }
 
 type Moment = { id: string; effect: string; words: string; word_start_s: number; word_end_s: number; notes: [number, number, number][]; words_start_s?: number; gap_start_s?: number; gap_end_s?: number };
@@ -546,6 +559,32 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const r = await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song });
     expect(r.status).toBe(400);
     expect(r.body).toEqual({ error: 'no_takes', message: 'Sing the lead vocal first: Add vocal FX needs a sung take' });
+  });
+
+  it('a sung Bright Pop song gets its vocal effects at once: Add vocal FX starts as the takes go in, and goes in itself with its chosen effects on', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await songWithLyrics(h, 'vocal-fx-key');
+    const r = await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: id, song, singerId: 'yue2_female_dry2' });
+    expect(r.status).toBe(201);
+    await h.tasks.idle();
+    const sung = await send('POST', `${h.url}/api/tasks/${(r.body.task as TaskJson).id}/apply`);
+    expect(sung.status).toBe(200);
+    const sid = sung.body.songId as string;
+    await h.tasks.idle();
+    const auto = autoVocalFx(await tasksOf(h), sid);
+    expect(auto.state).toBe('ready');
+    const applied = await send('POST', `${h.url}/api/tasks/${auto.id}/apply`);
+    expect(applied.status).toBe(200);
+    const saved = (await send('GET', `${h.url}/api/songs/${applied.body.songId as string}`)).body.song as Song;
+    expect(vocalFxOf(saved).some((a) => a.muted !== true)).toBe(true);
+  });
+
+  it('start fails for a song outside Dance, Bright Pop and Latin', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await sungSong(h);
+    const r = await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song: { ...song, genre: 'ballad' } });
+    expect(r.status).toBe(400);
+    expect(r.body).toEqual({ error: 'genre_no_vocal_fx', message: 'Vocal effects are for Dance, Bright Pop and Latin songs (and the styles made from them).' });
   });
 
   /** The first word of the song's sung lines (playing takes) where `effect` fits, as a placed moment. */
