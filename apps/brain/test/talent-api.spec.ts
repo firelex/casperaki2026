@@ -185,16 +185,16 @@ describe('1 in 360', { timeout: 60_000 }, () => {
   };
   const avatar = (name: string, singerId: string | null) => avatars.save('me', { style: 'anime', name, recipe, singerId }, PNG, 't');
 
-  it('lists the singers with their voices', async () => {
-    const mia = avatar('Mia', 'kesha');
+  it('lists the singers with their voices and backstories', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha', backstory: 'Grew up by the sea.' }, PNG, 't');
     const kai = avatar('Kai', null);
     const gone = avatar('Gone', 'deleted-voice');
     const { status, body } = await get('/api/talent/singers');
     expect(status).toBe(200);
     expect(body.singers).toEqual([
-      { id: mia.id, name: 'Mia', style: 'anime', portraitUrl: `/api/avatars/${mia.id}/portrait?v=t`, singerId: 'kesha', voiceName: 'Kesha' },
-      { id: kai.id, name: 'Kai', style: 'anime', portraitUrl: `/api/avatars/${kai.id}/portrait?v=t`, singerId: null, voiceName: null },
-      { id: gone.id, name: 'Gone', style: 'anime', portraitUrl: `/api/avatars/${gone.id}/portrait?v=t`, singerId: 'deleted-voice', voiceName: null },
+      { id: mia.id, name: 'Mia', style: 'anime', portraitUrl: `/api/avatars/${mia.id}/portrait?v=t`, singerId: 'kesha', voiceName: 'Kesha', backstory: 'Grew up by the sea.' },
+      { id: kai.id, name: 'Kai', style: 'anime', portraitUrl: `/api/avatars/${kai.id}/portrait?v=t`, singerId: null, voiceName: null, backstory: null },
+      { id: gone.id, name: 'Gone', style: 'anime', portraitUrl: `/api/avatars/${gone.id}/portrait?v=t`, singerId: 'deleted-voice', voiceName: null, backstory: null },
     ].sort((a, b) => avatars.list('me').findIndex((x) => x.id === a.id) - avatars.list('me').findIndex((x) => x.id === b.id)));
   });
 

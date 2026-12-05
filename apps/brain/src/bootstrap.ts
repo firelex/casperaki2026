@@ -532,6 +532,13 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
       ...(avatarPacks ? { packs: avatarPacks } : {}),
       ...(userAvatars ? { avatars: userAvatars } : {}),
       checkSinger: (ownerId, singerId) => void singerVoice(config.singersDir, userSingers, ownerId, singerId),
+      findVoice: (ownerId, singerId) => {
+        const s = speakingSinger(config.singersDir, userSingers, ownerId, singerId);
+        return { name: s.name, description: s.description.trim() ? s.description : null };
+      },
+      // The casting writer's language model drafts and polishes the singers' backstories.
+      ...(lyricModel ? { chat: lyricModel } : {}),
+      ...(config.taskFilesDir ? { browserFiles: { cacheDir: join(resolve(config.taskFilesDir), 'live', 'optimized'), ffmpegBin: config.ffmpegBin } } : {}),
       isAdminRequest: (req) => (demoSecret ? Boolean(req.user) : auth ? Boolean(req.user && isAdmin(req.user.email)) : true),
       ...(avatarBuild
         ? { realistic: { library: avatarBuild.library, buildsDir: avatarBuild.filesDir, tasks: { startAvatarBuild: (o: string, d: unknown) => tasks.startAvatarBuild(o, d), get: (o: string, id: string) => store.getTask(o, id) } } }

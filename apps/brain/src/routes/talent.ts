@@ -1,7 +1,8 @@
 // 1 in 360 (docs/superpowers/specs/2026-12-05-talent-submit-design.md, "The brain's API for 1 in 360"), for every
 // signed-in user:
-//   GET  /api/talent/singers → { singers: [{ id, name, style, portraitUrl, singerId, voiceName }] } the user's avatars
-//                              with their singer's voice (voiceName null: no voice, or the voice was deleted)
+//   GET  /api/talent/singers → { singers: [{ id, name, style, portraitUrl, singerId, voiceName, backstory }] } the
+//                              user's avatars with their singer's voice (voiceName null: no voice, or the voice was
+//                              deleted) and their backstory (null: none written)
 //   GET  /api/talent/songs?avatarId=<id> → { songs: [{ songId, title, hasRap, rapInPerformance }] } the user's songs
 //                              this avatar can perform: sung by its voice, with a chorus (400 no avatarId, 404 unknown)
 //   POST /api/talent/castings { songId, avatarId, backstory?, rapperId? } → 202 { casting }: draws the verdict and
@@ -56,6 +57,7 @@ export function createTalentRouter(deps: TalentRouterDeps): Router {
       portraitUrl: portraitUrl(a),
       singerId: a.singerId,
       voiceName: a.singerId === null ? null : deps.voiceName(owner, a.singerId),
+      backstory: a.backstory ?? null,
     }));
     return res.json({ singers });
   });

@@ -186,15 +186,26 @@ export async function optimizeForBrowser(file: string, cacheDir: string, ffmpegB
     writeFileSync(`${file}.gz`, gzipSync(readFileSync(file), { level: 9 }));
     return;
   }
-  const avatar = ext === '.vrm' || ext === '.glb';
+  if (!SHRUNK_EXTENSIONS.includes(ext)) return;
   const looseMax = file.split(sep).includes('casting-assets') ? FURNITURE_MAX : LOOSE_MAX;
-  if (!avatar && ext !== '.png' && ext !== '.jpg' && ext !== '.jpeg') return;
+  copyFileSync(browserCopy(file, cacheDir, ffmpegBin, looseMax), file);
+}
+
+/** The files browserCopy makes lighter: avatar files and images. */
+export const SHRUNK_EXTENSIONS: readonly string[] = ['.vrm', '.glb', '.png', '.jpg', '.jpeg'];
+
+/**
+ * The path of a lighter copy of `file` for the browser (an avatar file's textures shrunk to EMBEDDED_MAX and its morph
+ * targets' normals dropped; a loose image shrunk to `looseMax`), kept in `cacheDir` by the original's hash so each file
+ * is shrunk once. The copy is the original's bytes when nothing applied. Throws for a file of another kind.
+ */
+export function browserCopy(file: string, cacheDir: string, ffmpegBin: string, looseMax: number): string {
+  const ext = extname(file).toLowerCase();
+  if (!SHRUNK_EXTENSIONS.includes(ext)) throw new Error(`browser files: ${file} is not an avatar file or image (${SHRUNK_EXTENSIONS.join(', ')})`);
+  const avatar = ext === '.vrm' || ext === '.glb';
   const original = readFileSync(file);
   const cached = join(cacheDir, `${createHash('sha1').update(`v${VERSION}\0${looseMax}\0`).update(original).digest('hex')}${ext}`);
-  if (existsSync(cached)) {
-    copyFileSync(cached, file);
-    return;
-  }
+  if (existsSync(cached)) return cached;
   const work = mkdtempSync(join(tmpdir(), 'browser-files-'));
   try {
     let result: Buffer = original;
@@ -211,7 +222,7 @@ export async function optimizeForBrowser(file: string, cacheDir: string, ffmpegB
     mkdirSync(cacheDir, { recursive: true });
     writeFileSync(`${cached}.tmp-${process.pid}`, result);
     renameSync(`${cached}.tmp-${process.pid}`, cached);
-    if (result !== original) writeFileSync(file, result);
+    return cached;
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

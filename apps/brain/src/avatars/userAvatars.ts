@@ -1,6 +1,7 @@
 // The avatars users dress (Avatars page), kept outside git next to their singers (BRAIN_SINGERS_DATA_DIR):
 //
-//   <dir>/<owner>/avatars.json               the owner's avatars (UserAvatar[]), oldest first
+//   <dir>/<owner>/avatars.json               the owner's avatars (UserAvatar[]), oldest first, each with an optional
+//                                            backstory (src/avatars/backstory.ts)
 //   <dir>/<owner>/avatars/<avatar id>.png    its portrait (taken from the dressing room's 3D view)
 //   <dir>/<owner>/avatars/<avatar id>.vrm    a realistic avatar's built person
 //
@@ -14,6 +15,7 @@ import { join, resolve } from 'node:path';
 import { AvatarRecipeSchema, type AvatarRecipe } from '@casperaki/video/avatar';
 import { z } from 'zod';
 
+import { BACKSTORY_MAX } from './backstory.js';
 import { ownerFolder } from '../singers/userSingers.js';
 import { RealisticDesignSchema, type RealisticDesign } from './realisticDesign.js';
 
@@ -22,6 +24,8 @@ const Common = {
   name: z.string().min(1).max(60),
   /** One of the owner's singers (built-in or their own), or none. */
   singerId: z.string().min(1).nullable(),
+  /** Who the singer is, a few sentences (1 in 360); avatars stored before backstories existed have none. */
+  backstory: z.string().min(1).max(BACKSTORY_MAX).optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 };
@@ -88,12 +92,12 @@ export class UserAvatars {
   }
 
   /** Saves a new avatar (or replaces one, keeping its id and creation time) with its portrait. */
-  save(ownerId: string, fields: { style: 'anime'; name: string; recipe: AvatarRecipe; singerId: string | null }, portrait: Buffer, now: string, id?: string): UserAvatar {
+  save(ownerId: string, fields: { style: 'anime'; name: string; recipe: AvatarRecipe; singerId: string | null; backstory?: string }, portrait: Buffer, now: string, id?: string): UserAvatar {
     return this.store(ownerId, fields, portrait, now, id, () => undefined);
   }
 
   /** Saves a realistic avatar: its design, and the person built from it (copied from `vrmFrom`) as <id>.vrm. */
-  saveRealistic(ownerId: string, fields: { name: string; design: RealisticDesign; credits: { name: string; author: string; licence: string }[]; singerId: string | null }, vrmFrom: string, portrait: Buffer, now: string, id?: string): UserAvatar {
+  saveRealistic(ownerId: string, fields: { name: string; design: RealisticDesign; credits: { name: string; author: string; licence: string }[]; singerId: string | null; backstory?: string }, vrmFrom: string, portrait: Buffer, now: string, id?: string): UserAvatar {
     return this.store(ownerId, { style: 'realistic', ...fields }, portrait, now, id, (avatarId) => {
       const vrm = this.vrmPath(ownerId, avatarId);
       mkdirSync(join(vrm, '..'), { recursive: true });

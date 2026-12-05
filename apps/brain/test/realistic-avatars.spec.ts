@@ -67,9 +67,9 @@ const env = () => ({
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'realistic-'));
-  mkdirSync(join(dir, 'packs', 'p'), { recursive: true });
-  writeFileSync(join(dir, 'packs', 'p', 'icon.png'), 'png');
-  writeFileSync(join(dir, 'packs', 'p', 'manifest.json'), JSON.stringify({ thumbnail: './character-assets/p/icon.png', requiredTraits: ['body'], traits: [{ trait: 'body', collection: [{ id: 'b', name: 'Body', directory: 'b.vrm' }] }] }));
+  mkdirSync(join(dir, 'packs', 'neurohacker'), { recursive: true });
+  writeFileSync(join(dir, 'packs', 'neurohacker', 'icon.png'), 'png');
+  writeFileSync(join(dir, 'packs', 'neurohacker', 'manifest.json'), JSON.stringify({ thumbnail: './character-assets/neurohacker/icon.png', requiredTraits: ['body'], traits: [{ trait: 'body', collection: [{ id: 'b', name: 'Body', directory: 'b.vrm' }] }] }));
   builder = await startFakeAvatarBuilder();
 });
 
@@ -184,7 +184,7 @@ describe('whose build, and when', () => {
     await boot(env());
     const task = await built();
     const real = (await send('POST', '/api/avatars/realistic', { name: 'Mia', singerId: null, buildTaskId: task.id, portrait })).body.avatar;
-    const recipe = { pack: 'p', parts: { body: 'b' }, textures: {}, colors: {} };
+    const recipe = { pack: 'neurohacker', parts: { body: 'b' }, textures: {}, colors: {} };
     const asAnime = await send('PUT', `/api/avatars/${real.id}`, { name: 'Mia', recipe, singerId: null, portrait });
     expect(asAnime.status).toBe(400);
     expect(asAnime.body.error).toBe('wrong_style');
@@ -202,7 +202,7 @@ describe('admins only', () => {
       (req as any).user = { id: 'u1', email: 'someone@example.com' };
       next();
     });
-    app.use(createAvatarsRouter({ checkSinger: () => undefined, isAdminRequest: () => false }));
+    app.use(createAvatarsRouter({ checkSinger: () => undefined, findVoice: () => { throw new Error('not used'); }, isAdminRequest: () => false }));
     const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
       const s = app.listen(0, '127.0.0.1', () => resolve(s));
     });
@@ -231,7 +231,7 @@ describe('avatars stored before styles', () => {
     const avatars = new UserAvatars(join(dir, 'singers'));
     const file = join(dir, 'singers', 'u-x', 'avatars.json');
     mkdirSync(join(file, '..'), { recursive: true });
-    const recipe = { pack: 'p', parts: { body: 'b' }, textures: {}, colors: {} };
+    const recipe = { pack: 'neurohacker', parts: { body: 'b' }, textures: {}, colors: {} };
     writeFileSync(file, JSON.stringify([{ id: 'a-000000000001', name: 'Old', recipe, singerId: null, createdAt: 't', updatedAt: 't' }]));
     expect(avatars.list('u-x' as never)[0]).toMatchObject({ style: 'anime', recipe });
     expect(readFileSync(file, 'utf8')).not.toMatch(/style/);
@@ -241,7 +241,7 @@ describe('avatars stored before styles', () => {
 describe('one style per video', () => {
   it('refuses anime and realistic avatars together, and gives realistic ones their file', () => {
     const avatars = new UserAvatars(join(dir, 'singers'));
-    const recipe = { pack: 'p', parts: { body: 'b' }, textures: {}, colors: {} };
+    const recipe = { pack: 'neurohacker', parts: { body: 'b' }, textures: {}, colors: {} };
     const anime = avatars.save('u1', { style: 'anime', name: 'A', recipe, singerId: null }, Buffer.from(PNG_1PX, 'base64'), 't');
     const vrm = join(dir, 'person.vrm');
     writeFileSync(vrm, VRM_BYTES);

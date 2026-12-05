@@ -19,6 +19,10 @@ export interface AvatarPack {
   readonly raw: unknown;
 }
 
+/** What people see each pack called, by folder name (never the folder name itself: the owner, 2026-12-05). A pack
+ *  folder missing here stops the packs from loading. */
+export const PACK_TITLES: Readonly<Record<string, string>> = { drophunter: 'Female', neurohacker: 'Male' };
+
 export class AvatarPacks {
   readonly root: string;
   private cache: Map<string, AvatarPack> | null = null;
@@ -26,6 +30,8 @@ export class AvatarPacks {
   constructor(root: string) {
     this.root = resolve(root);
     if (!existsSync(this.root)) throw new Error(`avatar packs: BRAIN_AVATAR_PACKS_DIR ${this.root} does not exist`);
+    // Read at once, so a broken or untitled pack stops the brain at start.
+    this.list();
   }
 
   /** Every pack (each sub-folder with a manifest.json), read once; an error names a broken manifest. */
@@ -40,7 +46,9 @@ export class AvatarPacks {
         const thumb = typeof raw.thumbnail === 'string' ? raw.thumbnail : undefined;
         const marker = `/${name}/`;
         if (!thumb || !thumb.includes(marker)) throw new Error(`avatar pack "${name}": its manifest's thumbnail "${thumb ?? ''}" is not inside the pack`);
-        packs.set(name, { name, title: name[0]!.toUpperCase() + name.slice(1), thumbnail: thumb.slice(thumb.lastIndexOf(marker) + marker.length), manifest, raw });
+        const title = Object.hasOwn(PACK_TITLES, name) ? PACK_TITLES[name] : undefined;
+        if (!title) throw new Error(`avatar pack "${name}": it has no title: add the folder name to PACK_TITLES in apps/brain/src/avatars/avatarPacks.ts`);
+        packs.set(name, { name, title, thumbnail: thumb.slice(thumb.lastIndexOf(marker) + marker.length), manifest, raw });
       }
       if (packs.size === 0) throw new Error(`avatar packs: ${this.root} holds no pack (a folder with a manifest.json)`);
       this.cache = packs;
