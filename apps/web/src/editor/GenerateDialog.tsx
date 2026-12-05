@@ -8,7 +8,7 @@ import { songsApi, songsQueryKeys, type GeneratedSong } from '../api/songs';
 import { useSession } from '../state/session';
 import { GENRE_BLURBS, GENRE_LABELS } from '../types/genres';
 import { BASE_GENRES, RECIPE_GENRES } from '../types/song';
-import { hasMelodyStyles, melodyChoices, melodyStyleParams, standardMelody, type MelodyChoice } from './melodyStyle';
+import { hasMelodyStyles, melodyAfterGenre, melodyChoices, melodyStyleParams, standardMelody, type MelodyChoice } from './melodyStyle';
 
 /**
  * "New song" dialog: pick a genre, optionally a title, tempo and key, and
@@ -103,8 +103,7 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
 
   const pickGenre = (g: SongGenre) => {
     setGenre(g);
-    // A style the new genre does not offer (Catchy hook for Schlager) becomes its standard.
-    if (!melodyChoices(g).includes(melody)) setMelody(standardMelody(g));
+    setMelody(melodyAfterGenre(genre, g, melody));
     if (!empty) setBpm(genreTempoRange(g).defaultBpm);
   };
   const pickEmpty = (on: boolean) => {

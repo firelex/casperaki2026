@@ -161,7 +161,7 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
   const types = only === undefined ? sung : new Set(only);
   const inner: Record<string, unknown> = { ...(params.params ?? {}) };
   if (only === undefined) {
-    for (const key of [WRITTEN_LYRICS_PARAM, LYRIC_RHYTHMS_PARAM, RHYTHM_VARIANTS_PARAM, SUNG_MELODY_PARAM]) delete inner[key];
+    for (const key of [WRITTEN_LYRICS_PARAM, LYRIC_RHYTHMS_PARAM, RHYTHM_VARIANTS_PARAM, SUNG_MELODY_PARAM, SUB_PHRASES_PARAM]) delete inner[key];
   } else {
     // The chosen types' words, recut rhythms (by type or by section), rhythm variants and sung melody go.
     const keep = (key: string, of: (k: string) => string) => {
@@ -175,6 +175,7 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
     keep(LYRIC_RHYTHMS_PARAM, segmentType);
     keep(RHYTHM_VARIANTS_PARAM, segmentType);
     keep(SUNG_MELODY_PARAM, segmentType);
+    keep(SUB_PHRASES_PARAM, segmentType);
   }
   let next = withInner(params, inner);
   for (const type of chosenOrder(params, [...types])) {
@@ -537,10 +538,10 @@ const FIT_CANDIDATES = 12;
 
 /** `keepMelody`: the words were edited, not written anew, so a chosen melody keeps its shape and the rhythm it was cut
  *  from. */
-/** The words without their sub-phrase marks, and the song's params with the marks stored: a line with marks gets them; a
- *  line without keeps its stored ones while its word count stays, and has none otherwise. Songs made before phrasing
- *  refuse marks and store none. */
-function takeMarks(params: GenerateParams, marked: LyricsByType): { params: GenerateParams; lyrics: LyricsByType } {
+/** The words without their sub-phrase marks, and the song's params with the marks stored: a line with marks gets them;
+ *  a line without, in a word edit (`keep`), keeps its stored ones while its word count stays; otherwise it has none (new
+ *  lyrics never take an earlier line's marks). Songs made before phrasing refuse marks and store none. */
+function takeMarks(params: GenerateParams, marked: LyricsByType, keep: boolean): { params: GenerateParams; lyrics: LyricsByType } {
   const phrased = hasPhrasing(generatorContext(params));
   if (!phrased) {
     if (Object.values(marked).some((lines) => lines.some(hasMarks))) throw new TrackEditError(400, 'sub_phrases', 'Sub-phrase marks ("/") are only for songs made with phrasing; this song was made before them.');
@@ -561,7 +562,7 @@ function takeMarks(params: GenerateParams, marked: LyricsByType): { params: Gene
     marks[part] = split.map((x, i) => {
       const words = wordsOfLine(x.text).length;
       if (hasMarks(lines[i]!)) return { words, breaks: x.breaks };
-      const before = stored[part]?.[i];
+      const before = keep ? stored[part]?.[i] : undefined;
       return { words, breaks: before && before.words === words ? before.breaks : [] };
     });
   }
@@ -571,7 +572,7 @@ function takeMarks(params: GenerateParams, marked: LyricsByType): { params: Gene
 export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { readonly keepMelody?: boolean } = {}): Song {
   let base = generatorParams(working);
   // Sub-phrase marks (" / ") come off the words and are stored apart (sub-phrases.ts).
-  const taken = takeMarks(base, marked);
+  const taken = takeMarks(base, marked, opts.keepMelody === true);
   base = taken.params;
   const lyrics = taken.lyrics;
   const shown = vocalMelodyShown(working) ? base : paramsShowingMelody(base);

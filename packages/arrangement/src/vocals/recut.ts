@@ -55,8 +55,10 @@ const EIGHTH = 2;
 const DURATIONS = [2, 4, 6, 8, 12, 16];
 /** Songs with phrasing (docs/superpowers/specs/2026-12-05-phrase-endings-and-sub-phrases-design.md): two unstressed
  *  syllables may share a beat as sixteenths, and a dotted eighth may carry any syllable, as the precedents sing (owner
- *  2026-12-05: "Let's try to relax the 16th notes rule but we may have to put it back": false puts it back). */
+ *  2026-12-05: "Let's try to relax the 16th notes rule but we may have to put it back": false puts it back for new
+ *  songs). Each song records the value it was made with (params[SIXTEENTHS_PARAM]), so saved songs keep theirs. */
 export const SIXTEENTHS_ALLOWED = true;
+export const SIXTEENTHS_PARAM = 'sixteenths';
 const SIXTEENTH = 1;
 const DOTTED_EIGHTH = 3;
 
@@ -67,6 +69,8 @@ const DOTTED_EIGHTH = 3;
 export interface RecutPhrasing {
   /** By line (cycled): whether it may run eighths. */
   readonly runs: readonly boolean[];
+  /** Whether sixteenths are allowed: the song's own record (SIXTEENTHS_PARAM). */
+  readonly sixteenths: boolean;
   /** By line: the words (0-based) a sub-phrase ends after (sub-phrases.ts). A note held SUB_PHRASE_HOLD or more, or a
    *  rest of SUB_PHRASE_REST or more, falls only there, at a comma or dash, or at the line's end; a line without marks is
    *  one sub-phrase. */
@@ -287,7 +291,7 @@ const notesOf = (st: State): Note[] => {
 
 /** The cheapest layout of one line (grid steps from the section start), given the previous line's last note. */
 function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0, phrasing?: RecutPhrasing, line = 0): Note[] {
-  const sixteenths = phrasing !== undefined && SIXTEENTHS_ALLOWED;
+  const sixteenths = phrasing?.sixteenths === true;
   const runCostOf = phrasing && !phrasing.runs[line % phrasing.runs.length] ? RUN_COST : 0;
   // A line may leave its last steps empty (a recipe's vocal space, recutRhythm): it ends there.
   const lineEnd = lineStart + LINE_STEPS - restSteps;
@@ -408,10 +412,11 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
         const gap = first ? 0 : s - (st.last!.s + st.last!.d);
         const was = first ? undefined : syl[st.j - 1]!;
         const rest = gap > 0 && was
-          ? (was.small ? REST.afterSmallWord : 0) + (gap < Q ? REST.short : 0) + (was.length !== 'any' && !was.breakAfter ? REST.unheld : 0)
+          ? (was.small ? REST.afterSmallWord : 0) + (gap < Q ? REST.short : 0) + (was.length !== 'any' && !was.phraseEnd ? REST.unheld : 0)
           : 0;
         // Eighths in a row: a fourth and every further one costs (phrasing).
-        const run = d === EIGHTH && !first && gap === 0 && st.last!.d === EIGHTH ? Math.min(RUN, st.run + 1) : d === EIGHTH ? 1 : 0;
+        // (Older songs keep 0, so their search is as before.)
+        const run = !phrasing ? 0 : d === EIGHTH && !first && gap === 0 && st.last!.d === EIGHTH ? Math.min(RUN, st.run + 1) : d === EIGHTH ? 1 : 0;
         // Sub-phrases (phrasing): no long note or rest inside one.
         if (phrasing && st.j < syl.length - 1 && !y.phraseEnd && d >= SUB_PHRASE_HOLD) continue;
         if (phrasing && was && !was.phraseEnd && gap >= SUB_PHRASE_REST) continue;
@@ -512,11 +517,12 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
   let prev: Tail | undefined;
   lines.forEach((text, i) => {
     const lineStart = i * LINE_STEPS;
-    const syl = syllablesOf(text, opts.phrasing?.subPhrases?.[i]);
+    const same = firstSame[i]!;
+    // A line with the words of an earlier one is sung as that one: its marks too.
+    const syl = syllablesOf(text, opts.phrasing?.subPhrases?.[same]);
     if (syl.length === 0) throw new Error(`recut: line ${i + 1} has no words`);
     // With echo (verses and choruses, free-lyrics.ts ECHO_TYPES), lines 3 and 4 of each group of 4 are recut from the
     // rhythm lines 1 and 2 got, pickups too: the same words come out on the same notes, other words on the nearest.
-    const same = firstSame[i]!;
     const own = same < i
       ? asLaid[same]!.map((n) => ({ s: n.s + (i - same) * LINE_STEPS, d: n.d }))
       : opts.echo && i % 4 >= 2

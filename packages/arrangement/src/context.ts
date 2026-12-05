@@ -10,6 +10,7 @@
 // the parent rng directly. This way adding/removing a generator doesn't
 // shift any other generator's output.
 
+import { SIXTEENTHS_ALLOWED, SIXTEENTHS_PARAM } from './vocals/recut.js';
 import { createRng, type Rng } from '@casperaki/music-theory';
 import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, generationRecipe, type GenreRecipe } from '@casperaki/song-schema';
 
@@ -70,7 +71,7 @@ export type Seeded<T> = T;
  *  rules they were made with. */
 export function freshGenerateParams(params: GenerateParams): GenerateParams {
   // Every fresh song: genre-typical forms of a length that suits the genre (structure/genre-forms.ts).
-  const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: true, [RECIPE_LESSONS_PARAM]: true, [CATCHY_PARAM]: true, [PHRASING_PARAM]: true } };
+  const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: true, [RECIPE_LESSONS_PARAM]: true, [CATCHY_PARAM]: true, [PHRASING_PARAM]: true, [SIXTEENTHS_PARAM]: SIXTEENTHS_ALLOWED } };
   melodyStyleOf({ params: withForms, recipeGenre: params.genre }); // an unknown style, or one for Casperaki Techno, is refused
   if (!Object.prototype.hasOwnProperty.call(BASE_GENRE_RECIPES, params.genre)) return withForms;
   return { ...withForms, params: { ...withForms.params, [BASE_RECIPE_PARAM]: true } };

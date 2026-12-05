@@ -1,7 +1,8 @@
 import type { Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, newMelody, newRhythm, orchestrate, sungSections } from '../src/index.js';
+import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, newMelody, newRhythm, orchestrate, sungSections, writeMelody } from '../src/index.js';
+import { SIXTEENTHS_PARAM } from '../src/vocals/recut.js';
 import { rhythmPool } from '../src/vocals/precedents.js';
 import { recutRhythm } from '../src/vocals/recut.js';
 import { splitMarks, SUB_PHRASES_PARAM } from '../src/vocals/sub-phrases.js';
@@ -34,7 +35,7 @@ describe('a recut with sub-phrases', () => {
     const pool = rhythmPool({ desiredPatternLength: 8, segmentType: 'verse', genre: 'brightPop', tempo: 110 }).slice(0, 12);
     expect(pool.length).toBe(12);
     for (const p of pool) {
-      const r = recutRhythm(p, lines, { bpm: 110, bars: 8, phrasing: { runs: [true, true, true, true], subPhrases: [[2], [], [], [1]] } });
+      const r = recutRhythm(p, lines, { bpm: 110, bars: 8, phrasing: { runs: [true, true, true, true], sixteenths: true, subPhrases: [[2], [], [], [1]] } });
       const first = r.notes.slice(0, 7);
       const second = r.notes.slice(7, 11);
       expect(heldOrRested(first).filter((i) => i !== 2), `${p.id} line 1`).toEqual([]);
@@ -53,7 +54,49 @@ const marked = (song: Song) => Object.fromEntries(lyricsFirstParts(generatorPara
 /** The words stored in the song, every line of every part. */
 const storedWords = (song: Song) => JSON.stringify(generatorParams(song).params ?? {}).replace(/"subPhrases":\{.*?\}\]?\}/u, '');
 
+describe('a recut with sub-phrases, review fixes', () => {
+  const pool = rhythmPool({ desiredPatternLength: 8, segmentType: 'chorus', genre: 'brightPop', tempo: 110 }).slice(0, 12);
+
+  it('sings a repeated line to its first rhythm even when only the first is marked', () => {
+    const lines = ['I was wrong a thousand ways', 'Hold me closer', 'I was wrong a thousand ways', 'Hold me tight tonight'];
+    for (const p of pool) {
+      const r = recutRhythm(p, lines, { bpm: 110, bars: 8, repeatLines: true, phrasing: { runs: [true, false, true, false], sixteenths: true, subPhrases: [[2], [], [], []] } });
+      const line = (k: number) => r.notes.slice(k === 0 ? 0 : 11, k === 0 ? 7 : 18).map((n) => [n.start - (k === 0 ? 0 : 16), n.duration]);
+      expect(line(2), String(p.id)).toEqual(line(0));
+    }
+  });
+
+  it('welcomes a breath or a held note at a mark', () => {
+    let atMark = 0;
+    for (const p of pool) {
+      const r = recutRhythm(p, ['I was quick to judge your ways', 'Hold me closer', 'Your name is on my lips again', 'We danced until the morning came'], { bpm: 110, bars: 8, phrasing: { runs: [true, true, true, true], sixteenths: true, subPhrases: [[2], [], [], [1]] } });
+      if (heldOrRested(r.notes.slice(0, 7)).includes(2)) atMark++;
+    }
+    expect(atMark).toBeGreaterThanOrEqual(6);
+  });
+
+  it('has no sixteenths when the song was made without them', () => {
+    for (const p of pool) {
+      const r = recutRhythm(p, ['I was wrong a thousand ways', 'Hold me closer', 'Your name is on my lips again', 'We danced until the morning came'], { bpm: 110, bars: 8, phrasing: { runs: [true, true, true, true], sixteenths: false } });
+      for (const n of r.notes) expect((n.start * 2) % 1 + (n.duration * 2) % 1, String(p.id)).toBeCloseTo(0);
+    }
+  });
+});
+
 describe('songs with sub-phrases', () => {
+  it('record whether sixteenths were allowed when they were made', () => {
+    expect(freshGenerateParams({ genre: 'organicVibes', key: 'E', bpm: 104, seed: 'x' }).params?.[SIXTEENTHS_PARAM]).toBe(true);
+  });
+
+  it('take no marks from earlier words for new lyrics, and Write melody drops them', () => {
+    const song = applyLyricsFirst(make('sp5'), marked(make('sp5')));
+    const plain = Object.fromEntries(Object.entries(marked(make('sp5'))).map(([part, lines]) => [part, lines.map((l) => splitMarks(l).text)]));
+    const again = applyLyricsFirst(song, plain);
+    const marks = generatorParams(again).params?.[SUB_PHRASES_PARAM] as Record<string, { words: number; breaks: number[] }[]>;
+    for (const lines of Object.values(marks)) for (const m of lines) expect(m.breaks).toEqual([]);
+    expect(generatorParams(writeMelody(song)).params?.[SUB_PHRASES_PARAM]).toBeUndefined();
+  });
+
   it('keep the marks apart from the words', () => {
     const song = applyLyricsFirst(make('sp1'), marked(make('sp1')));
     expect(storedWords(song)).not.toContain(' / ');
@@ -80,10 +123,10 @@ describe('songs with sub-phrases', () => {
     expect(() => applyLyricsFirst(old, marked(old))).toThrow(/phrasing/u);
   });
 
-  it('lose a line\'s marks when its word count changes', () => {
+  it('keep a line\'s marks through a word edit, and lose them when its word count changes', () => {
     const song = applyLyricsFirst(make('sp4'), marked(make('sp4')));
     const plain = Object.fromEntries(Object.entries(marked(make('sp4'))).map(([part, lines]) => [part, lines.map((l, i) => (i === 0 ? 'I was so wrong in a thousand ways' : splitMarks(l).text))]));
-    const again = applyLyricsFirst(song, plain);
+    const again = applyLyricsFirst(song, plain, { keepMelody: true });
     const marks = generatorParams(again).params?.[SUB_PHRASES_PARAM] as Record<string, { words: number; breaks: number[] }[]>;
     const first = Object.values(marks)[0]!;
     expect(first[0]).toEqual({ words: 8, breaks: [] });

@@ -239,6 +239,13 @@ describe('sub-phrases (songs made with phrasing)', () => {
     expect(model.calls).toHaveLength(1);
   });
 
+  it('sends back a mark with only punctuation beside it', async () => {
+    const bad = { ...MARKED, verse: ['Saw your phone / , / light up again', ...MARKED.verse.slice(1)] };
+    const model = scripted([answer(bad), answer(MARKED)]);
+    expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
+    expect(model.calls[1]!.messages.at(-1)!.content).toContain("Do not start or end a line with ' / ', and never put two in a row.");
+  });
+
   it('sends back a line that starts or ends with a mark, or has two in a row', async () => {
     const bad = { ...MARKED, verse: ['/ Saw your phone light up again', ...MARKED.verse.slice(1)] };
     const model = scripted([answer(bad), answer(MARKED)]);

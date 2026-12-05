@@ -10,7 +10,7 @@ import { baseGenre, genreRecipe } from '@casperaki/song-schema';
 import type { MelodyStyle } from '@casperaki/song-schema/melody-styles';
 
 import { chorusFormText, chorusProblems, type ChorusForm } from './genreHabits.js';
-import { checkFreeLyrics, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, type FreeLyricsProblem, type LyricsByType } from '@casperaki/arrangement';
+import { checkFreeLyrics, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, splitMarks, type FreeLyricsProblem, type LyricsByType } from '@casperaki/arrangement';
 import { z } from 'zod';
 
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
@@ -77,8 +77,17 @@ const SUB_PHRASES_ASK = "Split every line into the parts a singer would sing in 
 const SUB_PHRASES_REPAIR = "Do not start or end a line with ' / ', and never put two in a row.";
 /** A line without its sub-phrase marks, as the checks read it. */
 const unmarked = (line: string) => line.replace(/\s*\/\s*/gu, ' ').trim();
-/** A line's marks are wrong: one at its start or end, or two with nothing between. */
-const badMarks = (line: string) => /^\s*\//u.test(line) || /\/\s*$/u.test(line) || /\/\s*\//u.test(line);
+/** A line's marks are wrong as the arrangement reads them (splitMarks: one at its start or end, or two with no word between). */
+const badMarks = (line: string): boolean => {
+  try {
+    splitMarks(line);
+    return false;
+  } catch (err) {
+    // Only the arrangement's refusal of the marks; anything else is a bug and stands.
+    if (err instanceof Error && err.message.startsWith('sub-phrases:')) return true;
+    throw err;
+  }
+};
 
 const GENRE_LABELS: Readonly<Record<string, string>> = {
   ballad: 'pop ballad',
