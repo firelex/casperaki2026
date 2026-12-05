@@ -71,10 +71,6 @@ struct StubSamples {
 
 class Mixer {
 public:
-    /** The shortest a guitar strum sounds (seconds): a short strum recording's ring before it fades, and a little more
-     *  (0.3 s, then 0.4 s: owner 2026-11-28 "Guitar sounds better. But not ideal. Maybe a bit more still"). */
-    static constexpr double kMinStrumSec = 0.4;
-
     Mixer(double sampleRate, int blockSize, double tailSec, const StubSamples& stubs)
         : sampleRate_(sampleRate), blockSize_(blockSize), tailSec_(tailSec), stubs_(stubs) {}
 
@@ -1349,15 +1345,10 @@ private:
         }
         if (isStrums) {
             std::map<int, int> noteToId = strumNoteToId(track, inst);
-            // A strum stops at its written length and when the next strum starts, as on a real guitar (owner
-            // 2026-11-28, "Next strum and length": the legacy let each ring to its sample's end, Guitar.h:362
-            // setSoundOpenEnded(index, true), so a long strum written as half a beat rang 4 s under the chops after it).
-            buildPerNoteSampler(track, sampler, stubs_.tone, &noteToId, /*openEnded*/ false);
-            sampler.setMonophonic(true);
-            // ... but each sounds at least kMinStrumSec, a short strum recording's own ring (owner 2026-11-28: "It
-            // still sounds too short ... let's add a minimum time": back-to-back sixteenth chops cut each other at
-            // 0.125 s).
-            sampler.setMinimumFrames((int)std::lround(kMinStrumSec * sampleRate_));
+            // Every strum and noise rings to its recording's end, several at once, as in the legacy (Guitar.h:362
+            // setSoundOpenEnded(index, true)). Owner 2026-12-05, hearing both: "The legacy is MUCH MUCH better. It sounds
+            // right." (This undoes 2026-11-28's stop at the written length / next strum and its 0.4 s minimum.)
+            buildPerNoteSampler(track, sampler, stubs_.tone, &noteToId, /*openEnded*/ true);
             return;
         }
         if (inst == nullptr || !hasSamples(*inst)) {

@@ -264,11 +264,9 @@ inline GuitarSegmentNotes buildGuitarSegment(const json& noteBars, const json& s
                         double durOffsetSec = 0.1 - std::min(0.0, (bpm - 110) / 5.0 * 0.01);
                         s.gridBeat = (barIndex * 4) + noteTime + s.start;
                         s.start += (barIndex * 4) + noteTime + (timeOffsetSec / 60.0 * bpm);
-                        // The sample starts early (timeOffsetSec, so the strum's attack lands on the beat): its
-                        // length makes that up, so it sounds to its written end counted from the beat, plus
-                        // durOffsetSec (strums stop at their length since 2026-11-28; the legacy let them ring out,
-                        // where this did not matter).
-                        s.duration += (durOffsetSec - timeOffsetSec) / 60.0 * bpm;
+                        // As the legacy (TonalInstrument.h:103-126): the length gains durOffsetSec only. The strum
+                        // sampler is open-ended (Mixer.h), so a strum rings to its recording's end regardless.
+                        s.duration += durOffsetSec / 60.0 * bpm;
                         out.timeStrums.push_back(s);
                     }
                     continue;
