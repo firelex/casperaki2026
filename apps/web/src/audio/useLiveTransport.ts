@@ -1,8 +1,8 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import type { Song } from '@casperaki/song-schema';
 
-import { playbackApi } from '../api/playback';
+import { playbackApi, type PlaybackAsk } from '../api/playback';
 import { useSession } from '../state/session';
 import { livePlayer } from './livePlayer';
 import { currentProMix } from './proMix';
@@ -20,6 +20,9 @@ export function liveKeyOf(song: Song): string {
   return `song:${fnv1a(JSON.stringify(song))}`;
 }
 
+/** The song the editor last had open (for the Dry switch's reset). */
+let openSongId: string | undefined;
+
 export function useLiveTransport() {
   const { activeSong, viewSong, editorDirty } = useSession();
   const songId = activeSong?.id;
@@ -33,10 +36,11 @@ export function useLiveTransport() {
   const position = useLivePosition(playing);
   const currentSeconds = isThisSong ? position : 0;
 
+  // `ask` is the live player's (the Dry switch, when Play prepares the dry song); exports and mixes never pass it.
   const fetchPayload = useCallback(
-    (signal: AbortSignal) => {
+    (signal: AbortSignal, ask?: PlaybackAsk) => {
       if (!viewSong) throw new Error('No song is open.');
-      return editorDirty || !songId ? playbackApi.forSong(viewSong, signal, currentProMix()) : playbackApi.forSaved(songId, signal);
+      return editorDirty || !songId ? playbackApi.forSong(viewSong, signal, currentProMix(), ask) : playbackApi.forSaved(songId, signal, ask);
     },
     [viewSong, editorDirty, songId],
   );
@@ -73,6 +77,14 @@ export function useLiveTransport() {
     },
     [liveKey],
   );
+
+  // The Dry switch is for listening to one song: it goes off when another song opens (edits of this one keep it, and
+  // so does a component of the same song mounting, e.g. the export dialog).
+  useEffect(() => {
+    if (songId === openSongId) return;
+    openSongId = songId;
+    if (livePlayer.getState().dryVocals) void livePlayer.setDryVocals(false);
+  }, [songId]);
 
   const toggleLoop = useCallback(() => {
     livePlayer.setLooping(!live.looping);

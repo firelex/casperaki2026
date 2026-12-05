@@ -83,6 +83,25 @@ describe('applySungVocals', () => {
   });
 });
 
+describe('applySungVocals with take variants (docs/superpowers/specs/2026-12-05-vocal-render-design.md)', () => {
+  it('writes the variants onto the take artifacts', () => {
+    const v = (c: string) => ({ sha256: c.repeat(64), durationSeconds: 4.4 });
+    const t = { ...take(chorus, 'Vocal', 'a'), kind: 'soulx-vocal' as const, variants: { dry: v('b'), loose: v('c'), looseDry: v('d') } };
+    const sung = applySungVocals(base, { melody, takes: [t] });
+    const a = sung.aiArtifacts.find((x) => x.kind === 'soulx-vocal')!;
+    expect(a.variants).toEqual({
+      dry: { uri: `vocal-take:${'b'.repeat(64)}.ogg`, sha256: 'b'.repeat(64), durationSeconds: 4.4 },
+      loose: { uri: `vocal-take:${'c'.repeat(64)}.ogg`, sha256: 'c'.repeat(64), durationSeconds: 4.4 },
+      looseDry: { uri: `vocal-take:${'d'.repeat(64)}.ogg`, sha256: 'd'.repeat(64), durationSeconds: 4.4 },
+    });
+  });
+
+  it('a take without variants gets none', () => {
+    const sung = applySungVocals(base, { melody, takes: [{ ...take(chorus, 'Vocal', 'a'), kind: 'soulx-vocal' }] });
+    expect(sung.aiArtifacts.find((x) => x.kind === 'soulx-vocal')!.variants).toBeUndefined();
+  });
+});
+
 describe('newMelody after Sing', () => {
   it('drops the type\'s sung melody, so a new chorus melody is found and the chorus takes go stale', () => {
     const sung = applySungVocals(base, { melody, takes: [take(chorus, 'Vocal', 'a')] });

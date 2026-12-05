@@ -194,6 +194,14 @@ public:
         for (auto& kv : submixes_) kv.second.rack.seek(songSample);
     }
 
+    // The Dry switch (docs/superpowers/specs/2026-12-05-vocal-render-design.md): an fxGroup submix passes its input
+    // straight on (its plugins skipped) while bypassed. Throws for a bus that is not a present fxGroup submix.
+    void setBypass(const std::string& fxGroup, bool on) {
+        auto it = submixes_.find(fxGroup);
+        if (it == submixes_.end()) throw std::invalid_argument("MixGraph::setBypass: no fxGroup submix '" + fxGroup + "'");
+        it->second.bypassed = on;
+    }
+
     // Add a lane's rendered audio to its fxGroup submix (dry).
     void addDry(const std::string& fxGroup, const AudioBuffer& lane, int n) {
         auto it = submixes_.find(fxGroup);
@@ -216,7 +224,7 @@ public:
     // volume; then, when on, the mastering stage.
     void render(AudioBuffer& out, int n) {
         for (auto& kv : submixes_) {
-            kv.second.rack.process(kv.second.buf, n);
+            if (!kv.second.bypassed) kv.second.rack.process(kv.second.buf, n);
             addInto(master_.buf, kv.second.buf, 1.0f, n);
         }
         master_.rack.process(master_.buf, n);
@@ -314,7 +322,7 @@ public:
     const AudioBuffer& returnBuffer(int k) const { return returns_[k].buf; }
 
 private:
-    struct Bus { Rack rack; AudioBuffer buf; };
+    struct Bus { Rack rack; AudioBuffer buf; bool bypassed = false; };
 
     Bus& ensureSubmix(const std::string& g) {
         Bus b; b.rack = buildRack(cfg_, g, sr_); b.buf.setSize(2, block_);

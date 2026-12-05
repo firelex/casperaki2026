@@ -341,6 +341,9 @@ export interface SungTake {
   readonly modelId: string;
   readonly modelVersion: string;
   readonly seed?: number;
+  /** The take's other versions (docs/superpowers/specs/2026-12-05-vocal-render-design.md): without the vocal chain,
+   *  as sung (not put on the beat), and both. */
+  readonly variants?: Partial<Record<'dry' | 'loose' | 'looseDry', { readonly sha256: string; readonly durationSeconds: number }>>;
 }
 
 /** How much of the song a sung result covers. */
@@ -394,6 +397,13 @@ export function applySungVocals(working: Song, sung: { melody: SungMelody; takes
       ...(t.seed !== undefined ? { seed: t.seed } : {}),
       conditioning: { hashes: [Sha256Schema.parse(vocalTakeFingerprint(song, t.segment, t.track))] },
       output: { uri: `vocal-take:${t.sha256}.ogg`, sha256, durationSeconds: t.durationSeconds },
+      ...(t.variants !== undefined
+        ? {
+            variants: Object.fromEntries(
+              Object.entries(t.variants).map(([k, v]) => [k, { uri: `vocal-take:${v.sha256}.ogg`, sha256: Sha256Schema.parse(v.sha256), durationSeconds: v.durationSeconds }]),
+            ),
+          }
+        : {}),
       attachedTo: { scope: 'segment', segment: t.segment, instrument: t.track },
     };
   });

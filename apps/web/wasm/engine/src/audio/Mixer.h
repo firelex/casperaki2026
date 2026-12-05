@@ -55,6 +55,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -236,6 +237,7 @@ public:
                 g.ramp.apply(laneScratch_, (int)n);           // mute/solo gain (pre-sends)
                 if (metering) addInto(g.sum, laneScratch_, (int)n);
                 graph_->addDry(lane.fxGroup, laneScratch_, (int)n);
+                if (dryGroups_.count(lane.fxGroup) != 0) continue;  // the Dry switch: no aux sends
                 for (int k = 0; k < 3; ++k) graph_->addSend(k, laneScratch_, lane.sendGain[k], (int)n);
                 for (auto& s : lane.sources) s->addAuxSends(pos_, (int)n, laneScratch_, *graph_, g.ramp);
             }
@@ -375,6 +377,19 @@ public:
             if (l.group != lane) continue;
             setProSend(l, bus, db);
         }
+    }
+
+    // The Dry switch, live (docs/superpowers/specs/2026-12-05-vocal-render-design.md): while on, the lanes of an
+    // fxGroup send nothing to the aux buses and the group's submix plugins are bypassed. The stored sends and
+    // plugin states are untouched, so off plays exactly as before. Throws for a group no lane plays on.
+    void setGroupDry(const std::string& fxGroup, bool on) {
+        if (!graph_) throw std::logic_error("Mixer::setGroupDry: this mixer runs without its mix");
+        bool present = false;
+        for (const auto& l : lanes_) present = present || l.fxGroup == fxGroup;
+        if (!present) throw std::invalid_argument("Mixer::setGroupDry: no lane plays on fxGroup '" + fxGroup + "'");
+        graph_->setBypass(fxGroup, on);
+        if (on) dryGroups_.insert(fxGroup);
+        else dryGroups_.erase(fxGroup);
     }
 
     // Pro mode, live: a parameter of a bus plugin (raw 0..1), see MixGraph::setParam.
@@ -838,6 +853,8 @@ private:
     };
 
     // An instrument lane (sequencer row): every IR track of one instrument name.
+    std::set<std::string> dryGroups_;   // the Dry switch (setGroupDry)
+
     struct Group {
         std::string name;
         GainRamp ramp;                      // target = mute x trim

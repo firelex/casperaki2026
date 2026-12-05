@@ -34,3 +34,4 @@ export function isVocalFxPlaying(song: Song, fx: AIArtifact): boolean {
   if (take === undefined || take.muted === true) return false;
   return isTakeFresh(song, take);
 }
+

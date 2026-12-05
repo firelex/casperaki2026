@@ -43,6 +43,10 @@ export const SongSchema = z
 
     generator: GeneratorBlockSchema.optional(),
 
+    /** The sung vocals' saved switches (docs/superpowers/specs/2026-12-05-vocal-render-design.md). tightening: play
+     *  the takes put on the beat (true) or as sung (false; takes that have an as-sung version). Absent: on. */
+    vocals: z.object({ tightening: z.boolean() }).strict().optional(),
+
     /** The engine's random seeds for this song (velocity and timing variation), kept so it renders as approved
      *  (owner 2026-12-02: "I'd like to be able to render this song as rendered"). With them the engine draws its
      *  variation as the engine of that render did, from one song-wide stream each; without them it seeds each

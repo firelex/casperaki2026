@@ -140,6 +140,53 @@ int main() {
     const auto wet = render(true, sources);
     check(wet.first > 0.01, "the Vocal lane sounds with the mix on (peak " + std::to_string(wet.first) + ")");
 
+    // (3c) the Dry switch (docs/superpowers/specs/2026-12-05-vocal-render-design.md): the vocal group's lanes send
+    // nothing to reverb, delay or chorus and its bus plugins are bypassed, so nothing rings on after the clip; off
+    // again plays exactly as before; an unknown bus throws.
+    {
+        auto take = [&](int dryMode) {  // 0 never dry, 1 dry, 2 dry on then off before playing
+            Mixer m(44100.0, 128, 0.5, stubs);
+            m.setMixEnabled(true);
+            m.setMixConfig(cfg);
+            SampleLibrary lib("/");
+            lib.loadInto(m, genreDir, instJsons);
+            m.build(only, instJsons);
+            const nlohmann::json info = nlohmann::json::parse(m.laneInfoJson());
+            const std::string group = info.at("lanes").at(0).at("fxGroup").get<std::string>();
+            if (dryMode >= 1) m.setGroupDry(group, true);
+            if (dryMode == 2) m.setGroupDry(group, false);
+            AudioBuffer block(2, 128);
+            std::vector<float> outL;
+            for (long pos = 0; pos < (long)(4.0 * 44100); pos += 128) {
+                m.pullBlock(block, 128);
+                outL.insert(outL.end(), block.getReadPointer(0), block.getReadPointer(0) + 128);
+            }
+            return outL;
+        };
+        auto peak = [](const std::vector<float>& x, double from, double to) {
+            double p = 0;
+            for (long i = (long)(from * 44100); i < (long)(to * 44100) && i < (long)x.size(); ++i) p = std::max(p, (double)std::abs(x[(size_t)i]));
+            return p;
+        };
+        const auto plain = take(0), dryOut = take(1), back = take(2);
+        check(peak(plain, 2.3, 4.0) > 1e-4, "with the mix, the vocal rings on after the clip (reverb/delay), peak " + std::to_string(peak(plain, 2.3, 4.0)));
+        check(peak(dryOut, 0.1, 1.9) > 0.01, "dry: the vocal still sounds during the clip");
+        // What is left after the clip is the master bus's own floor (its plugins' dither, ~ -67 dB, not decaying), far
+        // under the vocal's reverb and delay tail without the switch.
+        check(peak(dryOut, 2.3, 4.0) < peak(plain, 2.3, 4.0) / 20 && peak(dryOut, 2.3, 4.0) < 1e-3,
+              "dry: no reverb or delay rings on after the clip, peak " + std::to_string(peak(dryOut, 2.3, 4.0)) + " vs " + std::to_string(peak(plain, 2.3, 4.0)));
+        check(back == plain, "dry on then off plays exactly as never dry");
+        Mixer m(44100.0, 128, 0.5, stubs);
+        m.setMixEnabled(true);
+        m.setMixConfig(cfg);
+        SampleLibrary lib("/");
+        lib.loadInto(m, genreDir, instJsons);
+        m.build(only, instJsons);
+        bool threw = false;
+        try { m.setGroupDry("noSuchBus", true); } catch (const std::exception&) { threw = true; }
+        check(threw, "an unknown group bus throws");
+    }
+
     // (3b) a take at another sample rate (SoulX writes 48 kHz) plays at its own pitch and length: 330 Hz for 2 s,
     // not 1.47 semitones flat and 9 % long as when its samples were played one for one at 44.1 kHz.
     {

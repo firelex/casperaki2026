@@ -16,6 +16,7 @@ import numpy as np
 import torch
 
 from . import paths
+from . import render_phrase as rp
 
 LINE_BARS, SPLIT_REST_BEATS, LEAD_REST_SEC, MIN_REST_SEC = 4, 1.0, 0.25, 0.02
 TAIL_S = 2.0  # room after the section for a last phrase's release
@@ -27,11 +28,8 @@ CODA_BEATS, BREATH_BEATS = 1.0, 0.5
 # word SoulX swallowed it ("stones": 22 dB under the vowel even with the longer note; its own "s" note: 9 dB; its own
 # "z" note did not help).
 SIBILANT_S = 0.12
-# SoulX sings exactly as long as its score, so a phrase that stops on its last note is cut mid-sound (owner 2026-11-28:
-# the test line's "voice" cut off before its "ce"; the final "s" never came). Every phrase is sung with this much rest
-# after it (measured on the owner's voice: the "s", 150 ms of hiss, then a fade). It overlaps nothing that is sung:
-# the next phrase's own score starts with its breath.
-RELEASE_SEC = 0.3
+# How a phrase ends (its release, and its last note compressed before a close next phrase) and the slower singing:
+# pipeline.render_phrase.
 
 
 def phrase_groups(notes) -> list[list[dict]]:
@@ -156,6 +154,11 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
     return out
 
 
+def soulx_tail(bpm: float, sung: float) -> float:
+    """TAIL_S at sung tempo (TAIL_S once stretched back)."""
+    return TAIL_S * bpm / sung
+
+
 class Singer:
     def __init__(self, device: torch.device, voice_audio, voice_meta):
         """voice_audio / voice_meta: the singer's voice reference and its description (SoulX's prompt format)."""
@@ -185,13 +188,19 @@ class Singer:
         self.prompt = self.dp.process(meta, str(voice_audio))
 
     def sing(self, notes, bpm, bars: int, section: str, rest_after=None) -> np.ndarray:
-        """The section sung (mono, self.sr), every phrase placed at its time; bars * 4 beats + TAIL_S long. rest_after:
-        beats from the section end to the next section's first sung note (None: nothing is sung after)."""
-        beat_s = 60.0 / float(bpm)
-        out = np.zeros(int((bars * 4 * beat_s + TAIL_S) * self.sr), dtype=np.float32)
-        for p in phrases(notes, bpm, bars * 4, rest_after=rest_after, section=section):
-            # The phrase, then RELEASE_SEC of rest for its last sound.
-            duration, phoneme = [*p["duration"], RELEASE_SEC], [*p["phoneme"], "<SP>"]
+        """The section sung (mono, self.sr) at the song's tempo, every phrase placed at its time; bars * 4 beats +
+        TAIL_S long. rest_after: beats from the section end to the next section's first sung note (None: nothing is
+        sung after). SoulX sings at rp.sung_bpm(bpm); a faster song's take is stretched back to its tempo. Every
+        phrase ends in a release (rp.release), its last note compressed first when the next phrase is close
+        (rp.fit_last_note)."""
+        bpm = float(bpm)
+        sung = rp.sung_bpm(bpm)
+        fade = rp.RELEASE_FADE_S * bpm / sung  # at sung tempo: RELEASE_FADE_S once stretched back
+        out = np.zeros(int((bars * 4 * 60.0 / sung + soulx_tail(bpm, sung)) * self.sr), dtype=np.float32)
+        ps_ = phrases(notes, sung, bars * 4, rest_after=rest_after, section=section)
+        for k, p in enumerate(ps_):
+            # The phrase, then RELEASE_ROOM_S of rest for its release.
+            duration, phoneme = [*p["duration"], rp.RELEASE_ROOM_S], [*p["phoneme"], "<SP>"]
             pitch, kind = [*p["pitch"], 0], [*p["type"], 1]
             meta = {"duration": " ".join(f"{d:.4f}" for d in duration), "phoneme": " ".join(phoneme),
                     "note_pitch": " ".join(str(x) for x in pitch),
@@ -201,12 +210,27 @@ class Singer:
                                          pitch_shift=0, n_steps=self.config.infer.n_steps, cfg=self.config.infer.cfg,
                                          control="score", use_fp16=False)
             a = audio.squeeze().float().cpu().numpy()
+            written_end = float(sum(p["duration"]))
+            # The last word's last note; a final "s" sung as its own short note goes with the note before it.
+            last = len(p["duration"]) - (2 if p["phoneme"][-1] == "en_S" and len(p["duration"]) > 1 else 1)
+            note_start = float(sum(p["duration"][:last]))
+            nxt = None
+            if k + 1 < len(ps_):
+                q = ps_[k + 1]
+                nxt = q["start"] + (q["duration"][0] if q["phoneme"][0] == "<SP>" else 0.0) - p["start"]
+            elif rest_after is not None:
+                # The next section's first sung note.
+                nxt = (bars * 4 + float(rest_after)) * 60.0 / sung - p["start"]
+            a, end = rp.fit_last_note(a, self.sr, note_start, written_end, fade, nxt)
+            a = rp.release(a, self.sr, end, fade)
             i0 = int(p["start"] * self.sr)
             if i0 >= len(out):
                 raise ValueError(f"{section}: a phrase starts after the section ends")
             out[i0:i0 + len(a)] += a[: len(out) - i0]
         if not np.any(np.abs(out) > 1e-3):
             raise RuntimeError(f"{section}: SoulX sang nothing")
+        if sung < bpm:
+            out = rp.stretch_to(out, self.sr, int((bars * 4 * 60.0 / bpm + TAIL_S) * self.sr))
         return out
 
     def close(self):

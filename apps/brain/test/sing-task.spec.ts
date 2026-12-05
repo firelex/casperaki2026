@@ -208,6 +208,43 @@ describe('the Sing task', { timeout: 60_000 }, () => {
     expect(await integratedLoudness('ffmpeg', path(backing))).toBeCloseTo(await integratedLoudness('ffmpeg', path(leads[0]!)), 0);
   });
 
+  it('stores every version of a take (dry, as sung) with the lead\'s gain, and puts them on the song', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
+    const taskId = ((await startSing(h, id, song)).body.task as TaskJson).id;
+    await h.tasks.idle();
+    expect((await taskOf(h, taskId)).state).toBe('ready');
+    type Stored = { track: string; sha256: string; variants?: Record<string, { sha256: string; durationSeconds: number }> };
+    const takes = (h.store.getTask(DEV_OWNER_ID, taskId)!.result as { takes: Stored[] }).takes;
+    const path = (sha: string) => join(dir, 'takes', `${sha}.ogg`);
+    for (const t of takes) {
+      expect(Object.keys(t.variants ?? {}).sort()).toEqual(['dry', 'loose', 'looseDry']); // Bright Pop is tightened
+      const shas = [t.sha256, ...Object.values(t.variants!).map((v) => v.sha256)];
+      expect(new Set(shas).size).toBe(4);
+      for (const sha of shas) expect(existsSync(path(sha))).toBe(true);
+    }
+    // One gain for every version: the fake's tones are all equally loud.
+    const lead = takes.find((t) => t.track === 'Vocal')!;
+    expect(await integratedLoudness('ffmpeg', path(lead.variants!['dry']!.sha256))).toBeCloseTo(await integratedLoudness('ffmpeg', path(lead.sha256)), 0);
+    const applied = await send('POST', `${h.url}/api/tasks/${taskId}/apply`);
+    expect(applied.status).toBe(200);
+    const saved = (await send('GET', `${h.url}/api/songs/${applied.body.songId as string}`)).body.song as Song;
+    const art = saved.aiArtifacts.find((a) => a.kind === 'soulx-vocal' && a.output.sha256 === lead.sha256)!;
+    expect(art.variants?.dry?.sha256).toBe(lead.variants!['dry']!.sha256);
+  });
+
+  it('fails when sing.json names a version of a take that no step made', async () => {
+    svc.setSingResult((r) => ({ takes: r.takes.map((t) => ({ ...t, variants: { dry: 'nothing_dry.wav' } })) }));
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
+    const taskId = ((await startSing(h, id, song)).body.task as TaskJson).id;
+    await h.tasks.idle();
+    const task = await taskOf(h, taskId);
+    expect(task.state).toBe('failed');
+    expect(task.message).toMatch(/nothing_dry\.wav/u);
+    svc.setSingResult(undefined);
+  });
+
   it('fails on apply when a sung section changed (a chord in chorus1)', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { id, song } = await songWithLyrics(h, 'sing-a2');

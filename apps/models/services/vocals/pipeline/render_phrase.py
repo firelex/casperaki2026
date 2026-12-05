@@ -1,0 +1,77 @@
+"""Slower singing and phrase releases (docs/superpowers/specs/2026-12-05-vocal-render-design.md).
+
+- SoulX sings at no more than SING_BPM: quick notes get time to form (owner's listening test 2026-12-05: "Neon
+  Promises" verse at 118 bpm, 85% speed = about 100 bpm was best). The take is stretched back to the song's tempo
+  with pitch kept (Signalsmith Stretch).
+- SoulX holds a phrase's last sound as long as its score lasts and never releases on its own (measured 2026-12-05:
+  still voiced at the end of 3 s of room). Every phrase therefore ends at its last note's written end with a
+  RELEASE_FADE_S raised-cosine fade (owner: "release sounds right").
+- When the next phrase starts before that release would end, the last note is time-compressed (pitch kept, the word
+  and its final consonant whole) so note and release end where the next phrase starts; never below
+  MIN_LAST_NOTE_FACTOR of its length (owner 2026-12-05: stretching beats fading, which could lose a final "s").
+"""
+from __future__ import annotations
+
+import numpy as np
+import python_stretch as ps
+
+SING_BPM = 100.0
+RELEASE_FADE_S = 0.25  # at song tempo
+RELEASE_ROOM_S = 0.6  # rest SoulX is given after a phrase, at sung tempo: room for the fade
+MIN_LAST_NOTE_FACTOR = 0.6  # tightening's limit (pipeline.tighten MIN_FACTOR)
+STRETCH_CONTEXT_S = 0.05  # audio either side of a compressed note fed to the stretch with it
+
+
+def sung_bpm(bpm: float) -> float:
+    """The tempo SoulX sings at: the song's, or SING_BPM when the song is faster."""
+    return min(float(bpm), SING_BPM)
+
+
+def release(audio: np.ndarray, sr: int, written_end_s: float, fade_s: float) -> np.ndarray:
+    """The audio cut at written_end_s + fade_s, fading out (raised cosine) from written_end_s."""
+    i0, i1 = int(round(written_end_s * sr)), int(round((written_end_s + fade_s) * sr))
+    if len(audio) < i1:
+        raise ValueError(f"release: the phrase is {len(audio) / sr:.3f} s, its release needs {i1 / sr:.3f} s")
+    y = np.array(audio[:i1], dtype=np.float32)
+    y[i0:] *= (0.5 * (1 + np.cos(np.linspace(0.0, np.pi, i1 - i0)))).astype(np.float32)
+    return y
+
+
+def stretch_to(audio: np.ndarray, sr: int, n_out: int) -> np.ndarray:
+    """Mono audio time-stretched to exactly n_out samples, pitch kept: one Signalsmith process() call (the binding
+    resets per call and removes its own latency, so output sample k is input sample k x factor)."""
+    if n_out <= 0 or len(audio) == 0:
+        raise ValueError(f"stretch: {len(audio)} samples to {n_out}")
+    st = ps.Signalsmith.Stretch()
+    st.preset(1, sr)
+    st.setTimeFactor(len(audio) / n_out)
+    y = st.process(np.ascontiguousarray(np.asarray(audio, dtype=np.float32)[None, :]))[0]
+    if len(y) < n_out:
+        raise ValueError(f"stretch: gave {len(y)} samples, want {n_out}")
+    return np.asarray(y[:n_out], dtype=np.float32)
+
+
+def fit_last_note(audio: np.ndarray, sr: int, note_start_s: float, written_end_s: float, fade_s: float,
+                  next_start_s: float | None) -> tuple[np.ndarray, float]:
+    """(audio, written end): unchanged when the release ends by next_start_s (or nothing follows); otherwise the last
+    note (note_start_s to written_end_s) compressed so the new end plus fade_s is next_start_s, the factor never below
+    MIN_LAST_NOTE_FACTOR. The audio before the note is kept as it is; what follows the note in the render (the rest
+    SoulX was given) follows the compressed note."""
+    if next_start_s is None or written_end_s + fade_s <= next_start_s:
+        return audio, written_end_s
+    span = written_end_s - note_start_s
+    if span <= 0:
+        raise ValueError(f"fit_last_note: the last note ({note_start_s:.3f}-{written_end_s:.3f} s) has no length")
+    factor = max(MIN_LAST_NOTE_FACTOR, (next_start_s - fade_s - note_start_s) / span)
+    if factor >= 1.0:
+        return audio, written_end_s
+    i0, i1 = int(round(note_start_s * sr)), int(round(written_end_s * sr))
+    pad = int(round(STRETCH_CONTEXT_S * sr))
+    lo, hi = max(0, i0 - pad), min(len(audio), i1 + pad)
+    n_mid = int(round((i1 - i0) * factor))
+    k0 = int(round((i0 - lo) * factor))
+    k1 = int(round((hi - lo) * factor))
+    seg = stretch_to(audio[lo:hi], sr, k1)
+    mid = seg[k0:k0 + n_mid]
+    y = np.concatenate([np.asarray(audio[:i0], dtype=np.float32), mid, np.asarray(audio[i1:], dtype=np.float32)])
+    return y, (i0 + n_mid) / sr
