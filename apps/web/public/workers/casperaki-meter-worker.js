@@ -14,12 +14,13 @@
 //          -> { type: 'exportProgress', phase, share }..., { type: 'mixExport', files: {name: Uint8Array} }
 //             the four mix downloads: mastered.mp3/.wav, unmastered.mp3/.wav (as the server's render);
 //             soloLanes: only these tracks are heard (the pattern lab's "solo" download)
+//             range: {start, end} in seconds: only the user's selection (rendered and mastered whole, then cut)
 // Out: { type: 'lanes', names, binCount, binSec, mix }   (mix: laneInfo, the resolved mix)
 //      { type: 'progress', doneBins, peaks: Float32Array[], busPeaks: Float32Array[4] }   (repeated, then)
 //      { type: 'done', doneBins, peaks, rms }  |  { type: 'error', message }
 
 import { buildMixer, instantiateEngine, laneInfo, laneNames, lastError, masterSong, masteringProfile } from '../engine/casperaki-engine.js';
-import { encodeMp3, encodeWav24, instantiateLame, MP3_HEADROOM_DB } from '../engine/casperaki-audio-files.js';
+import { cutRange, encodeMp3, encodeWav24, instantiateLame, MP3_HEADROOM_DB } from '../engine/casperaki-audio-files.js';
 
 const BLOCK = 1024;
 /** The mix's effects work per block, so the mastering renders pull 128-frame blocks
@@ -79,9 +80,13 @@ self.onmessage = (ev) => {
   if (o.type === 'mixExport') {
     try {
       const progress = (phase, share) => self.postMessage({ type: 'exportProgress', phase, share });
-      const { e, left, right } = renderUnmastered(o, (share) => progress('render', share));
+      const whole = renderUnmastered(o, (share) => progress('render', share));
+      const e = whole.e;
       progress('master', 0);
-      const mastered = masterSong(e, left, right, 'sergree', o.masteringReference);
+      const masteredWhole = masterSong(e, whole.left, whole.right, 'sergree', o.masteringReference);
+      // Only the selection (owner 2026-12-05): cut after mastering, so it sounds as it does in the song.
+      const { left, right } = o.range ? cutRange(whole.left, whole.right, o.range, o.sampleRate) : whole;
+      const mastered = o.range ? cutRange(masteredWhole.left, masteredWhole.right, o.range, o.sampleRate) : masteredWhole;
       const files = {
         'unmastered.wav': encodeWav24(left, right, o.sampleRate, 'render'),
         'mastered.wav': encodeWav24(mastered.left, mastered.right, o.sampleRate, 'master'),

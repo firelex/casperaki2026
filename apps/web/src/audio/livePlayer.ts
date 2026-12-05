@@ -1078,6 +1078,8 @@ export class LivePlayer {
     onProgress: (p: MixExportProgress) => void,
     /** Only these tracks heard (the pattern lab's solo download). */
     soloLanes?: readonly string[],
+    /** Only this part of the song, in seconds (the timeline's selection); the whole song when absent. */
+    range?: LoopRange,
   ): Promise<MixExportFiles> {
     const ctx = this.context();
     const [{ payload, realSamples }, wasmBytes, stubs, lameBytes] = await Promise.all([
@@ -1121,6 +1123,7 @@ export class LivePlayer {
         mixConfig: utf8.encode(payload.mixConfig),
         ...(payload.masteringReference ? { masteringReference: payload.masteringReference } : {}),
         ...(soloLanes ? { soloLanes: [...soloLanes] } : {}),
+        ...(range ? { range: { start: range.start, end: range.end } } : {}),
       }, [lameBytes]);
     });
   }

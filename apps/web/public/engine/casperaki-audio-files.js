@@ -145,3 +145,17 @@ export function encodeMp3(lame, left, right, { sampleRate, vbrQuality, rounding,
     lame.mp3_close();
   }
 }
+
+/**
+ * The frames of a selection (seconds from the song's start, `end` exclusive) of a rendered song: the export of only the
+ * selection the user made (owner 2026-12-05). The song is rendered and mastered whole first, so the selection sounds as
+ * it does in the song. A selection that is empty, backwards or reaches outside the song is refused.
+ */
+export function cutRange(left, right, range, sampleRate) {
+  const from = Math.round(range.start * sampleRate);
+  const to = Math.round(range.end * sampleRate);
+  if (!(Number.isFinite(from) && Number.isFinite(to) && from >= 0 && to > from && to <= left.length)) {
+    throw new Error(`the selection ${range.start}-${range.end} s is not inside the song (${(left.length / sampleRate).toFixed(2)} s)`);
+  }
+  return { left: left.slice(from, to), right: right.slice(from, to) };
+}
