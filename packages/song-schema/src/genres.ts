@@ -248,9 +248,11 @@ const HARDER_DRUMS: { readonly lanes: { readonly Drums: { readonly volumeDb: num
 
 /** Dance's harder kick (owner 2026-12-05, of the whole kit louder or only the kick: "I like the harder kick"): the kick
  *  as loud as with HARDER_DRUMS, carried by the kick bus alone (Thunder pushed, its output 0.62 -> 0.7805: Console8SubOut
- *  is 40 log10(p / p0) dB, so 4 dB more), the snares, claps and hats at the standard level. */
+ *  is 40 log10(p / p0) dB, so 4 dB more), the snares, claps and hats at the standard level. Then "the clip light sometimes
+ *  goes off now ... turn the kick slightly down - but only slightly still louder than before": 2 dB down (0.6957), still
+ *  4.7 dB over the standard kick bus. */
 const HARDER_KICK: { readonly buses: Record<string, Record<string, number[]>> } = {
-  buses: { kicks: { '1': [0.65, 1], '3': [0.7805] } },
+  buses: { kicks: { '1': [0.65, 1], '3': [0.6957] } },
 };
 
 const EDM_CLUB: GenreRecipe = {
