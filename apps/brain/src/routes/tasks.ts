@@ -7,7 +7,7 @@
 //                                  -> 201 { task }   Transcribe melody: a recording of one section (data: base64 of the
 //                                     file, any format ffmpeg reads, at most 10 MB decoded; 413 when larger), sung or
 //                                     hummed along from the section's first beat; hasBacking: music plays behind the voice
-//   POST /api/tasks { kind: 'aceLayer', songId, song, instrument, words?, range?: { startBar, endBar }, sectionKinds?: [kind],
+//   POST /api/tasks { kind: 'aceLayer', songId, song, instrument, words?, range?: { startBar, endBar }, sectionKinds?: [kind], hears?: 'song' | 'chordsAndDrums',
 //                     rapWords?: { section: lines } (instrument 'rap': every section's words; 'words' its style),
 //                                     sections?: [name], lyrics?, voice? }  (instrument 'adlibs': lyrics and voice required)
 //                                  -> 201 { task }   Add ACE layer: one instrument part played over the song by ACE-Step,
@@ -68,7 +68,7 @@ const StartBody = z.union([
   z.object({ kind: z.literal('vocalFx'), songId: z.string().min(1), song: z.unknown(), place: z.array(VocalFxPlaceSchema).min(1).optional() }).strict(),
   z.object({ kind: z.literal('cleanTrack'), songId: z.string().min(1), song: z.unknown(), track: z.string().min(1), separate: z.boolean(), dereverb: z.boolean(), chain: z.boolean() }).strict(),
   // The ACE layer's own options (instrument, words, range) are checked by the task (AceLayerOptionsSchema).
-  z.object({ kind: z.literal('aceLayer'), songId: z.string().min(1), song: z.unknown(), instrument: z.string(), words: z.string().optional(), range: z.unknown().optional(), sectionKinds: z.unknown().optional(), sections: z.unknown().optional(), lyrics: z.unknown().optional(), voice: z.unknown().optional(), rapWords: z.unknown().optional() }).strict(),
+  z.object({ kind: z.literal('aceLayer'), songId: z.string().min(1), song: z.unknown(), instrument: z.string(), words: z.string().optional(), range: z.unknown().optional(), sectionKinds: z.unknown().optional(), sections: z.unknown().optional(), lyrics: z.unknown().optional(), voice: z.unknown().optional(), rapWords: z.unknown().optional(), hears: z.unknown().optional() }).strict(),
 ]);
 
 /** A task as pages see it; `title` is its song's (an Add a singer task, on no song, is titled with the singer's name). */
@@ -129,9 +129,9 @@ export function createTasksRouter({ store, tasks, now, ffmpegBin }: { store: Son
     if (b.kind === 'vocalFx') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startVocalFx(owner, b.songId, song, b.place !== undefined ? { place: b.place } : undefined)) }));
     if (b.kind === 'transcribeTrack') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startTranscribeTrack(owner, b.songId, song, b.track)) }));
     if (b.kind === 'aceLayer') {
-      const { instrument, words, range, sectionKinds, sections, lyrics, voice, rapWords } = b;
+      const { instrument, words, range, sectionKinds, sections, lyrics, voice, rapWords, hears } = b;
       return answer(res, () =>
-        res.status(201).json({ task: titled(owner, tasks.startAceLayer(owner, b.songId, song, { instrument, ...(words !== undefined ? { words } : {}), ...(range !== undefined ? { range } : {}), ...(sectionKinds !== undefined ? { sectionKinds } : {}), ...(sections !== undefined ? { sections } : {}), ...(lyrics !== undefined ? { lyrics } : {}), ...(voice !== undefined ? { voice } : {}), ...(rapWords !== undefined ? { rapWords } : {}) } as Parameters<BackgroundTasks['startAceLayer']>[3])) }),
+        res.status(201).json({ task: titled(owner, tasks.startAceLayer(owner, b.songId, song, { instrument, ...(words !== undefined ? { words } : {}), ...(range !== undefined ? { range } : {}), ...(sectionKinds !== undefined ? { sectionKinds } : {}), ...(sections !== undefined ? { sections } : {}), ...(lyrics !== undefined ? { lyrics } : {}), ...(voice !== undefined ? { voice } : {}), ...(rapWords !== undefined ? { rapWords } : {}), ...(hears !== undefined ? { hears } : {}) } as Parameters<BackgroundTasks['startAceLayer']>[3])) }),
       );
     }
     if (b.kind === 'sing') return answer(res, () => res.status(201).json({ task: titled(owner, tasks.startSing(owner, b.songId, song, b.singerId, b.sections)) }));

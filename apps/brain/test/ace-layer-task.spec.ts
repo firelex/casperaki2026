@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { applyAceLayer, orchestrate } from '@casperaki/arrangement';
-import { finalChoruses, rapLineCount, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
+import { ACE_ADLIB_VOICES, finalChoruses, rapLineCount, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
 
 
 import { LEAD_TAKE_LUFS } from '../src/sing/singTask.js';
@@ -151,6 +151,45 @@ describe('the ACE layer task', () => {
     expect(lyrics.match(/\[Chorus\]\n\(oh yeah\)\n\(hey!\)/gu)?.length).toBe(names.filter((n) => sectionKind(n) === 'chorus').length);
     expect(result.track).toBe('AI Ad-libs');
     expect(result.takes.map((t) => t.segment)).toEqual(finals);
+  });
+
+  // Owner 2026-12-05: "For add AI track, can we just give ACE the harmonies and the drum track so it doesn't get
+  // distracted by the rest? Or make this an option at least."
+  it('hearing only the chords and drums: ACE gets the drums, bass and chord parts, no vocals, leads or effects', async () => {
+    const sung = applyAceLayer(SONG, { track: 'ACE Guitar', instrument: 'guitar', caption: 'guitar', seed: 1, takes: [{ segment: SONG.songStructure[0]!.name, sha256: 'a'.repeat(64) as never, durationSeconds: 8, fingerprint: vocalTakeFingerprint(SONG, SONG.songStructure[0]!.name, 'ACE Guitar') as never }] });
+    const rendered: Song[] = [];
+    await run({ instrument: 'guitar', hears: 'chordsAndDrums', seed: 5 }, { input: sung, renderWav: async (song: Song) => (rendered.push(song), join(dir, 'render.wav')) });
+    const [heard] = rendered as [Song];
+    expect(heard.aiArtifacts).toEqual([]);
+    const kept = new Set(['Drums', 'Bass', 'Pad', 'Keys', 'Guitar', 'PopStrings']);
+    let on = 0;
+    let off = 0;
+    for (const sec of SONG.songStructure) {
+      const before = SONG.arrangement[sec.name]!;
+      const after = heard.arrangement[sec.name]!;
+      for (const [lane, was] of Object.entries(before.instruments as Record<string, boolean>)) {
+        const base = lane.replace(/\s+\d+$/u, '');
+        expect((after.instruments as Record<string, boolean>)[lane], `${sec.name} ${lane}`).toBe(was && kept.has(base));
+        if (was && kept.has(base)) on++;
+        if (was && !kept.has(base)) off++;
+      }
+      for (const tag of Object.keys(after.transitions as Record<string, unknown>)) expect(tag).toMatch(/^(edmSnareDrumRoll|cymbalsCrashHit|percussionBreaksFills)$/);
+    }
+    expect(on).toBeGreaterThan(0);
+    expect(off).toBeGreaterThan(0);
+  });
+
+  it('hearing the whole song (or not saying): ACE gets the song as it is', async () => {
+    for (const hears of ['song', undefined] as const) {
+      const rendered: Song[] = [];
+      await run({ instrument: 'guitar', ...(hears ? { hears } : {}), seed: 5 }, { renderWav: async (song: Song) => (rendered.push(song), join(dir, 'render.wav')) });
+      expect(rendered).toEqual([SONG]);
+    }
+  });
+
+  it('rap and ad-libs choose what they hear themselves', () => {
+    expect(AceLayerOptionsSchema.safeParse({ instrument: 'guitar', hears: 'chordsAndDrums', seed: 1 }).success).toBe(true);
+    expect(AceLayerOptionsSchema.safeParse({ instrument: 'adlibs', lyrics: 'la', voice: ACE_ADLIB_VOICES[0], hears: 'song', seed: 1 }).success).toBe(false);
   });
 
   it('only ad-libs take words and a voice, and ad-libs need both', () => {

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, writtenLyricsOf, type AceLayerResult } from '@casperaki/arrangement';
+import { AceLayerResultSchema, laneFamilyOf, writtenLyricsOf, type AceLayerResult } from '@casperaki/arrangement';
 import {
   ACE_INSTRUMENT_CAPTIONS,
   ACE_INSTRUMENT_LABELS,
@@ -51,9 +51,14 @@ export const AceLayerOptionsSchema = z
     /** Rap only: every section's words (section name → its lines, one per line of text), as the Rap dialog has them
      *  (written by Write rap lyrics, edited by the user). */
     rapWords: z.record(z.string().min(1), z.string().trim().min(1).max(1000)).optional(),
+    /** What ACE hears to play along to: the song as it is (the default), or only its drums and chords (owner
+     *  2026-12-05: "just give ACE the harmonies and the drum track so it doesn't get distracted by the rest"). Rap and
+     *  ad-libs choose for themselves. */
+    hears: z.enum(['song', 'chordsAndDrums']).optional(),
     seed: z.number().int().min(0),
   })
   .strict()
+  .refine((o) => o.hears === undefined || (o.instrument !== 'rap' && o.instrument !== 'adlibs'), 'rap and ad-libs choose what they hear themselves')
   .refine((o) => o.instrument !== 'rap' || o.sections !== undefined, 'rap needs the sections it goes in')
   .refine((o) => o.instrument !== 'rap' || (o.range === undefined && o.sectionKinds === undefined), 'rap is chosen by section, not by a selection or section kinds')
   .refine((o) => (o.rapWords === undefined) || o.instrument === 'rap', 'only rap takes rap words')
@@ -65,6 +70,29 @@ export const AceLayerOptionsSchema = z
 export type AceLayerOptions = z.infer<typeof AceLayerOptionsSchema>;
 
 const BEATS_PER_BAR = 4;
+
+/** The tracks ACE hears when it hears only the chords and drums: the drums, the bass and the chord parts (pads, keys,
+ *  guitars, strings). Synths, plucks, brass, loops, vocals, uploads, earlier AI tracks and effects are left out. */
+const CHORDS_AND_DRUMS: ReadonlySet<string> = new Set(['drums', 'bass', 'pad', 'keys', 'guitar', 'popStrings']);
+/** The transitions that are drums (rolls, crashes, percussion fills); the effects (risers, impacts, sweeps) go. */
+const DRUM_TRANSITIONS: ReadonlySet<string> = new Set(['edmSnareDrumRoll', 'cymbalsCrashHit', 'percussionBreaksFills']);
+
+/** The song with only its drums and chords playing, for ACE to play along to without being led by the rest. */
+export function chordsAndDrumsOnly(song: Song): Song {
+  const arrangement = Object.fromEntries(
+    Object.entries(song.arrangement).map(([name, sec]) => {
+      const instruments = Object.fromEntries(
+        Object.entries(sec.instruments as Record<string, boolean>).map(([lane, on]) => {
+          const family = laneFamilyOf(lane);
+          return [lane, on && family !== undefined && CHORDS_AND_DRUMS.has(family)];
+        }),
+      );
+      const transitions = Object.fromEntries(Object.entries(sec.transitions as Record<string, unknown>).filter(([tag]) => DRUM_TRANSITIONS.has(tag)));
+      return [name, { ...sec, instruments, transitions }];
+    }),
+  );
+  return { ...song, arrangement, aiArtifacts: [] } as Song;
+}
 /** Rap: ACE takes per round for each section (svc-ace keeps the clearest; spike 2026-11-27). */
 export const RAP_TAKES = 4;
 /** The level a layer is brought to, as the sample library's tonal samples are (~-24 LUFS integrated): the engine's
@@ -286,7 +314,7 @@ export async function runAceLayer(ctx: AceLayerContext): Promise<AceLayerResult>
   const wav = await log.run('render', async () => {
     // Rap is made over the song without its takes (no singing, no earlier rap or layers): its drums, bass and chords,
     // so ACE raps on the beat and in the key, and the rap's words come out clearly (spike 2026-11-28).
-    const path = await ctx.renderWav(rap ? { ...input, aiArtifacts: [] } : input);
+    const path = await ctx.renderWav(rap ? { ...input, aiArtifacts: [] } : options.hears === 'chordsAndDrums' ? chordsAndDrumsOnly(input) : input);
     if (ctx.signal.aborted) throw new CancelledError();
     const seconds = wavSeconds(readFileSync(path), 'the render');
     return { value: path, text: `${fmt(seconds)} rendered`, numbers: { seconds } };
