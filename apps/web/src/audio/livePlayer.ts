@@ -1106,6 +1106,16 @@ export class LivePlayer {
 
   private tap: AnalyserNode | undefined;
   private tapBuf: Float32Array | undefined;
+  /** The page's own listening level, between the engine and the tap (see setOutputGainDb). */
+  private outGain: GainNode | undefined;
+  private outGainDb = 0;
+
+  /** The page's own listening level (dB, 0 = as mixed), between the engine and the speakers; not part of the mix. */
+  setOutputGainDb(db: number): void {
+    if (!Number.isFinite(db)) throw new Error(`setOutputGainDb: the level must be a number of dB, got ${db}`);
+    this.outGainDb = db;
+    if (this.outGain) this.outGain.gain.value = 10 ** (db / 20);
+  }
 
   /** The loudest sample of the output just now, in dBFS (−Infinity when silent or nothing plays). */
   outputPeakDb(): number {
@@ -1124,17 +1134,20 @@ export class LivePlayer {
     this.postLoop();
   }
 
-  /** The engine output goes straight to the speakers: the engine's mastering
+  /** The engine output goes to the speakers through the listening level only: the engine's mastering
    *  stage (NC-17) already limits the peaks, so no browser compressor colours
    *  the sound (it used to, unlike the server export). */
   private output(ctx: AudioContext): AudioNode {
-    // A pass-through level tap (for "playing, but nothing is audible" checks).
-    if (!this.tap) {
+    // A pass-through level tap (for "playing, but nothing is audible" checks), after the listening level.
+    if (!this.outGain) {
       this.tap = ctx.createAnalyser();
       this.tap.fftSize = 2048;
       this.tap.connect(ctx.destination);
+      this.outGain = ctx.createGain();
+      this.outGain.gain.value = 10 ** (this.outGainDb / 20);
+      this.outGain.connect(this.tap);
     }
-    return this.tap;
+    return this.outGain;
   }
 
   private teardown(): void {
