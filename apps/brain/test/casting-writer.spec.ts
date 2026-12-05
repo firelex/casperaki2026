@@ -17,7 +17,7 @@ describe('the cast', () => {
     expect(JUDGES.find((j) => j.id === 'bob')!.voice.description).toMatch(/Irish man/);
     // Each judge's reference says the words of the take the owner approved.
     expect(JUDGES.find((j) => j.id === 'ice')!.voice.referenceText).toMatch(/^Right\. I'll be honest with you/);
-    expect(JUDGES.find((j) => j.id === 'love')!.voice.referenceText).toMatch(/melodramatic behavior in the acting/);
+    expect(JUDGES.find((j) => j.id === 'love')!.voice.referenceText).toMatch(/I could absolutely hug you right now/);
     expect(new Set(JUDGES.map((j) => j.voice.referenceText)).size).toBe(4);
     for (const j of JUDGES) {
       expect(j.profile.length).toBeGreaterThan(300);

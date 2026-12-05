@@ -278,11 +278,8 @@ describe('the castingSoundtrack task', () => {
     rmSync(join(dir, 'music', 'The Grand Entrance.mp3'));
     refused(() => tasks.startCastingSoundtrack('me', songId), 503, 'music_missing');
   });
-  it("fails naming a judge's missing recorded voice", () => {
-    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
-    written(mia.id);
-    rmSync(join(dir, 'music', 'judge-voices', 'love.wav'));
-    refused(() => tasks.startCastingSoundtrack('me', songId), 503, 'voice_missing');
+  it('needs no recorded judge voice: every judge speaks in a made voice', () => {
+    expect(JUDGES.filter((j) => j.voice.referenceAudio !== undefined)).toEqual([]);
   });
   it('speaks the script, lays it out and mixes one file, recording which script it came from', async () => {
     const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');

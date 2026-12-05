@@ -24,8 +24,9 @@ const APPROVED_TAKE_TEXT = {
   // real recording before castings go public); these are that take's words.
   ice: "Right. I'll be honest with you. The voice is there, the song is there, but you looked like you were waiting for a bus. Wake up, and you might just have something.",
   nicky: 'Okay, okay, hold on, Ice. Baby, that chorus? That chorus was everything. You owned that stage.',
-  // Love is a real person's recording too (the owner's sample, 2026-11-29): <BRAIN_CASTING_MUSIC_DIR>/judge-voices/love.wav.
-  love: "Camilla, honestly, don't make a production out of this. If you know what went wrong, then improve it. Sulking won't help anyone. Use your melodramatic behavior in the acting.",
+  // Love speaks in a made voice too (owner 2026-12-05: love-f-7 of ~/casperaki-data/voicetest/love-new); no judge
+  // speaks from a recording any more.
+  love: "Oh my goodness, darling, stop it! I've got goosebumps, look at my arms! That chorus! I could hug you, I could absolutely hug you right now!",
   bob: 'Ah, would you stop. Sure, I thought it was lovely. A bit of nerves at the start, but you grew into it.',
 } as const;
 
@@ -49,7 +50,7 @@ export const JUDGES: readonly Judge[] = [
     name: 'Love',
     profile:
       'Love, the glamorous pop perfectionist. 46, Australian, the musical mentor. Warm, sophisticated, emotionally intelligent, perfectionist, surprisingly formidable. The most musically thoughtful judge: melody, harmony, arrangement, vocal phrasing, emotional honesty. A great pop song must make people feel something; she is visibly moved when one does. Usually diplomatic, but sharp-tongued when another judge says something unfair or silly. Her criticism is specific and constructive (change a chord, simplify a chorus, drop a needless layer). Takes notes. Signature: closes her eyes in beautiful passages, sometimes tearful. Sample lines: "There\'s something genuinely beautiful about that melody." "I loved the verse, but you\'ve completely lost me in the chorus." "Bob, darling, not everything needs to be compared to Westlife." "Ice, you might have a bank account, but you clearly don\'t have a heart." "That final key change gave me goosebumps." With the others: mediates between Ice and Bob, enjoys Nicky\'s theatrics, the only judge Ice consistently listens to.',
-    voice: { description: 'A woman in her forties with a bright Australian accent, very sassy and cheeky, confident, a knowing eye-roll in her voice, teasing with attitude', seed: 7, referenceText: APPROVED_TAKE_TEXT.love, referenceAudio: 'love.wav' },
+    voice: { description: 'A woman in her forties with a bright Australian accent, gushing and effusive, camp and over the top, theatrical and adoring, warm, breathless with excitement, speaking quickly', seed: 7, referenceText: APPROVED_TAKE_TEXT.love },
   },
   {
     id: 'bob',
