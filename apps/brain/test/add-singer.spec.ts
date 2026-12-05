@@ -17,7 +17,6 @@ import { NO_CONSENT } from '../src/tasks/tasks.js';
 import { UserSingers } from '../src/singers/userSingers.js';
 import { openSongsStore } from '../src/store.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
-import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
 
 const BUILT_IN = join(__dirname, '../../models/services/vocals/voices');
@@ -29,7 +28,7 @@ let tasks: BackgroundTasks;
 let stop: () => Promise<void>;
 
 async function boot(env: Record<string, string>) {
-  const app = createApp(loadConfig({ BRAIN_SINGERS_DIR: BUILT_IN, ...env } as NodeJS.ProcessEnv), { store: openSongsStore({ path: ':memory:' }), singPollMs: 5, vocalLevel: fakeVocalLevel() });
+  const app = createApp(loadConfig({ BRAIN_SINGERS_DIR: BUILT_IN, ...env } as NodeJS.ProcessEnv), { store: openSongsStore({ path: ':memory:' }), singPollMs: 5 });
   const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
