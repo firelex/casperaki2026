@@ -287,8 +287,29 @@ describe('review fixes', () => {
   it('refuses a plan with too many or too few turns before writing any line', async () => {
     const many = { beats: ['x'], turns: Array.from({ length: 25 }, () => ({ speaker: 'Narrator', intent: 'x' })) };
     const { chat, calls } = fakeModel({ plan: { backstage: many } });
-    await expect(run(chat)).rejects.toThrow(/backstage plan has 25 turns.*4 to 7/);
-    expect(calls).toHaveLength(1);
+    await expect(run(chat)).rejects.toThrow(/backstage plan has 25 turns.*4 to 7.*after one correction/);
+    // The plan, and its one correction (told the reason): no line written.
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.at(-1)!.content).toMatch(/Your plan breaks this rule: the backstage plan has 25 turns/);
+  });
+
+  it('takes a scene plan corrected once', async () => {
+    const many = { beats: ['x'], turns: Array.from({ length: 25 }, () => ({ speaker: 'Narrator', intent: 'x' })) };
+    const { chat: good, calls } = fakeModel();
+    let first = true;
+    const chat: ChatModel = {
+      complete: async (messages) => {
+        if (first && messages[0]!.content.startsWith('You plan')) {
+          first = false;
+          calls.push([...messages]);
+          return JSON.stringify(many);
+        }
+        return good.complete(messages, { thinking: false });
+      },
+    };
+    const script = await run(chat);
+    expect(script.backstage.length).toBeGreaterThan(0);
+    expect(calls[1]!.at(-2)).toEqual({ role: 'assistant', content: JSON.stringify(many) });
   });
 });
 

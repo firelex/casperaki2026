@@ -101,6 +101,9 @@ const PlanSchema = z.object({
 });
 const TurnSchema = z.object({ text: z.string(), delivery: z.string(), gesture: z.string().optional() });
 
+/** A scene plan that breaks the scene's rules (the writer asks for one correction). */
+class ScenePlanProblem extends Error {}
+
 function parse<T>(schema: z.ZodType<T>, answer: string, what: string): T {
   let json: unknown;
   try {
@@ -258,9 +261,7 @@ export async function writeScript(
     const [minTurns, maxTurns] = moment ? MOMENT_TURNS[moment.kind][moment.length] : BACKSTAGE_TURNS;
     const target = moment ? MOMENT_WORDS[moment.length] : plan.narrator.words;
     const text = sceneText(scene, moment, plan, facts, outcome, votes);
-    const scenePlan = parse(
-      PlanSchema,
-      await ask([
+    const planMessages: ChatMessage[] = [
         {
           role: 'system',
           content:
@@ -277,15 +278,21 @@ export async function writeScript(
             `Answer with JSON only: {"beats": ["..."], "turns": [{"speaker": "<one of: ${allowed.join(', ')}>", "intent": "...", "words": <a whole number>}]}.`,
         },
         { role: 'user', content: `${castText(scene, facts, speakers)}\n\n${songText(facts)}\n\nWhat has been said so far in the video:\n${transcript(said, n)}\n\nPlan the scene.` },
-      ]),
-      `the ${scene} plan`,
-    );
+      ];
+    /** The scene plan's turns, or ScenePlanProblem naming what breaks the scene's rules. */
+    const turnsOf = (answer: string) => {
+      let scenePlan: z.infer<typeof PlanSchema>;
+      try {
+        scenePlan = parse(PlanSchema, answer, `the ${scene} plan`);
+      } catch (err) {
+        throw new ScenePlanProblem((err as Error).message);
+      }
     if (scenePlan.turns.length < minTurns || scenePlan.turns.length > maxTurns) {
-      throw new Error(`casting writer: the ${scene} plan has ${scenePlan.turns.length} turns; it must have ${minTurns} to ${maxTurns}`);
+      throw new ScenePlanProblem(`casting writer: the ${scene} plan has ${scenePlan.turns.length} turns; it must have ${minTurns} to ${maxTurns}`);
     }
     const turns = scenePlan.turns.map((t, i) => {
       const speaker = byName.get(t.speaker.trim().toLowerCase());
-      if (!speaker || !speakers.includes(speaker)) throw new Error(`casting writer: the ${scene} plan gives turn ${i + 1} to "${t.speaker}", who is not in the scene (${allowed.join(', ')})`);
+      if (!speaker || !speakers.includes(speaker)) throw new ScenePlanProblem(`casting writer: the ${scene} plan gives turn ${i + 1} to "${t.speaker}", who is not in the scene (${allowed.join(', ')})`);
       return { speaker, intent: t.intent, words: t.words, vote: false };
     });
     // In the verdicts each judge votes in their last turn.
@@ -297,14 +304,33 @@ export async function writeScript(
       // Ice starts the vote round (a turn of his before the first other judge's vote), gives the last vote, and the
       // singer's thank-you closes the scene.
       const singerTurns = turns.filter((t) => t.speaker === 'singer').length;
-      if (singerTurns !== 1 || turns.at(-1)!.speaker !== 'singer') throw new Error(`casting writer: in the verdicts plan ${n.singer} must speak once, last (the thank-you); the plan has ${singerTurns} turns of ${n.singer}, the last by ${turns.at(-1)!.speaker}`);
+      if (singerTurns !== 1 || turns.at(-1)!.speaker !== 'singer') throw new ScenePlanProblem(`casting writer: in the verdicts plan ${n.singer} must speak once, last (the thank-you); the plan has ${singerTurns} turns of ${n.singer}, the last by ${turns.at(-1)!.speaker}`);
       const judgesOnly = turns.slice(0, -1);
-      if (judgesOnly.at(-1)!.speaker !== 'ice') throw new Error('casting writer: in the verdicts plan Ice must give the last vote, right before the thank-you');
+      if (judgesOnly.at(-1)!.speaker !== 'ice') throw new ScenePlanProblem('casting writer: in the verdicts plan Ice must give the last vote, right before the thank-you');
       const firstOtherVote = Math.min(...judgesOnly.map((t, i) => (t.vote && t.speaker !== 'ice' ? i : Infinity)));
-      if (!judgesOnly.slice(0, firstOtherVote).some((t) => t.speaker === 'ice')) throw new Error('casting writer: in the verdicts plan Ice must start the vote round (speak before the first other vote)');
+      if (!judgesOnly.slice(0, firstOtherVote).some((t) => t.speaker === 'ice')) throw new ScenePlanProblem('casting writer: in the verdicts plan Ice must start the vote round (speak before the first other vote)');
     }
     const silent = speakers.filter((s) => !turns.some((t) => t.speaker === s));
-    if (silent.length > 0) throw new Error(`casting writer: the ${scene} plan gives ${silent.map((s) => n[s]).join(', ')} no turn, though the show's plan has them speak in it`);
+    if (silent.length > 0) throw new ScenePlanProblem(`casting writer: the ${scene} plan gives ${silent.map((s) => n[s]).join(', ')} no turn, though the show's plan has them speak in it`);
+      return { turns, beats: scenePlan.beats };
+    };
+    // One correction: a plan that breaks the scene's rules goes back with the reason; a second broken one fails the
+    // script, quoting both reasons.
+    const firstAnswer = await ask(planMessages);
+    let planned: ReturnType<typeof turnsOf>;
+    try {
+      planned = turnsOf(firstAnswer);
+    } catch (err) {
+      if (!(err instanceof ScenePlanProblem)) throw err;
+      const again = await ask([...planMessages, { role: 'assistant', content: firstAnswer }, { role: 'user', content: `Your plan breaks this rule: ${err.message.replace(/^casting writer: /u, '')}. Answer again with a corrected plan, JSON only.` }]);
+      try {
+        planned = turnsOf(again);
+      } catch (err2) {
+        if (!(err2 instanceof ScenePlanProblem)) throw err2;
+        throw new Error(`${err2.message} (after one correction; the first plan: ${err.message.replace(/^casting writer: /u, '')})`);
+      }
+    }
+    const { turns, beats } = planned;
 
     const lines: ScriptLine[] = [];
     for (const [i, turn] of turns.entries()) {
@@ -340,7 +366,7 @@ export async function writeScript(
                 : '') +
               (scene === 'verdicts' ? "Never refer to a judge's vote before that judge has said it (react only to what has been said so far).\n\n" : '') +
               (judge !== null ? `The sample lines in that description show the voice; never copy them.\n\n` : '') +
-              `${text}\n\nThe scene's beats: ${scenePlan.beats.join('; ')}.\n\n` +
+              `${text}\n\nThe scene's beats: ${beats.join('; ')}.\n\n` +
               (scene === 'verdicts' && judge !== null
                 ? `${who}'s vote is ${votes[judge].toUpperCase()}: everything ${who} says in this scene must fit that vote; if the turn's purpose below does not fit it, follow the vote. ` +
                   (turn.vote
