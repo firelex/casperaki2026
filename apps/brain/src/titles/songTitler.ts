@@ -35,6 +35,8 @@ const titleKey = (t: string) => t.toLowerCase().replace(/[^a-z' ]/gu, '').replac
 
 export class SongTitler {
   private readonly pending = new Set<Promise<void>>();
+  /** The naming job of each song still being named (owner/song). */
+  private readonly jobs = new Map<string, Promise<void>>();
 
   constructor(
     private readonly endpoint: TitleEndpoint,
@@ -48,9 +50,18 @@ export class SongTitler {
       .catch((err: unknown) => {
         console.error(`[titles] could not name song ${untitled.songId}: ${err instanceof Error ? err.message : String(err)}`);
       })
-      .finally(() => this.pending.delete(job));
+      .finally(() => {
+        this.pending.delete(job);
+        this.jobs.delete(`${untitled.ownerId}/${untitled.songId}`);
+      });
     this.pending.add(job);
+    this.jobs.set(`${untitled.ownerId}/${untitled.songId}`, job);
     return job;
+  }
+
+  /** Settles when the song's naming is over (named or not); at once when it is not being named. */
+  naming(ownerId: string, songId: string): Promise<void> {
+    return this.jobs.get(`${ownerId}/${songId}`) ?? Promise.resolve();
   }
 
   /** Resolves when every started naming job has finished (for tests and shutdown). */

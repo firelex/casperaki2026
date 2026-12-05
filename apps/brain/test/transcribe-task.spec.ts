@@ -101,7 +101,7 @@ const recording = (seconds = 2) => ({ name: 'take.wav', type: 'audio/wav', data:
 
 /** A saved project with a melody, and with written lyrics unless `lyrics` is false. */
 async function songOf(h: Harness, seed: string, lyrics: boolean): Promise<{ id: string; song: Song }> {
-  const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed });
+  const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed, title: 'Test Song' });
   const edited = await send('POST', `${h.url}/api/tracks/edit`, { song: made.body.song, op: { kind: 'writeMelody' } });
   expect(edited.status).toBe(200);
   if (!lyrics) {

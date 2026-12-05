@@ -71,7 +71,7 @@ const send = async (method: string, url: string, body?: unknown) => {
 
 /** A saved project whose song has a melody and written lyrics. */
 async function songWithLyrics(h: Harness, seed: string): Promise<{ id: string; song: Song }> {
-  const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed });
+  const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed, title: 'Test Song' });
   const edited = await send('POST', `${h.url}/api/tracks/edit`, { song: made.body.song, op: { kind: 'writeMelody' } });
   expect(edited.status).toBe(200);
   const task = (await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: made.body.id, song: edited.body.song })).body.task as TaskJson;

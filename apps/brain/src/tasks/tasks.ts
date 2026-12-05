@@ -156,6 +156,8 @@ export class TaskError extends Error {
 export interface BackgroundTasksDeps {
   readonly store: SongsStore;
   readonly events: EventHub;
+  /** Settles when a new song's naming is over (titles/songTitler.ts); words are written to its real title. */
+  readonly naming?: (ownerId: string, songId: string) => Promise<void>;
   /** The language model that writes lyrics; without it, writeLyrics tasks cannot start. */
   readonly lyricModel?: ChatModel;
   readonly hash: (canonical: string) => string;
@@ -813,6 +815,18 @@ export class BackgroundTasks {
 
   /** A casting video's choices checked against the owner's latest finished soundtrack (shared by the MP4 task and the
    *  live player): TaskError 400 naming what is wrong. */
+  /** The song's title for words written to it: once its naming is over, and never its placeholder ("Dance in A"), which
+   *  the writer would sing in the chorus (owner 2026-12-05: "The lyric writer should definitely wait for the song's
+   *  real name"). */
+  private async namedTitle(ownerId: string, songId: string, params: { readonly genre: string; readonly key: string }): Promise<string> {
+    await this.deps.naming?.(ownerId, songId);
+    const project = this.deps.store.getProject(ownerId, songId);
+    if (!project) throw new Error(`the owner has no project for song ${songId}`);
+    const placeholder = defaultTitle(params.genre, params.key);
+    if (project.title === placeholder) throw new Error(`the song still has its placeholder title "${placeholder}" (naming it failed): give it a title first`);
+    return project.title;
+  }
+
   private castingChoice(
     ownerId: string,
     songId: string,
@@ -1334,8 +1348,7 @@ export class BackgroundTasks {
       });
       if (types.length === 0) throw new Error('the song has no sung section to write lyrics for');
       const songId = songIdOf(task);
-      const project = this.deps.store.getProject(task.ownerId, songId);
-      if (!project) throw new Error(`the owner has no project for song ${songId}`);
+      const project = { title: await this.namedTitle(task.ownerId, songId, params) };
       const label = (part: string, type: string) => {
         const same = all.filter((p) => p.type === type);
         const base = TYPE_LABELS[type] ?? type;
@@ -1366,14 +1379,12 @@ export class BackgroundTasks {
       if (!model) throw new Error("the brain has no language model to write the rap's lyrics with (ASSISTANT_LLM_URL)");
       const input = parseSong(JSON.parse(task.input));
       const o = WriteRapLyricsOptionsSchema.parse(task.options);
-      const project = this.deps.store.getProject(task.ownerId, songIdOf(task));
-      if (!project) throw new Error(`the owner has no project for song ${songIdOf(task)}`);
       const sections = o.sections.map((name) => {
         const sec = input.songStructure.find((s) => s.name === name);
         if (!sec) throw new Error(`the song has no section "${name}"`);
         return { name, label: sectionLabel(name), lines: rapLineCount(sec.bars.length) };
       });
-      const rapLyrics = await writeRapWords(model, { density: RAP_DENSITY, title: project.title, style: o.style, songWords: songWordsOf(input), sections });
+      const rapLyrics = await writeRapWords(model, { density: RAP_DENSITY, title: await this.namedTitle(task.ownerId, songIdOf(task), generatorParams(input)), style: o.style, songWords: songWordsOf(input), sections });
       return { rapLyrics };
     }
     if (task.kind === 'sing') {
