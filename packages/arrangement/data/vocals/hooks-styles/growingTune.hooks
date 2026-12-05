@@ -1,0 +1,661 @@
+# Growing tune: the melody keeps developing instead of repeating, as in a musical or a theatrical rock ballad.
+
+hook: Paper Lantern Sky
+type: Chorus
+tempo: 70-104
+feel: tender
+strategy: between
+chords: C | Am | F | G | C | E7 | F Fm | C
+melody: r:0.5 e4:0.5 e4:0.5 e4:0.5 g4:1 f4:0.5 e4:0.5- | e4:1 d4:0.5 c4:1.5 r:0.5 e4:0.5 |
+        f4:0.5 f4:0.5 f4:0.5 g4:0.5 a4:1.5 g4:0.5- | g4:1.5 e4:0.5 d4:1 r:0.5 d4:0.5 |
+        e4:0.5 e4:0.5 e4:0.5 g4:0.5 c5:1.5 b4:0.5- | b4:1.5 a4:0.5 g#4:1.5 r:0.5 |
+        r:0.5 c5:0.5 a4:0.5 c5:1 c5:0.5 ab4:0.5 g4:0.5 | g4:3 r:1 |
+
+hook: Every Door Unlocked
+type: Chorus
+tempo: 78-112
+feel: soaring
+strategy: between
+chords: Am | F | C | G | Am | D | C | E7
+melody: a4:1 a4:0.5 a4:1 g4:0.5 e4:0.5 f4:0.5- | f4:2 r:0.5 c4:0.5 d4:0.5 e4:0.5 |
+        e4:1.5 d4:0.5 e4:0.5 g4:1 c5:0.5- | c5:0.5 b4:2.5 r:0.5 g4:0.5 |
+        a4:1 a4:0.5 a4:1 b4:0.5 c5:0.5 d5:0.5- | d5:1.5 c5:0.5 a4:1 r:0.5 a4:0.5 |
+        c5:0.5 c5:1 d5:0.5 e5:1 d5:0.5 c5:0.5 | b4:1.5 a4:0.5 g#4:1.5 r:0.5 |
+
+hook: Salt And Satellites
+type: Chorus
+tempo: 118-174
+feel: wide
+strategy: between
+chords: C | C | Em | Em | F | Dm7 | G | C
+melody: g4:1.5 c5:1.5 c5:0.5 c5:0.5- | c5:2 r:1 e4:0.5 g4:0.5 |
+        g4:1 b4:1.5 a4:1.5 | g4:1.5 e4:1 g4:1.5 |
+        a4:1.5 c5:1.5 d5:1- | d5:1 c5:0.5 a4:1 c5:0.5 d5:1 |
+        b4:1.5 d5:1.5 e5:1 | e5:3 r:1 |
+
+hook: Homeward By Halves
+type: Chorus
+tempo: 76-108
+feel: warm
+strategy: between
+chords: C | Fmaj7 | C | Fmaj7 | Am | G | Fm | C
+melody: r:0.5 e4:0.5 g4:0.5 a4:0.5 g4:0.5 e4:1.5 | c4:1.5 d4:0.5 e4:2 |
+        r:0.5 e4:0.5 g4:0.5 a4:0.5 g4:0.5 e4:1.5 | c4:1.5 d4:0.5 e4:1 r:0.5 e4:0.5 |
+        e4:0.5 g4:0.5 a4:1 a4:0.5 c5:1.5 | d5:1.5 c5:0.5 b4:1 r:0.5 g4:0.5 |
+        ab4:0.5 c5:1 d5:0.5 c5:1 ab4:0.5 g4:0.5 | g4:3 r:1 |
+
+hook: Borrowed Winter Coat
+type: Chorus
+tempo: 66-94
+feel: minor
+strategy: between
+chords: Am | Dm7 | G | C | F | Dm7 | E7 | Am
+melody: c5:1.5 b4:0.5 a4:2 | r:0.5 a4:0.5 a4:0.5 g4:0.5 f4:1.5 a4:0.5 |
+        b4:1.5 a4:0.5 g4:2 | r:0.5 g4:0.5 g4:0.5 f4:0.5 e4:1 r:0.5 b4:0.5 |
+        c5:1.5 b4:0.5 a4:0.5 a4:0.5 c5:0.5 d5:0.5- | d5:1.5 c5:0.5 a4:1 d5:0.5 d5:0.5 |
+        e5:1.5 e5:0.5 d5:1 b4:1 | g#4:1 a4:2.5 r:0.5 |
+
+hook: Velvet Compass
+type: Chorus
+tempo: 94-132
+feel: driving
+strategy: between
+chords: C | G | Am | Em | C | F | D7 | G
+melody: g4:0.5 g4:0.5 r:0.5 g4:1 e4:0.5 g4:1 | d4:2.5 r:0.5 e4:0.5 g4:0.5 |
+        a4:0.5 a4:1.5 g4:0.5 e4:1.5 | g4:0.5 f4:0.5 e4:2.5 r:0.5 |
+        g4:0.5 g4:0.5 a4:0.5 c5:1 c5:0.5 d5:1 | c5:2 r:0.5 a4:0.5 c5:0.5 c5:0.5 |
+        d5:0.5 d5:1 e5:1 d5:0.5 c5:0.5 a4:0.5 | d5:1 b4:2.5 r:0.5 |
+
+hook: Glass Harbour Lights
+type: Chorus
+tempo: 65-90
+feel: nocturnal
+strategy: between
+chords: F | G | Em | Am | F | G | F G | C
+melody: r:0.5 a4:0.25 a4:0.25 a4:0.5 g4:0.5 a4:1 b4:0.5 c5:0.5- | c5:0.5 b4:1 g4:0.5 d4:1 r:0.5 d4:0.5 |
+        e4:0.5 g4:0.25 g4:0.25 g4:0.5 a4:0.5 b4:1 a4:0.5 g4:0.5 | a4:2.5 r:0.5 g4:0.5 g4:0.5 |
+        a4:0.5 a4:0.5 a4:0.5 b4:0.5 c5:1 d5:0.5 e5:0.5 | d5:1.5 b4:0.5 g4:2 |
+        r:0.5 a4:0.25 a4:0.25 c5:1 d5:1 d5:0.5 c5:0.5 | c5:3 r:1 |
+
+hook: Thunder Learns Names
+type: Chorus
+tempo: 108-156
+feel: minor
+strategy: between
+chords: Am | F | Am | F | C | G | Dm7 | E7
+melody: e4:1 a4:1 a4:0.5 g4:0.5 a4:1 | c5:1.5 a4:2.5 |
+        e4:1 a4:1 a4:0.5 g4:0.5 a4:1 | c5:1.5 a4:1 r:0.5 g4:0.5 g4:0.5 |
+        e4:1 g4:1 g4:0.5 a4:0.5 c5:1 | d5:1.5 c5:0.5 b4:2 |
+        r:0.5 c5:0.5 d5:1 d5:0.5 c5:0.5 a4:1 | b4:1 g#4:2.5 r:0.5 |
+
+hook: Unfinished Cathedral
+type: Chorus
+tempo: 66-94
+feel: theatrical
+strategy: between
+chords: C | Em | F | C | Am | D7 | F | G
+melody: c4:0.5 d4:1.5 e4:0.5 g4:1 a4:0.5- | a4:0.5 b4:2.5 r:1 |
+        r:0.5 a4:0.5 a4:0.5 g4:0.5 f4:0.5 e4:0.5 c4:1 | e4:2 r:0.5 c4:0.5 c4:0.5 c4:0.5 |
+        c4:0.5 d4:1.5 e4:0.5 a4:1 c5:0.5- | c5:0.5 d5:2.5 r:0.5 d5:0.5 |
+        c5:0.5 c5:1 d5:0.5 c5:1 a4:0.5 b4:0.5- | b4:1 d5:2.5 r:0.5 |
+
+hook: Ferry To Morning
+type: Chorus
+tempo: 98-142
+feel: hopeful
+strategy: between
+chords: C | F | C | F | C | Bb | F | G
+melody: g4:0.5 g4:1 e4:0.5 g4:1 a4:0.5 g4:0.5 | a4:1 g4:0.5 f4:2.5 |
+        g4:0.5 g4:1 e4:0.5 g4:1 a4:0.5 g4:0.5 | a4:1 g4:0.5 f4:1.5 r:0.5 f4:0.5 |
+        g4:0.5 g4:1 g4:0.5 c5:1 c5:0.5 d5:0.5 | d5:1.5 c5:0.5 bb4:2 |
+        r:0.5 c5:1 a4:0.5 c5:1 d5:0.5 c5:0.5 | b4:1 c5:0.5 d5:2 r:0.5 |
+
+hook: Kite Without Wind
+type: Chorus
+tempo: 84-120
+feel: wistful
+strategy: between
+chords: F | C | Dm7 | Am | F | C | Dm7 | G
+melody: a4:1.5 a4:0.5 a4:1 g4:0.5 f4:0.5 | e4:2 r:0.5 e4:0.5 e4:0.5 g4:0.5 |
+        a4:1.5 g4:0.5 f4:0.5 f4:0.5 d4:1 | e4:2 r:0.5 e4:0.5 e4:0.5 g4:0.5 |
+        a4:1.5 a4:0.5 c5:0.5 c5:1 d5:0.5- | d5:0.5 e5:1.5 r:0.5 e5:0.5 e5:0.5 c5:0.5 |
+        d5:1.5 c5:0.5 a4:1 a4:0.5 c5:0.5- | c5:0.5 b4:2.5 r:1 |
+
+hook: Ashes And Orchids
+type: Chorus
+tempo: 72-102
+feel: dramatic
+strategy: between
+chords: Am | E7 | Am | Dm7 | F | C | Bb | E7
+melody: a4:0.5 a4:0.5 c5:0.5 b4:0.5 a4:1.5 e4:0.5 | r:0.5 e4:0.5 e4:0.5 a4:0.5 g#4:1 r:0.5 c5:0.5 |
+        c5:0.5 c5:0.5 b4:0.5 a4:0.5 c5:1 d5:0.5 c5:0.5 | d5:1.5 c5:0.5 a4:2 |
+        r:0.5 a4:0.5 a4:0.5 c5:1 b4:0.5 a4:0.5 f4:0.5 | g4:1 c5:0.5 e5:1.5 r:0.5 e5:0.5 |
+        d5:0.5 d5:0.5 d5:0.5 bb4:0.5 d5:1 c5:0.5 d5:0.5 | e5:1 d5:1 b4:1.5 r:0.5 |
+
+hook: Ninety Miles Wider
+type: Chorus
+tempo: 128-180
+feel: open
+strategy: between
+chords: C | G | C | G | Am | G | F | C
+melody: c5:1.5 b4:1.5 g4:0.5 g4:0.5 | d4:2.5 r:0.5 d4:0.5 e4:0.5 |
+        c5:1.5 b4:1.5 g4:0.5 g4:0.5 | d4:2.5 r:0.5 g4:0.5 a4:0.5 |
+        c5:1.5 c5:1.5 e5:1- | e5:0.5 d5:2.5 r:1 |
+        r:0.5 c5:1 c5:0.5 a4:1 b4:1 | c5:3 r:1 |
+
+hook: Map Of Scars
+type: Chorus
+tempo: 86-122
+feel: rugged
+strategy: between
+chords: C | Em | C | Em | F | G | C | G
+melody: c5:0.5 c5:0.5 b4:0.5 a4:1 e4:0.5 a4:0.5 b4:0.5 | g4:1.5 e4:0.5 e4:1.5 r:0.5 |
+        c5:0.5 c5:0.5 b4:0.5 a4:1 e4:0.5 a4:0.5 b4:0.5 | g4:1.5 e4:0.5 e4:1 r:0.5 b4:0.5 |
+        c5:0.5 c5:0.5 b4:0.5 a4:1 a4:0.5 c5:1 | b4:1 d5:2.5 r:0.5 |
+        r:0.5 e5:0.5 e5:0.5 c5:1 d5:0.5 c5:0.5 a4:0.5 | b4:1 a4:0.5 b4:2 r:0.5 |
+
+hook: Violin In Traffic
+type: Chorus
+tempo: 76-106
+feel: cinematic
+strategy: between
+chords: C | E7 | Am | F | C | E7 | F | Fm
+melody: g4:1 g4:0.5 e4:1 e4:0.5 c4:1 | r:0.5 e4:0.5 g#4:0.5 a4:0.5 b4:1 b4:0.5 g#4:0.5 |
+        r:0.5 a4:0.5 a4:0.5 b4:0.5 c5:1 b4:0.5 a4:0.5 | a4:2 r:0.5 f4:0.5 f4:0.5 f4:0.5 |
+        g4:1 g4:0.5 c5:1 c5:0.5 d5:0.5 e5:0.5- | e5:0.5 d5:1 c5:0.5 b4:2 |
+        r:0.5 c5:0.5 a4:0.5 c5:1 c5:0.5 d5:0.5 a4:0.5 | c5:0.5 ab4:0.5 c5:2.5 r:0.5 |
+
+hook: Rooftop Astronomy
+type: Chorus
+tempo: 106-154
+feel: bright
+strategy: between
+chords: C Am | F | C Am | F | Em | Am | F | G
+melody: r:0.5 g4:1 e4:0.5 c5:1 c5:0.5 a4:0.5- | a4:2 r:2 |
+        r:0.5 g4:1 e4:0.5 c5:1 c5:0.5 a4:0.5- | a4:2 r:1 e4:0.5 f4:0.5 |
+        g4:0.5 g4:1 g4:0.5 b4:1 c5:0.5 b4:0.5 | c5:1.5 b4:0.5 a4:1.5 r:0.5 |
+        r:0.5 c5:1 a4:0.5 c5:1 d5:0.5 e5:0.5- | e5:0.5 d5:3 r:0.5 |
+
+hook: Weight Of Feathers
+type: Chorus
+tempo: 65-86
+feel: intimate
+strategy: between
+chords: F | Fm | C | A7 | Dm7 | G | F G | C
+melody: c4:0.5 f4:0.5 g4:0.5 a4:1.5 g4:0.5 f4:0.5 | ab4:1 g4:0.5 f4:0.5 c4:1 r:0.5 c4:0.5 |
+        e4:0.5 e4:0.25 e4:0.25 f4:0.5 g4:0.5 c5:1 b4:0.5 g4:0.5 | a4:1 g4:0.5 e4:1.5 r:1 |
+        d4:0.5 f4:0.5 g4:0.5 a4:0.5 d5:1 c5:0.5 d5:0.5- | d5:1.5 c5:0.5 b4:1.5 r:0.5 |
+        r:0.5 a4:0.25 a4:0.25 b4:0.5 c5:0.5 d5:1 d5:0.5 e5:0.5 | e5:3 r:1 |
+
+hook: Postcards To Nobody
+type: Chorus
+tempo: 94-132
+feel: yearning
+strategy: between
+chords: F | G | Dm7 | C | Dm7 | Am | Bb | G
+melody: r:0.5 a4:0.5 a4:0.5 a4:0.5 c5:1 b4:0.5 a4:0.5 | b4:1.5 g4:0.5 g4:2 |
+        r:0.5 f4:0.5 f4:0.5 f4:0.5 a4:1 g4:0.5 f4:0.5 | g4:1.5 e4:0.5 e4:1 r:0.5 g4:0.5 |
+        a4:0.5 a4:0.5 a4:0.5 c5:0.5 d5:1 c5:0.5 d5:0.5- | d5:0.5 e5:1.5 c5:1 r:0.5 d5:0.5 |
+        d5:0.5 d5:0.5 d5:0.5 bb4:1.5 c5:0.5 d5:0.5 | d5:1 b4:2.5 r:0.5 |
+
+hook: Slower Than Light
+type: Chorus
+tempo: 65-92
+feel: spacious
+strategy: between
+chords: C | Em7 | C | Em7 | C | F | D7 | G
+melody: e4:0.5 g4:0.5 g4:2.5 r:0.5 | r:0.5 b4:0.5 b4:0.5 a4:0.5 g4:2 |
+        e4:0.5 g4:0.5 g4:2.5 r:0.5 | r:0.5 b4:0.5 b4:0.5 a4:0.5 g4:1 r:0.5 d4:0.5 |
+        e4:0.5 g4:0.5 g4:1 c5:0.5 c5:0.5 c5:0.5 d5:0.5- | d5:0.5 c5:2.5 r:0.5 c5:0.5 |
+        d5:1.5 c5:0.5 a4:0.5 f#4:0.5 a4:0.5 c5:0.5 | b4:0.5 a4:0.5 b4:2.5 r:0.5 |
+
+hook: Riverbed Telephone
+type: Chorus
+tempo: 110-164
+feel: restless
+strategy: between
+chords: C | F | Am | G | F | C | Dm7 | G
+melody: c4:0.5 e4:0.5 g4:0.5 a4:2.5- | a4:1 g4:1 f4:1.5 e4:0.5 |
+        e4:0.5 g4:0.5 g4:0.5 c5:2.5- | c5:1 b4:1.5 g4:1.5 |
+        c4:0.5 f4:0.5 a4:0.5 a4:0.5 c5:1 d5:0.5 e5:0.5- | e5:2 d5:0.5 c5:1.5 |
+        d5:1.5 c5:0.5 a4:1 f4:0.5 g4:0.5 | g4:3 r:1 |
+
+hook: Ink On Water
+type: Chorus
+tempo: 68-100
+feel: minor
+strategy: between
+chords: Am | Fmaj7 | Am | Fmaj7 | C | G | Dm7 | E7
+melody: r:0.5 e4:0.5 e4:0.5 e4:0.5 a4:1 b4:0.5 c5:0.5 | a4:1.5 g4:0.5 e4:2 |
+        r:0.5 e4:0.5 e4:0.5 e4:0.5 a4:1 b4:0.5 c5:0.5 | a4:1.5 g4:0.5 e4:1 r:0.5 d4:0.5 |
+        e4:0.5 e4:0.5 f4:0.5 g4:0.5 c5:1 b4:0.5 c5:0.5- | c5:0.5 d5:1.5 b4:1 r:0.5 b4:0.5 |
+        a4:0.5 a4:0.5 b4:0.5 c5:0.5 d5:1 c5:0.5 a4:0.5 | b4:1.5 a4:0.5 g#4:1.5 r:0.5 |
+
+hook: Summer Under Ice
+type: Chorus
+tempo: 88-126
+feel: expansive
+strategy: between
+chords: C | Dm7 | Em | F | Am | Dm7 | Fm | C
+melody: c4:0.5 c4:0.5 g4:1.5 f4:0.5 e4:0.5 f4:0.5- | f4:1 e4:0.5 d4:1.5 r:0.5 d4:0.5 |
+        e4:0.5 e4:0.5 b4:1.5 a4:0.5 g4:0.5 a4:0.5- | a4:1 g4:0.5 f4:2 r:0.5 |
+        r:0.5 a4:0.5 e5:1.5 d5:0.5 c5:0.5 d5:0.5- | d5:1 c5:0.5 a4:1.5 r:0.5 a4:0.5 |
+        ab4:0.5 ab4:0.5 c5:1.5 c5:0.5 ab4:0.5 c5:0.5 | c5:1 g4:2.5 r:0.5 |
+
+hook: Elevator To Orion
+type: Chorus
+tempo: 122-176
+feel: lifting
+strategy: between
+chords: F | G | F | G | Am | Em | F | C
+melody: c4:1 a4:1.5 a4:0.5 g4:1 | b4:1.5 g4:0.5 g4:2 |
+        c4:1 a4:1.5 a4:0.5 g4:1 | b4:1.5 g4:0.5 g4:1 r:1 |
+        c5:1 e5:1.5 e5:0.5 c5:1 | b4:2.5 r:0.5 g4:1 |
+        a4:1 c5:1.5 c5:1 d5:0.5 | c5:3 r:1 |
+
+hook: Crown Of Paper
+type: Chorus
+tempo: 76-112
+feel: defiant
+strategy: between
+chords: Am | C | G | D | F | C | E7 | Am
+melody: a4:0.5 a4:1 g4:0.5 e4:1 g4:0.5 a4:0.5- | a4:0.5 g4:1.5 e4:1 r:0.5 c4:0.5 |
+        d4:0.5 d4:1 e4:0.5 g4:1 a4:0.5 b4:0.5- | b4:0.5 a4:1.5 f#4:2 |
+        r:0.5 a4:1 a4:0.5 c5:1 d5:0.5 c5:0.5 | e5:1.5 d5:0.5 c5:1 r:0.5 d5:0.5 |
+        e5:0.5 e5:0.5 d5:0.5 b4:0.5 g#4:1 b4:0.5 a4:0.5 | a4:3 r:1 |
+
+hook: Room For Rain
+type: Chorus
+tempo: 82-116
+feel: soulful
+strategy: between
+chords: C | A7 | C | A7 | Dm7 | Fm | C G | C
+melody: g4:0.5 g4:0.5 e4:0.5 g4:1 e4:0.5 g4:1 | a4:1 g4:0.5 e4:2 r:0.5 |
+        g4:0.5 g4:0.5 e4:0.5 g4:1 e4:0.5 g4:1 | a4:1 g4:0.5 e4:2 r:0.5 |
+        r:0.5 a4:0.5 c5:0.5 d5:1 c5:0.5 a4:1 | c5:1 ab4:0.5 f4:1.5 r:0.5 g4:0.5 |
+        g4:0.5 g4:0.5 c5:0.5 d5:1 d5:0.5 e5:0.5 b4:0.5 | c5:3 r:1 |
+
+hook: Harbour Of Static
+type: Chorus
+tempo: 98-140
+feel: urgent
+strategy: between
+chords: F | G | F | G | F | E7 | Am | D
+melody: f4:0.5 f4:1 f4:0.5 a4:0.5 f4:1 e4:0.5 | d4:1.5 e4:0.5 g4:2 |
+        f4:0.5 f4:1 f4:0.5 a4:0.5 f4:1 e4:0.5 | d4:1.5 e4:0.5 g4:1 r:0.5 e4:0.5 |
+        f4:0.5 f4:1 f4:0.5 a4:1 c5:0.5 a4:0.5 | b4:1.5 g#4:0.5 e4:2 |
+        r:0.5 c5:0.5 c5:0.5 d5:0.5 e5:1 e5:0.5 c5:0.5 | d5:1 c5:0.5 a4:2 r:0.5 |
+
+hook: Last Train Choir
+type: Chorus
+tempo: 84-120
+feel: bittersweet
+strategy: between
+chords: C | F Fm | C | F Fm | Am | D7 | Dm7 | G
+melody: c5:0.5 c5:0.5 b4:0.5 c5:1 c5:0.5 a4:0.5 g4:0.5 | a4:1 c5:1 ab4:2 |
+        c5:0.5 c5:0.5 b4:0.5 c5:1 c5:0.5 a4:0.5 g4:0.5 | a4:1 c5:1 ab4:1 r:0.5 g4:0.5 |
+        c5:0.5 c5:0.5 b4:0.5 a4:1 g4:0.5 e4:1 | f#4:1 a4:0.5 d5:2.5 |
+        r:0.5 d5:0.5 d5:0.5 d5:1 e5:0.5 c5:0.5 a4:0.5 | d5:1.5 b4:2 r:0.5 |
+
+hook: Weather For Two
+type: Chorus
+tempo: 136-180
+feel: open
+strategy: between
+chords: C | C | F | F | Dm7 | G | E7 | Am
+melody: c4:2 g4:1.5 g4:0.5 | g4:2.5 r:0.5 e4:1 |
+        f4:2 a4:1.5 a4:0.5 | c5:2.5 r:0.5 c5:1 |
+        d5:1.5 d5:0.5 d5:0.5 c5:0.5 a4:1 | b4:1.5 c5:0.5 d5:2 |
+        e5:1 e5:1 d5:1.5 b4:0.5 | c5:2 a4:1.5 r:0.5 |
+
+hook: Monument To Maybe
+type: Chorus
+tempo: 65-88
+feel: theatrical
+strategy: between
+chords: Am | G | D | F | Am | G | F | E7
+melody: e4:0.25 e4:0.25 e4:0.5 a4:0.5 b4:0.5 c5:1 b4:0.5 a4:0.5 | b4:1 g4:2 r:0.5 d4:0.5 |
+        r:0.5 f#4:0.5 a4:0.5 a4:0.5 a4:1.5 f#4:0.5 | a4:0.5 c5:0.5 f4:2.5 r:0.5 |
+        e4:0.25 e4:0.25 e4:0.5 a4:0.5 b4:0.5 c5:0.5 d5:0.5 e5:1 | d5:1 b4:2 r:0.5 b4:0.5 |
+        c5:0.5 c5:0.5 a4:0.5 b4:0.5 c5:0.5 c5:0.5 d5:0.5 e5:0.5 | d5:1.5 c5:0.5 b4:1.5 r:0.5 |
+
+hook: Orchard After Midnight
+type: Chorus
+tempo: 92-134
+feel: dreamy
+strategy: between
+chords: Dm7 | G | C | Am | Dm7 | E7 | Fmaj7 | C
+melody: d4:0.5 f4:0.5 a4:0.5 a4:1.5 g4:0.5 f4:0.5 | g4:1.5 f4:0.5 d4:1 r:0.5 d4:0.5 |
+        e4:0.5 g4:0.5 c5:0.5 c5:1.5 b4:0.5 a4:0.5 | a4:1.5 g4:0.5 e4:1 r:0.5 e4:0.5 |
+        d4:0.5 f4:0.5 a4:0.5 d5:1.5 d5:0.5 c5:0.5 | b4:1.5 c5:0.5 d5:2 |
+        r:0.5 c5:0.5 c5:0.5 e5:1.5 d5:0.5 c5:0.5 | g4:3 r:1 |
+
+hook: Kettle And Keys
+type: Verse
+tempo: 70-104
+feel: homely
+strategy: between
+chords: C | Em | F | C | Am | Em | F | G
+melody: g3:0.5 c4:0.5 d4:0.5 e4:1.5 d4:0.5 c4:0.5 | r:0.5 e4:0.5 d4:0.5 b3:0.5 g3:1 r:0.5 g3:0.5 |
+        a3:0.5 c4:0.5 c4:0.5 d4:0.5 c4:1 b3:0.5 a3:0.5 | c4:2.5 r:0.5 c4:0.5 d4:0.5 |
+        e4:0.5 e4:0.5 e4:0.5 d4:0.5 e4:1 f4:0.5 g4:0.5- | g4:1 e4:0.5 b3:1 r:0.5 b3:1 |
+        c4:0.5 c4:0.5 d4:0.5 e4:0.5 f4:1 f4:0.5 e4:0.5 | d4:1 e4:0.5 d4:2 r:0.5 |
+
+hook: Blue Kitchen Light
+type: Verse
+tempo: 80-114
+feel: minor
+strategy: between
+chords: Am | F | C | G | Am | F | Dm7 | E7
+melody: a3:0.5 a3:0.5 c4:0.5 e4:1 e4:0.5 d4:0.5 c4:0.5 | c4:1 a3:2 r:0.5 g3:0.5 |
+        g3:0.5 g3:0.5 c4:0.5 e4:1 d4:0.5 c4:1 | d4:1.5 b3:0.5 g3:1 r:0.5 g3:0.5 |
+        a3:0.5 a3:0.5 c4:0.5 e4:1 e4:0.5 d4:0.5 c4:0.5 | c4:1 a3:2 r:0.5 d4:0.5 |
+        f4:0.5 f4:0.5 e4:0.5 d4:1 d4:0.5 f4:0.5 a4:0.5 | g#4:3 r:1 |
+
+hook: Walking The Reservoir
+type: Verse
+tempo: 120-176
+feel: open
+strategy: between
+chords: C | F | C | F | Am | G | F | G
+melody: g3:1 c4:1.5 d4:0.5 e4:1 | c4:1.5 a3:2.5 |
+        g3:1 c4:1.5 d4:0.5 e4:1 | c4:1.5 a3:1.5 r:0.5 b3:0.5 |
+        c4:1 e4:1.5 d4:0.5 e4:1 | d4:1.5 b3:1 r:0.5 b3:1 |
+        c4:1 f4:1.5 g4:0.5 a4:1 | g4:3 r:1 |
+
+hook: Spare Shadows
+type: Verse
+tempo: 65-88
+feel: intimate
+strategy: between
+chords: C | E7 | Am | Fm | C | E7 | F | G
+melody: r:0.5 e4:0.25 e4:0.25 e4:0.5 d4:0.5 e4:0.5 g4:0.5 e4:0.5 c4:0.5 | b3:1 d4:2.5 r:0.5 |
+        r:1 c4:0.25 c4:0.25 b3:0.5 a3:0.5 c4:0.5 e4:1 | c4:0.5 bb3:0.5 ab3:2.5 r:0.5 |
+        e4:0.5 e4:0.5 e4:0.5 d4:0.5 e4:0.5 g4:1 e4:0.5 | d4:1 b3:2 r:0.5 b3:0.5 |
+        c4:0.5 f4:0.5 f4:0.5 f4:0.5 a4:1 g4:0.5 f4:0.5 | d4:0.5 c4:0.5 b3:2.5 r:0.5 |
+
+hook: Corduroy Weekday
+type: Verse
+tempo: 96-136
+feel: easy
+strategy: between
+chords: C | Am | Dm7 | G | C | Am | D7 | G
+melody: e4:1 c4:0.5 e4:1 c4:0.5 d4:0.5 e4:0.5 | a3:1.5 b3:0.5 c4:1 r:0.5 c4:0.5 |
+        d4:0.5 d4:0.5 f4:0.5 f4:0.5 f4:0.5 e4:0.5 d4:1 | b3:1.5 a3:0.5 g3:1 r:0.5 c4:0.5 |
+        e4:1 c4:0.5 e4:1 g4:0.5 e4:0.5 d4:0.5 | c4:2.5 r:0.5 d4:0.5 e4:0.5 |
+        f#4:1 d4:0.5 f#4:1 a4:0.5 g4:0.5 f#4:0.5 | g4:3 r:1 |
+
+hook: Someday Staircase
+type: Verse
+tempo: 84-120
+feel: hopeful
+strategy: between
+chords: F | C | G | Am | F | C | Dm7 | G
+melody: c4:0.5 c4:0.5 a3:0.5 c4:2.5 | e4:1.5 d4:0.5 c4:1 r:0.5 a3:0.5 |
+        b3:0.5 b3:0.5 b3:0.5 a3:0.5 b3:1 c4:0.5 d4:0.5 | c4:1.5 b3:0.5 a3:1 r:0.5 b3:0.5 |
+        c4:0.5 c4:0.5 a3:0.5 c4:0.5 f4:0.5 f4:0.5 e4:0.5 f4:0.5 | g4:2.5 r:0.5 g4:0.5 g4:0.5 |
+        a4:1.5 f4:0.5 d4:1 f4:1 | g4:1.5 f4:0.5 d4:1.5 r:0.5 |
+
+hook: Moth Season
+type: Verse
+tempo: 100-144
+feel: minor
+strategy: between
+chords: Am | Am | Dm7 | Am | F | C | Bb | E7
+melody: e4:1.5 e4:0.5 c4:0.5 b3:0.5 a3:1 | r:0.5 a3:0.5 a3:0.5 a3:0.5 c4:0.5 b3:0.5 a3:0.5 c4:0.5 |
+        d4:1.5 e4:0.5 f4:0.5 e4:0.5 d4:1 | e4:2.5 r:0.5 e4:0.5 d4:0.5 |
+        c4:1.5 d4:0.5 f4:1 a4:0.5 g4:0.5 | e4:2.5 r:1.5 |
+        r:1 d4:0.5 bb3:1 bb3:0.5 d4:0.5 c4:0.5 | b3:3 r:1 |
+
+hook: Letters From Gravity
+type: Verse
+tempo: 74-106
+feel: wistful
+strategy: between
+chords: C | Gm7 | F | Fm | C | Gm7 | F | G
+melody: g3:0.5 c4:0.5 c4:0.5 c4:0.5 e4:0.5 d4:0.5 c4:1 | d4:1 bb3:3 |
+        r:0.5 a3:0.5 c4:0.5 c4:0.5 f4:0.5 e4:0.5 c4:1 | c4:0.5 c4:0.5 ab3:2 r:0.5 g3:0.5 |
+        g3:0.5 c4:0.5 c4:0.5 c4:1 e4:0.5 g4:1 | g4:1 f4:0.5 d4:2.5 |
+        r:1 a4:0.5 g4:0.5 f4:0.5 f4:0.5 e4:0.5 f4:0.5 | d4:3 r:1 |
+
+hook: Engine In Snow
+type: Verse
+tempo: 130-180
+feel: cool
+strategy: between
+chords: C | Em | Am | G | F | Em | Dm7 | G
+melody: c4:1.5 c4:1.5 e4:0.5 g4:0.5 | e4:1.5 d4:0.5 b3:2 |
+        a3:1 b3:1.5 c4:1.5 | d4:2.5 r:0.5 b3:1 |
+        c4:1.5 f4:1.5 f4:0.5 a4:0.5 | g4:2.5 r:0.5 e4:1 |
+        f4:1.5 e4:1.5 d4:1- | d4:3 r:1 |
+
+hook: Humming Machinery
+type: Verse
+tempo: 88-126
+feel: curious
+strategy: between
+chords: F | G | Em | Am | F | G | E7 | Am
+melody: r:1 a3:0.5 c4:0.5 f4:1 e4:0.5 c4:0.5 | d4:3 r:1 |
+        b3:0.5 e4:0.5 e4:0.5 g4:2.5 | e4:0.5 d4:0.5 c4:2.5 r:0.5 |
+        r:1 a3:0.5 c4:0.5 f4:1 e4:0.5 f4:0.5 | g4:2.5 r:0.5 d4:0.5 d4:0.5 |
+        e4:1 d4:0.5 e4:0.5 g#4:1 e4:0.5 g#4:0.5 | a4:3 r:1 |
+
+hook: Tightrope Weather
+type: Pre-chorus
+tempo: 76-110
+feel: rising
+strategy: between
+chords: Am | Em | F | C | Dm7 | E7 | F | G
+melody: r:0.5 e4:0.5 e4:0.5 e4:0.5 a4:1 a4:0.5 g4:0.5 | g4:1.5 a4:0.5 b4:1 r:0.5 g4:0.5 |
+        a4:0.5 a4:0.5 a4:0.5 a4:0.5 c5:1 c5:0.5 a4:0.5 | c5:1.5 b4:0.5 g4:1 r:0.5 c5:0.5 |
+        d5:0.5 c5:0.5 c5:0.5 a4:0.5 a4:1 b4:0.5 c5:0.5 | b4:1.5 c5:0.5 b4:1.5 r:0.5 |
+        r:0.5 c5:0.5 c5:0.5 c5:0.5 c5:1 d5:0.5 d5:0.5 | d5:3 r:1 |
+
+hook: Counting The Floorboards
+type: Pre-chorus
+tempo: 88-124
+feel: rising
+strategy: between
+chords: F | G | Am | Em | F | G | Dm7 | G
+melody: f4:0.5 f4:0.5 f4:0.5 g4:0.5 a4:1.5 g4:0.5 | g4:2 r:0.5 d4:0.5 d4:0.5 d4:0.5 |
+        e4:0.5 a4:0.5 a4:0.5 a4:0.5 c5:0.5 b4:0.5 a4:1 | g4:2.5 r:0.5 g4:0.5 a4:0.5 |
+        a4:0.5 c5:1 c5:0.5 c5:0.5 d5:0.5 c5:1 | b4:1 c5:0.5 d5:1.5 r:0.5 c5:0.5 |
+        d5:0.5 d5:0.5 c5:0.5 a4:0.5 d5:1.5 c5:0.5 | b4:1 d5:2.5 r:0.5 |
+
+hook: Nearly Airborne
+type: Pre-chorus
+tempo: 126-178
+feel: lifting
+strategy: between
+chords: Dm7 | F | Am | G | Bb | F | Dm7 | G
+melody: f4:1.5 f4:0.5 a4:1.5 a4:0.5 | a4:2 r:0.5 f4:1 g4:0.5 |
+        a4:1.5 a4:0.5 c5:1.5 b4:0.5 | b4:2.5 r:0.5 b4:1 |
+        bb4:1.5 bb4:0.5 d5:1.5 c5:0.5 | c5:2 r:0.5 a4:1 b4:0.5 |
+        c5:1.5 d5:1.5 d5:0.5 d5:0.5- | d5:3 r:1 |
+
+hook: Match Near Paper
+type: Pre-chorus
+tempo: 94-134
+feel: tense
+strategy: between
+chords: Am | D7 | F | C | Am | D7 | Fm | G
+melody: r:0.5 c4:0.5 e4:0.5 a4:2.5 | r:0.5 f#4:0.5 f#4:0.5 e4:0.5 d4:1 e4:0.5 e4:0.5 |
+        f4:0.5 f4:0.5 a4:0.5 c5:1 a4:1.5 | g4:2.5 r:0.5 g4:0.5 a4:0.5 |
+        a4:0.5 a4:0.5 c5:0.5 c5:1 c5:0.5 d5:0.5 c5:0.5 | a4:1 d5:2 r:0.5 c5:0.5 |
+        c5:1 ab4:0.5 c5:1 c5:0.5 d5:0.5 c5:0.5 | d5:3 r:1 |
+
+hook: Leaning On Tomorrow
+type: Pre-chorus
+tempo: 65-92
+feel: tender
+strategy: between
+chords: F | C | Dm7 | Am | F | C | D7 | G
+melody: r:0.5 f4:0.25 f4:0.25 f4:0.5 g4:0.5 a4:0.5 c5:0.5 a4:0.5 f4:0.5 | g4:1 f4:0.5 e4:1 r:0.5 c4:0.5 c4:0.5 |
+        d4:0.5 d4:0.5 e4:0.5 f4:0.5 a4:0.5 a4:0.5 g4:0.5 f4:0.5 | e4:2.5 r:0.5 a4:0.5 a4:0.5 |
+        a4:0.5 c5:1 b4:0.5 c5:0.5 c5:0.5 a4:1 | g4:2.5 r:0.5 g4:0.5 g4:0.5 |
+        a4:0.5 a4:0.5 a4:0.5 c5:1 c5:0.5 b4:0.5 a4:0.5 | b4:3 r:1 |
+
+hook: Weathervane Heart
+type: Pre-chorus
+tempo: 104-148
+feel: restless
+strategy: between
+chords: Dm7 | Am | Dm7 | Am | F | C | Bb | G
+melody: r:0.5 d4:0.5 f4:0.5 f4:0.5 a4:1.5 f4:0.5 | e4:3 r:0.5 e4:0.5 |
+        f4:0.5 f4:1 f4:0.5 a4:1 g4:0.5 a4:0.5 | a4:2.5 r:0.5 g4:0.5 a4:0.5 |
+        a4:0.5 c5:1.5 c5:0.5 a4:0.5 a4:1 | g4:2.5 r:0.5 g4:0.5 a4:0.5 |
+        bb4:0.5 bb4:1 bb4:0.5 d5:1.5 c5:0.5 | b4:1.5 c5:0.5 d5:1.5 r:0.5 |
+
+hook: Swimming To Daylight
+type: Pre-chorus
+tempo: 82-116
+feel: rising
+strategy: between
+chords: Em | F | G | Am | Em | F | Dm7 | G
+melody: e4:0.5 e4:0.5 e4:0.5 f4:0.5 g4:1 f4:0.5 e4:0.5 | f4:1.5 g4:0.5 a4:2 |
+        r:0.5 g4:0.5 g4:0.5 b4:1 b4:0.5 a4:0.5 g4:0.5 | a4:2.5 r:0.5 g4:0.5 g4:0.5 |
+        g4:0.5 b4:1 b4:0.5 b4:0.5 a4:0.5 g4:1 | a4:1.5 b4:0.5 c5:1 r:0.5 c5:0.5 |
+        d5:0.5 d5:0.5 d5:0.5 c5:0.5 a4:1 c5:1 | b4:1 d5:2.5 r:0.5 |
+
+hook: Hands Above Water
+type: Pre-chorus
+tempo: 110-158
+feel: urgent
+strategy: between
+chords: F | Em | Dm7 | C | F | Em | D7 | G
+melody: r:0.5 a4:1 a4:0.5 a4:1 g4:0.5 f4:0.5 | g4:2.5 r:0.5 e4:1 |
+        f4:0.5 f4:1 f4:0.5 a4:1 g4:0.5 a4:0.5 | g4:2.5 r:0.5 g4:1 |
+        a4:0.5 a4:1 a4:0.5 c5:1 b4:0.5 a4:0.5 | b4:2.5 r:0.5 b4:1 |
+        c5:0.5 c5:1 c5:0.5 d5:1 c5:0.5 d5:0.5- | d5:3 r:1 |
+
+hook: Sparks Behind Curtains
+type: Pre-chorus
+tempo: 70-102
+feel: theatrical
+strategy: between
+chords: C | E7 | Am | Gm7 | F | Fm | C | G
+melody: r:0.5 g4:0.5 g4:0.5 f4:0.5 g4:0.5 a4:1 g4:0.5 | g#4:2.5 r:0.5 b4:0.5 b4:0.5 |
+        c5:0.5 b4:0.5 c5:0.5 a4:2.5 | r:1 bb4:0.5 a4:0.5 g4:1 g4:0.5 g4:0.5 |
+        a4:0.5 a4:0.5 g4:0.5 f4:0.5 a4:0.5 c5:1.5 | ab4:2.5 r:0.5 ab4:0.5 ab4:0.5 |
+        g4:0.5 c5:1 c5:0.5 e5:0.5 d5:0.5 c5:1 | d5:3 r:1 |
+
+hook: Pulse Before Thunder
+type: Pre-chorus
+tempo: 92-130
+feel: dark
+strategy: between
+chords: Am | F | G | Em | Am | F | Bb | G
+melody: r:1 e4:0.5 a4:0.5 c5:1 b4:0.5 a4:0.5 | a4:2.5 f4:1.5 |
+        r:0.5 g4:0.5 b4:0.5 b4:0.5 b4:0.5 c5:0.5 b4:1 | g4:3 r:0.5 g4:0.5 |
+        a4:0.5 a4:0.5 c5:3 | r:0.5 c5:0.5 c5:0.5 a4:0.5 f4:1 a4:0.5 a4:0.5 |
+        bb4:0.5 bb4:0.5 d5:0.5 d5:1 c5:0.5 d5:1 | b4:1 d5:2.5 r:0.5 |
+
+hook: Theatre Of Rust
+type: Bridge
+tempo: 70-100
+feel: minor
+strategy: between
+chords: F | E7 | Am | D | F | C | Bb | E7
+melody: a4:0.5 a4:0.5 a4:0.5 c5:0.5 a4:0.5 g4:0.5 a4:1 | g#4:0.5 b4:0.5 e4:2.5 r:0.5 |
+        r:0.5 a4:0.5 b4:0.5 c5:0.5 c5:0.5 b4:0.5 c5:0.5 a4:0.5 | a4:1 f#4:0.5 d4:2.5 |
+        a4:0.5 a4:0.5 a4:0.5 c5:1 d5:0.5 c5:0.5 a4:0.5 | g4:0.5 c5:0.5 e5:2.5 r:0.5 |
+        r:0.5 d5:0.5 d5:0.5 c5:0.5 bb4:0.5 c5:0.5 d5:0.5 d5:0.5 | e5:1 d5:1 b4:1.5 r:0.5 |
+
+hook: Kinder Undertow
+type: Bridge
+tempo: 84-118
+feel: otherworldly
+strategy: between
+chords: Ab | Bb | C | C | Ab | Bb | F | G
+melody: c5:0.5 c5:0.5 c5:0.5 ab4:0.5 c5:1 eb5:1 | d5:1 bb4:0.5 d5:1.5 r:1 |
+        r:0.5 e5:0.5 d5:0.5 c5:0.5 g4:1 a4:0.5 g4:0.5 | e4:3 r:0.5 g4:0.5 |
+        c5:0.5 c5:0.5 ab4:0.5 ab4:1 c5:0.5 eb5:1 | d5:2.5 r:0.5 bb4:0.5 c5:0.5 |
+        a4:0.5 c5:1 a4:0.5 c5:0.5 c5:0.5 d5:0.5 e5:0.5 | d5:1.5 b4:2 r:0.5 |
+
+hook: Halo In Repair
+type: Bridge
+tempo: 118-172
+feel: floating
+strategy: between
+chords: Dm7 | G | Em | Am | Dm7 | G | F | G
+melody: d4:1.5 e4:0.5 f4:0.5 g4:0.5 a4:1- | a4:0.5 g4:2 r:0.5 g4:1 |
+        e4:1.5 g4:1.5 b4:1 | c5:1 b4:0.5 a4:1 r:0.5 a4:1 |
+        d5:1.5 d5:0.5 d5:0.5 c5:0.5 a4:1 | b4:2.5 r:0.5 b4:0.5 c5:0.5 |
+        c5:1.5 d5:1.5 e5:0.5 d5:0.5 | d5:3 r:1 |
+
+hook: Borrowed Lungs
+type: Bridge
+tempo: 72-104
+feel: dramatic
+strategy: between
+chords: Am | G | F | C | Dm7 | A7 | Dm7 | G
+melody: c5:0.5 c5:0.5 b4:0.5 a4:0.5 a4:1 g4:0.5 e4:0.5 | g4:1.5 a4:0.5 b4:1 r:0.5 g4:0.5 |
+        a4:0.5 a4:0.5 g4:0.5 f4:1 e4:0.5 c4:1 | e4:1.5 f4:0.5 g4:1 r:0.5 g4:0.5 |
+        a4:0.5 a4:0.5 b4:0.5 c5:0.5 d5:1 c5:0.5 a4:0.5 | c#5:0.5 d5:0.5 e5:2 r:0.5 d5:0.5 |
+        d5:0.5 d5:0.5 c5:0.5 b4:0.5 a4:0.5 c5:0.5 d5:1 | b4:3 r:1 |
+
+hook: Folding Constellations
+type: Bridge
+tempo: 92-130
+feel: dreamy
+strategy: between
+chords: F | G | F | G | Am | D7 | F | G
+melody: f4:0.5 a4:0.5 b4:0.5 c5:1 c5:0.5 a4:0.5 g4:0.5 | b4:1 a4:0.5 g4:1 r:0.5 d4:1 |
+        f4:0.5 a4:0.5 b4:0.5 c5:1 c5:0.5 a4:0.5 g4:0.5 | b4:1 a4:0.5 g4:1 r:0.5 d4:1 |
+        e4:0.5 a4:0.5 b4:0.5 c5:1 d5:0.5 e5:1 | d5:1 c5:0.5 a4:1.5 r:0.5 b4:0.5 |
+        c5:0.5 c5:0.5 b4:0.5 c5:1 c5:0.5 d5:0.5 e5:0.5 | d5:3 r:1 |
+
+hook: Ghost Of Applause
+type: Bridge
+tempo: 65-90
+feel: minor
+strategy: between
+chords: Dm7 | Am | Bb | F | Dm7 | Am | F | E7
+melody: r:0.5 d4:0.25 f4:0.25 a4:0.5 a4:0.5 a4:0.5 g4:0.5 f4:1 | e4:2.5 r:0.5 e4:0.5 e4:0.5 |
+        f4:0.5 bb4:0.5 bb4:0.5 a4:0.5 bb4:1 d5:0.5 c5:0.5 | a4:2.5 f4:1.5 |
+        d4:0.5 f4:0.5 a4:0.5 a4:0.5 d5:0.5 d5:0.5 e5:0.5 d5:0.5 | c5:2.5 r:0.5 a4:0.5 b4:0.5 |
+        c5:0.5 c5:1 a4:0.5 c5:0.5 c5:0.5 d5:1 | d5:0.5 c5:0.5 b4:2.5 r:0.5 |
+
+hook: Open Window Policy
+type: Bridge
+tempo: 102-144
+feel: bittersweet
+strategy: between
+chords: Fm | C | Fm | Am | F | C | D7 | G
+melody: c5:1 ab4:0.5 c5:1 ab4:0.5 f4:0.5 g4:0.5- | g4:2.5 r:0.5 e4:0.5 e4:0.5 |
+        f4:0.5 f4:0.5 ab4:0.5 c5:1 d5:0.5 c5:1 | a4:2.5 r:0.5 a4:0.5 b4:0.5 |
+        c5:1 a4:0.5 c5:1 d5:0.5 c5:0.5 d5:0.5 | e5:1.5 d5:0.5 c5:1 r:0.5 c5:0.5 |
+        d5:0.5 d5:0.5 d5:0.5 c5:0.5 a4:0.5 f#4:0.5 a4:1 | b4:3 r:1 |
+
+hook: Parachute Season
+type: Bridge
+tempo: 134-180
+feel: soaring
+strategy: between
+chords: Am | F | Am | F | C | G | Dm7 | G
+melody: a4:1.5 g4:0.5 e4:0.5 g4:0.5 a4:1 | c5:1.5 a4:2.5 |
+        a4:1.5 g4:0.5 e4:0.5 g4:0.5 a4:1 | c5:1.5 a4:1 r:0.5 b4:1 |
+        e5:1.5 d5:0.5 c5:1.5 d5:0.5 | b4:2.5 r:0.5 b4:1 |
+        a4:1 f4:1.5 g4:0.5 a4:1 | g4:3 r:1 |
+
+hook: Truce With Mirrors
+type: Bridge
+tempo: 78-110
+feel: soulful
+strategy: between
+chords: Em | A7 | Dm7 | G | Em | A7 | F | G
+melody: r:0.5 g4:0.5 b4:0.5 b4:0.5 b4:0.5 a4:0.5 g4:1 | a4:0.5 c#5:2.5 r:0.5 a4:0.5 |
+        a4:0.5 f4:0.5 a4:0.5 a4:1 g4:0.5 f4:1 | d4:3 r:0.5 e4:0.5 |
+        g4:0.5 b4:0.5 b4:0.5 b4:0.5 b4:1 c5:0.5 d5:0.5 | e5:1.5 c#5:0.5 a4:2 |
+        r:1 a4:0.5 c5:0.5 c5:0.5 c5:0.5 d5:0.5 c5:0.5 | d5:3 r:1 |
+
+hook: Northbound Confession
+type: Bridge
+tempo: 86-124
+feel: open
+strategy: between
+chords: F | C | Bb | F | Am | Em | F | G
+melody: c5:1 a4:0.5 c5:1 g4:0.5 a4:0.5 f4:0.5 | e4:1.5 d4:0.5 c4:1 r:0.5 c4:0.5 |
+        d4:0.5 d4:0.5 f4:0.5 bb4:0.5 bb4:0.5 a4:0.5 f4:1 | a4:2.5 r:0.5 g4:0.5 a4:0.5 |
+        c5:1 a4:0.5 c5:0.5 e5:1 d5:0.5 c5:0.5 | b4:2.5 r:0.5 b4:0.5 b4:0.5 |
+        c5:0.5 a4:1 f4:0.5 a4:0.5 c5:0.5 d5:1 | b4:1.5 c5:0.5 d5:1.5 r:0.5 |

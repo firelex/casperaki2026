@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { MELODY_STYLES, type MelodyStyle } from '@casperaki/song-schema/melody-styles';
 import { z } from 'zod';
 
 import { PrecedentSchema, type Precedent } from '../precedents.js';
@@ -18,6 +19,14 @@ let hooks: readonly Precedent[] | undefined;
 let strategies: ReadonlyMap<string, Strategy> | undefined;
 
 export const loadCatchyHooks = (): readonly Precedent[] => (hooks ??= z.array(PrecedentSchema).parse(read('catchy-hooks.json')));
+
+let styleHooks: Readonly<Record<MelodyStyle, readonly Precedent[]>> | undefined;
+
+/** The melodies written for a melody style: data/vocals/style-hooks.json, from hooks-styles/*.hooks by scripts/build-style-hooks.ts. */
+export function loadStyleHooks(style: MelodyStyle): readonly Precedent[] {
+  styleHooks ??= z.object(Object.fromEntries(MELODY_STYLES.map((s) => [s, z.array(PrecedentSchema).min(1)])) as Record<MelodyStyle, z.ZodArray<typeof PrecedentSchema>>).strict().parse(read('style-hooks.json')) as Record<MelodyStyle, Precedent[]>;
+  return styleHooks[style];
+}
 
 export function hookStrategy(id: string): Strategy {
   strategies ??= new Map([
