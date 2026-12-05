@@ -12,7 +12,7 @@
 
 import type { LaneMixOverride } from '@casperaki/song-schema/schemas';
 
-import type { PlaybackPayload, PlaybackSample } from '../api/playback';
+import type { FetchPayload, PlaybackPayload, PlaybackSample } from '../api/playback';
 import { laneGains } from './vocalLanes';
 import { loadProfile, profileStoreKey, saveProfile } from './masteringProfileStore';
 
@@ -41,6 +41,10 @@ export interface LiveState {
   readonly masteringError: string | undefined;
   /** How the loaded song's start went, e.g. "Loaded in 3.1 s: song 0.9 s · 12 of 136 sounds fetched 1.8 s · engine 0.4 s". */
   readonly loadReport: string | undefined;
+  /** The Dry switch (audio/vocalSwitches.ts): the vocals play with no effects. Off for every newly opened song. */
+  readonly dryVocals: boolean;
+  /** Whether the loaded song's Tightening and Dry switches can change anything (its payload says). */
+  readonly vocalSwitches: { readonly tightening: boolean; readonly dry: boolean };
 }
 
 /**
@@ -230,7 +234,10 @@ export class LivePlayer {
   private state: LiveState = {
     status: 'idle', key: undefined, durationSec: 0, step: '', error: undefined, laneNames: [], muted: [], solo: [],
     loopRange: undefined, looping: false, mastering: 'stand-in', masteringError: undefined, loadReport: undefined,
+    dryVocals: false, vocalSwitches: { tightening: false, dry: false },
   };
+  /** The song last asked to play, for the Dry switch's reload. */
+  private lastPlay: { key: string; fetchPayload: FetchPayload } | undefined;
   private meterWorker: Worker | undefined;
   private readonly meterCache = new Map<string, LaneMeters>();
   /** The last finished measurement (kept when the mix changes), and who waits for the next. */
@@ -402,7 +409,7 @@ export class LivePlayer {
    */
   async play(
     key: string,
-    fetchPayload: (signal: AbortSignal) => Promise<PlaybackPayload>,
+    fetchPayload: FetchPayload,
     /** seamless: keep playing while the new version loads, then switch at the same position.
      *  reload: build `key` again even when it is the one loaded (its mix changed).
      *  keepMastering (with seamless): the new version keeps the matched mastering profile of the one playing
@@ -416,6 +423,12 @@ export class LivePlayer {
       throw new Error(`play: timeScale must be a positive number, got ${opts.timeScale}`);
     }
     if (opts.timeScale !== undefined && !opts.seamless) throw new Error('play: timeScale is only for a seamless swap');
+    this.lastPlay = { key, fetchPayload };
+    // While Dry is on, Play prepares the dry song (cached under a key of its own, so a mix, meter run or export of
+    // `key` never gets it).
+    const dry = this.state.dryVocals;
+    const prepKey = dry ? `${key}\u0000dry` : key;
+    const prepFetch: FetchPayload = dry ? (signal) => fetchPayload(signal, { dry: true }) : fetchPayload;
     const ctx = this.context();
     // A swap into a version playing already needs no resume: a pause while it loads must hold (the swap then
     // completes paused). Otherwise resume inside the gesture, before any await, so the browser allows audio.
@@ -442,7 +455,7 @@ export class LivePlayer {
     }
     try {
       const [{ payload, realSamples }, wasmBytes, stubs] = await Promise.all([
-        this.ensurePrepared(key, fetchPayload, (done, total) => {
+        this.ensurePrepared(prepKey, prepFetch, (done, total) => {
           if (token === this.loadToken && !seamless) this.set({ step: `Loading sounds ${done}/${total}` });
         }),
         this.wasm(),
@@ -531,6 +544,7 @@ export class LivePlayer {
       const range = this.state.loopRange;
       if (range && range.end > durationSec) this.set({ loopRange: undefined, looping: false });
       this.postLaneGains();
+      this.postDryVocals(node, payload);
       this.postLoop();
       if (this.probe) this.postProbe();
       const loop = this.activeLoop();
@@ -555,7 +569,7 @@ export class LivePlayer {
       node.connect(this.output(ctx));
       this.anchorTime = ctx.currentTime;
       this.anchorPos = startAt;
-      const t = this.loadTimes.get(key);
+      const t = this.loadTimes.get(prepKey);
       const sec = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
       const loadReport =
         `Loaded in ${sec(performance.now() - playT0)}: ` +
@@ -625,6 +639,29 @@ export class LivePlayer {
     this.prepared.clear();
     this.mixes.clear();
     this.meterCache.clear();
+  }
+
+  /**
+   * The Dry switch (docs/superpowers/specs/2026-12-05-vocal-render-design.md): the song that plays is fetched again
+   * with its vocals dry (or as produced), swapped in at the same place when playing; when not playing, the next Play
+   * loads it. It stays on through edits of the song; the editor turns it off when another song opens.
+   */
+  async setDryVocals(on: boolean): Promise<void> {
+    if (on === this.state.dryVocals) return;
+    this.set({ dryVocals: on });
+    const last = this.lastPlay;
+    if (!last || this.state.key !== last.key) return;
+    if (this.state.status === 'playing') await this.play(last.key, last.fetchPayload, { seamless: true, reload: true, keepMastering: true });
+    else this.stop();
+  }
+
+  /** A dry song's vocal group plays with no aux sends and its bus plugins bypassed (the engine's mixer_set_group_dry). */
+  private postDryVocals(node: AudioWorkletNode, payload: PlaybackPayload): void {
+    this.set({ vocalSwitches: payload.vocalSwitches });
+    if (!payload.dryVocals) return;
+    const bus = (JSON.parse(payload.mixConfig) as { typeToFxGroup?: Record<string, string> }).typeToFxGroup?.['vocalsLaSinger'];
+    if (bus === undefined) throw new Error('live player: the mix config has no fxGroup for vocalsLaSinger, so the vocals cannot play dry');
+    node.port.postMessage({ type: 'dryGroup', bus: utf8.encode(bus), on: true });
   }
 
   /** Mute or unmute a track (by lane name). Applies live. */

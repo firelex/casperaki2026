@@ -31,6 +31,8 @@ export interface FakeVocalsService {
   readonly fileFetches: string[];
   /** The sung pitch of the transcribe stage's i-th note (default 60 + i % 5). */
   setTranscribeMidi(fn: (i: number) => number): void;
+  /** Changes the sing stage's sing.json before the brain gets it (none: as made). */
+  setSingResult(fn: ((result: { takes: Record<string, unknown>[] }) => unknown) | undefined): void;
   /** Keeps jobs of a stage on their first step until `release`. */
   hold(stage: string): void;
   release(stage: string): void;
@@ -39,11 +41,14 @@ export interface FakeVocalsService {
   stop(): Promise<void>;
 }
 
+/** A take version's tone (each version its own stored file). */
+const VERSION_HZ: [string, number][] = [['_loose_dry.wav', 330], ['_loose.wav', 550], ['_dry.wav', 660]];
+
 /** The length of a fake take (seconds). */
 const FAKE_TAKE_SECONDS = 60;
 
 /** Half a second of a quiet tone: 8 kHz, 16-bit mono. */
-export function toneWav(seconds = 0.5): Buffer {
+export function toneWav(seconds = 0.5, hz = 440): Buffer {
   const rate = 8000;
   const n = Math.round(rate * seconds);
   const buf = Buffer.alloc(44 + n * 2);
@@ -60,7 +65,7 @@ export function toneWav(seconds = 0.5): Buffer {
   buf.writeUInt16LE(16, 34);
   buf.write('data', 36, 'ascii');
   buf.writeUInt32LE(n * 2, 40);
-  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(3000 * Math.sin((2 * Math.PI * 440 * i) / rate)), 44 + i * 2);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(3000 * Math.sin((2 * Math.PI * hz * i) / rate)), 44 + i * 2);
   return buf;
 }
 
@@ -83,7 +88,13 @@ function singScript(params: Record<string, unknown>) {
   ];
   const all = [...leads, ...lines];
   script.push({ id: 'levels', label: 'Set the levels', numbers: Object.fromEntries(lines.map((x) => [`${x.tag}_gain_db`, -9])), files: all.map((x) => x.take) });
-  const takes = all.map((x) => ({ segment: x.segment, track: x.track, kind: 'soulx-vocal', file: x.take, durationSeconds: 0.5 }));
+  // Every take's other versions, as pipeline/sing.py writes them: dry always, as sung (loose) only when tightening.
+  const variantsOf = (take: string): Record<string, string> => ({
+    dry: take.replace('.wav', '_dry.wav'),
+    ...(params['tighten'] === true ? { loose: take.replace('.wav', '_loose.wav'), looseDry: take.replace('.wav', '_loose_dry.wav') } : {}),
+  });
+  script[script.length - 1]!.files!.push(...all.flatMap((x) => Object.values(variantsOf(x.take))));
+  const takes = all.map((x) => ({ segment: x.segment, track: x.track, kind: 'soulx-vocal', file: x.take, durationSeconds: 0.5, variants: variantsOf(x.take) }));
   return { script, result: { takes } };
 }
 
@@ -171,6 +182,7 @@ export async function startFakeVocalsService(): Promise<FakeVocalsService & { se
   const held = new Set<string>();
   let lost = false;
   let transcribeMidi = (i: number) => 60 + (i % 5);
+  let singResult: ((result: { takes: Record<string, unknown>[] }) => unknown) | undefined;
   let n = 0;
 
   /** One more step of a job (the next scripted one starts running, the running one finishes). */
@@ -200,7 +212,8 @@ export async function startFakeVocalsService(): Promise<FakeVocalsService & { se
         const params = JSON.parse(await body(req)) as Record<string, unknown>;
         const stage = String(params['stage']);
         if (stage !== 'sing' && stage !== 'transcribe' && stage !== 'add_singer' && stage !== 'fx') return send(400, { error: `unknown stage ${stage}` });
-        const { script, result } = stage === 'sing' ? singScript(params) : stage === 'add_singer' ? addSingerScript(params) : stage === 'fx' ? fxScript(params) : transcribeScript(params, transcribeMidi);
+        const { script, result: made } = stage === 'sing' ? singScript(params) : stage === 'add_singer' ? addSingerScript(params) : stage === 'fx' ? fxScript(params) : transcribeScript(params, transcribeMidi);
+        const result = stage === 'sing' && singResult ? singResult(made as { takes: Record<string, unknown>[] }) : made;
         const job: Job = { id: `job${++n}`, stage, params, state: 'running', error: null, script, shown: [], result };
         jobs.push(job);
         return send(202, { job_id: job.id });
@@ -226,7 +239,7 @@ export async function startFakeVocalsService(): Promise<FakeVocalsService & { se
           res.writeHead(200, { 'content-type': 'audio/wav' });
           // A take is as long as a real one (its section and a tail; the vocal FX step measures it): a minute covers every
           // test section. Other files stay short.
-          return res.end(toneWav(name.startsWith('take_') ? FAKE_TAKE_SECONDS : undefined));
+          return res.end(toneWav(name.startsWith('take_') ? FAKE_TAKE_SECONDS : undefined, VERSION_HZ.find(([suffix]) => name.endsWith(suffix))?.[1] ?? 440));
         }
         if (name === 'voice.json') {
           // SoulX-Singer's description of a voice reference, as pipeline/voice_meta.py writes it (its sung pitch: f0).
@@ -258,6 +271,9 @@ export async function startFakeVocalsService(): Promise<FakeVocalsService & { se
     fileFetches,
     setTranscribeMidi: (fn) => {
       transcribeMidi = fn;
+    },
+    setSingResult: (fn) => {
+      singResult = fn;
     },
     hold: (stage) => void held.add(stage),
     release: (stage) => void held.delete(stage),

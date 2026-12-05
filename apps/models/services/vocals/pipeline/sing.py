@@ -18,7 +18,8 @@ A SungNote is {"start", "duration" (beats from the section start), "midi" (sung 
 Every key is required.
 
 Writes sing.json = {"takes": [{"segment", "track", "kind": "soulx-vocal", "file" (a name in this job's folder, listed
-by the levels step), "durationSeconds"}]}.
+by the levels step), "durationSeconds", "variants": {"dry", "loose", "looseDry"} (file names: the take without the
+vocal chain, as sung, and as sung without the chain; loose ones only when tightening)}]}.
 
 Steps, in model order (one model on the GPU at a time, released after its phase): soulx:<segment> (SoulX sings the
 lead), harmony:<track>:<segment> (the lead re-pitched to the backing line), then on the CPU chain:<segment> /
@@ -36,6 +37,7 @@ import numpy as np
 import soundfile as sf
 
 from . import chain, levels, tighten
+from . import render_phrase as rp
 from .soulx import tail_beats
 
 OUT_SR = 44100
@@ -175,6 +177,18 @@ def _release():
     torch.cuda.empty_cache()
 
 
+# Every take is written in versions (docs/superpowers/specs/2026-12-05-vocal-render-design.md): "tight" (put on the
+# beat; only when the params say tighten) and "loose" (as sung), each processed and dry. The first version is the
+# take's main file; the others are its variants in sing.json: {"dry", "loose", "looseDry"}.
+VERSION_SUFFIX = {"tight": "", "loose": "_loose"}
+DRY_OF = {"tight": "tightDry", "loose": "looseDry"}
+VARIANT_FILE = {"dry": "dry", "loose": "loose", "looseDry": "loose_dry"}
+
+
+def _versions(p) -> list[str]:
+    return ["tight", "loose"] if p["tighten"] else ["loose"]
+
+
 def run(params: dict, out_dir, job):
     p = check_params(params)
     out = Path(out_dir)
@@ -188,17 +202,21 @@ def run(params: dict, out_dir, job):
     finally:
         _release()
 
+    versions = _versions(p)
     chained = {}
     for item in p["leads"] + p["backings"]:
         job.check_cancelled()
         step_id = f"chain:{item['segment']}" if item["track"] == LEAD_TRACK else f"chain:{item['track']}:{item['segment']}"
         st = job.step(step_id, f"Vocal chain on {item['what']}")
-        audio, sr = sung[item["tag"]]
-        x = chain.process(audio[:, None], sr)
-        name = f"{item['tag']}_chain.wav"
-        sf.write(out / name, x, chain.OUT_SR)
-        chained[item["tag"]] = x
-        st.done("EQ, compression, exciter and limiter", {}, [name])
+        names = []
+        for v in versions:
+            audio, sr = sung[item["tag"]][v]
+            x = chain.process(audio[:, None], sr)
+            name = f"{item['tag']}{VERSION_SUFFIX[v]}_chain.wav"
+            sf.write(out / name, x, chain.OUT_SR)
+            chained[item["tag"], v] = x
+            names.append(name)
+        st.done("EQ, compression, exciter and limiter", {}, names)
 
     job.check_cancelled()
     st = job.step("levels", "Set the levels")
@@ -206,27 +224,45 @@ def run(params: dict, out_dir, job):
     # A backing take is the lead re-pitched: as long as its lead's.
     by_tag_tail = {i["tag"]: i["tail_beats"] if i["track"] == LEAD_TRACK else i["lead"]["tail_beats"] for i in p["leads"] + p["backings"]}
     for item in p["leads"] + p["backings"]:
-        x = chained[item["tag"]]
-        if item["track"] != LEAD_TRACK:
-            x = levels.match(x, chained[item["lead"]["tag"]], p["backing_db"], name=item["what"])
-            numbers[f"{item['tag']}_gain_db"] = round(levels.gain_db(chained[item["tag"]], chained[item["lead"]["tag"]],
-                                                                     p["backing_db"]), 2)
-        x = _stereo(x, chain.OUT_SR)
-        if item["track"] in BACKING_PAN:
-            x = panned(x, BACKING_PAN[item["track"]])
-        x = levels.fit(x, OUT_SR, item["bars"] * bar_s + by_tag_tail[item["tag"]] * bar_s / 4)
-        sf.write(out / item["take"], x, OUT_SR, subtype="FLOAT")
-        files.append(item["take"])
-        takes.append({"segment": item["segment"], "track": item["track"], "kind": KIND, "file": item["take"],
-                      "durationSeconds": round(len(x) / OUT_SR, 3)})
-    st.done(f"{len(p['backings'])} backing takes {abs(p['backing_db']):g} dB under their lead", numbers, files)
+        # Kept to the last phrase's end and its release (render_phrase.RELEASE_FADE_S).
+        seconds = item["bars"] * bar_s + by_tag_tail[item["tag"]] * bar_s / 4 + rp.RELEASE_FADE_S
+        written = {}
+        for v in versions:
+            x = chained[item["tag"], v]
+            if item["track"] != LEAD_TRACK:
+                lead_x = chained[item["lead"]["tag"], v]
+                x = levels.match(x, lead_x, p["backing_db"], name=item["what"])
+                if v == versions[0]:
+                    numbers[f"{item['tag']}_gain_db"] = round(levels.gain_db(chained[item["tag"], v], lead_x, p["backing_db"]), 2)
+            x = _stereo(x, chain.OUT_SR)
+            # Dry: as sung (and put on the beat, or not), no vocal chain, as loud as its processed sibling
+            # (docs/superpowers/specs/2026-12-05-vocal-render-design.md: the Dry button compares sound, not level).
+            audio, sr = sung[item["tag"]][v]
+            dry = levels.match(_stereo(audio, sr), x, 0.0, name=f"{item['what']} (dry)")
+            for kind, y in ((v, x), (DRY_OF[v], dry)):
+                # The main version's dry take is the variant "dry" (also when it is the loose one).
+                kind = "dry" if kind == DRY_OF[versions[0]] else kind
+                if item["track"] in BACKING_PAN:
+                    y = panned(y, BACKING_PAN[item["track"]])
+                y = levels.fit(y, OUT_SR, seconds)
+                name = item["take"] if kind == versions[0] else item["take"].replace(".wav", f"_{VARIANT_FILE[kind]}.wav")
+                sf.write(out / name, y, OUT_SR, subtype="FLOAT")
+                files.append(name)
+                written[kind] = name
+        main = written.pop(versions[0])
+        takes.append({"segment": item["segment"], "track": item["track"], "kind": KIND, "file": main,
+                      "durationSeconds": round(len(sf.read(out / main, always_2d=True)[0]) / OUT_SR, 3),
+                      "variants": written})
+    st.done(f"{len(p['backings'])} backing takes {abs(p['backing_db']):g} dB under their lead; dry and as-sung versions",
+            numbers, files)
 
     (out / "sing.json").write_text(json.dumps({"takes": takes}, indent=1))
     return {"file": str(out / "sing.json"), "kind": "json"}
 
 
 def _sing(p, out, device, job) -> dict:
-    """tag -> (the lead take, mono at SoulX's rate, its rate) for every section."""
+    """tag -> {version: (the lead take, mono at SoulX's rate, its rate)} for every section: "tight" (put on the beat,
+    when tightening) and "loose" (as sung)."""
     from .soulx import Singer
 
     job.check_cancelled()
@@ -242,7 +278,7 @@ def _sing(p, out, device, job) -> dict:
                 # producedVocals, owner 2026-12-05).
                 name = f"{item['tag']}_soulx.wav"
                 sf.write(out / name, raw, singer.sr)
-                sung[item["tag"]] = (raw, singer.sr)
+                sung[item["tag"]] = {"loose": (raw, singer.sr)}
                 st.done(f"{len(item['notes'])} notes, {len(raw) / singer.sr:.1f} s; as sung (not put on the beat)",
                         {"notes": len(item["notes"]), "seconds": round(len(raw) / singer.sr, 2), "anchored": 0}, [name])
                 continue
@@ -253,7 +289,7 @@ def _sing(p, out, device, job) -> dict:
             audio, anc = tighten.tighten(raw, singer.sr, item["notes"], p["bpm"])
             name = f"{item['tag']}_soulx.wav"
             sf.write(out / name, audio, singer.sr)
-            sung[item["tag"]] = (audio, singer.sr)
+            sung[item["tag"]] = {"tight": (audio, singer.sr), "loose": (raw, singer.sr)}
             moved = [abs(a - s) * 1000 for a, s in anc[1:-1]]
             st.done(f"{len(item['notes'])} notes, {len(audio) / singer.sr:.1f} s; {len(moved)} notes put on the beat "
                     f"(median move {float(np.median(moved)) if moved else 0:.0f} ms)",
@@ -265,27 +301,32 @@ def _sing(p, out, device, job) -> dict:
 
 
 def _harmonies(p, out, device, job, sung) -> dict:
-    """tag -> (the backing take, mono at SoulX's rate, its rate) for every backing line."""
+    """tag -> {version: (the backing take, mono at SoulX's rate, its rate)} for every backing line: each version of
+    the lead re-pitched (loose backings follow the loose lead; owner 2026-12-05)."""
     from .svc import Converter
 
     job.check_cancelled()
     conv = Converter(device)
     made = {}
+    lead_file = {"tight": "_soulx.wav", "loose": "_soulx_untightened.wav" if p["tighten"] else "_soulx.wav"}
     try:
         for item in p["backings"]:
             job.check_cancelled()
             lead = item["lead"]
             st = job.step(f"harmony:{item['track']}:{item['segment']}", f"Re-pitch the lead of {item['segment']} to {item['track']}")
-            audio, sr = sung[lead["tag"]]
-            if sr != conv.sr:
-                raise RuntimeError(f"{item['what']}: the lead take is {sr} Hz, SoulX-SVC works at {conv.sr} Hz")
-            y = conv.repitch(audio, out / f"{lead['tag']}_soulx.wav", p["bpm"], lead["notes"], item["notes"], out,
-                             item["what"])
-            name = f"{item['tag']}_svc.wav"
-            sf.write(out / name, y, conv.sr)
-            made[item["tag"]] = (y, conv.sr)
+            made[item["tag"]], names = {}, []
+            for v in _versions(p):
+                audio, sr = sung[lead["tag"]][v]
+                if sr != conv.sr:
+                    raise RuntimeError(f"{item['what']}: the lead take is {sr} Hz, SoulX-SVC works at {conv.sr} Hz")
+                y = conv.repitch(audio, out / f"{lead['tag']}{lead_file[v]}", p["bpm"], lead["notes"], item["notes"], out,
+                                 item["what"])
+                name = f"{item['tag']}{VERSION_SUFFIX[v]}_svc.wav"
+                sf.write(out / name, y, conv.sr)
+                made[item["tag"]][v] = (y, conv.sr)
+                names.append(name)
             st.done(f"{len(item['notes'])} notes on the lead of {item['segment']}",
-                    {"notes": len(item["notes"]), "seconds": round(len(y) / conv.sr, 2)}, [name])
+                    {"notes": len(item["notes"]), "seconds": round(len(made[item['tag']][_versions(p)[0]][0]) / conv.sr, 2)}, names)
     finally:
         conv.close()
     return made

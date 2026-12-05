@@ -6,7 +6,7 @@
 // passed in as `vocalTakesDir`). The brain puts on the song exactly the stored takes that match its sections now
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
-import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, takeOutputAsHeard, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -102,19 +102,23 @@ export function buildVocalClipsInsts(
       if (lane.segments && !lane.segments.has(seg.name)) continue;
       const a = takes.find((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === seg.name && trackOf(x) === lane.track && x.kind === lane.kind);
       if (!a) continue;
-      const m = TAKE_URI.exec(a.output.uri);
-      if (!m) throw new Error(`engine-adapter: the ${lane.track} take of ${seg.name} has an unknown uri "${a.output.uri}" (want vocal-take:<sha256>.ogg)`);
-      if (a.output.durationSeconds === undefined) throw new Error(`engine-adapter: the ${lane.track} take of ${seg.name} has no durationSeconds`);
+      // The version that plays: as sung when the song's Tightening switch is off
+      // (docs/superpowers/specs/2026-12-05-vocal-render-design.md; Dry is applied before lowering: dryVocals).
+      const heard = a.kind === 'soulx-vocal' ? takeOutputAsHeard(song, a, { dry: false }) : a.output;
+      const m = TAKE_URI.exec(heard.uri);
+      if (!m) throw new Error(`engine-adapter: the ${lane.track} take of ${seg.name} has an unknown uri "${heard.uri}" (want vocal-take:<sha256>.ogg)`);
+      if (heard.durationSeconds === undefined) throw new Error(`engine-adapter: the ${lane.track} take of ${seg.name} has no durationSeconds`);
       if (!o.vocalTakesDir) throw new Error('engine-adapter: the song has vocal takes but no takes directory was given (set CASPERAKI_VOCAL_TAKES_DIR)');
       const dir = o.vocalTakesDir.replace(/\/$/u, '');
-      const whole = { segment: seg.name, key: `take-${m[1]}.ogg`, sourcePath: `${dir}/${m[1]}.ogg`, durationSec: a.output.durationSeconds };
+      const whole = { segment: seg.name, key: `take-${m[1]}.ogg`, sourcePath: `${dir}/${m[1]}.ogg`, durationSec: heard.durationSeconds };
       // Vocal FX patches (docs/superpowers/specs/2026-11-29-vocal-fx-design.md) play only over the lead's SoulX take, on
       // the lane that take plays on (a lifted chorus's patches on the lifted lane).
-      const patches = lane.track === 'Vocal' && lane.kind === 'soulx-vocal' ? playingPatches(song, seg.name, a) : [];
+      // A patch plays only over the very file it was made from (not over the as-sung version).
+      const patches = lane.track === 'Vocal' && lane.kind === 'soulx-vocal' && heard === a.output ? playingPatches(song, seg.name, a) : [];
       // A backing's SoulX take is silent under the lead's playing telephone and underwater patches of its section
       // (VOCAL_FX_SILENCES_BACKINGS), on whichever lane it plays (lifted or not).
       const silent = lane.kind === 'soulx-vocal' && (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track) ? backingSilences(song, seg.name, takes) : [];
-      if (patches.length > 0) clips.push(...vocalFxClips(song, seg.name, m[1]!, a.output.durationSeconds, patches, dir));
+      if (patches.length > 0) clips.push(...vocalFxClips(song, seg.name, m[1]!, heard.durationSeconds, patches, dir));
       else if (silent.length > 0) clips.push(...silencedClips(song, seg.name, whole, silent));
       else clips.push(whole);
     }
@@ -157,6 +161,8 @@ function playingPatches(song: Song, segment: string, take: AIArtifact): PatchCli
 function backingSilences(song: Song, segment: string, takes: readonly AIArtifact[]): { startSec: number; endSec: number }[] {
   const lead = takes.find((t) => t.kind === 'soulx-vocal' && t.attachedTo.scope === 'segment' && t.attachedTo.segment === segment && t.attachedTo.instrument === 'Vocal');
   if (!lead) return [];
+  // The lead plays its as-sung version (Tightening off): its patches do not play, so nothing silences the backings.
+  if (takeOutputAsHeard(song, lead, { dry: false }) !== lead.output) return [];
   return playingPatches(song, segment, lead)
     .filter((p) => VOCAL_FX_SILENCES_BACKINGS[p.effect])
     .map((p) => {

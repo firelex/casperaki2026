@@ -2,6 +2,7 @@
 line, split at a rest of a beat or more, a short breath rest before each phrase, phonemes as SoulX writes them."""
 import pytest
 
+from pipeline import render_phrase as rp
 from pipeline import soulx
 
 BPM = 120  # half a second a beat
@@ -131,10 +132,10 @@ def test_a_section_last_phrase_is_sung_into_the_room_before_the_next_section():
     assert soulx.tail_beats([n(10, 1, 60)], 16, None) == pytest.approx(0.0)  # ends well inside the section
 
 
-def test_every_phrase_ends_on_a_rest_so_its_last_sound_is_sung():
+def test_every_phrase_ends_on_a_rest_so_its_last_sound_is_sung(monkeypatch):
     """Owner 2026-11-28: the test line's "voice" was cut off before its "ce". SoulX sings exactly as long as its score:
-    a phrase that stops on its last note is cut mid-sound (the final "s" of "voice" never came). Every phrase is given
-    RELEASE_SEC of rest after it (measured: the "s", 150 ms of hiss, then a fade)."""
+    every phrase is given render_phrase.RELEASE_ROOM_S of rest after it, and the take keeps the phrase to its last
+    note's end plus a release (render_phrase.RELEASE_FADE_S; the slower singing is off at this tempo)."""
     import numpy as np
 
     seen = []
@@ -154,16 +155,17 @@ def test_every_phrase_ends_on_a_rest_so_its_last_sound_is_sung():
     singer = object.__new__(soulx.Singer)
     singer.sr, singer.dp, singer.model, singer.prompt = 100, DP(), Model(), None
     singer.config = type("C", (), {"infer": type("I", (), {"n_steps": 1, "cfg": 1})()})()
+    monkeypatch.setattr(rp, "SING_BPM", 1000.0)  # sung at the song's tempo: this test is about the phrase's end
     notes = [n(0, 1, 60), n(1, 1, 62), n(8, 1, 64, "voice", ("v", "oy1", "s"))]
     out = singer.sing(notes, BPM, 4, "test")
-    assert soulx.RELEASE_SEC >= 0.25  # room for a final consonant and its fade (the "s" took 150 ms)
     assert len(seen) == 2
     for meta in seen:
         assert meta["phoneme"].split()[-1] == "<SP>"
-        assert float(meta["duration"].split()[-1]) == pytest.approx(soulx.RELEASE_SEC)
+        assert float(meta["duration"].split()[-1]) == pytest.approx(rp.RELEASE_ROOM_S)
         assert meta["note_pitch"].split()[-1] == "0" and meta["note_type"].split()[-1] == "1"
-    # the release is sung after the phrase's last note (the second phrase: its breath from 3.75 s, its note at beat 8
-    # = 4 s, then the rest)
+    # the second phrase: its breath from 3.75 s, its notes from beat 8 = 4 s; it sounds up to its written end and
+    # is silent once its release is over
     last = seen[1]
-    end_s = 4.0 - soulx.LEAD_REST_SEC + sum(float(x) for x in last["duration"].split())
-    assert np.abs(out[int((end_s - 0.05) * 100)]) > 0
+    written_end = 4.0 - soulx.LEAD_REST_SEC + sum(float(x) for x in last["duration"].split()[:-1])
+    assert np.abs(out[int((written_end - 0.05) * 100)]) > 0
+    assert np.all(out[int((written_end + rp.RELEASE_FADE_S + 0.02) * 100):] == 0)

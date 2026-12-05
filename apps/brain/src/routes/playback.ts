@@ -2,8 +2,9 @@
 // song in real time; these hand it the lowered song and the sample slices.
 //
 //   GET  /api/songs/:id/playback          a saved song the caller owns
-//   POST /api/playback  { song }          any song (e.g. the editor's unsaved edits)
-//     -> { songId, song, insts[], samples[{key, kind, url, index?, count?}], stubs[] }
+//   POST /api/playback  { song, dry? }    any song (e.g. the editor's unsaved edits)
+//     -> { songId, song, insts[], samples[{key, kind, url, index?, count?}], stubs[], dryVocals, vocalSwitches }
+//   (GET ...?dry=1 or dry: true: the vocals with no effects, the Dry switch; listening only)
 //   GET  /api/playback/samples/:id.ogg    one sample slice (immutable)
 //   GET  /api/playback/stubs/:name        the engine's five fallback samples
 
@@ -11,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
-import { applyMixOverrides, canonicalStringifySong, MixOverridesSchema, parseSong, type MixOverrides, type Song } from '@casperaki/song-schema';
+import { applyMixOverrides, canonicalStringifySong, dryVocals, MixOverridesSchema, parseSong, vocalSwitchesAvailable, type MixOverrides, type Song } from '@casperaki/song-schema';
 
 import { wordlessMelodyAsPiano } from '@casperaki/arrangement';
 
@@ -28,7 +29,7 @@ export interface PlaybackRouterDeps {
 }
 
 // mixOverrides: the editor's Pro-mode mix for a song not saved yet (a saved song's comes from its project).
-const PlayBodySchema = z.object({ song: z.unknown(), mixOverrides: MixOverridesSchema.optional() }).strict();
+const PlayBodySchema = z.object({ song: z.unknown(), mixOverrides: MixOverridesSchema.optional(), dry: z.boolean().optional() }).strict();
 
 /** Lower a song and list its samples: the body of every playback response. `played`: what the engine plays when it
  *  is not the song itself (a melody without lyrics on the piano); the version key is always the song's. */
@@ -77,10 +78,16 @@ export function createPlaybackRouter({ store, playback, ownerOf }: PlaybackRoute
 
   // A melody without lyrics plays on the preview piano with the rest of the song (owner 2026-11-28); in-browser
   // playback only: exports and renders play the song as it is.
-  const respond = async (res: Response, service: PlaybackService, songId: string, canonical: string, mixOverrides?: MixOverrides | null) => {
+  const respond = async (res: Response, service: PlaybackService, songId: string, canonical: string, mixOverrides?: MixOverrides | null, dry = false) => {
     const song = parseSong(JSON.parse(canonical));
-    const played = wordlessMelodyAsPiano(song);
-    res.json(await playbackPayload(service, songId, canonical, mixOverrides, played === song ? canonical : canonicalStringifySong(played, 2)));
+    const vocalSwitches = vocalSwitchesAvailable(song);
+    // The Dry switch (docs/superpowers/specs/2026-12-05-vocal-render-design.md): the dry song is its own engine input,
+    // with its own id and version, so the browser never mixes it up with the song as produced.
+    const heard = dry ? forEngine(dryVocals(song)) : { id: songId, canonical };
+    const heardSong = dry ? parseSong(JSON.parse(heard.canonical)) : song;
+    const played = wordlessMelodyAsPiano(heardSong);
+    const payload = await playbackPayload(service, heard.id, heard.canonical, mixOverrides, played === heardSong ? heard.canonical : canonicalStringifySong(played, 2));
+    res.json({ ...payload, dryVocals: dry, vocalSwitches });
   };
 
   router.get('/api/songs/:id/playback', async (req, res) => {
@@ -91,7 +98,7 @@ export function createPlaybackRouter({ store, playback, ownerOf }: PlaybackRoute
     const stored = store.get(id);
     if (!stored) return res.status(404).json({ error: 'not_found', id });
     try {
-      await respond(res, playback, id, stored.canonical, project.mixOverrides);
+      await respond(res, playback, id, stored.canonical, project.mixOverrides, req.query['dry'] === '1');
     } catch (err) {
       res.status(500).json({ error: 'playback_failed', message: err instanceof Error ? err.message : String(err) });
     }
@@ -109,7 +116,7 @@ export function createPlaybackRouter({ store, playback, ownerOf }: PlaybackRoute
       return res.status(400).json({ error: 'invalid_song', message: err instanceof Error ? err.message : String(err) });
     }
     try {
-      await respond(res, playback, id, canonical, body.data.mixOverrides);
+      await respond(res, playback, id, canonical, body.data.mixOverrides, body.data.dry === true);
     } catch (err) {
       res.status(500).json({ error: 'playback_failed', message: err instanceof Error ? err.message : String(err) });
     }
