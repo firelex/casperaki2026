@@ -74,6 +74,9 @@ export const AIArtifactSchema = z
     /** Muted by the user or under a rap (docs/superpowers/specs/2026-11-28-rap-like-singing-design.md): shown, but left
      *  out of playback, render and export. Absent when the take plays. */
     muted: z.boolean().optional(),
+    /** A sung take's other versions (docs/superpowers/specs/2026-12-05-vocal-render-design.md): dry (no vocal chain),
+     *  loose (as sung, not put on the beat) and looseDry. Only on soulx-vocal takes sung since 2026-12-05. */
+    variants: z.object({ dry: AIArtifactOutputSchema, loose: AIArtifactOutputSchema, looseDry: AIArtifactOutputSchema }).partial().strict().optional(),
     /** What a vocal-fx artifact does (src/vocal-fx.ts). */
     vocalFx: VocalFxSchema.optional(),
     /** An uploaded vocal's notes as the hum service heard them (seconds from the clip's start, key-snapped MIDI). */
@@ -86,5 +89,6 @@ export const AIArtifactSchema = z
   .refine((a) => (a.kind === VOCAL_FX_KIND) === (a.vocalFx !== undefined), 'vocal-fx artifacts, and only they, carry vocalFx')
   .refine((a) => a.kind !== VOCAL_FX_KIND || (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal'), 'a vocal-fx artifact is attached to a section and the Vocal track')
   .refine((a) => a.transcription === undefined || a.kind === USER_AUDIO_KIND, 'only uploaded tracks carry a transcription')
+  .refine((a) => a.variants === undefined || a.kind === 'soulx-vocal', 'only SoulX takes carry variants')
   .refine((a) => a.vocalFx?.approved !== true || a.muted !== true, 'an approved vocal effect is never muted');
 export type AIArtifact = z.infer<typeof AIArtifactSchema>;
