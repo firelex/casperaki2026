@@ -422,45 +422,55 @@ body {
 .start-headline {
   font-stretch: 125%;
   font-weight: 800;
-  font-size: clamp(44px, 6.4vw, 112px);
-  line-height: 0.92;
+  font-size: clamp(40px, 5.4vw, 92px);
+  line-height: 0.95;
   letter-spacing: -0.035em;
   color: #fff;
-  max-width: 8.6em;
+  max-width: 11em;
   text-shadow: 0 2px 30px rgb(0 0 0 / 0.35);
   text-wrap: balance;
 }
-/* The brand line stays; under it each picture's headline and line take their turn (useHeroSlide): the outgoing one
- * lifts away, the next rises in. All share one grid cell, so the opening's height never jumps. */
+/* The brand line over the static headline, then the text, the two buttons and "Submit now!". */
 .start-brand {
   font-stretch: 125%;
   font-weight: 700;
-  font-size: clamp(20px, 2vw, 30px);
-  line-height: 1.1;
+  font-size: clamp(16px, 1.6vw, 24px);
+  line-height: 1.2;
   letter-spacing: -0.02em;
   color: rgb(255 255 255 / 0.92);
   margin-bottom: clamp(14px, 1.6vw, 24px);
+  max-width: 34ch;
 }
-.start-hero-slides {
-  display: grid;
+.start-hero-line {
+  margin-top: 20px;
+  max-width: 50ch;
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.45;
+  color: rgb(255 255 255 / 0.85);
 }
-.start-hero-slide {
-  grid-area: 1 / 1;
-  opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1), transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
+.start-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 28px;
 }
-.start-hero-slide[data-state='leaving'] {
-  transform: translateY(-20px);
-  transition-duration: 450ms, 600ms;
+.start-hero-quiet {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
 }
-.start-hero-slide[data-state='current'] {
-  opacity: 1;
-  transform: none;
-  transition-delay: 250ms;
-  transition-duration: 700ms, 1000ms;
-  pointer-events: auto;
+.start-hero-quiet:hover {
+  border-color: #fff;
+}
+.start-submit {
+  padding: 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
 /* The journey: four numbered steps under the headline. The step whose picture shows lights up and its red bar fills
  * across its pictures (Learn: the three schools'); the steps before it stay filled, dimmer. */
@@ -574,7 +584,7 @@ body {
 .start-bar-button:hover {
   box-shadow: 0 0 24px rgb(255 0 0 / 0.55);
 }
-#schools-section {
+#learn-section {
   scroll-margin-top: 72px;
 }
 .start-footer-links {
@@ -596,7 +606,7 @@ body {
   .start-bar-links {
     display: none;
   }
-  #schools-section {
+  #learn-section {
     scroll-margin-top: 60px;
   }
 }
@@ -1000,9 +1010,6 @@ body {
   .start-journey-label,
   .start-bar,
   .start-app-screen img {
-    transition: none;
-  }
-  .start-hero-slide {
     transition: none;
   }
   .start-app-open .start-app-image,

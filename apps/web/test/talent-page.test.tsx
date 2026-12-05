@@ -22,10 +22,10 @@ describe('1 in 360', () => {
   });
 });
 
-describe('the start page for admins', () => {
+describe('the start page', () => {
   it('opens 1 in 360', async () => {
     const { StartPage } = await import('../src/pages/start/StartPage');
-    const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(StartPage, { talent: true })));
+    const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(StartPage)));
     expect([...page.matchAll(/<a [^>]*href="([^"]+)"/gu)].map((m) => m[1])).toContain('/talent');
   });
 });

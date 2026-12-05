@@ -20,43 +20,36 @@ interface CasperakiApp {
   readonly focus: string;
   /** The picture is a screen of the app: shown as a screen standing in the poster, not filling it. */
   readonly screen: boolean;
-  /** Where the app opens; null: not open yet, shown as "Coming soon". */
-  readonly to: string | null;
-  readonly action: string;
+  readonly to: string;
+  /** The card's button; null: the card has none. */
+  readonly action: string | null;
 }
 
 const APPS: readonly CasperakiApp[] = [
-  { name: 'Casperaki Studio', body: 'Write, arrange and mix your song.', image: '/start/inside/studio.webp', focus: '0% 0%', screen: true, to: '/studio', action: 'Open Studio' },
-  { name: '1 in 360 Talent', body: 'Casting the new stars of pop.', image: '/start/talent.webp', focus: '51% 50%', screen: false, to: null, action: 'Coming soon' },
-  { name: 'Showcase', body: 'Watch the music videos.', image: '/start/inside/showcase.webp', focus: '0% 0%', screen: true, to: '/showcase', action: 'Watch videos' },
+  { name: 'Casperaki Studio', body: 'Start with a beat, a melody or a lyric. Add instruments and vocals, then mix it.', image: '/start/inside/studio.webp', focus: '0% 0%', screen: true, to: '/studio', action: 'Open Studio' },
+  { name: '1 in 360 Talent', body: 'Play it for the judges for a chance to have us produce a music video for your song.', image: '/start/talent.webp', focus: '51% 50%', screen: false, to: '/talent', action: null },
+  { name: 'Showcase', body: 'Browse the winners’ gallery.', image: '/start/inside/showcase.webp', focus: '0% 0%', screen: true, to: '/showcase', action: 'Watch the videos' },
 ];
 
-/** What the opening says while each school's picture shows. */
-const SCHOOL_SLIDES: Record<(typeof SCHOOL_ENTRIES)[number]['to'], { readonly headline: string; readonly line: string }> = {
-  '/schools/piano': { headline: 'Learn to play it.', line: 'Your first songs on the piano, with the keys lighting up under your hand.' },
-  '/schools/drums': { headline: 'Keep the beat.', line: 'Your first grooves, from one snare drum, on a kit that plays along.' },
-  '/schools/production': { headline: 'Mix it like a pro.', line: 'Learn what each part does, then balance a real song with a tutor beside you.' },
-};
-
-/** The opening: its pictures one after another, the headline and line changing with them (useHeroSlide), and the
- *  journey under them lighting up (JOURNEY). The order tells the journey (owner 2026-12-05): write your song, enter the
+/** The opening: its pictures one after another behind a headline that stays (useHeroSlide times them), and the
+ *  journey under it lighting up (JOURNEY). The order tells the journey (owner 2026-12-05): write your song, enter the
  *  casting show, win a music video; then the schools. */
 const SLIDES = [
-  { image: '/landing/studio-wide.webp', focus: '70% 50%', headline: 'Write your own song.', line: 'Write it, arrange it and mix it in Casperaki Studio.' },
-  { image: '/start/talent.webp', focus: '50% 40%', headline: 'Enter the casting show.', line: 'Send in your song, and the judges pick the winners. Opening soon.' },
-  { image: '/start/tv.webp', focus: '50% 35%', headline: 'Win your music video.', line: 'The winners get a music video made with AI, theirs to share.' },
-  ...SCHOOL_ENTRIES.map((s) => ({ image: s.image, focus: s.focus, ...SCHOOL_SLIDES[s.to] })),
+  { image: '/landing/studio-wide.webp', focus: '70% 50%' },
+  { image: '/start/talent.webp', focus: '50% 40%' },
+  { image: '/start/tv.webp', focus: '50% 35%' },
+  ...SCHOOL_ENTRIES.map((s) => ({ image: s.image, focus: s.focus })),
 ] as const;
 
 /** Inside Casperaki: real screens of the app (captured from the running app, public/start/inside), each linking to
  *  where it is. `area`: its place in the grid (index.css, `.start-inside`). */
 const INSIDE = [
-  { area: 'console', name: 'The mixing console', body: 'Every part on its own channel: faders, sends and plug-ins, with meters that move as the song plays.', image: '/start/inside/console.webp', to: '/studio' },
-  { area: 'songs', name: 'All your songs', body: 'Every song you start, each with its own cover.', image: '/start/inside/songs.webp', to: '/studio' },
-  { area: 'learn', name: 'Learn any part', body: 'The score over a keyboard that lights up as each note plays.', image: '/start/inside/learn.webp', to: '/studio' },
-  { area: 'piano', name: 'Piano School', body: 'A hand shows you where to play.', image: '/start/inside/piano.webp', to: '/schools/piano/1/12' },
-  { area: 'drums', name: 'Drum School', body: 'Beats on a kit whose sticks play along.', image: '/start/inside/drums.webp', to: '/schools/drums/1/10' },
-  { area: 'production', name: 'Music Production', body: 'Balance a real song, with a tutor to ask.', image: '/start/inside/production.webp', to: '/schools/production/1/12' },
+  { area: 'console', name: 'The mixing console', body: 'Give the vocals, drums and instruments their own space in the mix.', image: '/start/inside/console.webp', to: '/studio' },
+  { area: 'songs', name: 'Your songs', body: 'Pick up where you left off and see all your songs in one place.', image: '/start/inside/songs.webp', to: '/studio' },
+  { area: 'learn', name: 'Learn any part', body: 'Follow the score and see each key light up as the note plays.', image: '/start/inside/learn.webp', to: '/studio' },
+  { area: 'piano', name: 'Piano lessons', body: 'See which fingers to use as you play.', image: '/start/inside/piano.webp', to: '/schools/piano/1/12' },
+  { area: 'drums', name: 'Drum lessons', body: 'Watch the sticks play the beat, then try it yourself.', image: '/start/inside/drums.webp', to: '/schools/drums/1/10' },
+  { area: 'production', name: 'Production lessons', body: 'Mix a song with a tutor you can ask for help as you go.', image: '/start/inside/production.webp', to: '/schools/production/1/12' },
 ] as const;
 
 /** The journey under the opening's headline, lighting up with the pictures: write your song, enter the show, win a
@@ -71,17 +64,15 @@ const JOURNEY = [
 /** Seconds each picture of the opening holds (the CSS cycle is SLIDES.length times this). */
 const SLIDE_SECONDS = 6;
 
-/** The start page, for everyone (signed in or not): the opening (the apps' pictures under "Pop deserves better.", the
- *  headline changing with each), Inside Casperaki (real screens), the three Casperaki apps, the schools and a footer,
- *  under a bar that stays at the top. Once per browser session the reveal plays first (useReveal).
- *  `signedIn`: the bar's button opens Studio (else: Sign in). `talent`: 1 in 360 opens (admins, while the casting is
- *  admins-only). */
-export function StartPage({ signedIn = false, talent = false }: { signedIn?: boolean; talent?: boolean }) {
+/** The start page, for everyone (signed in or not): the opening (the apps' pictures behind the owner's headline, the
+ *  journey under it), the three Casperaki apps, Learn, Inside Casperaki (real screens) and a footer, under a bar that
+ *  stays at the top. Once per browser session the reveal plays first (useReveal). Copy: docs/superpowers/specs/
+ *  2026-12-05-homepage-copy.md. `signedIn`: the bar's button opens Studio (else: Sign in). */
+export function StartPage({ signedIn = false }: { signedIn?: boolean }) {
   const { revealing, skip } = useReveal();
   const current = useHeroSlide(SLIDES.length, SLIDE_SECONDS);
   const scrolled = useScrolled(24);
   const step = JOURNEY.findIndex((j) => (j.slides as readonly number[]).includes(current));
-  const apps = talent ? APPS.map((a) => (a.name === '1 in 360 Talent' ? { ...a, to: '/talent', action: 'Open 1 in 360' } : a)) : APPS;
   const cycle = { '--slides': SLIDES.length, '--slide': `${SLIDE_SECONDS}s` } as CSSProperties;
   return (
     <div className="landing start-page">
@@ -93,8 +84,9 @@ export function StartPage({ signedIn = false, talent = false }: { signedIn?: boo
           </Link>
           <nav aria-label="Casperaki" className="start-bar-links">
             <Link to="/studio">Studio</Link>
+            <Link to="/talent">1 in 360 Talent</Link>
             <Link to="/showcase" reloadDocument>Showcase</Link>
-            <a href="#schools-section">Schools</a>
+            <a href="#learn-section">Learn</a>
           </nav>
           <Link to={signedIn ? '/studio' : '/sign-in'} className="start-bar-button">
             {signedIn ? 'Open Studio' : 'Sign in'}
@@ -116,19 +108,15 @@ export function StartPage({ signedIn = false, talent = false }: { signedIn?: boo
             ))}
           </div>
           <div className="start-hero-text">
-            <h1 id="start-title" className="start-brand">Pop deserves better.</h1>
-            <div className="start-hero-slides">
-              {SLIDES.map((s, i) => (
-                <div
-                  key={s.image}
-                  className="start-hero-slide"
-                  data-state={i === current ? 'current' : i === (current + SLIDES.length - 1) % SLIDES.length ? 'leaving' : undefined}
-                  aria-hidden={i === current ? undefined : true}
-                >
-                  <p className="start-headline">{s.headline}</p>
-                  <p className="mt-5 max-w-[44ch] text-[clamp(18px,1.6vw,22px)] leading-[1.45] text-white/85">{s.line}</p>
-                </div>
-              ))}
+            <p className="start-brand">Pop music used to be great. Let’s bring it back.</p>
+            <h1 id="start-title" className="start-headline">Design an artist. Make a song. Win a music video.</h1>
+            <p className="start-hero-line">
+              Write an original song in Casperaki Studio and enter 1 in 360 Talent. Our AI judges pick the winner. Your prize: we produce a music video for your song.
+            </p>
+            <div className="start-hero-actions">
+              <Link to="/studio" className="landing-btn landing-btn-primary">Start a song</Link>
+              <Link to="/showcase" reloadDocument className="landing-btn start-hero-quiet">Watch the videos</Link>
+              <Link to="/talent" className="start-submit">Submit now!</Link>
             </div>
             <ol className="start-journey" aria-label="Your way through Casperaki">
               {JOURNEY.map((j, i) => (
@@ -150,23 +138,22 @@ export function StartPage({ signedIn = false, talent = false }: { signedIn?: boo
           </div>
         </section>
         <main>
-          <section className="start-apps" aria-label="Casperaki apps">
-            {apps.map((app) =>
-              app.to ? (
+          <section aria-labelledby="apps-title">
+            <div className="px-5 pb-6 pt-14 sm:px-8">
+              <h2 id="apps-title" className="landing-display text-[clamp(30px,3vw,44px)]">From your first beat to the big screen</h2>
+            </div>
+            <div className="start-apps">
+              {APPS.map((app) => (
                 <Link key={app.name} to={app.to} reloadDocument={reloads(app.to)} className="start-app start-app-open">
                   <AppPanel app={app} />
                 </Link>
-              ) : (
-                <div key={app.name} className="start-app">
-                  <AppPanel app={app} />
-                </div>
-              ),
-            )}
+              ))}
+            </div>
           </section>
-          <section id="schools-section" aria-labelledby="schools" className="start-schools-section">
+          <section id="learn-section" aria-labelledby="learn" className="start-schools-section">
             <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-5 pb-6 pt-14 sm:px-8">
-              <h2 id="schools" className="landing-display text-[clamp(30px,3vw,44px)]">Schools</h2>
-              <p className="text-[17px] text-white/75">Learn to play, and learn to mix.</p>
+              <h2 id="learn" className="landing-display text-[clamp(30px,3vw,44px)]">Play your first song. Make your first beat.</h2>
+              <p className="text-[17px] text-white/75">Pick up piano or drums, and learn how to put a song together in Casperaki Studio.</p>
             </div>
             <div className="start-schools">
               {SCHOOL_ENTRIES.map((s) => (
@@ -175,15 +162,15 @@ export function StartPage({ signedIn = false, talent = false }: { signedIn?: boo
                   <div className="start-app-text">
                     <h3 className="landing-display text-[30px] min-[1101px]:text-[2.1vw]">{s.name}</h3>
                     <p className="mt-3 text-[17px] leading-[1.5] text-white/85">{s.body}</p>
+                    <span className="landing-btn start-app-btn mt-6">{s.action}</span>
                   </div>
                 </Link>
               ))}
             </div>
           </section>
           <section aria-labelledby="inside" className="start-inside-section">
-            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-5 pb-6 pt-14 sm:px-8">
+            <div className="px-5 pb-6 pt-14 sm:px-8">
               <h2 id="inside" className="landing-display text-[clamp(30px,3vw,44px)]">Inside Casperaki</h2>
-              <p className="text-[17px] text-white/75">Real screens from the app, as it is today.</p>
             </div>
             <div className="start-inside">
               {INSIDE.map((t) => (
@@ -205,10 +192,12 @@ export function StartPage({ signedIn = false, talent = false }: { signedIn?: boo
             <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={162} height={19} className="block h-[16px] w-auto self-start opacity-80" />
             <p className="text-[15px] text-white/60">© 2026 Casperaki</p>
           </div>
-          <nav aria-label="Casperaki apps and schools" className="start-footer-links">
+          <nav aria-label="Casperaki apps and learning" className="start-footer-links">
             <Link to="/studio">Studio</Link>
+            <Link to="/talent">1 in 360 Talent</Link>
             <Link to="/showcase" reloadDocument>Showcase</Link>
-            <a href="#schools-section">Schools</a>
+            <a href="#learn-section">Learn</a>
+            <Link to="/teachers">For teachers</Link>
           </nav>
           <nav aria-label="Legal" className="start-footer-links">
             <Link to="/imprint">Imprint</Link>
@@ -237,7 +226,7 @@ function AppPanel({ app }: { app: CasperakiApp }) {
       <div className="start-app-text">
         <h2 className="landing-display text-[clamp(32px,2.6vw,44px)]">{app.name}</h2>
         <p className="mt-3 max-w-[30ch] text-[17px] leading-[1.5] text-white/85">{app.body}</p>
-        <span className={`mt-6 ${app.to ? 'landing-btn start-app-btn' : 'inline-flex h-12 items-center text-[16px] text-white/70'}`}>{app.action}</span>
+        {app.action ? <span className="landing-btn start-app-btn mt-6">{app.action}</span> : null}
       </div>
     </>
   );

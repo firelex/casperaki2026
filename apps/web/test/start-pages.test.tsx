@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { START_IMAGES, srcSet } from '../src/pages/start/images';
 import { LegalPage } from '../src/pages/start/LegalPage';
+import { TeachersPage } from '../src/pages/start/TeachersPage';
 import { reloads, StartPage } from '../src/pages/start/StartPage';
 import { TvPage } from '../src/pages/tv/TvPage';
 import { SCHOOL_ENTRIES } from '../src/schools/entries';
@@ -17,36 +18,38 @@ const html = (page: ComponentType) => renderToStaticMarkup(createElement(MemoryR
 const PUBLIC = new URL('../public', import.meta.url).pathname;
 
 describe('the start page', () => {
-  it('names the three apps and links to the two that are open, then the three schools', () => {
+  it('names the three apps and links to all three, then the three Learn cards', () => {
     const page = html(StartPage);
     for (const name of ['Casperaki Studio', 'Showcase', '1 in 360 Talent']) expect(page).toContain(name);
     expect(page).not.toContain('Casperaki Films');
     expect(page).not.toContain('Casperaki TV');
-    expect([...page.matchAll(/<a [^>]*class="start-app[^"]*"[^>]*href="([^"]+)"|<a [^>]*href="([^"]+)"[^>]*class="start-app[^"]*"/gu)].map((m) => m[1] ?? m[2])).toEqual(['/studio', '/showcase', '/schools/piano', '/schools/drums', '/schools/production']);
-    expect(page.match(/Coming soon/gu)).toHaveLength(1);
-    expect(page).toContain('Learn to play, and learn to mix.');
-  });
-
-  it('opens 1 in 360 for admins', () => {
-    const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(StartPage, { talent: true })));
-    expect(page).toContain('href="/talent"');
+    expect([...page.matchAll(/<a [^>]*class="start-app[^"]*"[^>]*href="([^"]+)"|<a [^>]*href="([^"]+)"[^>]*class="start-app[^"]*"/gu)].map((m) => m[1] ?? m[2])).toEqual(['/studio', '/talent', '/showcase', '/schools/piano', '/schools/drums', '/schools/production']);
     expect(page).not.toContain('Coming soon');
+    expect(page).toContain('From your first beat to the big screen');
+    expect(page).toContain('Play your first song. Make your first beat.');
+    expect(page).toContain('Pick up piano or drums, and learn how to put a song together in Casperaki Studio.');
+    for (const action of ['Open Studio', 'Watch the videos', 'Learn piano', 'Learn drums', 'Learn to mix']) expect(page).toContain(`>${action}</span>`);
+    expect(page).toContain('Start with one drum and one hand. Build up to full grooves and fills.');
   });
 
-  it('opens with "Pop deserves better." over six pictures that exist (the CSS cross-fade is timed for six)', () => {
+  it('opens with the owner’s headline over six pictures that exist (the CSS cross-fade is timed for six)', () => {
     const page = html(StartPage);
-    expect(page).toContain('<h1 id="start-title" class="start-brand">Pop deserves better.</h1>');
+    expect(page).toContain('<p class="start-brand">Pop music used to be great. Let’s bring it back.</p>');
+    expect(page).toContain('<h1 id="start-title" class="start-headline">Design an artist. Make a song. Win a music video.</h1>');
+    expect(page).toContain('Your prize: we produce a music video for your song.');
+    expect(page).not.toContain('Pop deserves better');
+    const actions = page.match(/<div class="start-hero-actions">(.*?)<\/div>/u)?.[1] ?? '';
+    expect([...actions.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Start a song'], ['/showcase', 'Watch the videos'], ['/talent', 'Submit now!']]);
     const pictures = [...page.matchAll(/<img src="([^"]+)" srcSet="[^"]+" sizes="100vw" alt="" class="start-hero-picture"/gu)].map((m) => m[1]);
     expect(pictures).toHaveLength(6);
     for (const picture of pictures) expect(existsSync(PUBLIC + picture), picture).toBe(true);
     expect(pictures).not.toContain('/start/films.webp');
   });
 
-  it('gives each picture of the opening its own headline; only the first is shown to screen readers at first', () => {
+  it('has one static headline, no per-picture headlines', () => {
     const page = html(StartPage);
-    const slides = [...page.matchAll(/<div class="start-hero-slide"( data-state="current")?(?: data-state="leaving")?( aria-hidden="true")?><p class="start-headline">([^<]+)<\/p>/gu)];
-    expect(slides.map((m) => m[3])).toEqual(['Write your own song.', 'Enter the casting show.', 'Win your music video.', 'Learn to play it.', 'Keep the beat.', 'Mix it like a pro.']);
-    expect(slides.map((m) => [m[1] !== undefined, m[2] !== undefined])).toEqual([[true, false], ...Array.from({ length: 5 }, () => [false, true])]);
+    expect(page).not.toContain('start-hero-slide');
+    expect(page.match(/class="start-headline"/gu)).toHaveLength(1);
   });
 
   it('shows six real screens inside Casperaki, each linking to its place, from files that exist and are small', () => {
@@ -86,10 +89,10 @@ describe('the start page’s bar, journey and footer', () => {
     expect(signedIn).toMatch(/<a class="start-bar-button" href="\/studio"[^>]*>Open Studio<\/a>/u);
   });
 
-  it('links Studio, Showcase and the Schools section from the bar; Showcase loads afresh (it is not cross-origin isolated)', () => {
+  it('links Studio, 1 in 360 Talent, Showcase and the Learn section from the bar; Showcase loads afresh (it is not cross-origin isolated)', () => {
     const bar = html(StartPage).match(/<nav aria-label="Casperaki" class="start-bar-links">(.*?)<\/nav>/u)?.[1] ?? '';
-    expect([...bar.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Studio'], ['/showcase', 'Showcase'], ['#schools-section', 'Schools']]);
-    expect(html(StartPage)).toContain('id="schools-section"');
+    expect([...bar.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Studio'], ['/talent', '1 in 360 Talent'], ['/showcase', 'Showcase'], ['#learn-section', 'Learn']]);
+    expect(html(StartPage)).toContain('id="learn-section"');
     expect(reloads('/showcase')).toBe(true);
     expect(reloads('/studio')).toBe(false);
   });
@@ -100,15 +103,23 @@ describe('the start page’s bar, journey and footer', () => {
     expect(steps.map((m) => m[2] !== undefined)).toEqual([true, false, false, false]);
   });
 
-  it('links the apps, the schools and Imprint, Privacy and Terms from the footer; those pages say they are being prepared', () => {
+  it('links the apps, Learn, For teachers and Imprint, Privacy and Terms from the footer; the legal pages say they are being prepared', () => {
     const footer = html(StartPage).match(/<footer class="start-footer">(.*?)<\/footer>/u)?.[1] ?? '';
-    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/showcase', '#schools-section', '/imprint', '/privacy', '/terms']);
+    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/talent', '/showcase', '#learn-section', '/teachers', '/imprint', '/privacy', '/terms']);
     expect(footer).toContain('© 2026 Casperaki');
     for (const title of ['Imprint', 'Privacy', 'Terms'] as const) {
       const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(LegalPage, { title })));
       expect(page).toContain(`>${title}</h1>`);
       expect(page).toContain('This page is being prepared.');
     }
+  });
+});
+
+describe('For teachers', () => {
+  it('has the owner’s headline and text', () => {
+    const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TeachersPage)));
+    expect(page).toContain('>Write a school musical together.</h1>');
+    expect(page).toContain('Help your pupils write original songs, arrange them in Casperaki Studio and bring their own musical to the stage.');
   });
 });
 
@@ -135,7 +146,7 @@ describe('the school entries', () => {
     expect(SCHOOL_ENTRIES[2]).toMatchObject({
       to: '/schools/production',
       name: 'Music Production',
-      body: 'Mix your first song: what each part does, and how to balance them.',
+      body: 'Mix a real song. Bring the vocals forward, balance the drums and make it stick.',
       image: '/start/production-school.webp',
     });
   });

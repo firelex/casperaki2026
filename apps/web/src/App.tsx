@@ -12,6 +12,7 @@ import { SchoolSignIn } from './pages/SchoolSignIn';
 import { SignInPage } from './pages/SignInPage';
 import { StartPage } from './pages/start/StartPage';
 import { LegalPage } from './pages/start/LegalPage';
+import { TeachersPage } from './pages/start/TeachersPage';
 import { ArtistPage } from './pages/tv/ArtistPage';
 import { TvPage } from './pages/tv/TvPage';
 
@@ -37,7 +38,7 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
 /**
  * Routes mirror rory-fe's three screens (LoginView, ProjectsView, Editor):
  *
- *   /                          → the start page: the reveal, the three Casperaki apps and the schools (public)
+ *   /                          → the start page: the reveal, the three Casperaki apps and Learn (public)
  *   /showcase                  → Showcase: the music videos (public); /tv redirects there (old links)
  *   /showcase/:artist          → a pop star's page: backstory, video, model card, press kit (public)
  *   /studio                    → Casperaki Studio: Projects (listing + Create CTA)
@@ -82,6 +83,7 @@ export function App() {
         <Route path="/imprint" element={<LegalPage title="Imprint" />} />
         <Route path="/privacy" element={<LegalPage title="Privacy" />} />
         <Route path="/terms" element={<LegalPage title="Terms" />} />
+        <Route path="/teachers" element={<TeachersPage />} />
         <Route path="/tv" element={<Navigate to="/showcase" replace />} />
         <Route path="/schools/*" element={<SchoolSignIn />} />
         <Route path="/sign-in" element={<SignInPage />} />
@@ -97,12 +99,13 @@ export function App() {
       <BrainEvents />
       <Suspense fallback={<PageSplash />}>
       <Routes>
-        <Route path="/" element={<StartPage signedIn talent={user.isAdmin} />} />
+        <Route path="/" element={<StartPage signedIn />} />
         <Route path="/showcase" element={<TvPage />} />
         <Route path="/showcase/:artist" element={<ArtistPage />} />
         <Route path="/imprint" element={<LegalPage title="Imprint" />} />
         <Route path="/privacy" element={<LegalPage title="Privacy" />} />
         <Route path="/terms" element={<LegalPage title="Terms" />} />
+        <Route path="/teachers" element={<TeachersPage />} />
         <Route path="/tv" element={<Navigate to="/showcase" replace />} />
         <Route path="/studio" element={<ProjectsPage />} />
         {/* The sound library lists source names: admins only. */}
