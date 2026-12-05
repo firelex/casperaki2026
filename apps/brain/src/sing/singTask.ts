@@ -23,7 +23,6 @@ import { TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 import { integratedLoudnessOf } from '../audio/loudness.js';
 import type { TaskJobs, TaskStep } from '../store.js';
 import { planSinging, type SingPlan } from './plan.js';
-import type { VocalLevel } from './vocalLevel.js';
 import type { ServiceStep, VocalsClient } from './vocalsClient.js';
 
 /** The message a Sing task fails with when a sung section changed before its result went in. */
@@ -83,12 +82,14 @@ const SungTakeSchema = z
   })
   .strict();
 
-/** The vocal level found for the sung song (src/sing/vocalLevel.ts): applied to the song's mix when the result goes in. */
+/** A vocal level older Sing results carry: Sing measured the vocals against the backing and set the song's vocals fader
+ *  until 2026-12-05 (owner: "let's not allow Sing to change this going forward"). Read so those results still parse;
+ *  never applied. */
 export const VocalLevelSchema = z.object({ vocalsLufs: z.number(), backingLufs: z.number(), faderDb: z.number() }).strict();
 export const SingResultSchema = z
   .object({ melody: SungMelodySchema, takes: z.array(SungTakeSchema), vocalLevel: VocalLevelSchema.optional(), chops: DropChopsSchema.optional() })
   .strict();
-export type SingResult = { melody: SungMelody; takes: SungTake[]; vocalLevel?: VocalLevel; chops?: DropChops };
+export type SingResult = { melody: SungMelody; takes: SungTake[]; vocalLevel?: z.infer<typeof VocalLevelSchema>; chops?: DropChops };
 
 /** The sing stage's sing.json. */
 const SingJsonSchema = z.object({
@@ -127,15 +128,12 @@ export interface SingContext {
   readonly voice: { audio: string; meta: string };
   /** The sections to sing (the user's choice); none: every section with a melody. */
   readonly sections?: readonly string[];
-  /** Renders the sung song (vocals alone and in full) and works out its vocal level (src/sing/vocalLevel.ts). */
-  readonly levelVocals: (song: Song) => Promise<VocalLevel>;
 }
 
-type BrainStepId = 'plan' | 'store-takes' | 'level' | 'chops';
+type BrainStepId = 'plan' | 'store-takes' | 'chops';
 const BRAIN_LABELS: Record<BrainStepId, string> = {
   plan: 'Plan who sings what',
   'store-takes': 'Store the takes',
-  level: 'Match the vocal level to the backing',
   chops: 'Chop the chorus into the drops',
 };
 
@@ -144,7 +142,6 @@ class StepLog {
   private readonly brain: Record<BrainStepId, TaskStep> = {
     plan: { id: 'plan', label: BRAIN_LABELS.plan, state: 'waiting' },
     'store-takes': { id: 'store-takes', label: BRAIN_LABELS['store-takes'], state: 'waiting' },
-    level: { id: 'level', label: BRAIN_LABELS.level, state: 'waiting' },
     chops: { id: 'chops', label: BRAIN_LABELS.chops, state: 'waiting' },
   };
   private sing: TaskStep[] = [];
@@ -157,7 +154,7 @@ class StepLog {
   ) {}
 
   private publish(): void {
-    const steps = [this.brain.plan, ...this.sing, this.brain['store-takes'], this.brain.level, ...(this.withChops ? [this.brain.chops] : [])];
+    const steps = [this.brain.plan, ...this.sing, this.brain['store-takes'], ...(this.withChops ? [this.brain.chops] : [])];
     const key = JSON.stringify(steps);
     if (key === this.last) return;
     this.last = key;
@@ -306,16 +303,7 @@ export async function runSing(ctx: SingContext): Promise<SingResult> {
     return { value, text: `${value.length} takes stored`, numbers: { takes: value.length } };
   });
   const melody = melodyOf(plan);
-  const vocalLevel = await log.run('level', async () => {
-    const value = await ctx.levelVocals(applySungVocals(input, { melody, takes }, { partial: true }));
-    const d = value.vocalsLufs - value.backingLufs;
-    return {
-      value,
-      text: `vocals ${d >= 0 ? '+' : ''}${d.toFixed(1)} dB over the backing; the vocal fader ${value.faderDb >= 0 ? '+' : ''}${value.faderDb.toFixed(1)} dB for this song`,
-      numbers: { vocalsLufs: value.vocalsLufs, backingLufs: value.backingLufs, faderDb: value.faderDb },
-    };
-  });
-  if (dropOf(input) === undefined) return { melody, takes, vocalLevel };
+  if (dropOf(input) === undefined) return { melody, takes };
   // The drop's vocal chops, cut from the chorus as now sung (dropChops.ts).
   const chops = await log.run('chops', async () => {
     if (dropLeadOf(input) === 'synths') return { value: undefined, text: 'no chops: this song\'s drops keep their synth lead (one lead per drop)' };
@@ -325,7 +313,7 @@ export async function runSing(ctx: SingContext): Promise<SingResult> {
     );
     return typeof made === 'string' ? { value: undefined, text: `no chops: ${made}` } : { value: made, text: `${made.durationSeconds.toFixed(1)} s of chops from the first drop on` };
   });
-  return chops ? { melody, takes, vocalLevel, chops } : { melody, takes, vocalLevel };
+  return chops ? { melody, takes, chops } : { melody, takes };
 }
 
 /** The sung melody recorded on apply: every sung section's Vocal lane notes, as written. */

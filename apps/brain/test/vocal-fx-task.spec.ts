@@ -24,7 +24,6 @@ import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, ha
 import { approveVocalFx, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
 import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
 import { fakeLyricModel } from './fakeLyricModel.js';
-import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
 
 interface Harness { url: string; store: SongsStore; tasks: BackgroundTasks; stop: () => Promise<void> }
@@ -50,7 +49,7 @@ function model(): ChatModel {
 
 async function boot(store: SongsStore): Promise<Harness> {
   const env = { VOCALS_SERVICE_URL: svc.url, BRAIN_TASK_FILES_DIR: join(dir, 'files'), BRAIN_VOCAL_TAKES_DIR: join(dir, 'takes') } as NodeJS.ProcessEnv;
-  const app = createApp(loadConfig(env), { store, lyricModel: model(), singPollMs: 5, vocalLevel: fakeVocalLevel() });
+  const app = createApp(loadConfig(env), { store, lyricModel: model(), singPollMs: 5 });
   const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });

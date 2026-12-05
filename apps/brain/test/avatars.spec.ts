@@ -15,7 +15,6 @@ import { AvatarPacks, PACK_TITLES } from '../src/avatars/avatarPacks.js';
 import { UserAvatars } from '../src/avatars/userAvatars.js';
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 import { openSongsStore } from '../src/store.js';
-import { fakeVocalLevel } from './fakeVocalLevel.js';
 
 const BUILT_IN = join(__dirname, '../../models/services/vocals/voices');
 const PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -52,7 +51,7 @@ function writePack(root: string) {
 const recipe = { pack: 'drophunter', parts: { body: '0', eyes: 'regular', head: 'buns' }, textures: { body: 'tan' }, colors: { head: '#E6FF75' } };
 
 async function boot(env: Record<string, string>, chat?: ChatModel) {
-  const app = createApp(loadConfig({ BRAIN_SINGERS_DIR: BUILT_IN, ...env } as NodeJS.ProcessEnv), { store: openSongsStore({ path: ':memory:' }), vocalLevel: fakeVocalLevel(), ...(chat ? { lyricModel: chat } : {}) });
+  const app = createApp(loadConfig({ BRAIN_SINGERS_DIR: BUILT_IN, ...env } as NodeJS.ProcessEnv), { store: openSongsStore({ path: ':memory:' }), ...(chat ? { lyricModel: chat } : {}) });
   const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });

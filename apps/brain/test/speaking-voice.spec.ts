@@ -18,7 +18,6 @@ import { SpeakingVoices } from '../src/singers/speakingVoice.js';
 import { makeSpeakingVoice } from '../src/singers/speakingVoiceTask.js';
 import { openSongsStore } from '../src/store.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
-import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeSpeechService, type FakeSpeechService } from './fakeSpeechService.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
 
@@ -44,7 +43,6 @@ async function boot(env: Record<string, string>) {
   const app = createApp(loadConfig({ BRAIN_SINGERS_DIR: BUILT_IN, ...env } as NodeJS.ProcessEnv), {
     store: openSongsStore({ path: ':memory:' }),
     singPollMs: 5,
-    vocalLevel: fakeVocalLevel(),
     lyricModel: chat,
   });
   const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {

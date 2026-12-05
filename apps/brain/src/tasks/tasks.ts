@@ -25,7 +25,7 @@ import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 
 import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
-import { canonicalStringifySong, parseSong, producedVocals, rapLineCount, userAudioTracks, type MixOverrides, type Song } from '@casperaki/song-schema';
+import { canonicalStringifySong, parseSong, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
 import { AceLayerOptionsSchema, coveredSections, keyScale, runAceLayer, sectionLabel, songWordsOf, type AceLayerOptions } from '../ace/aceLayerTask.js';
@@ -37,7 +37,6 @@ import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst 
 import { defaultTitle } from '../routes/songs.js';
 import { checkSectionsGenerated, planSinging, SingError } from '../sing/plan.js';
 import { checkUnchanged, isPlainFileName, runSing, SingResultSchema, SONG_CHANGED, SongChangedError, TASK_FILE_STAGES } from '../sing/singTask.js';
-import type { VocalLevel } from '../sing/vocalLevel.js';
 import { cleanedInto, CleanTrackOptionsSchema, CleanTrackResultSchema, runCleanTrack, type CleanTrackOptions } from '../sing/cleanTrackTask.js';
 import { runTranscribeTrack, transcribedInto, TranscribeTrackOptionsSchema, TranscribeTrackResultSchema, type TranscribeTrackOptions } from '../sing/transcribeTrackTask.js';
 import { keepRecording, runTranscribe, TRANSCRIBE_CHANGED, transcribeNeeds, TranscribeOptionsSchema, type TranscribeOptions } from '../sing/transcribeTask.js';
@@ -424,13 +423,9 @@ export interface SingDeps {
   readonly ffmpegBin: string;
   /** How often a running service job is polled (ms). */
   readonly pollMs: number;
-  /** The sung song's vocal level (renders it twice: src/sing/vocalLevel.ts), for the owner's project. */
-  readonly levelVocals: (ownerId: string, songId: string, song: Song, taskId: string) => Promise<VocalLevel>;
   /** A singer's voice, among the built-in singers and the owner's own (src/routes/singers.ts): an Error for an
    *  unknown singer. */
   readonly singerVoice: (ownerId: string, singerId: string) => { audio: string; meta: string };
-  /** The song's mix overrides with its vocals fader at `faderDb` (relative to the standard mix). */
-  readonly withVocalFader: (overrides: MixOverrides | null, faderDb: number) => MixOverrides;
 }
 
 export class BackgroundTasks {
@@ -1268,15 +1263,7 @@ export class BackgroundTasks {
     const at = clock();
     store.put({ id: newId, song, canonical, hash: songHash, createdAt: at });
     store.moveProject({ ownerId, fromSongId: songId, toSongId: newId, updatedAt: at });
-    // A sung song's vocal level follows its backing: its vocals fader goes into the song's own mix.
-    if (task.kind === 'sing') {
-      const level = SingResultSchema.parse(task.result).vocalLevel;
-      if (level) {
-        if (!this.deps.sing) throw new Error('applying a sing result: the brain is not set up for Sing');
-        const project = store.getProject(ownerId, newId)!;
-        store.setProjectMix({ ownerId, songId: newId, mixOverrides: this.deps.sing.withVocalFader(project.mixOverrides, level.faderDb), updatedAt: at });
-      }
-    }
+    // Sing never changes the song's mix (owner 2026-12-05: "let's not allow Sing to change this going forward").
     store.setTaskState(id, { state: 'done', result: task.result, message: appliedNote(task, current.song), finishedAt: at });
     if (newId !== songId) this.deps.onSongReplaced?.(songId);
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId: newId, state: 'done' });
@@ -1486,7 +1473,6 @@ export class BackgroundTasks {
           events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: now.songId, state: 'running' });
         },
         now: clock,
-        levelVocals: (song) => sing.levelVocals(task.ownerId, songIdOf(task), song, task.id),
         voice: sing.singerVoice(task.ownerId, singOptionsOf(task).singerId),
         ...(singOptionsOf(task).sections ? { sections: singOptionsOf(task).sections! } : {}),
       });

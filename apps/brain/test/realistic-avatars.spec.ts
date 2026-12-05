@@ -17,7 +17,6 @@ import { createAvatarsRouter } from '../src/routes/avatars.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import { openSongsStore } from '../src/store.js';
 import { VideoInputError } from '../src/video/videoInput.js';
-import { fakeVocalLevel } from './fakeVocalLevel.js';
 import { startFakeAvatarBuilder, VRM_BYTES, type FakeAvatarBuilder } from './fakeAvatarBuilder.js';
 
 const BUILT_IN = join(__dirname, '../../models/services/vocals/voices');
@@ -41,7 +40,7 @@ let builder: FakeAvatarBuilder;
 let tasks: BackgroundTasks;
 
 async function boot(env: Record<string, string>) {
-  const app = createApp(loadConfig({ BRAIN_SINGERS_DIR: BUILT_IN, ...env } as NodeJS.ProcessEnv), { store: openSongsStore({ path: ':memory:' }), vocalLevel: fakeVocalLevel(), singPollMs: 5 });
+  const app = createApp(loadConfig({ BRAIN_SINGERS_DIR: BUILT_IN, ...env } as NodeJS.ProcessEnv), { store: openSongsStore({ path: ':memory:' }), singPollMs: 5 });
   const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
