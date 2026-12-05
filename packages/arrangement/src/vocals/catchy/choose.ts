@@ -19,6 +19,7 @@ import { recutBars, recutFit, recutRhythm, type RecutRhythm } from '../recut.js'
 import { copiedSong } from './copy-check.js';
 import { drawPhrasing, endingCost, melodyCost, register, rhythmCost } from './cost.js';
 import { loadPhrasing, rhythmHabits, type RhythmHabits } from './phrasing-habits.js';
+import { marksOf, subPhrasesOf } from '../sub-phrases.js';
 import { FIVE_NOTES, isFormulaHook, rhythmCloseness } from './formula.js';
 import { habitsOf, type Habit, type SungType } from './habits.js';
 import { lineForm, measureMelody, notesByCount, precedentNotes, type Measure, type MelodyNote } from './measure.js';
@@ -262,7 +263,9 @@ function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: numb
       out[part] = { notes: tiled(p, bars) };
       continue;
     }
-    const recut = recutRhythm(p, lines, { bpm: ctx.params.bpm, bars, echo: echoes(ctx, type, p), repeatLines: type === 'chorus', ...(phrasing ? { phrasing } : {}) });
+    // The lines' sub-phrase marks, stored apart from the words (sub-phrases.ts).
+    const marked = phrasing && { ...phrasing, subPhrases: marksOf(subPhrasesOf(ctx.params.params), part, lines) };
+    const recut = recutRhythm(p, lines, { bpm: ctx.params.bpm, bars, echo: echoes(ctx, type, p), repeatLines: type === 'chorus', ...(marked ? { phrasing: marked } : {}) });
     out[part] = { notes: recut.notes, recut };
     wordFit += (recutFit(recut, lines) + (type === 'chorus' ? BROKEN_PHRASE * silences(recut) + HOOK_LOST * hookLost(p, recut) : 0)) / parts.length;
   }

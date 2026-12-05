@@ -177,6 +177,7 @@ export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; re
   const done: MelodyNote[][] = [];
   const lastLine = lines.map((l) => l.length > 0).lastIndexOf(true);
   let held = 0;
+  const draws: ({ readonly ending: NoteKind | undefined; readonly heldOff: readonly boolean[] } | undefined)[] = [];
   let changed = 0;
   let last: MelodyNote | undefined;
   for (const [i, line] of lines.entries()) {
@@ -193,10 +194,13 @@ export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; re
     }
     const next = lines.slice(i + 1).find((l) => l.length > 0)?.[0];
     const ph = r.phrasing;
-    const phrased = ph && {
+    // A line with the words of an earlier one takes that line's draws, so it is sung the same.
+    const drawnBefore = same === undefined ? undefined : draws[same];
+    const phrased = ph && (drawnBefore?.heldOff.length === line.length ? drawnBefore : {
       ending: ph.endings && (i === lastLine ? ph.endings.last : ph.endings.lines[i % ph.endings.lines.length]!),
       heldOff: line.map((n, k) => n.duration >= HELD_BEATS && k < line.length - 1 && ph.heldOff[held++ % ph.heldOff.length] === true),
-    };
+    });
+    draws[i] = phrased;
     const pitches = repairLine(line, wanted, same !== undefined, r, last?.midi, next?.duration, last?.duration, phrased);
     if (!pitches) return undefined;
     changed += pitches.filter((m, k) => m !== wanted[k]).length;

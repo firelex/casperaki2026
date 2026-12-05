@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 
 import { addSection, applyLyricsFirst, editLyricSyllables, freshGenerateParams, generatorParams, lyricLines, lyricsFirstParts, newMelody, newRhythm, orchestrate, sungSections, writeMelody } from '../src/index.js';
 import { sungLineSyllables } from '../src/vocals/written-lyrics.js';
+import { PHRASING_PARAM } from '../src/vocals/catchy/params.js';
+import { SIXTEENTHS_ALLOWED } from '../src/vocals/recut.js';
 
 const WORDS = {
   verse1: ['Saw your phone light up again', 'A name I do not know', 'You said it was nothing', 'But I could see it show'],
@@ -158,13 +160,18 @@ describe('lyrics on a catchy song', () => {
     expect(notes(writeMelody(again), 'verse1')).not.toEqual(notes(again, 'verse1'));
   });
 
-  it('words rules still hold: nothing under an eighth, every note on the eighth grid', () => {
+  it('words rules still hold: nothing under an eighth, every note on the eighth grid (songs made with phrasing: a sixteenth, while SIXTEENTHS_ALLOWED)', () => {
     for (let i = 0; i < 20; i++) {
-      const s = make(['casperakiPop', 'brightPop', 'edm', 'ballad', 'rock'][i % 5]!, `rules${i}`, 80 + i * 4);
+      const genre = ['casperakiPop', 'brightPop', 'edm', 'ballad', 'rock'][i % 5]!;
+      const phrased = i % 2 === 0;
+      const params = freshGenerateParams({ genre, key: 'C', bpm: 80 + i * 4, seed: `rules${i}` });
+      if (!phrased) delete (params.params as Record<string, unknown>)[PHRASING_PARAM];
+      const s = orchestrate(params);
+      const step = phrased && SIXTEENTHS_ALLOWED ? 0.25 : 0.5;
       const w = applyLyricsFirst(s, words(s));
       for (const x of sungSections(w)) for (const n of notes(w, x.name)) {
-        expect(n.duration, x.name).toBeGreaterThanOrEqual(0.5);
-        expect((n.start * 2) % 1, x.name).toBeCloseTo(0);
+        expect(n.duration, x.name).toBeGreaterThanOrEqual(step);
+        expect((n.start / step) % 1, x.name).toBeCloseTo(0);
       }
     }
   });

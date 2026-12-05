@@ -32,7 +32,7 @@ describe('what a style is measured by', () => {
       expect(Object.keys(s.sections), name).toEqual([...SUNG_TYPES]);
       expect(Object.values(s.lyrics.forms).reduce((a, b) => a + b, 0), name).toBeCloseTo(1, 1);
     }
-    expect(MELODY_STYLES.map((s) => styles[s].songs)).toEqual([114, 22, 54, 12]);
+    expect(MELODY_STYLES.map((s) => styles[s].songs)).toEqual([114, 22, 54, 12, 28]);
   });
 
   it('Short and sweet has short lines, few repeats and mostly major keys', () => {

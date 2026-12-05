@@ -410,7 +410,8 @@ export { habitGroup, loadHabits, type HabitGroup } from './vocals/catchy/habits.
 export { generatorContext } from './context.js';
 export { loadMelodyStyles, type StyleHabits } from './vocals/catchy/styles.js';
 export { LINE_FORMS, type LineForm } from './vocals/catchy/measure.js';
-export { isCatchy, melodyStyleOf } from './vocals/catchy/params.js';
+export { hasPhrasing, isCatchy, melodyStyleOf } from './vocals/catchy/params.js';
+export { splitMarks, SUB_PHRASES_PARAM } from './vocals/sub-phrases.js';
 export { VOCAL_MELODY_PARAM } from './vocals/vocal-melody.js';
 export { HOLD_BEATS } from './vocals/written-lyrics.js';
 export { ACE_MODEL_ID, AceLayerResultSchema, applyAceLayer, type AceLayerResult } from './edits/ace-layer.js';

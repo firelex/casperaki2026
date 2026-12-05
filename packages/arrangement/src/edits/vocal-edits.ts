@@ -8,7 +8,7 @@
 import { baseGenre, generationRecipe, genreRecipe, parseSong, SUNG_TAKE_KINDS, vocalTakeFingerprint, Sha256Schema, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
-import { RECIPE_LESSONS_PARAM, type GenerateParams } from '../context.js';
+import { generatorContext, RECIPE_LESSONS_PARAM, type GenerateParams } from '../context.js';
 import { userChorusOf } from '../hum/user-chorus.js';
 import { createRng } from '@casperaki/music-theory';
 
@@ -25,6 +25,8 @@ import { SUNG_MELODY_PARAM, SungMelodySchema, sungMelodyOf, type SungMelody } fr
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
 import { pronounce, sungLineSyllables, wordsOf as wordsOfLine, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
 import { chosenOfType, chosenOrder, isChosenType, withChosenAgain } from './catchy-edits.js';
+import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks } from '../vocals/sub-phrases.js';
+import { hasPhrasing } from '../vocals/catchy/params.js';
 import { generatorParams, spliceTrack, TrackEditError } from './track-edits.js';
 
 export const LEAD_VOCAL_TRACK = 'Vocal';
@@ -535,8 +537,43 @@ const FIT_CANDIDATES = 12;
 
 /** `keepMelody`: the words were edited, not written anew, so a chosen melody keeps its shape and the rhythm it was cut
  *  from. */
-export function applyLyricsFirst(working: Song, lyrics: LyricsByType, opts: { readonly keepMelody?: boolean } = {}): Song {
+/** The words without their sub-phrase marks, and the song's params with the marks stored: a line with marks gets them; a
+ *  line without keeps its stored ones while its word count stays, and has none otherwise. Songs made before phrasing
+ *  refuse marks and store none. */
+function takeMarks(params: GenerateParams, marked: LyricsByType): { params: GenerateParams; lyrics: LyricsByType } {
+  const phrased = hasPhrasing(generatorContext(params));
+  if (!phrased) {
+    if (Object.values(marked).some((lines) => lines.some(hasMarks))) throw new TrackEditError(400, 'sub_phrases', 'Sub-phrase marks ("/") are only for songs made with phrasing; this song was made before them.');
+    return { params, lyrics: marked };
+  }
+  const stored = subPhrasesOf(params.params) ?? {};
+  const lyrics: Record<string, string[]> = {};
+  const marks: Record<string, readonly LineMarks[]> = { ...stored };
+  for (const [part, lines] of Object.entries(marked)) {
+    const split = lines.map((line) => {
+      try {
+        return splitMarks(line);
+      } catch (err) {
+        throw new TrackEditError(400, 'sub_phrases', (err as Error).message);
+      }
+    });
+    lyrics[part] = split.map((x) => x.text);
+    marks[part] = split.map((x, i) => {
+      const words = wordsOfLine(x.text).length;
+      if (hasMarks(lines[i]!)) return { words, breaks: x.breaks };
+      const before = stored[part]?.[i];
+      return { words, breaks: before && before.words === words ? before.breaks : [] };
+    });
+  }
+  return { params: { ...params, params: { ...params.params, [SUB_PHRASES_PARAM]: marks } }, lyrics };
+}
+
+export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { readonly keepMelody?: boolean } = {}): Song {
   let base = generatorParams(working);
+  // Sub-phrase marks (" / ") come off the words and are stored apart (sub-phrases.ts).
+  const taken = takeMarks(base, marked);
+  base = taken.params;
+  const lyrics = taken.lyrics;
   const shown = vocalMelodyShown(working) ? base : paramsShowingMelody(base);
   const selections = vocalSelections(shown);
   const generated = orchestrate(shown);

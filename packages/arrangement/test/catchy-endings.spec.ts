@@ -85,7 +85,7 @@ describe('the measured habits', () => {
 
 describe('songs made with phrasing', () => {
   it('end their choruses and hold their notes as the precedents do', () => {
-    const songs = Array.from({ length: 30 }, (_, i) => worded(orchestrate(freshGenerateParams({ genre: i % 2 ? 'brightPop' : 'organicVibes', key: 'E', bpm: 112, seed: `ph${i}` }))));
+    const songs = Array.from({ length: 40 }, (_, i) => worded(orchestrate(freshGenerateParams({ genre: i % 2 ? 'brightPop' : 'organicVibes', key: 'E', bpm: 112, seed: `ph${i}` }))));
     const ends: string[] = [];
     let held = 0;
     let off = 0;
