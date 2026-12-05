@@ -484,6 +484,24 @@ describe('the Sing task', { timeout: 60_000 }, () => {
     const twice = (await send('GET', `${h.url}/api/songs/${reapplied.body.songId as string}`)).body.song as Song;
     expect(userAudioTracks(twice).filter((a) => a.attachedTo.instrument === 'Vocal chops')).toHaveLength(1);
   });
+  it('an EDM song that draws a synth drop gets no chops, and its drops keep their lead synths (one lead per drop, owner 2026-12-05)', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    // This seed's drops have a lead synth playing and the song draws 'synths' (dropLeadOf).
+    const { id, song } = await songWithLyrics(h, 'sing-synth-drop-2', 'edm', 126);
+    const drops = song.songStructure.filter((s) => s.name.startsWith('bridge')).map((s) => s.name);
+    const leads = new Set(song.instrumentDefinitions.filter((d) => d.instrumentGroup === 'leadSynths').map((d) => d.name));
+    const leadsOn = (s: Song) => drops.flatMap((d) => Object.entries(s.arrangement[d]?.instruments ?? {}).filter(([n, on]) => on && leads.has(n)).map(([n]) => `${d}:${n}`));
+    expect(leadsOn(song).length).toBeGreaterThan(0);
+    const taskId = ((await startSing(h, id, song)).body.task as TaskJson).id;
+    await h.tasks.idle();
+    const task = await taskOf(h, taskId);
+    expect(task.state, JSON.stringify((task as { message?: string }).message)).toBe('ready');
+    expect(task.steps.find((s) => s.id === 'chops')?.text).toBe("no chops: this song's drops keep their synth lead (one lead per drop)");
+    const applied = await send('POST', `${h.url}/api/tasks/${taskId}/apply`);
+    const saved = (await send('GET', `${h.url}/api/songs/${applied.body.songId as string}`)).body.song as Song;
+    expect(userAudioTracks(saved).filter((a) => a.attachedTo.instrument === 'Vocal chops')).toEqual([]);
+    expect(leadsOn(saved)).toEqual(leadsOn(song));
+  });
 });
 
 describe('encodeTake', () => {

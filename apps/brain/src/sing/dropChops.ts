@@ -333,8 +333,31 @@ export async function makeDropChops(ctx: DropChopsContext, song: Song): Promise<
   return DropChopsSchema.parse({ sha256, durationSeconds: rendered.frames / RATE, lufs, startSec: rendered.startSec });
 }
 
-/** The song with its drop chops on the Vocal chops track (an earlier chops track replaced). */
+/** The song's lead synth parts (instrument group leadSynths: "Synths", "Synths 2"). */
+const leadSynths = (song: Song) => new Set(song.instrumentDefinitions.filter((d) => d.instrumentGroup === 'leadSynths').map((d) => d.name));
+
+/** The drop's one lead (owner 2026-12-05: "the vocal chops are mutually exclusive with a synth drop - only one drop",
+ *  chosen per song at random): 'chops' or 'synths', drawn from the song's seed, so singing again draws the same. Drops
+ *  with no lead synth playing get the chops. */
+export function dropLeadOf(song: Song): 'chops' | 'synths' {
+  const drop = dropOf(song);
+  if (drop === undefined) throw new Error(`dropLeadOf: the genre "${song.genre ?? ''}" has no drop`);
+  const leads = leadSynths(song);
+  const played = song.songStructure.some((s) => typeOf(s.name) === drop && Object.entries(song.arrangement[s.name]?.instruments ?? {}).some(([n, on]) => on && leads.has(n)));
+  if (!played) return 'chops';
+  return createRng(`${String(generatorParams(song).seed)}:drop-lead`).next() < 0.5 ? 'chops' : 'synths';
+}
+
+/** The song with its drop chops on the Vocal chops track (an earlier chops track replaced) and its drops' lead synths
+ *  off: the chops are the drop's lead (dropLeadOf). */
 export function withDropChops(song: Song, chops: DropChops): Song {
   const cleared = userAudioTracks(song).some((a) => a.attachedTo.instrument === VOCAL_CHOPS_TRACK) ? deleteUserAudioTrack(song, VOCAL_CHOPS_TRACK) : song;
-  return addUserAudioTrack(cleared, { track: VOCAL_CHOPS_TRACK, group: 'vocals', startSec: chops.startSec, sha256: chops.sha256, durationSeconds: chops.durationSeconds, lufs: chops.lufs });
+  const drop = dropOf(cleared);
+  const leads = leadSynths(cleared);
+  const arrangement = Object.fromEntries(
+    Object.entries(cleared.arrangement).map(([name, seg]) =>
+      typeOf(name) === drop ? [name, { ...seg, instruments: Object.fromEntries(Object.entries(seg.instruments).map(([n, on]) => [n, leads.has(n) ? false : on])) }] : [name, seg],
+    ),
+  );
+  return addUserAudioTrack({ ...cleared, arrangement }, { track: VOCAL_CHOPS_TRACK, group: 'vocals', startSec: chops.startSec, sha256: chops.sha256, durationSeconds: chops.durationSeconds, lufs: chops.lufs });
 }
