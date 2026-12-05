@@ -61,6 +61,9 @@ export function LiveCastingPlayer({ manifest, stats }: { manifest: LiveCastingMa
   const [scene] = useState(() => sceneOf(manifest));
   const [scale, setScale] = useState(1);
   const [fps, setFps] = useState(0);
+  /** Seconds from opening the player to Play being offered (shown with ?stats). */
+  const [loadSeconds, setLoadSeconds] = useState<number | null>(null);
+  const [openedAt] = useState(() => performance.now());
   const stage = useRef<HTMLDivElement>(null);
   const audio = useRef<{ ctx: AudioContext; buffer: AudioBuffer | null; source: AudioBufferSourceNode | null; clock: LiveClock } | null>(null);
   const failed = useRef(false);
@@ -94,6 +97,8 @@ export function LiveCastingPlayer({ manifest, stats }: { manifest: LiveCastingMa
       fps: LIVE_FPS,
       durationInFrames: Math.ceil(manifest.durationSeconds * LIVE_FPS),
       staticBase: manifest.filesBase,
+      sharedBase: manifest.sharedBase,
+      localFiles: manifest.localFiles,
       dpr: Math.min(window.devicePixelRatio, 2),
     });
     const ctx = new AudioContext();
@@ -128,17 +133,17 @@ export function LiveCastingPlayer({ manifest, stats }: { manifest: LiveCastingMa
     })();
     Promise.all([liveReady(), sound])
       .then(async () => {
-        // Every arrangement of sets drawn once, then every texture and shader of what is still hidden sent to the GPU:
-        // without it the first shot of each set froze the picture for seconds.
+        // Each arrangement of the sets (each segment's start and end) shown once without drawing, and its shaders
+        // compiled in the background: without it the first shot of each set froze the picture for seconds.
         for (const t of warmUpTimes(scene.props.input.timeline.segments, manifest.durationSeconds)) {
           if (!live || failed.current) return;
-          drawAt(t);
+          flushSyncThree(() => flushSync(() => showTime(t)));
           await liveReady();
-          await new Promise((r) => requestAnimationFrame(r));
+          await warmLive();
         }
-        await warmLive();
         if (!live || failed.current) return;
         drawAt(0);
+        setLoadSeconds((performance.now() - openedAt) / 1000);
         setPhase((p) => (p.kind === 'loading' ? { kind: 'ready' } : p));
       })
       .catch((err: unknown) => live && fail(err));
@@ -157,7 +162,7 @@ export function LiveCastingPlayer({ manifest, stats }: { manifest: LiveCastingMa
         if (generation === mine) resetLive();
       });
     };
-  }, [manifest, scene, fail]);
+  }, [manifest, scene, fail, openedAt]);
 
   // Fit the composition into the window.
   useEffect(() => {
@@ -247,7 +252,11 @@ export function LiveCastingPlayer({ manifest, stats }: { manifest: LiveCastingMa
           </div>
         ) : null}
         {phase.kind === 'failed' ? <div className="absolute inset-0 flex items-center justify-center bg-black/85 p-8 text-center text-red-300">{phase.message}</div> : null}
-        {stats && phase.kind === 'playing' ? <div className="absolute right-2 top-2 rounded bg-black/70 px-2 py-1 font-mono text-[12px] text-white">{fps} fps</div> : null}
+        {stats && loadSeconds !== null ? (
+          <div className="absolute right-2 top-2 rounded bg-black/70 px-2 py-1 font-mono text-[12px] text-white">
+            ready in {loadSeconds.toFixed(1)} s{phase.kind === 'playing' ? ` · ${fps} fps` : ''}
+          </div>
+        ) : null}
       </div>
       <div className="flex gap-3">
         {phase.kind === 'ready' || phase.kind === 'paused' ? (

@@ -6,16 +6,16 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { orchestrate } from '@casperaki/arrangement';
 import type { CastingRenderRequest, VideoPlan } from '@casperaki/video';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 import express from 'express';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UserAvatars } from '../src/avatars/userAvatars.js';
-import { liveCastingKey } from '../src/casting/live.js';
+import { LIVE_CROWD_PEOPLE, liveCastingKey } from '../src/casting/live.js';
 import { performanceLevels } from '../src/casting/video.js';
 import { layOut, type CastingTimeline } from '../src/casting/timeline.js';
 import { lineVoices } from '../src/casting/voices.js';
@@ -42,6 +42,8 @@ const recipe = { pack: 'drophunter', parts: { body: '0' }, textures: {}, colors:
 
 describe('the live casting', () => {
   let plans: number;
+  /** What the fake engine stages, by orientation. */
+  let stageFiles: (orientation: string) => Record<string, string>;
   let staged: string[];
   let dir: string;
   let store: SongsStore;
@@ -63,6 +65,7 @@ describe('the live casting', () => {
     for (const id of ['ice', 'nicky', 'love', 'bob']) writeFileSync(join(dir, 'judges', `${id}.vrm`), 'vrm');
     requests = [];
     plans = 0;
+    stageFiles = () => ({ 'judges/ice.vrm': 'ice bytes' });
     staged = [];
     render = async (r) => {
       requests.push(r);
@@ -91,11 +94,13 @@ describe('the live casting', () => {
             name: 'renderCastingVideo',
             id: r.orientation === 'portrait' ? 'CastingVideoPortrait' : 'CastingVideo',
             audioPath: r.input.audio.path,
-            props: (audio: string) => ({ input: { ...r.input, audio: { ...r.input.audio, path: audio } } }),
+            props: (audio: string) => ({ input: { ...r.input, audio: { ...r.input.audio, path: audio } }, crowd: Array.from({ length: 15 }, (_, i) => ({ pack: 'p', parts: { body: String(i) } })) }),
             stage: async (publicDir: string) => {
               staged.push(publicDir);
-              mkdirSync(join(publicDir, 'judges'), { recursive: true });
-              writeFileSync(join(publicDir, 'judges', 'ice.vrm'), 'ice bytes');
+              for (const [path, bytes] of Object.entries(stageFiles(r.orientation))) {
+                mkdirSync(dirname(join(publicDir, path)), { recursive: true });
+                writeFileSync(join(publicDir, path), bytes);
+              }
             },
           } as unknown as VideoPlan;
         },
@@ -133,10 +138,11 @@ describe('the live casting', () => {
       width: 1920,
       height: 1080,
       filesBase: `/api/songs/${songId}/casting/live/${m.key}/files/`,
-      audioUrl: `/api/songs/${songId}/casting/soundtrack.wav`,
+      audioUrl: `/api/songs/${songId}/casting/live/${m.key}/files/soundtrack.mp3`,
     });
     expect(m.durationSeconds).toBeCloseTo(timeline.durationSeconds, 3);
     expect((m.props as { input: { audio: { path: string } } }).input.audio.path).toBe(m.audioUrl);
+    expect(m.localFiles).toEqual([]);
     const again = await tasks.liveCasting('me', songId, choice);
     expect(again).toEqual(m);
     expect(plans).toBe(1);
@@ -145,6 +151,43 @@ describe('the live casting', () => {
     const portrait = await tasks.liveCasting('me', songId, { ...choice, orientation: 'portrait' });
     expect(portrait.key).not.toBe(m.key);
     expect(portrait).toMatchObject({ compositionId: 'CastingVideoPortrait', width: 1080, height: 1920 });
+  });
+
+  it('serves files that every casting has from one shared folder, and keeps a casting’s different files its own', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    soundtrack(mia.id);
+    stageFiles = (o) => ({
+      'judges/ice.vrm': 'ice bytes',
+      'people/singer.vrm': `singer seen ${o}`,
+      'sets/chair/chair.gltf': 'gltf',
+      'sets/chair/chair.bin': o === 'portrait' ? 'other bin' : 'bin',
+    });
+    const a = await tasks.liveCasting('me', songId, choice);
+    const b = await tasks.liveCasting('me', songId, { ...choice, orientation: 'portrait' });
+    expect(a.sharedBase).toBe(b.sharedBase);
+    expect(a.sharedBase).toMatch(/^\/api\/live-files\/[0-9a-f]{16}\/$/);
+    // The first casting put everything in the shared folder; the second shares what is the same.
+    expect(a.localFiles).toEqual([]);
+    // Its singer differs; its chair's bin differs, so the whole chair (its glTF refers to the bin by a relative
+    // address) stays with the casting.
+    expect([...b.localFiles].sort()).toEqual(['people/singer.vrm', 'sets/chair/chair.bin', 'sets/chair/chair.gltf']);
+  });
+
+  it('builds a smaller audience live (the other seats are copies) and answers again without measuring again', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    soundtrack(mia.id);
+    const measured = vi.spyOn(tasks, 'castingVideoInputFor');
+    const m = await tasks.liveCasting('me', songId, choice);
+    expect((m.props as { crowd: unknown[] }).crowd).toHaveLength(LIVE_CROWD_PEOPLE);
+    await tasks.liveCasting('me', songId, choice);
+    expect(measured).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the soundtrack as an MP3 of the casting', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    soundtrack(mia.id);
+    const m = await tasks.liveCasting('me', songId, choice);
+    expect(m.audioUrl).toBe(`${m.filesBase}soundtrack.mp3`);
   });
 
   it('stages once when two players ask at the same time', async () => {
@@ -219,12 +262,18 @@ describe('the live casting', () => {
         soundtrack(mia.id);
         const res = await fetch(`${live}?orientation=landscape`);
         expect(res.status).toBe(200);
-        const m = (await res.json()) as { key: string; filesBase: string };
-        const ice = await fetch(`${s.url}${m.filesBase}judges/ice.vrm`);
+        const m = (await res.json()) as { key: string; filesBase: string; sharedBase: string; audioUrl: string };
+        const ice = await fetch(`${s.url}${m.sharedBase}judges/ice.vrm`);
         expect(ice.status).toBe(200);
+        expect(ice.headers.get('cache-control')).toContain('immutable');
         expect(await ice.text()).toBe('ice bytes');
+        expect((await fetch(`${s.url}${m.sharedBase}..%2F..%2Fetc%2Fpasswd`)).status).toBe(400);
+        const mp3 = await fetch(`${s.url}${m.audioUrl}`);
+        expect(mp3.status).toBe(200);
+        expect((await mp3.arrayBuffer()).byteLength).toBeGreaterThan(1000);
         expect((await fetch(`${s.url}${m.filesBase}..%2F..%2Fetc%2Fpasswd`)).status).toBe(400);
         expect((await fetch(`${s.url}${m.filesBase}judges/nobody.vrm`)).status).toBe(404);
+        expect((await fetch(`${s.url}${m.filesBase}judges/ice.vrm`)).status).toBe(404);
         expect((await fetch(`${s.url}/api/songs/${songId}/casting/live/0123456789abcdef/files/judges/ice.vrm`)).status).toBe(404);
         expect((await fetch(`${live}?orientation=sideways`)).status).toBe(400);
         avatars.remove('me', mia.id);

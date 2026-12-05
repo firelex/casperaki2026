@@ -13,6 +13,7 @@
 //   GET  /api/songs/:id/casting/live?orientation=landscape|portrait&dancerIds=a,b&rapperId=x → the live player's manifest
 //                                        (docs/superpowers/specs/2026-12-05-realtime-casting-design.md; 404 no soundtrack)
 //   GET  /api/songs/:id/casting/live/:key/files/<path> → a file of that staged casting (400 for a path leaving it)
+//   GET  /api/live-files/:engine/<path> → a file every live casting shares (kept by browsers)
 
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, normalize } from 'node:path';
@@ -27,7 +28,7 @@ import { taskJson } from './tasks.js';
 
 export interface CastingRouterDeps {
   readonly store: SongsStore;
-  readonly tasks: Pick<BackgroundTasks, 'startCastingScript' | 'startCastingSoundtrack' | 'startCastingVideo' | 'stepFile' | 'liveCasting' | 'liveCastingDir'>;
+  readonly tasks: Pick<BackgroundTasks, 'startCastingScript' | 'startCastingSoundtrack' | 'startCastingVideo' | 'stepFile' | 'liveCasting' | 'liveCastingDir' | 'liveSharedDir'>;
   readonly isAdminRequest: (req: Request) => boolean;
   readonly ownerOf: (req: Request) => string;
 }
@@ -146,24 +147,27 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
     }
   });
 
-  router.get('/api/songs/:id/casting/live/:key/files/*', (req, res) => {
+  /** Sends the file at the request's wildcard path below the folder `dirOf` gives (400 for a path leaving it). Both
+   *  folders' files never change at an address, so browsers keep them. */
+  const serveBelow = (dirOf: (req: Request) => string) => (req: Request, res: Response) => {
     if (!admin(req, res)) return;
     const rel = (req.params as Record<string, string>)[0] ?? '';
     const clean = normalize(rel);
     if (rel.length === 0 || isAbsolute(rel) || clean.startsWith('..') || clean.split(/[\\/]/u).includes('..')) {
       return res.status(400).json({ error: 'invalid_path', message: 'That file path leaves the casting.' });
     }
-    let dir: string;
+    let root: string;
     try {
-      dir = deps.tasks.liveCastingDir(deps.ownerOf(req), req.params.key);
+      root = dirOf(req);
     } catch (err) {
       if (err instanceof TaskError) return res.status(err.status).json({ error: err.code, message: err.message });
       throw err;
     }
-    const root = join(dir, LIVE_PUBLIC);
-    if (!existsSync(join(root, clean))) return res.status(404).json({ error: 'not_found', message: `This casting has no file ${rel}.` });
-    return res.sendFile(clean, { root, dotfiles: 'deny', maxAge: '1d', immutable: true });
-  });
+    if (!existsSync(join(root, clean))) return res.status(404).json({ error: 'not_found', message: `There is no file ${rel} here.` });
+    return res.sendFile(clean, { root, dotfiles: 'deny', maxAge: '365d', immutable: true });
+  };
+  router.get('/api/songs/:id/casting/live/:key/files/*', serveBelow((req) => join(deps.tasks.liveCastingDir(deps.ownerOf(req), req.params.key!), LIVE_PUBLIC)));
+  router.get('/api/live-files/:engine/*', serveBelow((req) => deps.tasks.liveSharedDir(req.params.engine!)));
 
   return router;
 }

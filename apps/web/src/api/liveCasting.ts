@@ -12,8 +12,11 @@ export interface LiveCastingManifest {
   readonly height: number;
   readonly durationSeconds: number;
   readonly props: unknown;
-  /** The staged files' URL folder (ends with "/"). */
+  /** The casting's own files' URL folder (ends with "/"): the files in localFiles, and the soundtrack. */
   readonly filesBase: string;
+  /** Every other file of the scene, at an address shared by all castings (the browser keeps them). */
+  readonly sharedBase: string;
+  readonly localFiles: readonly string[];
   readonly audioUrl: string;
 }
 
