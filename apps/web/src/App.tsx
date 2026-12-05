@@ -11,6 +11,7 @@ import { ProjectsPage } from './pages/ProjectsPage';
 import { SchoolSignIn } from './pages/SchoolSignIn';
 import { SignInPage } from './pages/SignInPage';
 import { StartPage } from './pages/start/StartPage';
+import { LegalPage } from './pages/start/LegalPage';
 import { TvPage } from './pages/tv/TvPage';
 
 // Code-split: the signed-out landing and the projects list load first; the
@@ -75,6 +76,9 @@ export function App() {
       <Routes>
         <Route path="/" element={<StartPage />} />
         <Route path="/showcase" element={<TvPage />} />
+        <Route path="/imprint" element={<LegalPage title="Imprint" />} />
+        <Route path="/privacy" element={<LegalPage title="Privacy" />} />
+        <Route path="/terms" element={<LegalPage title="Terms" />} />
         <Route path="/tv" element={<Navigate to="/showcase" replace />} />
         <Route path="/schools/*" element={<SchoolSignIn />} />
         <Route path="/sign-in" element={<SignInPage />} />
@@ -90,8 +94,11 @@ export function App() {
       <BrainEvents />
       <Suspense fallback={<PageSplash />}>
       <Routes>
-        <Route path="/" element={<StartPage talent={user.isAdmin} />} />
+        <Route path="/" element={<StartPage signedIn talent={user.isAdmin} />} />
         <Route path="/showcase" element={<TvPage />} />
+        <Route path="/imprint" element={<LegalPage title="Imprint" />} />
+        <Route path="/privacy" element={<LegalPage title="Privacy" />} />
+        <Route path="/terms" element={<LegalPage title="Terms" />} />
         <Route path="/tv" element={<Navigate to="/showcase" replace />} />
         <Route path="/studio" element={<ProjectsPage />} />
         {/* The sound library lists source names: admins only. */}

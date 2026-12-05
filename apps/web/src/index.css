@@ -366,7 +366,7 @@ body {
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
   height: 92svh;
   min-height: 600px;
   overflow: hidden;
@@ -416,9 +416,6 @@ body {
   20.83% { opacity: 0; transform: scale(1.13); }
   100% { opacity: 0; transform: scale(1.13); }
 }
-.start-hero-bar {
-  padding: 26px 20px;
-}
 .start-hero-text {
   padding: 0 20px 40px;
 }
@@ -465,60 +462,142 @@ body {
   transition-duration: 700ms, 1000ms;
   pointer-events: auto;
 }
-/* Which picture is showing: a red bar fills under each name while its picture holds, like the logo's red bars. */
-.start-hero-reel {
+/* The journey: four numbered steps under the headline. The step whose picture shows lights up and its red bar fills
+ * across its pictures (Learn: the three schools'); the steps before it stay filled, dimmer. */
+.start-journey {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
-  max-width: 920px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 860px;
   margin-top: 40px;
 }
-.start-hero-reel-bar {
+.start-journey-bar {
   position: relative;
   display: block;
   height: 3px;
   background: rgb(255 255 255 / 0.22);
   overflow: hidden;
 }
-.start-hero-reel-bar::after {
+.start-journey-bar::after {
   content: '';
   position: absolute;
   inset: 0;
   background: var(--color-accent);
-  box-shadow: 0 0 10px rgb(255 0 0 / 0.8);
   transform-origin: left;
   transform: scaleX(0);
-  animation: start-reel var(--cycle) linear infinite both;
-  animation-delay: calc(var(--i) * var(--slide) - 1.5s);
 }
-@keyframes start-reel {
-  0% { transform: scaleX(0); opacity: 1; }
-  20.83% { transform: scaleX(1); opacity: 1; }
-  22% { transform: scaleX(1); opacity: 0; }
-  100% { transform: scaleX(1); opacity: 0; }
+.start-journey li[data-state='done'] .start-journey-bar::after {
+  transform: scaleX(1);
+  opacity: 0.45;
 }
-.start-hero-reel-name {
-  display: block;
+.start-journey li[data-state='current'] .start-journey-bar::after {
+  box-shadow: 0 0 10px rgb(255 0 0 / 0.8);
+  animation: start-journey-fill var(--step-seconds) linear both;
+}
+@keyframes start-journey-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.start-journey-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   margin-top: 10px;
-  font-size: 14px;
-  font-stretch: 85%;
+  font-size: 15px;
+  line-height: 1.25;
   color: rgb(255 255 255 / 0.5);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  animation: start-reel-name var(--cycle) linear infinite both;
-  animation-delay: calc(var(--i) * var(--slide) - 1.5s);
+  transition: color 300ms;
 }
-@keyframes start-reel-name {
-  0%, 20.83% { color: #fff; }
-  22%, 100% { color: rgb(255 255 255 / 0.5); }
+.start-journey li[data-state='done'] .start-journey-label {
+  color: rgb(255 255 255 / 0.72);
+}
+.start-journey li[data-state='current'] .start-journey-label {
+  color: #fff;
+}
+.start-journey-number {
+  font-stretch: 125%;
+  font-weight: 800;
 }
 @media (min-width: 640px) {
-  .start-hero-bar {
-    padding: 32px;
-  }
   .start-hero-text {
     padding: 0 32px 56px;
+  }
+}
+
+/* The bar: logo, links and the sign-in (or Open Studio) button. It stays at the top: clear over the opening, solid
+ * once the page scrolls (useScrolled). On a phone: the logo and the button. */
+.start-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 72px;
+  margin-bottom: -72px;
+  padding: 0 20px;
+  border-bottom: 1px solid transparent;
+  transition: background-color 300ms, border-color 300ms;
+}
+.start-bar[data-solid] {
+  background: rgb(13 13 23 / 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom-color: rgb(255 255 255 / 0.08);
+}
+.start-bar-links {
+  display: flex;
+  gap: 26px;
+  font-size: 16px;
+}
+.start-bar-links a,
+.start-footer-links a {
+  color: rgb(255 255 255 / 0.78);
+  transition: color 150ms;
+}
+.start-bar-links a:hover,
+.start-footer-links a:hover {
+  color: #fff;
+}
+.start-bar-button {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  margin-left: auto;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  transition: box-shadow 200ms;
+}
+.start-bar-button:hover {
+  box-shadow: 0 0 24px rgb(255 0 0 / 0.55);
+}
+#schools-section {
+  scroll-margin-top: 72px;
+}
+.start-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  font-size: 15px;
+}
+@media (min-width: 640px) {
+  .start-bar {
+    padding: 0 32px;
+  }
+}
+@media (max-width: 640px) {
+  .start-bar {
+    height: 60px;
+    margin-bottom: -60px;
+  }
+  .start-bar-links {
+    display: none;
+  }
+  #schools-section {
+    scroll-margin-top: 60px;
   }
 }
 
@@ -746,7 +825,7 @@ body {
 .start-footer {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px 32px;
   margin-top: 72px;
@@ -787,12 +866,14 @@ body {
   .start-app-text {
     padding: 20px 20px 28px;
   }
-  .start-hero-reel {
-    gap: 6px;
+  .start-journey {
+    gap: 8px;
     margin-top: 32px;
   }
-  .start-hero-reel-name {
-    display: none;
+  .start-journey-label {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13px;
   }
 }
 
@@ -874,6 +955,36 @@ body {
   to { opacity: 1; transform: none; }
 }
 
+/* With a mouse (hover pointer), the apps' and schools' posters rest in black and white, a little dimmed, and come to
+ * full colour when pointed at or focused. Touch screens keep the colour. The Inside Casperaki screens stay in colour. */
+@media (hover: hover) and (pointer: fine) {
+  .start-apps .start-app-image,
+  .start-schools .start-app-image {
+    filter: grayscale(1) brightness(0.72);
+  }
+  .start-apps .start-app .start-app-backdrop {
+    filter: grayscale(1) blur(26px) brightness(0.4);
+  }
+  .start-app-screen img {
+    filter: grayscale(1) brightness(0.8);
+    transition: filter 400ms;
+  }
+  .start-apps .start-app-open:hover .start-app-image,
+  .start-apps .start-app-open:focus-visible .start-app-image,
+  .start-schools .start-app-open:hover .start-app-image,
+  .start-schools .start-app-open:focus-visible .start-app-image {
+    filter: none;
+  }
+  .start-apps .start-app-open:hover .start-app-backdrop,
+  .start-apps .start-app-open:focus-visible .start-app-backdrop {
+    filter: blur(26px) brightness(0.4) saturate(1.5);
+  }
+  .start-app-open:hover .start-app-screen img,
+  .start-app-open:focus-visible .start-app-screen img {
+    filter: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .start-hero-picture {
     animation: none;
@@ -882,8 +993,14 @@ body {
   .start-hero-picture:first-child {
     opacity: 1;
   }
-  .start-hero-reel {
-    display: none;
+  .start-journey li[data-state='current'] .start-journey-bar::after {
+    animation: none;
+    transform: scaleX(1);
+  }
+  .start-journey-label,
+  .start-bar,
+  .start-app-screen img {
+    transition: none;
   }
   .start-hero-slide {
     transition: none;

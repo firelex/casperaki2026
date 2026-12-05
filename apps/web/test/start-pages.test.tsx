@@ -1,12 +1,14 @@
 // The public pages: the start page with the three Casperaki apps, and Showcase with its songs.
 
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import { StartPage } from '../src/pages/start/StartPage';
+import { START_IMAGES, srcSet } from '../src/pages/start/images';
+import { LegalPage } from '../src/pages/start/LegalPage';
+import { reloads, StartPage } from '../src/pages/start/StartPage';
 import { TvPage } from '../src/pages/tv/TvPage';
 import { SCHOOL_ENTRIES } from '../src/schools/entries';
 import { VIDEOS } from '../src/pages/tv/videos';
@@ -34,7 +36,7 @@ describe('the start page', () => {
   it('opens with "Pop deserves better." over six pictures that exist (the CSS cross-fade is timed for six)', () => {
     const page = html(StartPage);
     expect(page).toContain('<h1 id="start-title" class="start-brand">Pop deserves better.</h1>');
-    const pictures = [...page.matchAll(/<img src="([^"]+)" alt="" class="start-hero-picture"/gu)].map((m) => m[1]);
+    const pictures = [...page.matchAll(/<img src="([^"]+)" srcSet="[^"]+" sizes="100vw" alt="" class="start-hero-picture"/gu)].map((m) => m[1]);
     expect(pictures).toHaveLength(6);
     for (const picture of pictures) expect(existsSync(PUBLIC + picture), picture).toBe(true);
     expect(pictures).not.toContain('/start/films.webp');
@@ -69,11 +71,61 @@ describe('the start page', () => {
     const screens = [...page.matchAll(/<div class="start-app-screen"><img src="([^"]+)"/gu)].map((m) => m[1]);
     expect(screens).toEqual(['/start/inside/studio.webp', '/start/inside/showcase.webp']);
     for (const screen of screens) expect(existsSync(PUBLIC + screen), screen).toBe(true);
-    expect(page).toContain('src="/start/talent.webp" alt="" loading="lazy" class="start-app-image"');
+    expect(page).toMatch(/<img src="\/start\/talent.webp" srcSet="[^"]+" sizes="[^"]+" alt="" loading="lazy" class="start-app-image"/u);
   });
 
   it('renders no reveal on the server: it is decided in the browser, before the first paint', () => {
     expect(html(StartPage)).not.toContain('start-reveal');
+  });
+});
+
+describe('the start page’s bar, journey and footer', () => {
+  it('offers Sign in when signed out and Open Studio when signed in', () => {
+    expect(html(StartPage)).toMatch(/<a class="start-bar-button" href="\/sign-in"[^>]*>Sign in<\/a>/u);
+    const signedIn = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(StartPage, { signedIn: true })));
+    expect(signedIn).toMatch(/<a class="start-bar-button" href="\/studio"[^>]*>Open Studio<\/a>/u);
+  });
+
+  it('links Studio, Showcase and the Schools section from the bar; Showcase loads afresh (it is not cross-origin isolated)', () => {
+    const bar = html(StartPage).match(/<nav aria-label="Casperaki" class="start-bar-links">(.*?)<\/nav>/u)?.[1] ?? '';
+    expect([...bar.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Studio'], ['/showcase', 'Showcase'], ['#schools-section', 'Schools']]);
+    expect(html(StartPage)).toContain('id="schools-section"');
+    expect(reloads('/showcase')).toBe(true);
+    expect(reloads('/studio')).toBe(false);
+  });
+
+  it('shows the journey in four numbered steps, the first one current at first', () => {
+    const steps = [...html(StartPage).matchAll(/<li( data-state="current")?( aria-current="step")?[^>]*><span class="start-journey-bar"><\/span><span class="start-journey-label"><span class="start-journey-number">(\d)<\/span>([^<]+)<\/span><\/li>/gu)];
+    expect(steps.map((m) => `${m[3]} ${m[4]}`)).toEqual(['1 Write your song', '2 Enter the show', '3 Win a video', '4 Learn']);
+    expect(steps.map((m) => m[2] !== undefined)).toEqual([true, false, false, false]);
+  });
+
+  it('links the apps, the schools and Imprint, Privacy and Terms from the footer; those pages say they are being prepared', () => {
+    const footer = html(StartPage).match(/<footer class="start-footer">(.*?)<\/footer>/u)?.[1] ?? '';
+    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/showcase', '#schools-section', '/imprint', '/privacy', '/terms']);
+    expect(footer).toContain('© 2026 Casperaki');
+    for (const title of ['Imprint', 'Privacy', 'Terms'] as const) {
+      const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(LegalPage, { title })));
+      expect(page).toContain(`>${title}</h1>`);
+      expect(page).toContain('This page is being prepared.');
+    }
+  });
+});
+
+describe('the start page’s pictures', () => {
+  it('have their smaller copies, named in each srcset with its width', () => {
+    for (const image of START_IMAGES) {
+      for (const [file] of srcSet(image).split(', ').map((c) => c.split(' '))) expect(existsSync(PUBLIC + file), file).toBe(true);
+    }
+    expect(srcSet('/start/talent.webp')).toBe('/start/talent-640.webp 640w, /start/talent-1280.webp 1280w, /start/talent.webp 1890w');
+    expect(() => srcSet('/start/films.webp')).toThrow(/no width/u);
+  });
+
+  it('give shared links a picture: the site’s Open Graph and Twitter card point at a file that exists', () => {
+    const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(index).toContain('<meta property="og:image" content="https://casperaki.com/share/casperaki.jpg" />');
+    expect(index).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    expect(existsSync(PUBLIC + '/share/casperaki.jpg')).toBe(true);
   });
 });
 
