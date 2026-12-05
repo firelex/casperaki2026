@@ -28,6 +28,16 @@ export function withTrim(s: MixSettings, lane: string, db: number): MixSettings 
   return { ...s, trims: { ...s.trims, [lane]: db } };
 }
 
+/** Where a lane's fader sits on its slider: the movement from the step's start (0 = where the step started it). */
+export function faderPosition(step: PracticeStep, s: MixSettings, lane: string): number {
+  return (s.trims[lane] ?? 0) - (step.start.trims[lane] ?? 0); // a lane missing from trims is at the standard mix (0)
+}
+
+/** The settings with one lane's fader moved to `position` on its slider: its trim is the start's plus the position. */
+export function withFaderAt(step: PracticeStep, s: MixSettings, lane: string, position: number): MixSettings {
+  return withTrim(s, lane, (step.start.trims[lane] ?? 0) + position);
+}
+
 /** The settings with one lane muted or not. */
 export function withMuted(s: MixSettings, lane: string, on: boolean): MixSettings {
   const muted = s.muted.filter((l) => l !== lane);

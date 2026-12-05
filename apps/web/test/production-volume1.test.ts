@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { checkStep } from '../src/schools/production/check';
-import { FADER_MAX_DB, FADER_MIN_DB, type MixSettings, type PracticeStep, type ProductionLesson } from '../src/schools/production/lesson';
+import { FADER_TRAVEL_DB, type MixSettings, type PracticeStep, type ProductionLesson } from '../src/schools/production/lesson';
 import { LISTENING_AND_BALANCE } from '../src/schools/production/volume1';
 import { PRODUCTION_SCHOOL } from '../src/schools/production/volumes';
 
@@ -115,21 +115,18 @@ describe('production school volume 1: Listening and Balance', () => {
     }
   });
 
-  it('keeps every fader range and start inside the fader, and gives every rule a control to fix it with', () => {
+  it('keeps every fader range within the slider’s travel from the start, and gives every rule a control to fix it with', () => {
     for (const { l, s } of steps()) {
       for (const r of s.rules) {
         const kind = r.kind === 'fader' ? 'fader' : 'mute';
         expect(s.controls.some((c) => c.kind === kind && c.lane === r.lane), `lesson ${l.number}: no ${kind} for "${r.lane}"`).toBe(true);
         if (r.kind !== 'fader') continue;
-        expect(r.min, `lesson ${l.number} ${r.lane}`).toBeGreaterThanOrEqual(FADER_MIN_DB);
-        expect(r.max, `lesson ${l.number} ${r.lane}`).toBeLessThanOrEqual(FADER_MAX_DB);
+        const start = s.start.trims[r.lane] ?? 0;
+        expect(r.min, `lesson ${l.number} ${r.lane}`).toBeGreaterThanOrEqual(start - FADER_TRAVEL_DB);
+        expect(r.max, `lesson ${l.number} ${r.lane}`).toBeLessThanOrEqual(start + FADER_TRAVEL_DB);
         expect(r.min, `lesson ${l.number} ${r.lane}`).toBeLessThan(r.max);
       }
-      for (const [lane, db] of Object.entries(s.start.trims)) {
-        expect(db, `lesson ${l.number} start ${lane}`).toBeGreaterThanOrEqual(FADER_MIN_DB);
-        expect(db, `lesson ${l.number} start ${lane}`).toBeLessThanOrEqual(FADER_MAX_DB);
-        expect(Number.isInteger(db), `lesson ${l.number} start ${lane} on a fader step`).toBe(true);
-      }
+      for (const [lane, db] of Object.entries(s.start.trims)) expect(Number.isInteger(db), `lesson ${l.number} start ${lane} on a fader step`).toBe(true);
     }
   });
 
@@ -137,6 +134,15 @@ describe('production school volume 1: Listening and Balance', () => {
     for (const { l, s } of steps()) {
       expect(checkStep(s, s.start).ok, `lesson ${l.number} "${s.label}" start`).toBe(false);
       expect(checkStep(s, target(s)), `lesson ${l.number} "${s.label}" target`).toEqual({ ok: true });
+    }
+  });
+
+  it('keeps in every step a part that plays at its standard level with no fader, for the ear to judge against', () => {
+    for (const { l, s } of steps()) {
+      const faders = new Set(s.controls.filter((c) => c.kind === 'fader').map((c) => c.lane));
+      const changed = new Set(mixLanes(s.start));
+      const anchors = playingIn(l.song, s.section).filter((lane) => !faders.has(lane) && !changed.has(lane));
+      expect(anchors.length, `lesson ${l.number} "${s.label}" has no fixed part`).toBeGreaterThan(0);
     }
   });
 
@@ -167,19 +173,32 @@ describe('production school volume 1: Listening and Balance', () => {
     expect(chorus!.section).toMatch(/^chorus/u);
   });
 
-  it('starts lesson 11 with every offered fader pulled well down to the same place', () => {
+  it('starts lesson 11 with every offered part at its own wrong level, the drums fixed', () => {
     for (const s of lesson(11).practice) {
       const faders = s.controls.filter((c) => c.kind === 'fader').map((c) => c.lane);
       expect(faders.length).toBeGreaterThanOrEqual(4);
-      for (const lane of faders) expect(s.start.trims[lane], lane).toBe(-20);
+      expect(faders).not.toContain('Drums');
+      const starts = faders.map((lane) => s.start.trims[lane]);
+      expect(new Set(starts).size, 'different levels').toBe(faders.length);
+      for (const r of s.rules) {
+        if (r.kind !== 'fader') continue;
+        const v = s.start.trims[r.lane]!;
+        expect(v < r.min || v > r.max, `${r.lane} starts wrong`).toBe(true);
+      }
     }
   });
 
-  it('offers in lesson 12 a fader for every part that plays in its section', () => {
+  it('offers in lesson 12 a fader for every part that plays in its section but the drums', () => {
     const l = lesson(12);
     for (const s of l.practice) {
       const faders = s.controls.filter((c) => c.kind === 'fader').map((c) => c.lane);
-      expect(new Set(faders)).toEqual(new Set(playingIn(l.song, s.section)));
+      expect(new Set(faders)).toEqual(new Set(playingIn(l.song, s.section).filter((lane) => lane !== 'Drums')));
     }
+  });
+
+  it('keeps the drums fixed in lesson 5 and offers the bass against them', () => {
+    const [s] = lesson(5).practice;
+    expect(s!.controls.filter((c) => c.kind === 'fader').map((c) => c.lane)).toEqual(['Bass']);
+    expect(s!.start.trims['Drums']).toBeUndefined();
   });
 });

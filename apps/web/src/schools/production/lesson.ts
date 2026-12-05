@@ -22,4 +22,6 @@ export interface ProductionLesson extends SchoolItem {
   readonly examples: readonly Example[];
   readonly practice: readonly PracticeStep[];
 }
-export const FADER_MIN_DB = -30; export const FADER_MAX_DB = 12; export const FADER_STEP_DB = 1;
+/** A fader shows only the movement from where the step started it: its slider runs ±FADER_TRAVEL_DB around the start
+ *  (centred there), and the lane's trim is the start's trim plus the slider's value. */
+export const FADER_TRAVEL_DB = 24; export const FADER_STEP_DB = 1;

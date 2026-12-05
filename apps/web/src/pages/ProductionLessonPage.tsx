@@ -9,11 +9,11 @@ import { patternPlayer } from '../audio/livePlayer';
 import { useLiveState } from '../audio/useLivePlayer';
 import { SchoolHeader } from '../layout/SchoolHeader';
 import { checkStep } from '../schools/production/check';
-import { FADER_MAX_DB, FADER_MIN_DB, FADER_STEP_DB, type Control, type MixSettings, type PracticeStep, type ProductionLesson } from '../schools/production/lesson';
+import { FADER_STEP_DB, FADER_TRAVEL_DB, type Control, type MixSettings, type PracticeStep, type ProductionLesson } from '../schools/production/lesson';
 import { TutorPanel } from '../schools/production/TutorPanel';
 import { LessonAudio, lessonKey, lessonLanes, lessonSongProblems, sectionLoop } from '../schools/production/lessonAudio';
 import { PRODUCTION } from '../schools/production/school';
-import { usePracticeMix, withMuted, withSolo, withTrim } from '../schools/production/usePracticeMix';
+import { faderPosition, usePracticeMix, withFaderAt, withMuted, withSolo } from '../schools/production/usePracticeMix';
 import { findExercise, type SchoolVolume } from '../schools/school';
 import { ExerciseHeading } from './SchoolExercisePage';
 
@@ -296,11 +296,11 @@ export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; son
               <span className="w-[96px] shrink-0 text-[14px] text-white/80">{laneTitle(lane)}</span>
               <input
                 type="range"
-                min={FADER_MIN_DB}
-                max={FADER_MAX_DB}
+                min={-FADER_TRAVEL_DB}
+                max={FADER_TRAVEL_DB}
                 step={FADER_STEP_DB}
-                value={lane in practice.settings.trims ? practice.settings.trims[lane] : 0 /* a lane not in the trims is at the standard mix */}
-                onChange={(ev) => practice.set(withTrim(practice.settings, lane, Number(ev.target.value)))}
+                value={faderPosition(step, practice.settings, lane)}
+                onChange={(ev) => practice.set(withFaderAt(step, practice.settings, lane, Number(ev.target.value)))}
                 aria-label={`${laneTitle(lane)} level`}
                 aria-valuetext={`${laneTitle(lane)} level`}
                 title={`${laneTitle(lane)} level`}

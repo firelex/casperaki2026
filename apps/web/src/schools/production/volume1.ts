@@ -3,7 +3,8 @@
 // (apps/brain/data/guide: levels, studio, drums, bass, vocals, arrangement, song-form). Each lesson plays one of the four
 // practice songs (apps/brain/data/school-songs). A fader trim of 0 is the song's standard mix, Casperaki's own balance
 // for its style, so every target centres on 0; the starting changes are big enough to hear clearly and fail the check.
-// What the pupil reads never holds a dB number (test/production-volume1.test.ts).
+// What the pupil reads never holds a dB number, and every step keeps one part that plays at its standard level with no
+// fader (normally the Drums), so the ear has a fixed point to judge the others against (test/production-volume1.test.ts).
 
 import type { Control, MixSettings, ProductionLesson, Rule } from './lesson';
 
@@ -21,8 +22,11 @@ const playing = (lane: string, wrong: string): Rule => ({ kind: 'muted', lane, w
 /** The lane must be muted. */
 const silenced = (lane: string, wrong: string): Rule => ({ kind: 'muted', lane, want: true, wrong });
 
+/** Lesson 11's start: every offered part at its own wrong level (the drums stay as the song has them). */
+const DANCE_PRECHORUS1_WRONG = mix({ trims: { Bass: -12, Vocal: -16, Keys: -10, Pad: 6 } });
+
 const BALLAD_CHORUS3_MESS = mix({
-  trims: { Drums: -7, Bass: 7, Vocal: -7, Keys: 6, Guitar: -8, Pad: 7, 'Backing vocals 1': 7, 'Backing vocals 2': 7 },
+  trims: { Bass: 7, Vocal: -7, Keys: 6, Guitar: -8, Pad: 7, 'Backing vocals 1': 7, 'Backing vocals 2': 7 },
 });
 
 export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
@@ -64,7 +68,7 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
     theory: [
       'Mute switches a part off. Everything else keeps playing, so you hear the song without it. Solo does the opposite: only that part plays.',
       'Together they help you find a part. Solo a track to learn its sound. Then play the whole band and listen for that sound inside it. Mute it, and listen to what goes missing.',
-      'Mixers do this all the time. A good question to ask is: do I miss this part when it is muted? If you do not miss it, maybe the song does not need it.',
+      'People who mix songs do this all the time. A good question to ask is: do I miss this part when it is muted?',
     ],
     examples: [
       { label: 'The shaker: alone, then inside the whole verse', section: 'verse1', a: { label: 'The shaker alone', mix: mix({ solo: ['Loop'] }) }, b: { label: 'The whole verse', mix: STANDARD } },
@@ -96,8 +100,8 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
       'So move in small steps. Move a little, listen, and decide again. If you need a very big move, ask why: maybe the part is the wrong sound, or it gets in the way of another part.',
     ],
     examples: [
-      { label: 'The pad: a tiny step up, then a clear step up', section: 'verse1', a: { label: 'A tiny step', mix: mix({ trims: { Pad: 1 } }) }, b: { label: 'A clear step', mix: mix({ trims: { Pad: 3 } }) } },
-      { label: 'The pad: as the song has it, then a big step up', section: 'verse1', a: { label: 'As the song has it', mix: STANDARD }, b: { label: 'A big step', mix: mix({ trims: { Pad: 10 } }) } },
+      { label: 'The pad: as the song has it, then a tiny step up', section: 'verse1', a: { label: 'As the song has it', mix: STANDARD }, b: { label: 'A tiny step up', mix: mix({ trims: { Pad: 1 } }) } },
+      { label: 'The pad: as the song has it, then a clear step up', section: 'verse1', a: { label: 'As the song has it', mix: STANDARD }, b: { label: 'A clear step up', mix: mix({ trims: { Pad: 3 } }) } },
     ],
     practice: [
       {
@@ -118,7 +122,7 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
     theory: [
       'In almost every song one part leads. Most of the time it is the voice. It is what people listen to and sing along with. Everything else is there to carry it.',
       'When you mix, first decide what leads. Then make sure you can understand every word. If the band covers the words, the song loses its story.',
-      'The voice should be clear, but not so loud that the band seems far away behind it. It sits just in front of the band.',
+      'The voice sits on top of the band: clear, but still part of the song.',
     ],
     examples: [
       { label: 'The voice: buried, then on top', section: 'verse1', a: { label: 'Voice buried', mix: mix({ trims: { Vocal: -9 } }) }, b: { label: 'Voice on top', mix: STANDARD } },
@@ -130,7 +134,7 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
         section: 'verse1',
         start: mix({ trims: { Vocal: -10 } }),
         controls: [fader('Vocal')],
-        rules: [level('Vocal', -3, 4, 'Some words are still hard to follow. Bring the voice up a little more.', 'Now the voice is so loud that the band seems far away. Bring it down a little.')],
+        rules: [level('Vocal', -3, 4, 'Some words are still hard to follow. Bring the voice up a little more.', 'The voice now drowns out the band. Bring it down a little.')],
       },
     ],
   },
@@ -141,8 +145,8 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
     song: 'rock',
     theory: [
       'The kick is the big low drum. It says where the ground is. The bass plays low notes too, and joins the beat to the chords. The two share the same low space in the song.',
-      'When they fit, they sound like one big instrument, or they take turns and both stay clear. When the bass is too loud it covers the kick, and the beat goes soft and blurry. When the drums are too loud, the bass line gets lost.',
-      'In this song the kick is part of the Drums track, so the Drums fader moves it. Mixers set the drums and the bass against each other before anything else. Solo them together: if that alone makes you want to move, the song has a good foundation.',
+      'When they fit, they sound like one big instrument, or they take turns and both stay clear. When the bass is too loud, it covers the kick.',
+      'People who mix songs set the kick and the bass against each other before anything else. In this song the kick is part of the Drums track. The drums stay where they are, and you set the bass against them. Solo the two together to hear just them.',
     ],
     examples: [
       {
@@ -156,14 +160,11 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
     practice: [
       {
         label: 'Drums and bass',
-        task: 'The bass covers the kick, and the drums are too quiet. Solo the drums and the bass together and balance them, so you hear both the kick and the bass line. Then listen with the whole band.',
+        task: 'The bass covers the kick. Solo the drums and the bass together, and set the bass against the drums so you hear both the kick and the bass line. Then listen with the whole band.',
         section: 'verse1',
-        start: mix({ trims: { Bass: 8, Drums: -6 } }),
-        controls: [fader('Drums'), solo('Drums'), fader('Bass'), solo('Bass')],
-        rules: [
-          level('Bass', -3, 3, 'Now the bass line is getting lost. Bring the bass up a little.', 'The bass still covers the kick. Try it lower.'),
-          level('Drums', -3, 3, 'The kick is still too soft. Bring the drums up.', 'The drums now cover the bass. Bring them down a little.'),
-        ],
+        start: mix({ trims: { Bass: 8 } }),
+        controls: [solo('Drums'), fader('Bass'), solo('Bass')],
+        rules: [level('Bass', -3, 3, 'Now the bass line is getting lost under the kick. Bring the bass up a little.', 'The bass still covers the kick. Try it lower.')],
       },
     ],
   },
@@ -174,7 +175,7 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
     song: 'dance',
     theory: [
       'The drums hold a song together. The kick says where the ground is, the snare or clap answers it, and the hi-hats count the time in between.',
-      'You should feel the beat in your body. If the drums are too quiet, the song floats and nobody wants to dance. If they are too loud, they flatten everything else, and the tune and the chords get small.',
+      'You should feel the beat in your body. If the drums are too quiet, the song loses its ground. If they are too loud, they flatten everything else, and the tune and the chords get small.',
       'In dance songs the beat matters most. In Casperaki’s dance styles the bridge is the drop: the big part where the beat and the bass take over. That is the part you mix here.',
     ],
     examples: [
@@ -198,7 +199,7 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
     song: 'rock',
     theory: [
       'When the words are hard to understand, the first idea is to turn the voice up. But often something else is in the way: a guitar, a piano or a pad playing in the same middle range as the singer.',
-      'Try turning down what covers the voice first. Only then raise the voice, if it still needs it. Turning everything up only makes the song louder and more crowded, and the voice is no clearer.',
+      'Try turning down what covers the voice first. Only then raise the voice, if it still needs it. Clear comes before loud. Make room for the voice first, and it may not need to be any louder.',
       'This is a good habit for every mix: keep each part as quiet as it can be while it still does its job.',
     ],
     examples: [
@@ -230,7 +231,7 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
     teaches: 'Listen quietly: what disappears is too quiet, what sticks out is too loud.',
     song: 'ballad',
     theory: [
-      'Mixers often turn the volume right down to check a balance. When a mix is good, you can still hear the voice, the beat and the shape of the bass line, even very quietly.',
+      'People who mix songs often turn the volume right down to check a balance. When a mix is good, you can still hear the voice, the beat and the shape of the bass line, even very quietly.',
       'Whatever disappears when you listen quietly is too quiet. Whatever sticks out is too loud. It is a quick test that works on any song.',
       'The listening volume slider in this lesson only changes how loud you hear the song. It is not part of the mix: the parts stay balanced the same way.',
     ],
@@ -333,33 +334,32 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
   {
     number: 11,
     title: 'A balance from flat',
-    teaches: 'Build a balance from nothing: drums and bass first, then the voice, then the rest.',
+    teaches: 'Build a balance in order: the bass against the drums, then the voice, then the rest.',
     song: 'dance',
     theory: [
-      'Mixers often build a balance from the bottom up. They start with every fader down, then bring the parts in one by one, in a set order.',
-      'First the drums and the bass, set against each other. Then the voice, on top of them. Then everything else, each part as quiet as it can be while it still does its job.',
-      'Move in small steps, and listen after each one. Keep asking: what leads, what supports it, and what just keeps time?',
+      'People who mix songs often build a balance from the bottom up, one part at a time, in a set order.',
+      'Here every part you can move starts at a wrong level, and every fader sits in the middle of its slider, so the sliders cannot tell you the answer. Only your ears can. The drums stay where they are: they are your starting point.',
+      'First set the bass against the drums. Then the voice, on top of them. Then everything else, each part as quiet as it can be while it still does its job. Move in small steps, and listen after each one.',
     ],
     examples: [
       { label: 'Start at the bottom: drums and bass alone, then the whole band', section: 'preChorus1', a: { label: 'Drums and bass alone', mix: mix({ solo: ['Drums', 'Bass'] }) }, b: { label: 'Whole band', mix: STANDARD } },
       {
-        label: 'Every part pulled down, then a finished balance',
+        label: 'The parts at wrong levels, then a finished balance',
         section: 'preChorus1',
-        a: { label: 'Every part pulled down', mix: mix({ trims: { Drums: -20, Bass: -20, Vocal: -20, Keys: -20, Pad: -20 } }) },
+        a: { label: 'The parts at wrong levels', mix: DANCE_PRECHORUS1_WRONG },
         b: { label: 'A finished balance', mix: STANDARD },
       },
     ],
     practice: [
       {
         label: 'A balance from flat',
-        task: 'Every fader in this pre-chorus has been pulled right down. Build the balance yourself: bring up the drums and the bass first, then the voice, then the piano (Keys) and the pad.',
+        task: 'Every part but the drums starts at a wrong level. Build the balance yourself: set the bass against the drums first, then the voice, then the piano (Keys) and the pad.',
         section: 'preChorus1',
-        start: mix({ trims: { Drums: -20, Bass: -20, Vocal: -20, Keys: -20, Pad: -20 } }),
-        controls: [fader('Drums'), fader('Bass'), fader('Vocal'), fader('Keys'), fader('Pad')],
+        start: DANCE_PRECHORUS1_WRONG,
+        controls: [fader('Bass'), fader('Vocal'), fader('Keys'), fader('Pad')],
         rules: [
-          level('Drums', -4, 4, 'The drums are still too quiet to carry the song. Bring them up.', 'The drums are now too loud for the rest of the band. Bring them down a little.'),
           level('Bass', -4, 4, 'The bass is still too quiet next to the kick. Bring it up.', 'The bass now covers the kick. Bring it down a little.'),
-          level('Vocal', -3, 4, 'The voice is still too quiet to lead. Bring it up.', 'The voice is now so loud that the band seems far away. Bring it down a little.'),
+          level('Vocal', -3, 4, 'The voice is still too quiet to lead. Bring it up.', 'The voice now drowns out the band. Bring it down a little.'),
           level('Keys', -5, 3, 'The piano (Keys) is still too quiet to be heard. Bring it up.', 'The piano (Keys) now gets in the way of the voice. Bring it down a little.'),
           level('Pad', -5, 3, 'The pad is still too quiet to fill the space. Bring it up.', 'The pad now covers the voice. Bring it down a little.'),
         ],
@@ -373,21 +373,20 @@ export const LISTENING_AND_BALANCE: readonly ProductionLesson[] = [
     song: 'ballad',
     theory: [
       'Now it is your turn to balance a whole chorus. Every part has its fader, and the mix starts in a mess.',
-      'Work in the order you have learned. Decide what leads. Set the drums and the bass against each other. Bring the voice on top. Then give the other parts their place, each as quiet as it can be while it still does its job. Harmonies sit below the lead voice.',
-      'Check your work by listening quietly: what disappears, and what sticks out? There is no one correct place for a fader. A good balance is one where every part can be heard doing its job.',
+      'Work in the order you have learned. Decide what leads. The drums stay where they are: set the bass against them. Bring the voice on top. Then give the other parts their place, each as quiet as it can be while it still does its job. Harmonies sit below the lead voice.',
+      'Check your work by turning your speakers down: what disappears, and what sticks out? There is no one correct place for a fader. A good balance is one where every part can be heard doing its job.',
     ],
     examples: [{ label: 'This chorus: in a mess, then balanced', section: 'chorus3', a: { label: 'In a mess', mix: BALLAD_CHORUS3_MESS }, b: { label: 'Balanced', mix: STANDARD } }],
     practice: [
       {
         label: 'Your balance',
-        task: 'This chorus starts in a mess. Balance every part yourself, in the order you have learned.',
+        task: 'This chorus starts in a mess. The drums are right; balance every other part yourself, in the order you have learned.',
         section: 'chorus3',
         start: BALLAD_CHORUS3_MESS,
-        controls: [fader('Drums'), fader('Bass'), fader('Vocal'), fader('Keys'), fader('Guitar'), fader('Pad'), fader('Backing vocals 1'), fader('Backing vocals 2')],
+        controls: [fader('Bass'), fader('Vocal'), fader('Keys'), fader('Guitar'), fader('Pad'), fader('Backing vocals 1'), fader('Backing vocals 2')],
         rules: [
-          level('Drums', -4, 4, 'The drums are still too quiet to carry the song. Bring them up.', 'The drums are now too loud for this gentle song. Bring them down a little.'),
           level('Bass', -4, 4, 'The bass is getting lost. Bring it up.', 'The bass still booms over the kick. Try it lower.'),
-          level('Vocal', -3, 4, 'Some words are still hard to follow. Bring the voice up.', 'The voice is now so loud that the band seems far away. Bring it down a little.'),
+          level('Vocal', -3, 4, 'Some words are still hard to follow. Bring the voice up.', 'The voice now drowns out the band. Bring it down a little.'),
           level('Keys', -4, 3, 'The piano (Keys) is too quiet to be heard. Bring it up.', 'The piano (Keys) still gets in the way of the voice. Try it lower.'),
           level('Guitar', -4, 4, 'The guitar is too quiet to be heard. Bring it up.', 'The guitar now sticks out. Bring it down a little.'),
           level('Pad', -6, 3, 'The pad has almost gone and the chorus sounds empty. Bring it up a little.', 'The pad still covers the voice. Try it lower.'),

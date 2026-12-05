@@ -82,7 +82,7 @@ vi.mock('../src/audio/useLivePlayer', () => ({
 }));
 
 const { LessonAudio, lessonKey, lessonLanes, lessonSongProblems, laneTrim, sectionLoop } = await import('../src/schools/production/lessonAudio');
-const { practiceMixFor, practiceMixReset, withTrim, withMuted } = await import('../src/schools/production/usePracticeMix');
+const { faderPosition, practiceMixFor, practiceMixReset, withFaderAt, withTrim, withMuted } = await import('../src/schools/production/usePracticeMix');
 const { checkLine, LessonPractice, WELL_DONE } = await import('../src/pages/ProductionLessonPage');
 const { SchoolRoutes } = await import('../src/pages/SchoolRoutes');
 
@@ -240,6 +240,16 @@ describe('the practice settings and Check', () => {
     expect(checkLine(step, withTrim(st.settings, 'Bass', 0))).toBe(WELL_DONE);
   });
 
+  it('a fader sits at the centre of its slider where the step started it; its trim is the start plus the slider', () => {
+    const step = LESSON.practice[0]!; // Bass starts 10 above the standard mix
+    expect(faderPosition(step, step.start, 'Bass')).toBe(0);
+    const moved = withFaderAt(step, step.start, 'Bass', -10);
+    expect(moved.trims['Bass']).toBe(0);
+    expect(faderPosition(step, moved, 'Bass')).toBe(-10);
+    expect(checkLine(step, moved)).toBe(WELL_DONE);
+    expect(faderPosition(step, step.start, 'Drums')).toBe(0); // a lane the start does not name is at the standard mix
+  });
+
   it('a second step’s tab starts from its own start; the same step keeps the pupil’s settings', () => {
     const [verse, chorus] = LESSON.practice as [ProductionLesson['practice'][0], ProductionLesson['practice'][0]];
     const moved = { ...practiceMixFor(undefined, KEY, verse), settings: withTrim(verse.start, 'Bass', 0) };
@@ -258,7 +268,7 @@ describe('the lesson page', () => {
     expect(text).toContain('Play: Bass in balance');
     expect(html.match(/role="tab"/gu)).toHaveLength(2);
     expect(text).toContain(LESSON.practice[0]!.task);
-    expect(html).toMatch(/<input[^>]*type="range"[^>]*min="-30"[^>]*max="12"[^>]*step="1"[^>]*data-fader="Bass"/u);
+    expect(html).toMatch(/<input[^>]*type="range"[^>]*min="-24"[^>]*max="24"[^>]*step="1"[^>]*data-fader="Bass"[^>]*value="0"/u);
     expect(text).toContain('Mute');
     expect(text).toContain('Reset');
     expect(text).toContain('Check');
