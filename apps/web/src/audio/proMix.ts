@@ -6,7 +6,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-import type { LaneMixOverride, MixOverrides } from '@casperaki/song-schema/schemas';
+import { isEmptyMixOverrides, type LaneMixOverride, type MixOverrides } from '@casperaki/song-schema/schemas';
 
 import type { PlaybackPayload } from '../api/playback';
 
@@ -50,7 +50,7 @@ export function useProMix(): ProMixState {
 
 /** The open song's Pro-mode changes, for playing a working copy with unsaved edits. */
 export function currentProMix(): MixOverrides | undefined {
-  return state.songId && (Object.keys(state.mix.lanes).length || Object.keys(state.mix.buses).length) ? state.mix : undefined;
+  return state.songId && !isEmptyMixOverrides(state.mix) ? state.mix : undefined;
 }
 
 /**
@@ -232,8 +232,8 @@ async function save(): Promise<void> {
   set({ saving: true, error: undefined });
   try {
     if (!versionOf) throw new Error("the page's saver is not set up (state/autosave.tsx)");
-    const empty = !Object.keys(mix.lanes).length && !Object.keys(mix.buses).length;
-    await songsApi.saveMix(versionOf(songId), empty ? null : mix);
+    // Empty means no change of any kind: a recipe's appended plugins (inserts) count, or saving null would delete them.
+    await songsApi.saveMix(versionOf(songId), isEmptyMixOverrides(mix) ? null : mix);
     // Everything cached was lowered with the previous mix config.
     livePlayer.forgetMixes();
     set({ saving: false });

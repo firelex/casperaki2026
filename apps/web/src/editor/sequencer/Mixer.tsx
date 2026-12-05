@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { automationAt, livePlayer, type LaneMeters, type MixConfigJson, type ResolvedMix, type ResolvedMixLane } from '../../audio/livePlayer';
 import { changeLane, changeLaneRoute, linkedLanes, resetLaneSend, setPro, type ProMixState } from '../../audio/proMix';
 import { mixerStrips, trackOfLane } from '../../audio/vocalLanes';
-import type { LaneMixOverride } from '@casperaki/song-schema/schemas';
+import { isEmptyMixOverrides, type LaneMixOverride } from '@casperaki/song-schema/schemas';
 
 import type { PlaybackPayload } from '../../api/playback';
 import type { SeqTrack } from '../sequencerModel';
@@ -287,7 +287,7 @@ export function ProBar({
   layoutChanged: boolean;
   onReset: (mixChanged: boolean) => void;
 }) {
-  const changed = Object.keys(pro.mix.lanes).length + Object.keys(pro.mix.buses).length > 0;
+  const changed = !isEmptyMixOverrides(pro.mix);
   return (
     <div className="flex shrink-0 items-center gap-2">
       <span className="text-[11px] text-[#9a9ba3]">
