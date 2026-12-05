@@ -23,7 +23,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, isCatchy, lyricsFirstParts, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, isCatchy, lyricsFirstParts, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { canonicalStringifySong, parseSong, rapLineCount, userAudioTracks, type MixOverrides, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -1253,6 +1253,7 @@ export class BackgroundTasks {
           const words = sung.find((x) => x.name === p.part || x.type === p.part)?.words.filter((w) => w.length > 0) ?? [];
           return words.length >= p.lines ? [{ type: p.part, label: label(p.part, p.type), lines: words.slice(0, p.lines) }] : [];
         });
+      const melodyStyle = melodyStyleOf(generatorContext(params));
       const lyrics = await writeLyricsFirst(model, {
         types,
         ...(chosen ? { kept } : {}),
@@ -1260,7 +1261,7 @@ export class BackgroundTasks {
         genre: params.genre,
         recentOpenings: recentOpenings(this.deps.store, task.ownerId, songId),
         inspiration: drawInspiration(Math.random),
-        ...(isCatchy(generatorContext(params)) ? { habits: lyricHabits(params.genre), chorusForm: chorusFormOf(params.seed) } : {}),
+        ...(isCatchy(generatorContext(params)) ? { habits: lyricHabits(params.genre, melodyStyle), chorusForm: chorusFormOf(params.seed, melodyStyle), ...(melodyStyle ? { melodyStyle } : {}) } : {}),
       });
       return { lyricsFirst: lyrics };
     }

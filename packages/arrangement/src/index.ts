@@ -408,6 +408,8 @@ export { lengthFits, lineLengthProblems, syllableLength, type SyllableLength } f
 export { applySungVocals, applySungVocalsOver, applyWrittenLyrics, editLyricSyllables, type ApplySungOptions, lyricsTargets, newMelody, paramsWithLyrics, sungSections, vocalMelodyShown, writeMelody, type NewMelody, type SungSection, type SungTake } from './edits/vocal-edits.js';
 export { habitGroup, loadHabits, type HabitGroup } from './vocals/catchy/habits.js';
 export { generatorContext } from './context.js';
+export { loadMelodyStyles, type StyleHabits } from './vocals/catchy/styles.js';
+export { LINE_FORMS, type LineForm } from './vocals/catchy/measure.js';
 export { isCatchy, melodyStyleOf } from './vocals/catchy/params.js';
 export { VOCAL_MELODY_PARAM } from './vocals/vocal-melody.js';
 export { HOLD_BEATS } from './vocals/written-lyrics.js';

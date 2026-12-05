@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { chorusFormOf, chorusProblems, lyricHabits } from '../src/lyrics/genreHabits.js';
+import { chorusFormOf, chorusFormText, chorusProblems, lyricHabits } from '../src/lyrics/genreHabits.js';
 
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 import { ARTISTS, drawInspiration, situations } from '../src/lyrics/inspiration.js';
-import { applyLyricsFirst, orchestrate } from '@casperaki/arrangement';
+import { applyLyricsFirst, loadMelodyStyles, orchestrate } from '@casperaki/arrangement';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 
 import { MAX_ROUNDS, REASONING_ROUNDS, recentOpenings, writeLyricsFirst, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
@@ -170,5 +170,34 @@ describe('the form of a chorus', () => {
     expect(share('ABAB')).toBeGreaterThan(0.55);
     expect(share('AAAB')).toBeGreaterThan(0.1);
     expect(share('AABA')).toBeGreaterThan(0.07);
+  });
+});
+
+describe("a melody style's lyrics", () => {
+  const STYLES = ['shortAndSweet', 'oneLineLoop', 'growingTune', 'smoothFlow'] as const;
+
+  it("choruses come back as often, and in the same ways, as in the style's own songs", () => {
+    for (const style of STYLES) {
+      const forms = Array.from({ length: 1000 }, (_, i) => chorusFormOf(`song-${i}`, style));
+      for (const [form, share] of Object.entries(loadMelodyStyles()[style].lyrics.forms)) expect(Math.abs(forms.filter((f) => f === form).length / 1000 - share), `${style} ${form}`).toBeLessThan(0.05);
+    }
+  });
+
+  it("lines are as long as its tunes need, and the genre's tone stays without its repeating", () => {
+    const short = lyricHabits('casperakiPop', 'shortAndSweet');
+    expect(short).toContain('Verse lines have 6 to 8 syllables.');
+    expect(short).toContain('Lines are rhythmic, like something shouted at a party.');
+    expect(short.join(' ')).not.toContain('again and again');
+    expect(chorusFormText('ABAB', 'shortAndSweet')).toContain('6 to 8 syllables');
+    expect(chorusFormText('ABCD', 'growingTune')).not.toContain('very repetitive');
+    expect(() => lyricHabits('casperakiTechno', 'shortAndSweet')).toThrow(/casperakiTechno/u);
+  });
+
+  it('each form is checked, in a chorus of 2, 4 and 6 lines', () => {
+    const line = { A: 'we are alive tonight', B: 'hold on to me', C: 'never look back again', D: 'running to the sea' } as Record<string, string>;
+    for (const form of ['ABAC', 'AABC', 'ABCD'] as const) {
+      for (const n of [2, 4, 6]) expect(chorusProblems(Array.from({ length: n }, (_, i) => line[form[i % 4]!]!), form, 'Alive Tonight'), `${form} ${n}`).toEqual([]);
+    }
+    expect(chorusProblems([line['A']!, line['B']!, line['D']!, line['C']!], 'ABAC', 'Alive Tonight').map((p) => p.line)).toEqual([2]);
   });
 });

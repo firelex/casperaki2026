@@ -4,7 +4,10 @@
 // Deterministic. `script` replaces chosen answers (by call number, 1-based) to test repairs.
 
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
-import { CHORUS_FORMS, chorusFormText } from '../src/lyrics/genreHabits.js';
+import { LINE_FORMS } from '@casperaki/arrangement';
+import { MELODY_STYLES } from '@casperaki/song-schema/melody-styles';
+
+import { chorusFormText } from '../src/lyrics/genreHabits.js';
 
 const FAMILIES = [
   ['day', 'way', 'say', 'stay', 'play'],
@@ -85,7 +88,7 @@ const FREE_ENDS = ['heart', 'dream', 'soul', 'road', 'home', 'sun', 'time', 'lif
  *  used once; the opening changes with every call. The chorus repeats its lines in the form the brief asks for. */
 function lyricsFirstAnswer(brief: string, call: number): string {
   const form = JSON.parse(brief.slice(brief.indexOf(LYRICS_FIRST_FORM) + LYRICS_FIRST_FORM.length - '{"sections"'.length)) as { sections: { name: string; lines: string[] }[] };
-  const chorusForm = CHORUS_FORMS.find((f) => brief.includes(chorusFormText(f)));
+  const chorusForm = LINE_FORMS.find((f) => [undefined, ...MELODY_STYLES].some((style) => brief.includes(chorusFormText(f, style))));
   let free = 0;
   // Parts that keep their words (Write lyrics of some kinds only): their line-end words are not used again.
   const keptLines = brief.includes('already have their words') ? brief.split('\n').filter((l) => /^- [A-Z][a-z-]+( \d+)?: /u.test(l)) : [];

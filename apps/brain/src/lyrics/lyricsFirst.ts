@@ -7,6 +7,8 @@
 // naming the lines. The arrangement then bends a rhythm to the words (applyLyricsFirst).
 
 import { baseGenre, genreRecipe } from '@casperaki/song-schema';
+import type { MelodyStyle } from '@casperaki/song-schema/melody-styles';
+
 import { chorusFormText, chorusProblems, type ChorusForm } from './genreHabits.js';
 import { checkFreeLyrics, MAX_LINE_SYLLABLES, MIN_LINE_SYLLABLES, type FreeLyricsProblem, type LyricsByType } from '@casperaki/arrangement';
 import { z } from 'zod';
@@ -61,6 +63,8 @@ export interface LyricsFirstRequest {
   readonly habits?: readonly string[];
   /** How the chorus repeats, for the same songs. */
   readonly chorusForm?: ChorusForm;
+  /** The song's melody style, whose form it is. */
+  readonly melodyStyle?: MelodyStyle;
   /** Parts that keep their words (Write lyrics of some kinds only): shown to the model so the new words go with them,
    *  and checked with them (a rhyme word not used twice in the song). */
   readonly kept?: readonly { readonly type: string; readonly label: string; readonly lines: readonly string[] }[];
@@ -118,7 +122,7 @@ function brief(r: LyricsFirstRequest): string {
     ...shortLines(r),
     ...(recipeRules(r)?.lyricBrief ?? []).map((line) => `- ${line}`),
     ...(r.habits ?? []).map((line) => `- ${line}`),
-    ...(r.chorusForm ? [`- ${chorusFormText(r.chorusForm)}`] : []),
+    ...(r.chorusForm ? [`- ${chorusFormText(r.chorusForm, r.melodyStyle)}`] : []),
     `- The chorus is the hook: it is built on the title (or a short phrase from it), sung at least twice in the chorus.${r.chorusForm ? '' : ' Repeating a line, or a line with one word changed, is good.'} It should be easy to sing along to after one listen.`,
     '- Verses tell a simple, relatable situation with one or two specific details (a place, a thing, a moment), not a list of images.',
     '- Direct emotion and attitude: confident, cheeky, hurt, defiant, giddy or in love. Say what you feel.',

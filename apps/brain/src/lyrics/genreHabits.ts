@@ -1,10 +1,12 @@
-// How a genre's lyrics are built, as sentences for the lyric writer: a few hand-written ones, and where the lines are
-// stressed, measured from the genre's reference songs (@casperaki/arrangement data/vocals/habits.json).
-// docs/superpowers/specs/2026-12-04-catchier-melodies-design.md, "Lyrics by genre".
+// How a song's lyrics are built, as sentences for the lyric writer: a few hand-written ones, and where the lines are
+// stressed, measured from the genre's reference songs (@casperaki/arrangement data/vocals/habits.json) or the melody
+// style's (melody-styles.json). docs/superpowers/specs/2026-12-04-catchier-melodies-design.md, "Lyrics by genre", and
+// 2026-12-05-melody-styles-design.md, "Words belong to the style".
 
 import { createHash } from 'node:crypto';
 
-import { bareLine, habitGroup, loadHabits, type HabitGroup } from '@casperaki/arrangement';
+import { bareLine, habitGroup, LINE_FORMS, loadHabits, loadMelodyStyles, type HabitGroup, type LineForm } from '@casperaki/arrangement';
+import type { MelodyStyle } from '@casperaki/song-schema/melody-styles';
 
 const WRITTEN: Readonly<Record<HabitGroup, readonly string[]>> = {
   luke: ['Lines are rhythmic, like something shouted at a party.', 'One cheeky phrase comes back again and again in the chorus.'],
@@ -21,27 +23,51 @@ const WRITTEN: Readonly<Record<HabitGroup, readonly string[]>> = {
   urban: ['Lines talk more than they sing, with rhymes inside the line as well as at its end, and short phrases that repeat.'],
 };
 
+/** The same for a song with a melody style: the genre's tone, without what it says about repeating, which is the style's. */
+const TONE: Readonly<Record<HabitGroup, readonly string[]>> = {
+  luke: ['Lines are rhythmic, like something shouted at a party.'],
+  martin: ['Lines are bright and direct, and easy to picture.'],
+  sheeran: WRITTEN.sheeran,
+  guetta: WRITTEN.guetta,
+  schlager: ['Everything rhymes cleanly and is easy to sing along to on first hearing.', 'The chorus says one big, warm feeling.'],
+  latin: ['Rhythmic phrases about dancing, heat and closeness.'],
+  rock: ['Direct, defiant lines with strong verbs.'],
+  urban: ['Lines talk more than they sing, with rhymes inside the line as well as at its end.'],
+};
+
 /** From this overlap of their stressed beats on, neighbouring lines are asked to match. */
 const NEIGHBOURS_MATCH = 0.5;
 
 /** How a chorus repeats (owner 2026-12-04: "the choruses need to be more repetitive"), per group of four lines: the same
  *  letter is the same line, word for word. Drawn per song. */
-export const CHORUS_FORMS = ['AAAB', 'AABA', 'ABAB'] as const;
-export type ChorusForm = (typeof CHORUS_FORMS)[number];
-/** The form of a song's chorus, drawn by the song's seed: mostly a four-bar tune sung twice, as in Dr. Luke's choruses (docs/77). */
-export const chorusFormOf = (seed: string | number): ChorusForm => {
+export type ChorusForm = LineForm;
+/** The form of a song's chorus, drawn by the song's seed: mostly a four-bar tune sung twice, as in Dr. Luke's choruses
+ *  (docs/77), or as often as in the songs of its melody style. */
+export const chorusFormOf = (seed: string | number, style?: MelodyStyle): ChorusForm => {
   const r = createHash('sha256').update(`chorus form ${seed}`).digest().readUInt32BE() / 2 ** 32;
-  return r < 0.65 ? 'ABAB' : r < 0.85 ? 'AAAB' : 'AABA';
+  if (!style) return r < 0.65 ? 'ABAB' : r < 0.85 ? 'AAAB' : 'AABA';
+  const { forms } = loadMelodyStyles()[style].lyrics;
+  const total = LINE_FORMS.reduce((a, f) => a + forms[f], 0);
+  let left = r * total;
+  return LINE_FORMS.find((f) => (left -= forms[f]) < 0)!;
 };
 
 const FORM_TEXT: Readonly<Record<ChorusForm, string>> = {
   AAAB: 'lines 1, 2 and 3 are the same line, word for word, and line 4 answers it',
   AABA: 'lines 1, 2 and 4 are the same line, word for word, and line 3 is different',
   ABAB: 'lines 1 and 3 are the same line, word for word, and lines 2 and 4 are another line, also the same word for word',
+  ABAC: 'lines 1 and 3 are the same line, word for word, and lines 2 and 4 are two different lines',
+  AABC: 'lines 1 and 2 are the same line, word for word, and lines 3 and 4 are two different lines',
+  ABCD: 'all four lines are different, each taking the thought further, and line 4 has the title again',
 };
 
-export const chorusFormText = (form: ChorusForm): string =>
-  `The chorus is very repetitive, so people can sing it after hearing it once. In every group of four chorus lines, ${FORM_TEXT[form]}. Line 1 contains the title, its words together and in order. Every chorus line is one phrase sung in one go: 7 to 10 syllables, and no phrase of two or more words comes twice inside a line (the whole line comes back instead).`;
+/** About how many syllables a style's lines have. */
+const lineLength = (syllables: number) => `${Math.round(syllables) - 1} to ${Math.round(syllables) + 1}`;
+
+export const chorusFormText = (form: ChorusForm, style?: MelodyStyle): string =>
+  style
+    ? `In every group of four chorus lines, ${FORM_TEXT[form]}. Line 1 contains the title, its words together and in order. Every chorus line is one phrase sung in one go: ${lineLength(loadMelodyStyles()[style].lyrics.chorus.syllables)} syllables, and no phrase of two or more words comes twice inside a line.`
+    : `The chorus is very repetitive, so people can sing it after hearing it once. In every group of four chorus lines, ${FORM_TEXT[form]}. Line 1 contains the title, its words together and in order. Every chorus line is one phrase sung in one go: 7 to 10 syllables, and no phrase of two or more words comes twice inside a line (the whole line comes back instead).`;
 
 const bare = (line: string) => bareLine(line).split(' ');
 const pairsOf = (words: readonly string[]) => words.slice(1).map((w, k) => `${words[k]} ${w}`);
@@ -63,14 +89,14 @@ export function chorusProblems(lines: readonly string[], form: ChorusForm, title
   });
 }
 
-/** The sentences about a genre (a generator genre id); an unknown genre is an error. */
-export function lyricHabits(genre: string): readonly string[] {
+/** The sentences about a genre (a generator genre id), in the song's melody style; an unknown genre is an error. */
+export function lyricHabits(genre: string, style?: MelodyStyle): readonly string[] {
   const group = habitGroup(genre);
-  const { verse, chorus } = loadHabits()[group].stress;
+  const { verse, chorus } = style ? loadMelodyStyles()[style].lyrics : loadHabits()[group].stress;
   const inTen = (x: number) => Math.round(x * 10);
   const matching = [...(verse.neighbours >= NEIGHBOURS_MATCH ? ['verse'] : []), ...(chorus.neighbours >= NEIGHBOURS_MATCH ? ['chorus'] : [])];
   return [
-    ...WRITTEN[group],
+    ...(style ? TONE : WRITTEN)[group],
     `Verse lines have ${Math.round(verse.syllables) - 2} to ${Math.round(verse.syllables)} syllables.`,
     `How lines begin: about ${inTen(verse.runUp)} in 10 verse lines and ${inTen(chorus.runUp)} in 10 chorus lines start with one or two unstressed syllables that lead into the first stressed one ("I was WAITing", "and you KNOW"). The other lines start straight on a stressed syllable ("HOLD me", "NObody").`,
     ...(matching.length > 0 ? [`In the ${matching.join(' and the ')}, lines next to each other have their stressed syllables in the same places.`] : []),
