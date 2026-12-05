@@ -585,6 +585,18 @@ export class LivePlayer {
   }
 
   /**
+   * Get a song ready (as prepare()) and say when it is: resolves once its song is lowered and its sounds are fetched
+   * and decoded, rejects when that fails. `progress` hears the sounds fetched so far.
+   */
+  async prepareAndWait(
+    key: string,
+    fetchPayload: (signal: AbortSignal) => Promise<PlaybackPayload>,
+    progress: (done: number, total: number) => void,
+  ): Promise<void> {
+    await this.ensurePrepared(key, fetchPayload, progress);
+  }
+
+  /**
    * Pro mode, live: a track's fader trim (dB, 0 = standard), one of its sends
    * (bus 0 reverb, 1 delay, 2 chorus; dB), or a parameter (raw 0..1) of the
    * plugin at `slot` of an FX bus. Goes to the engine playing `key` only (a no-op

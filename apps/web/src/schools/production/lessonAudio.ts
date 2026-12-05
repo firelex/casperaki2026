@@ -60,6 +60,15 @@ export function laneTrim(mix: MixSettings, lane: string): number {
   return 0;
 }
 
+/**
+ * The lesson's parts the loaded song has no lane for. A part is there when an engine lane has its name, or when it is a
+ * sung track whose takes play only on its wet lanes ("Vocal wet", "Vocal wet+chorus"): the engine gives such a track
+ * no lane of its own name, and its fader, mute and solo reach those lanes (laneTrim, laneGains).
+ */
+export function missingLanes(lessonLanes: readonly string[], engineLanes: readonly string[]): string[] {
+  return lessonLanes.filter((l) => !engineLanes.some((e) => e === l || trackOfLane(e) === l));
+}
+
 export class LessonAudio {
   private laneProblem: string | undefined;
   private prev: Pick<LiveState, 'key' | 'status'> = { key: undefined, status: 'idle' };
@@ -86,6 +95,12 @@ export class LessonAudio {
       patternPlayer.clearMixState();
       patternPlayer.setOutputGainDb(0);
     };
+  }
+
+  /** Get the lesson's song ready on page load, so Play only starts the engine: resolves when it is, rejects when it
+   *  cannot be. `progress` hears the sounds fetched so far. */
+  prepare(progress: (done: number, total: number) => void): Promise<void> {
+    return patternPlayer.prepareAndWait(this.key, this.fetchPayload, progress);
   }
 
   /** Why the lesson cannot be played on this song (a lane the song does not have), once the song has loaded. */
@@ -124,7 +139,7 @@ export class LessonAudio {
     const loadedNow = st.key === this.key && st.status !== 'loading' && st.status !== 'idle' && st.status !== 'error';
     const loadedBefore = was.key === this.key && was.status !== 'loading' && was.status !== 'idle' && was.status !== 'error';
     if (!loadedNow || loadedBefore) return;
-    const missing = this.lanes.filter((l) => !st.laneNames.includes(l));
+    const missing = missingLanes(this.lanes, st.laneNames);
     this.laneProblem = missing.length
       ? `The lesson names ${missing.map((l) => `"${l}"`).join(', ')}, which the song does not have (its lanes: ${st.laneNames.join(', ')}).`
       : undefined;

@@ -81,7 +81,7 @@ vi.mock('../src/audio/useLivePlayer', () => ({
   useLivePosition: () => 0,
 }));
 
-const { LessonAudio, lessonKey, lessonLanes, lessonSongProblems, laneTrim, sectionLoop } = await import('../src/schools/production/lessonAudio');
+const { LessonAudio, lessonKey, lessonLanes, lessonSongProblems, laneTrim, missingLanes, sectionLoop } = await import('../src/schools/production/lessonAudio');
 const { faderPosition, practiceMixFor, practiceMixReset, withFaderAt, withTrim, withMuted } = await import('../src/schools/production/usePracticeMix');
 const { checkLine, LessonPractice, WELL_DONE } = await import('../src/pages/ProductionLessonPage');
 const { SchoolRoutes } = await import('../src/pages/SchoolRoutes');
@@ -311,5 +311,27 @@ describe('the lesson page', () => {
     );
     expect(out).toContain('role="alert"');
     expect(out).toContain('Volume 1 of the music production school has no lesson &quot;13&quot;');
+  });
+});
+
+describe('missingLanes', () => {
+  // The live engine's lanes for the Bright Pop lesson song: the sung tracks play only on their wet lanes.
+  const LIVE = ['Drums', 'Bass', 'Pad', 'Guitar', 'Synths', 'PopStrings', 'edmSnareDrumRoll__bridge1', 'Vocal wet', 'Backing vocals 1 wet', 'Backing vocals 2 wet', 'Sample Transitions FX'];
+  it('finds a sung track by its wet lanes', () => {
+    expect(missingLanes(['Vocal', 'Backing vocals 1', 'Bass'], LIVE)).toEqual([]);
+  });
+  it('finds a sung track by a section-lifted wet lane', () => {
+    expect(missingLanes(['Vocal'], ['Drums', 'Vocal wet+chorus'])).toEqual([]);
+  });
+  it('names a part the song has no lane for', () => {
+    expect(missingLanes(['Loop', 'Vocal'], LIVE)).toEqual(['Loop']);
+  });
+});
+
+describe('preparing the lesson', () => {
+  it('opens behind an overlay that says the lesson is being prepared', () => {
+    const out = renderToStaticMarkup(createElement(LessonPractice, { lesson: LESSON, song: SONG }));
+    expect(out).toContain('data-preparing');
+    expect(out).toContain('Preparing the lesson…');
   });
 });

@@ -87,7 +87,7 @@ function LessonLoader({ volume, lesson }: { volume: SchoolVolume<ProductionLesso
   return (
     <LessonView volume={volume} lesson={lesson}>
       {song === undefined ? (
-        <p className="text-[14px] text-white/55">Loading the lesson’s song…</p>
+        <PreparingOverlay />
       ) : 'error' in song ? (
         <p className="text-[15px] text-err" role="alert">
           {song.error}
@@ -96,6 +96,19 @@ function LessonLoader({ volume, lesson }: { volume: SchoolVolume<ProductionLesso
         <LessonPractice lesson={lesson} song={song.song} />
       )}
     </LessonView>
+  );
+}
+
+/** Over the whole page while the lesson's song is got ready: a spinner, and how many of its sounds have arrived. */
+export function PreparingOverlay({ done, total }: { done?: number; total?: number }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d0e11]/75 backdrop-blur-sm" role="status" aria-live="polite" data-preparing>
+      <div className="flex flex-col items-center gap-4 rounded-[16px] border border-line bg-panel px-10 py-8 text-white shadow-2xl">
+        <span className="h-10 w-10 animate-spin rounded-full border-[3px] border-white/25 border-t-white" aria-hidden="true" />
+        <p className="text-[17px] font-semibold">Preparing the lesson…</p>
+        <p className="min-h-[18px] text-[13px] text-white/55">{total ? `${done ?? 0} of ${total} sounds ready` : 'Getting the song'}</p>
+      </div>
+    </div>
   );
 }
 
@@ -158,6 +171,20 @@ export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; son
     [key, lesson, song],
   );
   useEffect(() => audio.open(), [audio]);
+  // The song is got ready as the page opens (not on the first Play), behind an overlay, so the pupil never waits on a
+  // Play that seems to do nothing.
+  const [prep, setPrep] = useState<{ state: 'preparing'; done: number; total: number } | { state: 'ready' } | { state: 'failed'; error: string }>({ state: 'preparing', done: 0, total: 0 });
+  useEffect(() => {
+    let live = true;
+    setPrep({ state: 'preparing', done: 0, total: 0 });
+    audio.prepare((done, total) => live && setPrep({ state: 'preparing', done, total })).then(
+      () => live && setPrep({ state: 'ready' }),
+      (err: unknown) => live && setPrep({ state: 'failed', error: err instanceof Error ? err.message : String(err) }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [audio]);
   const laneProblem = useSyncExternalStore(
     (fn) => audio.subscribe(fn),
     () => audio.problem(),
@@ -218,7 +245,13 @@ export function LessonPractice({ lesson, song }: { lesson: ProductionLesson; son
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      {prep.state === 'preparing' ? <PreparingOverlay done={prep.done} total={prep.total} /> : null}
       <div className="flex min-w-0 flex-col gap-6">
+        {prep.state === 'failed' ? (
+          <p className="text-[15px] text-err" role="alert">
+            The lesson could not be prepared: {prep.error}
+          </p>
+        ) : null}
         {laneProblem ? (
           <p className="text-[15px] text-err" role="alert">
             {laneProblem}
