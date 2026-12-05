@@ -311,6 +311,7 @@ const ENGINE_FILES = [
   'public/engine/casperaki-engine.js',
   'public/engine/casperaki-audio-files.js',
   'public/worklets/casperaki-render-worklet.js',
+  'public/worklets/casperaki-loudness-worklet.js',
   'public/workers/casperaki-meter-worker.js',
 ];
 const engineVersion = (() => {

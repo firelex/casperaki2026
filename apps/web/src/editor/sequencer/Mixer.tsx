@@ -8,6 +8,7 @@ import { isEmptyMixOverrides, type LaneMixOverride } from '@casperaki/song-schem
 import type { PlaybackPayload } from '../../api/playback';
 import type { SeqTrack } from '../sequencerModel';
 import { DEVICES } from '../devices/deviceDefs';
+import { LoudnessReadout } from './LoudnessReadout';
 import { fineDragDb, isFine, muteAllBut, nextClipLatch, nextPeakHold, parseDbInput, soloOnly, type PeakHold } from './consoleControls';
 
 const STRIP_W = 104;
@@ -268,6 +269,11 @@ export function Mixer({
         color="#e0322b"
         volumeDb={mix.config.constants.masterVolumeDb}
         level={busLevel(3)}
+        extra={
+          <Section label="Loudness">
+            <LoudnessReadout />
+          </Section>
+        }
       />
       </div>
     </div>
@@ -527,6 +533,7 @@ function BusStrip({
   volumeDb,
   level,
   levelNote,
+  extra,
 }: {
   name: string;
   /** The bus's name in the mix config ("master", "fxPlateReverb", …). */
@@ -544,6 +551,8 @@ function BusStrip({
   level: number | undefined;
   /** What the meter shows, when it is not the bus's own output. */
   levelNote?: string;
+  /** More, under the inserts (the master's loudness meter). */
+  extra?: ReactNode;
 }) {
   return (
     <Strip
@@ -574,6 +583,7 @@ function BusStrip({
       <Section label={from ? 'Inserts (shared)' : 'Inserts'}>
         <Inserts plugins={plugins} bus={bus} sharedBy={from} onOpen={onOpenDevice} />
       </Section>
+      {extra}
     </Strip>
   );
 }

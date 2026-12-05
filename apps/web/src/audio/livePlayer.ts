@@ -15,6 +15,7 @@ import type { LaneMixOverride } from '@casperaki/song-schema/schemas';
 import type { FetchPayload, PlaybackPayload, PlaybackSample } from '../api/playback';
 import { laneGains } from './vocalLanes';
 import { loadProfile, profileStoreKey, saveProfile } from './masteringProfileStore';
+import { loudnessWorkletOptions, type LoudnessBlock } from './loudness';
 
 export type LiveStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error';
 
@@ -205,6 +206,16 @@ export function swapPlacement(o: { position: number; durationSec: number; loopRa
   return { swapAt: Math.min(o.position * k, o.durationSec), loopRange };
 }
 
+/** Who listens to the loudness meter's blocks (the console's master strip): see LivePlayer.watchLoudness. */
+export interface LoudnessWatcher {
+  /** One 100 ms block of the output, while a song plays. */
+  block(b: LoudnessBlock): void;
+  /** Start counting afresh (stop, a new song, play from the end). */
+  reset(): void;
+  /** The meter could not start (its worklet failed to load or threw). */
+  error(message: string): void;
+}
+
 export class LivePlayer {
   /**
    * `matchedMastering`: master like the server's export once the song's profile is
@@ -371,6 +382,7 @@ export class LivePlayer {
     if (!this.node) return;
     if (this.state.status === 'playing') await this.pause();
     this.seek(toStart ? 0 : this.playStartPos);
+    this.resetLoudness();
   }
 
   private activeLoop(): LoopRange | undefined {
@@ -435,7 +447,10 @@ export class LivePlayer {
     const swapping = Boolean(opts.seamless) && this.node !== undefined && this.state.status === 'playing';
     const resumed = swapping ? undefined : ctx.resume();
     if (!opts.reload && this.state.key === key && this.node && ['paused', 'playing', 'ended'].includes(this.state.status)) {
-      if (this.state.status === 'ended') this.seek(0);
+      if (this.state.status === 'ended') {
+        this.seek(0);
+        this.resetLoudness();
+      }
       this.enterLoopIfOutside();
       if (this.state.status !== 'playing') this.playStartPos = this.enginePosition();
       await resumed;
@@ -451,6 +466,7 @@ export class LivePlayer {
     const seamless = Boolean(opts.seamless) && this.node !== undefined && this.state.status === 'playing';
     if (!seamless) {
       this.teardown();
+      this.resetLoudness();
       this.set({ status: 'loading', key, durationSec: 0, step: 'Preparing the song…', error: undefined });
     }
     try {
@@ -461,6 +477,8 @@ export class LivePlayer {
         this.wasm(),
         this.stubs(ctx),
         this.worklet(ctx),
+        // The console's loudness meter, when it is open: on the output before the first sample is heard.
+        this.loudnessWatchers.size ? this.attachLoudness(ctx) : undefined,
       ]);
       if (token !== this.loadToken) return;
       const preparedAt = performance.now();
@@ -924,6 +942,7 @@ export class LivePlayer {
   stop(): void {
     this.loadToken++;
     this.teardown();
+    this.resetLoudness();
     this.set({ status: 'idle', key: undefined, durationSec: 0, step: '', error: undefined });
   }
 
@@ -1147,6 +1166,8 @@ export class LivePlayer {
       this.ctx = undefined;
       this.workletAdded = undefined;
       this.tap = undefined;
+      this.loudnessNode = undefined;
+      this.loudnessAttach = undefined;
       // The listening level's node belonged to the closed context; the next output() makes one with the same level.
       this.outGain = undefined;
     }
@@ -1205,6 +1226,73 @@ export class LivePlayer {
       this.outGain.connect(this.tap);
     }
     return this.outGain;
+  }
+
+  private readonly loudnessWatchers = new Set<LoudnessWatcher>();
+  private loudnessNode: AudioWorkletNode | undefined;
+  private loudnessAttach: Promise<void> | undefined;
+
+  /**
+   * The loudness meter (src/audio/loudness.ts): while anyone watches, an AudioWorklet on the output after the listening
+   * level (what the listener hears) posts every 100 ms block of a playing song to `w`. The last watcher gone, the meter
+   * is taken off the output. Returns the unsubscribe.
+   */
+  watchLoudness(w: LoudnessWatcher): () => void {
+    this.loudnessWatchers.add(w);
+    // Playing already (the console opened mid-song): attach now. Otherwise the next play() attaches it.
+    if (this.ctx && this.ctx.state !== 'closed' && this.node) {
+      this.attachLoudness(this.ctx).catch((err: unknown) => this.loudnessFailed(err));
+    }
+    return () => {
+      this.loudnessWatchers.delete(w);
+      if (this.loudnessWatchers.size === 0 && this.loudnessNode) {
+        this.loudnessNode.port.onmessage = null;
+        this.outGain?.disconnect(this.loudnessNode);
+        this.loudnessNode = undefined;
+        this.loudnessAttach = undefined;
+      }
+    };
+  }
+
+  private attachLoudness(ctx: AudioContext): Promise<void> {
+    this.loudnessAttach ??= (async () => {
+      await ctx.audioWorklet.addModule(`/worklets/casperaki-loudness-worklet.js?v=${__ENGINE_VERSION__}`);
+      const node = new AudioWorkletNode(ctx, 'casperaki-loudness-meter', {
+        numberOfInputs: 1,
+        numberOfOutputs: 0,
+        channelCount: 2,
+        channelCountMode: 'explicit',
+        channelInterpretation: 'speakers',
+        processorOptions: loudnessWorkletOptions(ctx.sampleRate),
+      });
+      node.port.onmessage = (ev: MessageEvent) => {
+        const d = ev.data as { type: string } & LoudnessBlock;
+        if (d.type !== 'block') throw new Error(`loudness meter: unknown message ${d.type}`);
+        // Only what a playing song sounds (a stopped or loading player is silence, not the song).
+        if (this.state.status !== 'playing') return;
+        for (const w of this.loudnessWatchers) w.block(d);
+      };
+      node.onprocessorerror = () => this.loudnessFailed(new Error('the meter stopped (an error on the audio thread)'));
+      this.output(ctx).connect(node);
+      this.loudnessNode = node;
+    })();
+    this.loudnessAttach.catch(() => {
+      // A failed attach is reported (loudnessFailed) and may be tried again by the next play or watcher.
+      this.loudnessAttach = undefined;
+    });
+    return this.loudnessAttach;
+  }
+
+  private loudnessFailed(err: unknown): void {
+    const message = `The loudness meter could not run: ${err instanceof Error ? err.message : String(err)}`;
+    console.error(`[live] ${message}`);
+    for (const w of this.loudnessWatchers) w.error(message);
+  }
+
+  /** Start the loudness meter's integration and peak afresh (also on stop, a new song, a replay from the end). */
+  resetLoudness(): void {
+    this.loudnessNode?.port.postMessage({ type: 'reset' });
+    for (const w of this.loudnessWatchers) w.reset();
   }
 
   private teardown(): void {
