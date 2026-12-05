@@ -8,7 +8,7 @@
 #   svc-hum          hum transcription model service (hum to song), port 16510
 #   svc-amt          melody completion model service (hum to song), port 16511
 #   svc-vocals       sing and transcribe model service (SoulX-Singer, BS-RoFormer; models load per job), port 16514
-#   svc-artwork      song artwork image service (segmind/small-sd), port 16513
+#   svc-artwork      song artwork image service (Z-Image-Turbo), port 16513
 #   svc-ace          add one instrument part to a song (ACE-Step 1.5 lego, ace-layer adapter), port 16515
 #   svc-speech       spoken lines in described voices and singers' speaking voices (Breeze TTS 2), port 16516
 #   svc-avatars      realistic avatars built in Blender (MakeHuman; avatar-builder adapter), port 16517
@@ -56,7 +56,7 @@ SERVING=$CA/apps/models/services/_serving
 start svc-hum "cd $SERVING && exec python3 harness.py --adapter hum --port 16510 2>&1 | tee -a run/svc-hum.log"
 start svc-amt "cd $SERVING && exec python3 harness.py --adapter amt --port 16511 2>&1 | tee -a run/svc-amt.log"
 # Song artwork (apps/brain/src/artwork; brain.env ARTWORK_SERVICE_URL + BRAIN_ARTWORK_DIR).
-start svc-artwork "cd $SERVING && exec python3 harness.py --adapter small-sd --port 16513 --models-dir /mnt/d/casperaki-models 2>&1 | tee -a run/svc-artwork.log"
+start svc-artwork "cd $SERVING && exec python3 harness.py --adapter z-image --port 16513 --models-dir /mnt/d/casperaki-models 2>&1 | tee -a run/svc-artwork.log"
 # Sing and transcribe (vocals adapter; own venv at apps/models/services/vocals/.venv).
 start svc-vocals "cd $SERVING && exec python3 harness.py --adapter vocals --port 16514 2>&1 | tee -a run/svc-vocals.log"
 # Add ACE layer (ace-layer adapter: ACE-Step 1.5 base model, lego; runs in ACE-Step's venv at apps/models/services/ace-step/.venv).

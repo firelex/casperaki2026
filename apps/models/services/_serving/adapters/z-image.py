@@ -2,11 +2,12 @@
 
 Z-Image-Turbo (https://huggingface.co/Tongyi-MAI/Z-Image-Turbo, Apache 2.0) is a 6B distilled text-to-image model
 (Qwen3-4B text encoder): 9 steps (8 model evaluations) without guidance, at 1024 px. It replaced segmind small-sd on
-the RTX (owner 2026-12-05: "upgrade the Casperaki image generation with a better model ... start a better one on the
-spark"). It runs on spark-fa14 (aarch64, GB10, memory shared by CPU and GPU), started with --host 0.0.0.0 so datigator's
-brain reaches it: deploy/spark/artwork.sh.
+the RTX (owner 2026-12-05: "upgrade the Casperaki image generation with a better model"). It runs on the RTX as
+svc-artwork (deploy/datigator/start.sh, port 16513): the Spark switches between DeepSeek and the MiniMax pipeline and has
+no room for it beside DeepSeek (owner 2026-12-05). deploy/spark/artwork-*.sh can still run it on spark-fa14 (aarch64,
+GB10), listening with --host 0.0.0.0. About 3-8 s per 1024 px cover on the RTX.
 
-Memory: the whole pipeline stays on the GPU in bfloat16 (about 21 GB of the Spark's unified memory).
+Memory: the whole pipeline stays on the GPU in bfloat16 (about 21 GB).
 """
 from __future__ import annotations
 
