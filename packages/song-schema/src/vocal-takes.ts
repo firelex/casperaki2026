@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Song } from './schemas/song.js';
 import type { AIArtifact, AIArtifactOutput } from './schemas/ai-artifact.js';
 import { vocalTakeCanonical } from './vocal-take-input.js';
-import { isOldStutter, vocalFxTakeOf } from './vocal-fx.js';
+import { isOldStutter, VOCAL_FX_KIND, vocalFxTakeOf } from './vocal-fx.js';
 
 export { SUNG_TAKE_KINDS } from './vocal-take-input.js';
 
@@ -60,4 +60,20 @@ export function vocalSwitchesAvailable(song: Song): { tightening: boolean; dry: 
     (a) => a.kind === 'soulx-vocal' && a.muted !== true && a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal',
   );
   return { tightening: leads.some((a) => a.variants?.loose !== undefined), dry: leads.some((a) => a.variants?.dry !== undefined) };
+}
+
+/** The song as the Dry switch plays it (docs/superpowers/specs/2026-12-05-vocal-render-design.md): every sung take its
+ *  dry version (as takeOutputAsHeard picks it, so tightening still applies) with no other versions left, and no vocal
+ *  FX patches. For listening only: never saved, rendered or exported. */
+export function dryVocals(song: Song): Song {
+  return {
+    ...song,
+    aiArtifacts: song.aiArtifacts
+      .filter((a) => a.kind !== VOCAL_FX_KIND)
+      .map((a) => {
+        if (a.variants === undefined) return a;
+        const { variants: _, ...rest } = a;
+        return { ...rest, output: takeOutputAsHeard(song, a, { dry: true }) };
+      }),
+  };
 }

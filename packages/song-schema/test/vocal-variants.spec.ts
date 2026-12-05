@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isTighteningOn, parseSong, takeOutputAsHeard, vocalSwitchesAvailable, type AIArtifact, type Song } from '../src/index.js';
+import { dryVocals, isTighteningOn, parseSong, takeOutputAsHeard, vocalSwitchesAvailable, type AIArtifact, type Song } from '../src/index.js';
 
 // docs/superpowers/specs/2026-12-05-vocal-render-design.md: a sung take's dry and loose versions, the saved
 // Tightening switch and the listening-only Dry switch.
@@ -76,5 +76,20 @@ describe('vocal take variants', () => {
     expect(vocalSwitchesAvailable(songWith({}, take({ variants: ALL, muted: true })))).toEqual({ tightening: false, dry: false });
     const backing = take({ attachedTo: { scope: 'segment', segment: 'verse1', instrument: 'Backing vocals 1' }, variants: ALL });
     expect(vocalSwitchesAvailable(songWith({}, backing))).toEqual({ tightening: false, dry: false });
+  });
+
+  it('dryVocals: the takes their dry version, without variants; vocal FX artifacts gone; other artifacts kept', () => {
+    const fxArt = {
+      id: 'vocal-fx:verse1:x', kind: 'vocal-fx', modelId: 'fx', modelVersion: '1', conditioning: { hashes: ['a'.repeat(64)] },
+      output: out('e'), attachedTo: { scope: 'segment', segment: 'verse1', instrument: 'Vocal' },
+      vocalFx: { effect: 'hardTune', mode: 'replace', startSec: 1, endSec: 2, words: 'w', reason: 'r' },
+    };
+    const s = songWith({}, take({ variants: ALL }), take({ id: 'old' }), fxArt);
+    const d = dryVocals(s);
+    expect(d.aiArtifacts.map((a) => a.id)).toEqual(['soulx:verse1:Vocal', 'old']);
+    expect(d.aiArtifacts[0]!.output.sha256).toBe('b'.repeat(64));
+    expect(d.aiArtifacts[0]!.variants).toBeUndefined();
+    expect(d.aiArtifacts[1]!.output.sha256).toBe('a'.repeat(64));
+    expect(dryVocals({ ...s, vocals: { tightening: false } }).aiArtifacts[0]!.output.sha256).toBe('d'.repeat(64));
   });
 });
