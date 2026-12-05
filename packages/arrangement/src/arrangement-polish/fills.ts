@@ -30,6 +30,7 @@ import {
 } from './data.js';
 import { segmentType } from './segment-type.js';
 import { figureFill, fillFamily, SongFills, type FillFamily, type FillSize } from './fill-vocabulary.js';
+import { hasEdmBuilds } from './edm-builds.js';
 
 /** The generator param giving named sections their own fills (owner 2026-12-02 on Casper Pop: "the fill mid-chorus is
  *  a tad too boring", and the clap roll in the rap verse): section name -> fill slot -> a figure of the fill vocabulary
@@ -115,6 +116,8 @@ export function generateFills(
   ctx: GeneratorContext,
   structure: SongStructure,
   selection: SelectionResult,
+  /** The sections a snare roll ends (EDM builds: no end fill over a roll). */
+  rolled: ReadonlySet<string> = new Set(),
 ): ArrangementFills {
   const rules = loadArrangementRules();
   const bank = loadFillBank();
@@ -135,7 +138,12 @@ export function generateFills(
   // draws stay as they were.
   // EDM's club fills come with its club rules (songs made before them keep the electronic set).
   const family = ctx.recipe?.partsPlan === 'club' || ctx.recipe?.partsPlan === 'clubExtended' ? 'club' : fillFamily(ctx.params.genre);
-  const songFills = new SongFills(ctx.rng.fork('fills/vocabulary'), family, withLessons(ctx));
+  // EDM builds (owner 2026-12-05): a fill ends every section no roll ends, fills carry accents and ghost notes, and the
+  // 4th- and 12th-bar fills go only where the engine plays them (sections of 16 bars or more).
+  const builds = hasEdmBuilds(ctx);
+  const songFills = new SongFills(ctx.rng.fork('fills/vocabulary'), family, withLessons(ctx), builds);
+  /** End fills so far by section type: a type's second end fill is bigger than its first. */
+  const endFills = new Map<string, number>();
   const lessons = recipeLessons(ctx);
   // The first section of each type's fills, for the lessons' repeated fills.
   const firstOfType = new Map<string, FillBlock>();
@@ -155,7 +163,9 @@ export function generateFills(
     const nextSegment: Segment | undefined = structure[i + 1];
     const nextType = nextSegment ? segmentType(nextSegment.name) : undefined;
 
-    const drawn = buildFillBlockForSegment(rng, segment, rule, bank, nextType, styleBranch, type, ctx.params.genre, isRich, songFills);
+    const legacyDrawn = buildFillBlockForSegment(rng, segment, rule, bank, nextType, styleBranch, type, ctx.params.genre, isRich, songFills, builds);
+    const drawn = builds && nextSegment && !rolled.has(segment.name) ? withEndFill(legacyDrawn, songFills, nextType === 'chorus' || (endFills.get(type) ?? 0) > 0 ? 'big' : 'medium') : legacyDrawn;
+    if (drawn !== legacyDrawn) endFills.set(type, (endFills.get(type) ?? 0) + 1);
     const nudged = lessons ? withLessonFills(drawn, lessons, type, firstOfType.get(type), (what) => ctx.rng.fork(`fills/lessons/${what}/${segment.name}`)) : drawn;
     if (nudged && !firstOfType.has(type)) firstOfType.set(type, nudged);
     const block = withSectionFills(
@@ -169,6 +179,13 @@ export function generateFills(
   }
 
   return { bySegment };
+}
+
+/** EDM builds: the section ends with a fill of `size` from the song's vocabulary (unless it has one already). */
+function withEndFill(block: FillBlock | undefined, songFills: SongFills, size: FillSize): FillBlock | undefined {
+  const patterns = (block?.patterns ?? {}) as Record<string, Record<string, string>>;
+  if (patterns['patternEndOfSegment']) return block;
+  return { reset: block?.reset ?? false, patterns: { ...patterns, patternEndOfSegment: songFills.next(size) } };
 }
 
 /** The recipe's lessons on a section's drawn fills, each a coin from its own stream: fills left out of lighter sections
@@ -246,6 +263,7 @@ function buildFillBlockForSegment(
   genre: string,
   isRich: boolean,
   songFills: SongFills,
+  builds: boolean,
 ): FillBlock | undefined {
   const barCount = segment.bars.length;
 
@@ -265,6 +283,8 @@ function buildFillBlockForSegment(
     const category = resolveCategoryForSlot(slot, inner, nextType, rng);
     if (!category) continue;
     if (!slotApplies(slot, barCount)) continue;
+    // The engine plays a 4th- or 12th-bar fill only in a section of 16 bars or more (Resolver.h applyDrumFill).
+    if (builds && (slot === 'patternFourthBar' || slot === 'patternTwelfthBar') && barCount < 16) continue;
     slotCategories[slot] = category;
   }
 

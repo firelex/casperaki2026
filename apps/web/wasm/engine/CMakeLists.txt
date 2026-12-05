@@ -117,6 +117,8 @@ target_compile_definitions(audio_clips_test PRIVATE
 # transitionPattern (EDM snare roll) resolution + its -12 dB lane trim.
 add_executable(transition_pattern_test test/transition_pattern_test.cpp)
 target_link_libraries(transition_pattern_test PRIVATE aw_fx)
+add_executable(build_roll_test test/build_roll_test.cpp)
+target_link_libraries(build_roll_test PRIVATE aw_fx)
 
 # Matchering mastering port (legacy JUCE matchering -> portable C++; audio/Matchering.h).
 # KISS FFT (vendor/kissfft, BSD-3-Clause) is compiled into each target that masters.
@@ -144,6 +146,7 @@ add_test(NAME fixed_velocity_test COMMAND fixed_velocity_test)
 add_test(NAME guitar_strum_position_test COMMAND guitar_strum_position_test)
 add_test(NAME arpeggio_test COMMAND arpeggio_test)
 add_test(NAME transition_pattern_test COMMAND transition_pattern_test)
+add_test(NAME build_roll_test COMMAND build_roll_test)
 add_test(NAME live_standin_test COMMAND live_standin_test)
 add_test(NAME matchering_test COMMAND matchering_test
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../casperaki_engine/dependencies/matchering/Source/atemlos.json

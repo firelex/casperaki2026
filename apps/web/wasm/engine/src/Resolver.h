@@ -636,7 +636,7 @@ private:
                         for (int i = 0; i < (int)s.size(); ++i) {
                             const int step = currentBar * segSpb + i * scale;
                             if (step < 0 || step >= numSteps) continue;
-                            if (s[i] == 'x')      hitMaps[g][{ch, step}] = drumVelocity(step, segSpb, hipHopDrums);
+                            if (s[i] == 'x' || s[i] == 'a' || s[i] == 'g') hitMaps[g][{ch, step}] = drumHitVelocity(s[i], step, segSpb, hipHopDrums);
                             else if (s[i] == '0') hitMaps[g].erase({ch, step});
                         }
                     }
@@ -811,6 +811,29 @@ private:
     // channel order was the hash order (on libstdc++ {"C1","G1"} iterates G1, C1);
     // the port uses samples[] order, the engine adapter's contract
     // (packages/engine-adapter/src/transitions.ts: channel i plays samples[i]).
+    static double riseField(const nlohmann::ordered_json& rise, const char* name, double lo, double hi, const std::string& at) {
+        if (!rise.contains(name) || !rise.at(name).is_number())
+            throw std::runtime_error(at + ": rise needs a numeric `" + name + "`");
+        const double v = rise.at(name).get<double>();
+        if (!(v >= lo && v <= hi))
+            throw std::runtime_error(at + ": rise `" + name + "` " + std::to_string(v) + " is outside " + std::to_string(lo) + ".." + std::to_string(hi));
+        return v;
+    }
+    static void applyRollRise(const nlohmann::ordered_json& rise, StepPattern& p, const std::string& at) {
+        if (!rise.is_object() || rise.size() != 3) throw std::runtime_error(at + ": rise must be {fromVelocity, toVelocity, semitones}");
+        const double from = riseField(rise, "fromVelocity", 0.05, 1.0, at);
+        const double to = riseField(rise, "toVelocity", 0.05, 1.0, at);
+        const double semis = riseField(rise, "semitones", 0.0, 24.0, at);
+        if (p.hits.empty()) return;
+        int first = p.hits.front().step, last = first;
+        for (const auto& h : p.hits) { first = std::min(first, h.step); last = std::max(last, h.step); }
+        for (auto& h : p.hits) {
+            const double t = last > first ? (double)(h.step - first) / (double)(last - first) : 1.0;
+            h.vel = (int)std::lround(127.0 * (from + (to - from) * t));
+            h.semis = (float)(semis * t);
+        }
+    }
+
     void resolveTransitionPatternInstrument(const Inst& inst, ResolvedEvents& out) {
         const std::string where = "transitionPattern instrument '" + inst.name + "'";
         if (!inst.data.contains("samples") || !inst.data.at("samples").is_array()
@@ -858,9 +881,17 @@ private:
                     throw std::runtime_error(at + ": pattern channel '" + it.key() + "' is not a string");
                 grids.push_back(retainPatternStepChars(it.value().get<std::string>()));
             }
-            const int barsCount = (int)grids.front().size() / 32;
+            const nlohmann::ordered_json& details = otd.at("config").at("details");
+            int stepsPerBar = 32;
+            if (details.contains("stepsPerBar")) {
+                if (!details.at("stepsPerBar").is_number_integer()
+                    || (details.at("stepsPerBar").get<int>() != 32 && details.at("stepsPerBar").get<int>() != 192))
+                    throw std::runtime_error(at + ": `stepsPerBar` must be 32 or 192");
+                stepsPerBar = details.at("stepsPerBar").get<int>();
+            }
+            const int barsCount = (int)grids.front().size() / stepsPerBar;
             if (barsCount == 0) continue;
-            const int numSteps = 32 * barsCount;
+            const int numSteps = stepsPerBar * barsCount;
 
             // (int) cast of sequenceStartPosition mirrors `(int) transitionData[...] / 8.0`.
             const double ssp = (double)(int)td->at("sequenceStartPosition").get<double>();
@@ -873,6 +904,9 @@ private:
             for (int ci = 0; ci < (int)grids.size(); ++ci)
                 for (int i = 0; i < (int)grids[(size_t)ci].size() && i < numSteps; ++i)
                     if (grids[(size_t)ci][(size_t)i] == 'x') p.hits.push_back(StepHit{ci, i, 127});
+            // A build's rise (owner 2026-12-05): from the roll's first hit to its last, the velocity ramps from
+            // fromVelocity to toVelocity and the pitch from 0 up to `semitones`.
+            if (details.contains("rise")) applyRollRise(details.at("rise"), p, at);
             c.patterns.push_back(std::move(p));
             track.clips.push_back(std::move(c));
         }

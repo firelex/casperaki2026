@@ -81,6 +81,7 @@ import {
   TRANSITION_TAG_TO_LOW_LEVEL,
   buildNoiseRiseBlock,
   buildSnareRollPatternAssets,
+  type SnareRollRise,
   buildTransitionAssets,
   computeSnareRollTiming,
   computeTransitionTiming,
@@ -1377,7 +1378,7 @@ export function toEngineFixture(
         // is lowered through a distinct path (docs/54n; engine
         // TransitionPattern.h).
         if (tag === EDM_SNARE_DRUM_ROLL_TAG) {
-          const rollEntry = entry as { pattern?: Record<string, string>; lengthInBars?: number };
+          const rollEntry = entry as { pattern?: Record<string, string>; lengthInBars?: number; stepsPerBar?: number; rise?: SnareRollRise };
           if (!rollEntry.pattern || typeof rollEntry.lengthInBars !== 'number') {
             transitionsDropped.push({ segment: seg.name, tag, reason: 'edmSnareDrumRoll entry missing pattern/lengthInBars (brain did not attach a grid)' });
             continue;
@@ -1395,6 +1396,8 @@ export function toEngineFixture(
             segmentName: seg.name, instId, sampleIds: [sampleId0, sampleId1],
             filenameIndex: nextFilenameIdx++, samples: snares,
             pattern: rollEntry.pattern, lengthInBars: rollEntry.lengthInBars, timing: rollTiming,
+            ...(rollEntry.stepsPerBar !== undefined ? { stepsPerBar: rollEntry.stepsPerBar } : {}),
+            ...(rollEntry.rise !== undefined ? { rise: rollEntry.rise } : {}),
           });
           instruments.push({ filename: builtRoll.inst.filename, json: builtRoll.inst.json });
           const rollSegArr = newArrangement[seg.name];

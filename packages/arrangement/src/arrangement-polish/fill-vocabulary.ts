@@ -211,6 +211,33 @@ const ghostPush: Figure = ({ rng, grid, start }) => {
   grid.hit('snareDrum2', start + rng.pick([2, 2, 2, 6].filter((d) => start + d < SLOTS_PER_BAR)));
 };
 
+/** The lanes that take accents and ghost notes: the snares, the clap and the toms (not the kick or the hats). */
+const ACCENTED = new Set([...BACKBEAT, ...TOMS]);
+
+/**
+ * Accents and ghost notes (owner 2026-12-05, EDM fills "more varied/professional"): on each snare, clap or tom lane the
+ * fill's last hit is an accent ('a', full velocity) and its hits between beats in the first half of the window are
+ * ghost notes ('g', soft), so a fill grows into the downbeat instead of every hit at the level of its place in the bar.
+ */
+export function withAccents(grids: Readonly<Record<string, string>>, start: number): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [lane, grid] of Object.entries(grids)) {
+    if (!ACCENTED.has(lane)) {
+      out[lane] = grid;
+      continue;
+    }
+    const cells = [...grid];
+    const hits = cells.flatMap((c, i) => (c === 'x' && i >= start ? [i] : []));
+    const half = start + (SLOTS_PER_BAR - start) / 2;
+    hits.forEach((slot, k) => {
+      if (k === hits.length - 1) cells[slot] = 'a';
+      else if (slot < half && slot % SLOTS_PER_BEAT !== 0) cells[slot] = 'g';
+    });
+    out[lane] = cells.join('');
+  }
+  return out;
+}
+
 /** The figures by name, and how often each family reaches for them. */
 const FIGURES: Readonly<Record<string, Figure>> = { roll, stutter, push, gap, openLift, kickRun, callResponse, tomRun, flams, dotted, ghostPush };
 const FAMILY_WEIGHTS: Readonly<Record<FillFamily, Readonly<Record<string, number>>>> = {
@@ -259,6 +286,8 @@ export class SongFills {
     private readonly family: FillFamily,
     /** The song is made with the figures learned from feedback (LESSON_WEIGHTS). */
     lessons = false,
+    /** The fills carry accents and ghost notes (withAccents; EDM builds). */
+    private readonly accents = false,
   ) {
     const weights = lessons ? { ...FAMILY_WEIGHTS[family], ...LESSON_WEIGHTS[family] } : FAMILY_WEIGHTS[family];
     const size = rng.pick([4, 5, 6]);
@@ -288,7 +317,7 @@ export class SongFills {
       const start = SLOTS_PER_BAR - beats * SLOTS_PER_BEAT;
       const grid = new FillGrid(start);
       FIGURES[name]!({ rng: this.rng, grid, start, family: this.family });
-      const grids = grid.toGrids();
+      const grids = this.accents ? withAccents(grid.toGrids(), start) : grid.toGrids();
       const key = JSON.stringify(Object.entries(grids).sort());
       last = grids;
       if (this.used.has(key)) continue;

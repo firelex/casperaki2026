@@ -476,7 +476,7 @@ private:
     // vel = note velocity 0..1 (native te::SamplerPlugin uses getFloatVelocity =
     // midiVel/127; sampledNoteGains applies gainDb - 20*(1-vel)). Default 0.75 = the
     // legacy no-mix constant (kept when mixEnabled is off for byte-identity).
-    struct Event { long sample; bool on; int note; float vel = 0.75f; };
+    struct Event { long sample; bool on; int note; float vel = 0.75f; float semis = 0.0f; };
 
     // A lane's live gain: `gain` now, ramping linearly to `target` over `left`
     // more frames. Unity and settled -> apply() is a no-op (byte-identical).
@@ -534,7 +534,7 @@ private:
                 const Event& e = events[cursor];
                 int off = (int)(e.sample - pos);
                 if (off < 0) off = 0;
-                if (e.on) sampler.noteOn(e.note, off, e.vel);
+                if (e.on) sampler.noteOn(e.note, off, e.vel, e.semis);
                 else sampler.noteOff(e.note, off);
                 ++cursor;
             }
@@ -569,7 +569,7 @@ private:
             cursor = i;
             for (size_t k = 0; k < i; ++k) {
                 const Event& e = events[k];
-                if (e.on) sampler.restoreNote(e.note, e.vel, frame - e.sample, lastOff[e.note] > (long)k);
+                if (e.on) sampler.restoreNote(e.note, e.vel, frame - e.sample, lastOff[e.note] > (long)k, e.semis);
             }
         }
     };
@@ -1222,7 +1222,7 @@ private:
                     // velocity, so it stays at the default 96 (StepClip.h:178) -> -4.9 dB.
                     const float vel = mixEnabled_ ? ((float)h.vel / 127.0f) * kStepChannelVelocity : 0.75f;
                     src->events.push_back({(long)std::lround(onSec * sampleRate_), true,
-                                           channels[(size_t)h.ch].n, vel});
+                                           channels[(size_t)h.ch].n, vel, h.semis});
                 }
             }
         }
