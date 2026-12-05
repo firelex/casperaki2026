@@ -243,6 +243,18 @@ describe('1 in 360', { timeout: 60_000 }, () => {
     expect(store.listTasks('me', '').filter((t) => t.kind === 'castingScript')).toEqual([]);
   });
 
+  it('lists and submits beside soundtracks stored in an older shape (they are read only for their script)', async () => {
+    const mia = avatar('Mia', 'kesha');
+    store.insertTask({ id: 'old-script', ownerId: 'me', songId: SONGS.plain, kind: 'castingScript', input: '', startedAt: 't0', options: { avatarId: mia.id, outcome: 'threeOne', title: 'Plain', singerName: 'Kesha', singerDescription: null, avatarName: 'Mia' } });
+    store.setTaskState('old-script', { state: 'failed', result: null, message: 'old', finishedAt: 't0' });
+    // Before voices had a reference text.
+    store.insertTask({ id: 'old-sound', ownerId: 'me', songId: SONGS.plain, kind: 'castingSoundtrack', input: '', startedAt: 't0', options: { scriptTaskId: 'old-script', singerVoice: { description: 'x', seed: 1 } } });
+    store.setTaskState('old-sound', { state: 'failed', result: null, message: 'old', finishedAt: 't0' });
+    expect((await get('/api/talent/castings')).status).toBe(200);
+    random = () => 0.1;
+    expect((await submit({ songId: SONGS.chorusRap, avatarId: mia.id, rapperId: avatar('Zoe', 'karla').id })).status).toBe(202);
+  });
+
   it('writes the script, then makes the soundtrack by itself; the casting goes from writing to ready', async () => {
     const mia = avatar('Mia', 'kesha');
     const zoe = avatar('Zoe', 'karla');
