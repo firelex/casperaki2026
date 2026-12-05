@@ -21,6 +21,7 @@ import { isAbsolute, join, normalize } from 'node:path';
 import { Router, type Request, type Response } from 'express';
 
 import { LIVE_PUBLIC } from '../casting/live.js';
+import { storedCastingScript } from '../casting/writer.js';
 
 import type { SongsStore } from '../store.js';
 import { CASTING_VIDEO_FILE, CASTING_VIDEO_STAGE, TaskError, type BackgroundTasks } from '../tasks/tasks.js';
@@ -125,7 +126,7 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
     if (!admin(req, res)) return;
     const done = latest(deps.ownerOf(req), req.params.id, 'castingScript');
     if (!done) return res.status(404).json({ error: 'not_found', message: 'No casting script has been written for this song yet.' });
-    return res.json({ script: done.result, taskId: done.id });
+    return res.json({ script: storedCastingScript(done.result), taskId: done.id });
   });
 
   router.get('/api/songs/:id/casting/live', async (req, res, next) => {

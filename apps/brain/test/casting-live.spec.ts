@@ -20,7 +20,7 @@ import { LIVE_CROWD_PEOPLE, liveCastingKey } from '../src/casting/live.js';
 import { performanceLevels } from '../src/casting/video.js';
 import { layOut, type CastingTimeline } from '../src/casting/timeline.js';
 import { lineVoices } from '../src/casting/voices.js';
-import type { CastingScript } from '../src/casting/writer.js';
+import { storedCastingScript, type CastingScript, type ScriptLine } from '../src/casting/writer.js';
 import { EventHub } from '../src/events.js';
 import { createCastingRouter } from '../src/routes/casting.js';
 import { wavLevels } from '../src/routes/renders.js';
@@ -31,14 +31,16 @@ import { songTiming } from '../src/video/videoInput.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const songId = 'abcdef0123456789';
-const line = (speaker: string, text: string, gesture = 'nod') => ({ speaker, text, delivery: 'calm', gesture }) as CastingScript['banter'][number];
-const script: CastingScript = {
+const line = (speaker: string, text: string, gesture = 'nod') => ({ speaker, text, delivery: 'calm', gesture }) as ScriptLine;
+/** A script stored before the director (three fixed scenes, no plan): read as the default plan. */
+const stored = {
   outcome: 'threeOne',
   votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'no' },
   backstage: [line('narrator', 'This is Kesha.', 'none')],
   banter: [line('bob', 'Come on in!'), line('singer', 'Hi, I am Kesha.', 'shrug')],
   verdicts: [line('bob', 'No from me.', 'shakeHead'), line('nicky', 'Yes!', 'clap'), line('love', 'Yes.'), line('ice', 'Yes.', 'point')],
 };
+const script: CastingScript = storedCastingScript(stored);
 const recipe = { pack: 'drophunter', parts: { body: '0' }, textures: {}, colors: {} };
 
 describe('the live casting', () => {
@@ -123,7 +125,7 @@ describe('the live casting', () => {
   /** A finished script (for the avatar) and soundtrack (its timeline, its WAV: a tone growing louder). */
   const soundtrack = (avatarId: string) => {
     store.insertTask({ id: 'script-1', ownerId: 'me', songId, kind: 'castingScript', input: '', startedAt: 't', options: { avatarId, outcome: 'threeOne', title: 'Electric Daydream', singerName: 'Kesha', singerDescription: null, avatarName: 'Mia' } });
-    store.setTaskState('script-1', { state: 'done', result: script, message: null, finishedAt: 't1' });
+    store.setTaskState('script-1', { state: 'done', result: stored, message: null, finishedAt: 't1' });
     store.insertTask({ id: 'sound-1', ownerId: 'me', songId, kind: 'castingSoundtrack', input: canonical, startedAt: 't', options: { scriptTaskId: 'script-1', singerVoice: { description: 'x', seed: 1, referenceText: 'x' } } });
     store.setTaskState('sound-1', { state: 'done', result: { ...timeline, music: { applause: 'a.wav' } }, message: null, finishedAt: 't2' });
     const out = join(dir, 'files', 'sound-1', 'soundtrack');

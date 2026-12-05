@@ -61,13 +61,15 @@ describe('the song facts', () => {
 
 // ---- the writer, against a scripted fake model
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
-import { writeScript, type CastingScript } from '../src/casting/writer.js';
+import { checkCastingPlan, DEFAULT_CASTING_PLAN, type CastingPlan } from '@casperaki/video';
+import { NARRATOR_ANGLE_MEANING } from '../src/casting/director.js';
+import { storedCastingScript, writeScript, type CastingScript } from '../src/casting/writer.js';
 
 type Plan = { beats: string[]; turns: { speaker: string; intent: string; words?: number }[] };
 const words = (n: number) => Array.from({ length: n }, (_, i) => (i === 0 ? 'Well' : 'word')).join(' ') + '.';
 const PLANS: Record<string, Plan> = {
   backstage: { beats: ['who she is', 'the song'], turns: Array.from({ length: 5 }, (_, i) => ({ speaker: 'Narrator', intent: `part ${i}` })) },
-  banter: {
+  meeting: {
     beats: ['greeting', 'question', 'teasing'],
     turns: [
       { speaker: 'Bob', intent: 'greets warmly' },
@@ -91,7 +93,26 @@ const PLANS: Record<string, Plan> = {
     ],
   },
 };
-const sceneOf = (system: string) => (system.includes('backstage') ? 'backstage' : system.includes('yes-or-no round') ? 'verdicts' : 'banter');
+const sceneOf = (system: string) =>
+  system.includes('The scene: backstage')
+    ? 'backstage'
+    : system.includes('yes-or-no round')
+      ? 'verdicts'
+      : system.includes('sit at their desk in the hall')
+        ? 'judgesChat'
+        : system.includes('one more question')
+          ? 'question'
+          : system.includes('talk it over among themselves')
+            ? 'discussion'
+            : system.includes('last word of the show')
+              ? 'closing'
+              : 'meeting';
+/** Today's show with Bob meeting the singer at length. */
+const PLAN: CastingPlan = {
+  ...DEFAULT_CASTING_PLAN,
+  narrator: { ...DEFAULT_CASTING_PLAN.narrator, words: 80 },
+  moments: [{ ...DEFAULT_CASTING_PLAN.moments[0]!, length: 'long', speakers: ['bob', 'singer'] }, DEFAULT_CASTING_PLAN.moments[1]!],
+};
 
 function fakeModel(over: { plan?: Partial<Record<string, Plan>>; turn?: (n: number) => unknown; wordsPerTurn?: number } = {}) {
   const calls: ChatMessage[][] = [];
@@ -106,25 +127,28 @@ function fakeModel(over: { plan?: Partial<Record<string, Plan>>; turn?: (n: numb
         return JSON.stringify({ ...plan, turns: plan.turns.map((t) => ({ words: 12, ...t })) });
       }
       turns += 1;
-      const voteTurn = system.includes('This is your vote turn');
-      return JSON.stringify(over.turn?.(turns) ?? { text: words(over.wordsPerTurn ?? 14) + (voteTurn ? ' Yes.' : ''), delivery: 'warm', gesture: 'nod' });
+      const vote = /This is your vote turn: say plainly, with the word "(yes|no)"/u.exec(system)?.[1];
+      return JSON.stringify(over.turn?.(turns) ?? { text: words(over.wordsPerTurn ?? 10) + (vote ? ` ${vote}.` : ''), delivery: 'warm', gesture: 'nod' });
     },
   };
   return { chat, calls };
 }
 const facts = { ...castingFacts(song, 'Electric Daydream', { name: 'Kesha', description: 'a bright, clear pop voice' }, 'Mia', null), quotes: ['Hands up, hands up, under the lights'] };
 const yes = { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'yes' } as const;
-const run = (chat: ChatModel, signal = new AbortController().signal, f = facts) => writeScript(chat, f, 'fourYes', yes, signal);
+const run = (chat: ChatModel, signal = new AbortController().signal, f = facts, plan = PLAN) => writeScript(chat, f, 'fourYes', yes, plan, signal);
 
 describe('the writer', () => {
-  it('writes the three scenes, line by line, the narrator alone backstage and Ice last in the verdicts', async () => {
+  it('writes the plan\'s scenes, line by line, the narrator alone backstage and Ice last in the verdicts', async () => {
     const { chat, calls } = fakeModel();
     const script: CastingScript = await run(chat);
+    expect(script.plan).toEqual(PLAN);
     expect(script.backstage.map((l) => l.speaker)).toEqual(Array(5).fill('narrator'));
-    expect(script.banter.map((l) => l.speaker)).toEqual(['bob', 'singer', 'bob', 'singer', 'bob']);
-    expect(script.verdicts.at(-1)!.speaker).toBe('singer');
-    expect(script.verdicts.at(-2)!.speaker).toBe('ice');
-    expect(script.verdicts[0]).toMatchObject({ delivery: 'warm', gesture: 'nod' });
+    expect(script.moments.map((m) => m.kind)).toEqual(['meeting', 'verdicts']);
+    const [meeting, verdicts] = script.moments.map((m) => m.lines);
+    expect(meeting!.map((l) => l.speaker)).toEqual(['bob', 'singer', 'bob', 'singer', 'bob']);
+    expect(verdicts!.at(-1)!.speaker).toBe('singer');
+    expect(verdicts!.at(-2)!.speaker).toBe('ice');
+    expect(verdicts![0]).toMatchObject({ delivery: 'warm', gesture: 'nod' });
     // The narrator is never seen: no gesture.
     expect(script.backstage.every((l) => l.gesture === 'none')).toBe(true);
     expect(calls).toHaveLength(3 + 5 + 5 + 8);
@@ -170,13 +194,15 @@ describe('the writer', () => {
     const iceDoesNotStart = { ...PLANS.verdicts!, turns: [t[0]!, t[1]!, t[3]!, t[2]!, t[4]!, t[5]!, t[6]!, t[7]!] };
     await expect(run(fakeModel({ plan: { verdicts: iceDoesNotStart } }).chat)).rejects.toThrow(/Ice must start the vote round/);
     const noThanks = { ...PLANS.verdicts!, turns: t.slice(0, 7) };
-    await expect(run(fakeModel({ plan: { verdicts: noThanks } }).chat)).rejects.toThrow(/must speak once, last/);
-    const twoJudges = { ...PLANS.banter!, turns: [...PLANS.banter!.turns.slice(0, 4), { speaker: 'Ice', intent: 'go' }] };
-    await expect(run(fakeModel({ plan: { banter: twoJudges } }).chat)).rejects.toThrow(/exactly one judge speaks/);
+    // Seven turns: short verdicts (six or seven turns) in the show's plan.
+    const shortVerdicts: CastingPlan = { ...PLAN, moments: [PLAN.moments[0]!, { ...PLAN.moments[1]!, length: 'short' }] };
+    await expect(run(fakeModel({ plan: { verdicts: noThanks } }).chat, undefined, facts, shortVerdicts)).rejects.toThrow(/must speak once, last/);
+    const twoJudges = { ...PLANS.meeting!, turns: [...PLANS.meeting!.turns.slice(0, 4), { speaker: 'Ice', intent: 'go' }] };
+    await expect(run(fakeModel({ plan: { meeting: twoJudges } }).chat)).rejects.toThrow(/meeting plan gives turn 5 to "Ice", who is not in the scene/);
   });
   it('needs a vote turn for every judge, Ice\'s last, each vote said plainly; a judge voting no is unconvinced throughout', async () => {
     const { chat, calls } = fakeModel();
-    await writeScript(chat, facts, 'threeOne', { ...yes, bob: 'no' }, new AbortController().signal).catch(() => undefined);
+    await writeScript(chat, facts, 'threeOne', { ...yes, bob: 'no' }, PLAN, new AbortController().signal).catch(() => undefined);
     const bobVerdict = calls.find((c) => c[0]!.content.includes('spoken by Bob') && c[0]!.content.includes('did NOT like'));
     expect(bobVerdict?.[0]!.content).toMatch(/what this turn is for is "react honestly to a song Bob did not like, and give the no"/);
     // Bob speaks twice: only his last turn is his vote turn.
@@ -184,7 +210,7 @@ describe('the writer', () => {
     const { chat: c2, calls: k2 } = fakeModel({ plan: { verdicts: bobTwice } });
     await run(c2);
     expect(k2.filter((c) => c[0]!.content.includes('spoken by Bob') && c[0]!.content.includes('This is your vote turn'))).toHaveLength(1);
-    // Bob's vote turn (the fourth verdicts turn, after 5 backstage and 5 banter lines) says no although his vote is yes.
+    // Bob's vote turn (the fourth verdicts turn, after 5 backstage and 5 meeting lines) says no although his vote is yes.
     await expect(run(fakeModel({ turn: (n) => (n === 14 ? { text: 'Sorry, it is a no from me.', delivery: 'x', gesture: 'nod' } : undefined) }).chat)).rejects.toThrow(/verdicts, turn 4 \(Bob\).*yes/);
   });
   it('lets the singer react only once in the verdicts, and has the narrator name them first', async () => {
@@ -208,8 +234,8 @@ describe('the writer', () => {
     expect(verdictLine[0]!.content).toMatch(/Say the vote with conviction/);
   });
   it('refuses an empty line or an unknown gesture, naming the turn', async () => {
-    await expect(run(fakeModel({ turn: (n) => (n === 7 ? { text: ' ', delivery: 'x', gesture: 'nod' } : undefined) }).chat)).rejects.toThrow(/banter, turn 2/);
-    await expect(run(fakeModel({ turn: (n) => (n === 6 ? { text: 'Hi.', delivery: 'x', gesture: 'moonwalk' } : undefined) }).chat)).rejects.toThrow(/banter, turn 1/);
+    await expect(run(fakeModel({ turn: (n) => (n === 7 ? { text: ' ', delivery: 'x', gesture: 'nod' } : undefined) }).chat)).rejects.toThrow(/meeting, turn 2/);
+    await expect(run(fakeModel({ turn: (n) => (n === 6 ? { text: 'Hi.', delivery: 'x', gesture: 'moonwalk' } : undefined) }).chat)).rejects.toThrow(/meeting, turn 1/);
   });
   it('refuses a scene far longer or shorter than its time, naming its length', async () => {
     await expect(run(fakeModel({ wordsPerTurn: 80 }).chat)).rejects.toThrow(/backstage.*400 words/);
@@ -263,5 +289,113 @@ describe('review fixes', () => {
     const { chat, calls } = fakeModel({ plan: { backstage: many } });
     await expect(run(chat)).rejects.toThrow(/backstage plan has 25 turns.*4 to 7/);
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe('the writer follows the director\'s plan', () => {
+  const all = ['ice', 'nicky', 'love', 'bob', 'singer'] as const;
+  const plan = (moments: CastingPlan['moments']): CastingPlan => ({
+    narrator: { angle: 'nerves', opening: 'with the clock ticking', words: 60 },
+    backstage: [{ beat: 'pace', share: 1 }],
+    moments,
+    cameras: { backstage: 'roomWide', door: 'faceOn', performance: 'stageFront' },
+  });
+  const before = plan([
+    { kind: 'judgesChat', length: 'short', speakers: ['nicky', 'bob'], purpose: 'Nicky teases Bob about his shoes', camera: 'sideOn' },
+    { kind: 'meeting', length: 'short', speakers: ['love', 'singer'], purpose: 'Love welcomes her', camera: 'deskWide' },
+    { kind: 'question', length: 'short', speakers: ['love', 'singer'], purpose: 'Love asks who the song is for', camera: 'overShoulder' },
+    { kind: 'verdicts', length: 'short', speakers: [...all], purpose: 'the votes', camera: 'deskWide' },
+    { kind: 'closing', length: 'short', speakers: ['narrator', 'singer'], purpose: 'a goodbye', camera: 'fromAudience' },
+  ]);
+  const after = plan([
+    { kind: 'meeting', length: 'short', speakers: ['bob', 'singer'], purpose: 'Bob says hello', camera: 'deskWide' },
+    { kind: 'discussion', length: 'short', speakers: ['ice', 'nicky'], purpose: 'Ice and Nicky disagree about the chorus', camera: 'fromAudience' },
+    { kind: 'verdicts', length: 'short', speakers: [...all], purpose: 'the votes', camera: 'deskWide' },
+    { kind: 'closing', length: 'short', speakers: ['ice'], purpose: 'Ice has the last word', camera: 'sideOn' },
+  ]);
+  const turns = (...speakers: string[]) => ({ beats: ['x'], turns: speakers.map((speaker) => ({ speaker, intent: 'x' })) });
+  const scenePlans = {
+    backstage: PLANS.backstage!,
+    judgesChat: turns('Nicky', 'Bob', 'Nicky'),
+    question: turns('Love', 'Kesha'),
+    verdicts: turns('Ice', 'Bob', 'Nicky', 'Love', 'Ice', 'Kesha'),
+    discussion: turns('Ice', 'Nicky', 'Ice'),
+  };
+  const planned = (calls: ChatMessage[][]) => calls.filter((c) => c[0]!.content.startsWith('You plan')).map((c) => sceneOf(c[0]!.content));
+
+  it('writes the narrator then each moment in the plan\'s order, with exactly its speakers', async () => {
+    expect(checkCastingPlan(before)).toEqual([]);
+    const { chat, calls } = fakeModel({ plan: { ...scenePlans, meeting: turns('Love', 'Kesha', 'Love'), closing: turns('Narrator', 'Kesha') } });
+    const script = await run(chat, undefined, facts, before);
+    expect(planned(calls)).toEqual(['backstage', 'judgesChat', 'meeting', 'question', 'verdicts', 'closing']);
+    expect(script.plan).toEqual(before);
+    expect(script.moments.map((m) => [m.kind, [...new Set(m.lines.map((l) => l.speaker))].sort()])).toEqual([
+      ['judgesChat', ['bob', 'nicky']],
+      ['meeting', ['love', 'singer']],
+      ['question', ['love', 'singer']],
+      ['verdicts', ['bob', 'ice', 'love', 'nicky', 'singer']],
+      ['closing', ['narrator', 'singer']],
+    ]);
+    // The narrator is heard, never seen, in the closing too.
+    expect(script.moments.at(-1)!.lines.find((l) => l.speaker === 'narrator')!.gesture).toBe('none');
+  });
+  it('plans each moment to its length\'s turns and words and its purpose, the narrator to the plan\'s angle', async () => {
+    const { chat, calls } = fakeModel({ plan: { ...scenePlans, meeting: turns('Love', 'Kesha', 'Love'), closing: turns('Narrator', 'Kesha') } });
+    await run(chat, undefined, facts, before);
+    const system = (scene: string) => calls.find((c) => c[0]!.content.startsWith('You plan') && sceneOf(c[0]!.content) === scene)![0]!.content;
+    expect(system('backstage')).toContain(NARRATOR_ANGLE_MEANING.nerves);
+    expect(system('backstage')).toContain('with the clock ticking');
+    expect(system('backstage')).toMatch(/about 60 spoken words/);
+    expect(system('judgesChat')).toMatch(/between 2 and 3 turns/);
+    expect(system('judgesChat')).toMatch(/about 30 spoken words/);
+    expect(system('judgesChat')).toContain('Nicky teases Bob about his shoes');
+    expect(system('judgesChat')).toMatch(/Only these people speak in this scene, and each of them at least once: Nicky, Bob\./);
+    expect(system('question')).toMatch(/between 2 and 2 turns/);
+    // With a question to come, the meeting does not yet invite the singer to begin; the question does.
+    expect(system('meeting')).not.toMatch(/invites them to begin/);
+    expect(system('question')).toMatch(/invites Kesha to begin/);
+    expect(system('verdicts')).toMatch(/between 6 and 7 turns/);
+    expect(system('closing')).toMatch(/last word of the show/);
+  });
+  it('keeps the votes out of a discussion after the song', async () => {
+    const { chat, calls } = fakeModel({ plan: { ...scenePlans, meeting: turns('Bob', 'Kesha'), closing: turns('Ice') } });
+    const script = await writeScript(chat, facts, 'threeOne', { ...yes, nicky: 'no' }, after, new AbortController().signal);
+    expect(planned(calls)).toEqual(['backstage', 'meeting', 'discussion', 'verdicts', 'closing']);
+    expect(script.moments.find((m) => m.kind === 'discussion')!.lines.map((l) => l.speaker)).toEqual(['ice', 'nicky', 'ice']);
+    const discussion = calls.filter((c) => c[0]!.content.startsWith('You write one line') && c[0]!.content.includes('talk it over among themselves'));
+    expect(discussion).toHaveLength(3);
+    for (const c of discussion) {
+      expect(c[0]!.content).toMatch(/Nobody votes here and nobody hints how they will vote/);
+      expect(c[0]!.content).not.toMatch(/This is your vote turn/);
+    }
+    expect(discussion.find((c) => c[0]!.content.includes('spoken by Nicky'))![0]!.content).toMatch(/Nicky did NOT like the performance \(a secret for now/);
+  });
+  it('refuses a scene plan with more turns than its length allows, or without one of its speakers', async () => {
+    const { chat } = fakeModel({ plan: { ...scenePlans, judgesChat: turns('Nicky', 'Bob', 'Nicky', 'Bob'), meeting: turns('Love', 'Kesha', 'Love'), closing: turns('Narrator', 'Kesha') } });
+    await expect(run(chat, undefined, facts, before)).rejects.toThrow(/judgesChat plan has 4 turns; it must have 2 to 3/);
+    const { chat: c2 } = fakeModel({ plan: { ...scenePlans, judgesChat: turns('Nicky', 'Nicky'), meeting: turns('Love', 'Kesha', 'Love'), closing: turns('Narrator', 'Kesha') } });
+    await expect(run(c2, undefined, facts, before)).rejects.toThrow(/judgesChat plan gives Bob no turn/);
+  });
+  it('refuses a plan that breaks the show\'s rules before asking anything', async () => {
+    const { chat, calls } = fakeModel();
+    await expect(run(chat, undefined, facts, plan([before.moments[3]!, before.moments[1]!]))).rejects.toThrow(/plan breaks its rules: .*out of order/);
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('a script stored before the director', () => {
+  const l = (speaker: string, text: string) => ({ speaker, text, delivery: 'x', gesture: 'nod' });
+  const old = { outcome: 'fourYes', votes: yes, backstage: [l('narrator', 'Hi.')], banter: [l('bob', 'Hello.'), l('singer', 'Hi.')], verdicts: [l('ice', 'Yes.')] };
+  it('is read as the default plan, its banter the meeting and its verdicts the verdicts', () => {
+    const s = storedCastingScript(old);
+    expect(s.plan).toEqual(DEFAULT_CASTING_PLAN);
+    expect(s.moments).toEqual([{ kind: 'meeting', lines: old.banter }, { kind: 'verdicts', lines: old.verdicts }]);
+    expect(s.backstage).toEqual(old.backstage);
+    // A directed script is read as it is.
+    expect(storedCastingScript(s)).toEqual(s);
+  });
+  it('refuses anything else, naming what is wrong', () => {
+    expect(() => storedCastingScript({ ...old, banter: undefined })).toThrow(/not a casting script \(banter/);
+    expect(() => storedCastingScript({ ...storedCastingScript(old), plan: { narrator: {} } })).toThrow(/plan is not a show plan/);
   });
 });

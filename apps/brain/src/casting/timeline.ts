@@ -2,15 +2,20 @@
 // timeline"): the segments in video time, every spoken line with its start, end, mouth levels and gesture, and where
 // the song's performance sits. Pure: the lines' lengths and levels come in measured.
 
-import { isChorus } from './facts.js';
-import { lineVoices } from './voices.js';
-import { SCENES, type CastingScript, type Gesture, type SceneId, type Speaker } from './writer.js';
+import { AFTER_SONG, DEFAULT_CASTING_PLAN, segmentOrderProblem, type CastingPlan, type MomentKind, type SegmentKind } from '@casperaki/video';
 
-export type SegmentKind = 'backstage' | 'door' | 'talk' | 'performance' | 'verdicts';
+import { isChorus } from './facts.js';
+import { lineId, type CastingScript, type Gesture, type ScriptLine, type Speaker } from './writer.js';
+
+export type { SegmentKind };
 export interface CastingTimeline {
   readonly binSeconds: number;
   readonly durationSeconds: number;
+  /** The show's parts in SEGMENT_ORDER: backstage, the plan's moments before the song around the stage door, the
+   *  performance, the plan's moments after the song. */
   readonly segments: readonly { readonly kind: SegmentKind; readonly startSeconds: number; readonly endSeconds: number }[];
+  /** The director's plan the script was written to (the scene and the shots follow it). */
+  readonly plan: CastingPlan;
   readonly lines: readonly {
     readonly id: string;
     readonly speaker: Speaker;
@@ -27,8 +32,8 @@ export interface CastingTimeline {
   readonly scriptTaskId: string;
   /** Where the applause starts: as the song begins to fade. */
   readonly applauseStartSeconds: number;
-  /** The applause at the very end: from FINAL_APPLAUSE_EARLY seconds before the last line ends (over the singer's
-   *  thanks, never before that line starts) to the end of the video. */
+  /** The applause at the very end: from FINAL_APPLAUSE_EARLY seconds before the show's last line ends (the singer's
+   *  thanks, or the closing's last line; never before that line starts) to the end of the video. */
   readonly finalApplauseStartSeconds: number;
   /** The fanfare: from half a second before the stage door (no gap after the backstage music), for its whole audible
    *  length (the first judge talks over its last FANFARE_OVERLAP seconds). */
@@ -73,8 +78,6 @@ export const FANFARE_OVERLAP = 1.5;
  *  earlier"). */
 export const FINAL_APPLAUSE_EARLY = 1.5;
 
-const SEGMENT_OF: Readonly<Record<SceneId, SegmentKind>> = { backstage: 'backstage', banter: 'talk', verdicts: 'verdicts' };
-
 export function layOut(args: {
   script: CastingScript;
   spoken: ReadonlyMap<string, { seconds: number; levels: readonly number[] }>;
@@ -93,50 +96,61 @@ export function layOut(args: {
   if (songTo + PERFORMANCE_FADE > args.exportSeconds) {
     throw new Error(`casting: the song's first chorus ends at ${songTo.toFixed(1)} s (plus a ${PERFORMANCE_FADE} s fade), but its export is only ${args.exportSeconds.toFixed(1)} s long`);
   }
-  const requests = lineVoices(args.script, { description: 'x', seed: 0, referenceText: 'x' }, '/');
+  const { plan } = args.script;
+  const written = args.script.moments.map((m) => m.kind);
+  const planned = plan.moments.map((m) => m.kind);
+  if (written.join() !== planned.join()) throw new Error(`casting: the script's moments (${written.join(', ')}) are not its plan's (${planned.join(', ')})`);
+  const momentLines = new Map(args.script.moments.map((m) => [m.kind, m.lines]));
   const segments: { kind: SegmentKind; startSeconds: number; endSeconds: number }[] = [];
   const lines: CastingTimeline['lines'][number][] = [];
   let t = 0;
-  let k = 0;
-  const speak = (scene: SceneId, lead: number, tail: number) => {
+  const speak = (scene: 'backstage' | MomentKind, sceneLines: readonly ScriptLine[], lead: number, tail: number) => {
     const start = t;
     t += lead;
-    args.script[scene].forEach((l, i) => {
-      const id = requests[k++]!.id;
+    sceneLines.forEach((l, i) => {
+      const id = lineId(scene, i);
       const got = args.spoken.get(id);
       if (!got) throw new Error(`casting: the line ${id} was not spoken`);
       if (i > 0) {
-        const prev = args.script[scene][i - 1]!;
+        const prev = sceneLines[i - 1]!;
         const u = unitHash(`${args.scriptTaskId}:${id}:gap`);
         const cutIn =
           l.speaker !== 'narrator' && l.speaker !== prev.speaker && l.text.split(/\s+/u).filter(Boolean).length <= INTERJECTION_WORDS && unitHash(`${args.scriptTaskId}:${id}:cut`) < CUT_IN_CHANCE;
-        t += l.speaker === 'narrator' ? between(NARRATOR_GAP, u) : cutIn ? between(OVERLAP, u) : between(scene === 'banter' ? MEETING_GAP : TALK_GAP, u);
+        t += l.speaker === 'narrator' ? between(NARRATOR_GAP, u) : cutIn ? between(OVERLAP, u) : between(scene === 'meeting' ? MEETING_GAP : TALK_GAP, u);
       }
       lines.push({ id, speaker: l.speaker, text: l.text, gesture: l.gesture, startSeconds: t, endSeconds: t + got.seconds, levels: got.levels });
       t += got.seconds;
     });
     t += tail;
-    segments.push({ kind: SEGMENT_OF[scene], startSeconds: start, endSeconds: t });
+    segments.push({ kind: scene, startSeconds: start, endSeconds: t });
   };
-  let doorStart = 0;
-  for (const scene of SCENES) {
-    if (scene === 'backstage') {
-      speak('backstage', MUSIC_LEAD, AIR);
-      doorStart = t;
-      segments.push({ kind: 'door', startSeconds: t, endSeconds: t + args.entranceSeconds - FANFARE_OVERLAP });
-      t += args.entranceSeconds - FANFARE_OVERLAP;
-    } else if (scene === 'banter') {
-      // The judge speaks the moment the fanfare ends.
-      speak('banter', 0, AIR);
-      segments.push({ kind: 'performance', startSeconds: t, endSeconds: t + PERFORMANCE_LEAD + songTo + PERFORMANCE_FADE });
-      t += PERFORMANCE_LEAD + songTo + PERFORMANCE_FADE;
-    } else speak('verdicts', APPLAUSE_LEAD, args.outroSeconds);
-  }
-  const perf = segments.find((s) => s.kind === 'performance')!;
+  const moment = (kind: MomentKind) => momentLines.get(kind);
+
+  speak('backstage', args.script.backstage, MUSIC_LEAD, AIR);
+  // The judges chat at their desk before the door: the fanfare starts FANFARE_EARLY before the door, after the last
+  // line's air.
+  const chat = moment('judgesChat');
+  if (chat) speak('judgesChat', chat, AIR, AIR + FANFARE_EARLY);
+  const doorStart = t;
+  segments.push({ kind: 'door', startSeconds: t, endSeconds: t + args.entranceSeconds - FANFARE_OVERLAP });
+  t += args.entranceSeconds - FANFARE_OVERLAP;
+  // The judge speaks the moment the fanfare ends.
+  speak('meeting', moment('meeting')!, 0, AIR);
+  const question = moment('question');
+  if (question) speak('question', question, 0, AIR);
+  const perf = { kind: 'performance' as const, startSeconds: t, endSeconds: t + PERFORMANCE_LEAD + songTo + PERFORMANCE_FADE };
+  segments.push(perf);
+  t = perf.endSeconds;
+  // After the song: the applause has the first moment's lead to itself; the closing music plays after the last one.
+  const after = AFTER_SONG.filter((k) => momentLines.has(k));
+  after.forEach((kind, i) => speak(kind, moment(kind)!, i === 0 ? APPLAUSE_LEAD : 0, i === after.length - 1 ? args.outroSeconds : AIR));
+  const problem = segmentOrderProblem(segments.map((s) => s.kind));
+  if (problem) throw new Error(`casting: the timeline's segments are not a show (${problem})`);
   return {
     binSeconds: args.binSeconds,
     durationSeconds: t,
     segments,
+    plan,
     lines,
     performance: { songFromSeconds: 0, songToSeconds: songTo, fadeSeconds: PERFORMANCE_FADE, videoStartSeconds: perf.startSeconds + PERFORMANCE_LEAD },
     scriptTaskId: args.scriptTaskId,
@@ -144,4 +158,23 @@ export function layOut(args: {
     finalApplauseStartSeconds: Math.max(lines.at(-1)!.startSeconds, lines.at(-1)!.endSeconds - FINAL_APPLAUSE_EARLY),
     doorMusic: { startSeconds: doorStart - FANFARE_EARLY, seconds: args.entranceSeconds },
   };
+}
+
+/** The five segments of a timeline laid out before the director (2026-12-05). */
+const UNDIRECTED_SEGMENTS = ['backstage', 'door', 'talk', 'performance', 'verdicts'];
+
+/**
+ * A castingSoundtrack task's stored timeline as the engine reads it. Timelines laid out before the director have five
+ * segments with a plain "talk" and no plan: their "talk" is the meeting moment and their plan the default plan
+ * (today's show). The engine's schema checks the rest when the video input is made.
+ */
+export function storedCastingTimeline(result: unknown): CastingTimeline {
+  if (typeof result !== 'object' || result === null || !Array.isArray((result as { segments?: unknown }).segments)) {
+    throw new Error('casting: the stored soundtrack has no timeline segments');
+  }
+  if ('plan' in result) return result as CastingTimeline;
+  const r = result as Omit<CastingTimeline, 'segments' | 'plan'> & { segments: { kind: string; startSeconds: number; endSeconds: number }[] };
+  const kinds = r.segments.map((s) => s.kind);
+  if (kinds.join() !== UNDIRECTED_SEGMENTS.join()) throw new Error(`casting: the stored timeline has no plan and its segments (${kinds.join(', ')}) are not the five of a timeline from before the director`);
+  return { ...r, segments: r.segments.map((s) => ({ ...s, kind: (s.kind === 'talk' ? 'meeting' : s.kind) as SegmentKind })), plan: DEFAULT_CASTING_PLAN };
 }

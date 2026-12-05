@@ -6,7 +6,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
-import type { CastingTimeline } from './timeline.js';
+import { FANFARE_EARLY, type CastingTimeline } from './timeline.js';
 
 export interface SoundtrackFiles {
   /** Each line's WAV, by line id. */
@@ -108,18 +108,57 @@ export function audibleSeconds(ffmpegBin: string, path: string): number {
   return total;
 }
 
-export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles, outPath: string, ffmpegBin: string): void {
-  for (const [what, p] of [['backstage music', files.poised], ['stage door music', files.entrance], ['song', files.song], ['applause', files.applause], ['final applause', files.finalApplause], ['verdict music', files.verdictBed], ['closing music', files.outro]] as const) {
-    if (!existsSync(p)) throw new Error(`casting soundtrack: the ${what} file is missing: ${p}`);
-  }
+type Span = { readonly startSeconds: number; readonly endSeconds: number };
+/** Where the soundtrack's music and applause go, from the timeline's segments (the sound rules of the director's
+ *  design: the same relative to the song and the lines whatever the plan). */
+export interface SoundPlacement {
+  readonly backstage: Span;
+  /** Where the backstage music starts to fade (over MUSIC_CROSSFADE): into the fanfare, or into the talk bed under the
+   *  judges' chat when they chat before the door. */
+  readonly musicFadeAt: number;
+  /** The judges' chat before the door, with the talk bed under it; null without one. */
+  readonly chatBed: Span | null;
+  /** The talk after the door and before the song (the meeting and the question): the talk bed under it, its lines a
+   *  little softer (MEETING_GAIN). */
+  readonly talk: Span;
+  /** The first line after the song: the applause dies away from here and the verdict music comes in. */
+  readonly firstLineAfterSong: number;
+  /** The verdict music under all the talk after the song (discussion, verdicts, closing), to the end. */
+  readonly verdictBed: Span;
+}
+
+export function soundPlacement(timeline: Pick<CastingTimeline, 'segments' | 'lines' | 'doorMusic'>): SoundPlacement {
   const seg = (kind: string) => {
     const s = timeline.segments.find((x) => x.kind === kind);
     if (!s) throw new Error(`casting soundtrack: the timeline has no ${kind} segment`);
     return s;
   };
   const backstage = seg('backstage');
-  const door = seg('door');
-  const talk = seg('talk');
+  seg('door');
+  const meeting = seg('meeting');
+  const judgesChat = timeline.segments.find((x) => x.kind === 'judgesChat') ?? null;
+  const preSong = timeline.segments.filter((x) => x.kind === 'meeting' || x.kind === 'question');
+  const performance = seg('performance');
+  const afterSong = timeline.segments.filter((x) => x.startSeconds >= performance.endSeconds);
+  if (!afterSong.some((x) => x.kind === 'verdicts')) throw new Error('casting soundtrack: the timeline has no verdicts after the performance');
+  const firstAfter = timeline.lines.find((l) => l.startSeconds >= afterSong[0]!.startSeconds);
+  if (!firstAfter) throw new Error('casting soundtrack: the talk after the song has no lines');
+  return {
+    backstage,
+    musicFadeAt: judgesChat ? judgesChat.startSeconds - FANFARE_EARLY : timeline.doorMusic.startSeconds,
+    chatBed: judgesChat,
+    talk: { startSeconds: meeting.startSeconds, endSeconds: preSong.at(-1)!.endSeconds },
+    firstLineAfterSong: firstAfter.startSeconds,
+    verdictBed: { startSeconds: firstAfter.startSeconds, endSeconds: afterSong.at(-1)!.endSeconds },
+  };
+}
+
+export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles, outPath: string, ffmpegBin: string): void {
+  for (const [what, p] of [['backstage music', files.poised], ['stage door music', files.entrance], ['song', files.song], ['applause', files.applause], ['final applause', files.finalApplause], ['verdict music', files.verdictBed], ['closing music', files.outro]] as const) {
+    if (!existsSync(p)) throw new Error(`casting soundtrack: the ${what} file is missing: ${p}`);
+  }
+  const place = soundPlacement(timeline);
+  const { backstage, talk } = place;
   const ms = (s: number) => Math.round(s * 1000);
   const inputs: string[] = ['-i', files.poised, '-i', files.entrance, '-i', files.song, '-i', files.applause, '-i', files.verdictBed, '-i', files.talkBed, '-i', files.finalApplause, '-i', files.outro];
   const graph: string[] = [];
@@ -142,9 +181,9 @@ export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles,
   // The narration also drives the music's ducking.
   const voiceLabels = voices.map((v) => (narration.includes(v) ? `${v}a` : v));
   for (const n of narration) graph.push(`[${n}]asplit=2[${n}a][${n}b]`);
-  // The backstage music plays at full level up to the fanfare and crosses into it (no dip before the stage door).
-  const musicLen = backstage.endSeconds - backstage.startSeconds;
-  const fadeAt = timeline.doorMusic.startSeconds - backstage.startSeconds;
+  // The backstage music plays at full level up to the fanfare and crosses into it (no dip before the stage door); when
+  // the judges chat before the door, it crosses the same way into the talk bed under their chat.
+  const fadeAt = place.musicFadeAt - backstage.startSeconds;
   graph.push(`[0:a]${stereo},atrim=0:${(fadeAt + MUSIC_CROSSFADE).toFixed(3)},volume=${MUSIC_GAIN},afade=t=out:st=${fadeAt.toFixed(3)}:d=${MUSIC_CROSSFADE}[poised]`);
   if (narration.length > 0) {
     graph.push(`${narration.map((n) => `[${n}b]`).join('')}amix=inputs=${narration.length}:normalize=0[duck]`);
@@ -153,19 +192,25 @@ export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles,
   graph.push(`[1:a]${stereo},atrim=0:${timeline.doorMusic.seconds.toFixed(3)},adelay=${ms(timeline.doorMusic.startSeconds)}:all=1[door]`);
   const { songToSeconds, fadeSeconds, videoStartSeconds } = timeline.performance;
   graph.push(`[2:a]${stereo},atrim=0:${(songToSeconds + fadeSeconds).toFixed(3)},afade=t=out:st=${songToSeconds.toFixed(3)}:d=${fadeSeconds},adelay=${ms(videoStartSeconds)}:all=1[song]`);
-  // The applause rises as the song fades and dies away once the first verdict comes in over it.
-  const verdicts = seg('verdicts');
-  const firstVerdict = timeline.lines.find((l) => l.startSeconds >= verdicts.startSeconds);
-  if (!firstVerdict) throw new Error('casting soundtrack: the verdicts have no lines');
-  const applauseLen = firstVerdict.startSeconds - timeline.applauseStartSeconds + APPLAUSE_FADE;
+  // The applause rises as the song fades and dies away once the first line after the song comes in over it.
+  const applauseLen = place.firstLineAfterSong - timeline.applauseStartSeconds + APPLAUSE_FADE;
   graph.push(`[3:a]${stereo},atrim=0:${applauseLen.toFixed(3)},volume=${files.applauseGain.toFixed(4)},afade=t=out:st=${(applauseLen - APPLAUSE_FADE).toFixed(3)}:d=${APPLAUSE_FADE},adelay=${ms(timeline.applauseStartSeconds)}:all=1[applause]`);
-  // The verdict music under the talk: in after the applause, out at the end (looped if the verdicts outlast it).
-  const bedStart = firstVerdict.startSeconds;
-  const bedLen = verdicts.endSeconds - bedStart;
+  // The verdict music under all the talk after the song: in after the applause, out at the end (looped if the talk
+  // outlasts it).
+  const bedStart = place.verdictBed.startSeconds;
+  const bedLen = place.verdictBed.endSeconds - bedStart;
   graph.push(`[4:a]${stereo},atrim=start=${VERDICT_BED_FROM},asetpts=PTS-STARTPTS,aloop=loop=-1:size=2147483647,atrim=0:${bedLen.toFixed(3)},volume=${files.bedGain.toFixed(4)},afade=t=in:d=${BED_FADE},afade=t=out:st=${Math.max(0, bedLen - BED_FADE).toFixed(3)}:d=${BED_FADE},adelay=${ms(bedStart)}:all=1[bed]`);
-  // Music under the meeting: in with the talk, faded to zero by its end (then the song's second of silence).
-  const talkLen = talk.endSeconds - talk.startSeconds;
-  graph.push(`[5:a]${stereo},atrim=start=${TALK_BED_FROM},asetpts=PTS-STARTPTS,aloop=loop=-1:size=2147483647,atrim=0:${talkLen.toFixed(3)},volume=${files.talkBedGain.toFixed(4)},afade=t=in:d=${Math.min(BED_FADE, talkLen / 3).toFixed(3)},afade=t=out:st=${Math.max(0, talkLen - BED_FADE).toFixed(3)}:d=${BED_FADE},adelay=${ms(talk.startSeconds)}:all=1[talkbed]`);
+  // Music under the meeting: in with the talk, faded to zero by its end (then the song's second of silence); the same
+  // music under the judges' chat before the door, when there is one.
+  const talkBed = (span: { startSeconds: number; endSeconds: number }, input: string, label: string) => {
+    const len = span.endSeconds - span.startSeconds;
+    graph.push(`${input}${stereo},atrim=start=${TALK_BED_FROM},asetpts=PTS-STARTPTS,aloop=loop=-1:size=2147483647,atrim=0:${len.toFixed(3)},volume=${files.talkBedGain.toFixed(4)},afade=t=in:d=${Math.min(BED_FADE, len / 3).toFixed(3)},afade=t=out:st=${Math.max(0, len - BED_FADE).toFixed(3)}:d=${BED_FADE},adelay=${ms(span.startSeconds)}:all=1[${label}]`);
+  };
+  if (place.chatBed) {
+    graph.push('[5:a]asplit=2[tb0][tb1]');
+    talkBed(talk, '[tb0]', 'talkbed');
+    talkBed(place.chatBed, '[tb1]', 'chatbed');
+  } else talkBed(talk, '[5:a]', 'talkbed');
   // The applause at the very end: in quickly as the last line ends, dying away to the end of the video.
   const finalLen = timeline.durationSeconds - timeline.finalApplauseStartSeconds;
   graph.push(`[6:a]${stereo},atrim=0:${finalLen.toFixed(3)},volume=${files.finalApplauseGain.toFixed(4)},afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, finalLen - APPLAUSE_FADE).toFixed(3)}:d=${APPLAUSE_FADE},adelay=${ms(timeline.finalApplauseStartSeconds)}:all=1[finalapplause]`);
@@ -176,7 +221,7 @@ export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles,
   if (outroLen > 0) {
     graph.push(`[7:a]${stereo},atrim=0:${outroLen.toFixed(3)},volume=${files.outroGain.toFixed(4)},afade=t=out:st=${Math.max(0, outroLen - 0.4).toFixed(3)}:d=0.4,adelay=${ms(lastLine.endSeconds)}:all=1[outro]`);
   } else graph.push('[7:a]atrim=0:0[outro]');
-  const all = ['music', 'door', 'song', 'applause', 'bed', 'talkbed', 'finalapplause', 'outro', ...voiceLabels];
+  const all = ['music', 'door', 'song', 'applause', 'bed', 'talkbed', ...(place.chatBed ? ['chatbed'] : []), 'finalapplause', 'outro', ...voiceLabels];
   graph.push(`${all.map((a) => `[${a}]`).join('')}amix=inputs=${all.length}:normalize=0:duration=longest,alimiter=limit=0.95,apad,atrim=0:${timeline.durationSeconds.toFixed(3)}[out]`);
   try {
     execFileSync(ffmpegBin, ['-loglevel', 'error', '-y', ...inputs, '-filter_complex', graph.join(';'), '-map', '[out]', '-ar', '48000', '-c:a', 'pcm_s16le', outPath], { stdio: ['ignore', 'pipe', 'pipe'] });

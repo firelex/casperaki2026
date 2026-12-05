@@ -1,14 +1,27 @@
-// The casting writer (docs/superpowers/specs/2026-11-28-video-modes-casting-design.md, "Writing the talk"): the
-// spoken script of a casting video in three scenes. Each scene is planned once (its beats and who speaks in which
-// order), then written one line at a time: the speaker's line in character, seeing the plan, their profile and
-// everything said so far. Every line carries a delivery note for the voice and a gesture for the body.
-// Nothing is repaired: an answer that is not what was asked for fails the script, quoting the answer.
+// The casting writer (docs/superpowers/specs/2026-11-28-video-modes-casting-design.md, "Writing the talk", and
+// 2026-12-05-casting-director-design.md): the spoken script of a casting video, in the scenes the director's plan
+// (director.ts) gives: the narrator backstage, then each talk moment of the plan in its order. Each scene is planned
+// once (its beats and who speaks in which order), then written one line at a time: the speaker's line in character,
+// seeing the plan, their profile and everything said so far. Every line carries a delivery note for the voice and a
+// gesture for the body. Nothing is repaired: an answer that is not what was asked for fails the script, quoting it.
 
 import { z } from 'zod';
+
+import {
+  CastingPlanSchema,
+  checkCastingPlan,
+  DEFAULT_CASTING_PLAN,
+  MOMENT_TURNS,
+  MOMENT_WORDS,
+  type CastingPlan,
+  type MomentKind,
+  type PlannedMoment,
+} from '@casperaki/video';
 
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
 import { CancelledError } from '../sing/singTask.js';
 import { castNames, JUDGES, JURY_DYNAMIC, JURY_RULES, NARRATOR_PROFILE, type JudgeId, type Outcome, type Vote } from './cast.js';
+import { NARRATOR_ANGLE_MEANING } from './director.js';
 import type { CastingFacts } from './facts.js';
 
 export const GESTURES = ['nod', 'shakeHead', 'laugh', 'leanBack', 'leanIn', 'point', 'clap', 'handsUp', 'shrug', 'none'] as const;
@@ -20,21 +33,61 @@ export interface ScriptLine {
   readonly delivery: string;
   readonly gesture: Gesture;
 }
-export type SceneId = 'backstage' | 'banter' | 'verdicts';
-export const SCENES: readonly SceneId[] = ['backstage', 'banter', 'verdicts'];
+/** A scene of the script: the narrator backstage, or one of the plan's talk moments. */
+export type SceneId = 'backstage' | MomentKind;
 export interface CastingScript {
   readonly outcome: Outcome;
   readonly votes: Readonly<Record<JudgeId, Vote>>;
+  /** The director's plan the script was written to. */
+  readonly plan: CastingPlan;
   readonly backstage: readonly ScriptLine[];
-  readonly banter: readonly ScriptLine[];
-  readonly verdicts: readonly ScriptLine[];
+  /** The plan's moments in its order, each with its lines. */
+  readonly moments: readonly { readonly kind: MomentKind; readonly lines: readonly ScriptLine[] }[];
 }
 
-/** Words a scene may have: its length in the spec at about 2.6 spoken words a second, with room either way. */
-const SCENE_WORDS: Readonly<Record<SceneId, readonly [number, number]>> = { backstage: [60, 170], banter: [12, 90], verdicts: [45, 170] };
-/** The words a scene is planned for. */
-const SCENE_TARGET: Readonly<Record<SceneId, number>> = { backstage: 100, banter: 45, verdicts: 95 };
-const TURNS: Readonly<Record<SceneId, readonly [number, number]>> = { backstage: [4, 7], banter: [2, 6], verdicts: [6, 11] };
+/** The script's scenes in order, each with its lines. */
+export function scriptScenes(script: CastingScript): { scene: SceneId; lines: readonly ScriptLine[] }[] {
+  return [{ scene: 'backstage', lines: script.backstage }, ...script.moments.map((m) => ({ scene: m.kind, lines: m.lines }))];
+}
+/** A line's id: "<scene>-<n>", n from 1 in the scene. */
+export const lineId = (scene: SceneId, index: number): string => `${scene}-${index + 1}`;
+
+const StoredLineSchema = z
+  .object({ speaker: z.enum(['narrator', 'ice', 'nicky', 'love', 'bob', 'singer']), text: z.string(), delivery: z.string(), gesture: z.enum(GESTURES) })
+  .strict();
+const vote = z.enum(['yes', 'no']);
+const StoredBase = { outcome: z.enum(['fourYes', 'threeOne', 'notThisTime']), votes: z.object({ ice: vote, nicky: vote, love: vote, bob: vote }).strict(), backstage: z.array(StoredLineSchema) };
+const DirectedScriptSchema = z
+  .object({ ...StoredBase, plan: z.unknown(), moments: z.array(z.object({ kind: z.enum(['judgesChat', 'meeting', 'question', 'discussion', 'verdicts', 'closing']), lines: z.array(StoredLineSchema) }).strict()) })
+  .strict();
+/** A script written before the director (2026-12-05): three fixed scenes, no plan. */
+const UndirectedScriptSchema = z.object({ ...StoredBase, banter: z.array(StoredLineSchema), verdicts: z.array(StoredLineSchema) }).strict();
+
+/**
+ * A castingScript task's stored result as a script. Castings written before the director have no plan: they are read
+ * as the default plan (today's show), their banter as the meeting moment and their verdicts as the verdicts. Anything
+ * else is not a casting script and throws, naming what is wrong.
+ */
+export function storedCastingScript(result: unknown): CastingScript {
+  if (typeof result === 'object' && result !== null && 'plan' in result) {
+    const r = DirectedScriptSchema.safeParse(result);
+    if (!r.success) throw new Error(`casting: the stored script is not a casting script (${r.error.issues[0]!.path.join('.')}: ${r.error.issues[0]!.message})`);
+    // The plan is the engine's schema (its own zod).
+    const plan = CastingPlanSchema.safeParse(r.data.plan);
+    if (!plan.success) throw new Error(`casting: the stored script's plan is not a show plan (${plan.error.issues[0]!.path.join('.')}: ${plan.error.issues[0]!.message})`);
+    return { ...r.data, plan: plan.data };
+  }
+  const old = UndirectedScriptSchema.safeParse(result);
+  if (!old.success) throw new Error(`casting: the stored script is not a casting script (${old.error.issues[0]!.path.join('.')}: ${old.error.issues[0]!.message})`);
+  const { banter, verdicts, ...rest } = old.data;
+  return { ...rest, plan: DEFAULT_CASTING_PLAN, moments: [{ kind: 'meeting', lines: banter }, { kind: 'verdicts', lines: verdicts }] };
+}
+
+/** The backstage narration's turns, and its allowed words around the plan's: room either way, as before the director. */
+const BACKSTAGE_TURNS = [4, 7] as const;
+const backstageWords = (planned: number): readonly [number, number] => [Math.round(planned * 0.6), Math.round(planned * 1.7)];
+/** A moment's allowed words around its planned words (MOMENT_WORDS): votes and the thanks take a few each. */
+const momentWords = (planned: number): readonly [number, number] => [Math.round(planned * 0.25), Math.round(planned * 2.5)];
 
 const OUTCOME_WORDS: Readonly<Record<Outcome, string>> = {
   fourYes: 'The singer goes through with four yeses.',
@@ -81,13 +134,17 @@ function songText(facts: CastingFacts): string {
   );
 }
 
-function sceneText(scene: SceneId, facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<JudgeId, Vote>>): string {
+const listNames = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+
+/** What a scene is about, for its planner and its lines' writers. */
+function sceneText(scene: SceneId, moment: PlannedMoment | null, plan: CastingPlan, facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<JudgeId, Vote>>): string {
   const n = names(facts);
   if (scene === 'backstage') {
     return (
       'The scene: backstage, before the audition. Only the Narrator speaks, over pictures of the contestant getting ready. ' +
-      `Say the name ${n.singer} in the first turn. Tell ${n.singer}'s back story: who they are, who created them, where they come from, what this audition means to them, ` +
-      'and a word about the song. ' +
+      `Say the name ${n.singer} in the first turn. The narrator's angle in this show: ${NARRATOR_ANGLE_MEANING[plan.narrator.angle]} ` +
+      `How the narrator opens: ${plan.narrator.opening}. Tell ${n.singer}'s story from that angle: who they are, who created them, where they come from, ` +
+      'what this audition means to them, and a word about the song, with the angle leading. ' +
       (facts.backstory
         ? `The back story, from the person who made this singer: "${facts.backstory}". Use it; add colour, but do not contradict it. `
         : `No back story was given: make up a short, believable one that fits ${n.singer}'s name and voice, and keep it light. `) +
@@ -95,33 +152,66 @@ function sceneText(scene: SceneId, facts: CastingFacts, outcome: Outcome, votes:
       'Do not reveal how the audition ends.'
     );
   }
-  if (scene === 'banter') {
+  if (!moment) throw new Error(`casting writer: the ${scene} scene has no moment in the plan`);
+  const speakers = moment.speakers.map((s) => n[s]);
+  const judges = moment.speakers.filter((s) => s !== 'singer' && s !== 'narrator').map((s) => n[s]);
+  const purpose = `What this part is for, in the show's plan: ${moment.purpose}.`;
+  const kinds = plan.moments.map((m) => m.kind);
+  if (scene === 'judgesChat') {
     return (
-      `The scene: ${n.singer} has just walked on stage to the judges' desk. It is short, and only ONE judge speaks: that judge ` +
-      `greets ${n.singer} and has a quick exchange with them (a question and ${n.singer}'s answer), then invites them to begin. ` +
-      'The other judges stay quiet. They have not heard the song yet.'
+      `The scene: the four judges sit at their desk in the hall before the next contestant, ${n.singer}, comes on; ${n.singer} is still backstage and hears nothing. ` +
+      `Only ${listNames(judges)} speak: a quick chat among themselves (about the day, each other, what they hope to hear next), in character. ${purpose} ` +
+      `They have not met ${n.singer} or heard the song; nobody guesses how the audition will end.`
+    );
+  }
+  if (scene === 'meeting') {
+    return (
+      `The scene: ${n.singer} has just walked on stage to the judges' desk. It is short, and only ONE judge speaks: ${judges[0]} ` +
+      `greets ${n.singer} and has a quick exchange with them (a question and ${n.singer}'s answer)` +
+      (kinds.includes('question') ? '. ' : ', then invites them to begin. ') +
+      `The other judges stay quiet. They have not heard the song yet. ${purpose}`
+    );
+  }
+  if (scene === 'question') {
+    return (
+      `The scene: still before the song, ${judges[0]} asks ${n.singer} one more question, and ${n.singer} answers; nobody else speaks. ` +
+      `${purpose} In the last turn ${judges[0]} invites ${n.singer} to begin. They have not heard the song yet.`
+    );
+  }
+  if (scene === 'discussion') {
+    return (
+      `The scene: ${n.singer} has just sung the song up to the end of its first chorus. Before anyone votes, ${listNames(judges)} talk it over among themselves ` +
+      `(${n.singer} stands and listens, silent). ${purpose} Nobody votes here and nobody hints how they will vote: no "yes", "no", "through" or "vote", ` +
+      'keep the decision open. What each says must still fit how they really felt about the song.'
+    );
+  }
+  if (scene === 'closing') {
+    return (
+      `The scene: the verdicts are in (${OUTCOME_WORDS[outcome]}), and this is the last word of the show, spoken by ${listNames(speakers)}. ${purpose} ` +
+      'It is short and ends the show' +
+      (moment.speakers.includes('narrator') ? '; the Narrator is heard, never seen, over the last pictures' : '') +
+      '. Nobody changes a vote.'
     );
   }
   const list = JUDGES.map((j) => `${j.name}: ${votes[j.id]}`).join(', ');
   return (
-    `The scene: ${n.singer} has just sung the song up to the end of its first chorus. ${OUTCOME_WORDS[outcome]} The votes: ${list}. ` +
+    `The scene: ${n.singer} has just sung the song up to the end of its first chorus${kinds.includes('discussion') ? ', and the judges have talked it over' : ''}. ${OUTCOME_WORDS[outcome]} The votes: ${list}. ` +
     'It has three parts. First, one judge leads and gives the real critique, talking a little longer (two to four sentences) about ' +
     'specific things in the song; one or two others may react briefly, but not every judge needs to speak here. Then Ice, the ' +
     'head judge, starts the yes-or-no round (for example by asking the others for their votes), and it is quick: each judge says ' +
     "their vote in a few words, in their own manner, and Ice gives his vote last. Finally " +
     `${n.singer} thanks the judges in a few words: that is the last turn of the scene, and ${n.singer}'s only one. ` +
     `Every turn of a judge fits that judge's vote: a judge voting no is unconvinced throughout (kind or harsh, as is their way), ` +
-    'never praising the song first and voting no later.'
+    `never praising the song first and voting no later. ${purpose}`
   );
 }
 
-function speakersOf(scene: SceneId): Speaker[] {
-  return scene === 'backstage' ? ['narrator'] : [...JUDGES.map((j) => j.id), 'singer'];
-}
-
-function castText(scene: SceneId, facts: CastingFacts): string {
+function castText(scene: SceneId, facts: CastingFacts, speakers: readonly Speaker[]): string {
   if (scene === 'backstage') return `The Narrator: ${NARRATOR_PROFILE}\n\n${singerProfile(facts)}`;
-  return `${JUDGES.map((j) => `${j.name}: ${j.profile}`).join('\n\n')}\n\nHow the judges play together: ${JURY_DYNAMIC}\n\n${JURY_RULES}\n\n${singerProfile(facts)}`;
+  return (
+    `${JUDGES.map((j) => `${j.name}: ${j.profile}`).join('\n\n')}\n\nHow the judges play together: ${JURY_DYNAMIC}\n\n${JURY_RULES}\n\n${singerProfile(facts)}` +
+    (speakers.includes('narrator') ? `\n\nThe Narrator: ${NARRATOR_PROFILE}` : '')
+  );
 }
 
 const SHOW =
@@ -133,22 +223,27 @@ function transcript(lines: readonly { speaker: Speaker; text: string }[], n: Rec
   return lines.length ? lines.map((l) => `${n[l.speaker]}: ${l.text}`).join('\n') : '(nothing has been said yet)';
 }
 
-/** Writes the whole script. `onLine` hears each line as it is written. Throws CancelledError when `signal` aborts. */
+/** Writes the whole script to the director's plan. `onLine` hears each line as it is written. Throws CancelledError
+ *  when `signal` aborts. */
 export async function writeScript(
   chat: ChatModel,
   facts: CastingFacts,
   outcome: Outcome,
   votes: Readonly<Record<JudgeId, Vote>>,
+  plan: CastingPlan,
   signal: AbortSignal,
   onLine?: (scene: SceneId, line: ScriptLine) => void,
 ): Promise<CastingScript> {
   if (castNames().includes(facts.singerName.trim().toLowerCase())) {
     throw new Error(`casting writer: the singer "${facts.singerName}" has the same name as someone in the cast: rename the singer`);
   }
+  const problems = checkCastingPlan(plan);
+  if (problems.length > 0) throw new Error(`casting writer: the show's plan breaks its rules: ${problems.join('; ')}`);
   const n = names(facts);
   const byName = new Map(Object.entries(n).map(([id, name]) => [name.toLowerCase(), id as Speaker]));
   const said: { speaker: Speaker; text: string }[] = [];
-  const out: Record<SceneId, ScriptLine[]> = { backstage: [], banter: [], verdicts: [] };
+  const backstage: ScriptLine[] = [];
+  const moments: { kind: MomentKind; lines: ScriptLine[] }[] = [];
   const ask = async (messages: ChatMessage[]) => {
     if (signal.aborted) throw new CancelledError();
     const answer = await chat.complete(messages, { thinking: false });
@@ -156,51 +251,48 @@ export async function writeScript(
     return answer;
   };
 
-  for (const scene of SCENES) {
-    const allowed = speakersOf(scene).map((s) => n[s]);
-    const [minTurns, maxTurns] = TURNS[scene];
-    const plan = parse(
+  const scenes: { scene: SceneId; moment: PlannedMoment | null }[] = [{ scene: 'backstage', moment: null }, ...plan.moments.map((m) => ({ scene: m.kind, moment: m }))];
+  for (const { scene, moment } of scenes) {
+    const speakers: readonly Speaker[] = moment ? moment.speakers : ['narrator'];
+    const allowed = speakers.map((s) => n[s]);
+    const [minTurns, maxTurns] = moment ? MOMENT_TURNS[moment.kind][moment.length] : BACKSTAGE_TURNS;
+    const target = moment ? MOMENT_WORDS[moment.length] : plan.narrator.words;
+    const text = sceneText(scene, moment, plan, facts, outcome, votes);
+    const scenePlan = parse(
       PlanSchema,
       await ask([
         {
           role: 'system',
           content:
-            `You plan one scene of a script. ${SHOW}\n\n${sceneText(scene, facts, outcome, votes)}\n\n` +
+            `You plan one scene of a script. ${SHOW}\n\n${text}\n\n` +
             `Plan the scene's beats (what happens, in order) and its turns: who speaks, in order, and what each turn is for ` +
             `(its intent, in a few words) and roughly how many words it has. Use between ${minTurns} and ${maxTurns} turns; people ` +
-            `may react to or interrupt each other. The whole scene is about ${SCENE_TARGET[scene]} spoken words in all, so keep it tight. ` +
-            `Only these people speak in this scene: ${allowed.join(', ')}. ` +
+            `may react to or interrupt each other. The whole scene is about ${target} spoken words in all, so keep it tight. ` +
+            `Only these people speak in this scene, and each of them at least once: ${allowed.join(', ')}. ` +
             (scene === 'verdicts'
               ? `Every judge speaks at least once; each judge's last turn is the one where they give their vote. Ice starts the vote round and gives the last vote; the very last turn of the scene is ${n.singer}'s thank-you, ${n.singer}'s only turn. `
-              : scene === 'banter'
+              : scene === 'meeting' || scene === 'question'
                 ? `Only one judge speaks, with ${n.singer}. `
-              : '') +
+                : '') +
             `Answer with JSON only: {"beats": ["..."], "turns": [{"speaker": "<one of: ${allowed.join(', ')}>", "intent": "...", "words": <a whole number>}]}.`,
         },
-        { role: 'user', content: `${castText(scene, facts)}\n\n${songText(facts)}\n\nWhat has been said so far in the video:\n${transcript(said, n)}\n\nPlan the scene.` },
+        { role: 'user', content: `${castText(scene, facts, speakers)}\n\n${songText(facts)}\n\nWhat has been said so far in the video:\n${transcript(said, n)}\n\nPlan the scene.` },
       ]),
       `the ${scene} plan`,
     );
-    if (plan.turns.length < minTurns || plan.turns.length > maxTurns) {
-      throw new Error(`casting writer: the ${scene} plan has ${plan.turns.length} turns; it must have ${minTurns} to ${maxTurns}`);
+    if (scenePlan.turns.length < minTurns || scenePlan.turns.length > maxTurns) {
+      throw new Error(`casting writer: the ${scene} plan has ${scenePlan.turns.length} turns; it must have ${minTurns} to ${maxTurns}`);
     }
-    const turns = plan.turns.map((t, i) => {
+    const turns = scenePlan.turns.map((t, i) => {
       const speaker = byName.get(t.speaker.trim().toLowerCase());
-      if (!speaker || !speakersOf(scene).includes(speaker)) throw new Error(`casting writer: the ${scene} plan gives turn ${i + 1} to "${t.speaker}", who is not in the scene (${allowed.join(', ')})`);
+      if (!speaker || !speakers.includes(speaker)) throw new Error(`casting writer: the ${scene} plan gives turn ${i + 1} to "${t.speaker}", who is not in the scene (${allowed.join(', ')})`);
       return { speaker, intent: t.intent, words: t.words, vote: false };
     });
     // In the verdicts each judge votes in their last turn.
-    if (scene === 'verdicts') for (const j of JUDGES) {
-      const last = turns.map((t) => t.speaker).lastIndexOf(j.id);
-      if (last >= 0) turns[last]!.vote = true;
-    }
-    if (scene === 'banter') {
-      const judges = new Set(turns.map((t) => t.speaker).filter((sp) => sp !== 'singer'));
-      if (judges.size !== 1) throw new Error(`casting writer: in the banter plan exactly one judge speaks (it has ${judges.size})`);
-    }
     if (scene === 'verdicts') {
       for (const j of JUDGES) {
-        if (!turns.some((t) => t.speaker === j.id)) throw new Error(`casting writer: the verdicts plan gives ${j.name} no turn to vote in`);
+        const last = turns.map((t) => t.speaker).lastIndexOf(j.id);
+        if (last >= 0) turns[last]!.vote = true;
       }
       // Ice starts the vote round (a turn of his before the first other judge's vote), gives the last vote, and the
       // singer's thank-you closes the scene.
@@ -211,12 +303,16 @@ export async function writeScript(
       const firstOtherVote = Math.min(...judgesOnly.map((t, i) => (t.vote && t.speaker !== 'ice' ? i : Infinity)));
       if (!judgesOnly.slice(0, firstOtherVote).some((t) => t.speaker === 'ice')) throw new Error('casting writer: in the verdicts plan Ice must start the vote round (speak before the first other vote)');
     }
+    const silent = speakers.filter((s) => !turns.some((t) => t.speaker === s));
+    if (silent.length > 0) throw new Error(`casting writer: the ${scene} plan gives ${silent.map((s) => n[s]).join(', ')} no turn, though the show's plan has them speak in it`);
 
+    const lines: ScriptLine[] = [];
     for (const [i, turn] of turns.entries()) {
       const who = n[turn.speaker];
+      const judge = turn.speaker !== 'narrator' && turn.speaker !== 'singer' ? turn.speaker : null;
       // A judge voting no is unconvinced in every verdicts turn: the plan's purpose for the turn (often written from the
       // judge's usual manner, e.g. Bob leaping up) gives way to the vote.
-      const against = scene === 'verdicts' && turn.speaker !== 'narrator' && turn.speaker !== 'singer' && votes[turn.speaker] === 'no';
+      const against = scene === 'verdicts' && judge !== null && votes[judge] === 'no';
       const intent = against ? `react honestly to a song ${who} did not like${turn.vote ? ', and give the no' : ''}` : turn.intent;
       // The plan's length for the line (a guide; the scene's total is checked below); votes are quick.
       const budget = turn.vote ? Math.min(turn.words, 12) : turn.words;
@@ -230,22 +326,25 @@ export async function writeScript(
             role: 'system',
             content:
               `You write one line of a script, spoken by ${who}. ${SHOW}\n\n` +
-              (scene === 'verdicts' && turn.speaker !== 'narrator' && turn.speaker !== 'singer'
-                ? votes[turn.speaker] === 'yes'
+              (scene === 'verdicts' && judge !== null
+                ? votes[judge] === 'yes'
                   ? `Most important: in this scene ${who} LIKED the performance and votes yes.\n\n`
                   : `Most important: in this scene ${who} did NOT like the performance and votes no. Whatever ${who} is usually like, ${who} is not enthusiastic about this song: no praise that sounds like a yes.\n\n`
+                : '') +
+              (scene === 'discussion' && judge !== null
+                ? `Most important: ${who} ${votes[judge] === 'yes' ? 'liked' : 'did NOT like'} the performance (a secret for now: ${who} neither says nor hints how they will vote, but nothing ${who} says may contradict it).\n\n`
                 : '') +
               `Who ${who} is: ${profile}\n\n` +
               (turn.speaker === 'ice'
                 ? "Ice is the funniest person on the panel (the owner wants him funnier): every line of his is short, dry and genuinely funny, with a sharp, unexpected comparison or put-down; never a plain line such as 'go on' or 'well done' on its own.\n\n"
                 : '') +
               (scene === 'verdicts' ? "Never refer to a judge's vote before that judge has said it (react only to what has been said so far).\n\n" : '') +
-              (turn.speaker !== 'narrator' && turn.speaker !== 'singer' ? `The sample lines in that description show the voice; never copy them.\n\n` : '') +
-              `${sceneText(scene, facts, outcome, votes)}\n\nThe scene's beats: ${plan.beats.join('; ')}.\n\n` +
-              (scene === 'verdicts' && turn.speaker !== 'narrator' && turn.speaker !== 'singer'
-                ? `${who}'s vote is ${votes[turn.speaker].toUpperCase()}: everything ${who} says in this scene must fit that vote; if the turn's purpose below does not fit it, follow the vote. ` +
+              (judge !== null ? `The sample lines in that description show the voice; never copy them.\n\n` : '') +
+              `${text}\n\nThe scene's beats: ${scenePlan.beats.join('; ')}.\n\n` +
+              (scene === 'verdicts' && judge !== null
+                ? `${who}'s vote is ${votes[judge].toUpperCase()}: everything ${who} says in this scene must fit that vote; if the turn's purpose below does not fit it, follow the vote. ` +
                   (turn.vote
-                    ? `This is your vote turn: say plainly, with the word "${votes[turn.speaker]}", that ${who}'s vote is ${votes[turn.speaker]}. ` +
+                    ? `This is your vote turn: say plainly, with the word "${votes[judge]}", that ${who}'s vote is ${votes[judge]}. ` +
                       'Say the vote with conviction, like a TV judge sending someone through or not: a yes excited and warm, a no firm; never offhand. Make the delivery note say so. '
                     : '')
                 : '') +
@@ -260,21 +359,23 @@ export async function writeScript(
         ]),
         `${scene}, turn ${i + 1} (${who})`,
       );
-      const text = answer.text.trim();
-      if (!text) throw new Error(`casting writer: ${scene}, turn ${i + 1} (${who}): the line is empty`);
+      const spoken = answer.text.trim();
+      if (!spoken) throw new Error(`casting writer: ${scene}, turn ${i + 1} (${who}): the line is empty`);
       if (seen && !(GESTURES as readonly string[]).includes(answer.gesture ?? '')) throw new Error(`casting writer: ${scene}, turn ${i + 1} (${who}): "${answer.gesture}" is not one of the gestures (${GESTURES.join(', ')})`);
-      if (turn.vote && turn.speaker !== 'narrator' && turn.speaker !== 'singer') {
-        const vote = votes[turn.speaker];
-        if (!new RegExp(`\\b${vote}\\b`, 'iu').test(text)) throw new Error(`casting writer: ${scene}, turn ${i + 1} (${who}): the vote turn does not say "${vote}": ${text}`);
+      if (turn.vote && judge !== null) {
+        const v = votes[judge];
+        if (!new RegExp(`\\b${v}\\b`, 'iu').test(spoken)) throw new Error(`casting writer: ${scene}, turn ${i + 1} (${who}): the vote turn does not say "${v}": ${spoken}`);
       }
-      const line: ScriptLine = { speaker: turn.speaker, text, delivery: answer.delivery.trim(), gesture: seen ? (answer.gesture as Gesture) : 'none' };
-      out[scene].push(line);
+      const line: ScriptLine = { speaker: turn.speaker, text: spoken, delivery: answer.delivery.trim(), gesture: seen ? (answer.gesture as Gesture) : 'none' };
+      lines.push(line);
       said.push(line);
       onLine?.(scene, line);
     }
-    const count = out[scene].reduce((a, l) => a + l.text.split(/\s+/u).filter(Boolean).length, 0);
-    const [lo, hi] = SCENE_WORDS[scene];
+    const count = lines.reduce((a, l) => a + l.text.split(/\s+/u).filter(Boolean).length, 0);
+    const [lo, hi] = moment ? momentWords(target) : backstageWords(target);
     if (count < lo || count > hi) throw new Error(`casting writer: the ${scene} scene is ${count} words; it must be ${lo} to ${hi} for its time`);
+    if (moment) moments.push({ kind: moment.kind, lines });
+    else backstage.push(...lines);
   }
-  return { outcome, votes, ...out };
+  return { outcome, votes, plan, backstage, moments };
 }

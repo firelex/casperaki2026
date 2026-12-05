@@ -8,24 +8,28 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { JUDGES, NARRATOR_VOICE } from '../src/casting/cast.js';
 import { lineVoices, speakLines } from '../src/casting/voices.js';
-import type { CastingScript } from '../src/casting/writer.js';
+import { DEFAULT_CASTING_PLAN } from '@casperaki/video';
+import type { CastingScript, ScriptLine } from '../src/casting/writer.js';
 import { VocalsClient } from '../src/sing/vocalsClient.js';
 import { startFakeSpeechService, type FakeSpeechService } from './fakeSpeechService.js';
 
-const line = (speaker: string, text: string) => ({ speaker, text, delivery: 'zzz-delivery', gesture: 'nod' }) as CastingScript['banter'][number];
+const line = (speaker: string, text: string) => ({ speaker, text, delivery: 'zzz-delivery', gesture: 'nod' }) as ScriptLine;
 export const script: CastingScript = {
   outcome: 'threeOne',
   votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'no' },
+  plan: DEFAULT_CASTING_PLAN,
   backstage: [line('narrator', 'This is Kesha, and tonight is her night.'), line('narrator', 'Here she goes.')],
-  banter: [line('bob', 'Come on in, love!'), line('singer', 'Hi, I am Kesha.'), line('ice', 'Let us hear it.')],
-  verdicts: [line('bob', 'No from me, love.'), line('nicky', 'Yes, baby!'), line('love', 'A yes from me.'), line('ice', 'Yes. Well done.')],
+  moments: [
+    { kind: 'meeting', lines: [line('bob', 'Come on in, love!'), line('singer', 'Hi, I am Kesha.'), line('ice', 'Let us hear it.')] },
+    { kind: 'verdicts', lines: [line('bob', 'No from me, love.'), line('nicky', 'Yes, baby!'), line('love', 'A yes from me.'), line('ice', 'Yes. Well done.')] },
+  ],
 };
 const singerVoice = { description: 'A young woman with a bright voice', seed: 33, referenceText: "Hi, I'm Kesha." };
 
 describe('the voices', () => {
   it('gives every line its speaker\'s voice, in script order with unique ids', () => {
     const reqs = lineVoices(script, singerVoice, '/voices');
-    expect(reqs.map((r) => r.id)).toEqual(['backstage-1', 'backstage-2', 'banter-1', 'banter-2', 'banter-3', 'verdicts-1', 'verdicts-2', 'verdicts-3', 'verdicts-4']);
+    expect(reqs.map((r) => r.id)).toEqual(['backstage-1', 'backstage-2', 'meeting-1', 'meeting-2', 'meeting-3', 'verdicts-1', 'verdicts-2', 'verdicts-3', 'verdicts-4']);
     const ice = JUDGES.find((j) => j.id === 'ice')!.voice;
     expect(reqs[0]).toMatchObject({ instruction: NARRATOR_VOICE.description, seed: NARRATOR_VOICE.seed, reference_text: NARRATOR_VOICE.referenceText, text: 'This is Kesha, and tonight is her night.' });
     expect(reqs[3]).toMatchObject({ instruction: singerVoice.description, seed: 33, reference_text: "Hi, I'm Kesha." });
@@ -78,8 +82,9 @@ describe('the timeline', () => {
     { name: 'Verse 2', startSeconds: 48, endSeconds: 64 },
   ];
   const t: CastingTimeline = layOut({ script, spoken, sections, exportSeconds: 120, entranceSeconds: 14.544, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'task-1' });
-  it('runs backstage, door, talk, performance, verdicts, end to end', () => {
-    expect(t.segments.map((s) => s.kind)).toEqual(['backstage', 'door', 'talk', 'performance', 'verdicts']);
+  it('runs backstage, door, meeting, performance, verdicts, end to end, carrying the plan', () => {
+    expect(t.segments.map((s) => s.kind)).toEqual(['backstage', 'door', 'meeting', 'performance', 'verdicts']);
+    expect(t.plan).toEqual(DEFAULT_CASTING_PLAN);
     for (let i = 1; i < t.segments.length; i++) expect(t.segments[i]!.startSeconds).toBeCloseTo(t.segments[i - 1]!.endSeconds, 6);
     expect(t.segments[0]!.startSeconds).toBe(0);
     expect(t.durationSeconds).toBeCloseTo(t.segments.at(-1)!.endSeconds, 6);
@@ -98,7 +103,7 @@ describe('the timeline', () => {
   });
   it('places every line inside its segment, in order, never overlapping', () => {
     expect(t.lines).toHaveLength(9);
-    const kinds = ['backstage', 'backstage', 'talk', 'talk', 'talk', 'verdicts', 'verdicts', 'verdicts', 'verdicts'];
+    const kinds = ['backstage', 'backstage', 'meeting', 'meeting', 'meeting', 'verdicts', 'verdicts', 'verdicts', 'verdicts'];
     t.lines.forEach((l, i) => {
       const seg = t.segments.find((s) => s.kind === kinds[i])!;
       expect(l.startSeconds).toBeGreaterThanOrEqual(seg.startSeconds);
@@ -285,7 +290,7 @@ describe('the castingSoundtrack task', () => {
     const seconds = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', wav]).toString());
     expect(seconds).toBeCloseTo(timeline.durationSeconds, 1);
     expect(speech.jobs[0]!.params['lines']).toHaveLength(9);
-    const singerLine = (speech.jobs[0]!.params['lines'] as { id: string; reference_text: string }[]).find((l) => l.id === 'banter-2')!;
+    const singerLine = (speech.jobs[0]!.params['lines'] as { id: string; reference_text: string }[]).find((l) => l.id === 'meeting-2')!;
     expect(singerLine.reference_text).toBe("Hi, I'm Kesha. Honestly, I'm a bit nervous.");
   });
 });
@@ -335,7 +340,7 @@ describe('natural timing', () => {
   const long = 'Well I have to say that was really something quite special for a first audition.';
   const chatty: CastingScript = {
     ...script,
-    banter: [talk('ice', long), talk('nicky', 'Oh please.'), talk('ice', long), talk('bob', 'Ah, stop it.'), talk('love', long), talk('singer', long)],
+    moments: [{ kind: 'meeting', lines: [talk('ice', long), talk('nicky', 'Oh please.'), talk('ice', long), talk('bob', 'Ah, stop it.'), talk('love', long), talk('singer', long)] }, script.moments[1]!],
   };
   const spoken = new Map(lineVoices(chatty, singerVoice, '/voices').map((r) => [r.id, { seconds: 2.5, levels: [0.2] }]));
   const sections = [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }];
@@ -345,12 +350,12 @@ describe('natural timing', () => {
     return l.startSeconds >= seg.startSeconds && prev.startSeconds >= seg.startSeconds && l.endSeconds <= seg.endSeconds;
   }).map(({ l, prev }) => ({ gap: l.startSeconds - prev.endSeconds, text: l.text, speaker: l.speaker, prevSpeaker: prev.speaker }));
   it('varies the pauses between lines, the same way for the same script', () => {
-    const g = gaps(lay('script-a'), 'talk');
+    const g = gaps(lay('script-a'), 'meeting');
     expect(new Set(g.map((x) => x.gap.toFixed(3))).size).toBeGreaterThan(2);
-    expect(gaps(lay('script-a'), 'talk')).toEqual(g);
+    expect(gaps(lay('script-a'), 'meeting')).toEqual(g);
   });
   it('lets a short interjection by someone else almost overlap the line before, and only that', () => {
-    const all = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap((k) => gaps(lay(`script-${k}`), 'talk'));
+    const all = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap((k) => gaps(lay(`script-${k}`), 'meeting'));
     const overlaps = all.filter((x) => x.gap < 0);
     expect(overlaps.length).toBeGreaterThan(0);
     for (const o of overlaps) {
@@ -412,9 +417,159 @@ describe('right after the fanfare', () => {
   it('the judge starts at once, and the exchange moves quickly', () => {
     const spoken = new Map(lineVoices(script, singerVoice, '/voices').map((r) => [r.id, { seconds: 1, levels: [0.2] }]));
     const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], exportSeconds: 20, entranceSeconds: 13, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
-    const talk = t.segments.find((x) => x.kind === 'talk')!;
+    const talk = t.segments.find((x) => x.kind === 'meeting')!;
     const lines = t.lines.filter((l) => l.startSeconds >= talk.startSeconds && l.endSeconds <= talk.endSeconds);
     expect(lines[0]!.startSeconds).toBeCloseTo(talk.startSeconds, 6);
     for (let i = 1; i < lines.length; i++) expect(lines[i]!.startSeconds - lines[i - 1]!.endSeconds).toBeLessThanOrEqual(0.45 + 1e-9);
+  });
+});
+
+// ---- shows the director planned (docs/superpowers/specs/2026-12-05-casting-director-design.md)
+import { CastingTimelineSchema, checkCastingPlan, type CastingPlan } from '@casperaki/video';
+import { soundPlacement } from '../src/casting/mix.js';
+import { storedCastingTimeline } from '../src/casting/timeline.js';
+
+describe('a directed show', () => {
+  const judges = ['ice', 'nicky', 'love', 'bob', 'singer'] as const;
+  const base = { narrator: { angle: 'nerves', opening: 'with a question', words: 60 }, backstage: [{ beat: 'warmUp', share: 0.5 }, { beat: 'atDoor', share: 0.5 }], cameras: { backstage: 'highCorner', door: 'followBehind', performance: 'wingsView' } } as const;
+  /** Chat before the door, a question before the song, a closing word after the verdicts. */
+  const before: CastingPlan = {
+    ...base,
+    backstage: [...base.backstage],
+    moments: [
+      { kind: 'judgesChat', length: 'short', speakers: ['nicky', 'bob'], purpose: 'gossip', camera: 'sideOn' },
+      { kind: 'meeting', length: 'short', speakers: ['love', 'singer'], purpose: 'greets', camera: 'overShoulder' },
+      { kind: 'question', length: 'short', speakers: ['love', 'singer'], purpose: 'asks about home', camera: 'deskWide' },
+      { kind: 'verdicts', length: 'short', speakers: [...judges], purpose: 'votes', camera: 'deskWide' },
+      { kind: 'closing', length: 'short', speakers: ['narrator', 'singer'], purpose: 'goodbye', camera: 'fromAudience' },
+    ],
+  };
+  /** A discussion after the song and a closing. */
+  const after: CastingPlan = {
+    ...base,
+    backstage: [...base.backstage],
+    moments: [
+      { kind: 'meeting', length: 'short', speakers: ['bob', 'singer'], purpose: 'greets', camera: 'deskWide' },
+      { kind: 'discussion', length: 'short', speakers: ['ice', 'nicky'], purpose: 'argue', camera: 'fromAudience' },
+      { kind: 'verdicts', length: 'short', speakers: [...judges], purpose: 'votes', camera: 'deskWide' },
+      { kind: 'closing', length: 'short', speakers: ['ice'], purpose: 'last jab', camera: 'sideOn' },
+    ],
+  };
+  const v = script.moments[1]!.lines;
+  const scriptOf = (plan: CastingPlan): CastingScript => ({
+    ...script,
+    plan,
+    moments: plan.moments.map((m) => ({ kind: m.kind, lines: m.kind === 'verdicts' ? v : m.speakers.map((s) => line(s, `${m.kind} words from ${s}.`)) })),
+  });
+  const lay = (plan: CastingPlan, outro = 5) => {
+    const s = scriptOf(plan);
+    const spoken = new Map(lineVoices(s, singerVoice, '/voices').map((r) => [r.id, { seconds: 1.5, levels: [0.2] }]));
+    return layOut({ script: s, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], exportSeconds: 20, entranceSeconds: 6, outroSeconds: outro, binSeconds: 0.05, scriptTaskId: 'x' });
+  };
+  const segOf = (t: CastingTimeline, kind: string) => t.segments.find((s) => s.kind === kind)!;
+
+  it('uses plans that keep the show\'s rules', () => {
+    expect(checkCastingPlan(before)).toEqual([]);
+    expect(checkCastingPlan(after)).toEqual([]);
+  });
+  it('lays the segments out in the plan\'s order, end to end, carrying the plan, each line in its own moment', () => {
+    for (const [plan, kinds] of [
+      [before, ['backstage', 'judgesChat', 'door', 'meeting', 'question', 'performance', 'verdicts', 'closing']],
+      [after, ['backstage', 'door', 'meeting', 'performance', 'discussion', 'verdicts', 'closing']],
+    ] as const) {
+      const t = lay(plan);
+      expect(t.segments.map((s) => s.kind)).toEqual(kinds);
+      for (let i = 1; i < t.segments.length; i++) expect(t.segments[i]!.startSeconds).toBeCloseTo(t.segments[i - 1]!.endSeconds, 6);
+      expect(t.plan).toEqual(plan);
+      // Every line sits in the segment its moment names: the votes only in the verdicts.
+      for (const l of t.lines) {
+        const seg = segOf(t, l.id.replace(/-\d+$/u, ''));
+        expect(l.startSeconds).toBeGreaterThanOrEqual(seg.startSeconds);
+        expect(l.endSeconds).toBeLessThanOrEqual(seg.endSeconds);
+      }
+      expect(t.lines.filter((l) => /\byes\b|\bno\b/iu.test(l.text)).every((l) => l.id.startsWith('verdicts-'))).toBe(true);
+      // The engine takes it as it is.
+      expect(() => CastingTimelineSchema.parse(t)).not.toThrow();
+    }
+  });
+  it('has the judges chat before the door, the fanfare coming in after their last line', () => {
+    const t = lay(before);
+    const chat = segOf(t, 'judgesChat');
+    const door = segOf(t, 'door');
+    const lastChat = t.lines.filter((l) => l.id.startsWith('judgesChat-')).at(-1)!;
+    expect(t.doorMusic.startSeconds).toBeCloseTo(door.startSeconds - 0.5, 6);
+    expect(t.doorMusic.startSeconds).toBeGreaterThan(lastChat.endSeconds);
+    expect(chat.endSeconds).toBeCloseTo(door.startSeconds, 6);
+    // The meeting's judge still starts the moment the fanfare ends.
+    expect(t.lines.find((l) => l.id === 'meeting-1')!.startSeconds).toBeCloseTo(segOf(t, 'meeting').startSeconds, 6);
+  });
+  it('gives the applause its time before the first line after the song, and ends with the closing\'s last line', () => {
+    const t = lay(after);
+    const perf = segOf(t, 'performance');
+    expect(t.lines.find((l) => l.id === 'discussion-1')!.startSeconds - perf.endSeconds).toBeCloseTo(2.5, 6);
+    const last = t.lines.at(-1)!;
+    expect(last.id).toBe('closing-1');
+    expect(t.finalApplauseStartSeconds).toBeCloseTo(Math.max(last.startSeconds, last.endSeconds - 1.5), 6);
+    expect(t.durationSeconds - last.endSeconds).toBeCloseTo(5, 6);
+    expect(segOf(t, 'closing').endSeconds).toBeCloseTo(t.durationSeconds, 6);
+  });
+  it('refuses a script whose moments are not its plan\'s', () => {
+    const s = { ...scriptOf(after), plan: before };
+    const spoken = new Map(lineVoices(s, singerVoice, '/voices').map((r) => [r.id, { seconds: 1, levels: [0.2] }]));
+    expect(() => layOut({ script: s, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], exportSeconds: 20, entranceSeconds: 6, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/moments.*not its plan/);
+  });
+  it('places the sound by the rules: the talk bed under the chat and the talk before the song, the verdict music under all the talk after it', () => {
+    const b = lay(before);
+    const pb = soundPlacement(b);
+    expect(pb.chatBed).toEqual(segOf(b, 'judgesChat'));
+    expect(pb.musicFadeAt).toBeCloseTo(segOf(b, 'judgesChat').startSeconds - 0.5, 6);
+    expect(pb.talk).toEqual({ startSeconds: segOf(b, 'meeting').startSeconds, endSeconds: segOf(b, 'question').endSeconds });
+    expect(pb.firstLineAfterSong).toBeCloseTo(b.lines.find((l) => l.id === 'verdicts-1')!.startSeconds, 6);
+    const a = lay(after);
+    const pa = soundPlacement(a);
+    expect(pa.chatBed).toBeNull();
+    expect(pa.musicFadeAt).toBeCloseTo(a.doorMusic.startSeconds, 6);
+    expect(pa.talk).toEqual({ startSeconds: segOf(a, 'meeting').startSeconds, endSeconds: segOf(a, 'meeting').endSeconds });
+    const firstAfter = a.lines.find((l) => l.id === 'discussion-1')!.startSeconds;
+    expect(pa.firstLineAfterSong).toBeCloseTo(firstAfter, 6);
+    expect(pa.verdictBed).toEqual({ startSeconds: firstAfter, endSeconds: a.durationSeconds });
+  });
+  it('mixes a show with a chat before the door and a closing into one file as long as its timeline', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'casting-directed-'));
+    try {
+      const tone = (name: string, seconds: number, hz: number) => {
+        const p = join(dir, name);
+        execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `sine=frequency=${hz}:duration=${seconds}`, p]);
+        return p;
+      };
+      const t = lay(before);
+      const lines = new Map(t.lines.map((l) => [l.id, tone(`${l.id}.wav`, 1.5, 440)]));
+      const out = join(dir, 'o.wav');
+      mixSoundtrack(t, { gains: new Map(t.lines.map((l) => [l.id, 1])), lines, song: tone('s.mp3', 12, 220), poised: tone('p.mp3', 30, 330), entrance: tone('e.mp3', 6, 550), applause: tone('ap.wav', 8, 880), applauseGain: 1, finalApplause: tone('fa.wav', 8, 990), finalApplauseGain: 1, verdictBed: tone('vb.wav', 60, 110), bedGain: 1, talkBed: tone('tb.wav', 60, 120), talkBedGain: 1, outro: tone('outro.mp3', 6, 660), outroGain: 1 }, out, 'ffmpeg');
+      const seconds = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).toString());
+      expect(seconds).toBeCloseTo(t.durationSeconds, 1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('a timeline stored before the director', () => {
+  const spoken = new Map(lineVoices(script, singerVoice, '/voices').map((r) => [r.id, { seconds: 1, levels: [0.2] }]));
+  const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], exportSeconds: 20, entranceSeconds: 6, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
+  const { plan: _plan, ...rest } = t;
+  const old = { ...rest, segments: t.segments.map((s) => (s.kind === 'meeting' ? { ...s, kind: 'talk' } : s)), music: { applause: 'a.wav' } };
+  it('is read with its talk as the meeting and the default plan, its other fields kept', () => {
+    const read = storedCastingTimeline(old);
+    expect(read.segments.map((s) => s.kind)).toEqual(['backstage', 'door', 'meeting', 'performance', 'verdicts']);
+    expect(read.plan).toEqual(DEFAULT_CASTING_PLAN);
+    expect((read as unknown as { music: unknown }).music).toEqual({ applause: 'a.wav' });
+    expect(() => CastingTimelineSchema.parse(read)).not.toThrow();
+    // A timeline with a plan is read as it is.
+    expect(storedCastingTimeline(t)).toBe(t);
+  });
+  it('refuses anything else, naming what it has', () => {
+    expect(() => storedCastingTimeline({ ...old, segments: old.segments.slice(1) })).toThrow(/door, talk, performance, verdicts/);
+    expect(() => storedCastingTimeline({ lines: [] })).toThrow(/no timeline segments/);
   });
 });

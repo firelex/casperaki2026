@@ -48,8 +48,9 @@ import type { UserAvatars } from '../avatars/userAvatars.js';
 import { songSinger } from '../avatars/videoAvatars.js';
 import { castNames, JUDGES, verdictVotes } from '../casting/cast.js';
 import { castingFacts, isChorus } from '../casting/facts.js';
-import { SCENES, writeScript, type CastingScript, type SceneId } from '../casting/writer.js';
-import { layOut } from '../casting/timeline.js';
+import { storedCastingScript, writeScript, type SceneId } from '../casting/writer.js';
+import { directShow, LAST_PLANS } from '../casting/director.js';
+import { layOut, storedCastingTimeline } from '../casting/timeline.js';
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
 import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, gainTo, OUTRO_LUFS, TALK_BED_LUFS, mixSoundtrack, pickFor, speakerGains } from '../casting/mix.js';
 import { wavLevels, wavSeconds } from '../routes/renders.js';
@@ -918,8 +919,7 @@ export class BackgroundTasks {
     const scriptTask = this.deps.store.getTask(ownerId, scriptTaskId);
     if (!scriptTask) throw new TaskError(400, 'script_gone', 'The casting script this soundtrack was made from is gone: write it again.');
     const o = CastingOptionsSchema.parse(scriptTask.options);
-    const vote = z.enum(['yes', 'no']);
-    const { votes } = z.object({ votes: z.object({ ice: vote, nicky: vote, love: vote, bob: vote }).strict() }).parse(scriptTask.result);
+    const { votes } = storedCastingScript(scriptTask.result);
     const avatar = c.avatars.get(ownerId, o.avatarId);
     if (!avatar) throw new TaskError(400, 'avatar_gone', `The avatar "${o.avatarName}" the casting was made for is gone: write the script again with another avatar.`);
     if (avatar.style === 'anime') return { script: o, votes, singer: { avatarId: avatar.id, name: o.singerName, recipe: avatar.recipe } };
@@ -953,7 +953,7 @@ export class BackgroundTasks {
       throw new Error(`the casting soundtrack ${soundtrackTaskId} is gone or not finished: make the soundtrack again`);
     }
     const { script, votes, singer } = this.castingSinger(ownerId, soundtrack);
-    const timeline = soundtrack.result as Parameters<typeof castingVideoInput>[0]['timeline'];
+    const timeline = storedCastingTimeline(soundtrack.result);
     const song = parseSong(JSON.parse(soundtrack.input));
     const toSeconds = timeline.performance.songToSeconds + timeline.performance.fadeSeconds;
     const measure = (isVoice: typeof isLeadTake) => takeLevels(song, isVoice, { takesDir: c.vocalTakesDir, ffmpegBin: c.ffmpegBin, binSeconds: timeline.binSeconds, toSeconds });
@@ -1586,7 +1586,7 @@ export class BackgroundTasks {
       const o = CastingSoundtrackOptionsSchema.parse(task.options);
       const scriptTask = store.getTask(task.ownerId, o.scriptTaskId);
       if (!scriptTask || scriptTask.state !== 'done') throw new Error('the casting script this soundtrack was made from is gone: write it again');
-      const script = scriptTask.result as CastingScript;
+      const script = storedCastingScript(scriptTask.result);
       const filesDir = join(resolve(c.filesDir), task.id);
       let voiceSteps: TaskStep[] = [];
       const own: Record<'export' | 'mix', TaskStep> = {
@@ -1801,13 +1801,25 @@ export class BackgroundTasks {
       const o = CastingOptionsSchema.parse(task.options);
       const song = parseSong(JSON.parse(task.input));
       const facts = castingFacts(song, o.title, { name: o.singerName, description: o.singerDescription }, o.avatarName, o.backstory ?? null);
-      const labels: Record<SceneId, string> = { backstage: 'Backstage (narrator)', banter: 'The judges meet the singer', verdicts: 'The verdicts' };
-      const lines: Record<SceneId, number> = { backstage: 0, banter: 0, verdicts: 0 };
-      let current: SceneId = 'backstage';
-      const started: Partial<Record<SceneId, string>> = { backstage: clock() };
-      const finished: Partial<Record<SceneId, string>> = {};
+      const votes = verdictVotes(o.outcome, songIdOf(task));
+      const labels: Record<SceneId | 'plan', string> = {
+        plan: 'Planning the show',
+        backstage: 'Backstage (narrator)',
+        judgesChat: 'The judges chat before the singer comes on',
+        meeting: 'The judges meet the singer',
+        question: 'A question for the singer',
+        discussion: 'The judges talk it over',
+        verdicts: 'The verdicts',
+        closing: 'The last word',
+      };
+      // The steps: the plan first, then a step per scene once the plan names them.
+      let order: (SceneId | 'plan')[] = ['plan', 'backstage'];
+      const lines: Partial<Record<SceneId | 'plan', number>> = {};
+      let current: SceneId | 'plan' = 'plan';
+      const started: Partial<Record<SceneId | 'plan', string>> = { plan: clock() };
+      const finished: Partial<Record<SceneId | 'plan', string>> = {};
       const publish = () => {
-        const steps: TaskStep[] = SCENES.map((sc) => ({
+        const steps: TaskStep[] = order.map((sc) => ({
           id: sc,
           label: labels[sc],
           state: finished[sc] ? 'done' : sc === current ? 'running' : 'waiting',
@@ -1821,13 +1833,26 @@ export class BackgroundTasks {
         events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: task.songId, state: 'running' });
       };
       publish();
-      const script = await writeScript(c.chat, facts, o.outcome, verdictVotes(o.outcome, songIdOf(task)), signal, (scene) => {
+      // The owner's last finished shows (any song), newest first: the director makes this one different.
+      const lastPlans = store
+        .listTasks(task.ownerId, '')
+        .filter((t) => t.kind === 'castingScript' && t.state === 'done' && t.id !== task.id)
+        .sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''))
+        .slice(0, LAST_PLANS)
+        .map((t) => storedCastingScript(t.result).plan);
+      const plan = await directShow(c.chat, facts, o.outcome, votes, lastPlans, signal);
+      order = ['plan', 'backstage', ...plan.moments.map((m) => m.kind)];
+      finished.plan = clock();
+      current = 'backstage';
+      started.backstage = clock();
+      publish();
+      const script = await writeScript(c.chat, facts, o.outcome, votes, plan, signal, (scene) => {
         if (scene !== current) {
           finished[current] = clock();
           current = scene;
           started[scene] = clock();
         }
-        lines[scene] += 1;
+        lines[scene] = (lines[scene] ?? 0) + 1;
         publish();
       });
       finished[current] = clock();

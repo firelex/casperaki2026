@@ -12,7 +12,7 @@ import { CancelledError, followJob } from '../sing/singTask.js';
 import type { VocalsClient } from '../sing/vocalsClient.js';
 import type { TaskJobs, TaskStep } from '../store.js';
 import { JUDGES, NARRATOR_VOICE } from './cast.js';
-import { SCENES, type CastingScript, type Speaker } from './writer.js';
+import { lineId, scriptScenes, type CastingScript, type Speaker } from './writer.js';
 
 export interface Voice {
   readonly description: string;
@@ -26,7 +26,7 @@ export interface Voice {
   readonly tempo?: number;
 }
 export interface LineRequest {
-  /** "<scene>-<n>", n from 1 in the scene. */
+  /** "<scene>-<n>" (lineId), n from 1 in the scene: "backstage-2", "meeting-1", "verdicts-3". */
   readonly id: string;
   readonly text: string;
   readonly instruction: string;
@@ -52,10 +52,10 @@ export const JUDGE_VOICES_DIR = 'judge-voices';
 
 /** The speech service's request for every line of the script, in order; recorded references are in voicesDir. */
 export function lineVoices(script: CastingScript, singer: Voice, voicesDir: string): LineRequest[] {
-  return SCENES.flatMap((scene) =>
-    script[scene].map((l, i) => {
+  return scriptScenes(script).flatMap(({ scene, lines }) =>
+    lines.map((l, i) => {
       const v = voiceOf(l.speaker, singer);
-      return { id: `${scene}-${i + 1}`, text: l.text, instruction: v.description, seed: v.seed, reference_text: v.referenceText, ...(v.referenceAudio !== undefined ? { reference_audio: join(voicesDir, v.referenceAudio) } : {}), ...(l.delivery.trim() ? { direction: l.delivery.trim() } : {}), ...(v.tempo !== undefined ? { tempo: v.tempo } : {}) };
+      return { id: lineId(scene, i), text: l.text, instruction: v.description, seed: v.seed, reference_text: v.referenceText, ...(v.referenceAudio !== undefined ? { reference_audio: join(voicesDir, v.referenceAudio) } : {}), ...(l.delivery.trim() ? { direction: l.delivery.trim() } : {}), ...(v.tempo !== undefined ? { tempo: v.tempo } : {}) };
     }),
   );
 }
