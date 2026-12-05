@@ -30,7 +30,7 @@ const message = (err: unknown) => (err instanceof Error ? err.message : String(e
  * The realistic dressing room (admins; docs/superpowers/specs/2026-11-28-realistic-avatars-design.md): a MakeHuman
  * person designed with sliders and choices on the right, built on the server ("Update", about 10 s) and shown in 3D on
  * the left exactly as the videos will show it. Save keeps the latest build of the current design, with a name and a
- * voice. /avatars/realistic/new or /avatars/realistic/:id.
+ * voice. /talent/singers/realistic/new or /talent/singers/realistic/:id.
  */
 export function RealisticDressingRoomPage() {
   const { avatarId } = useParams<{ avatarId: string }>();
@@ -160,7 +160,7 @@ function Room({ library, singers, existing }: { library: RealisticLibraryInfo; s
       if (existing) await avatarsApi.updateRealistic(existing.id, form);
       else await avatarsApi.createRealistic(form);
       await queryClient.invalidateQueries({ queryKey: avatarsQueryKey });
-      navigate('/avatars');
+      navigate('/talent/singers');
     } catch (err) {
       setSaveError(`Could not save the avatar: ${message(err)}`);
     } finally {
@@ -305,7 +305,7 @@ function Room({ library, singers, existing }: { library: RealisticLibraryInfo; s
             >
               {saving ? 'Saving…' : 'Save'}
             </button>
-            <button type="button" className="rounded-full border border-white/30 px-4 py-1.5 text-[14px] text-white/80 hover:border-white/60" onClick={() => navigate('/avatars')}>
+            <button type="button" className="rounded-full border border-white/30 px-4 py-1.5 text-[14px] text-white/80 hover:border-white/60" onClick={() => navigate('/talent/singers')}>
               Cancel
             </button>
           </div>

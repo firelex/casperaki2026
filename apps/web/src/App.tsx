@@ -24,6 +24,8 @@ const MelodyLibraryPage = lazy(() => import('./pages/MelodyLibraryPage').then((m
 const SoundLibraryPage = lazy(() => import('./pages/SoundLibraryPage').then((m) => ({ default: m.SoundLibraryPage })));
 const TalentPage = lazy(() => import('./talent/TalentPage').then((m) => ({ default: m.TalentPage })));
 const LiveCastingPage = lazy(() => import('./talent/LiveCastingPage').then((m) => ({ default: m.LiveCastingPage })));
+const NewCastingPage = lazy(() => import('./talent/NewCastingPage').then((m) => ({ default: m.NewCastingPage })));
+const OldAvatarsRedirect = lazy(() => import('./talent/OldAvatarsRedirect').then((m) => ({ default: m.OldAvatarsRedirect })));
 const SingersPage = lazy(() => import('./pages/SingersPage').then((m) => ({ default: m.SingersPage })));
 const AvatarsPage = lazy(() => import('./pages/AvatarsPage').then((m) => ({ default: m.AvatarsPage })));
 const DressingRoomPage = lazy(() => import('./pages/DressingRoomPage').then((m) => ({ default: m.DressingRoomPage })));
@@ -44,9 +46,13 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
  *   /studio                    → Casperaki Studio: Projects (listing + Create CTA)
  *   /sounds                    → Sounds (the sound library)
  *   /catalog                   → Sample catalog (admins: source names, audit)
- *   /avatars                   → Avatars (the user's characters for music videos)
- *   /avatars/new, /avatars/:id → the dressing room (a new avatar, or one to edit)
- *   /avatars/realistic/new, /avatars/realistic/:id → the realistic dressing room (admins)
+ *   /talent                    → 1 in 360 Talent: Your castings (in the making, ready to watch, failed), New casting
+ *   /talent/new                → a new casting: your singer, the song, the back story (and the rapper when needed)
+ *   /talent/casting/:songId    → a casting, played live
+ *   /talent/singers            → Your singers (the user's avatars: a look and a singing voice)
+ *   /talent/singers/new, /talent/singers/:id → the dressing room (a new singer, or one to edit)
+ *   /talent/singers/realistic/new, /talent/singers/realistic/:id → the realistic dressing room (admins)
+ *   /avatars…                  → redirect to the same address under /talent/singers (the designer moved there)
  *   /schools/piano, /schools/drums → a school's volumes
  *   /schools/…/:volume         → a volume's exercises (an unknown one: an error naming it)
  *   /schools/…/:volume/:exercise → an exercise: score, instrument, practice controls
@@ -111,18 +117,23 @@ export function App() {
         {/* The sound library lists source names: admins only. */}
         <Route path="/sounds" element={<SoundLibraryPage />} />
         <Route path="/singers" element={<SingersPage />} />
-        <Route path="/avatars" element={<AvatarsPage />} />
-        <Route path="/avatars/new" element={<DressingRoomPage />} />
+        {/* 1 in 360 Talent, for every signed-in user: the castings, a new casting, the live show, and the singer
+            designer (moved from Studio's /avatars, which redirects there). */}
+        <Route path="/talent" element={<TalentPage />} />
+        <Route path="/talent/new" element={<NewCastingPage />} />
+        <Route path="/talent/casting/:songId" element={<LiveCastingPage />} />
+        <Route path="/talent/singers" element={<AvatarsPage />} />
+        <Route path="/talent/singers/new" element={<DressingRoomPage />} />
         {/* Realistic avatars (MakeHuman, built on the server): an admin tool, reached by its address only (the owner,
             2026-11-28: performers stay anime; realistic people are for the casting judges). */}
-        {user.isAdmin ? <Route path="/avatars/realistic/new" element={<RealisticDressingRoomPage />} /> : null}
-        {user.isAdmin ? <Route path="/avatars/realistic/:avatarId" element={<RealisticDressingRoomPage />} /> : null}
-        <Route path="/avatars/:avatarId" element={<DressingRoomPage />} />
+        {user.isAdmin ? <Route path="/talent/singers/realistic/new" element={<RealisticDressingRoomPage />} /> : null}
+        {user.isAdmin ? <Route path="/talent/singers/realistic/:avatarId" element={<RealisticDressingRoomPage />} /> : null}
+        <Route path="/talent/singers/:avatarId" element={<DressingRoomPage />} />
+        <Route path="/avatars" element={<OldAvatarsRedirect />} />
+        <Route path="/avatars/*" element={<OldAvatarsRedirect />} />
         <Route path="/melodies" element={<MelodyLibraryPage />} />
         <Route path="/schools/*" element={<SchoolRoutes />} />
         {user.isAdmin ? <Route path="/catalog" element={<CatalogPage />} /> : null}
-        {user.isAdmin ? <Route path="/talent" element={<TalentPage />} /> : null}
-        {user.isAdmin ? <Route path="/talent/casting/:songId" element={<LiveCastingPage />} /> : null}
         {/* Suggestions (admins): the pattern lab and the Pro-mode mix changes. */}
         {user.isAdmin ? <Route path="/suggestions" element={<SuggestionsPage />} /> : null}
         {user.isAdmin ? <Route path="/patterns" element={<Navigate to="/suggestions" replace />} /> : null}

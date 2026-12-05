@@ -17,8 +17,9 @@ export function voiceText(singerId: string | null, singers: readonly SingerInfo[
 }
 
 /**
- * The avatars: the user's characters for the music videos, each with its portrait, name and voice (one of their
- * singers), an Edit (the dressing room) and a Delete. "New avatar" opens an empty dressing room.
+ * Your singers (1 in 360 Talent, /talent/singers; moved from Studio's /avatars): the user's avatars, each a look and
+ * a singing voice (one of their Studio singers), with its portrait, name and voice, an Edit (the dressing room) and a
+ * Delete. "New singer" opens an empty dressing room. The same avatars dance in Studio's music videos.
  */
 export function AvatarsPage() {
   const avatars = useQuery({ queryKey: avatarsQueryKey, queryFn: ({ signal }) => avatarsApi.list(signal) });
@@ -30,27 +31,32 @@ export function AvatarsPage() {
         <div className="mx-auto flex max-w-[960px] flex-col gap-6">
           <div className="flex items-end gap-4">
             <div className="min-w-0 flex-1">
-              <h1 className="text-[22px] font-semibold">Avatars</h1>
-              <p className="mt-1 text-[14px] text-white/55">The characters in your music videos, each with one of your singers' voices.</p>
+              <Link to="/talent" className="text-[14px] text-white/60 hover:text-white">
+                ← 1 in 360 Talent
+              </Link>
+              <h1 className="mt-2 text-[22px] font-semibold">Your singers</h1>
+              <p className="mt-1 text-[14px] text-white/55">
+                Each singer is a look and a singing voice: they perform in your castings and dance in your music videos.
+              </p>
             </div>
-            <Link to="/avatars/new" className="shrink-0 rounded-full bg-white px-4 py-1.5 text-[14px] font-medium text-black hover:bg-white/90">
-              New avatar
+            <Link to="/talent/singers/new" className="shrink-0 rounded-full bg-white px-4 py-1.5 text-[14px] font-medium text-black hover:bg-white/90">
+              New singer
             </Link>
           </div>
-          {avatars.isPending ? <p className="text-[14px] text-white/55">Loading your avatars…</p> : null}
+          {avatars.isPending ? <p className="text-[14px] text-white/55">Loading your singers…</p> : null}
           {avatars.isError ? (
             <p className="text-[14px] text-err" role="alert">
-              Your avatars could not be loaded: {message(avatars.error)}
+              Your singers could not be loaded: {message(avatars.error)}
             </p>
           ) : null}
           {singers.isError ? (
             <p className="text-[13px] text-err" role="alert">
-              The singers could not be loaded: {message(singers.error)}
+              The voices could not be loaded: {message(singers.error)}
             </p>
           ) : null}
           {avatars.data && avatars.data.avatars.length === 0 ? (
             <p className="rounded-[12px] border border-dashed border-line bg-panel p-6 text-[14px] text-white/60">
-              No avatars yet. Make one in the dressing room: choose its hair, eyes, skin and clothes, and give it a voice.
+              No singers yet. Design one in the dressing room: choose its hair, eyes, skin and clothes, and give it a voice.
             </p>
           ) : null}
           {avatars.data && avatars.data.avatars.length > 0 ? (
@@ -74,7 +80,7 @@ export function creditLine(credits: AvatarInfo['credits']): string | undefined {
 
 /** Where Edit goes: the dressing room of the avatar's style. */
 export function avatarEditPath(a: Pick<AvatarInfo, 'id' | 'style'>): string {
-  return a.style === 'realistic' ? `/avatars/realistic/${encodeURIComponent(a.id)}` : `/avatars/${encodeURIComponent(a.id)}`;
+  return a.style === 'realistic' ? `/talent/singers/realistic/${encodeURIComponent(a.id)}` : `/talent/singers/${encodeURIComponent(a.id)}`;
 }
 
 /** One avatar: its portrait, name and voice, Edit and Delete (asking first). */

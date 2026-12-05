@@ -1,6 +1,5 @@
 /**
- * Brain live-casting API — matches `apps/brain/src/routes/casting.ts`:
- *   GET /api/castings                     the songs with a casting soundtrack
+ * Brain live-casting API — matches `apps/brain/src/routes/casting.ts` (the list of castings: ./talent.ts):
  *   GET /api/songs/:id/casting/live       the live player's manifest
  */
 import { defaultBrainClient } from './client';
@@ -20,17 +19,7 @@ export interface LiveCastingManifest {
   readonly audioUrl: string;
 }
 
-export interface CastingEntry {
-  readonly songId: string;
-  readonly title: string;
-}
-
 const castingPath = (id: string) => `/api/songs/${encodeURIComponent(id)}/casting`;
-
-/** The songs that have a casting soundtrack, latest first (one request). */
-export async function castings(signal?: AbortSignal): Promise<CastingEntry[]> {
-  return (await defaultBrainClient.get<{ castings: CastingEntry[] }>('/api/castings', { signal })).castings;
-}
 
 /** The manifest's address: landscape (laptops first), with the rapper when the song is rapped. */
 export function liveCastingPath(songId: string, rapperId: string | null): string {

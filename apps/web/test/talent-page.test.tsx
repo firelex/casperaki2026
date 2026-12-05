@@ -1,24 +1,82 @@
-// Real-time casting 1, Task 4: 1 in 360 lists the songs that have a casting, each to watch live.
+// 1 in 360 (docs/superpowers/specs/2026-12-05-talent-submit-design.md): the user's castings, in the making with their
+// progress, ready to watch, or failed with the reason; the list is polled while one is in the making.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import { TalentList } from '../src/talent/TalentPage';
+import { BrainClient } from '../src/api/client';
+import { talentApiOf, type TalentCasting } from '../src/api/talent';
+import { anyInTheMaking, CastingsList } from '../src/talent/TalentPage';
 
-describe('1 in 360', () => {
-  it('links every song with a casting to its live show', () => {
-    const page = renderToStaticMarkup(
-      createElement(MemoryRouter, null, createElement(TalentList, { castings: [{ songId: 'a1', title: 'Hold Me Now' }, { songId: 'b2', title: 'Electric Daydream' }] })),
-    );
+const casting = (songId: string, extra: Partial<TalentCasting>): TalentCasting => ({
+  songId,
+  title: `Song ${songId}`,
+  singerName: 'Ice',
+  state: 'ready',
+  updatedAt: '2026-12-05T10:00:00Z',
+  ...extra,
+});
+const links = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/gu)].map((m) => m[1]);
+const list = (castings: TalentCasting[]) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(CastingsList, { castings })));
+
+describe('your castings', () => {
+  it('a ready casting has Watch, opening its live show', () => {
+    const page = list([casting('a1', { title: 'Hold Me Now' })]);
     expect(page).toContain('Hold Me Now');
-    expect(page).toContain('Electric Daydream');
-    expect([...page.matchAll(/<a [^>]*href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/talent/casting/a1', '/talent/casting/b2']);
+    expect(page).toContain('Sung by Ice');
+    expect(page).toContain('>Watch<');
+    expect(links(page)).toEqual(['/talent/casting/a1']);
   });
 
-  it('says so when no song has a casting', () => {
-    const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TalentList, { castings: [] })));
-    expect(page).toContain('No casting yet');
+  it('one in the making shows its step and a progress bar, and no Watch', () => {
+    const page = list([casting('b2', { state: 'voicing', step: 'line 3 of 12', percent: 40 })]);
+    expect(page).toContain('Voicing the casting: line 3 of 12');
+    expect(page).toContain('aria-valuenow="40"');
+    expect(page).toContain('width:40%');
+    expect(page).not.toContain('Watch');
+    expect(links(page)).toEqual([]);
+    expect(list([casting('c3', { state: 'writing' })])).toContain('Writing the script');
+  });
+
+  it('a failed one says why', () => {
+    const page = list([casting('d4', { state: 'failed', message: 'The script could not be written: the model timed out' })]);
+    expect(page).toContain('Failed: The script could not be written: the model timed out');
+    expect(page).not.toContain('Watch');
+  });
+
+  it('says so when there is no casting yet', () => {
+    expect(list([])).toContain('No casting yet');
+  });
+
+  it('is polled only while a casting is being written or voiced', () => {
+    expect(anyInTheMaking([casting('a', {}), casting('b', { state: 'failed' })])).toBe(false);
+    expect(anyInTheMaking([casting('a', {}), casting('b', { state: 'writing' })])).toBe(true);
+    expect(anyInTheMaking([casting('a', { state: 'voicing' })])).toBe(true);
+  });
+});
+
+describe('the talent API', () => {
+  it('lists the castings, the singers and a singer’s songs, and submits a casting', async () => {
+    const asked: { url: string; method: string; body: unknown }[] = [];
+    const fetch = async (url: string, init: RequestInit) => {
+      asked.push({ url, method: init.method!, body: init.body === undefined ? undefined : JSON.parse(init.body as string) });
+      const body = url === '/api/talent/castings' && init.method === 'POST' ? { casting: casting('s1', { state: 'writing' }) } : url.startsWith('/api/talent/songs') ? { songs: [] } : url === '/api/talent/singers' ? { singers: [] } : { castings: [casting('s1', {})] };
+      return new Response(JSON.stringify(body), { status: init.method === 'POST' ? 202 : 200 });
+    };
+    const talentApi = talentApiOf(new BrainClient({ fetch: fetch as typeof globalThis.fetch }));
+    expect(await talentApi.castings()).toHaveLength(1);
+    expect(await talentApi.singers()).toEqual([]);
+    expect(await talentApi.songs('av 1')).toEqual([]);
+    expect((await talentApi.submit({ songId: 's1', avatarId: 'av1' })).state).toBe('writing');
+    expect(asked.map((a) => `${a.method} ${a.url}`)).toEqual(['GET /api/talent/castings', 'GET /api/talent/singers', 'GET /api/talent/songs?avatarId=av%201', 'POST /api/talent/castings']);
+    expect(asked[3]!.body).toEqual({ songId: 's1', avatarId: 'av1' });
+  });
+
+  it('a refused casting fails with the brain’s message', async () => {
+    const fetch = async () => new Response(JSON.stringify({ error: 'not_sung', message: 'This song is not sung by Ice’s voice.' }), { status: 400 });
+    const talentApi = talentApiOf(new BrainClient({ fetch: fetch as typeof globalThis.fetch }));
+    await expect(talentApi.submit({ songId: 's1', avatarId: 'av1' })).rejects.toThrow('This song is not sung by Ice’s voice.');
   });
 });
 
@@ -26,7 +84,7 @@ describe('the start page', () => {
   it('opens 1 in 360', async () => {
     const { StartPage } = await import('../src/pages/start/StartPage');
     const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(StartPage)));
-    expect([...page.matchAll(/<a [^>]*href="([^"]+)"/gu)].map((m) => m[1])).toContain('/talent');
+    expect(links(page)).toContain('/talent');
   });
 });
 

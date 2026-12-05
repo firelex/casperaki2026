@@ -115,8 +115,8 @@ export function MusicVideoView() {
               {avatars.data && avatars.data.avatars.length === 0 ? (
                 <p className="text-[13px] text-white/70">
                   You have no avatars yet: make some on the{' '}
-                  <a href="/avatars" className="underline">
-                    Avatars page
+                  <a href="/talent/singers" className="underline">
+                    Your singers page
                   </a>
                   .
                 </p>

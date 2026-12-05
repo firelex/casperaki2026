@@ -25,7 +25,7 @@ import { AppHeader } from '../layout/AppHeader';
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /**
- * The dressing room for a new avatar (/avatars/new) or one of the user's (/avatars/:id): the avatar in 3D on the
+ * The dressing room for a new avatar (/talent/singers/new) or one of the user's (/talent/singers/:id): the avatar in 3D on the
  * left, the choices on the right (pack, then skin, eyes, hair, clothes and accessories with their colourings and
  * tints), its name and voice, Save and Cancel.
  */
@@ -179,7 +179,7 @@ export function DressingRoom({ packs, singers, existing }: { packs: readonly Ava
       if (existing) await avatarsApi.update(existing.id, form);
       else await avatarsApi.create(form);
       await queryClient.invalidateQueries({ queryKey: avatarsQueryKey });
-      navigate('/avatars');
+      navigate('/talent/singers');
     } catch (err) {
       setSaveError(`Could not save the avatar: ${message(err)}`);
     } finally {
@@ -283,7 +283,7 @@ export function DressingRoom({ packs, singers, existing }: { packs: readonly Ava
             >
               {saving ? 'Saving…' : 'Save'}
             </button>
-            <button type="button" className="rounded-full border border-white/30 px-4 py-1.5 text-[14px] text-white/80 hover:border-white/60" onClick={() => navigate('/avatars')}>
+            <button type="button" className="rounded-full border border-white/30 px-4 py-1.5 text-[14px] text-white/80 hover:border-white/60" onClick={() => navigate('/talent/singers')}>
               Cancel
             </button>
             {problem && !saving ? <span className="text-[12px] text-white/50">{problem}</span> : null}
