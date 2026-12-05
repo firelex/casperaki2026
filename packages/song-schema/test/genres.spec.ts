@@ -42,11 +42,18 @@ describe('genre recipes', () => {
 // pushed), without its pad, synth and keys cuts.
 describe('harder drums', () => {
   const harder = { lanes: { Drums: { volumeDb: 4 } }, buses: { kicks: { '1': [0.65, 1], '3': [0.62] }, drums: { '1': [1, 0.499824703, 0.455113977], '3': [0.6] } } };
-  it.each(['edm', 'brightPop', 'casperakiDanceExtended'])('%s starts with them', (genre) => {
+  it.each(['brightPop'])('%s starts with them', (genre) => {
     const mix = genreRecipe(genre)!.mix!;
     expect(mix.lanes['Drums']).toEqual(harder.lanes.Drums);
     expect(mix.buses).toEqual(harder.buses);
     for (const lane of ['Pad', 'Synths', 'PluckedSynths', 'Keys']) expect(mix.lanes[lane]).toBeUndefined();
+  });
+  // Owner 2026-12-05, of the whole kit louder or only the kick: "I like the harder kick" -> Dance: the kick bus carries
+  // the kick as loud as with the whole kit +4 (its output 0.62 -> 0.7805, 4 dB more), the rest of the kit standard.
+  it.each(['edm', 'casperakiDanceExtended'])('%s starts with only the kick louder', (genre) => {
+    const mix = genreRecipe(genre)!.mix!;
+    expect(mix.lanes['Drums']).toBeUndefined();
+    expect(mix.buses).toEqual({ kicks: { '1': [0.65, 1], '3': [0.7805] } });
   });
   it('Bright pop keeps its chorus strings and edgy guitar', () => {
     const mix = genreRecipe('brightPop')!.mix!;
