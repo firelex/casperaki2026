@@ -170,8 +170,16 @@ describe('the castingVideo task', () => {
     expect(input.judges).toEqual(['ice', 'nicky', 'love', 'bob'].map((id) => ({ id, vrm: join(dir, 'judges', `${id}.vrm`) })));
     // The timeline as the soundtrack made it (its extra fields kept).
     expect(input.timeline).toMatchObject({ ...timeline, music: { applause: 'a.wav' } });
-    // The song's timing, and its levels from the soundtrack over the performance (song time from its start).
-    expect(input.song).toMatchObject(songTiming(song));
+    // The song's timing through the recut (performance time): the intro, then the pre-chorus and the first chorus.
+    const timing = songTiming(song);
+    expect(input.song).toMatchObject({ bpm: timing.bpm, firstBeatSeconds: 0, beatsPerBar: 4 });
+    expect(input.song.sections).toEqual([
+      { name: 'Intro', startSeconds: 0, endSeconds: 8 },
+      { name: 'Pre-chorus 1', startSeconds: 8, endSeconds: 24 },
+      { name: 'Chorus 1', startSeconds: 24, endSeconds: 40 },
+    ]);
+    expect(timeline.performance.songToSeconds).toBe(40);
+    // Its levels from the soundtrack over the performance.
     expect(input.song.binSeconds).toBe(0.05);
     const bins = Math.ceil((timeline.performance.songToSeconds + timeline.performance.fadeSeconds) / 0.05);
     const from = Math.round(timeline.performance.videoStartSeconds / 0.05);
@@ -266,7 +274,8 @@ describe('the castingVideo task', () => {
 // ---- a rapped song
 import { applyRapLyrics } from '@casperaki/arrangement';
 import { parseSong } from '@casperaki/song-schema';
-import { performanceLyrics, performedRap } from '../src/casting/video.js';
+import { performanceLyrics, performedRap, rapParts } from '../src/casting/video.js';
+import { cutOf } from '../src/casting/performanceCut.js';
 
 describe('a rapped song in the casting video', () => {
   const base = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'casting-video' });
@@ -281,15 +290,18 @@ describe('a rapped song in the casting video', () => {
     output: { durationSeconds: 16, sha256: 'a'.repeat(64), uri: `vocal-take:${'a'.repeat(64)}.ogg` },
   };
   const song = applyRapLyrics(parseSong({ ...base, aiArtifacts: [...base.aiArtifacts, rapClip] }), { [verse]: ['Line one here', 'Line two there'] });
+  // The whole song kept (as a performance starting on its first verse would be): the rap is where the song has it.
+  const whole = cutOf([{ fromSeconds: 0, toSeconds: 1000 }]);
   it('finds the rapped sections in the performed part, with their lines', () => {
-    const rap = performedRap(song, 1000);
+    const rap = performedRap(song, whole);
     expect(rap).toHaveLength(1);
     expect(rap[0]).toMatchObject({ name: verse, lines: ['Line one here', 'Line two there'] });
-    expect(performedRap(song, rap[0]!.startSeconds)).toEqual([]);
+    expect(rap).toEqual(rapParts(song, 1000));
+    expect(performedRap(song, cutOf([{ fromSeconds: 0, toSeconds: rap[0]!.startSeconds }]))).toEqual([]);
   });
   it('shows the rap lines spread over the rap part, and no sung line inside it', () => {
-    const rap = performedRap(song, 1000);
-    const lyrics = performanceLyrics(song, rap);
+    const rap = performedRap(song, whole);
+    const lyrics = performanceLyrics(song, whole, rap);
     const inside = lyrics.filter((l) => l.startSeconds < rap[0]!.endSeconds && l.endSeconds > rap[0]!.startSeconds);
     expect(inside.map((l) => l.text)).toEqual(['Line one here', 'Line two there']);
     // Every line has one start per word, in order, inside the line (the karaoke ball lands on them).

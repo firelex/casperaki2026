@@ -54,7 +54,9 @@ import { layOut, storedCastingTimeline } from '../casting/timeline.js';
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
 import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, gainTo, OUTRO_LUFS, TALK_BED_LUFS, mixSoundtrack, pickFor, speakerGains } from '../casting/mix.js';
 import { wavLevels, wavSeconds } from '../routes/renders.js';
-import { castingVideoInput, isLeadTake, isRapTake, judgeVrmPath, missingJudgeVrms, performedRap, takeLevels } from '../casting/video.js';
+import { castingVideoInput, isLeadTake, isRapTake, judgeVrmPath, missingJudgeVrms, performedRap, rapParts, takeLevels } from '../casting/video.js';
+import { cutLevels, cutOf, cutSongAudio, performanceCut, toSong } from '../casting/performanceCut.js';
+import { PERFORMANCE_FADE } from '../casting/timeline.js';
 import { JUDGE_IDS, LAYOUTS, type CastingRenderRequest, type CastingVideoInput, type VideoPlan } from '@casperaki/video';
 import { BROWSER_FILES_VERSION } from '../casting/browserFiles.js';
 import { liveCastingKey, stageLiveCasting, type LiveCastingManifest } from '../casting/live.js';
@@ -65,7 +67,7 @@ const ENGINE_ID = realpathSync(fileURLToPath(new URL('../../node_modules/@casper
 /** The shared live files' folder name: one per engine and way of shrinking files for the browser (a shared file is
  *  never changed once there). */
 const ENGINE_KEY = createHash('sha256').update(ENGINE_ID).update(`\0browser-files-v${BROWSER_FILES_VERSION}`).digest('hex').slice(0, 16);
-import { songTiming } from '../video/videoInput.js';
+import { sectionDisplayName, songTiming } from '../video/videoInput.js';
 import { checkDesign, RealisticDesignSchema, type RealisticDesign } from '../avatars/realisticDesign.js';
 import { makeSpeakingVoice, SpeakingVoiceOptionsSchema, type SpeakingSinger, type SpeakingVoiceDeps } from '../singers/speakingVoiceTask.js';
 import { newSingerId, type ReferenceChoice, type UserSingers } from '../singers/userSingers.js';
@@ -279,8 +281,18 @@ const CastingOptionsSchema = z
     avatarName: z.string().min(1),
     /** The singer's back story as the user wrote it; absent: the narrator makes one up. */
     backstory: z.string().min(1).max(1200).optional(),
+    /** Submitted from 1 in 360: the soundtrack starts by itself once the script is written (the task runner chains
+     *  it, so it survives a restart). */
+    thenSoundtrack: z.literal(true).optional(),
+    /** Submitted from 1 in 360: the avatar chosen to rap the performance's rap parts, null when it has none. */
+    rapperId: z.string().min(1).nullable().optional(),
   })
   .strict();
+export type CastingOptions = z.infer<typeof CastingOptionsSchema>;
+/** A casting script's options (what it was written for): the singer, the outcome, the chaining and the rapper. */
+export const castingOptionsOf = (task: TaskRow): CastingOptions => CastingOptionsSchema.parse(task.options);
+/** How a chained casting script's message starts when its soundtrack could not start. */
+export const CASTING_SOUNDTRACK_NOT_STARTED = 'The script is written, but its soundtrack could not start: ';
 export const CASTING_NOT_SET_UP = "Casting scripts are not set up: the brain needs the assistant's language model (ASSISTANT_LLM_URL) and BRAIN_SINGERS_DATA_DIR.";
 /** Kinds on a song whose result goes into nothing: done when written, not ready to apply. */
 const NOTHING_TO_APPLY: ReadonlySet<TaskKind> = new Set(['castingScript', 'castingSoundtrack', 'castingVideo', 'musicVideoShotList', 'musicVideoRender']);
@@ -636,7 +648,7 @@ export class BackgroundTasks {
 
   /** Starts writing a casting script for the owner's song, performed by one of their avatars (its singer must have
    *  sung the song's latest finished Sing), with the outcome the user chose. */
-  startCastingScript(ownerId: string, songId: string, start: { avatarId: unknown; outcome: unknown; backstory?: unknown }): TaskRow {
+  startCastingScript(ownerId: string, songId: string, start: { avatarId: unknown; outcome: unknown; backstory?: unknown; rapperId?: unknown; thenSoundtrack?: true }): TaskRow {
     const c = this.deps.casting;
     if (!c) throw new TaskError(503, 'no_casting', CASTING_NOT_SET_UP);
     const { store } = this.deps;
@@ -669,7 +681,24 @@ export class BackgroundTasks {
       throw new TaskError(400, 'invalid_backstory', 'The back story must be text of at most 1200 characters.');
     }
     const backstory = typeof start.backstory === 'string' && start.backstory.trim() ? start.backstory.trim() : undefined;
-    const options = CastingOptionsSchema.parse({ avatarId: avatar.id, outcome: outcome.data, title: project.title, singerName: stageName, singerDescription: singer.description, avatarName: avatar.name, ...(backstory ? { backstory } : {}) });
+    // Submitted from 1 in 360: the rapper the recut performance needs, and everything the soundtrack will need, are
+    // checked now (the soundtrack starts by itself when the script is written).
+    let rapperId: string | null | undefined;
+    if (start.thenSoundtrack) {
+      rapperId = this.castingRapper(ownerId, song, avatar.id, start.rapperId);
+      if (store.runningTask(ownerId, songId, 'castingSoundtrack')) throw new TaskError(409, 'already_running', 'A casting soundtrack for this song is already being made.');
+      this.soundtrackReady(ownerId, avatar.id, stageName);
+    } else if (start.rapperId !== undefined) throw new TaskError(400, 'invalid_rapper', 'A rapper is chosen with the casting video, not with the script.');
+    const options = CastingOptionsSchema.parse({
+      avatarId: avatar.id,
+      outcome: outcome.data,
+      title: project.title,
+      singerName: stageName,
+      singerDescription: singer.description,
+      avatarName: avatar.name,
+      ...(backstory ? { backstory } : {}),
+      ...(start.thenSoundtrack ? { thenSoundtrack: true, rapperId } : {}),
+    });
     const id = randomUUID();
     store.insertTask({ id, ownerId, songId, kind: 'castingScript', input: stored.canonical, startedAt: this.deps.clock(), options });
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
@@ -756,20 +785,35 @@ export class BackgroundTasks {
     return store.getTask(ownerId, id)!;
   }
 
-  /** Starts making the casting soundtrack of the owner's song from its latest finished casting script. */
-  startCastingSoundtrack(ownerId: string, songId: string): TaskRow {
+  /** The rapper of a casting submitted from 1 in 360 (TaskError 400 naming the problem): another of the owner's avatars
+   *  with a voice when the recut performance keeps a rap part, none otherwise. */
+  private castingRapper(ownerId: string, song: Song, singerAvatarId: string, rapperId: unknown): string | null {
+    const c = this.deps.casting;
+    if (!c) throw new TaskError(503, 'no_casting', CASTING_NOT_SET_UP);
+    const rap = performedRap(song, performanceCut(songTiming(song).sections));
+    if (rap.length === 0) {
+      if (rapperId !== undefined && rapperId !== null) throw new TaskError(400, 'invalid_rapper', 'The performed part of the song has no rap: choose no rapper.');
+      return null;
+    }
+    if (rapperId === undefined || rapperId === null) throw new TaskError(400, 'needs_rapper', `The performance is rapped in ${rap.map((r) => sectionDisplayName(r.name)).join(', ')}: choose a rapper.`);
+    const rapper = typeof rapperId === 'string' ? c.avatars.get(ownerId, rapperId) : undefined;
+    if (!rapper) throw new TaskError(400, 'invalid_rapper', `You have no singer "${String(rapperId)}" to rap.`);
+    if (rapper.id === singerAvatarId) throw new TaskError(400, 'invalid_rapper', 'The rapper cannot also be the singer: choose another of your singers.');
+    if (rapper.singerId === null) throw new TaskError(400, 'invalid_rapper', `${rapper.name} has no voice: give them one, or choose another of your singers to rap.`);
+    return rapper.id;
+  }
+
+  /** What a casting soundtrack for this avatar needs, checked (TaskError naming what is missing): the avatar's
+   *  speaking voice (made with its words), the casting music and the judges' voices. */
+  private soundtrackReady(ownerId: string, avatarId: string, singerName: string): { description: string; seed: number; line: string } {
     const c = this.deps.castingSoundtrack;
     if (!c) throw new TaskError(503, 'no_casting', CASTING_SOUNDTRACK_NOT_SET_UP);
-    const { store } = this.deps;
-    const stored = store.getProject(ownerId, songId) ? store.get(songId) : undefined;
-    if (!stored) throw new TaskError(404, 'not_found', 'There is no such song.');
-    const script = latestDone(store, ownerId, songId, 'castingScript');
-    if (!script) throw new TaskError(400, 'no_script', 'Write the casting script first.');
-    const o = CastingOptionsSchema.parse(script.options);
-    const avatar = c.avatars.get(ownerId, o.avatarId);
+    const avatar = c.avatars.get(ownerId, avatarId);
     if (!avatar || avatar.singerId === null) throw new TaskError(400, 'avatar_gone', `The avatar the script was written for is gone or has no voice: write the script again.`);
     const voice = c.singerVoice(ownerId, avatar.singerId);
-    if (!voice) throw new TaskError(400, 'no_speaking_voice', `Make ${o.singerName}'s speaking voice on the Singers page first.`);
+    if (!voice) throw new TaskError(400, 'no_speaking_voice', `Make ${singerName}'s speaking voice on the Singers page first.`);
+    // The singer's reference says the exact line their speaking voice was chosen with: it reproduces that voice.
+    if (!voice.line) throw new TaskError(400, 'remake_speaking_voice', `${singerName}'s speaking voice was made before it kept its words: make it again on the Singers page.`);
     for (const f of Object.values(CASTING_MUSIC)) {
       if (!existsSync(join(c.musicDir, f))) throw new TaskError(503, 'music_missing', `The casting music "${f}" is missing from ${c.musicDir}.`);
     }
@@ -782,9 +826,22 @@ export class BackgroundTasks {
     for (const [folder, needed] of [[CASTING_APPLAUSE_DIR, 2], [CASTING_BEDS_DIR, 2]] as const) {
       if (wavsIn(join(c.musicDir, folder)).length < needed) throw new TaskError(503, 'music_missing', `${join(c.musicDir, folder)} needs at least ${needed} WAV file${needed > 1 ? 's' : ''}.`);
     }
+    return { description: voice.description, seed: voice.seed, line: voice.line };
+  }
+
+  /** Starts making the casting soundtrack of the owner's song from a finished casting script: `scriptTaskId`'s (a
+   *  chained start), else the latest. */
+  startCastingSoundtrack(ownerId: string, songId: string, scriptTaskId?: string): TaskRow {
+    const c = this.deps.castingSoundtrack;
+    if (!c) throw new TaskError(503, 'no_casting', CASTING_SOUNDTRACK_NOT_SET_UP);
+    const { store } = this.deps;
+    const stored = store.getProject(ownerId, songId) ? store.get(songId) : undefined;
+    if (!stored) throw new TaskError(404, 'not_found', 'There is no such song.');
+    const script = scriptTaskId === undefined ? latestDone(store, ownerId, songId, 'castingScript') : store.getTask(ownerId, scriptTaskId);
+    if (!script || script.kind !== 'castingScript' || script.state !== 'done') throw new TaskError(400, 'no_script', 'Write the casting script first.');
+    const o = CastingOptionsSchema.parse(script.options);
+    const voice = this.soundtrackReady(ownerId, o.avatarId, o.singerName);
     if (store.runningTask(ownerId, songId, 'castingSoundtrack')) throw new TaskError(409, 'already_running', 'A casting soundtrack for this song is already being made.');
-    // The singer's reference says the exact line their speaking voice was chosen with: it reproduces that voice.
-    if (!voice.line) throw new TaskError(400, 'remake_speaking_voice', `${o.singerName}'s speaking voice was made before it kept its words: make it again on the Singers page.`);
     const options = CastingSoundtrackOptionsSchema.parse({ scriptTaskId: script.id, singerVoice: { description: voice.description, seed: voice.seed, referenceText: voice.line } });
     const id = randomUUID();
     store.insertTask({ id, ownerId, songId, kind: 'castingSoundtrack', input: stored.canonical, startedAt: this.deps.clock(), options });
@@ -851,9 +908,7 @@ export class BackgroundTasks {
       if (rapperId.data === singer.avatarId || dancerIds.data.includes(rapperId.data)) throw new TaskError(400, 'invalid_rapper', 'The rapper cannot also be the singer or a dancer.');
       this.castingDancers(ownerId, [rapperId.data]);
     }
-    const timeline = soundtrack.result as { performance?: { songToSeconds?: unknown } };
-    if (typeof timeline.performance?.songToSeconds !== 'number') throw new Error(`the casting soundtrack ${soundtrack.id} has no performance in its timeline`);
-    const rap = performedRap(parseSong(JSON.parse(soundtrack.input)), timeline.performance.songToSeconds);
+    const rap = performedRap(parseSong(JSON.parse(soundtrack.input)), cutOf(storedCastingTimeline(soundtrack.result).songSpans));
     if (rap.length > 0 && rapperId.data === null) throw new TaskError(400, 'needs_rapper', `The song is rapped in ${rap.map((r) => r.name).join(', ')}: choose a rapper.`);
     if (rap.length === 0 && rapperId.data !== null) throw new TaskError(400, 'invalid_rapper', 'The performed part of the song has no rap: choose no rapper.');
     const missing = missingJudgeVrms(c.judgesVrmDir);
@@ -969,8 +1024,11 @@ export class BackgroundTasks {
     const { script, votes, singer } = this.castingSinger(ownerId, soundtrack);
     const timeline = storedCastingTimeline(soundtrack.result);
     const song = parseSong(JSON.parse(soundtrack.input));
-    const toSeconds = timeline.performance.songToSeconds + timeline.performance.fadeSeconds;
-    const measure = (isVoice: typeof isLeadTake) => takeLevels(song, isVoice, { takesDir: c.vocalTakesDir, ffmpegBin: c.ffmpegBin, binSeconds: timeline.binSeconds, toSeconds });
+    // The voices are measured in song time and heard through the cut (performance time), the fade included.
+    const cut = cutOf(timeline.songSpans);
+    const seconds = timeline.performance.songToSeconds + timeline.performance.fadeSeconds;
+    const toSeconds = toSong(cut, seconds) + timeline.binSeconds;
+    const measure = (isVoice: typeof isLeadTake) => cutLevels(cut, takeLevels(song, isVoice, { takesDir: c.vocalTakesDir, ffmpegBin: c.ffmpegBin, binSeconds: timeline.binSeconds, toSeconds }), timeline.binSeconds, seconds);
     const wav = this.soundtrackWav(soundtrack.id);
     if (!existsSync(wav)) throw new Error(`the casting soundtrack's file is gone (${wav}): make the soundtrack again`);
     return castingVideoInput({
@@ -1304,6 +1362,7 @@ export class BackgroundTasks {
       if (now.songId === null || NOTHING_TO_APPLY.has(now.kind)) {
         store.setTaskState(id, { state: 'done', result, message: null, finishedAt: clock() });
         events.publish(ownerId, { type: 'task', taskId: id, songId: now.songId, state: 'done' });
+        if (now.kind === 'castingScript' && CastingOptionsSchema.parse(now.options).thenSoundtrack) this.chainSoundtrack(store.getTask(ownerId, id)!);
         return;
       }
       // The song was deleted meanwhile: the task goes with it.
@@ -1322,6 +1381,20 @@ export class BackgroundTasks {
       events.publish(ownerId, { type: 'task', taskId: id, songId: now.songId, state: 'failed' });
     } finally {
       this.aborts.delete(id);
+    }
+  }
+
+  /** Starts the soundtrack of a casting submitted from 1 in 360 once its script is written. When it cannot start, the
+   *  script (done: it is written) carries why, as CASTING_SOUNDTRACK_NOT_STARTED and the reason, and the casting is
+   *  failed (castingState). */
+  private chainSoundtrack(script: TaskRow): void {
+    try {
+      this.startCastingSoundtrack(script.ownerId, songIdOf(script), script.id);
+    } catch (err) {
+      const message = `${CASTING_SOUNDTRACK_NOT_STARTED}${err instanceof Error ? err.message : String(err)}`;
+      console.error(`[tasks] castingScript ${script.id}: ${message}`);
+      this.deps.store.setTaskState(script.id, { state: 'done', result: script.result, message, finishedAt: script.finishedAt ?? this.deps.clock() });
+      this.deps.events.publish(script.ownerId, { type: 'task', taskId: script.id, songId: script.songId, state: 'done' });
     }
   }
 
@@ -1621,6 +1694,11 @@ export class BackgroundTasks {
       own.mix = { ...own.mix, state: 'running', startedAt: clock() };
       publish();
       const song = parseSong(JSON.parse(task.input));
+      const outDir = join(filesDir, 'soundtrack');
+      mkdirSync(outDir, { recursive: true });
+      // The performance plays the song recut (its intro, the pre-chorus and the first chorus), the fade's tail after it.
+      const performanceWav = join(outDir, 'performance.wav');
+      cutSongAudio({ ffmpegBin: c.ffmpegBin, songPath: exported.path, songSeconds: exported.seconds, cut: performanceCut(songTiming(song).sections), tailSeconds: PERFORMANCE_FADE, outPath: performanceWav });
       const timeline = layOut({
         script,
         spoken: new Map([...spoken].map(([id, v]) => [id, { seconds: v.seconds, levels: wavLevels(v.file, CASTING_BIN_SECONDS) }])),
@@ -1633,8 +1711,6 @@ export class BackgroundTasks {
         binSeconds: CASTING_BIN_SECONDS,
         scriptTaskId: scriptTask.id,
       });
-      const outDir = join(filesDir, 'soundtrack');
-      mkdirSync(outDir, { recursive: true });
       // Every voice at one loudness: one gain per speaker from all their lines (each line still rising and falling).
       const bySpeaker = new Map<string, string[]>();
       for (const l of timeline.lines) bySpeaker.set(l.speaker, [...(bySpeaker.get(l.speaker) ?? []), spoken.get(l.id)!.file]);
@@ -1658,7 +1734,7 @@ export class BackgroundTasks {
           talkBedGain: gainTo(c.ffmpegBin, join(c.musicDir, CASTING_BEDS_DIR, talkBed), TALK_BED_LUFS),
           outro: join(c.musicDir, CASTING_MUSIC.outro),
           outroGain: gainTo(c.ffmpegBin, join(c.musicDir, CASTING_MUSIC.outro), OUTRO_LUFS),
-          lines: new Map([...spoken].map(([id, v]) => [id, v.file])), song: exported.path, poised: join(c.musicDir, CASTING_MUSIC.poised), entrance: join(c.musicDir, CASTING_MUSIC.entrance) },
+          lines: new Map([...spoken].map(([id, v]) => [id, v.file])), song: performanceWav, poised: join(c.musicDir, CASTING_MUSIC.poised), entrance: join(c.musicDir, CASTING_MUSIC.entrance) },
         join(outDir, 'casting.wav'),
         c.ffmpegBin,
       );
@@ -1755,7 +1831,7 @@ export class BackgroundTasks {
           ? {
               rapper: person(o.rapperId),
               rapVoice: takeLevels(song, isRapTake, { takesDir: r.vocalTakesDir, ffmpegBin: r.ffmpegBin, binSeconds: bins, toSeconds: exported.seconds }),
-              rap: performedRap(song, exported.seconds).map((x) => ({ startSeconds: x.startSeconds, endSeconds: x.endSeconds })),
+              rap: rapParts(song, exported.seconds).map((x) => ({ startSeconds: x.startSeconds, endSeconds: x.endSeconds })),
             }
           : {}),
         ...(o.loveInterestId ? { loveInterest: person(o.loveInterestId) } : {}),

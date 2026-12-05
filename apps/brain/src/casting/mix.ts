@@ -1,7 +1,7 @@
 // The casting video's soundtrack (docs/superpowers/plans/2026-11-28-casting-4-soundtrack.md): one 48 kHz stereo WAV
 // as long as the timeline: "Poised and Ready" under the backstage narration (ducked under the voice, faded out at the
-// door), "The Grand Entrance" whole at the stage door, the song from its start to the end of its first chorus then
-// faded, and every spoken line at its time.
+// door), "The Grand Entrance" whole at the stage door, the recut song (performanceCut.ts: its intro, pre-chorus and
+// first chorus) then faded, and every spoken line at its time.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -11,6 +11,7 @@ import { FANFARE_EARLY, type CastingTimeline } from './timeline.js';
 export interface SoundtrackFiles {
   /** Each line's WAV, by line id. */
   readonly lines: ReadonlyMap<string, string>;
+  /** The performance's audio: the song recut (cutSongAudio), the fade's tail after it. */
   readonly song: string;
   readonly poised: string;
   readonly entrance: string;

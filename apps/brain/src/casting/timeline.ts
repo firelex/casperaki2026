@@ -4,7 +4,7 @@
 
 import { AFTER_SONG, DEFAULT_CASTING_PLAN, segmentOrderProblem, type CastingPlan, type MomentKind, type SegmentKind } from '@casperaki/video';
 
-import { isChorus } from './facts.js';
+import { cutOf, performanceCut, type SongSpan } from './performanceCut.js';
 import { lineId, type CastingScript, type Gesture, type ScriptLine, type Speaker } from './writer.js';
 
 export type { SegmentKind };
@@ -26,8 +26,12 @@ export interface CastingTimeline {
     /** The line's loudness per bin of binSeconds from its start (the mouth). */
     readonly levels: readonly number[];
   }[];
-  /** The song's part: from its start to the end of its first chorus, then a fade, placed at videoStartSeconds. */
+  /** The performance: the recut song (performanceCut.ts) from its start for songToSeconds (the cut's length: the
+   *  performance's own time, not the song's), then a fade, placed at videoStartSeconds. */
   readonly performance: { readonly songFromSeconds: 0; readonly songToSeconds: number; readonly fadeSeconds: number; readonly videoStartSeconds: number };
+  /** The parts of the song the performance keeps, in song time (performanceCut.ts): the soundtrack plays them end to
+   *  end. */
+  readonly songSpans: readonly SongSpan[];
   /** The castingScript task the lines come from. */
   readonly scriptTaskId: string;
   /** Where the applause starts: as the song begins to fade. */
@@ -90,12 +94,13 @@ export function layOut(args: {
   binSeconds: number;
   scriptTaskId: string;
 }): CastingTimeline {
-  const chorus = args.sections.find((s) => isChorus(s.name));
-  if (!chorus) throw new Error('casting: the song has no chorus, which the performance ends with');
-  const songTo = chorus.endSeconds;
-  if (songTo + PERFORMANCE_FADE > args.exportSeconds) {
-    throw new Error(`casting: the song's first chorus ends at ${songTo.toFixed(1)} s (plus a ${PERFORMANCE_FADE} s fade), but its export is only ${args.exportSeconds.toFixed(1)} s long`);
+  const cut = performanceCut(args.sections);
+  const chorusEnd = cut.spans.at(-1)!.toSeconds;
+  if (chorusEnd + PERFORMANCE_FADE > args.exportSeconds) {
+    throw new Error(`casting: the song's first chorus ends at ${chorusEnd.toFixed(1)} s (plus a ${PERFORMANCE_FADE} s fade), but its export is only ${args.exportSeconds.toFixed(1)} s long`);
   }
+  // The performance plays the cut song: its length is the cut's.
+  const songTo = cut.seconds;
   const { plan } = args.script;
   const written = args.script.moments.map((m) => m.kind);
   const planned = plan.moments.map((m) => m.kind);
@@ -153,6 +158,7 @@ export function layOut(args: {
     plan,
     lines,
     performance: { songFromSeconds: 0, songToSeconds: songTo, fadeSeconds: PERFORMANCE_FADE, videoStartSeconds: perf.startSeconds + PERFORMANCE_LEAD },
+    songSpans: cut.spans,
     scriptTaskId: args.scriptTaskId,
     applauseStartSeconds: perf.startSeconds + PERFORMANCE_LEAD + songTo,
     finalApplauseStartSeconds: Math.max(lines.at(-1)!.startSeconds, lines.at(-1)!.endSeconds - FINAL_APPLAUSE_EARLY),
@@ -166,13 +172,25 @@ const UNDIRECTED_SEGMENTS = ['backstage', 'door', 'talk', 'performance', 'verdic
 /**
  * A castingSoundtrack task's stored timeline as the engine reads it. Timelines laid out before the director have five
  * segments with a plain "talk" and no plan: their "talk" is the meeting moment and their plan the default plan
- * (today's show). The engine's schema checks the rest when the video input is made.
+ * (today's show). Timelines laid out before the recut (2026-12-05) have no song spans: their soundtrack played the song
+ * uncut from its start for the performance's length, which is their one span. The engine's schema checks the rest when
+ * the video input is made.
  */
 export function storedCastingTimeline(result: unknown): CastingTimeline {
   if (typeof result !== 'object' || result === null || !Array.isArray((result as { segments?: unknown }).segments)) {
     throw new Error('casting: the stored soundtrack has no timeline segments');
   }
-  if ('plan' in result) return result as CastingTimeline;
+  const directed = 'plan' in result ? (result as CastingTimeline) : undirected(result);
+  if ('songSpans' in result) {
+    cutOf(directed.songSpans);
+    return directed;
+  }
+  const songTo = (directed as { performance?: { songToSeconds?: unknown } }).performance?.songToSeconds;
+  if (typeof songTo !== 'number') throw new Error('casting: the stored timeline has no performance length');
+  return { ...directed, songSpans: [{ fromSeconds: 0, toSeconds: songTo }] };
+}
+
+function undirected(result: object): CastingTimeline {
   const r = result as Omit<CastingTimeline, 'segments' | 'plan'> & { segments: { kind: string; startSeconds: number; endSeconds: number }[] };
   const kinds = r.segments.map((s) => s.kind);
   if (kinds.join() !== UNDIRECTED_SEGMENTS.join()) throw new Error(`casting: the stored timeline has no plan and its segments (${kinds.join(', ')}) are not the five of a timeline from before the director`);

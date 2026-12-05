@@ -105,11 +105,12 @@ describe('the timeline', () => {
     expect(door.endSeconds - door.startSeconds).toBeCloseTo(14.544 - 1.5, 6);
     expect(t.doorMusic).toEqual({ startSeconds: door.startSeconds - 0.5, seconds: 14.544 });
   });
-  it('performs the song to the end of its first chorus (not the pre-chorus), then fades 3 s', () => {
+  it('performs the song recut: the intro, then the pre-chorus and the first chorus (the verse skipped), then fades 3 s', () => {
     const perf = t.segments[3]!;
     // A second of silence before the song starts (the talk's music has faded to zero by then).
-    expect(t.performance).toMatchObject({ songFromSeconds: 0, songToSeconds: 48, fadeSeconds: 3, videoStartSeconds: perf.startSeconds + 1 });
-    expect(perf.endSeconds - perf.startSeconds).toBeCloseTo(52, 6);
+    expect(t.performance).toMatchObject({ songFromSeconds: 0, songToSeconds: 32, fadeSeconds: 3, videoStartSeconds: perf.startSeconds + 1 });
+    expect(t.songSpans).toEqual([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 24, toSeconds: 48 }]);
+    expect(perf.endSeconds - perf.startSeconds).toBeCloseTo(36, 6);
   });
   it('places every line inside its segment, in order, never overlapping', () => {
     expect(t.lines).toHaveLength(9);

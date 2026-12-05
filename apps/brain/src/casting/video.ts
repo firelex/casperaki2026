@@ -16,6 +16,7 @@ import { ACE_LAYER_KIND, aceInstrumentOfTrack, isTakeFresh, SUNG_TAKE_KINDS, typ
 import { takeShaOf } from '../takeUri.js';
 import { wavLevels } from '../routes/renders.js';
 import { engineAvatarId, lyricLinesWithWords, songTiming } from '../video/videoInput.js';
+import { cutLyrics, cutOf, cutRap, cutSections, type PerformanceCut } from './performanceCut.js';
 import type { CastingTimeline } from './timeline.js';
 
 /** A judge's person: <judgesVrmDir>/<id>.vrm (~/casperaki-data/judges/vrm). */
@@ -30,7 +31,7 @@ export function missingJudgeVrms(judgesVrmDir: string): string[] {
 export type CastingSinger = CastingVideoInput['singer'];
 
 /**
- * The song's levels for the performance, in song time from its start: the soundtrack's own loudness over the part of
+ * The song's levels for the performance, in performance time from its start: the soundtrack's own loudness over the part of
  * it where the song plays (from performance.videoStartSeconds, for the song's length plus its fade).
  *
  * This is the master (the dancing's energy); the singer's and the rapper's voices come from their own takes
@@ -51,9 +52,9 @@ export function performanceLevels(soundtrackLevels: readonly number[], timeline:
 const BEATS_PER_BAR = 4;
 const round = (s: number) => Math.round(s * 1000) / 1000;
 
-/** The song's rapped sections that the casting performs (song time, cut at the end of the performed part), each with
- *  its rap lines (empty when no words were written). */
-export function performedRap(song: Song, songToSeconds: number): { name: string; startSeconds: number; endSeconds: number; lines: string[] }[] {
+/** The song's rapped sections (song time, cut at `toSeconds`), each with its rap lines (empty when no words were
+ *  written). */
+export function rapParts(song: Song, toSeconds: number): { name: string; startSeconds: number; endSeconds: number; lines: string[] }[] {
   const rapped = new Set(rapSections(song));
   const words = rapLyricsOf(song);
   const secPerBar = (BEATS_PER_BAR * 60) / song.bpm;
@@ -64,17 +65,23 @@ export function performedRap(song: Song, songToSeconds: number): { name: string;
     const start = bar * secPerBar;
     const end = (bar + bars) * secPerBar;
     bar += bars;
-    if (rapped.has(seg.name) && start < songToSeconds) out.push({ name: seg.name, startSeconds: round(start), endSeconds: round(Math.min(end, songToSeconds)), lines: words[seg.name] ?? [] });
+    if (rapped.has(seg.name) && start < toSeconds) out.push({ name: seg.name, startSeconds: round(start), endSeconds: round(Math.min(end, toSeconds)), lines: words[seg.name] ?? [] });
   }
   return out;
 }
 
-/** The words shown during the performance, each line with its words' starts (the karaoke ball lands on them): the
- *  sung lines outside the rap parts (words timed by their notes), and in each rap part its rap lines spread evenly over
- *  it (their words spread evenly over each line). */
-export function performanceLyrics(song: Song, rap: ReturnType<typeof performedRap>): CastingVideoInput['song']['lyrics'] {
+/** The rapped parts the casting's recut performance keeps (performance time), each with its rap lines; the parts cut
+ *  away are dropped. */
+export function performedRap(song: Song, cut: PerformanceCut): { name: string; startSeconds: number; endSeconds: number; lines: string[] }[] {
+  return cutRap(cut, rapParts(song, Number.POSITIVE_INFINITY));
+}
+
+/** The words shown during the performance (performance time), each line with its words' starts (the karaoke ball lands
+ *  on them): the sung lines the cut keeps outside the rap parts (words timed by their notes), and in each rap part its
+ *  rap lines spread evenly over it (their words spread evenly over each line). */
+export function performanceLyrics(song: Song, cut: PerformanceCut, rap: ReturnType<typeof performedRap>): CastingVideoInput['song']['lyrics'] {
   const inRap = (a: number, b: number) => rap.some((r) => a < r.endSeconds && b > r.startSeconds);
-  const sung = lyricLinesWithWords(song).filter((l) => !inRap(l.startSeconds, l.endSeconds));
+  const sung = cutLyrics(cut, lyricLinesWithWords(song)).filter((l) => !inRap(l.startSeconds, l.endSeconds));
   const rapped = rap.flatMap((r) => {
     const each = (r.endSeconds - r.startSeconds) / Math.max(1, r.lines.length);
     return r.lines.map((text, i) => {
@@ -153,7 +160,8 @@ export interface CastingVideoInputArgs {
   readonly rapper: CastingVideoInputArgs['singer'] | null;
   /** Where the judges' VRM files are (<id>.vrm). */
   readonly judgesVrmDir: string;
-  /** The singer's and the rapper's own voices over the performed part (takeLevels), in bins of the timeline's. */
+  /** The singer's and the rapper's own voices over the performance (takeLevels through the cut: cutLevels), in
+   *  performance time, in bins of the timeline's. */
   readonly voices: { readonly singer: readonly number[]; readonly rapper: readonly number[] };
 }
 
@@ -165,8 +173,10 @@ export function castingVideoInput(args: CastingVideoInputArgs): CastingVideoInpu
   const missing = missingJudgeVrms(args.judgesVrmDir);
   if (missing.length) throw new Error(`casting video: the judges' VRM files are missing: ${missing.join(', ')}`);
   const levels = performanceLevels(args.soundtrack.levels, args.timeline);
+  // Everything in the performance is in its own time: the song's timing, words and rap through the cut.
+  const cut = cutOf(args.timeline.songSpans);
   const timing = songTiming(args.song);
-  const rap = performedRap(args.song, args.timeline.performance.songToSeconds);
+  const rap = performedRap(args.song, cut);
   if (rap.length > 0 && args.rapper === null) throw new Error(`casting video: the song is rapped in ${rap.map((r) => r.name).join(', ')}: choose a rapper`);
   if (rap.length === 0 && args.rapper !== null) throw new Error('casting video: a rapper was chosen, but the performed part of the song has no rap');
   return CastingVideoInputSchema.parse({
@@ -181,7 +191,8 @@ export function castingVideoInput(args: CastingVideoInputArgs): CastingVideoInpu
     rapper: args.rapper ? { id: engineAvatarId(args.rapper.avatarId), name: args.rapper.name, ...('vrm' in args.rapper ? { vrm: args.rapper.vrm } : { recipe: args.rapper.recipe }) } : null,
     song: {
       ...timing,
-      lyrics: performanceLyrics(args.song, rap),
+      sections: cutSections(cut, timing.sections),
+      lyrics: performanceLyrics(args.song, cut, rap),
       rap: rap.map((r) => ({ startSeconds: r.startSeconds, endSeconds: r.endSeconds })),
       binSeconds: args.timeline.binSeconds,
       master: levels,
