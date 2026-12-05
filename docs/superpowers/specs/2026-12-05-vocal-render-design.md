@@ -164,17 +164,11 @@ Bright Pop at 118 bpm):
   fast song (150+ bpm) to hear the biggest stretch.
 - The owner judges before merge.
 
-## Open question for the owner
+## Backing vocals when Tightening is off (decided)
 
-**Backing vocals when Tightening is off.** Backings are the lead re-pitched by SoulX-SVC from the tightened take.
-
-- (a) Also make loose backings from the loose take. The backings follow the loose lead exactly, but the harmony step
-  takes about twice as long in Sing.
-- (b) Keep the backings tight. Sing is no slower, but with Tightening off the lead and its backings drift apart by
-  up to the tightening moves (tens of ms).
-
-Builder's recommendation: (a), because a doubled lead that drifts is the kind of flaw the button is meant to let
-the owner judge cleanly.
+The owner chose (a), 2026-12-05: loose backings are also made, re-pitched by SoulX-SVC from the loose lead, so they
+follow it exactly. The harmony step in Sing takes about twice as long. The owner also approved this design on the
+same day.
 
 ## Left to the builder
 
