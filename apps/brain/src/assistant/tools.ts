@@ -403,7 +403,9 @@ export const TOOLS = [
     params: z.object({ name: z.string(), bars: z.number().int().min(1).max(64) }).strict(),
     run: (a, ctx) => {
       requireSection(ctx.song, a.name);
-      return edited(ctx, songEdit(ctx.song, { kind: 'setBarCount', segmentName: a.name, bars: a.bars }), `${a.name} now has ${a.bars} bars.`);
+      const seg = ctx.song.songStructure.find((x) => x.name === a.name)!;
+      const before = seg.lengthInBars ?? seg.bars.length;
+      return edited(ctx, songEdit(ctx.song, { kind: 'setBarCount', segmentName: a.name, bars: a.bars }), `Changed ${a.name} from ${before} to ${a.bars} bars.`);
     },
   }),
 

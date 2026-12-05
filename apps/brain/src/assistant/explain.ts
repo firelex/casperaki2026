@@ -269,10 +269,13 @@ export function partText(song: Song, parts: Parts, track: string, section: strin
   return [`${track} in ${section}${total > bars ? ` (the first ${bars} of ${total} bars)` : ''}, as the engine plays it:`, ...lines].join('\n');
 }
 
+/** This far (dB) under the loudest track, on average and at its peaks, a track is covered by the others. */
+const COVERED_DB = 25;
+
 const dB = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v)} dB`;
 
 export function levelsText(levels: Levels, section?: string): string {
-  const note = "Average level (RMS) after the track's fader, before its bus effects and the master. The ear hears the same level of bass as quieter than of voice or guitar, so compare a track with itself and with similar tracks first.";
+  const note = "Average level (RMS) after the track's fader, before its bus effects and the master. The average counts the gaps between notes. The ear hears the same level of bass as quieter than of voice or guitar, so compare a track with itself and with similar tracks first.";
   if (section === undefined) {
     return [note, ...levels.map((t) => `- ${t.track}: ${t.sections.map((s) => `${s.section} ${s.rmsDb === null ? 'silent' : dB(s.rmsDb)}`).join(', ')}`)].join('\n');
   }
@@ -280,5 +283,14 @@ export function levelsText(levels: Levels, section?: string): string {
     .flatMap((t) => t.sections.flatMap((s) => (s.section === section && s.rmsDb !== null && s.peakDb !== null ? [{ track: t.track, rms: s.rmsDb, peak: s.peakDb }] : [])))
     .sort((a, b) => b.rms - a.rms);
   if (!here.length) return `No level was measured in ${section}.`;
-  return [note, `In ${section}, loudest first:`, ...here.map((t, i) => `- ${t.track} ${dB(t.rms)}, peaks at ${dB(t.peak)}${i ? `, ${Number((here[0]!.rms - t.rms).toFixed(1))} dB under the loudest` : ''}`)].join('\n');
+  const topPeak = Math.max(...here.map((t) => t.peak));
+  const covered = (t: (typeof here)[number]) => here[0]!.rms - t.rms > COVERED_DB && topPeak - t.peak > COVERED_DB;
+  return [
+    note,
+    `In ${section}, loudest first:`,
+    ...here.map(
+      (t, i) =>
+        `- ${t.track} ${dB(t.rms)}, peaks at ${dB(t.peak)}${i ? `, ${Number((here[0]!.rms - t.rms).toFixed(1))} dB under the loudest` : ''}${covered(t) ? '. It can hardly be heard among the others: a weakness of this mix, worth turning up in clear steps (5 dB or more at first)' : ''}`,
+    ),
+  ].join('\n');
 }

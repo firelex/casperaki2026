@@ -13,4 +13,4 @@ The voice is what people listen to. Everything else is there to carry it.
 
 **Effects** (a stutter, a chopped word, a throw of delay) work at the ends of lines, where there is room. A few that surprise are better than many.
 
-**In Casperaki.** Right-click the Vocal track for the steps: write a melody, write lyrics, then Sing. Once it is sung, Add vocal FX suggests effects and where to put them. A song that has not been sung yet has only the written melody. The voice can play on more than one lane inside the mixer; it is shown as one track.
+**In Casperaki.** Right-click the Vocal track for the steps: write a melody, write lyrics, then Sing. Once it is sung, Add vocal FX suggests effects and where to put them. A new song has no voice until these are done. The voice can play on more than one lane inside the mixer; it is shown as one track.

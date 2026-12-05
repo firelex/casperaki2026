@@ -6,7 +6,7 @@ Casperaki composes with rules and a large library of patterns, with chance decid
 **The order**
 1. The style sets the tempo range, typical song forms, instruments, drum grooves and the starting mix.
 2. The form: which sections, and how long.
-3. The sung melody and the chords. They come first, because everything else has to serve them.
+3. The chords, chosen together with a melody that could be sung over them. They come first, because everything else has to serve them.
 4. The instruments, and who plays in which section: few in the verse, most in the chorus.
 5. Each part is written over the chords: drums, a bass line that suits the kick, chords, riffs and pads.
 6. A check: parts that get in each other's way are calmed or reshaped, thin sections get a partner track.
@@ -17,6 +17,6 @@ Casperaki composes with rules and a large library of patterns, with chance decid
 
 **Human feel.** Notes are played harder or softer by their place in the bar, and some parts start a hair early or late, as a player would.
 
-**Voices.** A new song has a melody but no singing. Words and voice are added afterwards from the Vocal track's menu.
+**Voices.** A new song has an empty Vocal track. Its melody, words and singing are added from that track's menu.
 
 **The reason for one particular choice** (why this exact chord or sound) is often chance among options that fit. It is honest to say so, and then explain why the choice works.

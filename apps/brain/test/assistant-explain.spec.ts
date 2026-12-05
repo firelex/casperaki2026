@@ -121,6 +121,12 @@ describe('get_levels', () => {
   it('orders the tracks of a section by how loud they are', async () => {
     expect(await ask('get_levels', { section: 'chorus1' }, ctx({ levels }))).toMatch(/Bass −12 dB.*\n.*Pad −18 dB.*6 dB under/u);
   });
+  it('points out a track too quiet to be heard', async () => {
+    const quiet = [...levels, { track: 'Keys', sections: [{ section: 'chorus1', rmsDb: -50, peakDb: -35 }] }];
+    const text = await ask('get_levels', { section: 'chorus1' }, ctx({ levels: quiet }));
+    expect(text).toMatch(/Keys −50 dB.*hardly be heard/u);
+    expect(text).not.toMatch(/Pad.*hardly/u);
+  });
   it('says when the levels are still being measured', async () => {
     await expect(ask('get_levels', {})).rejects.toThrow(/still being measured/u);
   });
@@ -136,6 +142,11 @@ describe('the mix without Pro mode', () => {
     const c = ctx({ mix: mix() });
     expect(await ask('get_mix', {}, c)).toContain('Pad');
     expect(await ask('get_bus', { bus: 'synths' }, c)).toMatch(/EQ: Tone shaping\.[\s\S]*Beat Flanger.*added by this song's style/u);
+  });
+  it("does not chain the buses of a track whose parts are split", async () => {
+    const m = mix();
+    m.tracks[0] = { ...m.tracks[0]!, track: 'Drums', bus: 'kicks + drums', standardBus: 'kicks + drums' };
+    expect(await ask('get_mix', {}, ctx({ mix: m }))).toContain('→ kicks and drums buses (its parts are split between them, side by side)');
   });
   it('cannot be changed', async () => {
     await expect(ask('set_track_mix', { track: 'Pad', changeLevelDb: -2 }, ctx({ mix: mix() }))).rejects.toThrow(/Pro mode is off/u);

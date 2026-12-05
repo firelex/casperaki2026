@@ -39,12 +39,14 @@ export function mixOverview(mix: MixSnapshot, genre: string | undefined): string
   const tracks = mix.tracks.map((t) => {
     const level = t.levelDb === null ? 'level per part' : `level ${fmtDb(t.levelDb + t.trimDb)}`;
     const trim = t.trimDb !== 0 ? ` (standard ${t.levelDb === null ? 'per part' : fmtDb(t.levelDb)}, changed by ${fmtDb(t.trimDb)}${genre && style?.[t.track]?.volumeDb === t.trimDb ? `, as the ${genreLabel(genre)} style does` : ''})` : '';
-    const bus = t.bus === t.standardBus ? `${t.bus} bus` : `${t.bus} bus (standard ${t.standardBus})`;
+    // A drum kit's parts go to several buses: "kicks + drums".
+    const buses = t.bus.includes(' + ') ? `${t.bus.replaceAll(' + ', ' and ')} buses (its parts are split between them, side by side)` : `${t.bus} bus`;
+    const bus = t.bus === t.standardBus ? buses : `${buses} (standard ${t.standardBus})`;
     const linked = t.linkedWith.length ? ` [same type as ${t.linkedWith.join(', ')}: changes apply to all]` : '';
     return `- ${t.track} (${t.types.join(', ') || 'no type'}) → ${bus}; ${level}${trim}; sends reverb ${fmtDb(t.sends.reverb)}, delay ${fmtDb(t.sends.delay)}, chorus ${fmtDb(t.sends.chorus)}${linked}`;
   });
   const buses = mix.buses.map((b) => `- ${b.bus} (${b.kind === 'group' ? 'group bus' : b.kind === 'return' ? 'effect return' : 'master'}): ${b.plugins.map((p) => `${p.slot} ${p.name}`).join(', ')}`);
-  return ['Tracks:', ...tracks, 'Buses and their plugins (slot, name); use get_bus for a bus\'s settings:', ...buses].join('\n');
+  return ['Every group bus goes straight to the master.', 'Tracks:', ...tracks, 'Buses and their plugins (slot, name); use get_bus for a bus\'s settings:', ...buses].join('\n');
 }
 
 export function busDetail(mix: MixSnapshot, bus: string): string {
