@@ -12,3 +12,10 @@ class ClearScorer:
 
     def score(self, audio, sr, text, lead=None):
         return [(w, 1.0) for w in text.split()]
+
+
+class ClearSyllables:
+    """A syllable checker (pipeline.syllable_check.SyllableChecker) that hears every word as written."""
+
+    def scores(self, audio, sr, phrase):
+        return []

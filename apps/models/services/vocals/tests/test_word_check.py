@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from conftest import ClearScorer, ClearSyllables
 from pipeline import paths, word_check
 
 DATA = Path(__file__).parent / "data" / "word_check"
@@ -152,6 +153,7 @@ def test_the_singer_sings_a_fumbled_phrase_again_and_reports_it():
     s.dp = SimpleNamespace(process=process)
     s.config = SimpleNamespace(infer=SimpleNamespace(n_steps=1, cfg=1.0))
     s.scorer = FakeScorer()
+    s.syllables = ClearSyllables()
     notes = [{"start": 0, "duration": 1, "midi": 60, "word": "No-", "phonemes": ["n", "ow1"]},
              {"start": 1, "duration": 1, "midi": 62, "word": "body", "phonemes": ["b", "aa1", "d", "iy0"]},
              {"start": 8, "duration": 1, "midi": 60, "word": "Count", "phonemes": ["k", "aw1", "n", "t"]},
@@ -160,6 +162,39 @@ def test_the_singer_sings_a_fumbled_phrase_again_and_reports_it():
     assert s.model.takes == 3  # one take of "Nobody", two of "Count it"
     assert s.scorer.asked == [("Nobody", None), ("Count it", "Nobody"), ("Count it", "Nobody")]
     assert [(r.text, r.tries, r.clear) for r in s.reports] == [("Nobody", 1, True), ("Count it", 2, True)]
+
+
+class FakeSyllables:
+    """The first take of "Nobody" has a syllable too many ("no-b-body"); every other take is as written."""
+
+    def __init__(self):
+        self.asked = []
+
+    def scores(self, audio, sr, phrase):
+        self.asked.append(phrase["text"])
+        return [("Nobody (a syllable too many)", 0.0)] if self.asked == ["Nobody"] else []
+
+
+def test_a_line_with_a_syllable_too_many_is_sung_again_though_whisper_heard_its_words():
+    from types import SimpleNamespace
+
+    from pipeline import soulx
+
+    s = object.__new__(soulx.Singer)
+    s.sr, s.model, s.prompt = 24000, FakeModel(), None
+    def process(meta, audio):
+        meta["duration"] = [float(x) for x in meta["duration"].split()]
+        return meta
+
+    s.dp = SimpleNamespace(process=process)
+    s.config = SimpleNamespace(infer=SimpleNamespace(n_steps=1, cfg=1.0))
+    s.scorer = ClearScorer()
+    s.syllables = FakeSyllables()
+    notes = [{"start": 0, "duration": 1, "midi": 60, "word": "No-", "phonemes": ["n", "ow1"]},
+             {"start": 1, "duration": 1, "midi": 62, "word": "body", "phonemes": ["b", "aa1", "d", "iy0"]}]
+    s.sing(notes, 90, 4, "chorus1")
+    assert s.model.takes == 2
+    assert [(r.text, r.tries, r.clear) for r in s.reports] == [("Nobody", 2, True)]
 
 
 def test_the_step_text_names_the_lines_sung_again_and_those_still_unclear():

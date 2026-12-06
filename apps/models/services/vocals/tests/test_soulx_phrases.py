@@ -2,7 +2,7 @@
 line, split at a rest of a beat or more, a short breath rest before each phrase, phonemes as SoulX writes them."""
 import pytest
 
-from conftest import ClearScorer
+from conftest import ClearScorer, ClearSyllables
 from pipeline import render_phrase as rp
 from pipeline import soulx
 
@@ -156,6 +156,7 @@ def test_every_phrase_ends_on_a_rest_so_its_last_sound_is_sung(monkeypatch):
     singer = object.__new__(soulx.Singer)
     singer.sr, singer.dp, singer.model, singer.prompt = 100, DP(), Model(), None
     singer.scorer = ClearScorer()
+    singer.syllables = ClearSyllables()
     singer.config = type("C", (), {"infer": type("I", (), {"n_steps": 1, "cfg": 1})()})()
     monkeypatch.setattr(rp, "line_bpm", lambda beats, bpm: bpm)  # sung at the song's tempo: this test is about the phrase's end
     notes = [n(0, 1, 60), n(1, 1, 62), n(8, 1, 64, "voice", ("v", "oy1", "s"))]
