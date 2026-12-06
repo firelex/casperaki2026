@@ -152,19 +152,19 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
     const timeline = CastingTimelineSchema.parse(result);
     expect(timeline).toMatchObject({ format: 'stage', judgesPending: true, lines: [], scriptTaskId: script.id, binSeconds: 0.05 });
     expect(timeline.votesAt).toBeUndefined();
-    // A second of lead, the 48 s recut, the 3 s fade; then the judges' panel: 4 s of fly-in and a 30 s hold.
+    // A second of lead, the 64 s recut (intro, verse 2, pre-chorus, chorus), the 3 s fade; then the judges' panel: 4 s of fly-in and a 30 s hold.
     expect(timeline.segments).toEqual([
-      { kind: 'performance', startSeconds: 0, endSeconds: 52 },
-      { kind: 'judges', startSeconds: 52, endSeconds: 86 },
+      { kind: 'performance', startSeconds: 0, endSeconds: 68 },
+      { kind: 'judges', startSeconds: 68, endSeconds: 102 },
     ]);
-    expect(timeline.durationSeconds).toBe(86);
-    expect(timeline.performance).toEqual({ songFromSeconds: 0, songToSeconds: 48, fadeSeconds: 3, videoStartSeconds: 1 });
-    expect(timeline.applauseStartSeconds).toBe(49);
-    expect(result['songSpans']).toEqual([{ fromSeconds: 0, toSeconds: 16 }, { fromSeconds: 48, toSeconds: 80 }]);
+    expect(timeline.durationSeconds).toBe(102);
+    expect(timeline.performance).toEqual({ songFromSeconds: 0, songToSeconds: 64, fadeSeconds: 3, videoStartSeconds: 1 });
+    expect(timeline.applauseStartSeconds).toBe(65);
+    expect(result['songSpans']).toEqual([{ fromSeconds: 0, toSeconds: 16 }, { fromSeconds: 32, toSeconds: 80 }]);
     // The same applause and verdict music the soundtrack picks for this script.
     expect(result['music']).toEqual({ applause: pickFor(['a1.wav', 'a2.wav'], script.id, 'applause'), verdictBed: pickFor(['b1.wav', 'b2.wav'], script.id, 'verdict music') });
     const piece = tasks.stepFile('me', performance.id, 'performance', 'performance-piece.wav');
-    expect(seconds(piece)).toBeCloseTo(52, 1);
+    expect(seconds(piece)).toBeCloseTo(68, 1);
     expect(existsSync(tasks.stepFile('me', performance.id, 'performance', 'performance.wav'))).toBe(true);
   });
 
@@ -181,11 +181,11 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
     expect(existsSync(join(dir, 'files', soundtrack.id, 'soundtrack', 'performance.wav'))).toBe(false);
     const final = CastingTimelineSchema.parse(soundtrack.result);
     expect(final.judgesPending).toBeUndefined();
-    expect(final.segments[0]).toEqual({ kind: 'performance', startSeconds: 0, endSeconds: 52 });
+    expect(final.segments[0]).toEqual({ kind: 'performance', startSeconds: 0, endSeconds: 68 });
     expect((soundtrack.result as { music: { applause: string; verdictBed: string } }).music).toMatchObject((performance.result as { music: object }).music);
     const judgesPiece = tasks.stepFile('me', soundtrack.id, 'soundtrack', 'judges-piece.wav');
     const whole = tasks.stepFile('me', soundtrack.id, 'soundtrack', 'casting.wav');
-    expect(seconds(judgesPiece)).toBeCloseTo(final.durationSeconds - 52, 1);
+    expect(seconds(judgesPiece)).toBeCloseTo(final.durationSeconds - 68, 1);
     const pieces = [samples(tasks.stepFile('me', performance.id, 'performance', 'performance-piece.wav')), samples(judgesPiece)];
     const joined = new Float32Array(pieces[0]!.length + pieces[1]!.length);
     joined.set(pieces[0]!, 0);

@@ -1,6 +1,7 @@
-// The casting's recut performance (docs/superpowers/specs/2026-12-05-talent-submit-design.md, "The recut"): the song's
-// intro, then the pre-chorus right before the first chorus (else the first chorus), to the end of that first chorus;
-// the verses in between are skipped. This module owns the cut: which parts of the song are kept, where a moment of the
+// The casting's recut performance (owner 2026-12-06: "it should always be verse, pre-chorus if applicable, chorus, or
+// chorus, verse, chorus"): the song's opening (whatever comes before its first verse: an intro, an opening chorus),
+// then the verse leading into the first chorus that follows a verse, its pre-chorus if any, and that chorus; earlier
+// verses are skipped. This module owns the cut: which parts of the song are kept, where a moment of the
 // song falls in the performance (or that it was cut away), and the cut audio. Every user of the performance's song
 // time goes through it.
 
@@ -45,25 +46,29 @@ export function cutOf(spans: readonly SongSpan[]): PerformanceCut {
   return { spans: merged, seconds: merged.reduce((sum, s) => sum + s.toSeconds - s.fromSeconds, 0) };
 }
 
+const isVerseSection = (name: string): boolean => kindOf(name) === 'verse';
+
 /**
- * The performance's cut from the song's sections (songTiming(song).sections): the first section when it is not a
- * pre-chorus or chorus (the intro), then from the pre-chorus right before the first chorus (else the first chorus) to
- * the end of the first chorus. A song starting with its pre-chorus or chorus is not cut. Throws for a song without a
- * chorus.
+ * The performance's cut from the song's sections (songTiming(song).sections), in two parts:
+ * - the opening: every section before the song's first verse (an intro, an opening chorus), none when the song starts
+ *   on a verse;
+ * - the verse leading into the first chorus that comes after a verse (the last verse before it), with whatever lies
+ *   between them (the pre-chorus), to the end of that chorus.
+ * A song with no verse before any chorus is kept from its start to the end of its first chorus. Throws for a song
+ * without a chorus.
  */
 export function performanceCut(sections: readonly TimedSection[]): PerformanceCut {
-  const c = sections.findIndex((s) => isChorusSection(s.name));
-  if (c < 0) throw new Error(`performance cut: the song has no chorus (its sections: ${sections.map((s) => s.name).join(', ')}), which the performance ends with`);
-  const first = sections[0]!;
-  const chorus = sections[c]!;
-  const from = c > 0 && isPreChorusSection(sections[c - 1]!.name) ? sections[c - 1]! : chorus;
-  if (c === 0 || isPreChorusSection(first.name) || from === first || from.startSeconds <= first.endSeconds) {
-    return cutOf([{ fromSeconds: first.startSeconds, toSeconds: chorus.endSeconds }]);
-  }
-  return cutOf([
-    { fromSeconds: first.startSeconds, toSeconds: first.endSeconds },
-    { fromSeconds: from.startSeconds, toSeconds: chorus.endSeconds },
-  ]);
+  const firstChorus = sections.findIndex((s) => isChorusSection(s.name));
+  if (firstChorus < 0) throw new Error(`performance cut: the song has no chorus (its sections: ${sections.map((s) => s.name).join(', ')}), which the performance ends with`);
+  const firstVerse = sections.findIndex((s) => isVerseSection(s.name));
+  const chorus = firstVerse < 0 ? -1 : sections.findIndex((s, i) => i > firstVerse && isChorusSection(s.name));
+  if (chorus < 0) return cutOf([{ fromSeconds: sections[0]!.startSeconds, toSeconds: sections[firstChorus]!.endSeconds }]);
+  let verse = chorus - 1;
+  while (!isVerseSection(sections[verse]!.name)) verse--;
+  const spans: SongSpan[] = [];
+  if (firstVerse > 0) spans.push({ fromSeconds: sections[0]!.startSeconds, toSeconds: sections[firstVerse - 1]!.endSeconds });
+  spans.push({ fromSeconds: sections[verse]!.startSeconds, toSeconds: sections[chorus]!.endSeconds });
+  return cutOf(spans);
 }
 
 /** Where in the performance song time `t` is heard, or null when it was cut away (or comes after the performance). The

@@ -170,15 +170,17 @@ describe('the castingVideo task', () => {
     expect(input.judges).toEqual(['ice', 'nicky', 'love', 'bob'].map((id) => ({ id, vrm: join(dir, 'judges', `${id}.vrm`) })));
     // The timeline as the soundtrack made it (its extra fields kept).
     expect(input.timeline).toMatchObject({ ...timeline, music: { applause: 'a.wav' } });
-    // The song's timing through the recut (performance time): the intro, then the pre-chorus and the first chorus.
+    // The song's timing through the recut (performance time): the intro, the verse leading in, the pre-chorus and the
+    // first chorus.
     const timing = songTiming(song);
     expect(input.song).toMatchObject({ bpm: timing.bpm, firstBeatSeconds: 0, beatsPerBar: 4 });
     expect(input.song.sections).toEqual([
       { name: 'Intro', startSeconds: 0, endSeconds: 8 },
-      { name: 'Pre-chorus 1', startSeconds: 8, endSeconds: 24 },
-      { name: 'Chorus 1', startSeconds: 24, endSeconds: 40 },
+      { name: 'Verse 2', startSeconds: 8, endSeconds: 24 },
+      { name: 'Pre-chorus 1', startSeconds: 24, endSeconds: 40 },
+      { name: 'Chorus 1', startSeconds: 40, endSeconds: 56 },
     ]);
-    expect(timeline.performance.songToSeconds).toBe(40);
+    expect(timeline.performance.songToSeconds).toBe(56);
     // Its levels from the soundtrack over the performance.
     expect(input.song.binSeconds).toBe(0.05);
     const bins = Math.ceil((timeline.performance.songToSeconds + timeline.performance.fadeSeconds) / 0.05);

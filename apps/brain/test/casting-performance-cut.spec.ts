@@ -19,26 +19,31 @@ import { songTiming } from '../src/video/videoInput.js';
 const timed = (...names: string[]) => names.map((name, i) => ({ name, startSeconds: i * 8, endSeconds: (i + 1) * 8 }));
 
 describe('the parts the performance keeps', () => {
-  it('keeps the intro, then the pre-chorus before the first chorus, to the end of that chorus', () => {
+  it('keeps the intro, then the verse leading into the first chorus, its pre-chorus and that chorus', () => {
     const cut = performanceCut(timed('Intro', 'Verse 1', 'Verse 2', 'Pre-chorus 1', 'Chorus 1', 'Verse 3', 'Pre-chorus 2', 'Chorus 2'));
-    expect(cut.spans).toEqual([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 24, toSeconds: 40 }]);
-    expect(cut.seconds).toBe(24);
+    expect(cut.spans).toEqual([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 16, toSeconds: 40 }]);
+    expect(cut.seconds).toBe(32);
   });
-  it('jumps from the intro to the first chorus when no pre-chorus comes right before it', () => {
-    expect(performanceCut(timed('Intro', 'Verse 1', 'Chorus 1', 'Pre-chorus 1', 'Chorus 2')).spans).toEqual([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 16, toSeconds: 24 }]);
+  it('keeps the whole start when one verse leads straight into the chorus', () => {
+    expect(performanceCut(timed('Intro', 'Verse 1', 'Chorus 1', 'Pre-chorus 1', 'Chorus 2')).spans).toEqual([{ fromSeconds: 0, toSeconds: 24 }]);
+    expect(performanceCut(timed('Intro', 'Verse 1', 'Pre-chorus 1', 'Chorus 1', 'Verse 2')).spans).toEqual([{ fromSeconds: 0, toSeconds: 32 }]);
   });
-  it('keeps the first section of a song without an intro, whatever it is called', () => {
-    expect(performanceCut(timed('Verse 1', 'Verse 2', 'Pre-chorus 1', 'Chorus 1')).spans).toEqual([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 16, toSeconds: 32 }]);
+  it('starts on the verse leading in when the song starts on a verse', () => {
+    expect(performanceCut(timed('Verse 1', 'Verse 2', 'Pre-chorus 1', 'Chorus 1')).spans).toEqual([{ fromSeconds: 8, toSeconds: 32 }]);
+    expect(performanceCut(timed('Verse 1', 'Chorus 1', 'Verse 2', 'Chorus 2')).spans).toEqual([{ fromSeconds: 0, toSeconds: 16 }]);
   });
-  it('cuts nothing when the song starts on its pre-chorus or its chorus, or the intro leads straight in', () => {
-    expect(performanceCut(timed('Chorus 1', 'Verse 1', 'Chorus 2')).spans).toEqual([{ fromSeconds: 0, toSeconds: 8 }]);
-    expect(performanceCut(timed('Pre-chorus 1', 'Verse 1', 'Chorus 1')).spans).toEqual([{ fromSeconds: 0, toSeconds: 24 }]);
-    expect(performanceCut(timed('Intro', 'Pre-chorus 1', 'Chorus 1', 'Verse 1')).spans).toEqual([{ fromSeconds: 0, toSeconds: 24 }]);
-    expect(performanceCut(timed('Intro', 'Chorus 1', 'Verse 1')).spans).toEqual([{ fromSeconds: 0, toSeconds: 16 }]);
+  it('keeps an opening chorus: chorus, verse, chorus', () => {
+    expect(performanceCut(timed('Chorus 1', 'Verse 1', 'Chorus 2', 'Verse 2')).spans).toEqual([{ fromSeconds: 0, toSeconds: 24 }]);
+    expect(performanceCut(timed('Intro', 'Chorus 1', 'Verse 1', 'Pre-chorus 1', 'Chorus 2')).spans).toEqual([{ fromSeconds: 0, toSeconds: 40 }]);
+    expect(performanceCut(timed('Chorus 1', 'Verse 1', 'Verse 2', 'Chorus 2')).spans).toEqual([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 16, toSeconds: 32 }]);
+  });
+  it('keeps the start to the first chorus when no verse comes before a chorus', () => {
+    expect(performanceCut(timed('Intro', 'Pre-chorus 1', 'Chorus 1', 'Bridge')).spans).toEqual([{ fromSeconds: 0, toSeconds: 24 }]);
+    expect(performanceCut(timed('Intro', 'Chorus 1', 'Bridge')).spans).toEqual([{ fromSeconds: 0, toSeconds: 16 }]);
   });
   it('matches names whatever their case, spaces and hyphens, and a post-chorus is no chorus', () => {
-    expect(performanceCut(timed('intro', 'verse1', 'preChorus1', 'chorus1')).spans).toEqual([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 16, toSeconds: 32 }]);
-    expect(performanceCut(timed('Intro', 'Verse 1', 'PRE CHORUS', 'Post-chorus 1', 'CHORUS')).spans).toEqual([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 32, toSeconds: 40 }]);
+    expect(performanceCut(timed('intro', 'verse1', 'verse2', 'preChorus1', 'chorus1')).spans).toEqual([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 16, toSeconds: 40 }]);
+    expect(performanceCut(timed('Intro', 'Verse 1', 'PRE CHORUS', 'Post-chorus 1', 'CHORUS')).spans).toEqual([{ fromSeconds: 0, toSeconds: 40 }]);
   });
   it('refuses a song without a chorus, naming its sections', () => {
     expect(() => performanceCut(timed('Intro', 'Verse 1', 'Post-chorus'))).toThrow(/no chorus.*Intro, Verse 1, Post-chorus/);
@@ -52,8 +57,8 @@ describe('the parts the performance keeps', () => {
 });
 
 describe('song time in the performance', () => {
-  // Intro 0-8, verses 8-24 (cut), pre-chorus 24-32, chorus 32-40.
-  const cut = performanceCut(timed('Intro', 'Verse 1', 'Verse 2', 'Pre-chorus 1', 'Chorus 1', 'Verse 3'));
+  // Kept: 0-8 (the intro), then 24-40; 8-24 is cut. (The mapping, whatever the rule that chose the parts.)
+  const cut = cutOf([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 24, toSeconds: 40 }]);
   it('maps kept times and says which are cut', () => {
     expect(toPerformance(cut, 3)).toBe(3);
     expect(toPerformance(cut, 12)).toBeNull();
@@ -117,16 +122,16 @@ describe('a rapped song through the cut', () => {
     };
     return applyRapLyrics(parseSong({ ...base, aiArtifacts: [...base.aiArtifacts, clip] }), { [segment]: ['Line one here', 'Line two there'] });
   };
-  // Intro 0-8, Verse 1 8-24, Verse 2 24-40, Pre-chorus 1 40-56, Chorus 1 56-72: performed 0-8 then 40-72.
+  // Intro 0-8, Verse 1 8-24, Verse 2 24-40, Pre-chorus 1 40-56, Chorus 1 56-72: performed 0-8 then 24-72.
   const cut = performanceCut(songTiming(base).sections);
   it('has no rap in the performance when only a verse is rapped', () => {
-    expect(cut.spans).toEqual([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 40, toSeconds: 72 }]);
+    expect(cut.spans).toEqual([{ fromSeconds: 0, toSeconds: 8 }, { fromSeconds: 24, toSeconds: 72 }]);
     const verse = base.songStructure.find((s) => s.name.startsWith('verse'))!.name;
     expect(performedRap(rapOn(verse), cut)).toEqual([]);
   });
   it('keeps a rapped chorus, in performance time', () => {
     const chorus = base.songStructure.find((s) => s.name.startsWith('chorus'))!.name;
-    expect(performedRap(rapOn(chorus), cut)).toEqual([{ name: chorus, startSeconds: 24, endSeconds: 40, lines: ['Line one here', 'Line two there'] }]);
+    expect(performedRap(rapOn(chorus), cut)).toEqual([{ name: chorus, startSeconds: 40, endSeconds: 56, lines: ['Line one here', 'Line two there'] }]);
   });
 });
 
@@ -134,15 +139,16 @@ describe('the cut audio', () => {
   it('plays the kept parts end to end with a short crossfade at the join, then the fade tail', () => {
     const dir = mkdtempSync(join(tmpdir(), 'casting-cut-'));
     try {
-      // A song with a loudness per section: intro 0-2 s (0.2), verse 2-6 s (0.9, cut), pre-chorus and chorus 6-10 s
-      // (0.4), then 0.6.
+      // A song with a loudness per section: intro 0-2 s (0.2), verse 1 2-6 s (0.9, cut), verse 2, pre-chorus and chorus
+      // 6-10 s (0.4), then 0.6.
       const song = join(dir, 'song.wav');
       const amp = '0.2*lt(t,2)+0.9*gte(t,2)*lt(t,6)+0.4*gte(t,6)*lt(t,10)+0.6*gte(t,10)'.replace(/,/gu, '\\,');
       execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=(${amp})*sin(440*2*PI*t):s=48000:d=16`, '-ac', '2', '-c:a', 'pcm_s16le', song]);
       const sections = [
         { name: 'Intro', startSeconds: 0, endSeconds: 2 },
         { name: 'Verse 1', startSeconds: 2, endSeconds: 6 },
-        { name: 'Pre-chorus 1', startSeconds: 6, endSeconds: 8 },
+        { name: 'Verse 2', startSeconds: 6, endSeconds: 7 },
+        { name: 'Pre-chorus 1', startSeconds: 7, endSeconds: 8 },
         { name: 'Chorus 1', startSeconds: 8, endSeconds: 10 },
         { name: 'Verse 2', startSeconds: 10, endSeconds: 16 },
       ];
@@ -156,7 +162,7 @@ describe('the cut audio', () => {
       const [intro, verse, chorus, tail] = [own[20]!, own[80]!, own[170]!, own[250]!];
       expect(verse).toBeGreaterThan(chorus * 2);
       const levels = wavLevels(out, 0.05);
-      // The intro, the pre-chorus and chorus, the tail at their own loudness: the loud verse is gone.
+      // The intro, verse 2, the pre-chorus and chorus, the tail at their own loudness: the loud verse is gone.
       for (let i = 0; i < 39; i++) expect(levels[i]).toBeCloseTo(intro, 2);
       for (let i = 41; i < 119; i++) expect(levels[i]).toBeCloseTo(chorus, 2);
       for (let i = 121; i < 179; i++) expect(levels[i]).toBeCloseTo(tail, 2);

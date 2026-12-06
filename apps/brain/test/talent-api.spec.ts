@@ -278,8 +278,8 @@ describe('1 in 360', { timeout: 60_000 }, () => {
     expect(soundtrack.message ?? null).toBeNull();
     expect(soundtrack.state).toBe('done');
     expect(soundtrackScriptId(soundtrack)).toBe(script.id);
-    // The performance is recut: the intro (16 s), then the pre-chorus and the first chorus (32 s).
-    expect((soundtrack.result as { performance: { songToSeconds: number } }).performance.songToSeconds).toBe(48);
+    // The performance is recut: the intro (16 s), then the verse leading in, the pre-chorus and the first chorus (48 s).
+    expect((soundtrack.result as { performance: { songToSeconds: number } }).performance.songToSeconds).toBe(64);
     const { body } = await get('/api/talent/castings');
     expect(body.castings).toEqual([expect.objectContaining({ songId: SONGS.chorusRap, state: 'ready', rapperId: zoe.id, playable: true })]);
     // The performance was made beside the script, and the soundtrack reused it.
