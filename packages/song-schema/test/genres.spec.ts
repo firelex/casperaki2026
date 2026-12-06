@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { formatGenreTempoRange, GenreSchema, isBpmInGenreTempoRange } from '../src/schemas/common.js';
-import { baseGenre, GENRE_BLURBS, GENRE_LABELS, GENRE_RECIPES, genreLabel, genreRecipe, genreTempoRange, SongGenreSchema } from '../src/genres.js';
+import { startingMix, baseGenre, GENRE_BLURBS, GENRE_LABELS, GENRE_RECIPES, genreLabel, genreRecipe, genreTempoRange, SongGenreSchema } from '../src/genres.js';
 
 describe('genre recipes', () => {
   it('song genres are the base genres and the recipes', () => {
@@ -55,13 +55,19 @@ describe('harder drums', () => {
     expect(mix.lanes['Drums']).toBeUndefined();
     expect(mix.buses).toEqual({ kicks: { '1': [0.65, 1], '3': [0.6568] } });
   });
-  // Owner 2026-12-06 on "Nobody knows": the build roll into the drop +4 dB ("a bit soft"), then "the enhanced fills as
-  // well" for all EDM songs: the rolls at the end of each chorus (into the drop) start 4 dB up.
-  it.each(['edm', 'casperakiDanceExtended'])('%s starts with the build rolls into the drop 4 dB up', (genre) => {
-    const mix = genreRecipe(genre)!.mix!;
-    expect(mix.lanes['edmSnareDrumRoll__chorus1']).toEqual({ volumeDb: 4 });
-    expect(mix.lanes['edmSnareDrumRoll__chorus2']).toEqual({ volumeDb: 4 });
-    expect(mix.lanes['edmSnareDrumRoll__preChorus1']).toBeUndefined();
+  // Owner 2026-12-06: the EDM build rolls (ours, not the legacy app's) are their own mixer lanes, every one 4 dB up, in
+  // every genre that has them (the EDM family); the legacy roll of Bright Pop, Latin and Schlager keeps the legacy level.
+  it.each(['edm', 'casperakiDanceExtended', 'casperakiTechno'])('%s starts with every build roll 4 dB up', (genre) => {
+    const mix = startingMix(genre, ['Drums', 'edmSnareDrumRoll__preChorus1', 'edmSnareDrumRoll__chorus1', 'edmSnareDrumRoll__bridge2'])!;
+    for (const lane of ['edmSnareDrumRoll__preChorus1', 'edmSnareDrumRoll__chorus1', 'edmSnareDrumRoll__bridge2']) expect(mix.lanes[lane]).toEqual({ volumeDb: 4 });
+    expect(mix.lanes['Drums']).toBeUndefined();
+  });
+  it('keeps the legacy roll of the other genres at its level', () => {
+    expect(startingMix('brightPop', ['edmSnareDrumRoll__preChorus1'])?.lanes['edmSnareDrumRoll__preChorus1']).toBeUndefined();
+    expect(startingMix('latin', ['edmSnareDrumRoll__preChorus1'])).toBeUndefined();
+  });
+  it('keeps a recipe mix on the tracks the song has', () => {
+    expect(startingMix('edm', ['Drums'])!.buses).toEqual({ kicks: { '1': [0.65, 1], '3': [0.6568] } });
   });
   it('Bright pop keeps its chorus strings and edgy guitar', () => {
     const mix = genreRecipe('brightPop')!.mix!;

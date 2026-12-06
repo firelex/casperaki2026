@@ -7,7 +7,7 @@
 import { z } from 'zod';
 
 import { GENRE_TEMPO_RANGES, GenreSchema, registerDerivedGenre, type Genre, type GenreTempoRange } from './schemas/common.js';
-import type { MixOverrides } from './schemas/mix-overrides.js';
+import { EMPTY_MIX_OVERRIDES, isEmptyMixOverrides, pruneMixOverrides, type MixOverrides } from './schemas/mix-overrides.js';
 import { isSongSectionType, type SongSectionType } from './section-types.js';
 
 /** Lanes a recipe can make play in every section (selection/index.ts maps them to its lane specs). */
@@ -255,18 +255,27 @@ const HARDER_KICK: { readonly buses: Record<string, Record<string, number[]>> } 
   buses: { kicks: { '1': [0.65, 1], '3': [0.6568] } },
 };
 
-/** Dance's louder build rolls (owner 2026-12-06 on "Nobody knows": the roll into the drop was "a bit soft"; of +4, +8
- *  and +12 dB, "+4"; then "the enhanced fills as well" for all EDM songs): the snare roll at the end of each chorus, into
- *  the drop, 4 dB up. Each roll plays on its own mixer lane, "edmSnareDrumRoll__<section>" (engine-adapter
- *  transitions.ts); the snare type's level in the mix config is the kit snare's too, so the lift is on these lanes. */
-const LOUDER_DROP_ROLLS: Readonly<Record<string, { readonly volumeDb: number }>> = {
-  edmSnareDrumRoll__chorus1: { volumeDb: 4 },
-  edmSnareDrumRoll__chorus2: { volumeDb: 4 },
-};
+/** The EDM build rolls' level (owner 2026-12-06 on "Nobody knows"): the rolls (ours, edm-builds.ts; the legacy app had
+ *  only a plain snare roll at full velocity, and none before the drop) were hard to hear, so every one of them starts
+ *  4 dB up, in every genre that has them (the EDM family). Each roll plays on its own mixer lane,
+ *  "edmSnareDrumRoll__<section>" (engine-adapter transitions.ts), so the lift touches nothing else; the snare type's
+ *  level in the mix config is the kit snare's too. Bright Pop, Latin and Schlager keep the legacy roll at its level. */
+export const BUILD_ROLL_LANE_PREFIX = 'edmSnareDrumRoll__';
+export const BUILD_ROLL_VOLUME_DB = 4;
+
+/** The mix a new song of a genre starts with, on the lanes it has: its recipe's mix, and in the EDM family every build
+ *  roll 4 dB up. Undefined: the standard mix. */
+export function startingMix(genre: string, laneNames: readonly string[]): MixOverrides | undefined {
+  const recipe = genreRecipe(genre)?.mix;
+  const own = recipe ? pruneMixOverrides(recipe, laneNames) : EMPTY_MIX_OVERRIDES;
+  const rolls = baseGenre(genre) === 'edm' ? laneNames.filter((n) => n.startsWith(BUILD_ROLL_LANE_PREFIX)) : [];
+  const mix: MixOverrides = { ...own, lanes: { ...own.lanes, ...Object.fromEntries(rolls.map((n) => [n, { volumeDb: BUILD_ROLL_VOLUME_DB }])) } };
+  return isEmptyMixOverrides(mix) ? undefined : mix;
+}
 
 const EDM_CLUB: GenreRecipe = {
     label: 'Dance',
-    mix: { lanes: { ...LOUDER_DROP_ROLLS }, buses: HARDER_KICK.buses },
+    mix: { lanes: {}, buses: HARDER_KICK.buses },
     blurb: 'Club drops and synth leads',
     base: 'edm',
     // Measured: a sung intro over chords with no drums; a verse of kick, clap and offbeat bass under chord stabs; a
