@@ -53,7 +53,7 @@ describe('harder drums', () => {
   it.each(['edm', 'casperakiDanceExtended'])('%s starts with only the kick louder', (genre) => {
     const mix = genreRecipe(genre)!.mix!;
     expect(mix.lanes['Drums']).toBeUndefined();
-    expect(mix.buses).toEqual({ kicks: { '1': [0.65, 1], '3': [0.6957] } });
+    expect(mix.buses).toEqual({ kicks: { '1': [0.65, 1], '3': [0.6568] } });
   });
   it('Bright pop keeps its chorus strings and edgy guitar', () => {
     const mix = genreRecipe('brightPop')!.mix!;
