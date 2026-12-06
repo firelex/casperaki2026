@@ -15,7 +15,7 @@
   "dependencies": {
     "@casperaki/song-edit": "workspace:*",
     "@casperaki/song-schema": "workspace:*",
-    "@casperaki/video": "git+https://github.com/firelex/casperaki-video.git#60b90e856c7fae7067545c67d606ecd33fb0e3bf",
+    "@casperaki/video": "git+https://github.com/firelex/casperaki-video.git#1eb8ad398dfd77a68a1cbcecd257c7f51e041c3d",
     "@fontsource-variable/archivo": "^5.3.0",
     "@pixiv/three-vrm": "^3.6.0",
     "@react-three/fiber": "^9.8.2",
