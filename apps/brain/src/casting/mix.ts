@@ -6,7 +6,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
-import { FANFARE_EARLY, type CastingTimeline } from './timeline.js';
+import { FANFARE_EARLY, type ShowTimeline, type StageTimeline } from './timeline.js';
 
 export interface SoundtrackFiles {
   /** Each line's WAV, by line id. */
@@ -128,7 +128,7 @@ export interface SoundPlacement {
   readonly verdictBed: Span;
 }
 
-export function soundPlacement(timeline: Pick<CastingTimeline, 'segments' | 'lines' | 'doorMusic'>): SoundPlacement {
+export function soundPlacement(timeline: Pick<ShowTimeline, 'segments' | 'lines' | 'doorMusic'>): SoundPlacement {
   const seg = (kind: string) => {
     const s = timeline.segments.find((x) => x.kind === kind);
     if (!s) throw new Error(`casting soundtrack: the timeline has no ${kind} segment`);
@@ -165,16 +165,54 @@ export function lineMixing(
   return { narration: false, factor: inMeeting ? MEETING_GAIN : 1 };
 }
 
-export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles, outPath: string, ffmpegBin: string): void {
-  for (const [what, p] of [['backstage music', files.poised], ['stage door music', files.entrance], ['song', files.song], ['applause', files.applause], ['final applause', files.finalApplause], ['verdict music', files.verdictBed], ['closing music', files.outro]] as const) {
-    if (!existsSync(p)) throw new Error(`casting soundtrack: the ${what} file is missing: ${p}`);
+const STEREO = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo';
+const ms = (s: number) => Math.round(s * 1000);
+type Perf = Pick<ShowTimeline, 'performance' | 'applauseStartSeconds' | 'finalApplauseStartSeconds' | 'durationSeconds'>;
+
+function requireFiles(files: readonly (readonly [string, string])[]): void {
+  for (const [what, p] of files) if (!existsSync(p)) throw new Error(`casting soundtrack: the ${what} file is missing: ${p}`);
+}
+
+/** The recut song, then its fade, from the performance's start in the video. */
+function songChain(graph: string[], input: number, t: Perf): void {
+  const { songToSeconds, fadeSeconds, videoStartSeconds } = t.performance;
+  graph.push(`[${input}:a]${STEREO},atrim=0:${(songToSeconds + fadeSeconds).toFixed(3)},afade=t=out:st=${songToSeconds.toFixed(3)}:d=${fadeSeconds},adelay=${ms(videoStartSeconds)}:all=1[song]`);
+}
+
+/** The applause rises as the song fades and dies away once the first line after the song comes in over it. */
+function applauseChain(graph: string[], input: number, t: Perf, gain: number, firstLineAfterSong: number): void {
+  const len = firstLineAfterSong - t.applauseStartSeconds + APPLAUSE_FADE;
+  graph.push(`[${input}:a]${STEREO},atrim=0:${len.toFixed(3)},volume=${gain.toFixed(4)},afade=t=out:st=${(len - APPLAUSE_FADE).toFixed(3)}:d=${APPLAUSE_FADE},adelay=${ms(t.applauseStartSeconds)}:all=1[applause]`);
+}
+
+/** The verdict music under the talk after the song: in after the applause, out at the end (looped if the talk outlasts it). */
+function verdictBedChain(graph: string[], input: number, span: Span, gain: number): void {
+  const len = span.endSeconds - span.startSeconds;
+  graph.push(`[${input}:a]${STEREO},atrim=start=${VERDICT_BED_FROM},asetpts=PTS-STARTPTS,aloop=loop=-1:size=2147483647,atrim=0:${len.toFixed(3)},volume=${gain.toFixed(4)},afade=t=in:d=${BED_FADE},afade=t=out:st=${Math.max(0, len - BED_FADE).toFixed(3)}:d=${BED_FADE},adelay=${ms(span.startSeconds)}:all=1[bed]`);
+}
+
+/** The applause at the very end: in quickly as the last line ends, dying away to the end of the video. */
+function finalApplauseChain(graph: string[], input: number, t: Perf, gain: number): void {
+  const len = t.durationSeconds - t.finalApplauseStartSeconds;
+  graph.push(`[${input}:a]${STEREO},atrim=0:${len.toFixed(3)},volume=${gain.toFixed(4)},afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, len - APPLAUSE_FADE).toFixed(3)}:d=${APPLAUSE_FADE},adelay=${ms(t.finalApplauseStartSeconds)}:all=1[finalapplause]`);
+}
+
+function runFfmpeg(ffmpegBin: string, inputs: readonly string[], graph: readonly string[], outPath: string): void {
+  try {
+    execFileSync(ffmpegBin, ['-loglevel', 'error', '-y', ...inputs, '-filter_complex', graph.join(';'), '-map', '[out]', '-ar', '48000', '-c:a', 'pcm_s16le', outPath], { stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (err) {
+    const e = err as { stderr?: Buffer; message: string };
+    throw new Error(`casting soundtrack: ffmpeg failed: ${e.stderr?.toString().trim().split('\n').slice(-3).join(' ') || e.message}`);
   }
+}
+
+export function mixSoundtrack(timeline: ShowTimeline, files: SoundtrackFiles, outPath: string, ffmpegBin: string): void {
+  requireFiles([['backstage music', files.poised], ['stage door music', files.entrance], ['song', files.song], ['applause', files.applause], ['final applause', files.finalApplause], ['verdict music', files.verdictBed], ['closing music', files.outro]]);
   const place = soundPlacement(timeline);
   const { backstage, talk } = place;
-  const ms = (s: number) => Math.round(s * 1000);
   const inputs: string[] = ['-i', files.poised, '-i', files.entrance, '-i', files.song, '-i', files.applause, '-i', files.verdictBed, '-i', files.talkBed, '-i', files.finalApplause, '-i', files.outro];
   const graph: string[] = [];
-  const stereo = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo';
+  const stereo = STEREO;
   const narration: string[] = [];
   const voices: string[] = [];
   timeline.lines.forEach((l, i) => {
@@ -201,16 +239,10 @@ export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles,
     graph.push('[poised][duck]sidechaincompress=threshold=0.05:ratio=3:attack=30:release=600[music]');
   } else graph.push('[poised]anull[music]');
   graph.push(`[1:a]${stereo},atrim=0:${timeline.doorMusic.seconds.toFixed(3)},adelay=${ms(timeline.doorMusic.startSeconds)}:all=1[door]`);
-  const { songToSeconds, fadeSeconds, videoStartSeconds } = timeline.performance;
-  graph.push(`[2:a]${stereo},atrim=0:${(songToSeconds + fadeSeconds).toFixed(3)},afade=t=out:st=${songToSeconds.toFixed(3)}:d=${fadeSeconds},adelay=${ms(videoStartSeconds)}:all=1[song]`);
-  // The applause rises as the song fades and dies away once the first line after the song comes in over it.
-  const applauseLen = place.firstLineAfterSong - timeline.applauseStartSeconds + APPLAUSE_FADE;
-  graph.push(`[3:a]${stereo},atrim=0:${applauseLen.toFixed(3)},volume=${files.applauseGain.toFixed(4)},afade=t=out:st=${(applauseLen - APPLAUSE_FADE).toFixed(3)}:d=${APPLAUSE_FADE},adelay=${ms(timeline.applauseStartSeconds)}:all=1[applause]`);
-  // The verdict music under all the talk after the song: in after the applause, out at the end (looped if the talk
-  // outlasts it).
-  const bedStart = place.verdictBed.startSeconds;
-  const bedLen = place.verdictBed.endSeconds - bedStart;
-  graph.push(`[4:a]${stereo},atrim=start=${VERDICT_BED_FROM},asetpts=PTS-STARTPTS,aloop=loop=-1:size=2147483647,atrim=0:${bedLen.toFixed(3)},volume=${files.bedGain.toFixed(4)},afade=t=in:d=${BED_FADE},afade=t=out:st=${Math.max(0, bedLen - BED_FADE).toFixed(3)}:d=${BED_FADE},adelay=${ms(bedStart)}:all=1[bed]`);
+  songChain(graph, 2, timeline);
+  applauseChain(graph, 3, timeline, files.applauseGain, place.firstLineAfterSong);
+  // The verdict music under all the talk after the song.
+  verdictBedChain(graph, 4, place.verdictBed, files.bedGain);
   // Music under the meeting: in with the talk, faded to zero by its end (then the song's second of silence); the same
   // music under the judges' chat before the door, when there is one.
   const talkBed = (span: { startSeconds: number; endSeconds: number }, input: string, label: string) => {
@@ -222,9 +254,7 @@ export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles,
     talkBed(talk, '[tb0]', 'talkbed');
     talkBed(place.chatBed, '[tb1]', 'chatbed');
   } else talkBed(talk, '[5:a]', 'talkbed');
-  // The applause at the very end: in quickly as the last line ends, dying away to the end of the video.
-  const finalLen = timeline.durationSeconds - timeline.finalApplauseStartSeconds;
-  graph.push(`[6:a]${stereo},atrim=0:${finalLen.toFixed(3)},volume=${files.finalApplauseGain.toFixed(4)},afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, finalLen - APPLAUSE_FADE).toFixed(3)}:d=${APPLAUSE_FADE},adelay=${ms(timeline.finalApplauseStartSeconds)}:all=1[finalapplause]`);
+  finalApplauseChain(graph, 6, timeline, files.finalApplauseGain);
   // The closing music: from the end of the last line (the panorama of the hall), cut at the end of the video.
   const lastLine = timeline.lines.at(-1);
   if (!lastLine) throw new Error('casting soundtrack: the timeline has no lines');
@@ -234,10 +264,46 @@ export function mixSoundtrack(timeline: CastingTimeline, files: SoundtrackFiles,
   } else graph.push('[7:a]atrim=0:0[outro]');
   const all = ['music', 'door', 'song', 'applause', 'bed', 'talkbed', ...(place.chatBed ? ['chatbed'] : []), 'finalapplause', 'outro', ...voiceLabels];
   graph.push(`${all.map((a) => `[${a}]`).join('')}amix=inputs=${all.length}:normalize=0:duration=longest,alimiter=limit=0.95,apad,atrim=0:${timeline.durationSeconds.toFixed(3)}[out]`);
-  try {
-    execFileSync(ffmpegBin, ['-loglevel', 'error', '-y', ...inputs, '-filter_complex', graph.join(';'), '-map', '[out]', '-ar', '48000', '-c:a', 'pcm_s16le', outPath], { stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch (err) {
-    const e = err as { stderr?: Buffer; message: string };
-    throw new Error(`casting soundtrack: ffmpeg failed: ${e.stderr?.toString().trim().split('\n').slice(-3).join(' ') || e.message}`);
-  }
+  runFfmpeg(ffmpegBin, inputs, graph, outPath);
+}
+
+export interface StageSoundtrackFiles {
+  readonly lines: ReadonlyMap<string, string>;
+  readonly gains: ReadonlyMap<string, number>;
+  readonly song: string;
+  readonly applause: string;
+  readonly applauseGain: number;
+  readonly finalApplause: string;
+  readonly finalApplauseGain: number;
+  readonly verdictBed: string;
+  readonly bedGain: number;
+}
+
+/** The stage's soundtrack: the recut song and its fade, the applause alone while the judges' windows fly in, the verdict
+ *  music under the judges, every line at its time, and the final applause. No backstage music, door, talk bed or outro. */
+export function mixStageSoundtrack(timeline: StageTimeline, files: StageSoundtrackFiles, outPath: string, ffmpegBin: string): void {
+  requireFiles([['song', files.song], ['applause', files.applause], ['final applause', files.finalApplause], ['verdict music', files.verdictBed]]);
+  const first = timeline.lines[0];
+  if (!first) throw new Error('casting soundtrack: the timeline has no lines');
+  const judges = timeline.segments.find((x) => x.kind === 'judges');
+  if (!judges) throw new Error('casting soundtrack: the timeline has no judges segment');
+  const inputs = ['-i', files.song, '-i', files.applause, '-i', files.verdictBed, '-i', files.finalApplause];
+  const graph: string[] = [];
+  const voices: string[] = [];
+  timeline.lines.forEach((l, i) => {
+    const file = files.lines.get(l.id);
+    if (!file || !existsSync(file)) throw new Error(`casting soundtrack: the line ${l.id} has no spoken file`);
+    inputs.push('-i', file);
+    const gain = files.gains.get(l.id);
+    if (gain === undefined) throw new Error(`casting soundtrack: the line ${l.id} has no gain`);
+    graph.push(`[${4 + i}:a]${STEREO},volume=${gain.toFixed(4)},adelay=${ms(l.startSeconds)}:all=1[l${i}]`);
+    voices.push(`l${i}`);
+  });
+  songChain(graph, 0, timeline);
+  applauseChain(graph, 1, timeline, files.applauseGain, first.startSeconds);
+  verdictBedChain(graph, 2, { startSeconds: first.startSeconds, endSeconds: judges.endSeconds }, files.bedGain);
+  finalApplauseChain(graph, 3, timeline, files.finalApplauseGain);
+  const all = ['song', 'applause', 'bed', 'finalapplause', ...voices];
+  graph.push(`${all.map((a) => `[${a}]`).join('')}amix=inputs=${all.length}:normalize=0:duration=longest,alimiter=limit=0.95,apad,atrim=0:${timeline.durationSeconds.toFixed(3)}[out]`);
+  runFfmpeg(ffmpegBin, inputs, graph, outPath);
 }
