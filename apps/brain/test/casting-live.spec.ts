@@ -178,6 +178,8 @@ describe('the live casting', () => {
     const out = join(dir, 'files', 'sound-2', 'soundtrack');
     tone(join(out, 'judges-piece.wav'), final.durationSeconds - final.segments[0]!.endSeconds);
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', join(out, 'judges-piece.wav'), '-codec:a', 'libmp3lame', join(out, 'judges-piece.mp3')]);
+    tone(join(out, 'judges-late.wav'), final.durationSeconds - final.lines[0]!.startSeconds);
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', join(out, 'judges-late.wav'), '-codec:a', 'libmp3lame', join(out, 'judges-late.mp3')]);
     tone(join(out, 'casting.wav'), final.durationSeconds);
     store.setTaskState('sound-2', { state: 'done', result: { ...final, music: { applause: 'a.wav', finalApplause: 'c.wav', verdictBed: 'b.wav' } }, message: null, finishedAt: 't6' });
     return final;
@@ -406,7 +408,7 @@ describe('the live casting', () => {
         const final = judgesPart('done')!;
         res = await fetch(judges);
         expect(res.status).toBe(200);
-        const ready = (await res.json()) as { timeline: { format: string; lines: unknown[]; votesAt: object; durationSeconds: number; music?: unknown }; audioUrl: string; startSeconds: number };
+        const ready = (await res.json()) as { timeline: { format: string; lines: unknown[]; votesAt: object; durationSeconds: number; music?: unknown }; audioUrl: string; startSeconds: number; lateAudioUrl: string; lateStartSeconds: number };
         expect(ready.startSeconds).toBeCloseTo(final.segments[0]!.endSeconds, 3);
         expect(ready.timeline).toMatchObject({ format: 'stage', durationSeconds: final.durationSeconds, votesAt: final.votesAt });
         expect(ready.timeline.lines).toHaveLength(final.lines.length);
@@ -415,6 +417,14 @@ describe('the live casting', () => {
         const mp3 = await fetch(`${s.url}${ready.audioUrl}`);
         expect(mp3.status).toBe(200);
         expect((await mp3.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+        // The late piece, from the first line.
+        expect(ready.lateStartSeconds).toBeCloseTo(final.lines[0]!.startSeconds, 3);
+        expect(ready.lateAudioUrl).toBe(`/api/songs/${songId}/casting/live/judges/sound-2/judges-late.mp3`);
+        const late = await fetch(`${s.url}${ready.lateAudioUrl}`);
+        expect(late.status).toBe(200);
+        expect((await late.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+        // No other file of the task is served there.
+        expect((await fetch(`${s.url}/api/songs/${songId}/casting/live/judges/sound-2/casting.wav`)).status).toBe(404);
         // Another song's address does not reach this casting's file.
         expect((await fetch(`${s.url}/api/songs/0000000000000000/casting/live/judges/sound-2/judges-piece.mp3`)).status).toBe(404);
         store.setTaskState('sound-2', { state: 'running', result: null, message: null, finishedAt: null });

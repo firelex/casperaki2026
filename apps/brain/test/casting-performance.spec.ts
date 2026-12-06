@@ -38,6 +38,22 @@ const samples = (wav: string): Float32Array => {
 const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'casting-3' });
 const SONG_ID = 'a000000000000001';
 
+/** A frequency's level (dB of its amplitude) in a window of `window` samples from `from` (48 kHz), Hann-windowed so a
+ *  nearby tone (the lines' 440 Hz) does not leak into it. */
+const toneDb = (a: Float32Array, hz: number, from: number, window: number) => {
+  let re = 0;
+  let im = 0;
+  for (let i = 0; i < window; i++) {
+    const x = (a[from + i] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (window - 1)));
+    const w = (2 * Math.PI * hz * i) / 48_000;
+    re += x * Math.cos(w);
+    im -= x * Math.sin(w);
+  }
+  return 20 * Math.log10((4 * Math.hypot(re, im)) / window + 1e-12);
+};
+const APPLAUSE_HZ: Record<string, number> = { 'a1.wav': 500, 'a2.wav': 700 };
+const BED_HZ: Record<string, number> = { 'b1.wav': 220, 'b2.wav': 260 };
+
 /** A window's loudness (dB of its mean square), `window` samples from `from`. */
 const windowDb = (a: Float32Array, from: number, window: number) => {
   let sum = 0;
@@ -54,13 +70,15 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
   let exports: number;
   let events: EventHub;
   let exportFails: boolean;
+  /** The song's export waits for this (a test holds the performance task running with it). */
+  let exportGate: Promise<void>;
 
   beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), 'casting-performance-'));
     mkdirSync(join(dir, 'music', 'applause'), { recursive: true });
     mkdirSync(join(dir, 'music', 'verdict-beds'));
-    tone(join(dir, 'music', 'applause', 'a1.wav'), 8, 500);
-    tone(join(dir, 'music', 'applause', 'a2.wav'), 8, 700);
+    tone(join(dir, 'music', 'applause', 'a1.wav'), 12, 500);
+    tone(join(dir, 'music', 'applause', 'a2.wav'), 12, 700);
     tone(join(dir, 'music', 'verdict-beds', 'b1.wav'), 60, 220);
     tone(join(dir, 'music', 'verdict-beds', 'b2.wav'), 60, 260);
     tone(join(dir, 'song.mp3'), 120);
@@ -74,6 +92,7 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
     speech = await startFakeSpeechService();
     exports = 0;
     exportFails = false;
+    exportGate = Promise.resolve();
     events = new EventHub();
     tasks = new BackgroundTasks({
       store,
@@ -90,6 +109,7 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
         avatars,
         singerVoice: () => undefined,
         exportSong: async () => {
+          await exportGate;
           if (exportFails) throw new Error('the renderer is down');
           exports += 1;
           return { path: join(dir, 'song.mp3'), seconds: 120 };
@@ -263,5 +283,100 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
     expect(store.getTask('me', soundtrack.id)!.message).toBe('Cancelled');
     const judges = published.mock.calls.map(([, e]) => e).filter((e) => e.type === 'castingJudges');
     expect(judges).toEqual([{ type: 'castingJudges', songId: SONG_ID, state: 'failed' }]);
+  });
+  it('also makes the late judges’ piece: from the first line, no applause, the verdict music at its level at once', async () => {
+    submit();
+    await tasks.idle();
+    const soundtrack = store.getTask('me', ofKind('castingSoundtrack')[0]!.id)!;
+    expect(soundtrack.state).toBe('done');
+    const final = CastingTimelineSchema.parse(soundtrack.result);
+    const music = (soundtrack.result as { music: { applause: string; verdictBed: string } }).music;
+    const judgesStart = final.segments.find((x) => x.kind === 'judges')!.startSeconds;
+    const firstLine = final.lines[0]!.startSeconds;
+    expect(firstLine - judgesStart).toBeCloseTo(4, 3);
+    const normal = samples(tasks.stepFile('me', soundtrack.id, 'soundtrack', 'judges-piece.wav'));
+    const late = samples(tasks.stepFile('me', soundtrack.id, 'soundtrack', 'judges-late.wav'));
+    expect(late.length / 48_000).toBeCloseTo(final.durationSeconds - firstLine, 1);
+    expect(existsSync(tasks.stepFile('me', soundtrack.id, 'soundtrack', 'judges-late.mp3'))).toBe(true);
+    const window = 24_000;
+    const lineAt = Math.round((firstLine - judgesStart) * 48_000);
+    // The first 2.5 s after the first line: the judges' piece has the applause dying away there, the late piece none.
+    for (let from = 0; from < 2.5 * 48_000; from += window) {
+      const applause = toneDb(normal, APPLAUSE_HZ[music.applause]!, lineAt + from, window);
+      const lateApplause = toneDb(late, APPLAUSE_HZ[music.applause]!, from, window);
+      if (from < 2 * 48_000) expect(applause, `the applause in the judges' piece at ${(from / 48_000).toFixed(1)} s after the first line`).toBeGreaterThan(-45);
+      expect(lateApplause, `the applause in the late piece at ${(from / 48_000).toFixed(1)} s`).toBeLessThan(-80);
+    }
+    // The verdict music is at its level in the late piece's first 0.5 s: as loud as later on, and as loud as in the
+    // judges' piece once it has faded in there (where the judges' piece is still fading in at the first line).
+    const bedHz = BED_HZ[music.verdictBed]!;
+    const lateFirst = toneDb(late, bedHz, 0, window);
+    expect(Math.abs(lateFirst - toneDb(late, bedHz, 3 * 48_000, window))).toBeLessThan(0.5);
+    expect(Math.abs(lateFirst - toneDb(normal, bedHz, lineAt + 3 * 48_000, window))).toBeLessThan(0.5);
+    expect(toneDb(normal, bedHz, lineAt, window)).toBeLessThan(lateFirst - 3);
+    // After the applause and the fade-in the two pieces are the same.
+    for (let from = 3 * 48_000; from + window <= late.length; from += window) {
+      const [a, b] = [windowDb(late, from, window), windowDb(normal, lineAt + from, window)];
+      if (a < -70 && b < -70) continue;
+      expect(Math.abs(a - b), `the late piece at ${(from / 48_000).toFixed(1)} s`).toBeLessThan(0.5);
+    }
+  });
+
+  describe('the soundtrack waiting for a performance still being made', () => {
+    /** Waits until `ok` holds (a few seconds at most). */
+    const until = async (what: string, ok: () => boolean) => {
+      for (let i = 0; i < 4000; i++) {
+        if (ok()) return;
+        await new Promise((r) => setTimeout(r, 5));
+      }
+      throw new Error(`never: ${what}`);
+    };
+    /** Holds the performance's export until the soundtrack waits for it; returns the gate's release. */
+    const waiting = async () => {
+      let release!: () => void;
+      exportGate = new Promise<void>((r) => (release = r));
+      submit();
+      await until('the soundtrack waits for the performance', () => {
+        const t = ofKind('castingSoundtrack')[0];
+        return t !== undefined && t.steps.some((x) => x.id === 'export' && x.label === 'Wait for the performance' && x.state === 'running');
+      });
+      expect(ofKind('castingPerformance')[0]!.state).toBe('running');
+      return { release, soundtrack: ofKind('castingSoundtrack')[0]!, performance: ofKind('castingPerformance')[0]! };
+    };
+
+    it('goes on once the performance is done', async () => {
+      const { release, soundtrack } = await waiting();
+      release();
+      await tasks.idle();
+      expect(store.getTask('me', soundtrack.id)!.message ?? null).toBeNull();
+      expect(store.getTask('me', soundtrack.id)!.state).toBe('done');
+    });
+
+    it('fails naming the performance when it fails', async () => {
+      const { release, soundtrack, performance } = await waiting();
+      exportFails = true;
+      release();
+      await tasks.idle();
+      expect(store.getTask('me', performance.id)!.state).toBe('failed');
+      const t = store.getTask('me', soundtrack.id)!;
+      expect(t.state).toBe('failed');
+      expect(t.message).toBe(`casting soundtrack: the casting performance task ${performance.id} failed: the renderer is down`);
+    });
+
+    it('is cancelled while it waits', async () => {
+      const { release, soundtrack, performance } = await waiting();
+      const logged = vi.spyOn(console, 'error');
+      tasks.cancel('me', soundtrack.id);
+      expect(store.getTask('me', soundtrack.id)!.message).toBe('Cancelled');
+      // Its run ends while the performance is still being made: it stopped waiting.
+      const stopped = `[tasks] castingSoundtrack ${soundtrack.id} failed: casting soundtrack: stopped while waiting for the casting performance task ${performance.id}`;
+      await until('the soundtrack stops waiting', () => logged.mock.calls.some(([m]) => m === stopped));
+      expect(store.getTask('me', performance.id)!.state).toBe('running');
+      expect(store.getTask('me', soundtrack.id)!.message).toBe('Cancelled');
+      logged.mockRestore();
+      release();
+      await tasks.idle();
+      expect(store.getTask('me', performance.id)!.state).toBe('done');
+    });
   });
 });

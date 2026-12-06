@@ -18,10 +18,11 @@
 //                                        judges-pending manifest (audioUrl the performance piece, holdUrl and
 //                                        holdLoopFromSeconds) once its performance is made; 202 { state: 'pending' } until
 //                                        then; 409 { message } when it failed
-// * GET  /api/songs/:id/casting/live/judges → such a casting's judges' part: 200 { timeline, audioUrl, startSeconds } when its
-//                                        soundtrack is made, 202 { state: 'pending' } while it (or the script) is being made,
+// * GET  /api/songs/:id/casting/live/judges → such a casting's judges' part: 200 { timeline, audioUrl, startSeconds,
+//                                        lateAudioUrl, lateStartSeconds } when its soundtrack is made, 202 { state: 'pending' } while it (or the script) is being made,
 //                                        409 { message } (the task's own error) when it failed; 404 for an older casting
-// * GET  /api/songs/:id/casting/live/judges/:taskId/judges-piece.mp3 → that judges' part's sound
+// * GET  /api/songs/:id/casting/live/judges/:taskId/judges-piece.mp3 → that judges' part's sound (judges-late.mp3: its
+//                                        late piece, from the first line, for judges who came after it)
 // * GET  /api/songs/:id/casting/live/:key/files/<path> → a file of that staged casting (400 for a path leaving it)
 // * GET  /api/live-files/:engine/<path> → a file every live casting shares (kept by browsers)
 
@@ -168,10 +169,10 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
     }
   });
 
-  router.get('/api/songs/:id/casting/live/judges/:taskId/judges-piece.mp3', (req, res) => {
+  router.get('/api/songs/:id/casting/live/judges/:taskId/:file', (req, res) => {
     try {
       // The file never changes at its address (a task's file), so browsers keep it.
-      return res.sendFile(deps.tasks.liveJudgesFile(deps.ownerOf(req), req.params.id, req.params.taskId!), { maxAge: '365d', immutable: true });
+      return res.sendFile(deps.tasks.liveJudgesFile(deps.ownerOf(req), req.params.id, req.params.taskId!, req.params.file!), { maxAge: '365d', immutable: true });
     } catch (err) {
       if (err instanceof TaskError) return res.status(err.status).json({ error: err.code, message: err.message });
       throw err;

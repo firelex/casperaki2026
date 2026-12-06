@@ -186,11 +186,13 @@ function applauseChain(graph: string[], input: number, t: Pick<Perf, 'applauseSt
 }
 
 /** The verdict music under the talk after the song: in after the applause, out at the end (looped if the talk outlasts it).
- *  `fadeOut` false keeps it at its level to the span's end (the live player's hold piece, whose end is looped). */
-function verdictBedChain(graph: string[], input: number, span: Span, gain: number, fadeOut: boolean): void {
+ *  `fadeOut` false keeps it at its level to the span's end (the live player's hold piece, whose end is looped); `fadeIn`
+ *  false has it at its level from the span's start (the late judges' piece, which takes over from the hold's music). */
+function verdictBedChain(graph: string[], input: number, span: Span, gain: number, fades: { fadeIn: boolean; fadeOut: boolean }): void {
   const len = span.endSeconds - span.startSeconds;
-  const out = fadeOut ? `,afade=t=out:st=${Math.max(0, len - BED_FADE).toFixed(3)}:d=${BED_FADE}` : '';
-  graph.push(`[${input}:a]${STEREO},atrim=start=${VERDICT_BED_FROM},asetpts=PTS-STARTPTS,aloop=loop=-1:size=2147483647,atrim=0:${len.toFixed(3)},volume=${gain.toFixed(4)},afade=t=in:d=${BED_FADE}${out},adelay=${ms(span.startSeconds)}:all=1[bed]`);
+  const into = fades.fadeIn ? `,afade=t=in:d=${BED_FADE}` : '';
+  const out = fades.fadeOut ? `,afade=t=out:st=${Math.max(0, len - BED_FADE).toFixed(3)}:d=${BED_FADE}` : '';
+  graph.push(`[${input}:a]${STEREO},atrim=start=${VERDICT_BED_FROM},asetpts=PTS-STARTPTS,aloop=loop=-1:size=2147483647,atrim=0:${len.toFixed(3)},volume=${gain.toFixed(4)}${into}${out},adelay=${ms(span.startSeconds)}:all=1[bed]`);
 }
 
 /** The applause at the very end: in quickly as the last line ends, dying away to the end of the video. */
@@ -244,7 +246,7 @@ export function mixSoundtrack(timeline: ShowTimeline, files: SoundtrackFiles, ou
   songChain(graph, 2, timeline);
   applauseChain(graph, 3, timeline, files.applauseGain, place.firstLineAfterSong);
   // The verdict music under all the talk after the song.
-  verdictBedChain(graph, 4, place.verdictBed, files.bedGain, true);
+  verdictBedChain(graph, 4, place.verdictBed, files.bedGain, { fadeIn: true, fadeOut: true });
   // Music under the meeting: in with the talk, faded to zero by its end (then the song's second of silence); the same
   // music under the judges' chat before the door, when there is one.
   const talkBed = (span: { startSeconds: number; endSeconds: number }, input: string, label: string) => {
@@ -300,8 +302,10 @@ function segmentOf(timeline: Pick<StageTimeline, 'segments'>, kind: 'performance
   return s;
 }
 
-/** The whole stage mix (inputs and graph, before the mix-down), shared by the whole soundtrack and the judges' piece. */
-function stageMix(timeline: StageTimeline, files: StageSoundtrackFiles): { inputs: string[]; graph: string[]; labels: string[] } {
+/** The whole stage mix (inputs and graph, before the mix-down), shared by the whole soundtrack and the judges' pieces.
+ *  `late` leaves out the song and the applause and has the verdict music at its level from the first line (the late
+ *  judges' piece: the live player's hold has already played the applause dying into the music). */
+function stageMix(timeline: StageTimeline, files: StageSoundtrackFiles, late: boolean): { inputs: string[]; graph: string[]; labels: string[] } {
   requireFiles([['song', files.song], ['applause', files.applause], ['final applause', files.finalApplause], ['verdict music', files.verdictBed]]);
   const first = timeline.lines[0];
   if (!first) throw new Error('casting soundtrack: the timeline has no lines');
@@ -318,8 +322,8 @@ function stageMix(timeline: StageTimeline, files: StageSoundtrackFiles): { input
     graph.push(`[${4 + i}:a]${STEREO},volume=${gain.toFixed(4)},adelay=${ms(l.startSeconds)}:all=1[l${i}]`);
     voices.push(`l${i}`);
   });
-  const performance = stagePerformanceChains(graph, timeline, files.applauseGain, first.startSeconds);
-  verdictBedChain(graph, 2, { startSeconds: first.startSeconds, endSeconds: judges.endSeconds }, files.bedGain, true);
+  const performance = late ? [] : stagePerformanceChains(graph, timeline, files.applauseGain, first.startSeconds);
+  verdictBedChain(graph, 2, { startSeconds: first.startSeconds, endSeconds: judges.endSeconds }, files.bedGain, { fadeIn: !late, fadeOut: true });
   finalApplauseChain(graph, 3, timeline, files.finalApplauseGain);
   return { inputs, graph, labels: [...performance, 'bed', 'finalapplause', ...voices] };
 }
@@ -327,7 +331,7 @@ function stageMix(timeline: StageTimeline, files: StageSoundtrackFiles): { input
 /** The stage's soundtrack: the recut song and its fade, the applause alone while the judges' windows fly in, the verdict
  *  music under the judges, every line at its time, and the final applause. No backstage music, door, talk bed or outro. */
 export function mixStageSoundtrack(timeline: StageTimeline, files: StageSoundtrackFiles, outPath: string, ffmpegBin: string): void {
-  const { inputs, graph, labels } = stageMix(timeline, files);
+  const { inputs, graph, labels } = stageMix(timeline, files, false);
   mixDown(graph, labels, 0, timeline.durationSeconds);
   runFfmpeg(ffmpegBin, inputs, graph, outPath);
 }
@@ -335,8 +339,25 @@ export function mixStageSoundtrack(timeline: StageTimeline, files: StageSoundtra
 /** The stage's judges' piece: the whole stage mix from the judges segment's start to the end (the performance piece
  *  before it, end to end, makes the whole soundtrack). */
 export function mixJudgesPiece(timeline: StageTimeline, files: StageSoundtrackFiles, outPath: string, ffmpegBin: string): void {
-  const { inputs, graph, labels } = stageMix(timeline, files);
+  const { inputs, graph, labels } = stageMix(timeline, files, false);
   mixDown(graph, labels, segmentOf(timeline, 'judges').startSeconds, timeline.durationSeconds);
+  runFfmpeg(ffmpegBin, inputs, graph, outPath);
+}
+
+/** Where the late judges' piece (mixLateJudgesPiece) starts in the show: the panel's first line. */
+export function lateJudgesFromSeconds(timeline: Pick<StageTimeline, 'lines'>): number {
+  const first = timeline.lines[0];
+  if (!first) throw new Error('casting soundtrack: the timeline has no lines');
+  return first.startSeconds;
+}
+
+/** The stage's late judges' piece, for the live player when the judges' part came after the panel's first line would
+ *  have started: the stage mix from the first line (lateJudgesFromSeconds) to the end, without the applause (the hold
+ *  piece has played it dying away) and with the verdict music at its level from the start, so the hold's music crosses
+ *  into this piece's music. */
+export function mixLateJudgesPiece(timeline: StageTimeline, files: StageSoundtrackFiles, outPath: string, ffmpegBin: string): void {
+  const { inputs, graph, labels } = stageMix(timeline, files, true);
+  mixDown(graph, labels, lateJudgesFromSeconds(timeline), timeline.durationSeconds);
   runFfmpeg(ffmpegBin, inputs, graph, outPath);
 }
 
@@ -378,7 +399,7 @@ export function mixHoldPiece(
   const firstLineAt = judges.startSeconds + PANEL_ENTRY;
   const graph: string[] = [];
   const labels = stagePerformanceChains(graph, timeline, files.applauseGain, firstLineAt);
-  verdictBedChain(graph, 2, { startSeconds: firstLineAt, endSeconds: judges.endSeconds }, files.bedGain, false);
+  verdictBedChain(graph, 2, { startSeconds: firstLineAt, endSeconds: judges.endSeconds }, files.bedGain, { fadeIn: true, fadeOut: false });
   mixDown(graph, [...labels, 'bed'], judges.startSeconds, judges.endSeconds);
   runFfmpeg(ffmpegBin, ['-i', files.song, '-i', files.applause, '-i', files.verdictBed], graph, outPath);
 }

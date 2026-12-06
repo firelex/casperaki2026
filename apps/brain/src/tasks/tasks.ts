@@ -51,7 +51,7 @@ import { storedCastingScript } from '../casting/writer.js';
 import { writeStageScript } from '../casting/stageWriter.js';
 import { layOut, layOutPendingStage, layOutStage, layOutStageJudges, stagePerformanceOf, storedCastingTimeline, type CastingTimeline, type PendingStageTimeline, type StageTimeline } from '../casting/timeline.js';
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
-import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, encodeMp3, gainTo, holdLoopFromSeconds, joinPieces, OUTRO_LUFS, TALK_BED_LUFS, mixHoldPiece, mixJudgesPiece, mixPerformancePiece, mixSoundtrack, mixStageSoundtrack, pickFor, speakerGains, type StageSoundtrackFiles } from '../casting/mix.js';
+import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, encodeMp3, gainTo, holdLoopFromSeconds, joinPieces, OUTRO_LUFS, TALK_BED_LUFS, lateJudgesFromSeconds, mixHoldPiece, mixJudgesPiece, mixLateJudgesPiece, mixPerformancePiece, mixSoundtrack, mixStageSoundtrack, pickFor, speakerGains, type StageSoundtrackFiles } from '../casting/mix.js';
 import { wavLevels, wavSeconds } from '../routes/renders.js';
 import { castingVideoInput, isLeadTake, isRapTake, judgeVrmPath, missingJudgeVrms, performedRap, rapParts, takeLevels } from '../casting/video.js';
 import { cutLevels, cutOf, cutSongAudio, performanceCut, toSong } from '../casting/performanceCut.js';
@@ -297,6 +297,10 @@ export const CASTING_PERFORMANCE_STAGE = 'performance';
 const PERFORMANCE_FILES = { piece: 'performance-piece.wav', hold: 'hold-piece.wav', pending: 'performance-and-hold.wav' } as const;
 /** The judges' piece compressed for the live player, beside its WAV in a stage soundtrack made after a performance. */
 const JUDGES_PIECE_MP3 = 'judges-piece.mp3';
+/** The late judges' piece's MP3 (mixLateJudgesPiece): what the live player plays from the first line when the judges'
+ *  part came late. */
+const LATE_JUDGES_PIECE_MP3 = 'judges-late.mp3';
+const JUDGES_MP3S: ReadonlySet<string> = new Set([JUDGES_PIECE_MP3, LATE_JUDGES_PIECE_MP3]);
 /** The castingPerformance task's result: the judges-pending stage timeline and the music it picked. */
 const PerformanceResultSchema = z
   .object({ judgesPending: z.literal(true), music: z.object({ applause: z.string().min(1), verdictBed: z.string().min(1) }).strict() })
@@ -1107,10 +1111,15 @@ export class BackgroundTasks {
 
   /** The judges' part of a casting submitted since the performance is made at submit, for the live player: its final
    *  timeline (the engine's schema, without the soundtrack's music picks), the judges' piece as an MP3 and where it
-   *  starts in the show (the judges segment's start); {state: 'pending'} while the script or the soundtrack is being
+   *  starts in the show (the judges segment's start), and the late judges' piece (from the first line, the verdict music at
+   *  its level, no applause: the player hands the hold over to it when the judges came late) and where it starts (the
+   *  first line); {state: 'pending'} while the script or the soundtrack is being
    *  made; {state: 'failed'} with the task's own message when one failed (or the soundtrack could not start). TaskError
    *  404 for a song without such a casting. */
-  liveJudges(ownerId: string, songId: string): { timeline: unknown; audioUrl: string; startSeconds: number } | { state: 'pending' } | { state: 'failed'; message: string } {
+  liveJudges(
+    ownerId: string,
+    songId: string,
+  ): { timeline: unknown; audioUrl: string; startSeconds: number; lateAudioUrl: string; lateStartSeconds: number } | { state: 'pending' } | { state: 'failed'; message: string } {
     if (!this.deps.store.getProject(ownerId, songId)) throw new TaskError(404, 'not_found', 'There is no such song.');
     const live = this.livePerformance(ownerId, songId);
     if (!live) throw new TaskError(404, 'not_found', "This song's casting has no judges' part of its own: it plays from one soundtrack.");
@@ -1129,8 +1138,16 @@ export class BackgroundTasks {
       if (timeline.format !== 'stage' || timeline.judgesPending) throw new Error(`casting soundtrack ${soundtrack.id} has no final stage timeline`);
       const judges = timeline.segments.find((x) => x.kind === 'judges');
       if (!judges) throw new Error(`casting soundtrack ${soundtrack.id}'s timeline has no judges segment`);
-      this.liveJudgesFile(ownerId, songId, soundtrack.id);
-      return { timeline, audioUrl: `/api/songs/${songId}/casting/live/judges/${soundtrack.id}/${JUDGES_PIECE_MP3}`, startSeconds: judges.startSeconds };
+      this.liveJudgesFile(ownerId, songId, soundtrack.id, JUDGES_PIECE_MP3);
+      this.liveJudgesFile(ownerId, songId, soundtrack.id, LATE_JUDGES_PIECE_MP3);
+      const base = `/api/songs/${songId}/casting/live/judges/${soundtrack.id}`;
+      return {
+        timeline,
+        audioUrl: `${base}/${JUDGES_PIECE_MP3}`,
+        startSeconds: judges.startSeconds,
+        lateAudioUrl: `${base}/${LATE_JUDGES_PIECE_MP3}`,
+        lateStartSeconds: lateJudgesFromSeconds(timeline),
+      };
     }
     if (script.state === 'running') return { state: 'pending' };
     if (script.state === 'failed') return { state: 'failed', message: this.failedMessage(script) };
@@ -1138,13 +1155,14 @@ export class BackgroundTasks {
     throw new Error(`casting script ${script.id} is ${script.state} and its soundtrack should have started, but there is none`);
   }
 
-  /** The judges' piece's MP3 of the owner's soundtrack task `taskId` on the song (TaskError 404 for another song's task,
-   *  or one without it). */
-  liveJudgesFile(ownerId: string, songId: string, taskId: string): string {
+  /** A judges' piece's MP3 (`name`: the judges' piece or the late one) of the owner's soundtrack task `taskId` on the
+   *  song (TaskError 404 for another song's task, another file, or a task without it). */
+  liveJudgesFile(ownerId: string, songId: string, taskId: string, name: string): string {
+    if (!JUDGES_MP3S.has(name)) throw new TaskError(404, 'not_found', `A casting's judges' part has no file ${name}.`);
     const t = this.deps.store.getTask(ownerId, taskId);
     if (!t || t.kind !== 'castingSoundtrack' || t.songId !== songId) throw new TaskError(404, 'not_found', "There is no such casting's judges' part.");
-    const mp3 = this.soundtrackFile(taskId, JUDGES_PIECE_MP3);
-    if (!existsSync(mp3)) throw new TaskError(404, 'no_file', `The casting soundtrack ${taskId} has no ${JUDGES_PIECE_MP3}.`);
+    const mp3 = this.soundtrackFile(taskId, name);
+    if (!existsSync(mp3)) throw new TaskError(404, 'no_file', `The casting soundtrack ${taskId} has no ${name}.`);
     return mp3;
   }
 
@@ -2059,9 +2077,12 @@ export class BackgroundTasks {
         mixJudgesPiece(timeline, files.files, join(outDir, 'judges-piece.wav'), c.ffmpegBin);
         // The live player fetches it as soon as it is ready (castingJudges).
         encodeMp3(c.ffmpegBin, join(outDir, 'judges-piece.wav'), join(outDir, JUDGES_PIECE_MP3));
+        // For judges who come late: from the first line, the verdict music at its level and no applause.
+        mixLateJudgesPiece(timeline, files.files, join(outDir, 'judges-late.wav'), c.ffmpegBin);
+        encodeMp3(c.ffmpegBin, join(outDir, 'judges-late.wav'), join(outDir, LATE_JUDGES_PIECE_MP3));
         // The MP4 still plays the whole soundtrack.
         mixStageSoundtrack(timeline, files.files, join(outDir, 'casting.wav'), c.ffmpegBin);
-        own.mix = { ...own.mix, state: 'done', finishedAt: clock(), text: `${timeline.durationSeconds.toFixed(0)} s`, files: ['soundtrack/judges-piece.wav', `soundtrack/${JUDGES_PIECE_MP3}`, 'soundtrack/casting.wav'] };
+        own.mix = { ...own.mix, state: 'done', finishedAt: clock(), text: `${timeline.durationSeconds.toFixed(0)} s`, files: ['soundtrack/judges-piece.wav', `soundtrack/${JUDGES_PIECE_MP3}`, 'soundtrack/judges-late.wav', `soundtrack/${LATE_JUDGES_PIECE_MP3}`, 'soundtrack/casting.wav'] };
         publish();
         return { ...timeline, music: files.music };
       }
