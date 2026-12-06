@@ -66,6 +66,7 @@ import { AceLayerResultSchema, applyAceLayer, applyVocalFx, approveVocalFx, reje
 import { addUserAudioTrack, deleteUserAudioTrack, moveUserAudio, setTrackOrder, setUserAudioFades, setUserAudioNotes, setUserAudioTake, trimUserAudio } from '@casperaki/arrangement';
 import { contentHash, parseSong, USER_AUDIO_GROUPS, type Song } from '@casperaki/song-schema';
 
+import { resolveSnareRollSamples, storedSnareRollSamples } from '@casperaki/engine-adapter';
 import { SingResultSchema } from '../sing/singTask.js';
 import { ownerOf } from './songs.js';
 
@@ -324,9 +325,17 @@ export function transitionState(song: Song) {
   const hash = contentHash(song);
   const sections: Record<string, { type: string; placement: string; soundId: string | null; soundName: string | null }[]> = {};
   for (const seg of song.songStructure) {
-    const entries = Object.entries((song.arrangement[seg.name]?.transitions ?? {}) as Record<string, { type?: string; placement?: string; soundId?: string }>);
+    const entries = Object.entries((song.arrangement[seg.name]?.transitions ?? {}) as Record<string, { type?: string; placement?: string; soundId?: string; soundId2?: string }>);
     sections[seg.name] = entries.map(([tag, e]) => {
       if (typeof e.placement !== 'string') throw new Error(`${seg.name}/${tag}: transition has no placement`);
+      if (tag === 'edmSnareDrumRoll') {
+        // Its two snares: stored in the song (a chosen one plays on both channels), or for a roll saved before
+        // 2026-12-06 the pick the render makes from the song's hash.
+        const rows = typeof e.soundId === 'string' ? storedSnareRollSamples(catalog, e.soundId, e.soundId2).rows : resolveSnareRollSamples({ catalog, segmentName: seg.name, seed: hash })?.rows;
+        if (!rows) throw new Error(`${seg.name}: the library has no electronic snare for its snare roll`);
+        const names = [...new Set(rows.map((r) => publicNameOf(r)))];
+        return { type: tag, placement: e.placement, soundId: typeof e.soundId === 'string' ? e.soundId : null, soundName: names.join(' + ') };
+      }
       if (!isSwappableTransition(tag)) return { type: tag, placement: e.placement, soundId: null, soundName: null };
       const ctx = { tempo: song.bpm, finalChordRoot: finalChordRootForSegment(seg.bars) };
       if (typeof e.soundId === 'string') {

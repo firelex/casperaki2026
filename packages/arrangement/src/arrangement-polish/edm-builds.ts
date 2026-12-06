@@ -157,10 +157,18 @@ export function applyEdmBuilds(
   const used = new Set<string>();
   let before: RollRise | undefined;
   rolled.forEach((name, index) => {
-    const entry = out[name]![EDM_SNARE_ROLL_TAG] as { type: string; placement: string; lengthInBars: number; atBar?: number };
+    const entry = out[name]![EDM_SNARE_ROLL_TAG] as { type: string; placement: string; lengthInBars: number; atBar?: number; soundId?: string; soundId2?: string };
     const roll = buildRiseRoll(rng.fork(name), entry.lengthInBars, { index, last: index === rolled.length - 1 && rolled.length > 1, before }, used);
     before = roll.rise;
-    out[name]![EDM_SNARE_ROLL_TAG] = { type: entry.type, placement: entry.placement, ...(entry.atBar !== undefined ? { atBar: entry.atBar } : {}), ...roll } as unknown as TransitionEntry;
+    out[name]![EDM_SNARE_ROLL_TAG] = {
+      type: entry.type,
+      placement: entry.placement,
+      ...(entry.atBar !== undefined ? { atBar: entry.atBar } : {}),
+      // the snares stored when the song was written
+      ...(entry.soundId !== undefined ? { soundId: entry.soundId } : {}),
+      ...(entry.soundId2 !== undefined ? { soundId2: entry.soundId2 } : {}),
+      ...roll,
+    } as unknown as TransitionEntry;
   });
   return { bySegment: out, rolled: new Set(rolled) };
 }

@@ -42,7 +42,7 @@ import { buildEdmSnareRollPattern } from './edm-snare-roll.js';
 import type { DrumOverrideDecision } from './overrides.js';
 import { isTransitionAnchorSegment, segmentType } from './segment-type.js';
 import { loadValidatedCatalog, type ValidatedCatalog } from '../catalog/validated-catalog.js';
-import { finalChordRootForSegment, isSwappableTransition, pickTransitionSound } from '../transitions/sound.js';
+import { finalChordRootForSegment, isSwappableTransition, pickSnareRollSounds, pickTransitionSound } from '../transitions/sound.js';
 
 // docs/54n — `edmSnareDrumRoll` is a `TransitionPattern`: its snare-roll step
 // grid is generated here (a per-song random decision) and carried on the
@@ -161,7 +161,20 @@ export function generateTransitions(
     }
   }
 
+  withRollSounds(bySegment, sounds);
   return { bySegment };
+}
+
+/** Every snare roll gets its two snares (owner 2026-12-06: the sounds are picked when the song is written and stored
+ *  in it, so an edit never changes them). Hash picks: no draw of the generator's random stream. */
+function withRollSounds(bySegment: Record<string, Record<string, TransitionEntry>>, sounds: SoundPicker): void {
+  for (const [section, block] of Object.entries(bySegment)) {
+    for (const [key, entry] of Object.entries(block)) {
+      if (key.split('@')[0] !== EDM_SNARE_DRUM_ROLL) continue;
+      const [soundId, soundId2] = pickSnareRollSounds(sounds.catalog, sounds.seed, `${section}:${key}`);
+      block[key] = { ...(entry as object), soundId, soundId2 } as unknown as TransitionEntry;
+    }
+  }
 }
 
 /** Build the stored entry for a pick, generating the snare-roll grid for the
@@ -173,7 +186,8 @@ function materializeEntry(
   sounds: SoundPicker,
 ): TransitionEntry | undefined {
   const entry: Record<string, unknown> = { type: pick.type, placement: pick.placement };
-  if (isSwappableTransition(pick.type)) {
+  // A snare roll's snares are stored at the end of generateTransitions (withRollSounds).
+  if (isSwappableTransition(pick.type) && pick.type !== EDM_SNARE_DRUM_ROLL) {
     const soundId = pickSound(sounds, pick.type, segment);
     // No recording fits (e.g. no tonal reverse in this key): the legacy
     // skipped the transition (TransitionsClass.js:373, 464 `continue`).

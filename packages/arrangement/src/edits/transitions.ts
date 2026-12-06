@@ -16,6 +16,7 @@ import {
   isTransitionSoundFor,
   pickTransitionSound,
   resolveTransitionSound,
+  pickSnareRollSounds,
 } from '../transitions/sound.js';
 
 export type TransitionPlacement = 'beginningOfSegment' | 'midSegment' | 'endOfSegment';
@@ -76,7 +77,12 @@ export function setTransition(working: Song, req: SetTransitionRequest): Song {
     } else {
       const existing = transitions[req.type] as Record<string, unknown> | undefined;
       const entry: Record<string, unknown> = { ...(existing ?? {}), type: req.type, placement: req.placement };
-      if (isSwappableTransition(req.type)) {
+      if (req.type === EDM_SNARE_DRUM_ROLL) {
+        const sounds = rollSoundsFor(working, name, req, existing);
+        delete entry['soundId2'];
+        Object.assign(entry, sounds);
+      }
+      else if (isSwappableTransition(req.type)) {
         entry['soundId'] = soundFor(working, seg, req, existing);
       }
       if (req.type === EDM_SNARE_DRUM_ROLL && !existing) {
@@ -91,6 +97,18 @@ export function setTransition(working: Song, req: SetTransitionRequest): Song {
     arrangement[name] = { ...payload, transitions } as typeof payload;
   }
   return parseSong({ ...working, arrangement });
+}
+
+/** A snare roll's snares: the one asked for on both channels (soundId alone), the ones already there, or two picked
+ *  as the generator picks them. */
+function rollSoundsFor(working: Song, section: string, req: SetTransitionRequest, existing: Record<string, unknown> | undefined): { soundId: string; soundId2?: string } {
+  if (req.soundId !== undefined) return { soundId: req.soundId };
+  if (typeof existing?.['soundId'] === 'string') {
+    return { soundId: existing['soundId'], ...(typeof existing['soundId2'] === 'string' ? { soundId2: existing['soundId2'] } : {}) };
+  }
+  const seed = String((working.generator?.params as { seed?: unknown } | undefined)?.seed ?? working.title);
+  const [soundId, soundId2] = pickSnareRollSounds(loadValidatedCatalog(), `${seed}/user`, `${section}:${req.type}`);
+  return { soundId, soundId2 };
 }
 
 /** The sound a transition plays in a section: the one asked for, the one already there, or the generator's pick. */
