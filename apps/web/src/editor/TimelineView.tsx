@@ -1746,7 +1746,12 @@ export function TimelineView() {
                       ? { none: sungLines.error }
                       : stale.data === undefined
                         ? { none: 'Checking the sung takes…' }
-                        : addEffectMenu({ song: viewSong, lines: sungLines.lines, playing: playingTakes(viewSong, stale.data) }, model.sections[detail.section]!.name, starts),
+                        : addEffectMenu(
+                            { song: viewSong, lines: sungLines.lines, playing: playingTakes(viewSong, stale.data) },
+                            model.sections[detail.section]!.name,
+                            starts,
+                            detailClip.notes.filter((n) => n.pitch !== null).map((n) => n.start - detailClip.startBar * BEATS_PER_BAR).sort((a, b) => a - b),
+                          ),
                   onPlace: startPlace,
                 }
               : undefined

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { isTakeFresh, type Song } from '@casperaki/song-schema';
+import { sungNotesOfSong } from '@casperaki/song-schema/sung-melody';
 
 import { applySungVocals, applySungVocalsOver, applyWrittenLyrics, laneWordsOn, newMelody, orchestrate, sungSections, type SungMelody, type SungTake } from '../src/index.js';
 
@@ -229,5 +230,42 @@ describe('laneWordsOn (pitch-only notes take the lane\'s words, as the generator
 
   it('a note outside the section is an error', () => {
     expect(() => laneWordsOn(verse, bars, [{ start: bars.length * 4, duration: 1, midi: 60 }])).toThrow(/outside the section/);
+  });
+});
+
+describe('applySungVocals with keepWritten (Sing, owner 2026-12-06: "Let\'s keep the written melody")', () => {
+  it('records what was sung as sungAs and leaves the lead lane, the written melody, as it was; the take is fresh', () => {
+    const out = applySungVocals(base, { melody, takes: [take(chorus, 'Vocal', 'a')] }, { partial: true, keepWritten: true });
+    expect(notesOf(out, chorus, 'Vocal')).toEqual(notesOf(base, chorus, 'Vocal'));
+    const params = out.generator!.params.params as Record<string, unknown>;
+    expect(params.sungAs).toEqual(melody);
+    expect(params).not.toHaveProperty('sungMelody');
+    expect(isTakeFresh(out, out.aiArtifacts[0]!)).toBe(true);
+    expect(sungNotesOfSong(out)).toEqual(melody);
+  });
+
+  it('a section sung before (its sung melody is its lead) keeps that record: sung again, the sung melody is replaced', () => {
+    const before = applySungVocals(base, { melody, takes: [take(chorus, 'Vocal', 'a')] });
+    const again = { [chorus]: melody[chorus]!.map((n) => ({ ...n, duration: n.duration / 2 })) };
+    const out = applySungVocals(before, { melody: again, takes: [take(chorus, 'Vocal', 'b')] }, { partial: true, keepWritten: true });
+    const params = out.generator!.params.params as Record<string, unknown>;
+    expect(params.sungMelody).toEqual(again);
+    expect(params).not.toHaveProperty('sungAs');
+    expect(notesOf(out, chorus, 'Vocal').map((n) => n.ev.duration)).toEqual(again[chorus]!.map((n) => n.duration));
+  });
+
+  it('newMelody drops the type\'s sungAs too', () => {
+    const sung = applySungVocals(base, { melody, takes: [take(chorus, 'Vocal', 'a')] }, { partial: true, keepWritten: true });
+    expect(newMelody(sung, 'chorus').song.generator!.params.params).not.toHaveProperty('sungAs');
+  });
+});
+
+describe('Transcribe over a section with a sungAs record', () => {
+  it('the transcription becomes the lead and the sungAs record of that section goes', () => {
+    const sung = applySungVocals(base, { melody, takes: [take(chorus, 'Vocal', 'a')] }, { partial: true, keepWritten: true });
+    const out = applySungVocals(sung, { melody, takes: [] }, { partial: true });
+    const params = out.generator!.params.params as Record<string, unknown>;
+    expect(params.sungMelody).toEqual(melody);
+    expect(params).not.toHaveProperty('sungAs');
   });
 });

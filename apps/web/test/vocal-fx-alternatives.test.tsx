@@ -283,12 +283,12 @@ describe('placing by hand with groups', () => {
     // "Hold Lover": the last word has two notes
     const notes = [n(0.5, 1, 'Hold'), n(1.5, 1, 'Lo-'), n(2.5, 1, 'ver'), n(8, 2, 'Oh')];
     const s = placeSong(notes, []);
-    const menu = addEffectMenu(ctxOf(s), 'chorus1', [0.5]);
+    const menu = addEffectMenu(ctxOf(s), 'chorus1', [0.5], notes.map((x) => x.start));
     if ('none' in menu) throw new Error(menu.none);
     const syl = menu.items.find((it) => it.effect === 'syllableDelay')!;
     expect(syl.label).toBe('Delay (last syllable) on “Lover”');
     expect(syl.plan!.place).toEqual([expect.objectContaining({ segment: 'chorus1', line: 0, firstNote: 2, lastNote: 2, effect: 'syllableDelay' })]);
-    const two = addEffectMenu(ctxOf(s), 'chorus1', [0.5, 1.5]);
+    const two = addEffectMenu(ctxOf(s), 'chorus1', [0.5, 1.5], notes.map((x) => x.start));
     if ('none' in two) throw new Error(two.none);
     const bloom = two.items.find((it) => it.effect === 'reverbBloom')!;
     expect(bloom.label).toBe('Reverb bloom on “Hold Lover”');

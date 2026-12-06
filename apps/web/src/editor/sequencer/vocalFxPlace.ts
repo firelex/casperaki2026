@@ -273,18 +273,21 @@ const REASON = 'Added by hand.';
  * effect on the whole line, an echo on the line's last word copying the most of its last words that fit, a word effect
  * on the word the notes are in; each enabled when the brain would place it (its warnings and displacements shown), greyed with why otherwise.
  */
-export function addEffectMenu(ctx: PlaceContext, segment: string, starts: readonly number[]): AddEffectMenu {
+/** `starts`: the chosen notes' starts in the piano roll; `written`: the starts of all the section's notes there, in
+ *  order (beats from the section start). */
+export function addEffectMenu(ctx: PlaceContext, segment: string, starts: readonly number[], written: readonly number[]): AddEffectMenu {
   if (starts.length === 0) throw new Error('addEffectMenu: no notes');
   const { song, lines } = ctx;
   if (!producedVocals(song.genre)) return { none: 'Vocal effects are for Dance, Bright Pop and Latin songs only.' };
   const sectionLines = lines.filter((l) => l.segment === segment);
   if (sectionLines.length === 0) return { none: `${rapSectionLabel(segment)} has no sung words: write the lyrics and sing it first.` };
+  // The piano roll shows the melody as written; the lines are what was sung (the singer's phrasing may move a note).
+  // Phrasing never adds, drops or reorders notes, so the k-th written note is the k-th sung one.
+  const sung = [...sectionLines].sort((a, b) => a.index - b.index).flatMap((line) => line.notes.map((_, note) => ({ line, note })));
+  if (sung.length !== written.length) return { none: `The piano roll and the sung melody of ${rapSectionLabel(segment)} have different notes: sing it again.` };
   const at = starts.map((b) => {
-    for (const l of sectionLines) {
-      const i = l.notes.findIndex((n) => Math.abs(n.start - b) < 1e-6);
-      if (i >= 0) return { line: l, note: i };
-    }
-    return undefined;
+    const k = written.findIndex((w) => Math.abs(w - b) < 1e-6);
+    return k >= 0 ? sung[k] : undefined;
   });
   if (at.some((x) => x === undefined)) return { none: 'These notes are not the sung melody (sing the section first).' };
   const line = at[0]!.line;

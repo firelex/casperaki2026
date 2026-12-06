@@ -309,7 +309,7 @@ export async function runSing(ctx: SingContext): Promise<SingResult> {
     if (dropLeadOf(input) === 'synths') return { value: undefined, text: 'no chops: this song\'s drops keep their synth lead (one lead per drop)' };
     const made = await makeDropChops(
       { ffmpegBin: ctx.ffmpegBin, takesDir: ctx.takesDir, filesDir: ctx.filesDir, encode: (src, dest) => encodePatch(ctx.ffmpegBin, src, dest), decodeMono: (src, dest) => decodeMonoWav(ctx.ffmpegBin, src, dest) },
-      applySungVocals(input, { melody, takes }, { partial: true }),
+      applySungVocals(input, { melody, takes }, { partial: true, keepWritten: true }),
     );
     return typeof made === 'string' ? { value: undefined, text: `no chops: ${made}` } : { value: made, text: `${made.durationSeconds.toFixed(1)} s of chops from the first drop on` };
   });

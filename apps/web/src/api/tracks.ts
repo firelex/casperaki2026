@@ -83,6 +83,8 @@ export type TrackEdit =
       readonly sungOver: Song;
       /** The result covers only its melody's sections (Transcribe melody): other sections keep their takes. */
       readonly partial?: boolean;
+      /** Sing: the lead keeps the melody as written, what was sung is recorded apart (sungAs). */
+      readonly keepWritten?: boolean;
     };
 
 export type TransitionPlacement = 'beginningOfSegment' | 'midSegment' | 'endOfSegment';

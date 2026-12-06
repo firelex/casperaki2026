@@ -49,6 +49,9 @@ const sections = [
   { name: 'chorus3', bars: 4, notes: chorus() },
 ];
 
+/** A section's written note starts in order (the piano roll): here the same as the sung ones. */
+const written = (segment: string) => (sections.find((x) => x.name === segment)?.notes ?? []).map((x) => x.start);
+
 /** The checks' context, every take playing but the `stale` sections'. */
 const ctxOf = (s: Song, stale: string[] = []): PlaceContext => ({ song: s, lines: linesOf(s), playing: playingTakes(s, new Set(stale.map((x) => takeKey('Vocal', x)))) });
 
@@ -80,7 +83,7 @@ describe('the Add vocal effect menu', () => {
   const lines = linesOf(s);
 
   it('lists every suggested effect on a word, enabled where it fits and greyed with why, with "here and in every Chorus"', () => {
-    const menu = addEffectMenu(ctxOf(s), 'chorus1', [2.5]);
+    const menu = addEffectMenu(ctxOf(s), 'chorus1', [2.5], written('chorus1'));
     if ('none' in menu) throw new Error(menu.none);
     expect(menu.title).toBe('“Me”');
     const byEffect = new Map(menu.items.map((it) => [it.effect, it]));
@@ -111,15 +114,15 @@ describe('the Add vocal effect menu', () => {
   });
 
   it('greys word effects on notes of several words; refuses notes of two lines or not of the melody', () => {
-    const two = addEffectMenu(ctxOf(s), 'chorus1', [0.5, 2.5]);
+    const two = addEffectMenu(ctxOf(s), 'chorus1', [0.5, 2.5], written('chorus1'));
     if ('none' in two) throw new Error(two.none);
     expect(two.title).toBe('“Notice Me”');
     expect(two.items.find((it) => it.effect === 'delayThrow')!.why).toBe('it goes on one word: choose notes of one word');
     expect(two.items.find((it) => it.effect === 'underwater')!.plan).toBeDefined();
-    expect(addEffectMenu(ctxOf(s), 'chorus1', [2.5, 8])).toEqual({ none: 'Choose notes of one sung line.' });
-    expect(addEffectMenu(ctxOf({ ...s, genre: 'ballad' } as Song), 'chorus1', [2.5])).toEqual({ none: 'Vocal effects are for Dance, Bright Pop and Latin songs only.' });
-    expect(addEffectMenu(ctxOf(s), 'chorus1', [3])).toEqual({ none: 'These notes are not the sung melody (sing the section first).' });
-    expect(addEffectMenu(ctxOf(song([...sections, { name: 'outro1', bars: 2 }])), 'outro1', [0])).toEqual({ none: 'Outro 1 has no sung words: write the lyrics and sing it first.' });
+    expect(addEffectMenu(ctxOf(s), 'chorus1', [2.5, 8], written('chorus1'))).toEqual({ none: 'Choose notes of one sung line.' });
+    expect(addEffectMenu(ctxOf({ ...s, genre: 'ballad' } as Song), 'chorus1', [2.5], written('chorus1'))).toEqual({ none: 'Vocal effects are for Dance, Bright Pop and Latin songs only.' });
+    expect(addEffectMenu(ctxOf(s), 'chorus1', [3], written('chorus1'))).toEqual({ none: 'These notes are not the sung melody (sing the section first).' });
+    expect(addEffectMenu(ctxOf(song([...sections, { name: 'outro1', bars: 2 }])), 'outro1', [0], written('outro1'))).toEqual({ none: 'Outro 1 has no sung words: write the lyrics and sing it first.' });
   });
 
   it('a right-click on a selected note means every selected note; elsewhere the clicked one', () => {
@@ -237,3 +240,17 @@ describe('existingMoments', () => {
     expect(existingMoments(staleCtx.song, staleCtx.lines.filter((l) => staleCtx.playing.has(l.segment)), staleCtx.playing, new Set()).map((e) => e.id)).toEqual([b.id]);
   });
 });
+
+describe('the Add vocal effect menu over a written melody (owner 2026-12-06: the piano roll keeps the melody as written)', () => {
+  const s = song(sections);
+  it('the k-th written note is the k-th sung note, whatever its sung timing', () => {
+    // written: "Tice" at 2, sung (phrased) at 1.5
+    const menu = addEffectMenu(ctxOf(s), 'chorus1', [2], [0.5, 2, 2.5, 8]);
+    if ('none' in menu) throw new Error(menu.none);
+    expect(menu.title).toBe('“Notice”');
+  });
+  it('refuses when the piano roll and the sung melody have different numbers of notes', () => {
+    expect(addEffectMenu(ctxOf(s), 'chorus1', [2], [0.5, 2, 8])).toEqual({ none: 'The piano roll and the sung melody of Chorus 1 have different notes: sing it again.' });
+  });
+});
+

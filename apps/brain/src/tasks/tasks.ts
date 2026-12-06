@@ -1988,7 +1988,8 @@ function resultInto(task: TaskRow, song: Song): Song {
     const result = SingResultSchema.parse(task.result);
     checkUnchanged(parseSong(JSON.parse(task.input)), song, result);
     // Sing covers the sections it sang: the other sections keep their takes; its drop chops replace the song's.
-    const sung = applySungVocals(song, result, { partial: true });
+    // The lead keeps the melody as written; what was sung is recorded apart (owner 2026-12-06).
+    const sung = applySungVocals(song, result, { partial: true, keepWritten: true });
     return result.chops ? withDropChops(sung, result.chops) : sung;
   }
   if (task.kind === 'writeRapLyrics') return applyRapLyrics(song, WriteRapLyricsResultSchema.parse(task.result).rapLyrics);
