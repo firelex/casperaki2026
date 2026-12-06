@@ -15,7 +15,7 @@ import json
 import numpy as np
 import torch
 
-from . import paths, word_check
+from . import paths, syllable_check, word_check
 from . import render_phrase as rp
 
 LINE_BARS, SPLIT_REST_BEATS, LEAD_REST_SEC, MIN_REST_SEC = 4, 1.0, 0.25, 0.02
@@ -205,6 +205,9 @@ class Singer:
         # Every phrase is checked word by word after it is sung, and sung again while a word is unlikely
         # (pipeline.word_check); self.reports: the last section's phrases, how their checks went.
         self.scorer = word_check.WordScorer(device)
+        # ... and syllable by syllable: a word sung with a syllable too many ("no-b-body") is sung again too
+        # (pipeline.syllable_check). Both hear the line dry, as SoulX sang it, before anything is done to it.
+        self.syllables = syllable_check.SyllableChecker(device)
         self.reports: list[word_check.Report] = []
 
     def sing(self, notes, bpm, bars: int, section: str, rest_after=None) -> np.ndarray:
@@ -261,7 +264,10 @@ class Singer:
                 return x
 
             lead = at_song[k - 1]["text"] if k > 0 else None
-            a, report = word_check.sung_until_clear(sing_once, lambda x, p=p, lead=lead: self.scorer.score(x, self.sr, p["text"], lead), p["text"])
+            def score(x, p=p, lead=lead):
+                return self.scorer.score(x, self.sr, p["text"], lead) + self.syllables.scores(x, self.sr, p)
+
+            a, report = word_check.sung_until_clear(sing_once, score, p["text"])
             self.reports.append(report)
             written_end = float(sum(p["duration"]))
             # The last word's last note; a final "s" sung as its own short note goes with the note before it.
@@ -291,5 +297,6 @@ class Singer:
         self.model = None
         self.prompt = None
         self.scorer.close()
+        self.syllables.close()
         gc.collect()
         torch.cuda.empty_cache()

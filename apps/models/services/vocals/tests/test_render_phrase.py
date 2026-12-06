@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import torch
 
-from conftest import ClearScorer
+from conftest import ClearScorer, ClearSyllables
 from pipeline import render_phrase as rp
 from pipeline import soulx
 
@@ -135,6 +135,7 @@ def stub_singer():
     s = object.__new__(soulx.Singer)
     s.sr, s.model, s.prompt, s.dp, s.config = SR, _Model(), None, _Dp(), _Cfg()
     s.scorer = ClearScorer()
+    s.syllables = ClearSyllables()
     return s
 
 
