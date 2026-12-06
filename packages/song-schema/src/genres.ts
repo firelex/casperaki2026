@@ -255,9 +255,18 @@ const HARDER_KICK: { readonly buses: Record<string, Record<string, number[]>> } 
   buses: { kicks: { '1': [0.65, 1], '3': [0.6568] } },
 };
 
+/** Dance's louder build rolls (owner 2026-12-06 on "Nobody knows": the roll into the drop was "a bit soft"; of +4, +8
+ *  and +12 dB, "+4"; then "the enhanced fills as well" for all EDM songs): the snare roll at the end of each chorus, into
+ *  the drop, 4 dB up. Each roll plays on its own mixer lane, "edmSnareDrumRoll__<section>" (engine-adapter
+ *  transitions.ts); the snare type's level in the mix config is the kit snare's too, so the lift is on these lanes. */
+const LOUDER_DROP_ROLLS: Readonly<Record<string, { readonly volumeDb: number }>> = {
+  edmSnareDrumRoll__chorus1: { volumeDb: 4 },
+  edmSnareDrumRoll__chorus2: { volumeDb: 4 },
+};
+
 const EDM_CLUB: GenreRecipe = {
     label: 'Dance',
-    mix: { lanes: {}, buses: HARDER_KICK.buses },
+    mix: { lanes: { ...LOUDER_DROP_ROLLS }, buses: HARDER_KICK.buses },
     blurb: 'Club drops and synth leads',
     base: 'edm',
     // Measured: a sung intro over chords with no drums; a verse of kick, clap and offbeat bass under chord stabs; a
