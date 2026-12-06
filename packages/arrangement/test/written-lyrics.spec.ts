@@ -338,11 +338,10 @@ describe('initialisms', () => {
 describe('sung pronunciations', () => {
   it('an unstressed "uh" written with an i is sung as the i in "sit"', async () => {
     const { pronounce, pronounceLine } = await import('../src/vocals/written-lyrics.js');
-    expect(pronounce('practicing')!.phones).toEqual([['P', 'R', 'AE1'], ['K', 'T', 'IH0'], ['S', 'IH0', 'NG']]);
     expect(pronounce('practice')!.phones).toEqual([['P', 'R', 'AE1'], ['K', 'T', 'IH0', 'S']]);
     expect(pronounce('promising')!.phones[1]).toEqual(['M', 'IH0']);
     expect(pronounce('engine')!.phones[1]).toEqual(['N', 'JH', 'IH0', 'N']);
-    expect(pronounceLine("I've been practicing this smile")[2]!.phones[1]).toEqual(['K', 'T', 'IH0']);
+    expect(pronounceLine("I've been promising you")[2]!.phones[1]).toEqual(['M', 'IH0']);
     // an "uh" written with another letter stays
     expect(pronounce('animal')!.phones[2]).toEqual(['M', 'AH0', 'L']);
     expect(pronounce('minute')!.phones[1]).toEqual(['N', 'AH0', 'T']);
@@ -354,5 +353,26 @@ describe('sung pronunciations', () => {
     expect(pronounce('Bass')!.phones).toEqual([['B', 'EY1', 'S']]);
     expect(pronounce('basses')!.phones).toEqual([['B', 'EY1'], ['S', 'IH0', 'Z']]);
     expect(pronounceLine('feel the bass drop')[2]!.phones).toEqual([['B', 'EY1', 'S']]);
+  });
+
+  it('an "er" before a syllable starting with a vowel is sung "uh" and the r starts the next syllable (owner 2026-12-06: "ar-around")', async () => {
+    const { pronounce, pronounceLine } = await import('../src/vocals/written-lyrics.js');
+    expect(pronounce('around')!.phones).toEqual([['AH0'], ['R', 'AW1', 'N', 'D']]);
+    expect(pronounceLine("that I'm still around")[3]!.phones).toEqual([['AH0'], ['R', 'AW1', 'N', 'D']]);
+    expect(pronounce('career')!.phones).toEqual([['K', 'AH0'], ['R', 'IH1', 'R']]);
+    expect(pronounce('every')!.phones).toEqual([['EH1'], ['V', 'AH0'], ['R', 'IY0']]);
+    expect(pronounce('around')!.stress).toEqual([0, 1]);
+    // an "er" before a consonant stays
+    expect(pronounce('perfect')!.phones[0]).toEqual(['P', 'ER0']);
+    expect(pronounce('mother')!.phones[1]).toEqual(['DH', 'ER0']);
+  });
+
+  it('"practicing" is sung with a stressed i but keeps its rhythm (owner 2026-12-06: the stressed take was best)', async () => {
+    const { pronounce, pronounceLine } = await import('../src/vocals/written-lyrics.js');
+    expect(pronounce('practicing')!.phones).toEqual([['P', 'R', 'AE1'], ['K', 'T', 'IH1'], ['S', 'IH0', 'NG']]);
+    expect(pronounceLine("I've been practicing this smile")[2]!.phones[1]).toEqual(['K', 'T', 'IH1']);
+    // the melody still fits it as PRAC-ti-cing: the stress is the dictionary's
+    expect(pronounce('practicing')!.stress).toEqual([1, 0, 0]);
+    expect(pronounce('practicing')!.rhythm).toEqual(pronounce('promising')!.rhythm);
   });
 });

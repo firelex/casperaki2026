@@ -56,9 +56,11 @@ interface Pronunciation {
 
 const DictSchema = z.object({ $schemaVersion: z.literal(1), $source: z.string(), words: z.record(z.string(), z.tuple([z.array(z.string()), z.array(z.string())])) }).strict();
 
-let dict: Map<string, readonly [readonly string[], readonly string[]]> | undefined;
+let dict: Map<string, readonly [readonly string[], readonly string[], (readonly string[])?]> | undefined;
 
-function dictionary(): Map<string, readonly [readonly string[], readonly string[]]> {
+/** A word: its written parts, its sung syllables and, when sung-pronunciations.json chose them, the dictionary's own
+ *  (whose stress the melody fits). */
+function dictionary(): Map<string, readonly [readonly string[], readonly string[], (readonly string[])?]> {
   if (dict) return dict;
   const path = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'lyrics', 'pronunciations.json.gz');
   const parsed = DictSchema.parse(JSON.parse(gunzipSync(readFileSync(path)).toString('utf8')));
@@ -71,7 +73,8 @@ function dictionary(): Map<string, readonly [readonly string[], readonly string[
     const entry = dict.get(word);
     if (!entry) throw new Error(`sung-pronunciations.json: "${word}" is not in the dictionary`);
     if (entry[0].length !== phones.length) throw new Error(`sung-pronunciations.json: "${word}" has ${phones.length} sung syllables, the dictionary's written parts ${entry[0].length}`);
-    dict.set(word, [entry[0], phones]);
+    if (phones.some((ph, i) => ph.split(' ').length !== entry[1][i]!.split(' ').length)) throw new Error(`sung-pronunciations.json: "${word}" must keep the dictionary's sounds per syllable, changing only vowels or consonants`);
+    dict.set(word, [entry[0], phones, entry[1]]);
   }
   return dict;
 }
@@ -111,30 +114,42 @@ function dictionaryKey(word: string): string | undefined {
 
 /** The pronunciation built from the word's sung syllables and its written split (an error when the word cannot be
  *  split over them: word-split.ts splits every word of the dictionary, so that would be a bug there). */
-function pronunciation(key: string, phones: readonly (readonly string[])[], split: WordSplit | undefined): Pronunciation {
+function pronunciation(key: string, phones: readonly (readonly string[])[], split: WordSplit | undefined, stressPhones = phones): Pronunciation {
   if (!split) throw new Error(`written lyrics: "${key}" cannot be split over its ${phones.length} sung syllables (word-split.ts)`);
   if (split.parts.length !== phones.length) throw new Error(`written lyrics: "${key}" split into ${split.parts.length} parts for ${phones.length} sung syllables`);
   // An unstressed "uh" written with an i is sung as the i in "sit" (owner 2026-12-05: "practicing" sung "prac-tuh-sing";
   // "like in sit"): prac-ti-cing, prom-i-sing, en-gine.
-  const sung = phones.map((p, i) => {
+  const weak = phones.map((p, i) => {
     const v = split.vowels[i];
     const letters = v ? split.parts[i]!.slice(v.from, v.to + 1) : '';
     return letters === 'i' && p.includes('AH0') ? p.map((x) => (x === 'AH0' ? 'IH0' : x)) : p;
   });
-  const stress = sung.map(stressOf);
+  // An unstressed "er" before a syllable that starts with a vowel is sung "uh", its r starting that syllable (owner
+  // 2026-12-06: "around", in the dictionary ER0 | AW1 N D, was sung "ar-around"): a-round, ca-reer, ev-e-ry.
+  const sung = weak.map((p, i) => {
+    const next = weak[i + 1];
+    const before = weak[i - 1];
+    const out = [...p];
+    if (before && before.at(-1) === 'ER0' && isVowel(p[0]!)) out.unshift('R');
+    if (next && p.at(-1) === 'ER0' && isVowel(next[0]!)) out[out.length - 1] = 'AH0';
+    return out;
+  });
+  // The rhythm the melody fits is the dictionary's stress, even where the sung sounds differ (sung-pronunciations.json).
+  const stress = stressPhones.map(stressOf);
   return { syllables: split.parts, phones: sung, stress, rhythm: wordRhythm(key, stress), split };
 }
 
 export function pronounce(word: string): Pronunciation | undefined {
   const key = dictionaryKey(word);
   if (!key) return undefined;
-  const [written, phonemeSyllables] = dictionary().get(key)!;
+  const [written, phonemeSyllables, dictionarySyllables] = dictionary().get(key)!;
   const phones = phonemeSyllables.map((s) => s.split(' '));
+  const stressPhones = (dictionarySyllables ?? phonemeSyllables).map((s) => s.split(' '));
   // An initialism is written letter by letter ("a.", "m."), a vowel letter's span its letter.
   if (INITIALISM.test(key.replace(/\.$/u, ''))) {
-    return pronunciation(key, phones, { parts: written, vowels: written.map((part) => (/^[aeiouy]/u.test(part) ? { from: 0, to: 0 } : null)) });
+    return pronunciation(key, phones, { parts: written, vowels: written.map((part) => (/^[aeiouy]/u.test(part) ? { from: 0, to: 0 } : null)) }, stressPhones);
   }
-  return pronunciation(key, phones, splitWord(key, phones));
+  return pronunciation(key, phones, splitWord(key, phones), stressPhones);
 }
 
 const StressShiftsSchema = z
