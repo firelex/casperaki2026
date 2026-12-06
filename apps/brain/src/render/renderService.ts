@@ -190,7 +190,7 @@ export class RenderService {
   /** Renders a song's mix, unmastered, into `dir` (its own folder, e.g. a background task's), in turn with the song
    *  renders, without touching any song's render: the WAV's path. `mixConfig`: the song's Pro-mode mix, or undefined
    *  for the standard one. Rejects with the failing step's log tail. */
-  renderMix(dir: string, canonical: string, mixConfig?: string, solo?: 'vocals'): Promise<string> {
+  renderMix(dir: string, canonical: string, mixConfig?: string, solo?: string): Promise<string> {
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'song-in.json'), canonical);
@@ -206,7 +206,7 @@ export class RenderService {
 
   /** Lowers `dir`/song-in.json and renders it (with `dir`/mix-config.json when there is one) to `wav`, unmastered;
    *  `solo`: only that group bus (CASPERAKI_SOLO, e.g. "vocals": the vocals with their own effects, nothing else). */
-  private async lowerAndRender(dir: string, wav: string, onStep?: (step: 'lower' | 'render') => void, solo?: 'vocals'): Promise<void> {
+  private async lowerAndRender(dir: string, wav: string, onStep?: (step: 'lower' | 'render') => void, solo?: string): Promise<void> {
     const c = this.config;
     const env = { ...process.env, CASPERAKI_SAMPLE_LIBRARY_ROOT: c.sampleLibraryRoot };
     onStep?.('lower');
@@ -238,6 +238,15 @@ export class RenderService {
       RENDER_TIMEOUT_MS,
     );
     if (!existsSync(wav)) throw new Error(`renderer exited cleanly but wrote no ${wav.split('/').pop()} (see render.log)`);
+  }
+
+  /** Masters `unmastered` into `mastered` as a song render is mastered: towards the song's reference (`canonical`'s
+   *  genre recipe), else Atemlos. The log goes to `logPath`. */
+  async master(unmastered: string, mastered: string, canonical: string, logPath: string): Promise<void> {
+    const c = this.config;
+    const reference = masteringReferenceOf(canonical, c.masteringReferencesDir);
+    await runLogged(c.masteringBin, [unmastered, mastered, 'sergree', ...(reference ? [reference] : [])], { ...process.env, CASPERAKI_SAMPLE_LIBRARY_ROOT: c.sampleLibraryRoot }, logPath, MASTER_TIMEOUT_MS);
+    if (!existsSync(mastered)) throw new Error(`mastering exited cleanly but wrote no ${mastered} (see ${logPath})`);
   }
 
   private async run(songId: string): Promise<void> {

@@ -291,8 +291,11 @@ export function ProBar({
   pro,
   layoutChanged,
   onReset,
+  onCheckLoudness,
 }: {
   pro: ProMixState;
+  /** Opens Check loudness (absent: the song is not saved yet). */
+  onCheckLoudness?: () => void;
   /** The tracks / mixer split differs from the standard one (Reset puts it back too). */
   layoutChanged: boolean;
   onReset: (mixChanged: boolean) => void;
@@ -324,6 +327,15 @@ export function ProBar({
         }`}
       >
         PRO
+      </button>
+      <button
+        type="button"
+        onClick={onCheckLoudness}
+        disabled={!onCheckLoudness}
+        title="Render the song as it is exported and measure how loud each section is (and what changed since the last check)"
+        className="h-7 rounded-[4px] border border-white/20 bg-[#3a3c42] px-3 text-[11px] text-[#d9dade] hover:border-white/40 disabled:opacity-40"
+      >
+        Check loudness
       </button>
       <button
         type="button"

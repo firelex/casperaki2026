@@ -12,7 +12,7 @@ import { useSession } from '../state/session';
 import { useStartJob } from './startJob';
 import type { JobRequest } from '../api/tasks';
 import { useSaveSong } from '../state/useSongActions';
-import { withVocalTrackLanes, type Song } from '@casperaki/song-schema/schemas';
+import { isEmptyMixOverrides, withVocalTrackLanes, type Song } from '@casperaki/song-schema/schemas';
 import { mixSnapshot } from './mixSnapshot';
 import { buildSequencerModel } from './sequencerModel';
 import { levelsBySection, partsOf, type TrackPart } from './songFacts';
@@ -337,7 +337,7 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           key={chatKey}
           endpoint="/api/assistant/chat"
           chatId={null}
-          extraBody={{ songId, song: viewSong, title: viewSong?.title, pro: pro.pro, mix: snapshot, levels, parts, problems: { mix: mixError, levels: metersProblem } }}
+          extraBody={{ songId, song: viewSong, title: viewSong?.title, pro: pro.pro, mix: snapshot, levels, parts, problems: { mix: mixError, levels: metersProblem }, ...(isEmptyMixOverrides(pro.mix) ? {} : { mixOverrides: pro.mix }) }}
           onToolResult={onToolResult}
           placeholder="Ask about this song, or say what to change"
           className="casperaki-chat h-full"

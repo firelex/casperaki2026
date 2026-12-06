@@ -8,7 +8,7 @@
 // Tools run on a working copy of the song; an edit's result carries the whole
 // new song, which the page applies as one undoable edit.
 
-import { parseSong, type Song } from '@casperaki/song-schema';
+import { MixOverridesSchema, parseSong, type Song } from '@casperaki/song-schema';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 
@@ -20,12 +20,16 @@ import { MixSnapshotSchema } from './mixTools.js';
 import { MAX_ROUNDS, runToolLoop } from './loop.js';
 import { runTool, toolSpecs, type ToolContext } from './tools.js';
 import type { JobsContext } from './jobTools.js';
+import type { LoudnessChecks } from '../render/loudnessCheck.js';
+import { checkKey } from '../routes/loudness.js';
 import type { BackgroundTasks } from '../tasks/tasks.js';
 
 const Body = z.object({
   message: z.string().min(1).max(4000),
   chatId: z.unknown().optional(),
   history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string() })).max(60).default([]),
+  /** The editor's Pro-mode mix as it is now (the loudness check renders with it). */
+  mixOverrides: MixOverridesSchema.optional(),
   songId: z.string().min(1),
   song: z.unknown(),
   title: z.string().default(''),
@@ -61,6 +65,8 @@ function systemPrompt(song: Song, title: string, pro: boolean): string {
     '- If a request for a change is unclear, ask one short question instead of guessing.',
     '- You cannot make the music video here, and you cannot change notes of the melody or the words of the lyrics by hand (the user right-clicks the Vocal track for that); say so if asked. Chords cannot be edited anywhere in Casperaki. Never describe a menu, button or window you have not read about here or in read_guide.',
     '',
+    'Checking a change: check_loudness renders the song as exported (about 20 seconds, plus 20 for each group) and measures every section; it compares with the last check of this song. Use it before you claim that something got louder or quieter, and when the user asks whether a change worked or made a difference. A mix change you make in this reply is heard only in the next message\'s check. If the check says the audio is exactly the same, say plainly that the change made no audible difference.',
+    '',
     'Jobs (Sing, Write lyrics, Write rap lyrics, AI tracks, ad-libs, Rap, vocal effects, cleaning or writing out the notes of an uploaded track):',
     '- Start a job only when the user clearly asks for it: jobs take minutes of computing and can replace what is there (Sing replaces the takes of the sections it sings). If the user only wonders about it, explain and offer it instead.',
     '- A job runs in the background. Its result goes into the song by itself when playback stops, and the Tasks menu shows how it is going. Tell the user that in one sentence. Never describe a result before it has arrived; when asked how it is going, use list_jobs.',
@@ -81,7 +87,7 @@ export interface AssistantJobsDeps {
   readonly singers: (ownerId: string) => ReturnType<JobsContext['singers']>;
 }
 
-export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: Request) => string; llm: AssistantLlm | undefined; jobs?: AssistantJobsDeps }): Router {
+export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: Request) => string; llm: AssistantLlm | undefined; jobs?: AssistantJobsDeps; loudness?: LoudnessChecks | undefined }): Router {
   const router = Router();
   const toolsFor = { pro: toolSpecs(true), plain: toolSpecs(false) };
 
@@ -113,7 +119,11 @@ export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: 
     const jobs: JobsContext | undefined = jobsDeps
       ? { ownerId: owner, songId: body.data.songId, tasks: jobsDeps.tasks, store: deps.store, singers: () => jobsDeps.singers(owner), now: () => new Date() }
       : undefined;
-    const ctx: ToolContext = { song, title, pro, mix, levels, parts, problems, jobs };
+    const checks = deps.loudness;
+    const project = deps.store.getProject(owner, body.data.songId)!;
+    const mixOverrides = body.data.mixOverrides;
+    const loudness = checks ? { run: (s: Song, groups: Parameters<LoudnessChecks['check']>[3]) => checks.check(checkKey(owner, project.createdAt), s, mixOverrides, groups) } : undefined;
+    const ctx: ToolContext = { song, title, pro, mix, levels, parts, problems, jobs, loudness };
     const tools = pro ? toolsFor.pro : toolsFor.plain;
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt(ctx.song, ctx.title, pro) },

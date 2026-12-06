@@ -65,7 +65,9 @@ import { DevicePanel } from './devices/DevicePanel';
 import { ReverbPanel } from './devices/ReverbPanel';
 import { DEVICES } from './devices/deviceDefs';
 import { ProParams } from './devices/ProParams';
-import { changeBusParam, openProMix, resetProMix, useProMix } from '../audio/proMix';
+import { changeBusParam, currentProMix, openProMix, resetProMix, useProMix } from '../audio/proMix';
+import { loudnessApi } from '../api/loudness';
+import { LoudnessWindow } from './sequencer/LoudnessWindow';
 import { TrackCanvas } from './sequencer/TrackCanvas';
 import { AddTrackDialog, ChangeSoundDialog, DrumSoundDialog } from './sequencer/TrackDialogs';
 import { AddSectionDialog, RenameSectionDialog } from './sequencer/SectionDialogs';
@@ -688,6 +690,8 @@ export function TimelineView() {
   const [transcribing, setTranscribing] = useState<{ section: string | undefined } | undefined>(undefined);
   /** Sing and Transcribe melody start on the saved song: unsaved edits are saved first (editor/singing.ts), with the
    *  autosave held until the task has started (a save in flight is waited for; the ids as the saver knows them). */
+  /** Check loudness (the Pro bar). */
+  const [checkingLoudness, setCheckingLoudness] = useState(false);
   const startOnSavedSong = useStartOnSaved();
   const onSaved = <T,>(start: (songId: string, song: Song) => Promise<T>): Promise<T> => {
     if (!activeSong || !viewSong) throw new Error('No song is open.');
@@ -1499,6 +1503,7 @@ export function TimelineView() {
           <ProBar
             pro={pro}
             layoutChanged={!mixerOpen || Math.abs(mixerShare - DEFAULT_MIXER_SHARE) > 0.001}
+            {...(activeSong ? { onCheckLoudness: () => setCheckingLoudness(true) } : {})}
             onReset={(mixChanged) => {
               // The standard split of tracks and mixer, and (if changed) the standard mix.
               showMixer(true, DEFAULT_MIXER_SHARE);
@@ -1507,6 +1512,10 @@ export function TimelineView() {
           />
         </div>
       </div>
+
+      {checkingLoudness && activeSong && viewSong ? (
+        <LoudnessWindow onCheck={(groups) => loudnessApi.check(activeSong.id, viewSong, currentProMix(), groups)} onClose={() => setCheckingLoudness(false)} />
+      ) : null}
 
       {mixerOpen ? (
         <div className="relative shrink-0 border-t border-black/80" style={{ height: mixerH }} aria-label="Mixer">

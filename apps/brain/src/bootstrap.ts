@@ -16,10 +16,12 @@ import express, { type Express } from 'express';
 import { loadConfig, oidcConfigured, type BrainConfig } from './config.js';
 import { createCatalogRouter } from './routes/catalog.js';
 import { createRendersRouter } from './routes/renders.js';
+import { createLoudnessRouter } from './routes/loudness.js';
+import { LoudnessChecks } from './render/loudnessCheck.js';
 import { createSongsRouter, hashCanonical, ownerOf } from './routes/songs.js';
 import { createTasksRouter } from './routes/tasks.js';
 import { BackgroundTasks, type AceDeps } from './tasks/tasks.js';
-import { applyMixOverrides, canonicalStringifySong } from '@casperaki/song-schema';
+import { applyMixOverrides, canonicalStringifySong, isEmptyMixOverrides } from '@casperaki/song-schema';
 import { VocalsClient } from './sing/vocalsClient.js';
 import { EventHub } from './events.js';
 import { ArtworkTasks, HarnessImageService, type ImageService } from './artwork/tasks.js';
@@ -529,9 +531,24 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
     commit ? (path, message) => commit([path], message) : undefined,
   );
   app.use(createMelodyLibraryRouter({ library: new MelodyLibrary(melodyEdits, deps.melodyLibraryDir) }));
+  // Loudness checks (render/loudnessCheck.ts): the song rendered and mastered as export makes it, measured per section.
+  const loudnessChecks = renders
+    ? new LoudnessChecks({
+        renders,
+        ffmpegBin: config.ffmpegBin,
+        workDir: join(resolve(config.rendersDir), '_checks'),
+        mixConfigFor: (overrides, song) => {
+          if (!overrides || isEmptyMixOverrides(overrides)) return undefined;
+          if (!playback) throw new Error('This song has a Pro-mode mix, but the brain has no mix config (CASPERAKI_MIX_CONFIG).');
+          return applyMixOverrides(playback.mixConfig, overrides, song);
+        },
+        clock: () => new Date().toISOString(),
+      })
+    : undefined;
+  app.use(createLoudnessRouter({ store, ownerOf, checks: loudnessChecks }));
   const assistantEp = assistantEndpoint(config);
   const assistantLlm = deps.assistantLlm ?? (assistantEp ? new OpenAiCompatibleLlm(assistantEp) : undefined);
-  app.use(createAssistantRouter({ store, ownerOf, llm: assistantLlm, jobs: { tasks, singers: (owner) => singersOf(config.singersDir, userSingers, owner) } }));
+  app.use(createAssistantRouter({ store, ownerOf, llm: assistantLlm, jobs: { tasks, singers: (owner) => singersOf(config.singersDir, userSingers, owner) }, loudness: loudnessChecks }));
   app.use(createLyricsRouter({ store, ownerOf, model: lyricModel }));
   app.use(createSchoolAssistantRouter({ dataDir: deps.schoolsDataDir ?? BRAIN_DATA_DIR, llm: assistantLlm }));
   app.use(createVideoRouter({ store, videos, ownerOf }));
