@@ -197,6 +197,40 @@ def test_a_line_with_a_syllable_too_many_is_sung_again_though_whisper_heard_its_
     assert [(r.text, r.tries, r.clear) for r in s.reports] == [("Nobody", 2, True)]
 
 
+class AlwaysExtra:
+    """Every take has a syllable too many (a word the recogniser always misreads)."""
+
+    def __init__(self):
+        self.asked = 0
+
+    def scores(self, audio, sr, phrase):
+        self.asked += 1
+        return [("Nobody (a syllable too many)", 0.0)]
+
+
+def test_the_syllable_check_is_a_gate_of_one_retry_never_a_block():
+    """Owner 2026-12-06: "make the wav2vec2 a gate and trigger one retry if it flags but never block completely"."""
+    from types import SimpleNamespace
+
+    from pipeline import soulx
+
+    s = object.__new__(soulx.Singer)
+    s.sr, s.model, s.prompt = 24000, FakeModel(), None
+    def process(meta, audio):
+        meta["duration"] = [float(x) for x in meta["duration"].split()]
+        return meta
+
+    s.dp = SimpleNamespace(process=process)
+    s.config = SimpleNamespace(infer=SimpleNamespace(n_steps=1, cfg=1.0))
+    s.scorer = ClearScorer()
+    s.syllables = AlwaysExtra()
+    notes = [{"start": 0, "duration": 1, "midi": 60, "word": "No-", "phonemes": ["n", "ow1"]},
+             {"start": 1, "duration": 1, "midi": 62, "word": "body", "phonemes": ["b", "aa1", "d", "iy0"]}]
+    s.sing(notes, 90, 4, "chorus1")
+    assert s.model.takes == 2  # one retry, then the line goes in
+    assert [(r.text, r.tries, r.clear) for r in s.reports] == [("Nobody", 2, True)]
+
+
 def test_the_step_text_names_the_lines_sung_again_and_those_still_unclear():
     R = word_check.Report
     assert word_check.describe([R("Nobody knows", 1, "Nobody", 0.7)]) == ""

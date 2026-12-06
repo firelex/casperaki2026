@@ -264,8 +264,19 @@ class Singer:
                 return x
 
             lead = at_song[k - 1]["text"] if k > 0 else None
+            # The syllable check is a gate of one retry, never a block (owner 2026-12-06: "trigger one retry if it
+            # flags but never block completely"): the first take it flags is sung again, and from then on the line's
+            # takes are judged by the word check alone.
+            retried = [False]
+
             def score(x, p=p, lead=lead):
-                return self.scorer.score(x, self.sr, p["text"], lead) + self.syllables.scores(x, self.sr, p)
+                words = self.scorer.score(x, self.sr, p["text"], lead)
+                if not retried[0]:
+                    extra = self.syllables.scores(x, self.sr, p)
+                    if extra:
+                        retried[0] = True
+                        words += extra
+                return words
 
             a, report = word_check.sung_until_clear(sing_once, score, p["text"])
             self.reports.append(report)
