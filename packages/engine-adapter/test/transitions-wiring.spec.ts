@@ -420,3 +420,55 @@ describe('toEngineFixture — transition climax from the sound library', () => {
     expect(startSec(blockOf(null))).toBeCloseTo(4 * 4 * (60 / 110) - 9.25, 3);
   });
 });
+
+describe('toEngineFixture — a transition inside a long section (atBar; owner 2026-12-06: "we have a 16-bar bridge we should have a transition in the middle")', () => {
+  const catalog = loadValidatedCatalog();
+  const BPM = 128;
+  const bar32 = 32;
+  // A 16-bar EDM bridge (a drop): its own crash at bar 1, and a run-up into bar 9 with a crash there.
+  function longBridge(transitions: Record<string, unknown>): Song {
+    return {
+      schemaVersion: '1.0.0',
+      key: 'C', bpm: BPM, genre: 'edm',
+      songStructure: [{ name: 'bridge2', bars: Array.from({ length: 16 }, (_, i) => ({ chords: FOUR_BAR_CHORDS[i % 4]! })) }],
+      arrangement: {
+        bridge2: { instruments: { Drums: true }, overrides: { Drums: { bars: Array.from({ length: 16 }, () => DRUM_BAR) } }, fills: {}, mutes: {}, signalProcessors: {}, transitions },
+      },
+      instrumentDefinitions: [],
+      aiArtifacts: [],
+    } as unknown as Song;
+  }
+  const fixtureOf = (song: Song) => toEngineFixture(song, {
+    brainHash: HASH, generatorParams: { ...PARAMS, genre: 'edm', bpm: BPM },
+    transitionCatalog: catalog, getTransitionSampleDetails: () => ({ durationSeconds: 2, climaxSeconds: 1 }),
+  });
+  const blocks = (song: Song) => (fixtureOf(song).songJson as EmittedEnvelope).arrangement.bridge2!.transitions as Record<string, { sequenceStartPosition: number; sequenceStartPositionOffsetInSeconds?: number; attackDuration?: number }>;
+  const secOf32 = (p: number) => (p / 8) * (60 / BPM);
+
+  it('a hit at atBar starts on that bar (its climax there); a second one of a type keys as "<type>@<bar>"', () => {
+    const b = blocks(longBridge({
+      cymbalsCrashHit: { type: 'cymbalsCrashHit', placement: 'beginningOfSegment' },
+      'cymbalsCrashHit@9': { type: 'cymbalsCrashHit', placement: 'beginningOfSegment', atBar: 9 },
+    }));
+    const at = (k: string) => secOf32(b[k]!.sequenceStartPosition) + (b[k]!.sequenceStartPositionOffsetInSeconds ?? 0);
+    expect(at('cymbalsCrashHit__bridge2')).toBeCloseTo(-1, 3);
+    expect(at('cymbalsCrashHit@9__bridge2')).toBeCloseTo(8 * 4 * (60 / BPM) - 1, 3);
+  });
+
+  it('a riser, a noise rise and a snare roll with atBar end where that bar starts', () => {
+    const b = blocks(longBridge({
+      fxUplifter: { type: 'fxUplifter', placement: 'endOfSegment', atBar: 9 },
+      fxNoiseRise: { type: 'fxNoiseRise', placement: 'endOfSegment', atBar: 9 },
+      edmSnareDrumRoll: { type: 'edmSnareDrumRoll', placement: 'endOfSegment', pattern: { snareDrum1: 'x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0x0' }, lengthInBars: 1, atBar: 9 },
+    }));
+    const bar9 = 8 * 4 * (60 / BPM);
+    expect(secOf32(b['fxUplifter__bridge2']!.sequenceStartPosition) + b['fxUplifter__bridge2']!.sequenceStartPositionOffsetInSeconds!).toBeCloseTo(bar9 - 1, 3);
+    expect(secOf32(b['fxNoiseRise']!.sequenceStartPosition) + b['fxNoiseRise']!.attackDuration!).toBeCloseTo(bar9, 3);
+    expect(b['edmSnareDrumRoll__bridge2']!.sequenceStartPosition).toBe(7 * bar32);
+  });
+
+  it('refuses an atBar outside the section and a second key without its type', () => {
+    expect(() => fixtureOf(longBridge({ fxUplifter: { type: 'fxUplifter', placement: 'endOfSegment', atBar: 17 } }))).toThrow(/atBar/);
+    expect(() => fixtureOf(longBridge({ 'cymbalsCrashHit@9': { placement: 'beginningOfSegment', atBar: 9 } }))).toThrow(/type/);
+  });
+});

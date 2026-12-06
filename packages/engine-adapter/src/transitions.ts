@@ -239,6 +239,8 @@ export interface BuiltTransition {
 
 export interface BuildTransitionInput {
   tag: string;
+  /** The section's key for it when not the tag ("<type>@<bar>", a second one of a type): names the inst and block. */
+  key?: string;
   segmentName: string;
   /** sequential id assigned by the caller. Per-segment-per-tag is fine —
    *  the legacy engine routes by inst.name (= the engine display name). */
@@ -266,7 +268,7 @@ export function buildTransitionAssets(input: BuildTransitionInput): BuiltTransit
   // block, with the wrong sample paired to the right timing. So the
   // name MUST be globally unique. Use `<tag>__<segment>` — the
   // arrangement block uses the same key.
-  const name = `${input.tag}__${input.segmentName}`;
+  const name = `${input.key ?? input.tag}__${input.segmentName}`;
 
   return {
     inst: {
@@ -403,6 +405,8 @@ export interface BuiltSnareRoll {
 
 export interface BuildSnareRollInput {
   segmentName: string;
+  /** The section's key for it when not the tag ("<type>@<bar>"): names the inst and block. */
+  key?: string;
   /** Inst id; also the block id the engine matches against
    *  (`getTransitionSegmentData`: block.id === inst.id). */
   instId: number;
@@ -430,7 +434,7 @@ export interface SnareRollRise {
 
 /** Build the transitionPattern inst-N.json + arrangement block. */
 export function buildSnareRollPatternAssets(input: BuildSnareRollInput): BuiltSnareRoll {
-  const name = `${EDM_SNARE_DRUM_ROLL_TAG}__${input.segmentName}`;
+  const name = `${input.key ?? EDM_SNARE_DRUM_ROLL_TAG}__${input.segmentName}`;
   return {
     inst: {
       filename: `inst-${input.filenameIndex}.json`,
