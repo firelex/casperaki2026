@@ -29,6 +29,7 @@ import { LEGACY_INDEX_TO_MIDI, MAX_NOTE, MIN_NOTE } from './range.js';
 import { clashes, LONG_BEATS } from './catchy/repair.js';
 import { fitHeldNotesToChords, fitRange, keyOffsetFromC, mergedChordBars, refitNonChorus, sectionTransposition, transposeChordSymbol } from './fit.js';
 import { markPhraseEnds } from './syllabify.js';
+import { STRESS_LENGTHS_PARAM, stressLengthsOnSegment } from './stress-lengths.js';
 import { attachSungMelody, sungMelodyOf } from './sung-melody.js';
 import { attachWrittenLyrics, writtenLyricsOf } from './written-lyrics.js';
 import { melodyVariantsOf } from './melody-variants.js';
@@ -158,12 +159,14 @@ export function writeVocals(
   for (const name of Object.keys(sungMelody)) {
     if (!bankResult.segments.some((s) => s.segmentName === name)) throw new Error(`sung melody: the song has no sung section "${name}"`);
   }
+  // The stressed syllable gets the length (stress-lengths.ts), in songs made with the rule.
+  const stressLengths = (s: VocalSegment) => (ctx.params.params?.[STRESS_LENGTHS_PARAM] === true ? stressLengthsOnSegment(s) : s);
   const leadResult: VocalResult = {
     segments: bankResult.segments.map((s) =>
       sungMelody[s.segmentName]
         ? attachSungMelody(s, sungMelody[s.segmentName]!)
         : written[s.segmentName]
-          ? attachWrittenLyrics(s, written[s.segmentName]!, s.segmentName in lyricRhythms || baseType(s.segmentName) in lyricRhythms)
+          ? stressLengths(attachWrittenLyrics(s, written[s.segmentName]!, s.segmentName in lyricRhythms || baseType(s.segmentName) in lyricRhythms))
           : s,
     ),
   };

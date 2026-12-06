@@ -434,3 +434,4 @@ export {
 export { coverUserAudio, EMPTY_SECTION_BARS, emptySong } from './edits/empty-song.js';
 export { applyRapLyrics, muteUnderRap, RAP_LYRICS_PARAM, rapLyricsOf, rapSections, setTakesMuted } from './edits/rap.js';
 export { LEAD_VOCAL_TRACK } from './edits/vocal-edits.js';
+export { STRESS_LENGTHS_PARAM, stressGetsTheLength, type WordNote } from './vocals/stress-lengths.js';
