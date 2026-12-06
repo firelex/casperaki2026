@@ -55,6 +55,14 @@ describe('harder drums', () => {
     expect(mix.lanes['Drums']).toBeUndefined();
     expect(mix.buses).toEqual({ kicks: { '1': [0.65, 1], '3': [0.6568] } });
   });
+  // Owner 2026-12-06 on "Nobody knows": the build roll into the drop +4 dB ("a bit soft"), then "the enhanced fills as
+  // well" for all EDM songs: the rolls at the end of each chorus (into the drop) start 4 dB up.
+  it.each(['edm', 'casperakiDanceExtended'])('%s starts with the build rolls into the drop 4 dB up', (genre) => {
+    const mix = genreRecipe(genre)!.mix!;
+    expect(mix.lanes['edmSnareDrumRoll__chorus1']).toEqual({ volumeDb: 4 });
+    expect(mix.lanes['edmSnareDrumRoll__chorus2']).toEqual({ volumeDb: 4 });
+    expect(mix.lanes['edmSnareDrumRoll__preChorus1']).toBeUndefined();
+  });
   it('Bright pop keeps its chorus strings and edgy guitar', () => {
     const mix = genreRecipe('brightPop')!.mix!;
     expect(mix.lanes['PopStrings']).toBeDefined();

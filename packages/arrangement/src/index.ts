@@ -227,6 +227,7 @@ export {
   type ArrangementMutes,
   type ArrangementSignalProcessors,
   type ArrangementTransitions,
+  EDM_SNARE_DRUM_ROLL,
   type ArrangementRules,
   type FillBank,
   type FillCategory,

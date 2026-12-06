@@ -10,6 +10,7 @@ export {
   type ArrangementMutes,
 } from './mutes.js';
 export {
+  EDM_SNARE_DRUM_ROLL,
   generateTransitions,
   type ArrangementTransitions,
 } from './transitions.js';
