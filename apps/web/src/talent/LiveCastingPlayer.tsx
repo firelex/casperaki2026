@@ -34,7 +34,7 @@ import {
 } from '@casperaki/video/live';
 
 import type { LiveCastingJudges, LiveCastingManifest } from '../api/liveCasting';
-import { finalTimelineProps, judgesArrived, pendingSchedule, seekLimit, showEnd, singleSchedule, sourcesAt, type Piece, type ShowSchedule } from './judgesTiming';
+import { finalTimelineProps, judgesArrived, pendingSchedule, pictureTime, seekLimit, showEnd, singleSchedule, sourcesAt, type Piece, type ShowSchedule, type SourceStart } from './judgesTiming';
 import { LiveClock } from './liveClock';
 import { LoadingCard, loadingPercent, loadingSteps } from './LoadingCard';
 import { judgesWarmUpTimes, warmUpTimes } from './warmUp';
@@ -47,49 +47,105 @@ type Phase = { kind: 'loading'; waitingFor: string[]; sound: boolean; soundFract
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-/** The player's sound: the clock, the decoded pieces, the sources playing, and when each piece plays (null until the
+/** A piece playing (or scheduled): its source and its gain (the fades). */
+interface Playing {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+}
+
+/** The player's sound: the clock, the decoded pieces, the pieces playing, and when each piece plays (null until the
  *  sound is decoded). */
 interface Sound {
   ctx: AudioContext;
   clock: LiveClock;
   buffers: Partial<Record<Piece, AudioBuffer>>;
-  sources: Map<Piece, AudioBufferSourceNode>;
+  sources: Map<Piece, Playing>;
   schedule: ShowSchedule | null;
 }
 
 const PIECE_WORDS: Readonly<Record<Piece, string>> = { performance: 'the soundtrack', hold: 'the hold piece', judges: 'the judges’ piece' };
 const allPieces = () => true;
+/** A piece started or stopped mid-sound ramps in or out this fast, so it does not click. */
+const CLICK_FADE = 0.03;
 
-/** Starts the pieces (all, or those `only` names) at the clock's time (the clock follows the audio context). */
-function startSources(a: Sound, only: (p: Piece) => boolean = allPieces): void {
+/** Schedules where a piece fades out and stops (`now` is the context's time `s` was planned at). */
+function scheduleEnd(p: Playing, s: SourceStart, now: number): void {
+  if (s.stopInSeconds === undefined) return;
+  const stopAt = now + s.stopInSeconds;
+  const fadeFrom = s.fadeOutInSeconds === undefined ? Math.max(now, stopAt - CLICK_FADE) : now + s.fadeOutInSeconds;
+  p.gain.gain.setValueAtTime(1, fadeFrom);
+  p.gain.gain.linearRampToValueAtTime(0, stopAt);
+  p.source.stop(stopAt);
+}
+
+/** Starts one piece as planned (`now` is the context's time `s` was planned at). */
+function startPiece(a: Sound, s: SourceStart, now: number): void {
+  const buffer = a.buffers[s.piece];
+  if (!buffer) throw new Error(`The live player: ${PIECE_WORDS[s.piece]} is not decoded yet.`);
+  if (!s.loop && s.offsetSeconds >= buffer.duration) return;
+  const source = a.ctx.createBufferSource();
+  source.buffer = buffer;
+  if (s.loop) {
+    source.loop = true;
+    source.loopStart = s.loop.startSeconds;
+    source.loopEnd = s.loop.endSeconds;
+  }
+  const gain = a.ctx.createGain();
+  source.connect(gain);
+  gain.connect(a.ctx.destination);
+  const startAt = now + s.inSeconds;
+  // The handover's fade in, or a short ramp when it starts in the middle of its sound.
+  const fadeIn = s.fadeInSeconds ?? (s.offsetSeconds > 0 ? CLICK_FADE : 0);
+  if (fadeIn > 0) {
+    gain.gain.setValueAtTime(0, startAt);
+    gain.gain.linearRampToValueAtTime(1, startAt + fadeIn);
+  }
+  source.start(startAt, s.offsetSeconds);
+  const p = { source, gain };
+  scheduleEnd(p, s, now);
+  a.sources.set(s.piece, p);
+}
+
+/** Starts the pieces at the clock's time (the clock follows the audio context). */
+function startSources(a: Sound): void {
   if (!a.schedule) throw new Error('The live player: the soundtrack is not decoded yet.');
   const now = a.ctx.currentTime;
-  for (const s of sourcesAt(a.clock.seconds, a.schedule)) {
-    if (!only(s.piece)) continue;
-    const buffer = a.buffers[s.piece];
-    if (!buffer) throw new Error(`The live player: ${PIECE_WORDS[s.piece]} is not decoded yet.`);
-    if (!s.loop && s.offsetSeconds >= buffer.duration) continue;
-    const source = a.ctx.createBufferSource();
-    source.buffer = buffer;
-    if (s.loop) {
-      source.loop = true;
-      source.loopStart = s.loop.startSeconds;
-      source.loopEnd = s.loop.endSeconds;
-    }
-    source.connect(a.ctx.destination);
-    source.start(now + s.inSeconds, s.offsetSeconds);
-    if (s.stopInSeconds !== undefined) source.stop(now + s.stopInSeconds);
-    a.sources.set(s.piece, source);
+  for (const s of sourcesAt(a.clock.seconds, a.schedule)) startPiece(a, s, now);
+}
+
+/** Stops the pieces playing or scheduled (all, or those `only` names), each ramped out so it does not click. */
+function stopSources(a: Sound, only: (p: Piece) => boolean = allPieces): void {
+  const now = a.ctx.currentTime;
+  for (const [piece, p] of a.sources) {
+    if (!only(piece)) continue;
+    p.gain.gain.cancelScheduledValues(now);
+    p.gain.gain.setValueAtTime(p.gain.gain.value, now);
+    p.gain.gain.linearRampToValueAtTime(0, now + CLICK_FADE);
+    p.source.stop(now + CLICK_FADE);
+    a.sources.delete(piece);
   }
 }
 
-/** Stops the pieces playing or scheduled (all, or those `only` names). */
-function stopSources(a: Sound, only: (p: Piece) => boolean = allPieces): void {
-  for (const [piece, source] of a.sources) {
-    if (!only(piece)) continue;
-    source.stop();
-    a.sources.delete(piece);
+/** The judges' part has just arrived while the show plays: the hold already playing (or scheduled) is kept and given
+ *  its end (the handover's fade out), and the judges' piece is scheduled; nothing that plays on is restarted. */
+function handOver(a: Sound): void {
+  if (!a.schedule) throw new Error('The live player: the judges’ part came before the soundtrack was decoded.');
+  const now = a.ctx.currentTime;
+  const plan = sourcesAt(a.clock.seconds, a.schedule);
+  const hold = plan.find((s) => s.piece === 'hold');
+  const playingHold = a.sources.get('hold');
+  if (hold && playingHold) {
+    playingHold.gain.gain.cancelScheduledValues(now);
+    playingHold.gain.gain.setValueAtTime(playingHold.gain.gain.value, now);
+    scheduleEnd(playingHold, hold, now);
+  } else if (hold) {
+    startPiece(a, hold, now);
+  } else if (playingHold) {
+    stopSources(a, (p) => p === 'hold');
   }
+  const judges = plan.find((s) => s.piece === 'judges');
+  if (!judges) throw new Error('The live player: the judges’ part arrived but its piece has no place in the show.');
+  startPiece(a, judges, now);
 }
 
 /** Downloads and decodes an MP3, telling `onBytes` how much of it arrived (got, size; size 0 when unknown). */
@@ -219,10 +275,7 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
       a.schedule = schedule;
       setLiveConfig({ ...getLiveConfig(), durationInFrames: Math.ceil(timeline.durationSeconds * LIVE_FPS) });
       swap({ ...final, input: { ...final.input, timeline } });
-      if (a.clock.running) {
-        stopSources(a, (p) => p !== 'performance');
-        startSources(a, (p) => p !== 'performance');
-      }
+      if (a.clock.running) handOver(a);
       setLimit(seekLimit(schedule));
       return judgesWarmUpTimes(timeline.segments, timeline.durationSeconds);
     },
@@ -248,7 +301,7 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
       } finally {
         setWarmingJudges(null);
       }
-      if (alive() && !failed.current && !a.clock.running) drawAt(a.clock.seconds);
+      if (alive() && !failed.current && !a.clock.running && a.schedule) drawAt(pictureTime(a.clock.seconds, a.schedule));
     },
     [takeJudges],
   );
@@ -442,9 +495,11 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
       }
       try {
         let changed = false;
-        flushSyncThree(() => flushSync(() => (changed = showTime(t))));
+        // Past a judges-pending timeline's end (the judges late) the picture goes round the deliberating panel.
+        const pt = pictureTime(t, a.schedule);
+        flushSyncThree(() => flushSync(() => (changed = showTime(pt))));
         if (changed) {
-          advanceLive(t * 1000);
+          advanceLive(pt * 1000);
           drawn++;
         }
       } catch (err) {
