@@ -91,8 +91,8 @@ export const STUTTER_GAP_BEATS = 1;
 /** tapeStop: the least length of the word (the service slows its last half beat, which then lasts a whole beat: half
  *  a beat past the word's end). */
 export const TAPE_STOP_SOURCE_BEATS = 0.5;
-/** reverseSwell: the swell rises over this many beats (half a bar) before the word, which starts on a bar's first
- *  beat (fx.py SWELL_BEATS, owner 2026-11-29). */
+/** reverseSwell: the swell rises over this many beats (half a bar) before the word, which starts within a bar's first
+ *  beat (fx.py SWELL_BEATS, owner 2026-11-29; a pickup half a beat in too, owner 2026-12-06). */
 export const SWELL_BEATS = 2;
 /** Mirrors fx.py ECHO_TAIL_S (owner 2026-11-29: 1.2 s): an echo's patch is its copied words plus this tail, moved
  *  whole 1/8 notes later into the gap. The copy must end by the gap's end; the tail may ring on under the next line,
@@ -561,7 +561,8 @@ export function melodyRules(c: Candidate, lines: readonly Line[], bpm: number): 
     }
     case 'reverseSwell':
       if (wi !== 0) return hard('a reverse swell rises into the first word of a line');
-      if (Math.abs(first.start / 4 - Math.round(first.start / 4)) > EPS) return hard(`a reverse swell rises into a word on a bar's first beat, and this one starts at beat ${first.start}`);
+      // owner 2026-12-06: a pickup sung within the bar's first beat ("So" half a beat in) is fine too
+      if (first.start - Math.floor(first.start / 4 + EPS) * 4 >= 1 - EPS) return hard(`a reverse swell rises into a word sung within a bar's first beat, and this one starts at beat ${first.start}`);
       // it ends at the word's onset as found, which may be ONSET_SLACK_SEC early (extent)
       if (line.sectionStart + first.start - SWELL_BEATS - (ONSET_SLACK_SEC * bpm) / 60 < -EPS) return hard(`a reverse swell rises through the ${SWELL_BEATS} beats before the word, and the word at beat ${first.start} of the song's first section leaves no room before the song starts`);
       return out;
