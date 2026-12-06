@@ -71,11 +71,11 @@ function rollBarsPool(index: number, last: boolean): readonly number[] {
 }
 
 /** How a build rises: later builds start softer and climb at least as far as the one before, the last a full
- *  octave. */
+ *  octave. Owner 2026-12-06: the rolls were hard to hear, so each starts 0.3 louder than at first (0.45/0.35/0.3). */
 function riseOf(rng: Rng, index: number, last: boolean, before: RollRise | undefined): RollRise {
-  if (last) return { fromVelocity: 0.3, toVelocity: 1, semitones: 12 };
-  if (index === 0) return { fromVelocity: 0.45, toVelocity: 1, semitones: rng.pick([5, 7]) };
-  return { fromVelocity: 0.35, toVelocity: 1, semitones: rng.pick([7, 12].filter((s) => s >= (before?.semitones ?? 0))) };
+  if (last) return { fromVelocity: 0.6, toVelocity: 1, semitones: 12 };
+  if (index === 0) return { fromVelocity: 0.75, toVelocity: 1, semitones: rng.pick([5, 7]) };
+  return { fromVelocity: 0.65, toVelocity: 1, semitones: rng.pick([7, 12].filter((s) => s >= (before?.semitones ?? 0))) };
 }
 
 /** The roll's hits (in beats from its start) for a shape over `beats` beats. */

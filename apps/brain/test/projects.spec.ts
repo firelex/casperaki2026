@@ -134,6 +134,17 @@ describe('projects', () => {
     for (const lane of Object.keys(mix.lanes)) expect(lanes.has(lane), lane).toBe(true);
   });
 
+  it('a new Dance song starts with every build roll 4 dB up (owner 2026-12-06), on its own roll lanes only', async () => {
+    const { id, song } = await generate(h, { genre: 'edm', bpm: 128 });
+    const list = (await (await fetch(`${h.url}/api/songs`)).json()) as { projects: Array<{ id: string; mixOverrides: { lanes: Record<string, { volumeDb: number }> } | null }> };
+    const mix = list.projects.find((p) => p.id === id)!.mixOverrides!;
+    const s = song as { arrangement: Record<string, { transitions?: Record<string, unknown> }> };
+    const rolls = Object.entries(s.arrangement).filter(([, a]) => a.transitions?.['edmSnareDrumRoll']).map(([sec]) => `edmSnareDrumRoll__${sec}`);
+    expect(rolls.length).toBeGreaterThan(0);
+    for (const lane of rolls) expect(mix.lanes[lane], lane).toEqual({ volumeDb: 4 });
+    expect(Object.keys(mix.lanes).filter((l) => !l.startsWith('edmSnareDrumRoll__'))).toEqual([]);
+  });
+
   it('lists generated songs with a default title', async () => {
     const { id, project } = await generate(h);
     // EDM is shown as Dance (owner 2026-11-28)

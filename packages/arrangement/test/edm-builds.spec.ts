@@ -37,8 +37,8 @@ describe('a build roll', () => {
       const main = roll.pattern['snareDrum1']!;
       expect(main.at(-1) === 'x' || main.slice(-spb / 4).includes('x') || /x0+$/.test(main)).toBe(true);
       expect(roll.rise.toVelocity).toBe(1);
-      expect(roll.rise.fromVelocity).toBeGreaterThanOrEqual(0.25);
-      expect(roll.rise.fromVelocity).toBeLessThan(0.6);
+      // Owner 2026-12-06: the rolls were hard to hear; each starts 0.3 louder than at first (0.45/0.35/0.3).
+      expect([0.75, 0.65, 0.6]).toContain(roll.rise.fromVelocity);
     }
   });
 

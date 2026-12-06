@@ -5,7 +5,7 @@
 // the tracks of one instrument type share one level, one set of sends and one
 // output bus, and every change is saved with the song.
 
-import { genreLabel, genreRecipe } from '@casperaki/song-schema';
+import { genreLabel, startingMix } from '@casperaki/song-schema';
 import { z } from 'zod';
 
 /** A track's mix as the page shows it. Levels and sends in dB; null = off (sends) or no single value. */
@@ -35,7 +35,7 @@ const fmtDb = (v: number | null) => (v === null ? 'off' : `${v > 0 ? '+' : v < 0
 /** One line per track, then the buses and their plugins: what get_mix answers. */
 export function mixOverview(mix: MixSnapshot, genre: string | undefined): string {
   // A style starts its songs with its own changes to the standard mix; the user's changes come on top.
-  const style = genre ? genreRecipe(genre)?.mix?.lanes : undefined;
+  const style = genre ? startingMix(genre, mix.tracks.map((t) => t.track))?.lanes : undefined;
   const tracks = mix.tracks.map((t) => {
     const level = t.levelDb === null ? 'level per part' : `level ${fmtDb(t.levelDb + t.trimDb)}`;
     const trim = t.trimDb !== 0 ? ` (standard ${t.levelDb === null ? 'per part' : fmtDb(t.levelDb)}, changed by ${fmtDb(t.trimDb)}${genre && style?.[t.track]?.volumeDb === t.trimDb ? `, as the ${genreLabel(genre)} style does` : ''})` : '';
