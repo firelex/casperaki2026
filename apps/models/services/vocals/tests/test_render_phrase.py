@@ -195,8 +195,27 @@ def test_each_line_is_sung_at_its_own_tempo_and_placed_on_the_song_s_beat():
     s.model.infer = lambda inputs, **kw: (seen.append([float(d) for d in inputs["target"]["duration"].split()]), real(inputs, **kw))[1]
     notes = [n(0.0, 0.5), n(0.5, 0.5), n(1.0, 0.5), n(1.5, 0.5), n(16.0, 1.0), n(17.0, 1.0), n(18.0, 1.0)]
     y = s.sing(notes, bpm, bars, "verse1")
-    assert seen[0][0] == pytest.approx(0.4, abs=1e-4)          # an eighth at 75 bpm (the score is written to 4 places)
+    assert seen[0][1] == pytest.approx(0.4, abs=1e-4)          # an eighth at 75 bpm (after the warm-up; the score is written to 4 places)
     assert seen[1][1] == pytest.approx(60 / 128, abs=1e-4)     # a quarter at 128 bpm (after the breath before the line)
     assert len(y) == pytest.approx(int((bars * 4 * 60 / bpm + soulx.TAIL_S) * SR), abs=2)
     for g, beat in zip(click_times(y, n=2), (0.0, 16.0)):
+        assert g == pytest.approx(beat * 60 / bpm, abs=0.01)
+
+
+def test_every_line_gets_a_second_of_silence_before_it_and_still_starts_on_its_beat():
+    """Owner 2026-12-06: the first syllable of a line was sometimes rushed. SoulX is given soulx.WARM_UP_S of rest
+    before every line (more than the room before it in the song); the extra is cut off once sung, so the line still
+    starts on its beat."""
+    bpm, bars = 118.0, 8
+    s = stub_singer()
+    seen = []
+    real = s.model.infer
+    s.model.infer = lambda inputs, **kw: (seen.append(inputs["target"]["phoneme"].split()[0:1] + [float(d) for d in inputs["target"]["duration"].split()][0:1]), real(inputs, **kw))[1]
+    notes = [n(0.0, 1.0), n(1.0, 2.0), n(16.0, 1.0), n(17.0, 2.0)]
+    y = s.sing(notes, bpm, bars, "verse1")
+    assert soulx.WARM_UP_S == 1.0
+    for first, lead in seen:
+        assert first == "<SP>" and lead == pytest.approx(soulx.WARM_UP_S, abs=1e-4)
+    got = click_times(y, n=2)
+    for g, beat in zip(got, (0.0, 16.0)):
         assert g == pytest.approx(beat * 60 / bpm, abs=0.01)
