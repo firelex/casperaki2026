@@ -26,6 +26,28 @@ import { defaultBrainClient } from './client';
 
 /** What ACE hears to play along to (Add AI track). */
 export type AceHears = 'song' | 'chordsAndDrums';
+
+/** A job on a song as POST /api/tasks takes it, without songId and song: what the editor's buttons and the Studio
+ *  assistant start (the brain's JobRequest, apps/brain/src/tasks/tasks.ts). */
+export type JobRequest =
+  | { readonly kind: 'writeLyrics'; readonly types?: readonly string[] }
+  | { readonly kind: 'sing'; readonly singerId: string; readonly sections?: readonly string[] }
+  | { readonly kind: 'writeRapLyrics'; readonly style: string; readonly sections: readonly string[] }
+  | { readonly kind: 'transcribeTrack'; readonly track: string }
+  | { readonly kind: 'vocalFx'; readonly place?: readonly PlaceMoment[] }
+  | { readonly kind: 'cleanTrack'; readonly track: string; readonly separate: boolean; readonly dereverb: boolean; readonly chain: boolean }
+  | {
+      readonly kind: 'aceLayer';
+      readonly instrument: AceInstrument;
+      readonly words?: string;
+      readonly range?: { readonly startBar: number; readonly endBar: number };
+      readonly sectionKinds?: readonly string[];
+      readonly sections?: readonly string[];
+      readonly lyrics?: string;
+      readonly voice?: AceAdlibVoice;
+      readonly rapWords?: Readonly<Record<string, string>>;
+      readonly hears?: AceHears;
+    };
 export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingSoundtrack' | 'castingVideo' | 'vocalFx';
 export type TaskState = 'running' | 'ready' | 'done' | 'failed';
 
@@ -70,46 +92,41 @@ export interface AppliedTask {
 
 export const tasksQueryKey = ['tasks'] as const;
 
+/** Any song job (the buttons' helpers in tasksApi, and the Studio assistant's jobs). */
+const startRequest = (songId: string, song: Song, job: JobRequest) => defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { ...job, songId, song });
+
 export const tasksApi = {
   list: (signal?: AbortSignal) => defaultBrainClient.get<{ tasks: BackgroundTask[] }>('/api/tasks', { signal }),
+  startRequest,
   /** Write lyrics: of these section kinds only, the others keeping their words (none: every kind). */
-  start: (kind: 'writeLyrics', songId: string, song: Song, types?: readonly string[]) =>
-    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind, songId, song, ...(types ? { types } : {}) }),
+  start: (kind: 'writeLyrics', songId: string, song: Song, types?: readonly string[]) => startRequest(songId, song, { kind, ...(types ? { types } : {}) }),
   /** Sing with a singer (singersApi.list), the chosen sections only (the others keep their takes). */
-  startSing: (songId: string, song: Song, singerId: string, sections: readonly string[]) =>
-    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'sing', songId, song, singerId, sections }),
+  startSing: (songId: string, song: Song, singerId: string, sections: readonly string[]) => startRequest(songId, song, { kind: 'sing', singerId, sections }),
   /** Write rap lyrics: the language model writes the words of `sections` in `style` (result { rapLyrics }). */
-  startWriteRapLyrics: (songId: string, song: Song, style: string, sections: readonly string[]) =>
-    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'writeRapLyrics', songId, song, style, sections }),
+  startWriteRapLyrics: (songId: string, song: Song, style: string, sections: readonly string[]) => startRequest(songId, song, { kind: 'writeRapLyrics', style, sections }),
   /** Add vocal FX: word-painting effects on the lead vocal's fresh sung takes (result: VocalFxResultSchema); `place`:
    *  exactly these moments, arriving approved and added beside the song's effects (owner 2026-11-29). */
-  startVocalFx: (songId: string, song: Song, place?: readonly PlaceMoment[]) =>
-    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'vocalFx', songId, song, ...(place !== undefined ? { place } : {}) }),
+  startVocalFx: (songId: string, song: Song, place?: readonly PlaceMoment[]) => startRequest(songId, song, { kind: 'vocalFx', ...(place !== undefined ? { place } : {}) }),
   /** Transcribe melody: `recording.data` is the file as base64. */
   startTranscribe: (songId: string, song: Song, segment: string, recording: { name: string; type: string; data: string }, hasBacking: boolean) =>
     defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'transcribe', songId, song, segment, recording, hasBacking }),
   /** An uploaded vocal's notes (the hum service hears them from its take). */
-  startTranscribeTrack: (songId: string, song: Song, track: string) =>
-    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'transcribeTrack', songId, song, track }),
+  startTranscribeTrack: (songId: string, song: Song, track: string) => startRequest(songId, song, { kind: 'transcribeTrack', track }),
   /** An uploaded track cleaned up with the ticked steps (voice separation, room de-reverb, the vocal chain). */
-  startCleanTrack: (songId: string, song: Song, o: { track: string; separate: boolean; dereverb: boolean; chain: boolean }) =>
-    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'cleanTrack', songId, song, ...o }),
+  startCleanTrack: (songId: string, song: Song, o: { track: string; separate: boolean; dereverb: boolean; chain: boolean }) => startRequest(songId, song, { kind: 'cleanTrack', ...o }),
   /** Add ACE layer: `range` in bars from the song's start (end exclusive); none = the whole song. */
   /** `hears`: what ACE plays along to, the song as it is or only its drums and chords. */
   startAceLayer: (songId: string, song: Song, instrument: AceInstrument, words: string, range: { startBar: number; endBar: number } | undefined, sectionKinds: string[] | undefined, hears: AceHears) =>
-    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', {
-      kind: 'aceLayer', songId, song, instrument, hears,
+    startRequest(songId, song, {
+      kind: 'aceLayer', instrument, hears,
       ...(words.trim() ? { words: words.trim() } : {}), ...(range ? { range } : {}), ...(sectionKinds ? { sectionKinds } : {}),
     }),
   /** Add ad-libs: ACE sings `lyrics` (under every chorus) in `style` on the chosen voice; clips only in `sections`. */
   startAdlibs: (songId: string, song: Song, lyrics: string, style: string, voice: AceAdlibVoice, sections: readonly string[]) =>
-    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', {
-      kind: 'aceLayer', songId, song, instrument: 'adlibs', lyrics, voice, sections,
-      ...(style.trim() ? { words: style.trim() } : {}),
-    }),
+    startRequest(songId, song, { kind: 'aceLayer', instrument: 'adlibs', lyrics, voice, sections, ...(style.trim() ? { words: style.trim() } : {}) }),
   /** Rap: ACE raps in `style` over `sections`, each with its words (`rapWords`: section → lines as text). */
   startRap: (songId: string, song: Song, style: string, sections: readonly string[], rapWords: Record<string, string>) =>
-    defaultBrainClient.post<{ task: BackgroundTask }>('/api/tasks', { kind: 'aceLayer', songId, song, instrument: 'rap', sections, words: style, rapWords }),
+    startRequest(songId, song, { kind: 'aceLayer', instrument: 'rap', sections, words: style, rapWords }),
   apply: (id: string) => defaultBrainClient.post<AppliedTask>(`/api/tasks/${encodeURIComponent(id)}/apply`, {}),
   cancel: (id: string) => defaultBrainClient.post<{ task: BackgroundTask }>(`/api/tasks/${encodeURIComponent(id)}/cancel`, {}),
   /** Where a step's file ("<stage>/<name>") is served. */

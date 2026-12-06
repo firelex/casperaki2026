@@ -19,6 +19,8 @@ import { songSummary } from './summary.js';
 import { MixSnapshotSchema } from './mixTools.js';
 import { MAX_ROUNDS, runToolLoop } from './loop.js';
 import { runTool, toolSpecs, type ToolContext } from './tools.js';
+import type { JobsContext } from './jobTools.js';
+import type { BackgroundTasks } from '../tasks/tasks.js';
 
 const Body = z.object({
   message: z.string().min(1).max(4000),
@@ -57,7 +59,13 @@ function systemPrompt(song: Song, title: string, pro: boolean): string {
     '- To change a sound, first find one with search_sounds and use the id it gives you. For a track, search with useAs set to the track kind; for a drum part, search with the family of that part (see get_drum_kit). Prefer sounds in the song\'s style. Never make up an id.',
     '- If a tool refuses, read why, fix the arguments and try again, or tell the user plainly what is not possible.',
     '- If a request for a change is unclear, ask one short question instead of guessing.',
-    '- You cannot sing or make the music video here, and you cannot change notes of the melody or lyrics (the user right-clicks the Vocal track for a melody and lyrics); say so if asked. Chords cannot be edited anywhere in Casperaki. Never describe a menu, button or window you have not read about here or in read_guide.',
+    '- You cannot make the music video here, and you cannot change notes of the melody or the words of the lyrics by hand (the user right-clicks the Vocal track for that); say so if asked. Chords cannot be edited anywhere in Casperaki. Never describe a menu, button or window you have not read about here or in read_guide.',
+    '',
+    'Jobs (Sing, Write lyrics, Write rap lyrics, AI tracks, ad-libs, Rap, vocal effects, cleaning or writing out the notes of an uploaded track):',
+    '- Start a job only when the user clearly asks for it: jobs take minutes of computing and can replace what is there (Sing replaces the takes of the sections it sings). If the user only wonders about it, explain and offer it instead.',
+    '- A job runs in the background. Its result goes into the song by itself when playback stops, and the Tasks menu shows how it is going. Tell the user that in one sentence. Never describe a result before it has arrived; when asked how it is going, use list_jobs.',
+    '- Sing needs a singer: use the one the user names (list_singers gives the ids); if they named none, ask which, giving a few names.',
+    '- Transcribing a recording of the user singing needs their audio: they use Transcribe melody on the Vocal track themselves.',
     pro
       ? '- Pro mode is on: you can change the mix (set_track_mix, set_bus_setting, reset_mix). Levels, sends and buses are set per instrument type, so tracks of the same type change together; say so when it happens. Read the mix before changing it.'
       : '- Pro mode is off: you can read the mix and give advice on it, but not change it. To change it, the user turns on Pro (at the right of the bar above the mixer).',
@@ -67,7 +75,13 @@ function systemPrompt(song: Song, title: string, pro: boolean): string {
   ].join('\n');
 }
 
-export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: Request) => string; llm: AssistantLlm | undefined }): Router {
+/** The job tools' brain side (jobTools.ts): the task manager and the owner's singers. */
+export interface AssistantJobsDeps {
+  readonly tasks: Pick<BackgroundTasks, 'check' | 'cancel'>;
+  readonly singers: (ownerId: string) => ReturnType<JobsContext['singers']>;
+}
+
+export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: Request) => string; llm: AssistantLlm | undefined; jobs?: AssistantJobsDeps }): Router {
   const router = Router();
   const toolsFor = { pro: toolSpecs(true), plain: toolSpecs(false) };
 
@@ -94,7 +108,12 @@ export function createAssistantRouter(deps: { store: SongsStore; ownerOf: (req: 
     res.on('close', () => abort.abort());
 
     const { title, pro, mix, levels, parts, problems } = body.data;
-    const ctx: ToolContext = { song, title, pro, mix, levels, parts, problems };
+    const owner = deps.ownerOf(req);
+    const jobsDeps = deps.jobs;
+    const jobs: JobsContext | undefined = jobsDeps
+      ? { ownerId: owner, songId: body.data.songId, tasks: jobsDeps.tasks, store: deps.store, singers: () => jobsDeps.singers(owner), now: () => new Date() }
+      : undefined;
+    const ctx: ToolContext = { song, title, pro, mix, levels, parts, problems, jobs };
     const tools = pro ? toolsFor.pro : toolsFor.plain;
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt(ctx.song, ctx.title, pro) },

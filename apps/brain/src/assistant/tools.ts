@@ -6,9 +6,9 @@
 // Playback and page actions (play, mute, save, undo …) come back as a
 // ClientAction the page carries out.
 
-import { addSection, editTrack, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
+import { addSection, editTrack, rapLyricsOf, InstrumentFamilySchema, SECTION_TYPES, setTransition, TrackEditError, trackOptions, TRANSITION_TYPES } from '@casperaki/arrangement';
 import { applyCommand, initEditState, type EditCommand } from '@casperaki/song-edit';
-import { genreLabel, genreTempoRange, isBpmInGenreTempoRange, type Song, SongGenreSchema } from '@casperaki/song-schema';
+import { ACE_ADLIB_VOICES, ACE_INSTRUMENTS, genreLabel, genreTempoRange, isBpmInGenreTempoRange, type Song, SongGenreSchema } from '@casperaki/song-schema';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
@@ -18,6 +18,8 @@ import { explainChords, explainMelody, explainSection, levelsText, partText, typ
 import { guideTopics } from './guide.js';
 import { busDetail, busSettingAction, MixToolError, mixOverview, SetBusSettingParams, SetTrackMixParams, trackMixAction, type MixSnapshot } from './mixTools.js';
 import { songSummary } from './summary.js';
+import { cancelJob, checkJob, JOB_LABELS, JobRefused, jobsText, requireSinger, singersText, type JobsContext } from './jobTools.js';
+import type { JobRequest } from '../tasks/tasks.js';
 
 /** What the page does for a tool that is not a song edit. */
 export type ClientAction =
@@ -37,7 +39,9 @@ export type ClientAction =
   // Pro mode (the mixer's own code applies them; tracks of one type move together)
   | { kind: 'mixTrack'; track: string; levelDb?: number; reverb?: number; delay?: number; chorus?: number; bus?: string | null }
   | { kind: 'busSetting'; bus: string; slot: number; param: number; value: number }
-  | { kind: 'resetMix' };
+  | { kind: 'resetMix' }
+  /** Start a background job on the saved song, as its button does (the page saves first). */
+  | { kind: 'startJob'; job: JobRequest; label: string };
 
 /** Every tool result: what happened in plain words, the full new song when it changed, or a page action. */
 export interface ToolResult {
@@ -65,6 +69,8 @@ interface ToolContext {
   readonly problems?: { readonly mix?: string | undefined; readonly levels?: string | undefined } | undefined;
   /** What the page read that this reply has changed since. */
   stale?: Set<Heard>;
+  /** The task manager and singers, for the job tools (absent: they refuse). */
+  readonly jobs?: JobsContext | undefined;
 }
 
 interface ToolDef<S extends z.ZodTypeAny> {
@@ -143,6 +149,28 @@ const pageEdit = (ctx: ToolContext, summary: string, action: ClientAction): Tool
   outdate(ctx, 'mix', 'levels', 'notes');
   return { summary, action };
 };
+
+/** The lyric section kinds Write lyrics writes (lyrics/lyricsFirst.ts TYPE_LABELS, without the old "break"). */
+const LYRIC_KINDS: Readonly<Record<string, string>> = { verse: 'Verse', preChorus: 'Pre-chorus', chorus: 'Chorus', bridge: 'Bridge' };
+/** The instruments Add AI track plays (ad-libs and rap have their own tools). */
+const LAYER_INSTRUMENTS = ACE_INSTRUMENTS.filter((i) => i !== 'adlibs' && i !== 'rap') as unknown as [Exclude<(typeof ACE_INSTRUMENTS)[number], 'adlibs' | 'rap'>, ...Exclude<(typeof ACE_INSTRUMENTS)[number], 'adlibs' | 'rap'>[]];
+
+const jobsOf = (ctx: ToolContext): JobsContext => {
+  if (!ctx.jobs) throw new ToolError('Jobs (Sing, Write lyrics, AI tracks …) cannot be started from here. Tell the user to use the buttons in the editor.');
+  return ctx.jobs;
+};
+
+/** A job checked on the song as it is now (with this reply's edits) and handed to the page to start. */
+function startJob(ctx: ToolContext, job: JobRequest, what: string): ToolResult {
+  const jobs = jobsOf(ctx);
+  checkJob(jobs, ctx.song, job);
+  const label = JOB_LABELS[job.kind];
+  if (!label) throw new Error(`startJob: no label for ${job.kind}`);
+  return {
+    summary: `Started ${label}: ${what}. It runs in the background and takes a few minutes; the result goes into the song by itself when playback stops (the Tasks menu shows it).`,
+    action: { kind: 'startJob', job, label },
+  };
+}
 
 const Placement = z.enum(['beginningOfSegment', 'midSegment', 'endOfSegment']).describe('Where in the section: its start, middle or end.');
 
@@ -464,6 +492,123 @@ export const TOOLS = [
     },
   }),
 
+  // ---- jobs (background tasks, started by the page as their buttons start them) ----
+  tool({
+    name: 'list_singers',
+    description: 'The singers the user can sing with: name, id and what the voice is like. Sing needs one of these ids.',
+    params: z.object({}).strict(),
+    run: (_a, ctx) => ({ summary: singersText(jobsOf(ctx)) }),
+  }),
+  tool({
+    name: 'list_jobs',
+    description: "This song's background jobs of the last day (Sing, Write lyrics, AI tracks …): what, its id, running or finished, when, and why it failed.",
+    params: z.object({}).strict(),
+    run: (_a, ctx) => ({ summary: jobsText(jobsOf(ctx)) }),
+  }),
+  tool({
+    name: 'cancel_job',
+    description: 'Stop a running job of this song (its id from list_jobs).',
+    params: z.object({ jobId: z.string().min(1) }).strict(),
+    run: (a, ctx) => ({ summary: cancelJob(jobsOf(ctx), a.jobId) }),
+  }),
+  tool({
+    name: 'sing',
+    description: 'Sing the vocals of these sections with a singer (id from list_singers), replacing their takes; the other sections keep theirs. Needs the melody and lyrics written.',
+    params: z.object({ sections: z.array(z.string()).min(1), singerId: z.string().min(1) }).strict(),
+    run: (a, ctx) => {
+      const jobs = jobsOf(ctx);
+      for (const s of a.sections) requireSection(ctx.song, s);
+      requireSinger(jobs, a.singerId);
+      return startJob(ctx, { kind: 'sing', singerId: a.singerId, sections: a.sections }, `the vocals of ${a.sections.join(', ')}`);
+    },
+  }),
+  tool({
+    name: 'write_lyrics',
+    description: `Write the lyrics of the sung sections of these kinds (${Object.keys(LYRIC_KINDS).join(', ')}), the others keeping their words; none: every kind. Needs a written melody.`,
+    params: z.object({ sectionKinds: z.array(z.enum(Object.keys(LYRIC_KINDS) as [string, ...string[]])).min(1).optional() }).strict(),
+    run: (a, ctx) =>
+      startJob(ctx, { kind: 'writeLyrics', ...(a.sectionKinds ? { types: a.sectionKinds } : {}) }, a.sectionKinds ? `the ${a.sectionKinds.join(', ')} lyrics` : 'all the lyrics'),
+  }),
+  tool({
+    name: 'write_rap_lyrics',
+    description: "Write rap lyrics for these sections in a style (the rapper's voice and flow, e.g. \"fast melodic trap flow, confident\"). The rap itself is the rap tool.",
+    params: z.object({ style: z.string().trim().min(1), sections: z.array(z.string()).min(1) }).strict(),
+    run: (a, ctx) => {
+      for (const s of a.sections) requireSection(ctx.song, s);
+      return startJob(ctx, { kind: 'writeRapLyrics', style: a.style, sections: a.sections }, `rap lyrics for ${a.sections.join(', ')}`);
+    },
+  }),
+  tool({
+    name: 'add_ai_track',
+    description: `Make a new AI-played track with ACE over the song: instrument one of ${LAYER_INSTRUMENTS.join(', ')}; words: its style in a few words (e.g. "warm airy pad, soft attack"); startBar/endBar: only that stretch, in bars from the song's start (end not included), or sectionKinds: only sections of these kinds (verse, chorus …); hears: "song" (plays along to the song as it is) or "chordsAndDrums" (only its chords and drums).`,
+    params: z
+      .object({
+        instrument: z.enum(LAYER_INSTRUMENTS),
+        words: z.string().trim().max(200).optional(),
+        startBar: z.number().int().min(0).optional(),
+        endBar: z.number().int().positive().optional(),
+        sectionKinds: z.array(z.string().min(1)).min(1).optional(),
+        hears: z.enum(['song', 'chordsAndDrums']),
+      })
+      .strict(),
+    run: (a, ctx) => {
+      if ((a.startBar === undefined) !== (a.endBar === undefined)) throw new ToolError('Give both startBar and endBar, or neither.');
+      const range = a.startBar !== undefined && a.endBar !== undefined ? { startBar: a.startBar, endBar: a.endBar } : undefined;
+      return startJob(
+        ctx,
+        { kind: 'aceLayer', instrument: a.instrument, hears: a.hears, ...(a.words ? { words: a.words } : {}), ...(range ? { range } : {}), ...(a.sectionKinds ? { sectionKinds: a.sectionKinds } : {}) },
+        `an AI ${a.instrument} track${range ? ` in bars ${range.startBar + 1}–${range.endBar}` : a.sectionKinds ? ` in the ${a.sectionKinds.join(', ')} sections` : ''}`,
+      );
+    },
+  }),
+  tool({
+    name: 'add_adlibs',
+    description: `ACE sings ad-libs (short shouts and echoes) under the choruses, kept in these sections. lyrics: the ad-libs, one per line, e.g. "(oh yeah)"; style: the voice in a few words; voice: ${ACE_ADLIB_VOICES.join(' or ')}.`,
+    params: z.object({ lyrics: z.string().trim().min(1).max(1000), style: z.string().trim().max(200), voice: z.enum(ACE_ADLIB_VOICES), sections: z.array(z.string()).min(1) }).strict(),
+    run: (a, ctx) => {
+      for (const s of a.sections) requireSection(ctx.song, s);
+      return startJob(
+        ctx,
+        { kind: 'aceLayer', instrument: 'adlibs', lyrics: a.lyrics, voice: a.voice, sections: a.sections, ...(a.style ? { words: a.style } : {}) },
+        `ad-libs in ${a.sections.join(', ')}`,
+      );
+    },
+  }),
+  tool({
+    name: 'rap',
+    description: "ACE raps these sections with their written rap lyrics (write_rap_lyrics first) in a style (the rapper's voice and flow), on the Rap track.",
+    params: z.object({ style: z.string().trim().min(1).max(200), sections: z.array(z.string()).min(1) }).strict(),
+    run: (a, ctx) => {
+      for (const s of a.sections) requireSection(ctx.song, s);
+      const written = rapLyricsOf(ctx.song);
+      const missing = a.sections.filter((s) => !written[s]?.some((l) => l.trim()));
+      if (missing.length) throw new ToolError(`${missing.join(', ')} ${missing.length === 1 ? 'has' : 'have'} no rap lyrics: write rap lyrics first.`);
+      const rapWords = Object.fromEntries(a.sections.map((s) => [s, written[s]!.join('\n')]));
+      return startJob(ctx, { kind: 'aceLayer', instrument: 'rap', sections: a.sections, words: a.style, rapWords }, `a rap in ${a.sections.join(', ')}`);
+    },
+  }),
+  tool({
+    name: 'add_vocal_fx',
+    description: 'Add vocal effects (echoes, stutters, tape stops on chosen words) to the sung lead vocal. Dance, Bright Pop and Latin songs only; needs a sung lead.',
+    params: z.object({}).strict(),
+    run: (_a, ctx) => startJob(ctx, { kind: 'vocalFx' }, 'vocal effects'),
+  }),
+  tool({
+    name: 'transcribe_track',
+    description: 'Write out the notes of an uploaded or recorded vocal track (the track name).',
+    params: z.object({ track: z.string().min(1) }).strict(),
+    run: (a, ctx) => startJob(ctx, { kind: 'transcribeTrack', track: a.track }, `the notes of ${a.track}`),
+  }),
+  tool({
+    name: 'clean_track',
+    description: 'Clean up an uploaded or recorded track: separate (keep only the voice), dereverb (take out the room), chain (the vocal chain: EQ, compression).',
+    params: z.object({ track: z.string().min(1), separate: z.boolean(), dereverb: z.boolean(), chain: z.boolean() }).strict(),
+    run: (a, ctx) => {
+      if (!a.separate && !a.dereverb && !a.chain) throw new ToolError('Choose at least one step: separate, dereverb or chain.');
+      return startJob(ctx, { kind: 'cleanTrack', track: a.track, separate: a.separate, dereverb: a.dereverb, chain: a.chain }, a.track);
+    },
+  }),
+
   // ---- the page (playback, saving, undo …) ----
   tool({
     name: 'play',
@@ -601,7 +746,7 @@ export function runTool(name: string, rawArgs: unknown, ctx: ToolContext): ToolR
   try {
     return (def as unknown as ToolDef<z.ZodTypeAny>).run(parsed.data, ctx);
   } catch (err) {
-    if (err instanceof MixToolError) throw new ToolError(err.message);
+    if (err instanceof MixToolError || err instanceof JobRefused) throw new ToolError(err.message);
     throw err;
   }
 }

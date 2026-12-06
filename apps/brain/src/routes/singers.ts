@@ -149,17 +149,27 @@ export interface SingersRouterDeps {
   readonly voices?: SpeakingVoices;
 }
 
+/** The built-in singers the owner has not deleted, under the names the owner gave them. */
+function builtInSingers(dir: string, users: UserSingers | undefined, owner: string): Singer[] {
+  const hidden = users?.hiddenBuiltIns(owner) ?? new Set<string>();
+  const names = users?.builtInNames(owner) ?? {};
+  return readSingers(dir)
+    .filter((s) => !hidden.has(s.id))
+    .map((s) => (names[s.id] ? { ...s, name: names[s.id]! } : s));
+}
+
+/** The singers the owner can sing with, as the Singers page lists them (built-in first, then their own). */
+export function singersOf(dir: string, users: UserSingers | undefined, owner: string): { id: string; name: string; description: string; own: boolean }[] {
+  return [
+    ...builtInSingers(dir, users, owner).map((s) => ({ id: s.id, name: s.name, description: s.description, own: false })),
+    ...(users?.list(owner) ?? []).map((s) => ({ id: s.id, name: s.name, description: s.description, own: true })),
+  ];
+}
+
 export function createSingersRouter(deps: SingersRouterDeps): Router {
   const router = Router();
   const own = (owner: string) => deps.users?.list(owner) ?? [];
-  /** The built-in singers the owner has not deleted, under the names the owner gave them. */
-  const builtIns = (owner: string) => {
-    const hidden = deps.users?.hiddenBuiltIns(owner) ?? new Set<string>();
-    const names = deps.users?.builtInNames(owner) ?? {};
-    return readSingers(deps.dir)
-      .filter((s) => !hidden.has(s.id))
-      .map((s) => (names[s.id] ? { ...s, name: names[s.id]! } : s));
-  };
+  const builtIns = (owner: string) => builtInSingers(deps.dir, deps.users, owner);
 
   router.get('/api/singers', (req, res) => {
     const owner = ownerOf(req);

@@ -36,7 +36,7 @@ import { BRAIN_DATA_DIR, installSchoolTakes } from './schools/lessonSongs.js';
 import { createTracksRouter } from './routes/tracks.js';
 import { createUploadsRouter } from './routes/uploads.js';
 import { createSoundsRouter } from './routes/sounds.js';
-import { createSingersRouter, readSingers, singerVoice, speakingSinger, singerNameOf } from './routes/singers.js';
+import { createSingersRouter, readSingers, singersOf, singerVoice, speakingSinger, singerNameOf } from './routes/singers.js';
 import { SpeakingVoices } from './singers/speakingVoice.js';
 import { UserSingers } from './singers/userSingers.js';
 import { createAvatarsRouter } from './routes/avatars.js';
@@ -531,7 +531,7 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   app.use(createMelodyLibraryRouter({ library: new MelodyLibrary(melodyEdits, deps.melodyLibraryDir) }));
   const assistantEp = assistantEndpoint(config);
   const assistantLlm = deps.assistantLlm ?? (assistantEp ? new OpenAiCompatibleLlm(assistantEp) : undefined);
-  app.use(createAssistantRouter({ store, ownerOf, llm: assistantLlm }));
+  app.use(createAssistantRouter({ store, ownerOf, llm: assistantLlm, jobs: { tasks, singers: (owner) => singersOf(config.singersDir, userSingers, owner) } }));
   app.use(createLyricsRouter({ store, ownerOf, model: lyricModel }));
   app.use(createSchoolAssistantRouter({ dataDir: deps.schoolsDataDir ?? BRAIN_DATA_DIR, llm: assistantLlm }));
   app.use(createVideoRouter({ store, videos, ownerOf }));
