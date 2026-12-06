@@ -180,3 +180,23 @@ def test_each_phrase_carries_its_lyrics_for_the_word_check():
              n(8, 1, 60, "Count"), n(9, 1, 62, "it")]
     ph = soulx.phrases(notes, BPM, 16)
     assert [p["text"] for p in ph] == ["Nobody knows", "Count it"]
+
+
+def test_a_long_note_ending_in_a_stop_breaks_80ms_before_a_vowel_at_the_song_tempo():
+    """Owner 2026-12-06 ("all week" lost its k into "And"): a long note whose word ends in k/t/p/b/d/g, straight into
+    a word starting with a vowel, ends STOP_BREAK_S early at the song's tempo (A/B: 80 ms best)."""
+    notes = [n(0, 3, 60, word="Week", phonemes=("w", "iy1", "k")), n(3, 0.5, 60, word="And", phonemes=("ah0", "n", "d"))]
+    p = soulx.phrases(notes, BPM, 16)[0]
+    assert p["phoneme"][-3:] == ["en_W-IY1-K", "<SP>", "en_AH0-N-D"]
+    assert p["duration"][-3] == pytest.approx(1.5 - soulx.STOP_BREAK_S)
+    assert p["duration"][-2] == pytest.approx(soulx.STOP_BREAK_S)
+    slow = soulx.phrases(notes, BPM / 2, 16, song_bpm=BPM)[0]  # laid out at half tempo: the break doubles too
+    assert slow["duration"][-2] == pytest.approx(2 * soulx.STOP_BREAK_S)
+
+
+def test_no_stop_break_on_short_notes_before_consonants_or_inside_a_word():
+    short = [n(0, 0.5, 60, word="Week", phonemes=("w", "iy1", "k")), n(0.5, 0.5, 60, word="And", phonemes=("ah0", "n", "d"))]
+    cons = [n(0, 3, 60, word="Week", phonemes=("w", "iy1", "k")), n(3, 0.5, 60, word="Long", phonemes=("l", "ao1", "ng"))]
+    held = [n(0, 3, 60, word="Week", phonemes=("w", "iy1", "k")), n(3, 1, 60, word="-", phonemes=("w", "iy1", "k"))]
+    for notes in (short, cons, held):
+        assert "<SP>" not in soulx.phrases(notes, BPM, 16)[0]["phoneme"][1:]
