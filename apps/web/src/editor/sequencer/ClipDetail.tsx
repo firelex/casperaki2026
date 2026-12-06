@@ -6,6 +6,7 @@ import type { PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import type { DrumKitRow } from '../../api/tracks';
 import { BEATS_PER_BAR, DRUM_KIT, DRUM_ROLE_BY_PITCH, drumName, midiName, type SeqClip, type SeqNote, type SeqSection, type SeqTrack } from '../sequencerModel';
 import { resolveColor } from './layout';
+import { asSungView, type AsSung } from '../../api/asSung';
 import { beginRangeDrag, type BarRange } from './rangeDrag';
 import { ExportMenu, type ExportItem } from '../../export/ExportMenu';
 import { Score } from './Score';
@@ -75,6 +76,7 @@ export function ClipDetail({
   pianoName,
   onEditLyrics,
   vocalFx,
+  asSung,
 }: {
   track: SeqTrack;
   clip: SeqClip;
@@ -112,6 +114,9 @@ export function ClipDetail({
   soundName: string | undefined;
   /** The notes come from the song, not the engine (sung parts: the engine does not sing yet). */
   notesFromSong?: boolean;
+  /** The lead vocal: its notes as the singer gets them (the singer's phrasing, owner 2026-12-06), for the As sung
+   *  view; the piano roll shows the melody as written. */
+  asSung?: { readonly key: string; load(): Promise<AsSung> } | undefined;
   /** Sung parts: the piano the preview plays them on, once known. */
   pianoName?: string | undefined;
   /** The lead vocal: its words edited note by note (every note's syllable, in time order). */
@@ -149,6 +154,22 @@ export function ClipDetail({
   const [view, setView] = useNoteView('roll');
   /** Learn: the score over a keyboard that lights up (owner 2026-11-29), full screen on request. */
   const [learn, setLearn] = useState(false);
+  /** The lead vocal: the melody as written, or as the singer gets it. */
+  const [sungView, setSungView] = useState<'written' | 'sung'>('written');
+  const [sung, setSung] = useState<{ data: AsSung } | { error: string } | undefined>(undefined);
+  useEffect(() => {
+    if (sungView !== 'sung' || !asSung) return;
+    let live = true;
+    setSung(undefined);
+    asSung.load().then(
+      (data) => live && setSung({ data }),
+      (err: unknown) => live && setSung({ error: err instanceof Error ? err.message : String(err) }),
+    );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the key names what load fetches (song and section)
+  }, [sungView, asSung?.key]);
   /** Drums: their score alone (owner 2026-11-29: "just a score function for drums"). */
   const [drumScore, setDrumScore] = useState(false);
   /** Learn's click (owner 2026-11-29: "a click/metronome optional"). */
@@ -330,6 +351,17 @@ export function ClipDetail({
             // Practice: a slower (or faster) tempo, and a click.
             <PracticeControls songBpm={songBpm} practiceBpm={practiceBpm} onPracticeBpm={onPracticeBpm} click={clickOn} onClick={setClickOn} tempoName="song" size="compact" />
           ) : null}
+          {asSung && !showScore && !showLearn ? (
+            <Segmented<'written' | 'sung'>
+              label="Melody"
+              value={sungView}
+              options={[
+                { value: 'written', label: 'Written' },
+                { value: 'sung', label: 'As sung' },
+              ]}
+              onChange={setSungView}
+            />
+          ) : null}
           {showScore || showLearn || (track.isDrums && drumScore) ? null : (
           <>
           <Segmented<Grid>
@@ -415,6 +447,28 @@ export function ClipDetail({
                 {...(lyric && !busy ? { onPick: (b: number) => { const i = noteAtBeat(shownNotes, b); if (i !== undefined) lyric.open(i); } } : {})}
               />
             </>
+          ) : asSung && sungView === 'sung' ? (
+            sung === undefined ? (
+              <p className="px-5 py-10 text-[14px] text-white/55">Loading the notes as sung…</p>
+            ) : 'error' in sung ? (
+              <p className="px-5 py-10 text-[14px] text-err" role="alert">{sung.error}</p>
+            ) : (
+              (() => {
+                const v = asSungView(engineNotes.notes, sung.data);
+                return (
+                  <>
+                    <p className="px-5 pt-3 text-[12px] text-white/60">
+                      {!sung.data.phrased
+                        ? 'Sung as written: this song was made before the singer’s phrasing.'
+                        : v.moved === 0
+                          ? 'Sung as written: the phrasing changes nothing here.'
+                          : `The singer’s phrasing: a stressed syllable gets the length of the small word before it. Dashed outlines: the ${v.moved} notes as written.`}
+                    </p>
+                    <PianoRoll notes={v.notes} ghosts={v.ghosts} beats={beats} grid={grid} pxPerBeat={pxPerBeat} color={color} head={previewBeat} keyH={Math.round(KEY_ROW_BASE * vZoom)} busy={busy} {...selectionProps} />
+                  </>
+                );
+              })()
+            )
           ) : engineNotes.notes.length > 0 ? (
             <PianoRoll
               notes={engineNotes.notes}
@@ -444,7 +498,9 @@ export function ClipDetail({
         <p hidden={showLearn} className="border-t border-line/60 px-5 py-3 text-[12px] text-white/45">
           {track.isDrums
             ? 'Click a cell to add or remove a hit. Undo with Ctrl+Z. Fills at the ends of sections come on top of this bar. Space plays and pauses.'
-            : notesFromSong
+            : notesFromSong && asSung && sungView === 'sung'
+              ? 'The notes as the singer gets them: the singer’s phrasing of the written melody. Switch to Written to change the words; Sing sends these notes.'
+              : notesFromSong
               ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
               : 'The notes the playback engine plays (chords as it voices them). Parts with pitches are written by the generator: ask for a new pattern or another sound to change them. Space plays and pauses.'}
         </p>
@@ -868,8 +924,11 @@ export function PianoRoll({
   lyric,
   fx,
   busy,
+  ghosts,
   ...selection
 }: SelectionProps & {
+  /** The As sung view: the written notes the sung ones differ from, drawn as dashed outlines behind them. */
+  ghosts?: readonly SeqNote[];
   /** Height of one key row (vertical zoom). */
   keyH: number;
   /** The lead vocal: right-click a note (or a selection) → Add vocal effect. */
@@ -884,7 +943,7 @@ export function PianoRoll({
   color: string;
   head: number | undefined;
 }) {
-  const ps = notes.map((n) => n.pitch!);
+  const ps = [...notes, ...(ghosts ?? [])].map((n) => n.pitch!);
   // At least an octave and a half of keys, centred on the part.
   const spread = Math.max(...ps) - Math.min(...ps);
   const extra = Math.max(2, Math.ceil((18 - spread) / 2));
@@ -931,6 +990,14 @@ export function PianoRoll({
             <span key={p} className={`absolute left-0 right-0 ${isBlack(p) ? 'bg-black/25' : ''} ${p % 12 === 0 ? 'border-b border-white/15' : ''}`} style={{ top: i * KEY_ROW_H, height: KEY_ROW_H }} />
           ))}
           <GridColumns beats={beats} grid={grid} pxPerBeat={pxPerBeat} height={height} />
+          {(ghosts ?? []).map((n, i) => (
+            <span
+              key={`ghost-${i}`}
+              className="pointer-events-none absolute rounded-[2px] border border-dashed border-white/60"
+              style={{ left: n.start * pxPerBeat, width: Math.max(4, n.length * pxPerBeat - 2), top: (high - n.pitch!) * KEY_ROW_H + 0.5, height: KEY_ROW_H - 1 }}
+              title={`As written: ${n.label ?? ''} ${+n.length.toFixed(3)} beats`}
+            />
+          ))}
           {notes.map((n, i) => (
             <span
               key={i}
