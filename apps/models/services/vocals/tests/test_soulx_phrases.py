@@ -95,11 +95,23 @@ def test_between_words_the_written_rests_are_sung():
 def test_a_word_over_several_notes_is_given_whole_on_each_as_soulx_was_trained():
     """SoulX's own scores (example/audio/en_target.json) put a word's whole phonemes on each of its notes, the first a
     note (type 2), the rest its continuation (type 3): "headphones" on "Head-" and "phones"."""
-    notes = [n(0, 0.5, 56, "Head-", ("hh", "eh1")), n(0.5, 0.5, 56, "phones", ("d", "f", "ow2", "n", "z")),
+    notes = [n(0, 0.5, 56, "Head-", ("hh", "eh1")), n(0.5, 0.5, 58, "phones", ("d", "f", "ow2", "n", "z")),
              n(1, 1, 58, "you", ("y", "uw1"))]
     p = soulx.phrases(notes, BPM, 16)[0]
     assert p["phoneme"][:3] == ["en_HH-EH1-D-F-OW2-N-Z", "en_HH-EH1-D-F-OW2-N-Z", "en_Y-UW1"]
     assert p["type"][:3] == [2, 3, 2]
+
+
+def test_a_word_going_on_at_the_same_pitch_is_one_note():
+    """Owner 2026-12-06: "Li-" (a beat) and "ving" on the same pitch came out "living ving" in two takes: SoulX sang the
+    whole word on the first note and its end again on the continuation. A word going on at the same pitch is one longer
+    note, as a singer holds it."""
+    notes = [n(0, 1, 71, "Li-", ("l", "ih1")), n(1, 0.5, 71, "ving", ("v", "ih0", "ng")), n(1.5, 0.5, 68, "In", ("ih0", "n"))]
+    p = soulx.phrases(notes, BPM, 16)[0]
+    assert p["phoneme"] == ["en_L-IH1-V-IH0-NG", "en_IH0-N"]
+    assert p["type"] == [2, 2] and p["pitch"] == [71, 68]
+    assert p["duration"][0] == pytest.approx(0.75)
+    assert p["text"] == "Living in"
 
 
 def test_a_held_note_is_its_syllable_continued():
@@ -111,7 +123,7 @@ def test_a_held_note_is_its_syllable_continued():
 
 
 def test_a_phrase_final_word_over_two_notes_sings_its_s_after_both():
-    notes = [n(0, 0.5, 56, "Head-", ("hh", "eh1")), n(0.5, 0.5, 56, "phones", ("d", "f", "ow2", "n", "z"))]
+    notes = [n(0, 0.5, 56, "Head-", ("hh", "eh1")), n(0.5, 0.5, 58, "phones", ("d", "f", "ow2", "n", "z"))]
     p = soulx.phrases(notes, BPM, 16)[0]
     assert p["phoneme"] == ["en_HH-EH1-D-F-OW2-N", "en_HH-EH1-D-F-OW2-N", "en_S"]
     assert p["type"] == [2, 3, 2]

@@ -107,6 +107,20 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
             x["phones"] = "en_" + "-".join(phones)
             x["type"] = 2 if k == 0 else 3
             x["wid"] = wi
+    # A word going on at the same pitch, straight on, is one longer note (owner 2026-12-06: "Li-" a beat and "ving" on
+    # the same pitch came out "living ving" in two takes: SoulX sang the whole word on the first note and its end again
+    # on the continuation). A rest inside the word keeps its notes apart.
+    merged: list[dict] = []
+    for x in ns:
+        p = merged[-1] if merged else None
+        if p is not None and x["wid"] == p["wid"] and x["midi"] == p["midi"] and x["start"] <= p["end"] + 1e-9:
+            p["end"] = max(p["end"], x["end"])
+            p["beats"] += x["beats"]
+            if x["word"] != "-":
+                p["word"] = (p["word"][:-1] if p["word"].endswith("-") else p["word"]) + x["word"]
+            continue
+        merged.append(x)
+    ns = merged
     groups = phrase_groups(ns)
     for g in groups:
         g[0]["type"] = 2  # a phrase starts on a note of its own
