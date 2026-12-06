@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserAvatars } from '../src/avatars/userAvatars.js';
 import { LIVE_CROWD_PEOPLE, liveCastingKey } from '../src/casting/live.js';
 import { performanceLevels } from '../src/casting/video.js';
-import { layOut, type CastingTimeline } from '../src/casting/timeline.js';
+import { layOut, layOutStage, type CastingTimeline } from '../src/casting/timeline.js';
 import { lineVoices } from '../src/casting/voices.js';
 import { storedCastingScript, type CastingScript, type ScriptLine } from '../src/casting/writer.js';
 import { EventHub } from '../src/events.js';
@@ -123,14 +123,14 @@ describe('the live casting', () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   /** A finished script (for the avatar) and soundtrack (its timeline, its WAV: a tone growing louder). */
-  const soundtrack = (avatarId: string) => {
+  const soundtrack = (avatarId: string, made: { script: unknown; timeline: CastingTimeline; options: object } = { script: stored, timeline, options: { singerVoice: { description: 'x', seed: 1, referenceText: 'x' } } }) => {
     store.insertTask({ id: 'script-1', ownerId: 'me', songId, kind: 'castingScript', input: '', startedAt: 't', options: { avatarId, outcome: 'threeOne', title: 'Electric Daydream', singerName: 'Kesha', singerDescription: null, avatarName: 'Mia' } });
-    store.setTaskState('script-1', { state: 'done', result: stored, message: null, finishedAt: 't1' });
-    store.insertTask({ id: 'sound-1', ownerId: 'me', songId, kind: 'castingSoundtrack', input: canonical, startedAt: 't', options: { scriptTaskId: 'script-1', singerVoice: { description: 'x', seed: 1, referenceText: 'x' } } });
-    store.setTaskState('sound-1', { state: 'done', result: { ...timeline, music: { applause: 'a.wav' } }, message: null, finishedAt: 't2' });
+    store.setTaskState('script-1', { state: 'done', result: made.script, message: null, finishedAt: 't1' });
+    store.insertTask({ id: 'sound-1', ownerId: 'me', songId, kind: 'castingSoundtrack', input: canonical, startedAt: 't', options: { scriptTaskId: 'script-1', ...made.options } });
+    store.setTaskState('sound-1', { state: 'done', result: { ...made.timeline, music: { applause: 'a.wav' } }, message: null, finishedAt: 't2' });
     const out = join(dir, 'files', 'sound-1', 'soundtrack');
     mkdirSync(out, { recursive: true });
-    const seconds = Math.ceil(timeline.durationSeconds) + 1;
+    const seconds = Math.ceil(made.timeline.durationSeconds) + 1;
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=sin(440*2*PI*t)*t/${seconds}:s=22050:d=${seconds}`, '-c:a', 'pcm_s16le', join(out, 'casting.wav')]);
     return join(out, 'casting.wav');
   };
@@ -164,6 +164,25 @@ describe('the live casting', () => {
     expect(portrait).toMatchObject({ compositionId: 'CastingVideoPortrait', width: 1080, height: 1920 });
   });
 
+  it('live manifest for a stage casting', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    const L = (speaker: string, text: string, vote?: string) => ({ speaker, text, delivery: 'dry', gesture: 'nod', ...(vote ? { vote } : {}) });
+    const stage = {
+      format: 'stage',
+      outcome: 'threeOne',
+      votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'no' },
+      lines: [L('love', 'Lovely.'), L('ice', 'Votes please.'), L('nicky', 'Yes.', 'yes'), L('love', 'Yes.', 'yes'), L('bob', 'No.', 'no'), L('ice', 'Yes.', 'yes')],
+    };
+    const sections = songTiming(song).sections;
+    const spoken = new Map(lineVoices(storedCastingScript(stage), null, '/voices').map((r) => [r.id, { seconds: 2, levels: [0.1, 0.4, 0.2] }]));
+    const stageTimeline = layOutStage({ script: stage as never, spoken, sections, exportSeconds: sections.at(-1)!.endSeconds, binSeconds: 0.05, scriptTaskId: 'script-1' });
+    soundtrack(mia.id, { script: stage, timeline: stageTimeline, options: {} });
+    const m = await tasks.liveCasting('me', songId, choice);
+    // The engine's own schema parsed the input (castingVideoInput), and the manifest carries the stage timeline.
+    expect((m.props as { input: { timeline: { format: string; votesAt: object } } }).input.timeline.format).toBe('stage');
+    expect(planned[0]!.input.timeline).toMatchObject({ format: 'stage' });
+    expect(m.durationSeconds).toBeCloseTo(stageTimeline.durationSeconds, 3);
+  });
   it('serves files that every casting has from one shared folder, and keeps a casting’s different files its own', async () => {
     const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
     soundtrack(mia.id);

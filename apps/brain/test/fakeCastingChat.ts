@@ -16,6 +16,17 @@ export const SHOW: CastingPlan = {
   cameras: { backstage: 'highCorner', door: 'followBehind', performance: 'judgesView' },
 };
 
+/** A valid stage script answer for the votes named in the writer's prompt ("The votes: Ice: yes, Nicky: no, ..."). */
+export function stageAnswerFor(prompt: string): string {
+  const votes = Object.fromEntries([...prompt.matchAll(/(Ice|Nicky|Love|Bob): (yes|no)\b/gu)].map((m) => [m[1]!, m[2]!]));
+  const filler = Array.from({ length: 12 }, () => 'word').join(' ');
+  const L = (speaker: string, text: string, vote?: string) => ({ speaker, text, delivery: 'dry', gesture: 'nod', ...(vote ? { vote } : {}) });
+  const say = (j: string) => L(j, `${votes[j]![0]!.toUpperCase()}${votes[j]!.slice(1)}, from me.`, votes[j]);
+  return JSON.stringify({
+    lines: [L('Love', `The melody is lovely and the chorus lifts, ${filler}.`), L('Nicky', `I felt it, ${filler}.`), L('Bob', `I heard it, ${filler}.`), L('Ice', `Right, your votes, ${filler}.`), say('Nicky'), say('Love'), say('Bob'), say('Ice')],
+  });
+}
+
 /** A fake model: a show plan, and scene plans and lines that pass the writer's checks (each vote said in the judge's
  *  last verdicts turn). `director` answers the director's call. */
 export function fakeChat(director: () => string = () => JSON.stringify(SHOW)): ChatModel & { calls: number; prompts: string[] } {
@@ -38,7 +49,37 @@ export function fakeChat(director: () => string = () => JSON.stringify(SHOW)): C
       const vote = /say plainly, with the word "(yes|no)"/u.exec(system)?.[1];
       return line(vote ? `, ${vote}` : '');
     },
+    // The stage writer's one streamed call: a valid script for the votes in its prompt.
+    stream: async (messages: readonly { content: string }[], _options: { thinking: boolean }, onText: (soFar: string) => void): Promise<string> => {
+      fake.calls += 1;
+      fake.prompts.push(messages.map((m) => m.content).join('\n'));
+      const answer = stageAnswerFor(messages[0]!.content);
+      onText(answer);
+      return answer;
+    },
   };
   return fake;
 }
 
+
+/** A fake model that streams: each answer in `answers` in turn (the last repeats), in small pieces; with
+ *  `cutAfter` set, the stream rejects after that many characters of the first answer, as a dropped connection does. */
+export function fakeStreamChat(answers: readonly string[], cutAfter?: number): ChatModel & { calls: number; prompts: string[] } {
+  const fake = {
+    calls: 0,
+    prompts: [] as string[],
+    complete: async (): Promise<string> => {
+      throw new Error('fakeStreamChat: complete() is not expected');
+    },
+    stream: async (messages: readonly { content: string }[], _options: { thinking: boolean }, onText: (soFar: string) => void): Promise<string> => {
+      const answer = answers[Math.min(fake.calls, answers.length - 1)]!;
+      fake.prompts.push(messages.map((m) => m.content).join('\n'));
+      fake.calls += 1;
+      const limit = fake.calls === 1 && cutAfter !== undefined ? cutAfter : answer.length;
+      for (let at = 0; at < limit; at += 40) onText(answer.slice(0, Math.min(at + 40, limit)));
+      if (limit < answer.length) throw new Error('the language model stopped streaming before it finished its answer');
+      return answer;
+    },
+  };
+  return fake;
+}

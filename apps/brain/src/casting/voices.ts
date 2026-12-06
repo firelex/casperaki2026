@@ -41,9 +41,12 @@ export interface LineRequest {
 
 export const VOICES_STAGE = 'voices';
 
-function voiceOf(speaker: Speaker, singer: Voice): Voice {
+function voiceOf(speaker: Speaker, singer: Voice | null): Voice {
   if (speaker === 'narrator') return NARRATOR_VOICE;
-  if (speaker === 'singer') return singer;
+  if (speaker === 'singer') {
+    if (!singer) throw new Error('casting: the script has a line for the singer but no singer voice was given');
+    return singer;
+  }
   return JUDGES.find((j) => j.id === speaker)!.voice;
 }
 
@@ -51,7 +54,7 @@ function voiceOf(speaker: Speaker, singer: Voice): Voice {
 export const JUDGE_VOICES_DIR = 'judge-voices';
 
 /** The speech service's request for every line of the script, in order; recorded references are in voicesDir. */
-export function lineVoices(script: CastingScript, singer: Voice, voicesDir: string): LineRequest[] {
+export function lineVoices(script: CastingScript, singer: Voice | null, voicesDir: string): LineRequest[] {
   return scriptScenes(script).flatMap(({ scene, lines }) =>
     lines.map((l, i) => {
       const v = voiceOf(l.speaker, singer);

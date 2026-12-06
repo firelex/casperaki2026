@@ -5,10 +5,14 @@
 import { AFTER_SONG, DEFAULT_CASTING_PLAN, segmentOrderProblem, type CastingPlan, type MomentKind, type SegmentKind } from '@casperaki/video';
 
 import { cutOf, performanceCut, type SongSpan } from './performanceCut.js';
-import { lineId, type CastingScript, type Gesture, type ScriptLine, type Speaker } from './writer.js';
+import { JUDGES, type JudgeId } from './cast.js';
+import type { StageScript } from './stageWriter.js';
+import { lineId, type SceneId, type ShowScript, type Gesture, type ScriptLine, type Speaker } from './writer.js';
 
 export type { SegmentKind };
-export interface CastingTimeline {
+/** The show format's timeline (a stored one from before the stage format has no `format`). */
+export interface ShowTimeline {
+  readonly format?: 'show';
   readonly binSeconds: number;
   readonly durationSeconds: number;
   /** The show's parts in SEGMENT_ORDER: backstage, the plan's moments before the song around the stage door, the
@@ -44,6 +48,15 @@ export interface CastingTimeline {
   readonly doorMusic: { readonly startSeconds: number; readonly seconds: number };
 }
 
+/** The stage format's timeline: the performance from 0 s, then the judges' panel. No plan, no door, no votes but the
+ *  judges': `votesAt` is the start of each judge's vote line. */
+export interface StageTimeline extends Omit<ShowTimeline, 'format' | 'plan' | 'doorMusic'> {
+  readonly format: 'stage';
+  readonly votesAt: Readonly<Record<JudgeId, number>>;
+}
+export type CastingTimeline = ShowTimeline | StageTimeline;
+type TimelineLine = ShowTimeline['lines'][number];
+
 /** Pauses between two lines of one segment, varied so the talk does not tick like a clock (the owner: "they speak
  *  robotically at fixed intervals"): the narrator 0.3-0.6 s; people 0.2-0.75 s, and a short interjection (8 words or
  *  fewer) by someone other than the last speaker sometimes cuts in, up to 0.25 s before the line before ends. */
@@ -78,12 +91,48 @@ export const APPLAUSE_LEAD = 2.5;
 export const FANFARE_EARLY = 0.5;
 /** The first judge starts talking this long before the fanfare ends (the owner: "the judges' intro could come earlier"). */
 export const FANFARE_OVERLAP = 1.5;
+/** In a stage the applause plays alone this long after the song's fade, while the judges' windows fly in, before the
+ *  first line. */
+export const PANEL_ENTRY = 4;
+/** The stage's judges' segment ends this long after the last line. The engine fades the final tally in over 0.4 s at the
+ *  end of Ice's vote line and starts the end card at max(last line end + 0.8, duration - 3): with 6 s the end card starts
+ *  3 s after the last line, so the tally is on screen for about 2.5 s before the end card darkens it (with 3 s it was 0.4 s). */
+export const JUDGES_TAIL = 6;
 /** The final applause comes in this long before the last line ends (the owner: "the final applause can start a bit
  *  earlier"). */
 export const FINAL_APPLAUSE_EARLY = 1.5;
 
+/** Lays one scene's lines one after another from `from`: the gaps between them varied (the narrator's, the talkers'
+ *  `gap`, a short interjection cutting in), fixed by the script task's id. Returns the lines and where the last ends. */
+function spaceLines(args: {
+  scene: SceneId;
+  sceneLines: readonly ScriptLine[];
+  from: number;
+  spoken: ReadonlyMap<string, { seconds: number; levels: readonly number[] }>;
+  scriptTaskId: string;
+  gap: readonly [number, number];
+}): { lines: TimelineLine[]; end: number } {
+  const lines: TimelineLine[] = [];
+  let t = args.from;
+  args.sceneLines.forEach((l, i) => {
+    const id = lineId(args.scene, i);
+    const got = args.spoken.get(id);
+    if (!got) throw new Error(`casting: the line ${id} was not spoken`);
+    if (i > 0) {
+      const prev = args.sceneLines[i - 1]!;
+      const u = unitHash(`${args.scriptTaskId}:${id}:gap`);
+      const cutIn =
+        l.speaker !== 'narrator' && l.speaker !== prev.speaker && l.text.split(/\s+/u).filter(Boolean).length <= INTERJECTION_WORDS && unitHash(`${args.scriptTaskId}:${id}:cut`) < CUT_IN_CHANCE;
+      t += l.speaker === 'narrator' ? between(NARRATOR_GAP, u) : cutIn ? between(OVERLAP, u) : between(args.gap, u);
+    }
+    lines.push({ id, speaker: l.speaker, text: l.text, gesture: l.gesture, startSeconds: t, endSeconds: t + got.seconds, levels: got.levels });
+    t += got.seconds;
+  });
+  return { lines, end: t };
+}
+
 export function layOut(args: {
-  script: CastingScript;
+  script: ShowScript;
   spoken: ReadonlyMap<string, { seconds: number; levels: readonly number[] }>;
   sections: readonly { name: string; startSeconds: number; endSeconds: number }[];
   exportSeconds: number;
@@ -93,7 +142,7 @@ export function layOut(args: {
   outroSeconds: number;
   binSeconds: number;
   scriptTaskId: string;
-}): CastingTimeline {
+}): ShowTimeline {
   const cut = performanceCut(args.sections);
   const chorusEnd = cut.spans.at(-1)!.toSeconds;
   if (chorusEnd + PERFORMANCE_FADE > args.exportSeconds) {
@@ -107,26 +156,13 @@ export function layOut(args: {
   if (written.join() !== planned.join()) throw new Error(`casting: the script's moments (${written.join(', ')}) are not its plan's (${planned.join(', ')})`);
   const momentLines = new Map(args.script.moments.map((m) => [m.kind, m.lines]));
   const segments: { kind: SegmentKind; startSeconds: number; endSeconds: number }[] = [];
-  const lines: CastingTimeline['lines'][number][] = [];
+  const lines: TimelineLine[] = [];
   let t = 0;
   const speak = (scene: 'backstage' | MomentKind, sceneLines: readonly ScriptLine[], lead: number, tail: number) => {
     const start = t;
-    t += lead;
-    sceneLines.forEach((l, i) => {
-      const id = lineId(scene, i);
-      const got = args.spoken.get(id);
-      if (!got) throw new Error(`casting: the line ${id} was not spoken`);
-      if (i > 0) {
-        const prev = sceneLines[i - 1]!;
-        const u = unitHash(`${args.scriptTaskId}:${id}:gap`);
-        const cutIn =
-          l.speaker !== 'narrator' && l.speaker !== prev.speaker && l.text.split(/\s+/u).filter(Boolean).length <= INTERJECTION_WORDS && unitHash(`${args.scriptTaskId}:${id}:cut`) < CUT_IN_CHANCE;
-        t += l.speaker === 'narrator' ? between(NARRATOR_GAP, u) : cutIn ? between(OVERLAP, u) : between(scene === 'meeting' ? MEETING_GAP : TALK_GAP, u);
-      }
-      lines.push({ id, speaker: l.speaker, text: l.text, gesture: l.gesture, startSeconds: t, endSeconds: t + got.seconds, levels: got.levels });
-      t += got.seconds;
-    });
-    t += tail;
+    const laid = spaceLines({ scene, sceneLines, from: t + lead, spoken: args.spoken, scriptTaskId: args.scriptTaskId, gap: scene === 'meeting' ? MEETING_GAP : TALK_GAP });
+    lines.push(...laid.lines);
+    t = laid.end + tail;
     segments.push({ kind: scene, startSeconds: start, endSeconds: t });
   };
   const moment = (kind: MomentKind) => momentLines.get(kind);
@@ -149,7 +185,7 @@ export function layOut(args: {
   // After the song: the applause has the first moment's lead to itself; the closing music plays after the last one.
   const after = AFTER_SONG.filter((k) => momentLines.has(k));
   after.forEach((kind, i) => speak(kind, moment(kind)!, i === 0 ? APPLAUSE_LEAD : 0, i === after.length - 1 ? args.outroSeconds : AIR));
-  const problem = segmentOrderProblem(segments.map((s) => s.kind));
+  const problem = segmentOrderProblem(segments.map((s) => s.kind), 'show');
   if (problem) throw new Error(`casting: the timeline's segments are not a show (${problem})`);
   return {
     binSeconds: args.binSeconds,
@@ -163,6 +199,53 @@ export function layOut(args: {
     applauseStartSeconds: perf.startSeconds + PERFORMANCE_LEAD + songTo,
     finalApplauseStartSeconds: Math.max(lines.at(-1)!.startSeconds, lines.at(-1)!.endSeconds - FINAL_APPLAUSE_EARLY),
     doorMusic: { startSeconds: doorStart - FANFARE_EARLY, seconds: args.entranceSeconds },
+  };
+}
+
+/** The stage format's timeline: the song's performance from 0 s (a PERFORMANCE_LEAD of silence, the recut song, its
+ *  fade), then the judges' segment: PANEL_ENTRY of applause alone, the lines, JUDGES_TAIL. */
+export function layOutStage(args: {
+  script: StageScript;
+  spoken: ReadonlyMap<string, { seconds: number; levels: readonly number[] }>;
+  sections: readonly { name: string; startSeconds: number; endSeconds: number }[];
+  exportSeconds: number;
+  binSeconds: number;
+  scriptTaskId: string;
+}): StageTimeline {
+  const cut = performanceCut(args.sections);
+  const chorusEnd = cut.spans.at(-1)!.toSeconds;
+  if (chorusEnd + PERFORMANCE_FADE > args.exportSeconds) {
+    throw new Error(`casting: the song's first chorus ends at ${chorusEnd.toFixed(1)} s (plus a ${PERFORMANCE_FADE} s fade), but its export is only ${args.exportSeconds.toFixed(1)} s long`);
+  }
+  const performanceEnd = PERFORMANCE_LEAD + cut.seconds + PERFORMANCE_FADE;
+  const laid = spaceLines({ scene: 'judges', sceneLines: args.script.lines, from: performanceEnd + PANEL_ENTRY, spoken: args.spoken, scriptTaskId: args.scriptTaskId, gap: TALK_GAP });
+  if (laid.lines.length === 0) throw new Error('casting: the stage script has no lines');
+  const end = laid.end + JUDGES_TAIL;
+  const votesAt = {} as Record<JudgeId, number>;
+  for (const { id } of JUDGES) {
+    const at = args.script.lines.flatMap((l, i) => (l.speaker === id && l.vote !== undefined ? [laid.lines[i]!.startSeconds] : []));
+    if (at.length !== 1) throw new Error(`casting: ${id} has ${at.length} vote lines in the stage script; each judge needs exactly one`);
+    votesAt[id] = at[0]!;
+  }
+  const segments = [
+    { kind: 'performance' as const, startSeconds: 0, endSeconds: performanceEnd },
+    { kind: 'judges' as const, startSeconds: performanceEnd, endSeconds: end },
+  ];
+  const problem = segmentOrderProblem(segments.map((s) => s.kind), 'stage');
+  if (problem) throw new Error(`casting: the timeline's segments are not a stage (${problem})`);
+  const last = laid.lines.at(-1)!;
+  return {
+    format: 'stage',
+    binSeconds: args.binSeconds,
+    durationSeconds: end,
+    segments,
+    lines: laid.lines,
+    performance: { songFromSeconds: 0, songToSeconds: cut.seconds, fadeSeconds: PERFORMANCE_FADE, videoStartSeconds: PERFORMANCE_LEAD },
+    songSpans: cut.spans,
+    scriptTaskId: args.scriptTaskId,
+    applauseStartSeconds: PERFORMANCE_LEAD + cut.seconds,
+    finalApplauseStartSeconds: Math.max(last.startSeconds, last.endSeconds - FINAL_APPLAUSE_EARLY),
+    votesAt,
   };
 }
 
@@ -180,7 +263,7 @@ export function storedCastingTimeline(result: unknown): CastingTimeline {
   if (typeof result !== 'object' || result === null || !Array.isArray((result as { segments?: unknown }).segments)) {
     throw new Error('casting: the stored soundtrack has no timeline segments');
   }
-  const directed = 'plan' in result ? (result as CastingTimeline) : undirected(result);
+  const directed = 'plan' in result || (result as { format?: unknown }).format === 'stage' ? (result as CastingTimeline) : undirected(result);
   if ('songSpans' in result) {
     cutOf(directed.songSpans);
     return directed;
@@ -190,8 +273,8 @@ export function storedCastingTimeline(result: unknown): CastingTimeline {
   return { ...directed, songSpans: [{ fromSeconds: 0, toSeconds: songTo }] };
 }
 
-function undirected(result: object): CastingTimeline {
-  const r = result as Omit<CastingTimeline, 'segments' | 'plan'> & { segments: { kind: string; startSeconds: number; endSeconds: number }[] };
+function undirected(result: object): ShowTimeline {
+  const r = result as Omit<ShowTimeline, 'segments' | 'plan'> & { segments: { kind: string; startSeconds: number; endSeconds: number }[] };
   const kinds = r.segments.map((s) => s.kind);
   if (kinds.join() !== UNDIRECTED_SEGMENTS.join()) throw new Error(`casting: the stored timeline has no plan and its segments (${kinds.join(', ')}) are not the five of a timeline from before the director`);
   return { ...r, segments: r.segments.map((s) => ({ ...s, kind: (s.kind === 'talk' ? 'meeting' : s.kind) as SegmentKind })), plan: DEFAULT_CASTING_PLAN };

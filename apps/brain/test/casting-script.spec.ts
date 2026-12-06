@@ -13,7 +13,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { UserAvatars } from '../src/avatars/userAvatars.js';
 import { EventHub } from '../src/events.js';
-import { DEFAULT_CASTING_PLAN, type CastingPlan } from '@casperaki/video';
 import { createCastingRouter } from '../src/routes/casting.js';
 import { hashCanonical } from '../src/routes/songs.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
@@ -22,7 +21,8 @@ import { BackgroundTasks, TaskError } from '../src/tasks/tasks.js';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const recipe = { pack: 'drophunter', parts: { body: '0' }, textures: {}, colors: {} };
 
-import { fakeChat, SHOW } from './fakeCastingChat.js';
+import { storedCastingScript } from '../src/casting/writer.js';
+import { fakeChat } from './fakeCastingChat.js';
 
 let dir: string;
 let store: SongsStore;
@@ -81,7 +81,7 @@ describe('starting a casting script', () => {
     refused(() => tasks.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'maybe' }), 400, 'invalid_outcome');
     refused(() => tasks.startCastingScript('someone', songId, { avatarId: mia.id, outcome: 'fourYes' }), 404, 'not_found');
   });
-  it('writes the script, scene by scene, and finishes done (nothing to put into the song)', async () => {
+  it('a new casting script is a stage script written in one call', async () => {
     sung('kesha');
     const mia = avatar('kesha');
     const task = tasks.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'threeOne' });
@@ -89,69 +89,32 @@ describe('starting a casting script', () => {
     refused(() => tasks.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'threeOne' }), 409, 'already_running');
     await tasks.idle();
     const done = store.getTask('me', task.id)!;
+    expect(done.message ?? null).toBeNull();
     expect(done.state).toBe('done');
-    const script = done.result as { plan: CastingPlan; moments: { kind: string; lines: { speaker: string }[] }[] };
-    // The director's plan is stored with the script, which follows it.
-    expect(script.plan).toEqual(SHOW);
-    expect(script.moments.map((m) => m.kind)).toEqual(['meeting', 'verdicts']);
-    expect(script.moments[0]!.lines.map((l) => l.speaker)).toContain('singer');
-    expect(script.moments[1]!.lines.at(-1)!.speaker).toBe('singer');
-    expect(done.steps.map((s) => [s.id, s.state])).toEqual([['plan', 'done'], ['backstage', 'done'], ['meeting', 'done'], ['verdicts', 'done']]);
+    const script = storedCastingScript(done.result);
+    expect(script).toMatchObject({ format: 'stage', outcome: 'threeOne' });
+    expect('lines' in script && script.lines.map((l) => l.speaker)).toEqual(['love', 'nicky', 'bob', 'ice', 'nicky', 'love', 'bob', 'ice']);
+    // No director call and no scene calls: one streamed call.
+    expect(chat.calls).toBe(1);
+    expect(chat.prompts[0]).not.toMatch(/^You are the director/u);
+    expect(done.steps.map((s) => [s.id, s.state, s.text])).toEqual([['judges', 'done', '8 lines']]);
   });
-  it('shows the director the owner\'s last five shows, newest first, a show from before the director as the default plan', async () => {
+  it('fails the script naming the problem when the chat cannot stream', async () => {
     sung('kesha');
     const mia = avatar('kesha');
-    const done = (id: string, finishedAt: string, result: unknown) => {
-      store.insertTask({ id, ownerId: 'me', songId, kind: 'castingScript', input: '', startedAt: 't', options: {} });
-      store.setTaskState(id, { state: 'done', result, message: null, finishedAt });
-    };
-    const l = (speaker: string) => ({ speaker, text: 'Hi.', delivery: 'x', gesture: 'nod' });
-    const lines = { outcome: 'fourYes', votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'yes' }, backstage: [l('narrator')] };
-    // Six shows: the oldest (from before the director) falls outside the last five.
-    done('old', '2026-12-01T00:00:00Z', { ...lines, banter: [l('bob')], verdicts: [l('ice')] });
-    for (let i = 1; i <= 5; i++) done(`s${i}`, `2026-12-0${i + 1}T00:00:00Z`, { ...lines, plan: { ...SHOW, narrator: { ...SHOW.narrator, angle: (['backstory', 'nerves', 'theSong', 'stakes', 'comeback'] as const)[i - 1] } }, moments: [] });
-    // Someone else's show is not the owner's.
-    store.insertTask({ id: 'theirs', ownerId: 'you', songId: '', kind: 'castingScript', input: '', startedAt: 't', options: {} });
-    store.setTaskState('theirs', { state: 'done', result: { ...lines, plan: { ...SHOW, narrator: { ...SHOW.narrator, angle: 'theJudges' } }, moments: [] }, message: null, finishedAt: '2026-12-09T00:00:00Z' });
-    const task = tasks.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'fourYes' });
-    await tasks.idle();
-    expect(store.getTask('me', task.id)!.state).toBe('done');
-    const prompt = chat.prompts.find((p) => p.startsWith('You are the director'))!;
-    const angles = [...prompt.matchAll(/^\d\. .*narrator angle: (\w+)/gmu)].map((m) => m[1]);
-    expect(angles).toEqual(['comeback', 'stakes', 'theSong', 'nerves', 'backstory']);
-    expect(prompt).toMatch(/do not repeat their run of moments and lengths/);
-    expect(prompt).not.toContain('theJudges;');
-  });
-  it('reads a show from before the director as the default plan', async () => {
-    sung('kesha');
-    const mia = avatar('kesha');
-    const l = (speaker: string) => ({ speaker, text: 'Hi.', delivery: 'x', gesture: 'nod' });
-    store.insertTask({ id: 'old', ownerId: 'me', songId, kind: 'castingScript', input: '', startedAt: 't', options: {} });
-    store.setTaskState('old', { state: 'done', result: { outcome: 'fourYes', votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'yes' }, backstage: [l('narrator')], banter: [l('bob')], verdicts: [l('ice')] }, message: null, finishedAt: '2026-12-01T00:00:00Z' });
-    tasks.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'fourYes' });
-    await tasks.idle();
-    const prompt = chat.prompts.find((p) => p.startsWith('You are the director'))!;
-    expect(prompt).toContain(`1. talk: meeting (medium, ice+singer), verdicts (medium, ice+nicky+love+bob+singer); narrator angle: ${DEFAULT_CASTING_PLAN.narrator.angle}`);
-  });
-  it('fails the script with a plan that breaks the rules, quoting it and naming why, before a line is written', async () => {
-    sung('kesha');
-    const mia = avatar('kesha');
-    const bad = JSON.stringify({ ...SHOW, moments: [...SHOW.moments].reverse() });
+    const { stream: _stream, ...noStream } = fakeChat();
     const t2 = new BackgroundTasks({
       store,
       events: new EventHub(),
       hash: hashCanonical,
       clock: () => new Date().toISOString(),
-      casting: { chat: (chat = fakeChat(() => bad)), avatars, findSinger: () => ({ name: 'Kesha', description: null }) },
+      casting: { chat: noStream, avatars, findSinger: () => ({ name: 'Kesha', description: null }) },
     });
     const task = t2.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'fourYes' });
     await t2.idle();
     const failed = store.getTask('me', task.id)!;
     expect(failed.state).toBe('failed');
-    expect(failed.message).toMatch(/casting director: the plan still breaks the show's rules after one correction \(the moments are out of order/);
-    expect(failed.message).toContain(bad);
-    // The director planned, was corrected once and failed again: no line was written.
-    expect(chat.calls).toBe(2);
+    expect(failed.message).toMatch(/the chat model cannot stream/);
   });
 });
 
