@@ -2,7 +2,9 @@
 // the user's hardware). The player's own scene is stepped frame by frame, not in real time: each frame is drawn (the 3D
 // canvas, then the flat overlay over it), copied into one frame of the video and handed to the browser's H.264 encoder
 // (WebCodecs: the browser picks the GPU's encoder where there is one); the whole soundtrack goes to the browser's AAC encoder; mediabunny writes the
-// MP4. A browser without those encoders gets a plain message saying so.
+// MP4. The viewer chooses the file's name and folder first (the browser's save dialog, opened by the click: a download
+// started minutes after the click is blocked by the browser); the finished video is written there and checked. A browser
+// without the encoders or the save dialog gets a plain message saying so.
 import { AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, canEncodeAudio, canEncodeVideo } from 'mediabunny';
 
 /** Frames per second of the exported video. */
@@ -37,6 +39,9 @@ export function checkSoundtrackLength(soundSeconds: number, timelineSeconds: num
 
 /** Why this browser cannot export the casting, or null when it can. */
 export async function exportUnsupported(width: number, height: number, sound: { sampleRate: number; numberOfChannels: number }): Promise<string | null> {
+  if (typeof window === 'undefined' || !('showSaveFilePicker' in window)) {
+    return 'This browser cannot save a file where you choose. Use Chrome or Edge on a computer to export the MP4.';
+  }
   if (typeof VideoEncoder === 'undefined' || typeof AudioEncoder === 'undefined') {
     return 'This browser cannot make videos itself. Use Chrome or Edge on a computer to export the MP4.';
   }
@@ -134,15 +139,32 @@ export async function renderMp4(args: RenderMp4Args): Promise<Blob> {
   return new Blob([buffer], { type: 'video/mp4' });
 }
 
-/** Hands `blob` to the browser as a download named `name`. */
-export function saveBlob(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  // The download has its own copy once it has started.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+/** The parts of the File System Access API the export uses (Chrome and Edge; not in TypeScript's DOM types). */
+export interface SaveFile {
+  readonly name: string;
+  createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }>;
+  getFile(): Promise<File>;
+}
+type SavePicker = (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<SaveFile>;
+
+/** The browser's save dialog for an MP4 named `suggestedName`: the file chosen, or null when the viewer closed the
+ *  dialog. Call it from the click itself (the browser opens the dialog only then). */
+export async function pickMp4File(suggestedName: string): Promise<SaveFile | null> {
+  const picker = (window as unknown as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
+  if (!picker) throw new Error('This browser cannot save a file where you choose. Use Chrome or Edge on a computer to export the MP4.');
+  try {
+    return await picker.call(window, { suggestedName, types: [{ description: 'MP4 video', accept: { 'video/mp4': ['.mp4'] } }] });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') return null;
+    throw err;
+  }
+}
+
+/** Writes `blob` into `file` and checks the file then holds all of it. */
+export async function writeMp4(file: SaveFile, blob: Blob): Promise<void> {
+  const out = await file.createWritable();
+  await out.write(blob);
+  await out.close();
+  const written = (await file.getFile()).size;
+  if (written !== blob.size) throw new Error(`The MP4 export: "${file.name}" holds ${written} bytes after writing, not the video's ${blob.size}.`);
 }
