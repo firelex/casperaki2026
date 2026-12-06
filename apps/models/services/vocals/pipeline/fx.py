@@ -820,6 +820,102 @@ def _apply(m: dict, take: np.ndarray, start_s: float, bpm: float, far_notes: lis
     return patch, at, p1, start_s
 
 
+# Loose versions (owner 2026-12-05: "When I set the vocals to loose, from tight, the vocal fx (like underwater)
+# disappear"). A take sung since 2026-12-05 has a tight version (put on the beat, pipeline.tighten: the as-sung audio
+# time-stretched phrase by phrase) and a loose one (as sung). Its patches are made on the tight version; the loose one has
+# the same words at other times. time_map finds where (MFCC frames of the two lined up by dynamic time warping), and
+# loose_patch puts each patch there: a replace patch is time-stretched onto the loose word between its boundaries (each
+# found to the sample by cross-correlating the two takes), its XFADE_S handles kept; an add patch (echoes, reverbs,
+# stutter slices, swells: tempo-locked) moves with its word, unstretched.
+MAP_SR, MAP_HOP = 22050, 256
+MAP_SMOOTH = 9  # frames (about 0.1 s)
+# A replace patch's stretch follows the map at anchors this far apart.
+ANCHOR_EVERY_S = 0.08
+# How far from the map's estimate a replace patch's boundary is searched for, and the window compared there.
+BOUNDARY_SEARCH_S, BOUNDARY_WINDOW_S = 0.03, 0.04
+# The add effects that end on their word's onset (a swell rising into it, a lead-in stutter's slices before it): they
+# move with their end; the others with their start.
+ENDS_ON_ONSET = ("reverse_swell", "stutter")
+
+
+def time_map(tight: np.ndarray, loose: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(tight times, loose times), increasing: where the loose take sings what the tight take sings at each time."""
+    import librosa
+
+    def feats(x):
+        y = librosa.resample(x.mean(axis=1), orig_sr=SR, target_sr=MAP_SR)
+        return librosa.feature.mfcc(y=y, sr=MAP_SR, n_mfcc=20, hop_length=MAP_HOP)
+
+    a, b = feats(tight), feats(loose)
+    _, wp = librosa.sequence.dtw(X=a, Y=b, metric="cosine")
+    wp = wp[::-1]
+    n = a.shape[1]
+    sums, counts = np.zeros(n), np.zeros(n)
+    np.add.at(sums, wp[:, 0], wp[:, 1])
+    np.add.at(counts, wp[:, 0], 1)
+    j = sums / np.maximum(counts, 1)
+    # the warping path moves in whole frames: smoothed over MAP_SMOOTH frames, so a stretch follows the words, not the
+    # frame steps
+    k = MAP_SMOOTH
+    j = np.convolve(np.pad(j, (k // 2, k // 2), mode="edge"), np.ones(k) / k, mode="valid")
+    j = np.maximum.accumulate(j)
+    step = MAP_HOP / MAP_SR
+    return np.arange(n) * step, j * step
+
+
+def to_loose(tmap: tuple[np.ndarray, np.ndarray], t: float) -> float:
+    return float(np.interp(t, tmap[0], tmap[1]))
+
+
+def _boundary(tight: np.ndarray, loose: np.ndarray, t: float, guess: float) -> float:
+    """The loose time of tight time t, searched within BOUNDARY_SEARCH_S of guess: where the loose take's audio best
+    matches (normalised cross-correlation) the tight take's BOUNDARY_WINDOW_S around t."""
+    a, b = tight.mean(axis=1), loose.mean(axis=1)
+    w, r = int(BOUNDARY_WINDOW_S * SR), int(BOUNDARY_SEARCH_S * SR)
+    i, g = int(round(t * SR)), int(round(guess * SR))
+    ref = a[max(0, i - w):i + w]
+    off = i - max(0, i - w)  # where t sits in ref
+    best, best_k = -np.inf, g
+    for k in range(max(off, g - r), min(len(b) - (len(ref) - off), g + r) + 1):
+        seg = b[k - off:k - off + len(ref)]
+        den = float(np.linalg.norm(seg) * np.linalg.norm(ref))
+        c = float(np.dot(seg, ref)) / den if den > 1e-9 else -np.inf
+        if c > best:
+            best, best_k = c, k
+    return best_k / SR
+
+
+def loose_patch(patch: np.ndarray, effect: str, start_s: float, end_s: float, tight: np.ndarray, loose: np.ndarray,
+                tmap) -> tuple[np.ndarray, float, float]:
+    """-> (the patch for the loose take, its start_s, its end_s there) of a patch made on the tight take."""
+    if effect in ADD_EFFECTS:
+        at = end_s if effect in ENDS_ON_ONSET else start_s
+        shift = to_loose(tmap, at) - at
+        return patch, start_s + shift, end_s + shift
+    if effect not in REPLACE_EFFECTS:
+        raise ValueError(f"fx: unknown effect {effect!r}")
+    from . import tighten
+
+    l0 = _boundary(tight, loose, start_s, to_loose(tmap, start_s))
+    l1 = _boundary(tight, loose, end_s, to_loose(tmap, end_s))
+    if not l1 > l0:
+        raise ValueError(f"fx: the loose take has no room for the patch at {start_s:.3f}-{end_s:.3f} s "
+                         f"(found {l0:.3f}-{l1:.3f} s there)")
+    # anchors in the patch's own time: its handles unstretched, the word between them following the map
+    inner = list(np.arange(start_s + ANCHOR_EVERY_S, end_s - ANCHOR_EVERY_S / 2, ANCHOR_EVERY_S))
+    inner_l = [to_loose(tmap, t) for t in inner]
+    anc = [(0.0, 0.0), (XFADE_S, XFADE_S)]
+    for t, lt in zip(inner, inner_l):
+        if l0 < lt < l1 and lt - l0 + XFADE_S > anc[-1][1]:
+            anc.append((t - start_s + XFADE_S, lt - l0 + XFADE_S))
+    anc += [(end_s - start_s + XFADE_S, l1 - l0 + XFADE_S), (end_s - start_s + 2 * XFADE_S, l1 - l0 + 2 * XFADE_S)]
+    n = int(round((l1 - l0 + 2 * XFADE_S) * SR))
+    out = np.stack([tighten.apply(patch[:, c], SR, anc)[:n] for c in range(patch.shape[1])], axis=1)
+    if len(out) < n:
+        out = np.concatenate([out, np.zeros((n - len(out), out.shape[1]), dtype=out.dtype)])
+    return out.astype(np.float32), l0, l1
+
+
 # A section's "previous" left out of the params (not null): a preview that starts before the section raises.
 _NOT_SENT = object()
 
@@ -962,6 +1058,15 @@ def run(params: dict, out_dir, job):
         if len(take) == 0:
             raise ValueError(f"fx: the take of {segment!r} is empty")
         previous = _previous(sec, take.shape[1])
+        loose = None
+        if "loose" in sec:
+            try:
+                loose, lsr = sf.read(io.BytesIO(base64.b64decode(sec["loose"], validate=True)), dtype="float32", always_2d=True)
+            except Exception as e:
+                raise ValueError(f"fx: the loose take of {segment!r} is not a readable WAV file: {e}") from e
+            if lsr != SR or loose.shape[1] != take.shape[1]:
+                raise ValueError(f"fx: the loose take of {segment!r} must be at {SR} Hz with the take's channels")
+        tmap = time_map(take, loose) if loose is not None else None
         st = job.step(segment, f"{segment}: {len(moments)} effects")
         onsets = _onsets(take)
         files, placed, lost = [], 0, []
@@ -994,6 +1099,15 @@ def run(params: dict, out_dir, job):
                 raise ValueError(f"fx: {m['id']} ({m['effect']}, {segment}, '{m['words']}'): {e}") from e
             entry["start_s"] = p0
             entry["end_s"] = p1
+            if loose is not None:
+                try:
+                    lp, l0, l1 = loose_patch(patch, m["effect"], p0, p1, take, loose, tmap)
+                except Exception as e:
+                    raise ValueError(f"fx: {m['id']} ({m['effect']}, {segment}, '{m['words']}') on the loose take: {e}") from e
+                entry["loose_file"] = f"{m['id']}_loose.wav"
+                sf.write(out / entry["loose_file"], lp, SR, subtype="FLOAT")
+                files.append(entry["loose_file"])
+                entry["loose_start_s"], entry["loose_end_s"] = l0, l1
             patches.append(entry)
             placed += 1
         text = f"{segment}: {placed} effects"
@@ -1005,4 +1119,58 @@ def run(params: dict, out_dir, job):
         raise ValueError("fx: no moment could be placed: " + "; ".join(f"{d['id']}: {d['why']}" for d in dropped))
     path = out / "fx.json"
     path.write_text(json.dumps({"patches": patches, "dropped": dropped}, indent=2))
+    return {"file": str(path), "kind": "json"}
+
+
+def run_loose(params: dict, out_dir, job):
+    """The fx_loose stage: loose versions of patches made before (on songs sung with a loose take before Add vocal FX
+    made them itself). params: {"sections": [{"segment", "audio" (the tight take, base64 WAV), "loose" (the loose
+    take), "patches": [{"id", "effect", "start_s", "end_s", "audio" (the patch, base64 WAV)}]}]}. Writes <id>_loose.wav
+    per patch and fx_loose.json: {"patches": [{"id", "segment", "loose_file", "loose_start_s", "loose_end_s"}]}."""
+    import soundfile as sf
+
+    def wav(b64: str, what: str) -> np.ndarray:
+        try:
+            x, sr = sf.read(io.BytesIO(base64.b64decode(b64, validate=True)), dtype="float32", always_2d=True)
+        except Exception as e:
+            raise ValueError(f"fx_loose: {what} is not a readable WAV file: {e}") from e
+        if sr != SR or len(x) == 0:
+            raise ValueError(f"fx_loose: {what} must be a non-empty WAV at {SR} Hz")
+        return x
+
+    _need(params, ("sections",), "the params")
+    sections = params["sections"]
+    if not isinstance(sections, list) or not sections:
+        raise ValueError("fx_loose: param 'sections' must be a non-empty list")
+    out, done, seen = Path(out_dir), [], set()
+    for si, sec in enumerate(sections):
+        job.check_cancelled()
+        _need(sec, ("segment", "audio", "loose", "patches"), f"sections[{si}]")
+        segment = sec["segment"]
+        take, loose = wav(sec["audio"], f"the take of {segment!r}"), wav(sec["loose"], f"the loose take of {segment!r}")
+        if loose.shape[1] != take.shape[1]:
+            raise ValueError(f"fx_loose: the loose take of {segment!r} must have the take's channels")
+        if not isinstance(sec["patches"], list) or not sec["patches"]:
+            raise ValueError(f"fx_loose: param 'patches' of section {segment!r} must be a non-empty list")
+        st = job.step(segment, f"{segment}: {len(sec['patches'])} effects onto the loose take")
+        tmap = time_map(take, loose)
+        files = []
+        for pi, p in enumerate(sec["patches"]):
+            _need(p, ("id", "effect", "start_s", "end_s", "audio"), f"sections[{si}].patches[{pi}]")
+            pid = p["id"]
+            if not isinstance(pid, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]+", pid) or ".." in pid or pid in seen:
+                raise ValueError(f"fx_loose: patch id {pid!r} must be a unique string of letters, digits and _ . : -")
+            seen.add(pid)
+            try:
+                lp, l0, l1 = loose_patch(wav(p["audio"], f"patch {pid}"), p["effect"], _number(p["start_s"], "start_s"),
+                                         _number(p["end_s"], "end_s"), take, loose, tmap)
+            except Exception as e:
+                raise ValueError(f"fx_loose: {pid} ({p['effect']}, {segment}): {e}") from e
+            name = f"{pid}_loose.wav"
+            sf.write(out / name, lp, SR, subtype="FLOAT")
+            files.append(name)
+            done.append({"id": pid, "segment": segment, "loose_file": name, "loose_start_s": l0, "loose_end_s": l1})
+        st.done(f"{segment}: {len(files)} effects", {"placed": len(files)}, files)
+    path = out / "fx_loose.json"
+    path.write_text(json.dumps({"patches": done}, indent=2))
     return {"file": str(path), "kind": "json"}

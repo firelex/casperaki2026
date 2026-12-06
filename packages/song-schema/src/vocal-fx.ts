@@ -116,6 +116,16 @@ export const VocalFxSchema = z
      *  section with the same group are other effects at the same place, of which at most one plays (setVocalFxOn and
      *  approveVocalFx keep it so). Absent: a group of its own (every effect made before alternatives). */
     group: z.string().min(1).optional(),
+    /** The patch for the take's loose version (as sung, played with Tightening off; owner 2026-12-05: "When I set the
+     *  vocals to loose, from tight, the vocal fx (like underwater) disappear"): the patch time-stretched onto the loose
+     *  take's word (a replace effect) or moved with it (an add effect), stored as vocal-take:<sha256>.ogg, and where it
+     *  plays there (seconds from the section start, without handles). Absent: the effect is silent with Tightening off
+     *  (made on a take with no loose version, or before loose versions were made). */
+    loose: z
+      .object({ sha256: Sha256Schema, durationSeconds: z.number().positive(), startSec: z.number().finite(), endSec: z.number().finite() })
+      .strict()
+      .refine((l) => l.endSec > l.startSec, 'the loose version must end after it starts')
+      .optional(),
   })
   .strict()
   .refine((f) => f.endSec > f.startSec, 'endSec must be greater than startSec')

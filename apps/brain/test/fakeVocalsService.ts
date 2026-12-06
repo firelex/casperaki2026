@@ -148,7 +148,7 @@ function addSingerScript(params: Record<string, unknown>) {
  *  for an add effect);
  *  fx.json places each patch at its word's start less the onset lead (0.03 s). */
 function fxScript(params: Record<string, unknown>) {
-  const sections = params['sections'] as { segment: string; moments: { id: string; effect: string; word_start_s: number; word_end_s: number }[] }[];
+  const sections = params['sections'] as { segment: string; loose?: string; moments: { id: string; effect: string; word_start_s: number; word_end_s: number }[] }[];
   const add = (effect: string) => ['delay_throw', 'reverse_swell', 'stutter', 'echo', 'reverb_throw', 'syllable_delay', 'reverb_bloom'].includes(effect);
   const patches = sections.flatMap((s) =>
     s.moments.map((m) => ({
@@ -158,12 +158,14 @@ function fxScript(params: Record<string, unknown>) {
       ...(add(m.effect) ? { preview_file: `${m.id}_preview.wav`, without_file: `${m.id}_without.wav`, preview_start_s: m.word_start_s - 0.03, preview_end_s: m.word_end_s } : {}),
       start_s: m.word_start_s - 0.03,
       end_s: m.word_end_s,
+      // a take sent with its loose version: each patch's loose version, 0.05 s later (fx.py loose_patch)
+      ...(s.loose !== undefined ? { loose_file: `${m.id}_loose.wav`, loose_start_s: m.word_start_s + 0.02, loose_end_s: m.word_end_s + 0.05 } : {}),
     })),
   );
   const script: Job['script'] = sections.map((s) => ({
     id: s.segment,
     label: `${s.segment}: ${s.moments.length} effects`,
-    files: patches.filter((p) => p.segment === s.segment).flatMap((p) => [p.file, ...(p.preview_file ? [p.preview_file] : []), ...(p.without_file ? [p.without_file] : [])]),
+    files: patches.filter((p) => p.segment === s.segment).flatMap((p) => [p.file, ...(p.preview_file ? [p.preview_file] : []), ...(p.without_file ? [p.without_file] : []), ...(p.loose_file ? [p.loose_file] : [])]),
   }));
   return { script, result: { patches, dropped: [] } };
 }
