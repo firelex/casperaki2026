@@ -193,3 +193,9 @@ export function finalTimelineProps<P extends { input: { timeline: unknown } }>(p
   }
   return { ...props, input: { ...props.input, timeline: finalTimeline } };
 }
+
+/** Whether the show may start its sound by itself: browsers allow it once the viewer has clicked on the page (sticky
+ *  user activation). A browser that does not report it is treated as not allowing it: the Play button waits. */
+export function canAutoStart(nav: { userActivation?: { hasBeenActive: boolean } } | undefined): boolean {
+  return nav?.userActivation?.hasBeenActive === true;
+}

@@ -4,7 +4,7 @@
 // seek bar ends.
 import { describe, expect, it } from 'vitest';
 
-import { clockText, HANDOVER_FADE, judgesArrived, judgesDelay, holdOffset, pendingSchedule, pictureTime, seekLimit, showEnd, singleSchedule, sourcesAt, totalText } from '../src/talent/judgesTiming';
+import { canAutoStart, clockText, HANDOVER_FADE, judgesArrived, judgesDelay, holdOffset, pendingSchedule, pictureTime, seekLimit, showEnd, singleSchedule, sourcesAt, totalText } from '../src/talent/judgesTiming';
 
 // A pending casting: the performance ends (the judges segment starts) at 100 s; the panel's first line would start at
 // 104 s; the hold piece is 34 s long, the verdict music alone from 6.5 s.
@@ -162,5 +162,14 @@ describe('the time shown beside the seek bar', () => {
     expect(totalText(judgesArrived(pending, { arrivedAtShowSeconds: 120, judgesStartSeconds: 100, lateStartSeconds: 104, finalDurationSeconds: 160 }).schedule)).toBe('2:57');
     expect(totalText(judgesArrived(pending, { arrivedAtShowSeconds: 60, judgesStartSeconds: 100, lateStartSeconds: 104, finalDurationSeconds: 160 }).schedule)).toBe('2:40');
     expect(totalText(singleSchedule(180))).toBe('3:00');
+  });
+});
+
+describe('auto-start', () => {
+  it('starts by itself only once the viewer has clicked on the site', () => {
+    expect(canAutoStart({ userActivation: { hasBeenActive: true } })).toBe(true);
+    expect(canAutoStart({ userActivation: { hasBeenActive: false } })).toBe(false);
+    expect(canAutoStart({})).toBe(false);
+    expect(canAutoStart(undefined)).toBe(false);
   });
 });

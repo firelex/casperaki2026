@@ -34,7 +34,7 @@ import {
 } from '@casperaki/video/live';
 
 import type { LiveCastingJudges, LiveCastingManifest } from '../api/liveCasting';
-import { clockText, finalTimelineProps, judgesArrived, pendingSchedule, pictureTime, seekLimit, showEnd, singleSchedule, sourcesAt, totalText, type Piece, type ShowSchedule, type SourceStart } from './judgesTiming';
+import { canAutoStart, clockText, finalTimelineProps, judgesArrived, pendingSchedule, pictureTime, seekLimit, showEnd, singleSchedule, sourcesAt, totalText, type Piece, type ShowSchedule, type SourceStart } from './judgesTiming';
 import { LiveClock } from './liveClock';
 import { LoadingCard, loadingPercent, loadingSteps } from './LoadingCard';
 import { judgesWarmUpTimes, warmUpTimes } from './warmUp';
@@ -577,6 +577,16 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
   }, []);
 
   const controls = (phase.kind === 'ready' || phase.kind === 'paused' || phase.kind === 'playing' || phase.kind === 'ended') && warmingJudges === null;
+  // The show starts by itself once everything is prepared (owner 2026-12-06), when the browser lets the page play sound:
+  // the viewer has clicked on the site since it opened (they submitted the casting, or followed a link inside the
+  // site). A page opened cold may not start sound by itself; then the Play button waits for the click.
+  const autoStarted = useRef(false);
+  const mayAutoStart = canAutoStart(typeof navigator === 'undefined' ? undefined : navigator);
+  useEffect(() => {
+    if (!controls || phase.kind !== 'ready' || autoStarted.current || !mayAutoStart) return;
+    autoStarted.current = true;
+    void play().catch(fail);
+  }, [controls, phase.kind, mayAutoStart, play, fail]);
   return (
     <div className="flex flex-col items-center gap-3">
       <div style={{ width: manifest.width * scale, height: manifest.height * scale, overflow: 'hidden', position: 'relative', background: '#000' }}>
@@ -626,6 +636,9 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
           <button type="button" className="rounded-full bg-white px-6 py-2 font-semibold text-black" onClick={() => void play().catch(fail)}>
             {phase.kind === 'ready' ? 'Play' : 'Resume'}
           </button>
+        ) : null}
+        {controls && phase.kind === 'ready' && !mayAutoStart ? (
+          <span className="self-center text-white/70">Ready: press Play to start the show.</span>
         ) : null}
         {phase.kind === 'playing' ? (
           <button type="button" className="rounded-full bg-white/15 px-6 py-2 text-white" onClick={pause}>
