@@ -20,6 +20,7 @@ import { busDetail, busSettingAction, MixToolError, mixOverview, SetBusSettingPa
 import { songSummary } from './summary.js';
 import { cancelJob, checkJob, JOB_LABELS, JobRefused, jobsText, requireSinger, singersText, type JobsContext } from './jobTools.js';
 import type { JobRequest } from '../tasks/tasks.js';
+import { CHECK_GROUPS, checkText, MAX_CHECK_GROUPS, type CheckGroup, type CheckResult } from '../render/loudnessCheck.js';
 
 /** What the page does for a tool that is not a song edit. */
 export type ClientAction =
@@ -71,6 +72,8 @@ interface ToolContext {
   stale?: Set<Heard>;
   /** The task manager and singers, for the job tools (absent: they refuse). */
   readonly jobs?: JobsContext | undefined;
+  /** The loudness check of this song (render/loudnessCheck.ts; absent: rendering is not set up). */
+  readonly loudness?: { run(song: Song, groups: readonly CheckGroup[]): Promise<CheckResult> } | undefined;
 }
 
 interface ToolDef<S extends z.ZodTypeAny> {
@@ -489,6 +492,18 @@ export const TOOLS = [
       let song = ctx.song;
       for (const step of a.steps) song = songEdit(song, { kind: 'setDrumHit', segments: a.sections, pitch, step, on: a.on });
       return edited(ctx, song, `${a.on ? 'Added' : 'Removed'} ${a.drum} hits at steps ${a.steps.join(', ')} in ${a.sections.join(', ')}.`);
+    },
+  }),
+
+  tool({
+    name: 'check_loudness',
+    description: `Render the song as it is now, mastered as exported, and measure each section's loudness (LUFS) and peak, compared with the last check of this song (and whether the audio changed at all). groups: up to ${MAX_CHECK_GROUPS} of ${CHECK_GROUPS.join(', ')}, each measured alone (20 seconds more each). sections: only report these.`,
+    params: z.object({ sections: z.array(z.string()).min(1).optional(), groups: z.array(z.enum(CHECK_GROUPS)).max(MAX_CHECK_GROUPS).optional() }).strict(),
+    run: async (a, ctx) => {
+      if (!ctx.loudness) throw new ToolError('Loudness checks are not set up here (the brain cannot render). Say so.');
+      for (const s of a.sections ?? []) requireSection(ctx.song, s);
+      const result = await ctx.loudness.run(ctx.song, a.groups ?? []);
+      return { summary: checkText(result, a.sections) };
     },
   }),
 
