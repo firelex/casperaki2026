@@ -75,3 +75,11 @@ the playback:
   line by line, the live manifest; web: the live player mixes the song and the lines as they arrive.
 - casperaki-video (`src/casting`): the 2×2 judges' windows and vote badges (one scene source for the live player and
   the MP4). That work goes on casperaki-video main (the film session pins the brain to it).
+
+## Next steps (not in this work)
+
+- **Play at once** (stage B): the song plays in the browser at once and the judges' lines stream in as they are voiced.
+- **MP4 made on the user's own machine** (owner 2026-12-06): the browser already draws the show; an export steps it
+  frame by frame (as the fast renderer does) and encodes with the browser's WebCodecs (H.264 video, AAC audio on the
+  user's graphics chip), packed into an MP4 by a small JavaScript muxer and downloaded. No server GPU per export. A
+  browser without WebCodecs is told it cannot export (no ffmpeg.wasm fallback).
