@@ -56,7 +56,7 @@ for(let i=0;i<400;i++)b.writeInt16LE(Math.round(8000*Math.sin(i/5)),44+i*2);requ
   writeFileSync(matchering, `#!/bin/sh\n[ "$3" = sergree ] || exit 9\necho "$4" >> ${join(dir, 'references.log')}\ncp "$1" "$2"\n`);
   const references = join(dir, 'mastering-references');
   mkdirSync(references, { recursive: true });
-  for (const name of ['your-love-is-my-drug', 'heart-to-break', 'i-dont-wanna-wait']) writeFileSync(join(references, `${name}.json`), '{}');
+  for (const name of ['your-love-is-my-drug', 'i-dont-wanna-wait']) writeFileSync(join(references, `${name}.json`), '{}');
   chmodSync(matchering, 0o755);
   return new RenderService({
     masteringBin: matchering,

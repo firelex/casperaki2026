@@ -78,7 +78,7 @@ writeFileSync(o + '/asset-manifest.json', JSON.stringify({
     masteringReferencesDir: (() => {
       const refs = join(dir, 'mastering-references');
       mkdirSync(refs, { recursive: true });
-      for (const name of ['your-love-is-my-drug', 'heart-to-break', 'i-dont-wanna-wait']) writeFileSync(join(refs, `${name}.json`), '{}');
+      for (const name of ['your-love-is-my-drug', 'i-dont-wanna-wait']) writeFileSync(join(refs, `${name}.json`), '{}');
       return refs;
     })(),
     ...(opts.vocalTakesDir ? { vocalTakesDir: opts.vocalTakesDir } : {}),
