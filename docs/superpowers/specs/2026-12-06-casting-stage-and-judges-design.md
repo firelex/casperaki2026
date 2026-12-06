@@ -13,7 +13,9 @@ on "Nobody knows" took 20 s for the script, 250 s for the voices, 29 s for the s
 1. **Performance.** The singer on stage, from the song's intro to the end of its first chorus, as now
    (performanceCut, PERFORMANCE_FADE 3 s). It starts at once: there is no backstage scene, no judges' chat, no stage
    door, no meeting and no question.
-2. **Judges' comments and votes.** Four plain windows in a 2×2 grid, one judge in each (Ice, Nicky, Love, Bob, the
+2. **The entrance** (owner 2026-12-06): the performance fades out with the song, the applause rises, and the four
+   judges' windows fly in one by one before the first judge speaks.
+3. **Judges' comments and votes.** Four plain windows in a 2×2 grid, one judge in each (Ice, Nicky, Love, Bob, the
    realistic MakeHuman judges), from the shoulders up against a plain background. The heads are animated: the mouth
    follows the judge's voice (the timeline's levels), and they blink, nod and glance while the others talk. The window
    of the judge who is speaking is highlighted. Each judge's vote (yes or no) appears next to their window when they

@@ -158,8 +158,10 @@ browser), gets its own plan once stage A is measured.
 - Produces:
   - `layOutStage({ script: StageScript, spoken, sections, exportSeconds, binSeconds, scriptTaskId }): StageTimeline`.
     - The segments are `performance` [0, PERFORMANCE_LEAD + cut.seconds + PERFORMANCE_FADE], then `judges`.
-    - The judges segment starts `APPLAUSE_LEAD` after the performance ends, with lines spaced by TALK_GAP and OVERLAP
-      as in `layOut`, and ends `JUDGES_TAIL = 3` s after the last line.
+    - The judges segment starts when the performance ends (the song's 3 s fade done). Its first line starts
+      `PANEL_ENTRY = 4` s later: the applause plays alone while the panels fly in (Task 5). Lines are spaced by TALK_GAP
+      and OVERLAP as in `layOut`, and the segment ends `JUDGES_TAIL = 3` s after the last line.
+    - `applauseStartSeconds` is where the song starts to fade, as today, so the applause rises under the fade.
     - `votesAt[judge]` is the start of that judge's vote line.
     - `applauseStartSeconds` and `finalApplauseStartSeconds` are as in `layOut`.
     - There is no `doorMusic` and no plan.
@@ -240,12 +242,20 @@ browser), gets its own plan once stage A is measured.
     - The speaking judge's frame is highlighted.
     - Each shown vote appears as a badge next to its window: ✔ YES or ✘ NO.
     - Once all four votes are shown, the tally appears centred, e.g. "3 YES · 1 NO, through" or "not this time".
+- The entrance (owner 2026-12-06: "the performance fades, we hear applause, and then the four judge panels fly in"):
+  - Over the song's last 3 s (its fade), the picture fades to the panel's dark backdrop.
+  - Then the four windows fly in one after another (`PANEL_ORDER`, 0.3 s apart), each from its own nearest edge, landing
+    with a small overshoot in about 0.7 s. The 3D judge and the 2D frame move together: `panelCellsAt(width, height,
+    t, timeline)` gives each cell's rectangle at time t (off-screen before its entry, settled after).
+  - All four have landed about 1 s before the first line (PANEL_ENTRY = 4 s, Task 3).
 - The look:
   - The judges look at the camera while speaking. Otherwise they glance towards the speaker's cell.
   - They blink, and while talking they move slightly with the judgeTalk clip.
 
 - [ ] **Step 1: Write the failing tests**
   - `panelCells` tiles the frame 2×2 with no overlap, in both orientations.
+  - `panelCellsAt` puts every cell fully off-screen before the judges segment starts, has them land in PANEL_ORDER
+    0.3 s apart, and equals `panelCells` from 1 s before the first line on.
   - `speakingAt` returns the speaker of the line covering t, and null in a gap.
   - `votesShownAt` is empty before the first vote and has all four after the last.
   - `planCastingShots` for a stage timeline gives performance shots covering the performance segment, then one panel shot
