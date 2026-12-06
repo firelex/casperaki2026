@@ -47,6 +47,10 @@ export interface TalentCasting {
   readonly percent?: number;
   /** Why it failed. */
   readonly message?: string;
+  /** The live player can start the show: the performance is made (a casting submitted since the performance is made
+   *  at submit: its castingPerformance task is done, whatever the judges' part is doing), or, for an older casting, its
+   *  soundtrack is ready. */
+  readonly playable: boolean;
   readonly updatedAt: string;
 }
 
@@ -82,6 +86,7 @@ function voicing(script: TaskRow, soundtrack: TaskRow): { step: string; percent:
 export function talentCastings(tasks: readonly (TaskRow & { readonly title: string })[]): TalentCasting[] {
   const byNewest = [...tasks].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const soundtracks = byNewest.filter((t) => t.kind === 'castingSoundtrack');
+  const performances = new Map(byNewest.filter((t) => t.kind === 'castingPerformance').map((t) => [t.id, t]));
   const seen = new Set<string>();
   const out: TalentCasting[] = [];
   for (const script of byNewest) {
@@ -92,22 +97,32 @@ export function talentCastings(tasks: readonly (TaskRow & { readonly title: stri
     const base = { songId, title: script.title, singerName: o.singerName, avatarId: o.avatarId, rapperId: o.rapperId ?? null };
     const soundtrack = soundtracks.find((t) => soundtrackScriptId(t) === script.id);
     const updatedAt = soundtrack ? latestOf(stamp(script), stamp(soundtrack)) : stamp(script);
+    const performance = o.performanceTaskId === undefined ? undefined : performances.get(o.performanceTaskId);
+    if (o.performanceTaskId !== undefined && !performance) throw new Error(`casting script ${script.id} names the performance task ${o.performanceTaskId}, which is gone`);
+    if (performance && performance.state !== 'running' && performance.state !== 'done' && performance.state !== 'failed') {
+      throw new Error(`casting performance ${performance.id} is ${performance.state}, which a casting performance never is`);
+    }
+    const playable = performance ? performance.state === 'done' : soundtrack?.state === 'done';
+    if (performance?.state === 'failed' && script.state !== 'failed') {
+      out.push({ ...base, state: 'failed', message: performance.message ?? 'The casting performance failed without saying why.', playable: false, updatedAt: latestOf(updatedAt, stamp(performance)) });
+      continue;
+    }
     if (script.state === 'running') {
-      out.push({ ...base, state: 'writing', ...writing(script), updatedAt });
+      out.push({ ...base, state: 'writing', ...writing(script), playable, updatedAt });
     } else if (script.state === 'failed') {
-      out.push({ ...base, state: 'failed', message: script.message ?? 'The casting script failed without saying why.', updatedAt });
+      out.push({ ...base, state: 'failed', message: script.message ?? 'The casting script failed without saying why.', playable: false, updatedAt });
     } else if (script.state !== 'done') {
       throw new Error(`casting script ${script.id} is ${script.state}, which a casting script never is`);
     } else if (soundtrack?.state === 'running') {
-      out.push({ ...base, state: 'voicing', ...voicing(script, soundtrack), updatedAt });
+      out.push({ ...base, state: 'voicing', ...voicing(script, soundtrack), playable, updatedAt });
     } else if (soundtrack?.state === 'done') {
-      out.push({ ...base, state: 'ready', updatedAt });
+      out.push({ ...base, state: 'ready', playable, updatedAt });
     } else if (soundtrack?.state === 'failed') {
-      out.push({ ...base, state: 'failed', message: soundtrack.message ?? 'The casting soundtrack failed without saying why.', updatedAt });
+      out.push({ ...base, state: 'failed', message: soundtrack.message ?? 'The casting soundtrack failed without saying why.', playable: false, updatedAt });
     } else if (soundtrack) {
       throw new Error(`casting soundtrack ${soundtrack.id} is ${soundtrack.state}, which a casting soundtrack never is`);
     } else if (script.message?.startsWith(CASTING_SOUNDTRACK_NOT_STARTED)) {
-      out.push({ ...base, state: 'failed', message: script.message, updatedAt });
+      out.push({ ...base, state: 'failed', message: script.message, playable: false, updatedAt });
     } else if (o.thenSoundtrack) {
       throw new Error(`casting script ${script.id} is written and its soundtrack should have started, but there is none`);
     } else {
@@ -117,7 +132,7 @@ export function talentCastings(tasks: readonly (TaskRow & { readonly title: stri
       const made = byNewest.find((t) => t.id === soundtrackScriptId(ready));
       if (!made) throw new Error(`casting soundtrack ${ready.id} was made from a script that is gone`);
       const mo = castingOptionsOf(made);
-      out.push({ ...base, singerName: mo.singerName, avatarId: mo.avatarId, rapperId: mo.rapperId ?? null, state: 'ready', updatedAt: stamp(ready) });
+      out.push({ ...base, singerName: mo.singerName, avatarId: mo.avatarId, rapperId: mo.rapperId ?? null, state: 'ready', playable: true, updatedAt: stamp(ready) });
     }
   }
   return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));

@@ -1,0 +1,178 @@
+// Play at once (docs/superpowers/specs/2026-12-06-casting-play-at-once-design.md): a casting submitted from 1 in 360
+// starts its performance beside the script. The castingPerformance task exports and cuts the song, picks the applause
+// and the verdict music, mixes performance-piece.wav and gives a judges-pending stage timeline; the soundtrack then
+// reuses that performance and mixes the judges' piece (and still the whole casting.wav for the MP4).
+
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { orchestrate } from '@casperaki/arrangement';
+import { canonicalStringifySong } from '@casperaki/song-schema';
+import { CastingTimelineSchema } from '@casperaki/video';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { UserAvatars } from '../src/avatars/userAvatars.js';
+import { pickFor } from '../src/casting/mix.js';
+import { EventHub } from '../src/events.js';
+import { hashCanonical } from '../src/routes/songs.js';
+import { VocalsClient } from '../src/sing/vocalsClient.js';
+import { openSongsStore, type SongsStore, type TaskRow } from '../src/store.js';
+import { BackgroundTasks, castingOptionsOf } from '../src/tasks/tasks.js';
+import { fakeChat } from './fakeCastingChat.js';
+import { startFakeSpeechService, type FakeSpeechService } from './fakeSpeechService.js';
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const recipe = { pack: 'drophunter', parts: { body: '0' }, textures: {}, colors: {} };
+const tone = (p: string, seconds: number, frequency = 330) => execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `sine=frequency=${frequency}:duration=${seconds}`, p]);
+const seconds = (wav: string) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', wav]).toString());
+/** A file's samples, mono 48 kHz floats. */
+const samples = (wav: string): Float32Array => {
+  const raw = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', wav, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], { maxBuffer: 1 << 30 });
+  return new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
+};
+
+// Intro 0-16, Verse 1 16-32, Verse 2 32-48, Pre-chorus 1 48-64, Chorus 1 64-80, …: performed 0-16 then 48-80 (48 s).
+const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'casting-3' });
+const SONG_ID = 'a000000000000001';
+
+describe('the castingPerformance task', { timeout: 400_000 }, () => {
+  let dir: string;
+  let store: SongsStore;
+  let avatars: UserAvatars;
+  let speech: FakeSpeechService;
+  let tasks: BackgroundTasks;
+  let exports: number;
+
+  beforeEach(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'casting-performance-'));
+    mkdirSync(join(dir, 'music', 'applause'), { recursive: true });
+    mkdirSync(join(dir, 'music', 'verdict-beds'));
+    tone(join(dir, 'music', 'applause', 'a1.wav'), 8, 500);
+    tone(join(dir, 'music', 'applause', 'a2.wav'), 8, 700);
+    tone(join(dir, 'music', 'verdict-beds', 'b1.wav'), 60, 220);
+    tone(join(dir, 'music', 'verdict-beds', 'b2.wav'), 60, 260);
+    tone(join(dir, 'song.mp3'), 120);
+    store = openSongsStore({ path: ':memory:' });
+    const canonical = canonicalStringifySong(song, 2);
+    store.put({ id: SONG_ID, song, canonical, hash: hashCanonical(canonical), createdAt: 't' });
+    store.upsertProject({ ownerId: 'me', songId: SONG_ID, title: 'Electric Daydream', createdAt: 't', updatedAt: 't' });
+    store.insertTask({ id: 'sing-1', ownerId: 'me', songId: SONG_ID, kind: 'sing', input: '', startedAt: 't', options: { singerId: 'kesha' } });
+    store.setTaskState('sing-1', { state: 'done', result: {}, message: null, finishedAt: 't' });
+    avatars = new UserAvatars(join(dir, 'singers'));
+    speech = await startFakeSpeechService();
+    exports = 0;
+    tasks = new BackgroundTasks({
+      store,
+      events: new EventHub(),
+      hash: hashCanonical,
+      clock: () => new Date().toISOString(),
+      casting: { chat: fakeChat(), avatars, findSinger: () => ({ name: 'Kesha', description: 'bright pop voice' }) },
+      castingSoundtrack: {
+        client: new VocalsClient(speech.url, 'speech service'),
+        filesDir: join(dir, 'files'),
+        pollMs: 5,
+        ffmpegBin: 'ffmpeg',
+        musicDir: join(dir, 'music'),
+        avatars,
+        singerVoice: () => undefined,
+        exportSong: async () => {
+          exports += 1;
+          return { path: join(dir, 'song.mp3'), seconds: 120 };
+        },
+      },
+    });
+  }, 60_000);
+  afterEach(async () => {
+    await tasks.idle();
+    await speech.stop();
+    rmSync(dir, { recursive: true, force: true });
+  }, 60_000);
+
+  const submit = () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    return tasks.startCastingScript('me', SONG_ID, { avatarId: mia.id, outcome: 'threeOne', thenSoundtrack: true });
+  };
+  const ofKind = (kind: TaskRow['kind']) => store.listTasks('me', '').filter((t) => t.kind === kind);
+
+  it('submit starts the performance task beside the script', () => {
+    const script = submit();
+    const performances = ofKind('castingPerformance');
+    expect(performances).toHaveLength(1);
+    const [performance] = performances;
+    expect(performance!.options).toEqual({ scriptTaskId: script.id });
+    expect(performance!.state).toBe('running');
+    expect(script.state).toBe('running');
+    // The script names its performance, so the soundtrack chained after it finds it.
+    expect(castingOptionsOf(script).performanceTaskId).toBe(performance!.id);
+  });
+
+  it('the performance task makes performance-piece.wav as long as the performance segment, and a pending timeline', async () => {
+    const script = submit();
+    await tasks.idle();
+    const performance = store.getTask('me', ofKind('castingPerformance')[0]!.id)!;
+    expect(performance.message ?? null).toBeNull();
+    expect(performance.state).toBe('done');
+    const result = performance.result as Record<string, unknown>;
+    // The engine takes it as it is.
+    const timeline = CastingTimelineSchema.parse(result);
+    expect(timeline).toMatchObject({ format: 'stage', judgesPending: true, lines: [], scriptTaskId: script.id, binSeconds: 0.05 });
+    expect(timeline.votesAt).toBeUndefined();
+    // A second of lead, the 48 s recut, the 3 s fade; then the judges' panel: 4 s of fly-in and a 30 s hold.
+    expect(timeline.segments).toEqual([
+      { kind: 'performance', startSeconds: 0, endSeconds: 52 },
+      { kind: 'judges', startSeconds: 52, endSeconds: 86 },
+    ]);
+    expect(timeline.durationSeconds).toBe(86);
+    expect(timeline.performance).toEqual({ songFromSeconds: 0, songToSeconds: 48, fadeSeconds: 3, videoStartSeconds: 1 });
+    expect(timeline.applauseStartSeconds).toBe(49);
+    expect(result['songSpans']).toEqual([{ fromSeconds: 0, toSeconds: 16 }, { fromSeconds: 48, toSeconds: 80 }]);
+    // The same applause and verdict music the soundtrack picks for this script.
+    expect(result['music']).toEqual({ applause: pickFor(['a1.wav', 'a2.wav'], script.id, 'applause'), verdictBed: pickFor(['b1.wav', 'b2.wav'], script.id, 'verdict music') });
+    const piece = tasks.stepFile('me', performance.id, 'performance', 'performance-piece.wav');
+    expect(seconds(piece)).toBeCloseTo(52, 1);
+    expect(existsSync(tasks.stepFile('me', performance.id, 'performance', 'performance.wav'))).toBe(true);
+  });
+
+  it("the soundtrack's judges piece plus the performance piece equal casting.wav", async () => {
+    submit();
+    await tasks.idle();
+    const performance = store.getTask('me', ofKind('castingPerformance')[0]!.id)!;
+    const soundtrack = store.getTask('me', ofKind('castingSoundtrack')[0]!.id)!;
+    expect(soundtrack.message ?? null).toBeNull();
+    expect(soundtrack.state).toBe('done');
+    expect(soundtrack.options).toMatchObject({ performanceTaskId: performance.id });
+    // The soundtrack reused the performance: the song was exported once, and cut once.
+    expect(exports).toBe(1);
+    expect(existsSync(join(dir, 'files', soundtrack.id, 'soundtrack', 'performance.wav'))).toBe(false);
+    const final = CastingTimelineSchema.parse(soundtrack.result);
+    expect(final.judgesPending).toBeUndefined();
+    expect(final.segments[0]).toEqual({ kind: 'performance', startSeconds: 0, endSeconds: 52 });
+    expect((soundtrack.result as { music: { applause: string; verdictBed: string } }).music).toMatchObject((performance.result as { music: object }).music);
+    const judgesPiece = tasks.stepFile('me', soundtrack.id, 'soundtrack', 'judges-piece.wav');
+    const whole = tasks.stepFile('me', soundtrack.id, 'soundtrack', 'casting.wav');
+    expect(seconds(judgesPiece)).toBeCloseTo(final.durationSeconds - 52, 1);
+    const pieces = [samples(tasks.stepFile('me', performance.id, 'performance', 'performance-piece.wav')), samples(judgesPiece)];
+    const joined = new Float32Array(pieces[0]!.length + pieces[1]!.length);
+    joined.set(pieces[0]!, 0);
+    joined.set(pieces[1]!, pieces[0]!.length);
+    const all = samples(whole);
+    expect(joined.length).toBe(all.length);
+    const window = 24_000;
+    const db = (a: Float32Array, from: number) => {
+      let sum = 0;
+      for (let i = from; i < Math.min(a.length, from + window); i++) sum += a[i]! * a[i]!;
+      return 10 * Math.log10(sum / window + 1e-12);
+    };
+    let compared = 0;
+    for (let from = 0; from < all.length; from += window) {
+      const [a, b] = [db(joined, from), db(all, from)];
+      // Silence (the second before the song) is equal however its decibels come out.
+      if (a < -70 && b < -70) continue;
+      compared += 1;
+      expect(Math.abs(a - b), `the 0.5 s window at ${(from / 48_000).toFixed(1)} s`).toBeLessThan(0.5);
+    }
+    expect(compared).toBeGreaterThan(100);
+  });
+});

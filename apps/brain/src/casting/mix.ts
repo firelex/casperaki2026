@@ -6,7 +6,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
-import { FANFARE_EARLY, type ShowTimeline, type StageTimeline } from './timeline.js';
+import { FANFARE_EARLY, PANEL_ENTRY, type PendingStageTimeline, type ShowTimeline, type StageTimeline } from './timeline.js';
 
 export interface SoundtrackFiles {
   /** Each line's WAV, by line id. */
@@ -174,13 +174,13 @@ function requireFiles(files: readonly (readonly [string, string])[]): void {
 }
 
 /** The recut song, then its fade, from the performance's start in the video. */
-function songChain(graph: string[], input: number, t: Perf): void {
+function songChain(graph: string[], input: number, t: Pick<Perf, 'performance'>): void {
   const { songToSeconds, fadeSeconds, videoStartSeconds } = t.performance;
   graph.push(`[${input}:a]${STEREO},atrim=0:${(songToSeconds + fadeSeconds).toFixed(3)},afade=t=out:st=${songToSeconds.toFixed(3)}:d=${fadeSeconds},adelay=${ms(videoStartSeconds)}:all=1[song]`);
 }
 
 /** The applause rises as the song fades and dies away once the first line after the song comes in over it. */
-function applauseChain(graph: string[], input: number, t: Perf, gain: number, firstLineAfterSong: number): void {
+function applauseChain(graph: string[], input: number, t: Pick<Perf, 'applauseStartSeconds'>, gain: number, firstLineAfterSong: number): void {
   const len = firstLineAfterSong - t.applauseStartSeconds + APPLAUSE_FADE;
   graph.push(`[${input}:a]${STEREO},atrim=0:${len.toFixed(3)},volume=${gain.toFixed(4)},afade=t=out:st=${(len - APPLAUSE_FADE).toFixed(3)}:d=${APPLAUSE_FADE},adelay=${ms(t.applauseStartSeconds)}:all=1[applause]`);
 }
@@ -279,14 +279,31 @@ export interface StageSoundtrackFiles {
   readonly bedGain: number;
 }
 
-/** The stage's soundtrack: the recut song and its fade, the applause alone while the judges' windows fly in, the verdict
- *  music under the judges, every line at its time, and the final applause. No backstage music, door, talk bed or outro. */
-export function mixStageSoundtrack(timeline: StageTimeline, files: StageSoundtrackFiles, outPath: string, ffmpegBin: string): void {
+/** The stage's performance chains (the recut song and its fade, the applause rising as it fades), on inputs 0 and 1.
+ *  The applause dies away from `firstLineAt`. */
+function stagePerformanceChains(graph: string[], timeline: Pick<StageTimeline, 'performance' | 'applauseStartSeconds'>, applauseGain: number, firstLineAt: number): string[] {
+  songChain(graph, 0, timeline);
+  applauseChain(graph, 1, timeline, applauseGain, firstLineAt);
+  return ['song', 'applause'];
+}
+
+/** Sums `labels`, limits, and keeps the window [from, to) of the timeline from 0 s. */
+function mixDown(graph: string[], labels: readonly string[], from: number, to: number): void {
+  graph.push(`${labels.map((a) => `[${a}]`).join('')}amix=inputs=${labels.length}:normalize=0:duration=longest,alimiter=limit=0.95,apad,atrim=start=${from.toFixed(3)}:end=${to.toFixed(3)},asetpts=PTS-STARTPTS[out]`);
+}
+
+function segmentOf(timeline: Pick<StageTimeline, 'segments'>, kind: 'performance' | 'judges'): { startSeconds: number; endSeconds: number } {
+  const s = timeline.segments.find((x) => x.kind === kind);
+  if (!s) throw new Error(`casting soundtrack: the timeline has no ${kind} segment`);
+  return s;
+}
+
+/** The whole stage mix (inputs and graph, before the mix-down), shared by the whole soundtrack and the judges' piece. */
+function stageMix(timeline: StageTimeline, files: StageSoundtrackFiles): { inputs: string[]; graph: string[]; labels: string[] } {
   requireFiles([['song', files.song], ['applause', files.applause], ['final applause', files.finalApplause], ['verdict music', files.verdictBed]]);
   const first = timeline.lines[0];
   if (!first) throw new Error('casting soundtrack: the timeline has no lines');
-  const judges = timeline.segments.find((x) => x.kind === 'judges');
-  if (!judges) throw new Error('casting soundtrack: the timeline has no judges segment');
+  const judges = segmentOf(timeline, 'judges');
   const inputs = ['-i', files.song, '-i', files.applause, '-i', files.verdictBed, '-i', files.finalApplause];
   const graph: string[] = [];
   const voices: string[] = [];
@@ -299,11 +316,36 @@ export function mixStageSoundtrack(timeline: StageTimeline, files: StageSoundtra
     graph.push(`[${4 + i}:a]${STEREO},volume=${gain.toFixed(4)},adelay=${ms(l.startSeconds)}:all=1[l${i}]`);
     voices.push(`l${i}`);
   });
-  songChain(graph, 0, timeline);
-  applauseChain(graph, 1, timeline, files.applauseGain, first.startSeconds);
+  const performance = stagePerformanceChains(graph, timeline, files.applauseGain, first.startSeconds);
   verdictBedChain(graph, 2, { startSeconds: first.startSeconds, endSeconds: judges.endSeconds }, files.bedGain);
   finalApplauseChain(graph, 3, timeline, files.finalApplauseGain);
-  const all = ['song', 'applause', 'bed', 'finalapplause', ...voices];
-  graph.push(`${all.map((a) => `[${a}]`).join('')}amix=inputs=${all.length}:normalize=0:duration=longest,alimiter=limit=0.95,apad,atrim=0:${timeline.durationSeconds.toFixed(3)}[out]`);
+  return { inputs, graph, labels: [...performance, 'bed', 'finalapplause', ...voices] };
+}
+
+/** The stage's soundtrack: the recut song and its fade, the applause alone while the judges' windows fly in, the verdict
+ *  music under the judges, every line at its time, and the final applause. No backstage music, door, talk bed or outro. */
+export function mixStageSoundtrack(timeline: StageTimeline, files: StageSoundtrackFiles, outPath: string, ffmpegBin: string): void {
+  const { inputs, graph, labels } = stageMix(timeline, files);
+  mixDown(graph, labels, 0, timeline.durationSeconds);
   runFfmpeg(ffmpegBin, inputs, graph, outPath);
+}
+
+/** The stage's judges' piece: the whole stage mix from the judges segment's start to the end (the performance piece
+ *  before it, end to end, makes the whole soundtrack). */
+export function mixJudgesPiece(timeline: StageTimeline, files: StageSoundtrackFiles, outPath: string, ffmpegBin: string): void {
+  const { inputs, graph, labels } = stageMix(timeline, files);
+  mixDown(graph, labels, segmentOf(timeline, 'judges').startSeconds, timeline.durationSeconds);
+  runFfmpeg(ffmpegBin, inputs, graph, outPath);
+}
+
+/** The stage's performance piece, made before the judges' lines exist: the performance from 0 s and the applause from
+ *  where it starts, to the performance segment's end. Nothing else in the stage mix sounds before then (the first line
+ *  comes PANEL_ENTRY after it), so it is the whole mix's first part. */
+export function mixPerformancePiece(timeline: PendingStageTimeline | StageTimeline, files: Pick<StageSoundtrackFiles, 'song' | 'applause' | 'applauseGain'>, outPath: string, ffmpegBin: string): void {
+  requireFiles([['song', files.song], ['applause', files.applause]]);
+  const performance = segmentOf(timeline, 'performance');
+  const graph: string[] = [];
+  const labels = stagePerformanceChains(graph, timeline, files.applauseGain, segmentOf(timeline, 'judges').startSeconds + PANEL_ENTRY);
+  mixDown(graph, labels, 0, performance.endSeconds);
+  runFfmpeg(ffmpegBin, ['-i', files.song, '-i', files.applause], graph, outPath);
 }

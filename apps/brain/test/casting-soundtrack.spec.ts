@@ -324,6 +324,28 @@ describe('the castingSoundtrack task', () => {
     const seconds = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', wav]).toString());
     expect(seconds).toBeCloseTo(timeline.durationSeconds, 1);
   });
+  it('the soundtrack task throws naming a missing performance task', async () => {
+    const karla = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'karla' }, PNG, 't');
+    store.insertTask({ id: 'script-1', ownerId: 'me', songId, kind: 'castingScript', input: '', startedAt: 't', options: { avatarId: karla.id, outcome: 'threeOne', title: 'Electric Daydream', singerName: 'Kesha', singerDescription: null, avatarName: 'Mia', thenSoundtrack: true, rapperId: null, performanceTaskId: 'perf-gone' } });
+    store.setTaskState('script-1', { state: 'done', result: stageScript, message: null, finishedAt: 't' });
+    const task = tasks.startCastingSoundtrack('me', songId);
+    expect(task.options).toEqual({ scriptTaskId: 'script-1', performanceTaskId: 'perf-gone' });
+    await tasks.idle();
+    const gone = store.getTask('me', task.id)!;
+    expect(gone.state).toBe('failed');
+    expect(gone.message).toMatch(/perf-gone/);
+    // A failed performance is named with its own message.
+    store.insertTask({ id: 'perf-failed', ownerId: 'me', songId, kind: 'castingPerformance', input: '', startedAt: 't', options: { scriptTaskId: 'script-2' } });
+    store.setTaskState('perf-failed', { state: 'failed', result: null, message: 'the export broke', finishedAt: 't' });
+    store.insertTask({ id: 'script-2', ownerId: 'me', songId, kind: 'castingScript', input: '', startedAt: 't', options: { avatarId: karla.id, outcome: 'threeOne', title: 'Electric Daydream', singerName: 'Kesha', singerDescription: null, avatarName: 'Mia', thenSoundtrack: true, rapperId: null, performanceTaskId: 'perf-failed' } });
+    store.setTaskState('script-2', { state: 'done', result: stageScript, message: null, finishedAt: 't' });
+    const second = tasks.startCastingSoundtrack('me', songId, 'script-2');
+    await tasks.idle();
+    const failed = store.getTask('me', second.id)!;
+    expect(failed.state).toBe('failed');
+    expect(failed.message).toMatch(/perf-failed/);
+    expect(failed.message).toMatch(/the export broke/);
+  });
   it('still names a missing applause clip for a stage casting', () => {
     const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
     writtenStage(mia.id);
