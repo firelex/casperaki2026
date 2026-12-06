@@ -248,8 +248,27 @@ export function setVocalFxOn(song: Song, onIds: readonly string[]): Song {
   const on = new Set(onIds);
   const off = song.aiArtifacts.filter((a) => a.kind === VOCAL_FX_KIND && a.vocalFx?.approved === true && !on.has(a.id)).map((a) => a.id);
   if (off.length) throw new Error(`setVocalFxOn: the approved vocal effects ${off.map((id) => `"${id}"`).join(', ')} always play and cannot be ticked off (un-approve them first)`);
+  // Owner 2026-12-06: an effect the person switches off stays off. One that played and now goes silent, with no
+  // alternative of its group taking its place, is recorded as rejected (as Delete does), so the next Add vocal FX run
+  // (after every Sing) does not suggest it again; one switched back on is taken off that list.
+  const fxAll = [...fxById.values()];
+  const rejectionOf = (a: AIArtifact): VocalFxRejection => {
+    if (a.attachedTo.scope !== 'segment' || a.vocalFx === undefined) throw new Error(`setVocalFxOn: the vocal-fx artifact "${a.id}" is not an effect on a section`);
+    return { segment: a.attachedTo.segment, effect: a.vocalFx.effect, words: a.vocalFx.words };
+  };
+  const switchedOff = fxAll.filter((a) => a.muted !== true && !on.has(a.id) && !(groupKey(a) !== undefined && fxAll.some((b) => b.id !== a.id && on.has(b.id) && groupKey(b) === groupKey(a)))).map(rejectionOf);
+  const switchedOn = fxAll.filter((a) => a.muted === true && on.has(a.id)).map(rejectionOf);
+  let generator = song.generator;
+  if (switchedOff.length || switchedOn.length) {
+    if (song.generator?.params === undefined) throw new Error('setVocalFxOn: this song has no generated parts to remember a switched-off effect in');
+    const inner = generatorParams(song).params ?? {};
+    const kept = vocalFxRejectedOf(inner).filter((r) => !switchedOn.some((x) => sameRejection(x, r)));
+    const rejected = [...kept, ...switchedOff.filter((x, i) => !kept.some((r) => sameRejection(r, x)) && switchedOff.findIndex((y) => sameRejection(x, y)) === i)];
+    generator = { ...song.generator!, params: { ...(song.generator!.params as Record<string, unknown>), params: { ...inner, [VOCAL_FX_REJECTED_PARAM]: rejected } } };
+  }
   return parseSong({
     ...song,
+    ...(generator !== undefined ? { generator } : {}),
     aiArtifacts: song.aiArtifacts.map((a) => {
       if (a.kind !== VOCAL_FX_KIND) return a;
       const { muted: _old, ...rest } = a;

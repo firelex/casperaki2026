@@ -152,6 +152,25 @@ describe('setVocalFxOn', () => {
     expect(vocalFxOf(setVocalFxOn(out, [])).every((a) => a.muted === true)).toBe(true);
   });
 
+  // Owner 2026-12-06: an effect the person switches off stays off: the next Add vocal FX run (after every Sing) must
+  // not suggest it again, so switching off records it as rejected, and switching it back on takes that back.
+  it('records a playing effect the person switches off as rejected, and forgets it when switched back on', () => {
+    const off = setVocalFxOn(fx, []);
+    expect(vocalFxRejectedOf(generatorParams(off).params)).toEqual([{ segment: s1, effect: 'hardTune', words: 'la' }]);
+    const back = setVocalFxOn(off, [idA]);
+    expect(vocalFxRejectedOf(generatorParams(back).params)).toEqual([]);
+  });
+
+  it('records nothing for an effect that was not playing, or for a choice between alternatives at one place', () => {
+    expect(vocalFxRejectedOf(generatorParams(setVocalFxOn(fx, [idA])).params)).toEqual([]);
+    const alt = (n: string, on: boolean) => ({ ...patch(s1, 'a', n, on), fx: { ...patch(s1, 'a', n, on).fx, group: 'g1' } });
+    const two = applyVocalFx(sung, result(alt('c', true), { ...alt('d', false), fx: { ...alt('d', false).fx, effect: 'telephone' as never } }));
+    const [first, second] = vocalFxOf(two).map((a) => a.id) as [string, string];
+    expect(vocalFxOf(two).map((a) => a.muted === true)).toEqual([false, true]);
+    expect(vocalFxRejectedOf(generatorParams(setVocalFxOn(two, [second])).params)).toEqual([]);
+    expect(first).not.toBe(second);
+  });
+
   it('throws on an unknown id', () => {
     expect(() => setVocalFxOn(fx, ['vocal-fx:nope'])).toThrow(/vocal-fx:nope/u);
     const takeId = sung.aiArtifacts.find((a) => a.kind === 'soulx-vocal')!.id;
