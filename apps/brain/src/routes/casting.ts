@@ -19,10 +19,11 @@
 //                                        holdLoopFromSeconds) once its performance is made; 202 { state: 'pending' } until
 //                                        then; 409 { message } when it failed
 // * GET  /api/songs/:id/casting/live/judges → such a casting's judges' part: 200 { timeline, audioUrl, startSeconds,
-//                                        lateAudioUrl, lateStartSeconds } when its soundtrack is made, 202 { state: 'pending' } while it (or the script) is being made,
+//                                        lateAudioUrl, lateStartSeconds, soundtrackUrl } when its soundtrack is made, 202 { state: 'pending' } while it (or the script) is being made,
 //                                        409 { message } (the task's own error) when it failed; 404 for an older casting
 // * GET  /api/songs/:id/casting/live/judges/:taskId/judges-piece.mp3 → that judges' part's sound (judges-late.mp3: its
-//                                        late piece, from the first line, for judges who came after it)
+//                                        late piece, from the first line, for judges who came after it; casting.wav: the
+//                                        whole soundtrack, which the browser's MP4 export encodes)
 // * GET  /api/songs/:id/casting/live/:key/files/<path> → a file of that staged casting (400 for a path leaving it)
 // * GET  /api/live-files/:engine/<path> → a file every live casting shares (kept by browsers)
 

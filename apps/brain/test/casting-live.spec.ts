@@ -408,7 +408,7 @@ describe('the live casting', () => {
         const final = judgesPart('done')!;
         res = await fetch(judges);
         expect(res.status).toBe(200);
-        const ready = (await res.json()) as { timeline: { format: string; lines: unknown[]; votesAt: object; durationSeconds: number; music?: unknown }; audioUrl: string; startSeconds: number; lateAudioUrl: string; lateStartSeconds: number };
+        const ready = (await res.json()) as { timeline: { format: string; lines: unknown[]; votesAt: object; durationSeconds: number; music?: unknown }; audioUrl: string; startSeconds: number; lateAudioUrl: string; lateStartSeconds: number; soundtrackUrl: string };
         expect(ready.startSeconds).toBeCloseTo(final.segments[0]!.endSeconds, 3);
         expect(ready.timeline).toMatchObject({ format: 'stage', durationSeconds: final.durationSeconds, votesAt: final.votesAt });
         expect(ready.timeline.lines).toHaveLength(final.lines.length);
@@ -423,8 +423,13 @@ describe('the live casting', () => {
         const late = await fetch(`${s.url}${ready.lateAudioUrl}`);
         expect(late.status).toBe(200);
         expect((await late.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+        // The whole soundtrack, for the MP4 export.
+        expect(ready.soundtrackUrl).toBe(`/api/songs/${songId}/casting/live/judges/sound-2/casting.wav`);
+        const wav = await fetch(`${s.url}${ready.soundtrackUrl}`);
+        expect(wav.status).toBe(200);
+        expect((await wav.arrayBuffer()).byteLength).toBeGreaterThan(1000);
         // No other file of the task is served there.
-        expect((await fetch(`${s.url}/api/songs/${songId}/casting/live/judges/sound-2/casting.wav`)).status).toBe(404);
+        expect((await fetch(`${s.url}/api/songs/${songId}/casting/live/judges/sound-2/judges-piece.wav`)).status).toBe(404);
         // Another song's address does not reach this casting's file.
         expect((await fetch(`${s.url}/api/songs/0000000000000000/casting/live/judges/sound-2/judges-piece.mp3`)).status).toBe(404);
         store.setTaskState('sound-2', { state: 'running', result: null, message: null, finishedAt: null });

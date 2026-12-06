@@ -300,7 +300,10 @@ const JUDGES_PIECE_MP3 = 'judges-piece.mp3';
 /** The late judges' piece's MP3 (mixLateJudgesPiece): what the live player plays from the first line when the judges'
  *  part came late. */
 const LATE_JUDGES_PIECE_MP3 = 'judges-late.mp3';
-const JUDGES_MP3S: ReadonlySet<string> = new Set([JUDGES_PIECE_MP3, LATE_JUDGES_PIECE_MP3]);
+/** The whole stage soundtrack, as the final timeline plays it: what the browser's MP4 export encodes. */
+const CASTING_WAV = 'casting.wav';
+/** The files of a judges' part the page may fetch: the two pieces and the whole soundtrack. */
+const JUDGES_FILES: ReadonlySet<string> = new Set([JUDGES_PIECE_MP3, LATE_JUDGES_PIECE_MP3, CASTING_WAV]);
 /** The castingPerformance task's result: the judges-pending stage timeline and the music it picked. */
 const PerformanceResultSchema = z
   .object({ judgesPending: z.literal(true), music: z.object({ applause: z.string().min(1), verdictBed: z.string().min(1) }).strict() })
@@ -1119,7 +1122,7 @@ export class BackgroundTasks {
   liveJudges(
     ownerId: string,
     songId: string,
-  ): { timeline: unknown; audioUrl: string; startSeconds: number; lateAudioUrl: string; lateStartSeconds: number } | { state: 'pending' } | { state: 'failed'; message: string } {
+  ): { timeline: unknown; audioUrl: string; startSeconds: number; lateAudioUrl: string; lateStartSeconds: number; soundtrackUrl: string } | { state: 'pending' } | { state: 'failed'; message: string } {
     if (!this.deps.store.getProject(ownerId, songId)) throw new TaskError(404, 'not_found', 'There is no such song.');
     const live = this.livePerformance(ownerId, songId);
     if (!live) throw new TaskError(404, 'not_found', "This song's casting has no judges' part of its own: it plays from one soundtrack.");
@@ -1140,6 +1143,7 @@ export class BackgroundTasks {
       if (!judges) throw new Error(`casting soundtrack ${soundtrack.id}'s timeline has no judges segment`);
       this.liveJudgesFile(ownerId, songId, soundtrack.id, JUDGES_PIECE_MP3);
       this.liveJudgesFile(ownerId, songId, soundtrack.id, LATE_JUDGES_PIECE_MP3);
+      this.liveJudgesFile(ownerId, songId, soundtrack.id, CASTING_WAV);
       const base = `/api/songs/${songId}/casting/live/judges/${soundtrack.id}`;
       return {
         timeline,
@@ -1147,6 +1151,7 @@ export class BackgroundTasks {
         startSeconds: judges.startSeconds,
         lateAudioUrl: `${base}/${LATE_JUDGES_PIECE_MP3}`,
         lateStartSeconds: lateJudgesFromSeconds(timeline),
+        soundtrackUrl: `${base}/${CASTING_WAV}`,
       };
     }
     if (script.state === 'running') return { state: 'pending' };
@@ -1155,15 +1160,15 @@ export class BackgroundTasks {
     throw new Error(`casting script ${script.id} is ${script.state} and its soundtrack should have started, but there is none`);
   }
 
-  /** A judges' piece's MP3 (`name`: the judges' piece or the late one) of the owner's soundtrack task `taskId` on the
-   *  song (TaskError 404 for another song's task, another file, or a task without it). */
+  /** A judges' part's file (`name`: the judges' piece's MP3, the late one's, or the whole soundtrack's WAV) of the owner's
+   *  soundtrack task `taskId` on the song (TaskError 404 for another song's task, another file, or a task without it). */
   liveJudgesFile(ownerId: string, songId: string, taskId: string, name: string): string {
-    if (!JUDGES_MP3S.has(name)) throw new TaskError(404, 'not_found', `A casting's judges' part has no file ${name}.`);
+    if (!JUDGES_FILES.has(name)) throw new TaskError(404, 'not_found', `A casting's judges' part has no file ${name}.`);
     const t = this.deps.store.getTask(ownerId, taskId);
     if (!t || t.kind !== 'castingSoundtrack' || t.songId !== songId) throw new TaskError(404, 'not_found', "There is no such casting's judges' part.");
-    const mp3 = this.soundtrackFile(taskId, name);
-    if (!existsSync(mp3)) throw new TaskError(404, 'no_file', `The casting soundtrack ${taskId} has no ${name}.`);
-    return mp3;
+    const file = this.soundtrackFile(taskId, name);
+    if (!existsSync(file)) throw new TaskError(404, 'no_file', `The casting soundtrack ${taskId} has no ${name}.`);
+    return file;
   }
 
   /** Live castings' manifests by what they were made from (liveCasting). */

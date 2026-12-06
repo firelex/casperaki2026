@@ -38,6 +38,7 @@ import { canAutoStart, clockText, finalTimelineProps, judgesArrived, pendingSche
 import { LiveClock } from './liveClock';
 import { LoadingCard, loadingPercent, loadingSteps } from './LoadingCard';
 import { judgesWarmUpTimes, warmUpTimes } from './warmUp';
+import { checkSoundtrackLength, ExportCancelled, exportFileName, exportUnsupported, renderMp4, saveBlob, sceneCanvases } from './exportMp4';
 
 /** The player draws at the display's pace; the scene takes its time from useVideoConfig's fps. */
 const LIVE_FPS = 60;
@@ -216,6 +217,17 @@ function Committed({ onCommit }: { onCommit: () => void }) {
   return null;
 }
 
+/** The MP4 export's state: running (frames done of all), finished (the file's name), or stopped with a reason. */
+type Exporting = { kind: 'loading' } | { kind: 'running'; done: number; total: number } | { kind: 'done'; name: string } | { kind: 'failed'; message: string };
+
+/** What the MP4 shows and plays: the final timeline as made (never moved later for judges who came late: the
+ *  soundtrack has no wait) and the whole soundtrack. Null while a judges-pending casting's judges' part is not here. */
+function exportSourceOf(manifest: LiveCastingManifest, props: CastingVideoProps, judges: LiveCastingJudges | null): { props: CastingVideoProps; audioUrl: string } | null {
+  if (!props.input.timeline.judgesPending) return { props, audioUrl: manifest.audioUrl };
+  if (!judges) return null;
+  return { props: CastingVideoPropsChecked.parse(finalTimelineProps(props, judges.timeline)), audioUrl: judges.soundtrackUrl };
+}
+
 /** A judges' part decoded (its piece and its late piece), waiting for the player to be ready to take it. */
 type Arrived = { judges: LiveCastingJudges; buffer: AudioBuffer; late: AudioBuffer };
 
@@ -249,6 +261,12 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
   /** A judges' part decoded before the loading was over, taken when it is. */
   const waiting = useRef<Arrived | null>(null);
   const tookJudges = useRef(false);
+  /** The props the scene shows (the manifest's, then the final timeline's): put back after an export. */
+  const shownProps = useRef<CastingVideoProps>(scene.props);
+  /** The judges' part is in the scene (an export may start). */
+  const [judgesTaken, setJudgesTaken] = useState(false);
+  const [exporting, setExporting] = useState<Exporting | null>(null);
+  const exportAbort = useRef<AbortController | null>(null);
 
   /** Stops everything and shows why: the sound never plays on under an error. */
   const fail = useCallback((err: unknown) => {
@@ -281,7 +299,9 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
       a.buffers.late = late;
       a.schedule = schedule;
       setLiveConfig({ ...getLiveConfig(), durationInFrames: Math.ceil(timeline.durationSeconds * LIVE_FPS) });
-      swap({ ...final, input: { ...final.input, timeline } });
+      shownProps.current = { ...final, input: { ...final.input, timeline } };
+      swap(shownProps.current);
+      setJudgesTaken(true);
       if (a.clock.running) handOver(a);
       setLimit(seekLimit(schedule));
       setTotal(totalText(schedule));
@@ -324,6 +344,8 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
     failed.current = false;
     loaded.current = false;
     tookJudges.current = false;
+    shownProps.current = scene.props;
+    setJudgesTaken(false);
     // A player that left moments ago may not have finished clearing the live host (its clean-up waits for React).
     resetLive();
     setLiveConfig({
@@ -432,6 +454,7 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
 
     return () => {
       live = false;
+      exportAbort.current?.abort();
       clearInterval(poll);
       abort.abort();
       if (audio.current) stopSources(audio.current);
@@ -576,7 +599,74 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
     setPhase({ kind: 'paused' });
   }, []);
 
-  const controls = (phase.kind === 'ready' || phase.kind === 'paused' || phase.kind === 'playing' || phase.kind === 'ended') && warmingJudges === null;
+  /** Makes the MP4 on this machine: the show paused, the scene stepped through the final timeline frame by frame, then
+   *  put back where it was. */
+  const exportMp4 = useCallback(async () => {
+    const a = audio.current;
+    const swap = sceneSwap.current;
+    const el = stage.current;
+    if (!a?.schedule || !swap || !el) throw new Error('The MP4 export: the player is not ready.');
+    const source = exportSourceOf(manifest, scene.props, judgesTaken ? judges : null);
+    if (!source) throw new Error('The MP4 export: the judges’ part is not here yet.');
+    if (a.clock.running) {
+      stopSources(a);
+      a.clock.pause();
+      setPhase({ kind: 'paused' });
+    }
+    const abort = new AbortController();
+    exportAbort.current = abort;
+    setExporting({ kind: 'loading' });
+    const config = getLiveConfig();
+    const restore = shownProps.current;
+    let swapped = false;
+    try {
+      const sound = await loadSound(a.ctx, source.audioUrl, 'The soundtrack', abort.signal, () => undefined);
+      const unsupported = await exportUnsupported(manifest.width, manifest.height, sound);
+      if (unsupported) {
+        setExporting({ kind: 'failed', message: unsupported });
+        return;
+      }
+      const tl = source.props.input.timeline;
+      checkSoundtrackLength(sound.duration, tl.durationSeconds);
+      setLiveConfig({ ...config, durationInFrames: Math.ceil(tl.durationSeconds * LIVE_FPS) });
+      swap(source.props);
+      swapped = true;
+      const name = exportFileName(source.props.input.title);
+      const blob = await renderMp4({
+        width: manifest.width,
+        height: manifest.height,
+        durationSeconds: tl.durationSeconds,
+        sound,
+        canvases: sceneCanvases(el),
+        prepare: async (t) => {
+          flushSyncThree(() => flushSync(() => showTime(t)));
+          await liveReady();
+        },
+        draw: (t) => advanceLive(t * 1000),
+        onProgress: (done, total) => {
+          if (done % 15 === 0 || done === total) setExporting({ kind: 'running', done, total });
+        },
+        signal: abort.signal,
+      });
+      saveBlob(blob, name);
+      setExporting({ kind: 'done', name });
+    } catch (err) {
+      if (err instanceof ExportCancelled || abort.signal.aborted) setExporting(null);
+      else setExporting({ kind: 'failed', message: message(err) });
+    } finally {
+      exportAbort.current = null;
+      // Back to the show as it was (unless the player has closed meanwhile).
+      if (swapped && audio.current === a && sceneSwap.current === swap) {
+        setLiveConfig(config);
+        swap(restore);
+        drawAt(pictureTime(a.clock.seconds, a.schedule));
+      }
+    }
+  }, [manifest, scene, judges, judgesTaken]);
+
+  const busyExporting = exporting?.kind === 'loading' || exporting?.kind === 'running';
+  const controls = (phase.kind === 'ready' || phase.kind === 'paused' || phase.kind === 'playing' || phase.kind === 'ended') && warmingJudges === null && !busyExporting;
+  const canExport = controls && (!scene.props.input.timeline.judgesPending || judgesTaken);
   // The show starts by itself once everything is prepared (owner 2026-12-06), when the browser lets the page play sound:
   // the viewer has clicked on the site since it opened (they submitted the casting, or followed a link inside the
   // site). A page opened cold may not start sound by itself; then the Play button waits for the click.
@@ -646,7 +736,27 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
           </button>
         ) : null}
         {phase.kind === 'ended' ? <span className="text-white/70">The end.</span> : null}
+        {canExport ? (
+          <button type="button" className="rounded-full bg-white/15 px-6 py-2 text-white" onClick={() => void exportMp4()}>
+            Export as MP4
+          </button>
+        ) : null}
       </div>
+      {exporting?.kind === 'loading' ? <div className="text-white/70">Preparing the MP4: loading the soundtrack…</div> : null}
+      {exporting?.kind === 'running' ? (
+        <div className="flex items-center gap-3 text-white/80" style={{ width: Math.min(manifest.width * scale, 960) }}>
+          <span className="whitespace-nowrap">Making the MP4 on this computer</span>
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/15">
+            <div className="h-full bg-[#ff3d6e]" style={{ width: `${(100 * exporting.done) / exporting.total}%` }} />
+          </div>
+          <span className="w-12 font-mono text-[12px]">{Math.floor((100 * exporting.done) / exporting.total)}%</span>
+          <button type="button" className="rounded-full bg-white/15 px-4 py-1 text-white" onClick={() => exportAbort.current?.abort()}>
+            Cancel
+          </button>
+        </div>
+      ) : null}
+      {exporting?.kind === 'done' ? <div className="text-white/70">Saved “{exporting.name}” to your downloads.</div> : null}
+      {exporting?.kind === 'failed' ? <div className="max-w-xl text-center text-red-300">{exporting.message}</div> : null}
     </div>
   );
 }

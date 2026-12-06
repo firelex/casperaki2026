@@ -36,13 +36,15 @@ export interface LiveCastingPending {
 /** A judges-pending casting's judges' part: the final stage timeline (the engine's CastingTimeline), the judges' piece
  *  as an MP3, and where it starts in the show (the judges segment's start, in seconds); and the late judges' piece (the
  *  judges from the first line, no applause, the verdict music at its level at once: played when the part came late) and
- *  where it starts (the first line, in seconds, on the final timeline). */
+ *  where it starts (the first line, in seconds, on the final timeline); and the whole soundtrack, for the MP4 export. */
 export interface LiveCastingJudges {
   readonly timeline: unknown;
   readonly audioUrl: string;
   readonly startSeconds: number;
   readonly lateAudioUrl: string;
   readonly lateStartSeconds: number;
+  /** The whole soundtrack (WAV) as the final timeline plays it, from the first frame: what the MP4 export encodes. */
+  readonly soundtrackUrl: string;
 }
 
 const castingPath = (id: string) => `/api/songs/${encodeURIComponent(id)}/casting`;
