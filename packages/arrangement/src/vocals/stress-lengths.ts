@@ -7,6 +7,7 @@
 // nothing after it moves. A song made with the rule records it (STRESS_LENGTHS_PARAM): songs made before keep their
 // rhythm when edited.
 
+import { lyricLines } from './lyric-lines.js';
 import { SMALL_WORDS } from './recut.js';
 import type { VocalBar, VocalNoteEvent, VocalSegment } from './types.js';
 import { beatKey } from './written-lyrics.js';
@@ -36,11 +37,13 @@ const stressed = (n: WordNote, before: WordNote | undefined) =>
 /** The notes (in time order) with the rule applied; the others are returned as they are. */
 export function stressGetsTheLength<T extends WordNote>(notes: readonly T[]): T[] {
   const out = [...notes];
+  const lineEnds = lineEndsOf(notes);
   for (let j = 1; j < out.length; j++) {
     if (!stressed(out[j]!, out[j - 1])) continue;
-    // The pickup: small words straight before it, without a rest.
+    // The pickup: small words straight before it, without a rest, in its line (a line's last note is held there:
+    // "Stepping out | Hold me now").
     let k = j;
-    while (k > 0 && smallWord(out[k - 1]!, out[k - 2]) && Math.abs(out[k - 1]!.start + out[k - 1]!.duration - out[k]!.start) < EPS) k--;
+    while (k > 0 && !lineEnds.has(k - 1) && smallWord(out[k - 1]!, out[k - 2]) && Math.abs(out[k - 1]!.start + out[k - 1]!.duration - out[k]!.start) < EPS) k--;
     if (k === j) continue;
     let m = k;
     for (let i = k + 1; i < j; i++) if (out[i]!.duration > out[m]!.duration + EPS) m = i;
@@ -53,6 +56,18 @@ export function stressGetsTheLength<T extends WordNote>(notes: readonly T[]): T[
     out[j] = { ...out[j]!, start: out[j]!.start - shift, duration: long };
   }
   return out;
+}
+
+/** The indices of the lines' last notes, the lines as lyric-lines.ts reads them. */
+function lineEndsOf(notes: readonly WordNote[]): Set<number> {
+  if (notes.length === 0) return new Set();
+  const bars = Array.from({ length: Math.floor(notes.at(-1)!.start / BEATS_PER_BAR + EPS) + 1 }, () => ({ notes: {} as Record<string, unknown[]> }));
+  for (const n of notes) {
+    const b = Math.floor(n.start / BEATS_PER_BAR + EPS);
+    (bars[b]!.notes[beatKey(n.start)] ??= []).push({ type: 'vocalNote', duration: n.duration });
+  }
+  const index = new Map(notes.map((n, i) => [Math.round(n.start * 1e6), i]));
+  return new Set(lyricLines(bars).map((line) => index.get(Math.round(line.at(-1)!.start * 1e6))!));
 }
 
 /** The rule on a lead section's notes (one note per beat key, words attached). */

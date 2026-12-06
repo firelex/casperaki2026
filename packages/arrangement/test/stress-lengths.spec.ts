@@ -48,4 +48,16 @@ describe('stressGetsTheLength (owner 2026-12-06: "The speakers hum" sounded rush
     const line = [n(0, 1.5, 'And', ['ah0', 'n', 'd']), n(1.5, 0.5, 'Run', ['r', 'ah1', 'n']), n(2, 1, 'Home', ['hh', 'ow1', 'm'])];
     expect(lengths(stressGetsTheLength(line))).toBe('And@0:0.5 Run@0.5:1.5 Home@2:1');
   });
+
+  it('never takes the length of a line\'s last note ("Stepping OUT | HOLD me now", Hold Me Now 2)', () => {
+    // Line 1 ends on "Out" held 2 beats (bar 2), line 2 starts on "Hold" at bar 3.
+    const line = [
+      n(6, 0.5, 'Step-', ['s', 't', 'eh1', 'p']),
+      n(6.5, 0.5, 'ping', ['ih0', 'ng']),
+      n(7, 1, 'Out', ['aw1', 't']),
+      n(8, 0.5, 'Hold', ['hh', 'ow1', 'l', 'd']),
+      n(8.5, 0.5, 'Me', ['m', 'iy1']),
+    ];
+    expect(stressGetsTheLength(line)).toEqual(line);
+  });
 });
