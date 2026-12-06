@@ -39,9 +39,9 @@ import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
 import { TASK_LABELS, tasksApi, tasksQueryKey, type AceHears, type BackgroundTask } from '../api/tasks';
 import { takeJustApplied, useJustApplied, useTasks } from '../state/tasks';
-import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, staleTakes, startOnSaved, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
+import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, staleTakes, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
 import { hasNotes } from './audioOnlyTracks';
-import { useSaver } from '../state/autosave';
+import { useStartOnSaved } from './startJob';
 import { TranscribeDialog } from './sequencer/TranscribeDialog';
 import { AceLayerDialog } from './sequencer/AceLayerDialog';
 import { RapDialog, RapWordsDialog, WriteRapLyricsDialog } from './sequencer/RapDialog';
@@ -686,17 +686,12 @@ export function TimelineView() {
   });
   /** Transcribe melody's dialog, open on the clicked section (if any). */
   const [transcribing, setTranscribing] = useState<{ section: string | undefined } | undefined>(undefined);
-  const { saver } = useSaver();
   /** Sing and Transcribe melody start on the saved song: unsaved edits are saved first (editor/singing.ts), with the
    *  autosave held until the task has started (a save in flight is waited for; the ids as the saver knows them). */
+  const startOnSavedSong = useStartOnSaved();
   const onSaved = <T,>(start: (songId: string, song: Song) => Promise<T>): Promise<T> => {
     if (!activeSong || !viewSong) throw new Error('No song is open.');
-    return saver.hold((save) => {
-      // the editor as it is now (the page may have changed since this was asked for: a save, a result going in)
-      const now = saver.current();
-      if (!now) throw new Error('No song is open.');
-      return startOnSaved({ dirty: saver.unsaved(), songId: saver.versionOf(now.songId), song: now.working, save: () => save(), start });
-    });
+    return startOnSavedSong(start);
   };
   /** The Lyrics window (owner 2026-12-05): opens as Write lyrics starts, and from the Vocal track's menu. */
   const [lyricsOpen, setLyricsOpen] = useState(false);

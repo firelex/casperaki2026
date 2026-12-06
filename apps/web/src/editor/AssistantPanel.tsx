@@ -9,6 +9,8 @@ import { resolveEngineEvents } from '../audio/resolveNotes';
 import { changeBusParam, changeLane, changeLaneRoute, linkedLanes, resetProMix, useProMix } from '../audio/proMix';
 import { useLiveTransport } from '../audio/useLiveTransport';
 import { useSession } from '../state/session';
+import { useStartJob } from './startJob';
+import type { JobRequest } from '../api/tasks';
 import { useSaveSong } from '../state/useSongActions';
 import { withVocalTrackLanes, type Song } from '@casperaki/song-schema/schemas';
 import { mixSnapshot } from './mixSnapshot';
@@ -49,7 +51,8 @@ type ClientAction =
   | { kind: 'newSong'; genre: string; key: string; bpm: number }
   | { kind: 'mixTrack'; track: string; levelDb?: number; reverb?: number; delay?: number; chorus?: number; bus?: string | null }
   | { kind: 'busSetting'; bus: string; slot: number; param: number; value: number }
-  | { kind: 'resetMix' };
+  | { kind: 'resetMix' }
+  | { kind: 'startJob'; job: JobRequest; label: string };
 
 interface ToolResult {
   summary?: string;
@@ -121,6 +124,24 @@ function OpenPanel({ onClose }: { onClose(): void }) {
   });
   const render = useMutation({ mutationFn: () => songsApi.render(songId) });
   const [actionError, setActionError] = useState<string | undefined>(undefined);
+  const startJob = useStartJob();
+  /** Jobs a reply asked for, started after the render that shows the reply's edits (a job starts on the song as the
+   *  saver knows it, which a just-applied edit reaches only when the editor has rendered it). */
+  const [jobs, setJobs] = useState<readonly { job: JobRequest; label: string }[]>([]);
+  useEffect(() => {
+    if (jobs.length === 0) return;
+    setJobs([]);
+    void (async () => {
+      for (const { job, label } of jobs) {
+        try {
+          await startJob(job);
+        } catch (err) {
+          setActionError(`${label} failed: ${err instanceof Error ? err.message : String(err)}`);
+          return;
+        }
+      }
+    })();
+  }, [jobs, startJob]);
   const [chatKey, setChatKey] = useState(0); // "New chat" remounts the thread
 
   const model = useMemo(() => (viewSong ? buildSequencerModel(viewSong) : undefined), [viewSong]);
@@ -260,6 +281,9 @@ function OpenPanel({ onClose }: { onClose(): void }) {
           changeBusParam(transport.liveKey, a.bus, a.slot, params, a.param, a.value);
           return;
         }
+        case 'startJob':
+          setJobs((q) => [...q, { job: a.job, label: a.label }]);
+          return;
         case 'resetMix':
           if (!pro.pro) throw new Error('Pro mode is off: press Pro to change the mix.');
           await resetProMix(transport.liveKey, transport.fetchPayload);
