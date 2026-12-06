@@ -5,7 +5,7 @@ many ("no-b-body", "coun-it"). Whisper misses it: it hears the word it is told t
 what was sung instead. The line's sounds are force-aligned to the audio (free audio allowed before and after), and each
 word's syllables as written (its dictionary vowels) are compared with those heard in its stretch (the recogniser's
 vowels, a run of vowels counting once). A word heard with more syllables than it is written with has the line sung
-again, as a word under word_check.THRESHOLD does.
+again once (soulx.Singer.sing: a gate of one retry, never a block, owner 2026-12-06).
 
 It must hear the dry vocal, straight from SoulX (owner 2026-12-06: "The phoneme checker should always get the dry
 vocals"): effects, tightening and stretching add artefacts it could read as syllables.
