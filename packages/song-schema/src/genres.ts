@@ -518,7 +518,7 @@ export const GENRE_RECIPES = {
       outro: { keep: ['drums', 'pad'], plusOne: false },
     },
     busierThan: { chorus: 'preChorus' },
-    masteringReference: 'heart-to-break',
+    masteringReference: 'your-love-is-my-drug',
     // The bass is the loudest part (bass-heavy spectrum, -7 LUFS).
     mix: { lanes: { Bass: { volumeDb: 2 } }, buses: {} },
   },
@@ -573,7 +573,7 @@ export const GENRE_RECIPES = {
       outro: { keep: ['drums', 'synthsPlucked'], plusOne: false },
     },
     busierThan: { chorus: 'verse' },
-    masteringReference: 'blow-it-all',
+    masteringReference: 'your-love-is-my-drug',
     // Casperaki Pop's harder drums; the bass the loudest part (measured: bass -4.4 dB of the mix, drums -5.2).
     mix: {
       lanes: { Drums: { volumeDb: 4 }, Bass: { volumeDb: 2 }, Pad: { volumeDb: -2 }, Synths: { volumeDb: -2 }, PluckedSynths: { volumeDb: -2 }, Keys: { volumeDb: -1 } },

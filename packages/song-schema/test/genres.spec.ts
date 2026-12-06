@@ -75,3 +75,10 @@ describe('harder drums', () => {
     expect(mix.inserts).toBeDefined();
   });
 });
+
+// Owner 2026-12-06: "let's use Your love is my drug for all Casperaki Pop versions".
+describe('Casperaki Pop mastering', () => {
+  it.each(['casperakiPop', 'casperakiPopBubblegum', 'casperakiPopCandidate'])('%s masters towards "Your Love Is My Drug"', (genre) => {
+    expect(genreRecipe(genre)!.masteringReference).toBe('your-love-is-my-drug');
+  });
+});
