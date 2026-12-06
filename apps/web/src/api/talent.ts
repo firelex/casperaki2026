@@ -39,6 +39,8 @@ export interface TalentCasting {
   readonly percent?: number;
   /** Why it failed (state failed). */
   readonly message?: string;
+  /** Its live show can be watched: the performance is ready (the judges' part may still be in the making). */
+  readonly playable: boolean;
   readonly updatedAt: string;
 }
 

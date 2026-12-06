@@ -93,6 +93,12 @@ describe('submitting', () => {
     expect(castingRequest({ ...ready, song: song('s2', true), rapperId: 'fire' })).toEqual({ songId: 's2', avatarId: 'ice', rapperId: 'fire' });
     expect(() => castingRequest({ ...ready, song: null })).toThrow('Choose the song.');
   });
+
+  it('goes straight to the casting’s player after submitting, with the rapper of a rapped song', async () => {
+    const { castingPlayerPath } = await import('../src/talent/TalentPage');
+    expect(castingPlayerPath({ songId: 's 1' })).toBe('/talent/casting/s%201');
+    expect(castingPlayerPath({ songId: 's2', rapperId: 'fire' })).toBe('/talent/casting/s2?rapper=fire');
+  });
 });
 
 describe('the singer designer moved to 1 in 360', () => {

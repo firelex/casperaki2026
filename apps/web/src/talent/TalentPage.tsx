@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 
-import { talentApi, talentCastingsQueryKey, type TalentCasting } from '../api/talent';
+import { talentApi, talentCastingsQueryKey, type NewCasting, type TalentCasting } from '../api/talent';
 import { TalentTop } from './TalentHeader';
 
 /** How often the list is asked again while a casting is in the making. */
@@ -12,6 +12,11 @@ export const POLL_MS = 5000;
 /** True while any casting is still being written or voiced (the list is then polled). */
 export function anyInTheMaking(castings: readonly TalentCasting[]): boolean {
   return castings.some((c) => c.state === 'writing' || c.state === 'voicing');
+}
+
+/** A casting's live player (with the rapper of a rapped song, whom the player's manifest names). */
+export function castingPlayerPath(c: Pick<NewCasting, 'songId' | 'rapperId'>): string {
+  return `/talent/casting/${encodeURIComponent(c.songId)}${c.rapperId ? `?rapper=${encodeURIComponent(c.rapperId)}` : ''}`;
 }
 
 const STATE_WORDS: Readonly<Record<'writing' | 'voicing', string>> = { writing: 'Writing the script', voicing: 'Voicing the casting' };
@@ -45,18 +50,19 @@ export function CastingsList({ castings }: { castings: readonly TalentCasting[] 
             <p className="truncate text-[18px]">{c.title}</p>
             <p className="text-[14px] text-white/55">Sung by {c.singerName}</p>
           </div>
-          <div className="sm:w-[300px]">
-            {c.state === 'ready' ? (
-              <Link to={`/talent/casting/${encodeURIComponent(c.songId)}`} className="landing-btn landing-btn-quiet" data-state="ready">
-                Watch
-              </Link>
-            ) : c.state === 'failed' ? (
+          <div className="flex flex-col gap-3 sm:w-[300px]">
+            {c.state === 'failed' ? (
               <p className="text-[14px] text-red-300" data-state="failed" role="alert">
                 Failed{c.message ? `: ${c.message}` : ''}
               </p>
-            ) : (
+            ) : c.state === 'ready' ? null : (
               <Progress casting={c as TalentCasting & { state: 'writing' | 'voicing' }} />
             )}
+            {c.state !== 'failed' && c.playable ? (
+              <Link to={castingPlayerPath({ songId: c.songId })} className="landing-btn landing-btn-quiet self-start" data-state={c.state}>
+                Watch
+              </Link>
+            ) : null}
           </div>
         </li>
       ))}

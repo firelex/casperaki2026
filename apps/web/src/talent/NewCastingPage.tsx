@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { talentApi, talentCastingsQueryKey, talentSingersQueryKey, talentSongsQueryKey, type NewCasting, type TalentSinger, type TalentSong } from '../api/talent';
 import { TalentTop } from './TalentHeader';
+import { castingPlayerPath } from './TalentPage';
 
 import { BACKSTORY_MAX } from '../api/avatars';
 
@@ -217,9 +218,10 @@ export function NewCastingPage() {
   });
   const submit = useMutation({
     mutationFn: (body: NewCasting) => talentApi.submit(body),
-    onSuccess: async () => {
+    // Straight to the player, which says "Preparing the stage…" until the performance is made.
+    onSuccess: async (_casting, body) => {
       await queryClient.invalidateQueries({ queryKey: talentCastingsQueryKey });
-      navigate('/talent');
+      navigate(castingPlayerPath(body));
     },
   });
   const draft: CastingDraft = { avatarId, song, backstory, rapperId };

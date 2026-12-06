@@ -30,5 +30,7 @@ function subscribe(l: () => void): () => void {
 
 /** The latest castingJudges event for the song, undefined until one arrives. */
 export function useCastingJudges(songId: string): CastingJudgesNews | undefined {
-  return useSyncExternalStore(subscribe, () => news.get(songId));
+  const snapshot = () => news.get(songId);
+  // The same snapshot on the server (a page drawn to markup in tests): no event has arrived there.
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
 }

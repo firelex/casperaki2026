@@ -17,3 +17,11 @@ export function warmUpTimes(segments: readonly { readonly startSeconds: number; 
   for (let t = WARM_EVERY; t < durationSeconds; t += WARM_EVERY) times.add(t);
   return [...times].sort((a, b) => a - b);
 }
+
+/** A judges-pending casting's final timeline, swapped in when the judges' part arrives: the warm-up moments of its
+ *  judges segment (from the segment's start to the show's end; the performance before it was warmed on loading). */
+export function judgesWarmUpTimes(segments: readonly { readonly kind: string; readonly startSeconds: number; readonly endSeconds: number }[], durationSeconds: number): number[] {
+  const judges = segments.find((s) => s.kind === 'judges');
+  if (!judges) throw new Error('judgesWarmUpTimes: the timeline has no judges segment');
+  return warmUpTimes(segments, durationSeconds).filter((t) => t >= judges.startSeconds);
+}
