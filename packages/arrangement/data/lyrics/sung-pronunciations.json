@@ -1,0 +1,8 @@
+{
+  "$schemaVersion": 1,
+  "$source": "Pronunciations sung in place of the CMU dictionary's first one, per word (sung syllables, as the dictionary writes them). Owner 2026-12-05: \"'bass' should be pronounced as 'base'\".",
+  "words": {
+    "bass": ["B EY1 S"],
+    "basses": ["B EY1", "S IH0 Z"]
+  }
+}

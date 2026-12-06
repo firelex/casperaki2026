@@ -252,6 +252,31 @@ describe('vocal fx patches', () => {
     expect(wet(song)).toEqual([clipOf('c')]);
   });
 
+  // Owner 2026-12-05: "When I set the vocals to loose, from tight, the vocal fx (like underwater) disappear".
+  it('tightening off plays a patch\'s loose version, at its place in the as-sung take', () => {
+    const p = fx(seg, 'hardTune', 2, 3);
+    const looseFx = { ...p, fx: { ...p.fx, loose: { sha256: sha('e'), durationSeconds: 1.25, startSec: 2.1, endSec: 3.15 } } };
+    const song = { ...withFx([looseFx], [soulx(seg, versions)]), vocals: { tightening: false } } as Song;
+    const S0 = sectionStartSec(SONG, seg);
+    const clips = wet(song);
+    expect(clips.map((c) => c.key)).toEqual([`take-${sha('c')}.ogg`, `take-${sha('e')}.ogg`, `take-${sha('c')}.ogg`]);
+    close(clips[1]!, { startSec: S0 + 2.1 - 0.01, durationSec: 3.15 - 2.1 + 0.02, fadeInSec: 0.01, fadeOutSec: 0.01, key: `take-${sha('e')}.ogg`, sourcePath: `/t/${sha('e')}.ogg` });
+    close(clips[2]!, { startSec: S0 + 3.15, offsetSec: 3.15, durationSec: 9.7 - 3.15, fadeInSec: 0.01, key: `take-${sha('c')}.ogg`, sourcePath: `/t/${sha('c')}.ogg` });
+    // tight: the patch itself, as before
+    expect(wet({ ...song, vocals: { tightening: true } } as Song).map((c) => c.key)).toContain(`take-${sha('a')}.ogg`);
+  });
+
+  it('tightening off: a telephone patch with a loose version silences the loose backings at its loose place', () => {
+    const backing = { ...take(seg, 'Backing vocals 1', 'soulx-vocal'), ...versions, id: 'b1' };
+    const p = fx(seg, 'hardTune', 2, 3);
+    const tel = { ...p, fx: { ...p.fx, effect: 'telephone' as never, loose: { sha256: sha('e'), durationSeconds: 1.25, startSec: 2.1, endSec: 3.15 } } };
+    const song = { ...withFx([tel], [soulx(seg, versions), backing]), vocals: { tightening: false } } as Song;
+    const bv = clipsInsts(lower(song, '/t')).find((j) => j.name.startsWith('Backing vocals 1'))!.clips as Record<string, any>[];
+    expect(bv).toHaveLength(2);
+    expect(bv[0]!.durationSec).toBeCloseTo(2.1, 9);
+    expect(bv[1]!.offsetSec).toBeCloseTo(3.15, 9);
+  });
+
   it('dry plays the dry take and no FX patches', () => {
     const song = withFx([fx(seg, 'hardTune', 2, 3), fx(seg, 'delayThrow', 5, 6)], [soulx(seg, versions)]);
     expect(wet(song)).toHaveLength(4);

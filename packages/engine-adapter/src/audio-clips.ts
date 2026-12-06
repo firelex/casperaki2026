@@ -113,8 +113,9 @@ export function buildVocalClipsInsts(
       const whole = { segment: seg.name, key: `take-${m[1]}.ogg`, sourcePath: `${dir}/${m[1]}.ogg`, durationSec: heard.durationSeconds };
       // Vocal FX patches (docs/superpowers/specs/2026-11-29-vocal-fx-design.md) play only over the lead's SoulX take, on
       // the lane that take plays on (a lifted chorus's patches on the lifted lane).
-      // A patch plays only over the very file it was made from (not over the as-sung version).
-      const patches = lane.track === 'Vocal' && lane.kind === 'soulx-vocal' && heard === a.output ? playingPatches(song, seg.name, a) : [];
+      // A patch plays over the very file it was made from, or its loose version over the take's loose version (as sung,
+      // Tightening off; owner 2026-12-05).
+      const patches = lane.track === 'Vocal' && lane.kind === 'soulx-vocal' ? playingPatches(song, seg.name, a, versionOf(a, heard)) : [];
       // A backing's SoulX take is silent under the lead's playing telephone and underwater patches of its section
       // (VOCAL_FX_SILENCES_BACKINGS), on whichever lane it plays (lifted or not).
       const silent = lane.kind === 'soulx-vocal' && (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track) ? backingSilences(song, seg.name, takes) : [];
@@ -142,17 +143,32 @@ interface PatchClip {
 
 /** The patches of a section that play now over its take `take`: ticked, made from this very take, which is unmuted and
  *  fresh (isVocalFxPlaying). Sorted by start. */
-function playingPatches(song: Song, segment: string, take: AIArtifact): PatchClip[] {
+function playingPatches(song: Song, segment: string, take: AIArtifact, version: 'tight' | 'loose' | 'other'): PatchClip[] {
+  if (version === 'other') return [];
   return vocalFxOf(song)
     .filter((f) => f.attachedTo.scope === 'segment' && f.attachedTo.segment === segment && isVocalFxPlaying(song, f) && f.conditioning?.hashes?.[0] === take.output.sha256)
+    .filter((f) => version === 'tight' || f.vocalFx?.loose !== undefined)
     .map((f) => {
       if (f.vocalFx === undefined) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has no vocalFx`);
+      const fx = f.vocalFx;
+      if (version === 'loose') {
+        const l = fx.loose!;
+        return { id: f.id, effect: fx.effect, mode: fx.mode, startSec: l.startSec, endSec: l.endSec, sha: l.sha256, durationSeconds: l.durationSeconds };
+      }
       const m = TAKE_URI.exec(f.output.uri);
       if (!m) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has an unknown uri "${f.output.uri}" (want vocal-take:<sha256>.ogg)`);
       if (f.output.durationSeconds === undefined) throw new Error(`engine-adapter: vocal FX patch "${f.id}" has no durationSeconds`);
-      return { id: f.id, effect: f.vocalFx.effect, mode: f.vocalFx.mode, startSec: f.vocalFx.startSec, endSec: f.vocalFx.endSec, sha: m[1]!, durationSeconds: f.output.durationSeconds };
+      return { id: f.id, effect: fx.effect, mode: fx.mode, startSec: fx.startSec, endSec: fx.endSec, sha: m[1]!, durationSeconds: f.output.durationSeconds };
     })
     .sort((a, b) => a.startSec - b.startSec);
+}
+
+/** Which version of a lead take plays: the file its patches were made from (tight), its loose version (as sung), or
+ *  another (a dry one: no patches). */
+function versionOf(take: AIArtifact, heard: AIArtifact['output']): 'tight' | 'loose' | 'other' {
+  if (heard === take.output) return 'tight';
+  if (heard === take.variants?.loose) return 'loose';
+  return 'other';
 }
 
 /** The spans (seconds from the section start, sorted) where the section's backing vocals are silent: those of the lead's
@@ -161,9 +177,9 @@ function playingPatches(song: Song, segment: string, take: AIArtifact): PatchCli
 function backingSilences(song: Song, segment: string, takes: readonly AIArtifact[]): { startSec: number; endSec: number }[] {
   const lead = takes.find((t) => t.kind === 'soulx-vocal' && t.attachedTo.scope === 'segment' && t.attachedTo.segment === segment && t.attachedTo.instrument === 'Vocal');
   if (!lead) return [];
-  // The lead plays its as-sung version (Tightening off): its patches do not play, so nothing silences the backings.
-  if (takeOutputAsHeard(song, lead, { dry: false }) !== lead.output) return [];
-  return playingPatches(song, segment, lead)
+  // With Tightening off the lead plays its as-sung version and its patches' loose versions (the loose backings follow
+  // the loose lead, so they are silenced where those play).
+  return playingPatches(song, segment, lead, versionOf(lead, takeOutputAsHeard(song, lead, { dry: false })))
     .filter((p) => VOCAL_FX_SILENCES_BACKINGS[p.effect])
     .map((p) => {
       if (p.mode !== 'replace') throw new Error(`engine-adapter: vocal FX patch "${p.id}" silences the backings but is not a replace patch`);

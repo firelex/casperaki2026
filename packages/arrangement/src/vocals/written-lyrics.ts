@@ -63,8 +63,22 @@ function dictionary(): Map<string, readonly [readonly string[], readonly string[
   const path = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'lyrics', 'pronunciations.json.gz');
   const parsed = DictSchema.parse(JSON.parse(gunzipSync(readFileSync(path)).toString('utf8')));
   dict = new Map(Object.entries(parsed.words));
+  // The sung pronunciations chosen over the dictionary's first one ("bass" the instrument, not the fish): the same
+  // written parts, one per sung syllable.
+  const sungPath = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'lyrics', 'sung-pronunciations.json');
+  const sung = SungPronunciationsSchema.parse(JSON.parse(readFileSync(sungPath, 'utf8')));
+  for (const [word, phones] of Object.entries(sung.words)) {
+    const entry = dict.get(word);
+    if (!entry) throw new Error(`sung-pronunciations.json: "${word}" is not in the dictionary`);
+    if (entry[0].length !== phones.length) throw new Error(`sung-pronunciations.json: "${word}" has ${phones.length} sung syllables, the dictionary's written parts ${entry[0].length}`);
+    dict.set(word, [entry[0], phones]);
+  }
   return dict;
 }
+
+const SungPronunciationsSchema = z
+  .object({ $schemaVersion: z.literal(1), $source: z.string(), words: z.record(z.string(), z.array(z.string().min(1)).min(1)) })
+  .strict();
 
 /** Letters with dots between them ("a.m", "p.m.", "u.s.a"): an initialism, sung letter by letter. */
 const INITIALISM = /^[a-z](?:\.[a-z])+\.?$/u;
@@ -100,8 +114,15 @@ function dictionaryKey(word: string): string | undefined {
 function pronunciation(key: string, phones: readonly (readonly string[])[], split: WordSplit | undefined): Pronunciation {
   if (!split) throw new Error(`written lyrics: "${key}" cannot be split over its ${phones.length} sung syllables (word-split.ts)`);
   if (split.parts.length !== phones.length) throw new Error(`written lyrics: "${key}" split into ${split.parts.length} parts for ${phones.length} sung syllables`);
-  const stress = phones.map(stressOf);
-  return { syllables: split.parts, phones, stress, rhythm: wordRhythm(key, stress), split };
+  // An unstressed "uh" written with an i is sung as the i in "sit" (owner 2026-12-05: "practicing" sung "prac-tuh-sing";
+  // "like in sit"): prac-ti-cing, prom-i-sing, en-gine.
+  const sung = phones.map((p, i) => {
+    const v = split.vowels[i];
+    const letters = v ? split.parts[i]!.slice(v.from, v.to + 1) : '';
+    return letters === 'i' && p.includes('AH0') ? p.map((x) => (x === 'AH0' ? 'IH0' : x)) : p;
+  });
+  const stress = sung.map(stressOf);
+  return { syllables: split.parts, phones: sung, stress, rhythm: wordRhythm(key, stress), split };
 }
 
 export function pronounce(word: string): Pronunciation | undefined {

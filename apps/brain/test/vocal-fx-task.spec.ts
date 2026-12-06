@@ -23,7 +23,7 @@ import { withoutSpan } from '../src/routes/vocalFx.js';
 import { chooseMoments, copyMoments, type Candidate, fitsMelody, fixedMoment, hardTuneEnd, lineWords, linesOf, melodyCandidates, momentWords, tickMoments } from '../src/vocalFx/moments.js';
 import { approveVocalFx, rejectVocalFx, setTakesMuted, setVocalFxOn } from '@casperaki/arrangement';
 import { FRESH_CHOICE, freshChoice, keptEffects, playingLeadTakes, planMoment, runVocalFx, serviceMoment, VOCAL_FX_CHANGED, vocalFxInto, type VocalFxContext } from '../src/vocalFx/vocalFxTask.js';
-import { fakeLyricModel } from './fakeLyricModel.js';
+import { fakeLyricModel, withStream } from './fakeLyricModel.js';
 import { startFakeVocalsService, toneWav, type FakeVocalsService } from './fakeVocalsService.js';
 
 interface Harness { url: string; store: SongsStore; tasks: BackgroundTasks; stop: () => Promise<void> }
@@ -41,10 +41,11 @@ let fxCues: unknown[] = [];
 /** The lyric writer of the tests, answering the vocal FX prompt with `fxCues`. */
 function model(): ChatModel {
   const lyrics = fakeLyricModel();
-  return {
+  // streams by answering whole: the Write lyrics task streams the words (lyrics window, 2026-12-05)
+  return withStream({
     complete: (messages: readonly ChatMessage[], options: { readonly thinking: boolean }) =>
       messages.some((m) => m.content.includes('vocal effects')) ? Promise.resolve(JSON.stringify({ cues: fxCues })) : lyrics.complete(messages, options),
-  };
+  });
 }
 
 async function boot(store: SongsStore): Promise<Harness> {
@@ -109,7 +110,7 @@ function autoVocalFx(tasks: readonly TaskJson[], songId: string): TaskJson {
 }
 
 type Moment = { id: string; effect: string; words: string; word_start_s: number; word_end_s: number; notes: [number, number, number][]; words_start_s?: number; gap_start_s?: number; gap_end_s?: number };
-type Section = { segment: string; audio: string; moments: Moment[]; previous?: { audio: string; start_s: number } | null };
+type Section = { segment: string; audio: string; loose?: string; moments: Moment[]; previous?: { audio: string; start_s: number } | null };
 
 /** An in-process vocals service: the fx stage renders the moments `places` picks (by default the first two: a tone
  *  each, and a preview for an add effect) and drops the others for having no clear start; `error` fails the job. */
@@ -129,6 +130,8 @@ function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 
         ...(add.has(m.effect) ? { preview_file: `${m.id}_preview.wav`, without_file: `${m.id}_without.wav`, preview_start_s: m.word_start_s - 0.03, preview_end_s: m.word_end_s + 0.5 } : {}),
         start_s: m.word_start_s - 0.03,
         end_s: m.word_end_s,
+        // a take sent with its loose version: each patch's loose version too, 0.05 s later
+        ...(s.loose !== undefined ? { loose_file: `${m.id}_loose.wav`, loose_start_s: m.word_start_s + 0.02, loose_end_s: m.word_end_s + 0.05 } : {}),
         ...extra(m),
       })),
       dropped: all.slice(keep.size).map(({ m }) => ({ id: m.id, why: 'no clear start of the word in the audio' })),
@@ -142,7 +145,7 @@ function fakeClient(places: (ids: string[]) => string[] = (ids) => ids.slice(0, 
     result: async (): Promise<ServiceResult> => {
       if (error !== undefined) return { state: 'error', error, steps: [] } as unknown as ServiceResult;
       const { patches } = fxJson();
-      const files = patches.flatMap((p) => [p.file, ...('preview_file' in p ? [p.preview_file as string] : []), ...('without_file' in p ? [p.without_file as string] : [])]);
+      const files = patches.flatMap((p) => [p.file, ...('preview_file' in p ? [p.preview_file as string] : []), ...('without_file' in p ? [p.without_file as string] : []), ...(typeof (p as { loose_file?: unknown }).loose_file === 'string' ? [(p as { loose_file: string }).loose_file] : [])]);
       return {
         state: 'done',
         error: null,
@@ -319,6 +322,36 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(existsSync(join(dir, 'files', 'fx-task', 'moments.json'))).toBe(true);
   });
 
+  // Owner 2026-12-05: "When I set the vocals to loose, from tight, the vocal fx (like underwater) disappear".
+  it('sends each take\'s loose version and stores each patch\'s loose version (Tightening off plays it)', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h, 'vocal-fx-loose');
+    const takes = playingLeadTakes(song);
+    expect([...takes.values()].every((t) => t.variants?.loose !== undefined)).toBe(true);
+    const { client, submitted, fxJson } = fakeClient();
+    const result = await runVocalFx(ctxOf(song, client).ctx);
+    for (const s of submitted[0]!['sections'] as Section[]) {
+      const wav = Buffer.from(s.loose!, 'base64');
+      expect([wav.toString('ascii', 0, 4), wav.readUInt16LE(22), wav.readUInt32LE(24)]).toEqual(['RIFF', 2, 44100]);
+      expect(s.loose).not.toBe(s.audio);
+    }
+    const fx = fxJson();
+    expect(result.patches.length).toBeGreaterThan(0);
+    for (const [i, patch] of result.patches.entries()) {
+      const l = patch.fx.loose!;
+      expect([l.startSec, l.endSec]).toEqual([fx.patches[i]!.loose_start_s, fx.patches[i]!.loose_end_s]);
+      expect(existsSync(join(dir, 'takes', `${l.sha256}.ogg`))).toBe(true);
+      expect(l.durationSeconds).toBeGreaterThan(0);
+    }
+  });
+
+  it('a patch sent back without its loose version, for a take sent with one, fails naming it', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h, 'vocal-fx-loose');
+    const { client } = fakeClient(undefined, undefined, () => ({ loose_file: undefined, loose_start_s: undefined, loose_end_s: undefined }));
+    await expect(runVocalFx(ctxOf(song, client).ctx)).rejects.toThrow(/loose/);
+  });
+
   it('ticks the next suggestion the tick rules allow when the service drops a ticked moment', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { song } = await sungSong(h);
@@ -405,7 +438,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
       return run;
     };
     // the fake service renders what it was sent: the resumed job's moments
-    const sent = (c: ReturnType<typeof fakeClient>) => (c.submitted.push({ sections: [{ segment: tuned.segment, audio: '', moments: [serviceMoment(planned)] }] }), c.client);
+    const sent = (c: ReturnType<typeof fakeClient>) => (c.submitted.push({ sections: [{ segment: tuned.segment, audio: '', loose: '', moments: [serviceMoment(planned)] }] }), c.client);
     const far = fakeClient((ids) => ids, undefined, (m) => (m.effect === 'hard_tune' ? { far_notes: [{ note: 0, sung: 66.5 }] } : {}));
     const run = resume(sent(far));
     const result = await runVocalFx(run.ctx);
@@ -529,7 +562,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     const resumedClient = { ...(client as unknown as Record<string, unknown>), submit: () => Promise.reject(new Error('submitted again')) } as unknown as VocalsClient;
     const again = await runVocalFx(ctxOf(song, resumedClient, { jobs: { fx: 'job-1' }, model: noModel }).ctx);
     // The same moments and patches (an Ogg encode differs in its stream serial number, so the files' hashes differ).
-    const shaless = (r: typeof first) => ({ ...r, patches: r.patches.map(({ sha256: _s, fx: { previewSha256: _p, previewWithoutSha256: _w, ...fx }, ...p }) => ({ ...p, fx })) });
+    const shaless = (r: typeof first) => ({ ...r, patches: r.patches.map(({ sha256: _s, fx: { previewSha256: _p, previewWithoutSha256: _w, loose, ...fx }, ...p }) => ({ ...p, fx: { ...fx, ...(loose ? { loose: { ...loose, sha256: '' } } : {}) } })) });
     expect(shaless(again)).toEqual(shaless(first));
     for (const p of again.patches) expect(existsSync(join(dir, 'takes', `${p.sha256}.ogg`))).toBe(true);
   });
@@ -976,6 +1009,7 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
         bpm: 120,
         songStructure: [{ name: 'verse1', bars: Array.from({ length: 4 }, () => ({})) }],
         generator: { seed: 1, params: { genre: 'pop', key: 'C', bpm: 120, params: { sungMelody: { verse1: [n(1, 1, 'One'), n(5, 1, 'Two'), n(9, 1, 'Three')] } } } },
+        aiArtifacts: [],
       } as unknown as Song;
       const sha = 'a'.repeat(64);
       const planned = (id: string, effect: 'delayThrow' | 'reverbThrow', words: string, on: boolean, position: number, group: string, member: number) => ({

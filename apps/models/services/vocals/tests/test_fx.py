@@ -1639,3 +1639,113 @@ def test_run_new_alternatives_need_their_gap_end(tmp_path, effect):
     m = _moment("m", effect, *SYL2)
     with pytest.raises(ValueError, match="missing param 'gap_end_s'"):
         fx.run(_params([m], take=TWO), tmp_path, FakeJob())
+
+
+# --- Loose versions (owner 2026-12-05: "When I set the vocals to loose, from tight, the vocal fx (like underwater)
+# disappear"). A patch is made on the tight take; the loose take (as sung) has the same words at other times, so each
+# patch is time-stretched onto it (replace effects) or moved with its word (add effects).
+
+def _loosened(take):
+    """The take as if sung loose: the long note 10 % longer and everything after it 0.12 s later (known anchors)."""
+    from pipeline import tighten
+
+    d = len(take) / SR
+    anc = [(0.0, 0.0), (LONG[0], LONG[0]), (LONG[1], LONG[0] + 1.1 * (LONG[1] - LONG[0])), (d, d + 0.1 * (LONG[1] - LONG[0]) + 0.12)]
+    anc.insert(3, (2.2, anc[2][1] + (2.2 - LONG[1]) + 0.12))
+    loose = np.stack([tighten.apply(take[:, c], SR, anc) for c in range(take.shape[1])], axis=1).astype(np.float32)
+    return loose, lambda t: float(np.interp(t, [a for a, _ in anc], [b for _, b in anc]))
+
+
+LOOSE, LOOSE_AT = _loosened(TAKE)
+
+
+def test_time_map_finds_where_the_loose_take_sings_each_moment():
+    tmap = fx.time_map(TAKE, LOOSE)
+    for t in (LONG[0] + 0.05, 1.2, SHORT[0], SHORT[0] + 0.15, SHORT[1]):
+        assert abs(fx.to_loose(tmap, t) - LOOSE_AT(t)) < 0.02, t
+
+
+@pytest.mark.parametrize("word", [SHORT, LONG], ids=["moved", "stretched"])
+def test_a_replace_patch_is_stretched_onto_the_loose_take_with_its_handles(word):
+    m = {"id": "u", "effect": "underwater", "word_start_s": word[0], "word_end_s": word[1], "notes": [], "words": "x"}
+    start = fx._refine(fx._onsets(TAKE), word[0])
+    patch, p0, p1, _ = fx._apply(m, TAKE, start, BPM, [])
+    tmap = fx.time_map(TAKE, LOOSE)
+    lp, l0, l1 = fx.loose_patch(patch, "underwater", p0, p1, TAKE, LOOSE, tmap)
+    # a stretched stretch of the loose take blurs an attack by some ms: within the crossfade's handles either way
+    tol = 0.006 if word is SHORT else 0.012
+    assert abs(l0 - LOOSE_AT(p0)) < tol and abs(l1 - LOOSE_AT(p1)) < tol
+    assert lp.shape[1] == patch.shape[1]
+    assert abs(len(lp) - round((l1 - l0 + 2 * X) * SR)) <= 1
+    # the effect over the loose word: the loose take's own underwater version there, closely
+    ref = fx.underwater(fx.span(LOOSE, l0, l1), SR)
+    n = min(len(ref), len(lp))
+    env = lambda x: np.sqrt(np.mean(x[: len(x) // 441 * 441].mean(axis=1).reshape(-1, 441) ** 2, axis=1))
+    assert np.corrcoef(env(ref[:n]), env(lp[:n]))[0, 1] > 0.9
+    assert abs(20 * np.log10(np.sqrt(np.mean(lp[:n] ** 2)) / np.sqrt(np.mean(ref[:n] ** 2)))) < 1.0
+
+
+def test_an_add_patch_moves_with_its_word_unstretched():
+    m = {"id": "d", "effect": "delay_throw", "word_start_s": SHORT[0], "word_end_s": SHORT[1], "notes": [], "words": "x"}
+    start = fx._refine(fx._onsets(TAKE), SHORT[0])
+    patch, p0, p1, _ = fx._apply(m, TAKE, start, BPM, [])
+    tmap = fx.time_map(TAKE, LOOSE)
+    lp, l0, l1 = fx.loose_patch(patch, "delay_throw", p0, p1, TAKE, LOOSE, tmap)
+    assert np.array_equal(lp, patch)
+    assert abs(l0 - LOOSE_AT(p0)) < 0.02 and abs((l1 - l0) - (p1 - p0)) < 1e-9
+
+
+def test_the_fx_stage_makes_loose_versions_when_the_loose_take_is_sent(tmp_path):
+    import base64, io, json
+    import soundfile as sf
+
+    def b64(x):
+        buf = io.BytesIO()
+        sf.write(buf, x, SR, format="WAV", subtype="FLOAT")
+        return base64.b64encode(buf.getvalue()).decode()
+
+    class Job:
+        def check_cancelled(self):
+            pass
+
+        def step(self, *a):
+            class S:
+                def done(self, *a):
+                    pass
+            return S()
+
+    m = {"id": "u", "effect": "underwater", "word_start_s": SHORT[0], "word_end_s": SHORT[1], "notes": [], "words": "x"}
+    fx.run({"bpm": BPM, "sections": [{"segment": "verse1", "audio": b64(TAKE), "loose": b64(LOOSE), "moments": [m]}]}, tmp_path, Job())
+    p = json.loads((tmp_path / "fx.json").read_text())["patches"][0]
+    assert p["loose_file"] == "u_loose.wav" and (tmp_path / "u_loose.wav").exists()
+    assert abs(p["loose_start_s"] - LOOSE_AT(p["start_s"])) < 0.006
+
+
+def test_the_fx_loose_stage_puts_patches_made_before_onto_the_loose_take(tmp_path):
+    import base64, io, json
+    import soundfile as sf
+
+    def b64(x):
+        buf = io.BytesIO()
+        sf.write(buf, x, SR, format="WAV", subtype="FLOAT")
+        return base64.b64encode(buf.getvalue()).decode()
+
+    class Job:
+        def check_cancelled(self):
+            pass
+
+        def step(self, *a):
+            class S:
+                def done(self, *a):
+                    pass
+            return S()
+
+    m = {"id": "u", "effect": "underwater", "word_start_s": SHORT[0], "word_end_s": SHORT[1], "notes": [], "words": "x"}
+    start = fx._refine(fx._onsets(TAKE), SHORT[0])
+    patch, p0, p1, _ = fx._apply(m, TAKE, start, BPM, [])
+    fx.run_loose({"sections": [{"segment": "verse1", "audio": b64(TAKE), "loose": b64(LOOSE),
+                                "patches": [{"id": "fx-1", "effect": "underwater", "start_s": p0, "end_s": p1, "audio": b64(patch)}]}]},
+                 tmp_path, Job())
+    p = json.loads((tmp_path / "fx_loose.json").read_text())["patches"]
+    assert [x["id"] for x in p] == ["fx-1"] and (tmp_path / "fx-1_loose.wav").exists()
+    assert abs(p[0]["loose_start_s"] - LOOSE_AT(p0)) < 0.006

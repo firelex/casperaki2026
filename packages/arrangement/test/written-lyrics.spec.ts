@@ -332,3 +332,27 @@ describe('initialisms', () => {
     expect(pronounce('d.j.')!.phones.length).toBe(2);
   });
 });
+
+// Owner 2026-12-05 on "Nobody knows": "it sings 'practicing' with the first i" wrong ("like in sit"), and "'bass'
+// should be pronounced as 'base'".
+describe('sung pronunciations', () => {
+  it('an unstressed "uh" written with an i is sung as the i in "sit"', async () => {
+    const { pronounce, pronounceLine } = await import('../src/vocals/written-lyrics.js');
+    expect(pronounce('practicing')!.phones).toEqual([['P', 'R', 'AE1'], ['K', 'T', 'IH0'], ['S', 'IH0', 'NG']]);
+    expect(pronounce('practice')!.phones).toEqual([['P', 'R', 'AE1'], ['K', 'T', 'IH0', 'S']]);
+    expect(pronounce('promising')!.phones[1]).toEqual(['M', 'IH0']);
+    expect(pronounce('engine')!.phones[1]).toEqual(['N', 'JH', 'IH0', 'N']);
+    expect(pronounceLine("I've been practicing this smile")[2]!.phones[1]).toEqual(['K', 'T', 'IH0']);
+    // an "uh" written with another letter stays
+    expect(pronounce('animal')!.phones[2]).toEqual(['M', 'AH0', 'L']);
+    expect(pronounce('minute')!.phones[1]).toEqual(['N', 'AH0', 'T']);
+  });
+
+  it('"bass" is the instrument (base), not the fish', async () => {
+    const { pronounce, pronounceLine } = await import('../src/vocals/written-lyrics.js');
+    expect(pronounce('bass')!.phones).toEqual([['B', 'EY1', 'S']]);
+    expect(pronounce('Bass')!.phones).toEqual([['B', 'EY1', 'S']]);
+    expect(pronounce('basses')!.phones).toEqual([['B', 'EY1'], ['S', 'IH0', 'Z']]);
+    expect(pronounceLine('feel the bass drop')[2]!.phones).toEqual([['B', 'EY1', 'S']]);
+  });
+});

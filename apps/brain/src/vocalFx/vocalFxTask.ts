@@ -243,6 +243,10 @@ const FxJsonSchema = z
           /** hard_tune only: the notes the singer sang far from their score notes (fx.py hard_tune), locked to the
            *  written note all the same (an audible jump): each its index in the moment's notes and its median sung pitch (MIDI). */
           far_notes: z.array(z.object({ note: z.number().int().nonnegative(), sung: z.number().finite() }).strict()).optional(),
+          /** A take sent with its loose version: the patch for that version (fx.py loose_patch) and where it plays there. */
+          loose_file: z.string().min(1).optional(),
+          loose_start_s: z.number().finite().optional(),
+          loose_end_s: z.number().finite().optional(),
         })
         .strict(),
     ),
@@ -570,10 +574,11 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
     }
     const segments = [...new Set(plan.moments.map((m) => m.segment))];
     /** A section's lead take decoded for the service (stereo 44.1 kHz WAV, base64). */
-    const decoded = async (segment: string, name: string): Promise<string> => {
-      const sha = takes.get(segment)!.output.sha256;
+    const decoded = async (segment: string, name: string, version: 'heard' | 'loose' = 'heard'): Promise<string> => {
+      const take = takes.get(segment)!;
+      const sha = version === 'loose' ? take.variants!.loose!.sha256 : take.output.sha256;
       const src = join(ctx.takesDir, `${sha}.ogg`);
-      if (!existsSync(src)) throw new Error(`the lead take of ${segment} (${sha}.ogg) is missing from the takes`);
+      if (!existsSync(src)) throw new Error(`the lead take of ${segment}${version === 'loose' ? ' as sung (loose)' : ''} (${sha}.ogg) is missing from the takes`);
       const wav = join(ctx.filesDir, `${name}.wav`);
       await decodeToWav(ctx.ffmpegBin, src, wav, 2);
       return readFileSync(wav).toString('base64');
@@ -597,6 +602,8 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       sections.push({
         segment,
         audio: await decoded(segment, `take-${i}`),
+        // the take as sung (played with Tightening off), for each patch's loose version (owner 2026-12-05)
+        ...(takes.get(segment)!.variants?.loose !== undefined ? { loose: await decoded(segment, `loose-${i}`, 'loose') } : {}),
         moments: moments.map(serviceMoment),
         ...(previous !== undefined ? { previous } : {}),
       });
@@ -673,6 +680,15 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
       const sha256 = await storePatch(ctx, src, p.id);
       const previewSha256 = p.preview_file === undefined ? undefined : await storePatch(ctx, fileOf(p.preview_file), `${p.id}-preview`);
       const previewWithoutSha256 = p.without_file === undefined ? undefined : await storePatch(ctx, fileOf(p.without_file), `${p.id}-without`);
+      // A take sent with its loose version gets each patch's loose version back (Tightening off plays it).
+      const sentLoose = ctx.input.aiArtifacts.some((a) => a.kind === 'soulx-vocal' && a.output.sha256 === m.takeSha256 && a.variants?.loose !== undefined);
+      const hasLoose = p.loose_file !== undefined && p.loose_start_s !== undefined && p.loose_end_s !== undefined;
+      if (sentLoose !== hasLoose || (!hasLoose && (p.loose_file ?? p.loose_start_s ?? p.loose_end_s) !== undefined)) {
+        throw new Error(`the vocal service's patch ${p.id} ${sentLoose ? 'lacks its loose version (loose_file, loose_start_s, loose_end_s), though its take was sent with one' : 'has a loose version, though its take was sent without one'}`);
+      }
+      const loose = hasLoose
+        ? { sha256: await storePatch(ctx, fileOf(p.loose_file!), `${p.id}-loose`), durationSeconds: wavSeconds(readFileSync(fileOf(p.loose_file!)), p.loose_file!), startSec: p.loose_start_s!, endSec: p.loose_end_s! }
+        : undefined;
       placed.push(m);
       patches.push({
         segment: m.segment,
@@ -692,6 +708,7 @@ export async function runVocalFx(ctx: VocalFxContext): Promise<VocalFxResult> {
           ...(previewWithoutSha256 !== undefined ? { previewWithoutSha256 } : {}),
           ...(p.preview_start_s !== undefined ? { previewStartSec: p.preview_start_s } : {}),
           ...(p.preview_end_s !== undefined ? { previewEndSec: p.preview_end_s } : {}),
+          ...(loose !== undefined ? { loose } : {}),
         },
       });
     }

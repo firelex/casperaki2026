@@ -1,7 +1,7 @@
 """Adapter: vocals (sing a song's vocal arrangement in the background; transcribe a recording into the Vocal lane;
 make a new singer from a recording).
 
-One service, five stages chosen by params["stage"]:
+One service, six stages chosen by params["stage"]:
   sing        SoulX-Singer sings every section's lead from the Vocal lane, the backing vocals are the lead re-pitched
               with SoulX-Singer-SVC, every take through the vocal chain (Sing)
   transcribe  a recording the user brings of one section transcribed into notes for its Vocal lane (Transcribe melody)
@@ -10,7 +10,8 @@ One service, five stages chosen by params["stage"]:
   clean       an uploaded or recorded track cleaned with the ticked steps: voice separation, room de-reverb, the
               vocal chain (Clean up...)
   fx          vocal effects on a section's take (telephone, underwater, stutter, tape stop, hard tune, delay throw,
-              reverse swell): one patch per moment (Add vocal FX)
+              reverse swell): one patch per moment (Add vocal FX); with the loose take, each patch's loose version too
+  fx_loose    loose versions of patches made before (put onto the as-sung take)
 Models load per job inside the stage and are released after it (one GPU); `load` loads nothing heavy.
 Code and weights are referenced by absolute path in vocals/pipeline/paths.py (see vocals/README.md).
 """
@@ -20,7 +21,7 @@ import sys
 from pathlib import Path
 
 SERVICE_DIR = Path(__file__).resolve().parents[2] / "vocals"
-STAGES = ("sing", "transcribe", "add_singer", "clean", "fx")
+STAGES = ("sing", "transcribe", "add_singer", "clean", "fx", "fx_loose")
 
 MANIFEST = {
     "id": "vocals",
@@ -68,6 +69,10 @@ def generate(handle, params, out_dir, job):
         from pipeline import clean as module
     elif stage == "fx":
         from pipeline import fx as module
+    elif stage == "fx_loose":
+        from pipeline import fx
+
+        return fx.run_loose(params, out_dir, job)
     else:
         from pipeline import transcribe as module
     return module.run(params, out_dir, job)
