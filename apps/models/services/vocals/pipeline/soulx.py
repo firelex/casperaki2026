@@ -24,6 +24,10 @@ TAIL_S = 2.0  # room after the section for a last phrase's release
 # phrase or the section's end): given only the written length, SoulX swallowed final consonants ("walls", "stones":
 # 27-28 dB under the vowel; extended, 13 and 22 dB; owner's idea, 2026-11-25). Only what SoulX is given changes.
 CODA_BEATS, BREATH_BEATS = 1.0, 0.5
+# SoulX sings every line after WARM_UP_S of rest (owner 2026-12-06: "sometimes the first syllable is rushed ... if we
+# give it more time, whether it would get better"); what the song has no room for is cut off once sung, with a
+# WARM_UP_FADE_S fade-in inside the line's own lead rest.
+WARM_UP_S, WARM_UP_FADE_S = 1.0, 0.005
 # A phrase's last word ending in "s" or "z" sings its final SIBILANT_S as a note of its own, an unvoiced "s": inside the
 # word SoulX swallowed it ("stones": 22 dB under the vowel even with the longer note; its own "s" note: 9 dB; its own
 # "z" note did not help).
@@ -212,6 +216,16 @@ class Singer:
             # The phrase, then RELEASE_ROOM_S of rest for its release.
             duration, phoneme = [*p["duration"], rp.RELEASE_ROOM_S], [*p["phoneme"], "<SP>"]
             pitch, kind = [*p["pitch"], 0], [*p["type"], 1]
+            # The warm-up: the line's own lead rest made WARM_UP_S long, the extra cut off after singing.
+            extra = WARM_UP_S - (duration[0] if phoneme[0] == "<SP>" else 0.0)
+            if extra > 0:
+                if phoneme[0] == "<SP>":
+                    duration[0] += extra
+                else:
+                    duration, phoneme, pitch, kind = [extra, *duration], ["<SP>", *phoneme], [0, *pitch], [1, *kind]
+            cut = int(round(max(0.0, extra) * self.sr))
+            # The fade-in stays inside the line's own lead rest (none when the line starts straight away).
+            fade_in = int(min(WARM_UP_FADE_S, WARM_UP_S - max(0.0, extra)) * self.sr)
             meta = {"duration": " ".join(f"{d:.4f}" for d in duration), "phoneme": " ".join(phoneme),
                     "note_pitch": " ".join(str(x) for x in pitch),
                     "note_type": " ".join(str(x) for x in kind), "language": "English"}
@@ -221,7 +235,15 @@ class Singer:
                     audio = self.model.infer({"prompt": self.prompt, "target": self.dp.process(dict(meta), None)}, auto_shift=False,
                                              pitch_shift=0, n_steps=self.config.infer.n_steps, cfg=self.config.infer.cfg,
                                              control="score", use_fp16=False)
-                return audio.squeeze().float().cpu().numpy()
+                x = audio.squeeze().float().cpu().numpy()
+                if cut == 0:
+                    return x
+                if len(x) <= cut:
+                    raise RuntimeError(f"{section}: SoulX sang {len(x) / self.sr:.2f} s, shorter than the {cut / self.sr:.2f} s warm-up")
+                x = x[cut:].copy()
+                k = min(len(x), fade_in)
+                x[:k] *= np.linspace(0.0, 1.0, k, dtype=np.float32)
+                return x
 
             lead = at_song[k - 1]["text"] if k > 0 else None
             a, report = word_check.sung_until_clear(sing_once, lambda x, p=p, lead=lead: self.scorer.score(x, self.sr, p["text"], lead), p["text"])

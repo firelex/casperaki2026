@@ -168,7 +168,7 @@ def test_every_phrase_ends_on_a_rest_so_its_last_sound_is_sung(monkeypatch):
     # the second phrase: its breath from 3.75 s, its notes from beat 8 = 4 s; it sounds up to its written end and
     # is silent once its release is over
     last = seen[1]
-    written_end = 4.0 - soulx.LEAD_REST_SEC + sum(float(x) for x in last["duration"].split()[:-1])
+    written_end = 4.0 - soulx.WARM_UP_S + sum(float(x) for x in last["duration"].split()[:-1])  # SoulX had the 1 s warm-up
     assert np.abs(out[int((written_end - 0.05) * 100)]) > 0
     assert np.all(out[int((written_end + rp.RELEASE_FADE_S + 0.02) * 100):] == 0)
 

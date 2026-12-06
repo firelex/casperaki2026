@@ -1,8 +1,18 @@
 {
   "$schemaVersion": 1,
-  "$source": "Pronunciations sung in place of the CMU dictionary's first one, per word (sung syllables, as the dictionary writes them). Owner 2026-12-05: \"'bass' should be pronounced as 'base'\".",
+  "$source": "Pronunciations sung in place of the CMU dictionary's first one, per word (sung syllables, as the dictionary writes them). Owner 2026-12-05: \"'bass' should be pronounced as 'base'\". Owner 2026-12-06 on \"practicing\": the take with a stressed i (as in \"sit\") was best; the melody still fits the dictionary's stress (PRAC-ti-cing).",
   "words": {
-    "bass": ["B EY1 S"],
-    "basses": ["B EY1", "S IH0 Z"]
+    "bass": [
+      "B EY1 S"
+    ],
+    "basses": [
+      "B EY1",
+      "S IH0 Z"
+    ],
+    "practicing": [
+      "P R AE1",
+      "K T IH1",
+      "S IH0 NG"
+    ]
   }
 }
