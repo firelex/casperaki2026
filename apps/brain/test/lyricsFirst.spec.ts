@@ -65,6 +65,14 @@ describe('the lyrics-first lyricist', () => {
     for (const s of ['Cinnamon Boulevard', 'Dua Lipa', 'a text you should not send at 2 a.m.', 'Verse (4 lines)', 'Chorus (4 lines)', '4 to 11 syllables']) expect(prompt).toContain(s);
   });
 
+  it('asks for no filler words, so lines that start alike keep one rhythm (owner 2026-12-06, "nobody knows that I\'m still around")', async () => {
+    const model = scripted([answer(GOOD)]);
+    await writeLyricsFirst(model, REQUEST);
+    const prompt = model.calls[0]!.messages.map((m) => m.content).join('\n');
+    expect(prompt).toContain('No filler words: leave out any word that adds a syllable but no meaning');
+    expect(prompt).toContain('Lines that start with the same words (a hook sung twice)');
+  });
+
   it("tells the writer the genre's habits when the song has the new melodies, and nothing new otherwise", async () => {
     const ask = async (habits?: readonly string[]) => {
       const model = scripted([answer(GOOD)]);
