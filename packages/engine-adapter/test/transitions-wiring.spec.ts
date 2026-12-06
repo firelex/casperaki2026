@@ -381,6 +381,35 @@ describe('toEngineFixture — edmSnareDrumRoll TransitionPattern wiring (docs/54
     // Engine isInstrumentInSegment requires the activation flag.
     expect(env.arrangement.bridge1!.instruments['edmSnareDrumRoll__bridge1']).toBe(true);
   });
+
+  // Owner 2026-12-06: the snares are picked when the song is written and stored in it; an edit never changes them.
+  const rollWith = (sounds: Record<string, string>): Song => {
+    const song = makeSongWithSnareRoll();
+    const t = song.arrangement['bridge1']!.transitions as Record<string, Record<string, unknown>>;
+    t['edmSnareDrumRoll'] = { ...t['edmSnareDrumRoll'], ...sounds };
+    return song;
+  };
+  const samplesOf = (song: Song, brainHash: string) => {
+    const fixture = toEngineFixture(song, { brainHash, generatorParams: { ...PARAMS, genre: 'edm', bpm: 128 }, transitionCatalog: catalog, getTransitionSampleDetails: probe });
+    const inst = (fixture.instruments as EmittedInst[]).find((i) => i.json.type === 'transitionPattern')!.json as unknown as { samples: Array<{ catalogId: string }> };
+    return inst.samples.map((x) => x.catalogId);
+  };
+  const snares = catalog.entries.filter((e) => e.lowLevel === 'snareDrumsElectronic').map((e) => e.id);
+
+  it('plays the stored snares, whatever the song hash', () => {
+    const song = rollWith({ soundId: snares[3]!, soundId2: snares[7]! });
+    expect(samplesOf(song, HASH)).toEqual([snares[3], snares[7]]);
+    expect(samplesOf(song, 'f'.repeat(HASH.length))).toEqual([snares[3], snares[7]]);
+  });
+
+  it('a snare the user chose (soundId alone) plays on both channels', () => {
+    expect(samplesOf(rollWith({ soundId: snares[5]! }), HASH)).toEqual([snares[5], snares[5]]);
+  });
+
+  it('a stored sound that is not an electronic snare is an error', () => {
+    const riser = catalog.entries.find((e) => e.lowLevel === 'fxUplifter')!.id;
+    expect(() => samplesOf(rollWith({ soundId: riser }), HASH)).toThrow(/not a snareDrumsElectronic/);
+  });
 });
 
 describe('toEngineFixture — transition climax from the sound library', () => {

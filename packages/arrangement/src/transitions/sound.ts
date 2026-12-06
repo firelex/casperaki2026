@@ -17,8 +17,12 @@
 //     plays the pack's row at the song tempo, else the nearest bpm of that
 //     pack (legacy TransitionsClass.js:458 selected `sampleDetails.bpm =
 //     tempo`; the library is pre-rendered, never time-stretched).
-//   - edmSnareDrumRoll (a two-snare pattern) and fxNoiseRise (synthesized)
-//     have no soundId: they are not swappable.
+//   - edmSnareDrumRoll (a two-snare pattern): `soundId` and `soundId2`, the
+//     electronic snares its two channels play, picked when the song is written
+//     (pickSnareRollSounds). A snare the user chooses plays on both channels
+//     (soundId alone). Rolls saved before 2026-12-06 have neither: lowering
+//     keeps their old pick.
+//   - fxNoiseRise (synthesized) has no soundId: it is not swappable.
 
 import type { ValidatedCatalog, ValidatedCatalogEntry } from '../catalog/validated-catalog.js';
 import { isGeneralSound } from '../catalog/pack-styles.js';
@@ -44,6 +48,7 @@ export const TRANSITION_SOUND_LANES: Readonly<Record<string, TransitionSoundLane
   fxReverse: { family: 'fx', lowLevel: 'fxReverse' },
   fxTonalReverse: { family: 'fx', lowLevel: 'fxTonalReverse', tonal: true },
   fxUplifter: { family: 'fx', lowLevel: 'fxUplifter' },
+  edmSnareDrumRoll: { family: 'snareDrums', lowLevel: 'snareDrumsElectronic' },
   percussionBreaksBuildups: { family: 'percussionBreaks', lowLevel: 'percussionBreaksBuildups', bpmMatched: true },
   percussionBreaksFills: { family: 'percussionBreaks', lowLevel: 'percussionBreaksFills', bpmMatched: true },
   // Preview-only one-shot lanes (the Sounds page plays every library sound
@@ -242,6 +247,23 @@ export function isTransitionSoundFor(catalog: ValidatedCatalog, tag: string, sou
   const lane = TRANSITION_SOUND_LANES[tag];
   const row = catalog.byId.get(soundId);
   return Boolean(lane && row && row.family === lane.family && row.lowLevel === lane.lowLevel);
+}
+
+/** The style a snare roll's snares come from, whatever the song's genre (legacy TransitionsClass.js:336). */
+const SNARE_ROLL_STYLE = 'edm';
+
+/**
+ * The two snares of a snare roll (legacy: two independent picks, which may be the same snare): the library's
+ * electronic snares of the EDM style, sorted by id, each at fnv1a(seed:key:channel). `key` names the roll (its section
+ * and transition key). Throws when the library has no such snare.
+ */
+export function pickSnareRollSounds(catalog: ValidatedCatalog, seed: string, key: string): [string, string] {
+  const rows = laneRows(catalog, 'edmSnareDrumRoll')
+    .filter((e) => e.mainStyle === SNARE_ROLL_STYLE || ((e.addStyles ?? []) as readonly string[]).includes(SNARE_ROLL_STYLE))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  if (rows.length === 0) throw new Error(`snare roll ${key}: the library has no electronic snare of the ${SNARE_ROLL_STYLE} style`);
+  const at = (channel: number) => rows[fnv1a(`${seed}:${key}:edmSnareDrumRoll:${channel}`) % rows.length]!.id;
+  return [at(0), at(1)];
 }
 
 function fnv1a(s: string): number {

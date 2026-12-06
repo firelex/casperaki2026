@@ -88,6 +88,7 @@ import {
   defaultClimaxForTag,
   finalChordRootForSegment,
   resolveSnareRollSamples,
+  storedSnareRollSamples,
   resolveTransitionRow,
 } from './transitions.js';
 import {
@@ -1383,12 +1384,16 @@ export function toEngineFixture(
         // is lowered through a distinct path (docs/54n; engine
         // TransitionPattern.h).
         if (tag === EDM_SNARE_DRUM_ROLL_TAG) {
-          const rollEntry = entry as { pattern?: Record<string, string>; lengthInBars?: number; stepsPerBar?: number; rise?: SnareRollRise };
+          const rollEntry = entry as { pattern?: Record<string, string>; lengthInBars?: number; stepsPerBar?: number; rise?: SnareRollRise; soundId?: string; soundId2?: string };
           if (!rollEntry.pattern || typeof rollEntry.lengthInBars !== 'number') {
             transitionsDropped.push({ segment: seg.name, tag, reason: 'edmSnareDrumRoll entry missing pattern/lengthInBars (brain did not attach a grid)' });
             continue;
           }
-          const snares = resolveSnareRollSamples({ catalog: cat, segmentName: seg.name, seed: options.brainHash });
+          // The snares stored when the song was written (or chosen by the user: soundId alone plays on both channels);
+          // rolls saved before 2026-12-06 have none and keep the pick from the song hash.
+          const snares = typeof rollEntry.soundId === 'string'
+            ? storedSnareRollSamples(cat, rollEntry.soundId, rollEntry.soundId2)
+            : resolveSnareRollSamples({ catalog: cat, segmentName: seg.name, seed: options.brainHash });
           if (!snares) {
             transitionsDropped.push({ segment: seg.name, tag, reason: 'no snareDrumsElectronic catalog rows' });
             continue;
@@ -2402,6 +2407,7 @@ export function drumKitLowLevelTypes(): string[] {
 
 export { normalizeLoopLowLevelType } from './loops.js';
 export { computeSignalProcessor } from './signal-processors.js';
+export { resolveSnareRollSamples, storedSnareRollSamples } from './transitions.js';
 
 /**
  * Where a section's transition plays: its type (the key, or the entry's `type` for a key "<type>@<bar>") and `lead`,

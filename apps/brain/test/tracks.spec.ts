@@ -3,7 +3,7 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, applySungVocals, generatorParams, orchestrate, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
+import { applyLyricsFirst, applySungVocals, freshGenerateParams, generatorParams, orchestrate, sungSections, vocalFxRejectedOf } from '@casperaki/arrangement';
 import { vocalFxOf, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
@@ -237,6 +237,24 @@ describe('track editing routes', () => {
     expect(((await bad.json()) as { error: string }).error).toBe('sound_not_in_family');
   });
 
+});
+
+describe('transitionState: snare rolls (owner 2026-12-06: their snares are stored in the song and can be changed)', () => {
+  it('a roll is swappable and names its stored snares; an older roll without them names what plays', async () => {
+    const { transitionState } = await import('../src/routes/tracks.js');
+    const song = orchestrate(freshGenerateParams({ genre: 'edm', key: 'Am', bpm: 126, seed: 'roll-state' }));
+    const state = transitionState(song);
+    expect(state.types.find((t) => t.type === 'edmSnareDrumRoll')!.swappable).toBe(true);
+    const name = Object.keys(state.sections).find((n) => state.sections[n]!.some((t) => t.type === 'edmSnareDrumRoll'))!;
+    const roll = state.sections[name]!.find((t) => t.type === 'edmSnareDrumRoll')!;
+    expect(roll.soundId).toMatch(/^[0-9a-f]{16}$/u);
+    expect(typeof roll.soundName).toBe('string');
+    const t = song.arrangement[name]!.transitions as Record<string, Record<string, unknown>>;
+    const old = { ...song, arrangement: { ...song.arrangement, [name]: { ...song.arrangement[name]!, transitions: { ...t, edmSnareDrumRoll: { ...t['edmSnareDrumRoll'], soundId: undefined, soundId2: undefined } } } } } as unknown as Song;
+    const was = transitionState(JSON.parse(JSON.stringify(old)) as Song).sections[name]!.find((x) => x.type === 'edmSnareDrumRoll')!;
+    expect(was.soundId).toBeNull();
+    expect(typeof was.soundName).toBe('string');
+  });
 });
 
 describe('POST /api/transitions/set', () => {

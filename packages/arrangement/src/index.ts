@@ -356,6 +356,7 @@ export {
   finalChordRootForSegment,
   isSwappableTransition,
   isTransitionSoundFor,
+  pickSnareRollSounds,
   pickTransitionSound,
   resolveTransitionSound,
   transitionPackKey,

@@ -331,8 +331,20 @@ const SNARE_ROLL_SAMPLE_NOTES = ['C1', 'G1'] as const;
 export interface ResolvedSnareRollSamples {
   /** Exactly two catalog rows (legacy `twoSamples`); may be the same row. */
   rows: [ValidatedCatalogEntry, ValidatedCatalogEntry];
-  /** 'genre' when picked from the edm-tagged subset, 'fallback' otherwise. */
-  source: 'genre' | 'fallback';
+  /** 'genre' when picked from the edm-tagged subset, 'fallback' otherwise; 'chosen' for snares stored in the song. */
+  source: 'genre' | 'fallback' | 'chosen';
+}
+
+/** A roll's stored snares (soundId, soundId2; soundId alone plays on both channels). Throws naming a sound that is
+ *  not in the library or not an electronic snare. */
+export function storedSnareRollSamples(catalog: ValidatedCatalog, soundId: string, soundId2: string | undefined): ResolvedSnareRollSamples {
+  const row = (id: string): ValidatedCatalogEntry => {
+    const e = catalog.byId.get(id);
+    if (!e) throw new Error(`snare roll: sound ${id} is not in the validated library`);
+    if (e.lowLevel !== SNARE_ROLL_LOWLEVEL) throw new Error(`snare roll: sound ${id} is a ${e.lowLevel}, not a ${SNARE_ROLL_LOWLEVEL}`);
+    return e;
+  };
+  return { rows: [row(soundId), row(soundId2 ?? soundId)], source: 'chosen' };
 }
 
 /** Pick the two electronic snares for a snare-roll. Deterministic on
