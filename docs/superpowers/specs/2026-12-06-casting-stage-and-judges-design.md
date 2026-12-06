@@ -3,7 +3,7 @@
 ## Intent
 
 The owner: "No more casting show, just a rendition of the song by the singer on stage, followed by judge's comments."
-The aim is speed: a casting should be close to real time in the live player and much faster as an MP4. Today, a
+The aim is speed: a casting should start at once in the live player. Today, a
 casting needs about 5 minutes of preparation and about 2 minutes of rendering (about 7 minutes in all). The 5 December run
 on "Nobody knows" took 20 s for the script, 250 s for the voices, 29 s for the soundtrack export and mix, and about
 120 s to render 157 s of video.
@@ -43,12 +43,18 @@ The speech service already batches up to 16 lines at once (since 2026-12-05 21:1
 between shows. The judges' lines (about 9) fit in one batch: about 20 s. Streaming the lines in lets voicing start
 before the script is finished.
 
-## Expected times (to be measured on the first real run)
+## Live in the browser; the MP4 stays as it is
 
-- Preparation: about 25 s (script about 3 s, voices about 20 s, soundtrack a few seconds), all during the song.
-  The live player starts at once.
-- MP4: the performance renders as now (about 0.8 s a second of video, about 40 s); the four windows should take a
-  few seconds. In all, about 45 s of rendering after about 25 s of preparation.
+The casting plays live in the browser (1 in 360, docs/superpowers/specs/2026-12-05-realtime-casting-design.md); the
+MP4 export stays an optional, slower download, unchanged in role. What this work speeds up is the wait before Play and
+the playback:
+- **Play at once.** The song plays in the browser at once; the judges' lines stream in as they are voiced and the
+  browser mixes them in (stage 2 of the real-time plan, "streaming voices and browser mixing", done for this format).
+  The judges' speech (about 20 s, ready about 25 s after Play) has the whole 45 s of the song to arrive.
+- **Lighter scenes.** Only the stage and the four windows are drawn; the backstage, corridor and stage-door sets and
+  their lights go, so the shader warm-up shrinks and no set change mid-show forces a recompile.
+- **Measured** on the first real run: the time from Play to the first sound, when the judges' lines are ready, and the
+  frame rate through the show.
 
 ## Calls made by the agent (the owner may correct them)
 
@@ -65,7 +71,7 @@ before the script is finished.
 
 ## Where the work is
 
-- Brain (`apps/brain/src/casting`): writer (one streamed call), timeline (performance, then judges), soundtrack
-  (voices fed line by line), the live manifest.
-- casperaki-video (`src/casting`): the 2×2 judges' windows and vote badges, in the fast renderer and the live
-  player. That work goes on casperaki-video main (the film session pins the brain to it).
+- Brain (`apps/brain/src/casting`): writer (one streamed call), timeline (performance, then judges), the voices fed
+  line by line, the live manifest; web: the live player mixes the song and the lines as they arrive.
+- casperaki-video (`src/casting`): the 2×2 judges' windows and vote badges (one scene source for the live player and
+  the MP4). That work goes on casperaki-video main (the film session pins the brain to it).
