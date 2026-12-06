@@ -363,3 +363,25 @@ describe('determinism guard', () => {
     }
   });
 });
+
+describe('GET /api/songs/:id/sections/:section/as-sung (the notes the singer gets, owner 2026-12-06)', () => {
+  let h: Harness;
+  beforeEach(async () => {
+    h = await boot();
+  });
+  afterEach(async () => {
+    await h.stop();
+  });
+
+  it('a new song: marked phrased, no notes before Write melody; an unknown section or song: 404', async () => {
+    const made = await (await fetch(`${h.url}/api/songs/generate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(BRIGHTPOP_BODY) })).json();
+    const res = await fetch(`${h.url}/api/songs/${made.id}/sections/verse1/as-sung`);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.phrased).toBe(true);
+    // A new song has no melody until Write melody: no notes yet (sing-plan.spec tests the notes themselves).
+    expect(body.notes).toEqual([]);
+    expect((await fetch(`${h.url}/api/songs/${made.id}/sections/nope/as-sung`)).status).toBe(404);
+    expect((await fetch(`${h.url}/api/songs/0000000000000000/sections/verse1/as-sung`)).status).toBe(404);
+  });
+});

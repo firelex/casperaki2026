@@ -147,6 +147,16 @@ export function backingShift(line: readonly number[], lead: readonly number[], w
   return best;
 }
 
+/** A section's lead notes as the singer gets them: the singer's phrasing (owner 2026-12-06) in songs made with the
+ *  rule, the stressed syllable getting the length (stress-lengths.ts in @casperaki/arrangement); `phrased` false (the
+ *  notes as written) in songs made before. The lane, the piano roll, keeps the melody as written; the Studio shows
+ *  these in its As sung view. */
+export function sungNotesOf(song: Song, segment: string): { phrased: boolean; notes: SungNote[] } {
+  const written = laneNotes(song, segment, LEAD_TRACK);
+  const phrased = generatorParams(song).params?.[STRESS_LENGTHS_PARAM] === true;
+  return { phrased, notes: phrased ? stressGetsTheLength(written) : written };
+}
+
 /** Who sings what (see the file comment): every section with a melody, or only those of `only` (the sections the
  *  user chose). Throws SingError without a melody, for a chosen section that has none, without written lyrics for every sung
  *  section, with a sung section the generator does not make (`checkSectionsGenerated`), or with a backing line no
@@ -182,10 +192,6 @@ export function planSinging(song: Song, only?: readonly string[]): SingPlan {
     }
     return null;
   };
-  // The singer's phrasing (owner 2026-12-06): in songs made with the rule, the stressed syllable gets the length
-  // (stress-lengths.ts in @casperaki/arrangement). Only the notes sent to the singer change; the lane keeps the melody
-  // as written.
-  const phrased = generatorParams(song).params?.[STRESS_LENGTHS_PARAM] === true;
   const least = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.min(a, b));
   const sections: SingPlan['sections'] = [];
   const backings: SingPlan['backings'] = [];
@@ -194,7 +200,7 @@ export function planSinging(song: Song, only?: readonly string[]): SingPlan {
   for (const s of sung) {
     const own = song.songStructure.find((x) => x.name === s.name)!;
     const written = laneNotes(song, s.name, LEAD_TRACK);
-    const notes = phrased ? stressGetsTheLength(written) : written;
+    const { notes } = sungNotesOf(song, s.name);
     // A backing note on a lead note's rhythm takes that note's phrased timing.
     const timing = new Map(written.map((n, i) => [`${n.start}:${n.duration}`, notes[i]!]));
     const lines: SingPlan['backings'] = [];

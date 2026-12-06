@@ -6,6 +6,7 @@
 // and the storage layer holds the same canonical bytes the replay
 // endpoint hashes against — see `apps/brain/src/store.ts`.
 
+import { SingError, sungNotesOf } from '../sing/plan.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
@@ -268,6 +269,20 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
   });
 
   // The song's artwork (a PNG), once drawn.
+  // The lead's notes in a section as the singer gets them (the Studio's As sung view; sing/plan.ts sungNotesOf).
+  router.get('/api/songs/:id/sections/:section/as-sung', (req, res) => {
+    const project = store.getProject(ownerOf(req), req.params.id);
+    const stored = project ? store.get(req.params.id) : undefined;
+    if (!project || !stored) return res.status(404).json({ error: 'not_found', id: req.params.id });
+    if (!stored.song.arrangement[req.params.section]) return res.status(404).json({ error: `The song has no section ${req.params.section}` });
+    try {
+      return res.json(sungNotesOf(stored.song, req.params.section));
+    } catch (err) {
+      if (err instanceof SingError) return res.status(409).json({ error: err.message });
+      throw err;
+    }
+  });
+
   router.get('/api/songs/:id/artwork', (req, res) => {
     const project = store.getProject(ownerOf(req), req.params.id);
     if (!project) return res.status(404).json({ error: 'not_found', id: req.params.id });

@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { sungSections } from '@casperaki/arrangement';
 import type { Song } from '@casperaki/song-schema';
 
-import { backingShift, laneNotes, planSinging, SingError } from '../src/sing/plan.js';
+import { backingShift, laneNotes, planSinging, SingError, sungNotesOf } from '../src/sing/plan.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RAW = readFileSync(join(HERE, 'fixtures', 'sing-a31c5ba0.json'), 'utf8');
@@ -252,6 +252,14 @@ describe('phrasing for the singer: the stressed syllable gets the length (owner 
     withBacking(song, name, 'Backing vocals 1', -4);
     const plan = planSinging(song, [name]);
     expect(timing(plan.backings.find((b) => b.track === 'Backing vocals 1')!.notes)).toBe('2.5:0.5 3:0.5 3.5:1 4.5:0.5 5:1.5');
+  });
+
+  it('sungNotesOf: the notes the singer gets for one section, for the Studio\'s As sung view', () => {
+    const song = speakers(withLyrics(fresh()), true);
+    const name = sungSections(song)[0]!.name;
+    expect(sungNotesOf(song, name).phrased).toBe(true);
+    expect(timing(sungNotesOf(song, name).notes)).toBe(timing(planSinging(song, [name]).sections[0]!.notes));
+    expect(sungNotesOf(speakers(withLyrics(fresh()), false), name)).toMatchObject({ phrased: false });
   });
 
   it('a song made before the rule is sung as written', () => {
