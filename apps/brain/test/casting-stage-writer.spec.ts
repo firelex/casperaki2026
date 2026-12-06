@@ -56,8 +56,10 @@ describe('writeStageScript', () => {
     const chat = fakeStreamChat([answer(bad), answer(valid())]);
     const script = await writeStageScript(chat, facts, 'threeOne', votes, ctl.signal);
     expect(chat.calls).toBe(2);
-    expect(chat.prompts[1]).toContain('Love');
-    expect(chat.prompts[1]).toContain('vote');
+    // Only the correction text counts: the base prompt already names Love and votes.
+    const correction = chat.prompts[1]!.slice(chat.prompts[0]!.length);
+    expect(correction).toContain('Your script breaks these rules');
+    expect(correction).toContain('Love must have exactly one vote line');
     expect(script.lines).toHaveLength(9);
   });
 
