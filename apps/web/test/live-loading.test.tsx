@@ -67,3 +67,38 @@ describe('the loading percentage', () => {
     expect(html).toContain('width:42%');
   });
 });
+
+describe('playing at once (the casting page)', () => {
+  it('says "Preparing the stage…" while the brain makes the performance, and asks again until the manifest answers', async () => {
+    const { manifestPollMs, PreparingStage, MANIFEST_POLL_MS } = await import('../src/talent/LiveCastingPage');
+    const html = renderToStaticMarkup(createElement(PreparingStage));
+    expect(html).toContain('Preparing the stage…');
+    expect(manifestPollMs({ state: 'pending' })).toBe(MANIFEST_POLL_MS);
+    expect(manifestPollMs(undefined)).toBe(false);
+    expect(manifestPollMs({ key: 'k' } as never)).toBe(false);
+  });
+
+  it('a failed judges’ part shows the task’s own message in words', async () => {
+    const { judgesFailure } = await import('../src/talent/LiveCastingPage');
+    const { BrainError } = await import('../src/api/client');
+    expect(judgesFailure(new BrainError(409, { error: 'judges_failed', message: 'The script could not be written: the model timed out' } as never, 'The script could not be written: the model timed out'))).toBe(
+      'The judges’ part could not be made: The script could not be written: the model timed out',
+    );
+    expect(judgesFailure(null)).toBeNull();
+  });
+
+  it('the player passes the scene the final timeline and refuses one that is not judges-pending', async () => {
+    const { finalTimelineProps } = await import('../src/talent/judgesTiming');
+    const props = { input: { timeline: { judgesPending: true, durationSeconds: 134, scriptTaskId: 'script-2' }, title: 't' }, packs: {} };
+    const next = finalTimelineProps(props, { durationSeconds: 177, lines: [], scriptTaskId: 'script-2' });
+    expect(next).toEqual({ input: { timeline: { durationSeconds: 177, lines: [], scriptTaskId: 'script-2' }, title: 't' }, packs: {} });
+    expect(() => finalTimelineProps({ input: { timeline: { durationSeconds: 1 } } }, {})).toThrow(/judges-pending/u);
+  });
+
+  it('the player refuses the judges’ part of another casting of the song (another script)', async () => {
+    const { finalTimelineProps } = await import('../src/talent/judgesTiming');
+    const props = { input: { timeline: { judgesPending: true, durationSeconds: 134, scriptTaskId: 'script-2' } } };
+    expect(() => finalTimelineProps(props, { durationSeconds: 177, scriptTaskId: 'script-1' })).toThrow('The live player: the judges’ part is another casting’s (script script-1), not this one’s (script script-2). Open the casting again.');
+    expect(() => finalTimelineProps(props, { durationSeconds: 177 })).toThrow(/another casting/u);
+  });
+});

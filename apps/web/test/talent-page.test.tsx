@@ -13,7 +13,9 @@ const casting = (songId: string, extra: Partial<TalentCasting>): TalentCasting =
   songId,
   title: `Song ${songId}`,
   singerName: 'Ice',
+  rapperId: null,
   state: 'ready',
+  playable: true,
   updatedAt: '2026-12-05T10:00:00Z',
   ...extra,
 });
@@ -29,18 +31,30 @@ describe('your castings', () => {
     expect(links(page)).toEqual(['/talent/casting/a1']);
   });
 
+  it('a rapped casting’s Watch names its rapper, as the player is asked for them', () => {
+    expect(links(list([casting('a1', { rapperId: 'r-000000000001' })]))).toEqual(['/talent/casting/a1?rapper=r-000000000001']);
+  });
+
   it('one in the making shows its step and a progress bar, and no Watch', () => {
-    const page = list([casting('b2', { state: 'voicing', step: 'line 3 of 12', percent: 40 })]);
+    const page = list([casting('b2', { state: 'voicing', step: 'line 3 of 12', percent: 40, playable: false })]);
     expect(page).toContain('Voicing the casting: line 3 of 12');
     expect(page).toContain('aria-valuenow="40"');
     expect(page).toContain('width:40%');
     expect(page).not.toContain('Watch');
     expect(links(page)).toEqual([]);
-    expect(list([casting('c3', { state: 'writing' })])).toContain('Writing the script');
+    expect(list([casting('c3', { state: 'writing', playable: false })])).toContain('Writing the script');
+  });
+
+  it('one in the making whose performance is ready has Watch beside its progress', () => {
+    const page = list([casting('e5', { state: 'voicing', step: 'line 3 of 12', percent: 40, playable: true })]);
+    expect(page).toContain('>Watch<');
+    expect(links(page)).toEqual(['/talent/casting/e5']);
+    expect(page).toContain('Voicing the casting: line 3 of 12');
+    expect(links(list([casting('f6', { state: 'ready', playable: false })]))).toEqual([]);
   });
 
   it('a failed one says why', () => {
-    const page = list([casting('d4', { state: 'failed', message: 'The script could not be written: the model timed out' })]);
+    const page = list([casting('d4', { state: 'failed', playable: false, message: 'The script could not be written: the model timed out' })]);
     expect(page).toContain('Failed: The script could not be written: the model timed out');
     expect(page).not.toContain('Watch');
   });

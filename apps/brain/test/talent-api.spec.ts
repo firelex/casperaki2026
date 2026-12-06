@@ -281,7 +281,11 @@ describe('1 in 360', { timeout: 60_000 }, () => {
     // The performance is recut: the intro (16 s), then the pre-chorus and the first chorus (32 s).
     expect((soundtrack.result as { performance: { songToSeconds: number } }).performance.songToSeconds).toBe(48);
     const { body } = await get('/api/talent/castings');
-    expect(body.castings).toEqual([expect.objectContaining({ songId: SONGS.chorusRap, state: 'ready', rapperId: zoe.id })]);
+    expect(body.castings).toEqual([expect.objectContaining({ songId: SONGS.chorusRap, state: 'ready', rapperId: zoe.id, playable: true })]);
+    // The performance was made beside the script, and the soundtrack reused it.
+    const performance = store.listTasks('me', '').find((t) => t.kind === 'castingPerformance')!;
+    expect([performance.state, performance.options]).toEqual(['done', { scriptTaskId: script.id }]);
+    expect(soundtrack.options).toMatchObject({ performanceTaskId: performance.id });
     // The live player's soundtrack is open to the owner (not an admin); the MP4 video stays admins'.
     const wav = await fetch(`${server.url}/api/songs/${SONGS.chorusRap}/casting/soundtrack.wav`);
     expect(wav.status).toBe(200);
@@ -394,7 +398,22 @@ describe('the castings list', () => {
 
   it('shows a script being written with its moment and how far it is', () => {
     const script = row({ id: 's1', kind: 'castingScript', state: 'running', options, steps: [step('plan', 'Planning the show', 'done'), step('backstage', 'Backstage (narrator)', 'done'), step('meeting', 'The judges meet the singer', 'running'), step('verdicts', 'The verdicts', 'waiting')] });
-    expect(talentCastings([script])).toEqual([{ songId: 'song-1', title: 'Electric Daydream', singerName: 'Kesha', avatarId: 'a-000000000001', rapperId: null, state: 'writing', step: 'The judges meet the singer', percent: 50, updatedAt: '2026-12-05T10:00:00Z' }]);
+    expect(talentCastings([script])).toEqual([{ songId: 'song-1', title: 'Electric Daydream', singerName: 'Kesha', avatarId: 'a-000000000001', rapperId: null, state: 'writing', step: 'The judges meet the singer', percent: 50, playable: false, updatedAt: '2026-12-05T10:00:00Z' }]);
+  });
+  it('talent marks a casting playable when its performance is done', () => {
+    const withPerformance = { ...options, performanceTaskId: 'p1' };
+    const script = row({ id: 's1', kind: 'castingScript', state: 'running', options: withPerformance, steps: [step('judges', "Writing the judges' comments", 'running')] });
+    const performance = (state: 'running' | 'done' | 'failed', message: string | null = null) => row({ id: 'p1', kind: 'castingPerformance', state, message, options: { scriptTaskId: 's1' }, startedAt: '2026-12-05T10:00:00Z' });
+    expect(talentCastings([script, performance('running')])[0]).toMatchObject({ state: 'writing', playable: false });
+    // The judges are still being written, but the song can start.
+    expect(talentCastings([script, performance('done')])[0]).toMatchObject({ state: 'writing', playable: true });
+    // A failed performance fails the casting, saying why.
+    expect(talentCastings([script, performance('failed', 'the export broke')])[0]).toMatchObject({ state: 'failed', message: 'the export broke', playable: false });
+    // An old casting (no performance task) is playable when its soundtrack is ready.
+    const old = row({ id: 's2', kind: 'castingScript', state: 'done', options, result: written, finishedAt: '2026-12-05T10:01:00Z' });
+    const sound = (state: 'running' | 'done') => row({ id: 'm2', kind: 'castingSoundtrack', state, startedAt: '2026-12-05T10:01:00Z', options: { scriptTaskId: 's2', singerVoice: { description: 'x', seed: 1, referenceText: 'x' } } });
+    expect(talentCastings([old, sound('running')])[0]).toMatchObject({ state: 'voicing', playable: false });
+    expect(talentCastings([old, sound('done')])[0]).toMatchObject({ state: 'ready', playable: true });
   });
   it('shows a soundtrack being voiced line by line, then exported and mixed', () => {
     const script = row({ id: 's1', kind: 'castingScript', state: 'done', options, result: written, finishedAt: '2026-12-05T10:01:00Z' });

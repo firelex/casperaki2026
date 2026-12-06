@@ -17,7 +17,7 @@ import { takeShaOf } from '../takeUri.js';
 import { wavLevels } from '../routes/renders.js';
 import { engineAvatarId, lyricLinesWithWords, songTiming } from '../video/videoInput.js';
 import { cutLyrics, cutOf, cutRap, cutSections, type PerformanceCut } from './performanceCut.js';
-import type { CastingTimeline } from './timeline.js';
+import type { CastingTimeline, PendingStageTimeline } from './timeline.js';
 
 /** A judge's person: <judgesVrmDir>/<id>.vrm (~/casperaki-data/judges/vrm). */
 export const judgeVrmPath = (judgesVrmDir: string, id: string): string => join(judgesVrmDir, `${id}.vrm`);
@@ -141,8 +141,9 @@ export function takeLevels(song: Song, isVoice: (a: Take) => boolean, o: { takes
 }
 
 export interface CastingVideoInputArgs {
-  /** The castingSoundtrack task's result: the timeline (with its extra fields, `music` and the like). */
-  readonly timeline: CastingTimeline;
+  /** The castingSoundtrack task's result: the timeline (with its extra fields, `music` and the like); or, for the live
+   *  player's scene before the judges' part is made, a castingPerformance task's judges-pending timeline. */
+  readonly timeline: CastingTimeline | PendingStageTimeline;
   /** The song as the soundtrack was made from it (the task's input). */
   readonly song: Song;
   readonly title: string;

@@ -202,6 +202,116 @@ export function layOut(args: {
   };
 }
 
+/** The stage's performance half (the part known before the judges' lines are): the song's performance from 0 s (a
+ *  PERFORMANCE_LEAD of silence, the recut song, its fade) and where the applause starts. */
+export interface StagePerformance {
+  readonly performanceEnd: number;
+  readonly performance: StageTimeline['performance'];
+  readonly songSpans: StageTimeline['songSpans'];
+  readonly applauseStartSeconds: number;
+}
+
+/** A stage timeline made before the judges' lines exist (the live player starts the show with it and swaps in the final
+ *  timeline when the judges' part is made): no lines, no votes, the judges segment PANEL_ENTRY + JUDGES_PENDING_HOLD
+ *  long and ending the timeline (the engine's schema checks exactly this). */
+export interface PendingStageTimeline extends Omit<StageTimeline, 'votesAt' | 'finalApplauseStartSeconds'> {
+  readonly judgesPending: true;
+}
+
+/** A judges-pending stage's judges segment holds this long after PANEL_ENTRY (the engine's JUDGES_PENDING_HOLD, which
+ *  its package does not export; its schema refuses any other length). */
+export const JUDGES_PENDING_HOLD = 30;
+
+/** The stage's performance half from the song's sections and its export's length. */
+export function layOutStagePerformance(args: { sections: readonly { name: string; startSeconds: number; endSeconds: number }[]; exportSeconds: number }): StagePerformance {
+  const cut = performanceCut(args.sections);
+  const chorusEnd = cut.spans.at(-1)!.toSeconds;
+  if (chorusEnd + PERFORMANCE_FADE > args.exportSeconds) {
+    throw new Error(`casting: the song's first chorus ends at ${chorusEnd.toFixed(1)} s (plus a ${PERFORMANCE_FADE} s fade), but its export is only ${args.exportSeconds.toFixed(1)} s long`);
+  }
+  return {
+    performanceEnd: PERFORMANCE_LEAD + cut.seconds + PERFORMANCE_FADE,
+    performance: { songFromSeconds: 0, songToSeconds: cut.seconds, fadeSeconds: PERFORMANCE_FADE, videoStartSeconds: PERFORMANCE_LEAD },
+    songSpans: cut.spans,
+    applauseStartSeconds: PERFORMANCE_LEAD + cut.seconds,
+  };
+}
+
+/** The performance half of a laid-out stage timeline (a pending one: the judges' part is laid out after it). */
+export function stagePerformanceOf(tl: Pick<StageTimeline, 'segments' | 'performance' | 'songSpans' | 'applauseStartSeconds'>): StagePerformance {
+  const perf = tl.segments.find((x) => x.kind === 'performance');
+  if (!perf) throw new Error('casting: the stage timeline has no performance segment');
+  return { performanceEnd: perf.endSeconds, performance: tl.performance, songSpans: tl.songSpans, applauseStartSeconds: tl.applauseStartSeconds };
+}
+
+function stageSegments(performanceEnd: number, end: number): StageTimeline['segments'] {
+  const segments = [
+    { kind: 'performance' as const, startSeconds: 0, endSeconds: performanceEnd },
+    { kind: 'judges' as const, startSeconds: performanceEnd, endSeconds: end },
+  ];
+  const problem = segmentOrderProblem(segments.map((s) => s.kind), 'stage');
+  if (problem) throw new Error(`casting: the timeline's segments are not a stage (${problem})`);
+  return segments;
+}
+
+/** The judges-pending stage timeline: the performance half, then the judges' panel held open (PANEL_ENTRY +
+ *  JUDGES_PENDING_HOLD) until their part is made. */
+export function layOutPendingStage(args: {
+  sections: readonly { name: string; startSeconds: number; endSeconds: number }[];
+  exportSeconds: number;
+  binSeconds: number;
+  scriptTaskId: string;
+}): PendingStageTimeline {
+  const p = layOutStagePerformance(args);
+  const end = p.performanceEnd + PANEL_ENTRY + JUDGES_PENDING_HOLD;
+  return {
+    format: 'stage',
+    judgesPending: true,
+    binSeconds: args.binSeconds,
+    durationSeconds: end,
+    segments: stageSegments(p.performanceEnd, end),
+    lines: [],
+    performance: p.performance,
+    songSpans: p.songSpans,
+    scriptTaskId: args.scriptTaskId,
+    applauseStartSeconds: p.applauseStartSeconds,
+  };
+}
+
+/** The stage's judges' half after `performance`: PANEL_ENTRY of applause alone, the lines, JUDGES_TAIL. */
+export function layOutStageJudges(args: {
+  performance: StagePerformance;
+  script: StageScript;
+  spoken: ReadonlyMap<string, { seconds: number; levels: readonly number[] }>;
+  binSeconds: number;
+  scriptTaskId: string;
+}): StageTimeline {
+  const p = args.performance;
+  const laid = spaceLines({ scene: 'judges', sceneLines: args.script.lines, from: p.performanceEnd + PANEL_ENTRY, spoken: args.spoken, scriptTaskId: args.scriptTaskId, gap: TALK_GAP });
+  if (laid.lines.length === 0) throw new Error('casting: the stage script has no lines');
+  const end = laid.end + JUDGES_TAIL;
+  const votesAt = {} as Record<JudgeId, number>;
+  for (const { id } of JUDGES) {
+    const at = args.script.lines.flatMap((l, i) => (l.speaker === id && l.vote !== undefined ? [laid.lines[i]!.startSeconds] : []));
+    if (at.length !== 1) throw new Error(`casting: ${id} has ${at.length} vote lines in the stage script; each judge needs exactly one`);
+    votesAt[id] = at[0]!;
+  }
+  const last = laid.lines.at(-1)!;
+  return {
+    format: 'stage',
+    binSeconds: args.binSeconds,
+    durationSeconds: end,
+    segments: stageSegments(p.performanceEnd, end),
+    lines: laid.lines,
+    performance: p.performance,
+    songSpans: p.songSpans,
+    scriptTaskId: args.scriptTaskId,
+    applauseStartSeconds: p.applauseStartSeconds,
+    finalApplauseStartSeconds: Math.max(last.startSeconds, last.endSeconds - FINAL_APPLAUSE_EARLY),
+    votesAt,
+  };
+}
+
 /** The stage format's timeline: the song's performance from 0 s (a PERFORMANCE_LEAD of silence, the recut song, its
  *  fade), then the judges' segment: PANEL_ENTRY of applause alone, the lines, JUDGES_TAIL. */
 export function layOutStage(args: {
@@ -212,41 +322,7 @@ export function layOutStage(args: {
   binSeconds: number;
   scriptTaskId: string;
 }): StageTimeline {
-  const cut = performanceCut(args.sections);
-  const chorusEnd = cut.spans.at(-1)!.toSeconds;
-  if (chorusEnd + PERFORMANCE_FADE > args.exportSeconds) {
-    throw new Error(`casting: the song's first chorus ends at ${chorusEnd.toFixed(1)} s (plus a ${PERFORMANCE_FADE} s fade), but its export is only ${args.exportSeconds.toFixed(1)} s long`);
-  }
-  const performanceEnd = PERFORMANCE_LEAD + cut.seconds + PERFORMANCE_FADE;
-  const laid = spaceLines({ scene: 'judges', sceneLines: args.script.lines, from: performanceEnd + PANEL_ENTRY, spoken: args.spoken, scriptTaskId: args.scriptTaskId, gap: TALK_GAP });
-  if (laid.lines.length === 0) throw new Error('casting: the stage script has no lines');
-  const end = laid.end + JUDGES_TAIL;
-  const votesAt = {} as Record<JudgeId, number>;
-  for (const { id } of JUDGES) {
-    const at = args.script.lines.flatMap((l, i) => (l.speaker === id && l.vote !== undefined ? [laid.lines[i]!.startSeconds] : []));
-    if (at.length !== 1) throw new Error(`casting: ${id} has ${at.length} vote lines in the stage script; each judge needs exactly one`);
-    votesAt[id] = at[0]!;
-  }
-  const segments = [
-    { kind: 'performance' as const, startSeconds: 0, endSeconds: performanceEnd },
-    { kind: 'judges' as const, startSeconds: performanceEnd, endSeconds: end },
-  ];
-  const problem = segmentOrderProblem(segments.map((s) => s.kind), 'stage');
-  if (problem) throw new Error(`casting: the timeline's segments are not a stage (${problem})`);
-  const last = laid.lines.at(-1)!;
-  return {
-    format: 'stage',
-    binSeconds: args.binSeconds,
-    durationSeconds: end,
-    segments,
-    lines: laid.lines,
-    performance: { songFromSeconds: 0, songToSeconds: cut.seconds, fadeSeconds: PERFORMANCE_FADE, videoStartSeconds: PERFORMANCE_LEAD },
-    songSpans: cut.spans,
-    scriptTaskId: args.scriptTaskId,
-    applauseStartSeconds: PERFORMANCE_LEAD + cut.seconds,
-    finalApplauseStartSeconds: Math.max(last.startSeconds, last.endSeconds - FINAL_APPLAUSE_EARLY),
-    votesAt,
-  };
+  return layOutStageJudges({ performance: layOutStagePerformance(args), script: args.script, spoken: args.spoken, binSeconds: args.binSeconds, scriptTaskId: args.scriptTaskId });
 }
 
 /** The five segments of a timeline laid out before the director (2026-12-05). */

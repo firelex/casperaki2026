@@ -14,6 +14,11 @@ export function anyInTheMaking(castings: readonly TalentCasting[]): boolean {
   return castings.some((c) => c.state === 'writing' || c.state === 'voicing');
 }
 
+/** A casting's live player (with the rapper of a rapped song, whom the player's manifest names). */
+export function castingPlayerPath(c: { readonly songId: string; readonly rapperId?: string | null }): string {
+  return `/talent/casting/${encodeURIComponent(c.songId)}${c.rapperId ? `?rapper=${encodeURIComponent(c.rapperId)}` : ''}`;
+}
+
 const STATE_WORDS: Readonly<Record<'writing' | 'voicing', string>> = { writing: 'Writing the script', voicing: 'Voicing the casting' };
 
 function Progress({ casting: c }: { casting: TalentCasting & { state: 'writing' | 'voicing' } }) {
@@ -45,18 +50,19 @@ export function CastingsList({ castings }: { castings: readonly TalentCasting[] 
             <p className="truncate text-[18px]">{c.title}</p>
             <p className="text-[14px] text-white/55">Sung by {c.singerName}</p>
           </div>
-          <div className="sm:w-[300px]">
-            {c.state === 'ready' ? (
-              <Link to={`/talent/casting/${encodeURIComponent(c.songId)}`} className="landing-btn landing-btn-quiet" data-state="ready">
-                Watch
-              </Link>
-            ) : c.state === 'failed' ? (
+          <div className="flex flex-col gap-3 sm:w-[300px]">
+            {c.state === 'failed' ? (
               <p className="text-[14px] text-red-300" data-state="failed" role="alert">
                 Failed{c.message ? `: ${c.message}` : ''}
               </p>
-            ) : (
+            ) : c.state === 'ready' ? null : (
               <Progress casting={c as TalentCasting & { state: 'writing' | 'voicing' }} />
             )}
+            {c.state !== 'failed' && c.playable ? (
+              <Link to={castingPlayerPath({ songId: c.songId, rapperId: c.rapperId })} className="landing-btn landing-btn-quiet self-start" data-state={c.state}>
+                Watch
+              </Link>
+            ) : null}
           </div>
         </li>
       ))}

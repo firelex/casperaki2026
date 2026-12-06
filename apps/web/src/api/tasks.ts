@@ -48,7 +48,7 @@ export type JobRequest =
       readonly rapWords?: Readonly<Record<string, string>>;
       readonly hears?: AceHears;
     };
-export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingSoundtrack' | 'castingVideo' | 'vocalFx';
+export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingPerformance' | 'castingSoundtrack' | 'castingVideo' | 'vocalFx';
 export type TaskState = 'running' | 'ready' | 'done' | 'failed';
 
 /** One step of a task (sing records every one), as the brain stores it. */
@@ -135,4 +135,4 @@ export const tasksApi = {
 };
 
 /** What a task does, in words ("Write lyrics"). */
-export const TASK_LABELS: Readonly<Record<TaskKind, string>> = { writeLyrics: 'Write lyrics', writeRapLyrics: 'Write rap lyrics', sing: 'Sing', transcribe: 'Transcribe melody', transcribeTrack: 'Write out the notes', cleanTrack: 'Clean up', aceLayer: 'Add AI track', addSinger: 'Add a singer', speakingVoice: 'Speaking voice', avatarBuild: 'Build an avatar', castingScript: 'Casting script', castingSoundtrack: 'Casting soundtrack', castingVideo: 'Casting video', vocalFx: 'Add vocal FX' };
+export const TASK_LABELS: Readonly<Record<TaskKind, string>> = { writeLyrics: 'Write lyrics', writeRapLyrics: 'Write rap lyrics', sing: 'Sing', transcribe: 'Transcribe melody', transcribeTrack: 'Write out the notes', cleanTrack: 'Clean up', aceLayer: 'Add AI track', addSinger: 'Add a singer', speakingVoice: 'Speaking voice', avatarBuild: 'Build an avatar', castingScript: 'Casting script', castingPerformance: 'Casting performance', castingSoundtrack: 'Casting soundtrack', castingVideo: 'Casting video', vocalFx: 'Add vocal FX' };

@@ -25,7 +25,11 @@ export type BrainEvent =
       readonly songId: string | null;
       readonly round: number;
       readonly sections: readonly { readonly name: string; readonly lines: readonly string[]; readonly writing?: string }[];
-    };
+    }
+  /** The judges' part of a stage casting submitted since the performance is made at submit (its castingSoundtrack task)
+   *  is made, or failed (or can no longer be made: its script failed, or its soundtrack could not start). The live
+   *  player then asks GET /api/songs/:songId/casting/live/judges. */
+  | { readonly type: 'castingJudges'; readonly songId: string; readonly state: 'ready' | 'failed' };
 
 export class EventHub {
   private readonly streams = new Map<string, Set<(event: BrainEvent) => void>>();

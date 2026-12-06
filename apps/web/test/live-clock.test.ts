@@ -55,3 +55,12 @@ describe('seeking', () => {
     expect(() => new LiveClock({ currentTime: 0 }).seek(-1)).toThrow(/seek/);
   });
 });
+
+describe('the warm-up of the judges’ part', () => {
+  it('draws the final timeline’s judges segment only (the performance was warmed on loading)', async () => {
+    const { judgesWarmUpTimes } = await import('../src/talent/warmUp');
+    const segs = [{ kind: 'performance', startSeconds: 0, endSeconds: 31 }, { kind: 'judges', startSeconds: 31, endSeconds: 52 }];
+    expect(judgesWarmUpTimes(segs, 52)).toEqual([31.5, 45, 51.5]);
+    expect(() => judgesWarmUpTimes([segs[0]!], 31)).toThrow(/judges segment/u);
+  });
+});

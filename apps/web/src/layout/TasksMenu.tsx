@@ -8,7 +8,7 @@ import { duration, TaskSteps } from './TaskSteps';
 import { tryApplyAgain, useApplying, useElapsed, useTasks } from '../state/tasks';
 
 /** What a running task is doing, in a word. */
-const RUNNING_WORDS: Readonly<Record<BackgroundTask['kind'], string>> = { writeLyrics: 'writing', writeRapLyrics: 'writing the rap', sing: 'singing', transcribe: 'transcribing', transcribeTrack: 'writing out the notes', cleanTrack: 'cleaning up', aceLayer: 'layering', addSinger: 'making the singer', speakingVoice: 'making the speaking voice', avatarBuild: 'building', castingScript: 'writing the casting', castingSoundtrack: 'voicing the casting', castingVideo: 'rendering the casting', vocalFx: 'adding vocal FX' };
+const RUNNING_WORDS: Readonly<Record<BackgroundTask['kind'], string>> = { writeLyrics: 'writing', writeRapLyrics: 'writing the rap', sing: 'singing', transcribe: 'transcribing', transcribeTrack: 'writing out the notes', cleanTrack: 'cleaning up', aceLayer: 'layering', addSinger: 'making the singer', speakingVoice: 'making the speaking voice', avatarBuild: 'building', castingScript: 'writing the casting', castingPerformance: 'making the performance', castingSoundtrack: 'voicing the casting', castingVideo: 'rendering the casting', vocalFx: 'adding vocal FX' };
 
 /** Where clicking a task goes: its song, Your singers (1 in 360) for an avatar build, or the Singers page for Add a singer. */
 export function taskPage(task: BackgroundTask): string {
