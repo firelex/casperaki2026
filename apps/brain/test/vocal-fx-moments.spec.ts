@@ -609,6 +609,15 @@ describe('the add-on effects (docs/superpowers/specs/2026-11-29-vocal-fx-addon-d
       expect(fitsMelody(cand({ segment: 'verse1', line: 1, firstNote: 0, lastNote: 0, effect: 'reverseSwell' }), lines, BPM)).toMatch(/bar's first beat/u);
     });
 
+    // Owner 2026-12-06: Hold Me Now 2's chorus starts "So" half a beat after the bar line: the swell may rise into a
+    // word sung within the bar's first beat, not later
+    it('fires on a word sung within the bar\'s first beat (a pickup like "So" half a beat in)', () => {
+      const lines = linesOf(song([{ name: 'verse1', bars: 4, notes: [n(4.5, 1, 'So'), n(8.75, 1, 'Now'), n(13, 1, 'Late')] }]));
+      expect(fitsMelody(cand({ segment: 'verse1', line: 0, firstNote: 0, lastNote: 0, effect: 'reverseSwell' }), lines, BPM)).toBeNull();
+      expect(fitsMelody(cand({ segment: 'verse1', line: 1, firstNote: 0, lastNote: 0, effect: 'reverseSwell' }), lines, BPM)).toBeNull();
+      expect(fitsMelody(cand({ segment: 'verse1', line: 2, firstNote: 0, lastNote: 0, effect: 'reverseSwell' }), lines, BPM)).toMatch(/first beat/u);
+    });
+
     it('takes turns with the lead-in stutter over the choruses: the first chorus swells, the second stutters', () => {
       const chorus = [n(0, 1, 'Here'), n(1, 1, 'We'), n(2, 1, 'Go')];
       const s = song([
