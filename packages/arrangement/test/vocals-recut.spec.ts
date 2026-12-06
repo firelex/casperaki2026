@@ -362,3 +362,28 @@ describe('the recut', () => {
     }
   }, 120_000);
 });
+
+describe('room for heavy words (owner 2026-12-06: "danced etc. with the too short vowels")', () => {
+  // "Nobody knows", verse 1 at 128 bpm: "Drink" (d-r-i-ng-k) and "Danced" (d-a-n-s-t) on an eighth, the small word
+  // after each held a beat: the vowel had almost no time.
+  const verse = rhythm([[0.5, 1], [1.5, 0.5], [2, 0.5], [2.5, 1], [3.5, 0.5], [4, 0.5], [4.5, 0.5], [5, 1.5], [8.5, 1], [9.5, 0.5], [10, 0.5], [10.5, 1], [11.5, 0.5], [12, 0.5], [12.5, 1.5]], 4);
+  const lines = ['With a drink and a busted phone', 'So I danced like I was alone'];
+  const noteOf = (r: RecutRhythm, line: number, k: number) => r.notes.filter((n) => Math.floor(n.start / 8) === line || (n.start < (line + 1) * 8 && n.start >= line * 8 - 1))[k]!;
+  const phrasing = { runs: [true, true], sixteenths: true };
+
+  it('a stressed syllable with three or more consonants gets at least 300 ms in songs that carry the mark', () => {
+    const r = recutRhythm(verse, lines, { bpm: 128, bars: 4, phrasing: { ...phrasing, roomyWords: true } });
+    const drink = noteOf(r, 0, 2);
+    const danced = noteOf(r, 1, 2);
+    for (const n of [drink, danced]) expect((n.duration * 60000) / 128).toBeGreaterThanOrEqual(300);
+    // the word stays on its beat
+    expect(drink.start).toBe(2);
+    expect(danced.start).toBe(10);
+  });
+
+  it('songs made before keep their layout', () => {
+    const r = recutRhythm(verse, lines, { bpm: 128, bars: 4, phrasing });
+    expect(noteOf(r, 0, 2)).toEqual({ start: 2, duration: 0.5 });
+    expect(noteOf(r, 1, 2)).toEqual({ start: 10, duration: 0.5 });
+  });
+});

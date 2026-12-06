@@ -15,7 +15,7 @@ import { keyOffsetFromC } from '../fit.js';
 import { hookFitsType, loadBankIndex, loadPrecedentBank, rhythmBankFor, rhythmPool, TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
 import { LEGACY_INDEX_TO_MIDI, MIN_NOTE } from '../range.js';
 import { lyricLines } from '../lyric-lines.js';
-import { recutBars, recutFit, recutRhythm, SIXTEENTHS_PARAM, type RecutRhythm } from '../recut.js';
+import { recutBars, recutFit, recutRhythm, ROOMY_WORDS_PARAM, SIXTEENTHS_PARAM, type RecutRhythm } from '../recut.js';
 import { copiedSong } from './copy-check.js';
 import { drawPhrasing, endingCost, melodyCost, register, rhythmCost } from './cost.js';
 import { loadPhrasing, rhythmHabits, type RhythmHabits } from './phrasing-habits.js';
@@ -263,7 +263,7 @@ function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: numb
   const habits = phrasingRhythm(ctx, type);
   // Which lines may run eighths, at the precedents' share of such lines.
   const runsRng = ctx.rng.fork(`phrasing/runs/${type}/${p.id}`);
-  const phrasing = habits && { runs: Array.from({ length: bars / 2 }, () => runsRng.next() < habits.measures.eighthRuns!.mean), sixteenths: sixteenthsOf(ctx) };
+  const phrasing = habits && { runs: Array.from({ length: bars / 2 }, () => runsRng.next() < habits.measures.eighthRuns!.mean), sixteenths: sixteenthsOf(ctx), ...(ctx.params.params?.[ROOMY_WORDS_PARAM] === true ? { roomyWords: true } : {}) };
   let wordFit = 0;
   for (const { part, lines } of parts) {
     if (!lines) {

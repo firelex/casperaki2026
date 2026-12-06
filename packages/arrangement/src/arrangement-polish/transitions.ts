@@ -151,7 +151,7 @@ export function generateTransitions(
   // safe and matches the legacy per-segment injection.
   injectNoiseRiseBeforeChorus(structure, genre, bySegment);
   injectCrashAfterFxReverse(structure, bySegment, sounds);
-  if (ctx.recipe?.drop) dropTransitions(structure, ctx.recipe.drop.sectionType, bySegment, sounds, ctx.rng.fork('transitions/drop'));
+  if (ctx.recipe?.drop) dropTransitions(structure, ctx.recipe.drop.sectionType, bySegment, sounds, ctx.rng.fork('transitions/drop'), ctx.params.params?.[MID_DROP_PARAM] === true);
   // A recipe lesson's building intro (EDM): the intro ends with an uplifter into the first verse.
   if (recipeLessons(ctx)?.introRiser) {
     for (const segment of structure.filter((x) => segmentType(x.name) === 'intro')) {
@@ -340,6 +340,9 @@ function pickBridgeTransitions(
 
 const FX_UPLIFTER = 'fxUplifter';
 const FX_LOW_IMPACT = 'fxLowImpact';
+/** The song's mark for transitions inside a long drop (dropTransitions). */
+export const MID_DROP_PARAM = 'midDrop';
+const MID_DROP_BARS = 16;
 
 /** A recipe's drop (EDM, Bubblegum; owner 2026-12-02 "go ahead": the drop's effects were the bridge's, a filtered drum
  *  and a riser at its start): the drop keeps none of the bridge's transitions and starts with a crash and a low impact
@@ -351,6 +354,7 @@ function dropTransitions(
   bySegment: Record<string, Record<string, TransitionEntry>>,
   sounds: SoundPicker,
   rng: Rng,
+  mid: boolean,
 ): void {
   structure.forEach((segment, i) => {
     if (segmentType(segment.name) !== dropType) return;
@@ -358,6 +362,21 @@ function dropTransitions(
     for (const tag of [CYMBALS_CRASH_HIT, FX_LOW_IMPACT]) {
       const soundId = pickSound(sounds, tag, segment);
       if (soundId) hit[tag] = { type: tag, placement: 'beginningOfSegment', soundId } as unknown as TransitionEntry;
+    }
+    // A drop of MID_DROP_BARS or more runs up into its middle as into a second drop (owner 2026-12-06: "we have a
+    // 16-bar bridge we should have a transition in the middle"): a noise riser, an uplifter and a snare roll ending
+    // there, a crash and a low impact on its first bar (atBar, read by the engine adapter).
+    if (mid && segment.bars.length >= MID_DROP_BARS) {
+      const atBar = Math.floor(segment.bars.length / 2) + 1;
+      hit[FX_NOISE_RISE] = { type: FX_NOISE_RISE, placement: 'endOfSegment', atBar } as unknown as TransitionEntry;
+      const lifter = pickSound(sounds, FX_UPLIFTER, segment);
+      if (lifter) hit[FX_UPLIFTER] = { type: FX_UPLIFTER, placement: 'endOfSegment', soundId: lifter, atBar } as unknown as TransitionEntry;
+      const roll = buildEdmSnareRollPattern(rng.fork(`${segment.name}@${atBar}`), Math.min(atBar - 1, EDM_SNARE_ROLL_MAX_BARS));
+      hit[EDM_SNARE_DRUM_ROLL] = { type: EDM_SNARE_DRUM_ROLL, placement: 'endOfSegment', pattern: roll.pattern, lengthInBars: roll.lengthInBars, atBar } as unknown as TransitionEntry;
+      for (const tag of [CYMBALS_CRASH_HIT, FX_LOW_IMPACT]) {
+        const soundId = (hit[tag] as { soundId?: string } | undefined)?.soundId;
+        if (soundId) hit[`${tag}@${atBar}`] = { type: tag, placement: 'beginningOfSegment', soundId, atBar } as unknown as TransitionEntry;
+      }
     }
     bySegment[segment.name] = hit;
     const before = structure[i - 1];

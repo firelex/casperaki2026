@@ -157,10 +157,38 @@ describe('the drop and the run-up to it (EDM and Bubblegum)', () => {
     for (const song of all) {
       for (const s of song.songStructure.filter((x) => x.name.startsWith('bridge'))) {
         const t = transitionsOf(song, s.name);
-        expect(Object.keys(t).sort(), `${song.genre} ${s.name}`).toEqual(['cymbalsCrashHit', 'fxLowImpact']);
-        for (const e of Object.values(t)) expect(e.placement).toBe('beginningOfSegment');
+        const own = Object.keys(t).filter((k) => (t[k] as { atBar?: number }).atBar === undefined);
+        expect(own.sort(), `${song.genre} ${s.name}`).toEqual(['cymbalsCrashHit', 'fxLowImpact']);
+        for (const k of own) expect(t[k]!.placement).toBe('beginningOfSegment');
       }
     }
+  });
+
+  it('a drop of 16 bars or more runs up into its middle like a second drop (owner 2026-12-06), songs made before do not', () => {
+    let long = 0;
+    for (const song of songs) {
+      for (const s of song.songStructure.filter((x) => x.name.startsWith('bridge'))) {
+        const t = transitionsOf(song, s.name) as Record<string, { type: string; placement: string; atBar?: number }>;
+        const mid = Object.entries(t).filter(([, e]) => e.atBar !== undefined);
+        if (s.bars.length < 16) {
+          expect(mid, `${s.name}`).toEqual([]);
+          continue;
+        }
+        long++;
+        const at = s.bars.length / 2 + 1;
+        expect(Object.fromEntries(mid.map(([k, e]) => [k, [e.type, e.placement, e.atBar]])), `${song.seed} ${s.name}`).toEqual({
+          fxNoiseRise: ['fxNoiseRise', 'endOfSegment', at],
+          fxUplifter: ['fxUplifter', 'endOfSegment', at],
+          edmSnareDrumRoll: ['edmSnareDrumRoll', 'endOfSegment', at],
+          [`cymbalsCrashHit@${at}`]: ['cymbalsCrashHit', 'beginningOfSegment', at],
+          [`fxLowImpact@${at}`]: ['fxLowImpact', 'beginningOfSegment', at],
+        });
+      }
+    }
+    expect(long).toBeGreaterThan(0);
+    // made before the mark: no transition inside a drop
+    const before = orchestrate({ ...freshGenerateParams({ genre: 'edm', key: 'A', bpm: 128, seed: 'club-0' }), params: { ...freshGenerateParams({ genre: 'edm', key: 'A', bpm: 128, seed: 'club-0' }).params, midDrop: false } });
+    for (const s of before.songStructure) expect(Object.values(transitionsOf(before, s.name)).filter((e) => (e as { atBar?: number }).atBar !== undefined)).toEqual([]);
   });
 
   it('the section before a drop ends with a noise riser, an uplifter and a snare roll', () => {

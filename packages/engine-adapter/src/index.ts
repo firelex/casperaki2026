@@ -1367,11 +1367,16 @@ export function toEngineFixture(
         .transitions as Record<string, { type?: string; placement?: string } | undefined> | undefined;
       if (!brainTransitions) continue;
 
-      // Deterministic per-segment order — alphabetical by tag.
-      const tags = Object.keys(brainTransitions).sort();
-      for (const tag of tags) {
-        const entry = brainTransitions[tag];
+      // Deterministic per-segment order — alphabetical by key.
+      const keys = Object.keys(brainTransitions).sort();
+      for (const key of keys) {
+        const entry = brainTransitions[key];
         if (!entry) continue;
+        // A transition inside a long section (owner 2026-12-06: a 16-bar bridge gets one into bar 9): `atBar` lands it on
+        // that bar as if the section ended there (risers, rolls) or began there (hits). A second transition of a type in
+        // a section is keyed "<type>@<bar>" and names its type.
+        const { tag, lead } = transitionPlace(key, entry, seg.name, segBars);
+        const leadSec = lead * barSec;
 
         // edmSnareDrumRoll is a TransitionPattern (two-sample step grid), not a
         // one-shot TransitionSample — it carries the brain-generated grid and
@@ -1388,12 +1393,12 @@ export function toEngineFixture(
             transitionsDropped.push({ segment: seg.name, tag, reason: 'no snareDrumsElectronic catalog rows' });
             continue;
           }
-          const rollTiming = computeSnareRollTiming({ segmentDurationSeconds: segDurSec, tempo, lengthInBars: rollEntry.lengthInBars });
+          const rollTiming = computeSnareRollTiming({ segmentDurationSeconds: leadSec, tempo, lengthInBars: rollEntry.lengthInBars });
           const instId = nextId++;
           const sampleId0 = nextId++;
           const sampleId1 = nextId++;
           const builtRoll = buildSnareRollPatternAssets({
-            segmentName: seg.name, instId, sampleIds: [sampleId0, sampleId1],
+            segmentName: seg.name, key, instId, sampleIds: [sampleId0, sampleId1],
             filenameIndex: nextFilenameIdx++, samples: snares,
             pattern: rollEntry.pattern, lengthInBars: rollEntry.lengthInBars, timing: rollTiming,
             ...(rollEntry.stepsPerBar !== undefined ? { stepsPerBar: rollEntry.stepsPerBar } : {}),
@@ -1457,12 +1462,15 @@ export function toEngineFixture(
         const climaxSec = details!.climaxSeconds ?? defaultClimaxForTag(tag, durSec);
         const placement = (entry.placement === 'beginningOfSegment' || entry.placement === 'midSegment' || entry.placement === 'endOfSegment')
           ? entry.placement : undefined;
-        const timing = computeTransitionTiming({
-          tag, segmentDurationSeconds: segDurSec, sampleDurationSeconds: durSec,
+        const attack = TRANSITION_TAG_TO_LOW_LEVEL[tag]!.timingBranch === 'attack';
+        const placed = computeTransitionTiming({
+          tag, segmentDurationSeconds: attack ? segDurSec : leadSec, sampleDurationSeconds: durSec,
           sampleClimaxSeconds: climaxSec, tempo, placement,
         });
+        // A hit at atBar starts there.
+        const timing = attack && lead < segBars ? { ...placed, sequenceStartPosition: placed.sequenceStartPosition + lead * 32 } : placed;
         const built = buildTransitionAssets({
-          tag, segmentName: seg.name,
+          tag, key, segmentName: seg.name,
           playsampleId: nextId++,
           filenameIndex: nextFilenameIdx++,
           resolvedRow: resolved, timing,
@@ -1507,7 +1515,8 @@ export function toEngineFixture(
         if (!entry || entry.type !== 'fxNoiseRise') continue;
         const block = buildNoiseRiseBlock({
           segmentName: seg.name,
-          segmentBars: segBars,
+          // with atBar, it rises to that bar
+          segmentBars: transitionPlace(tag, entry, seg.name, segBars).lead,
           tempo,
           placement: entry.placement ?? 'endOfSegment',
         });
@@ -2393,3 +2402,17 @@ export function drumKitLowLevelTypes(): string[] {
 
 export { normalizeLoopLowLevelType } from './loops.js';
 export { computeSignalProcessor } from './signal-processors.js';
+
+/**
+ * Where a section's transition plays: its type (the key, or the entry's `type` for a key "<type>@<bar>") and `lead`,
+ * the bars before the bar it lands on (`atBar`, 2 to the section's bars; the whole section without one). Throws on an
+ * atBar outside the section and on a "<type>@<bar>" key without its type.
+ */
+function transitionPlace(key: string, entry: { type?: string }, segment: string, segBars: number): { tag: string; lead: number } {
+  const atBar = (entry as { atBar?: unknown }).atBar;
+  if (atBar !== undefined && (typeof atBar !== 'number' || !Number.isInteger(atBar) || atBar < 2 || atBar > segBars)) {
+    throw new Error(`transition ${key} in ${segment}: atBar ${JSON.stringify(atBar)} is not a bar 2 to ${segBars} of the section`);
+  }
+  if (key.includes('@') && typeof entry.type !== 'string') throw new Error(`transition ${key} in ${segment}: a second transition of a type needs its type`);
+  return { tag: key.includes('@') ? entry.type! : key, lead: typeof atBar === 'number' ? atBar - 1 : segBars };
+}
