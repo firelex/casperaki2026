@@ -154,6 +154,17 @@ export class TaskError extends Error {
   }
 }
 
+/** A job the editor's buttons and the Studio assistant start on a song: the POST /api/tasks body without songId and
+ *  song (Transcribe from a recording, which carries the user's audio, is started on its own). */
+export type JobRequest =
+  | { readonly kind: 'writeLyrics'; readonly types?: readonly string[] }
+  | { readonly kind: 'sing'; readonly singerId: string; readonly sections?: readonly string[] }
+  | { readonly kind: 'writeRapLyrics'; readonly style: string; readonly sections: readonly string[] }
+  | { readonly kind: 'transcribeTrack'; readonly track: string }
+  | { readonly kind: 'vocalFx'; readonly place?: VocalFxOptions['place'] }
+  | ({ readonly kind: 'cleanTrack' } & CleanTrackOptions)
+  | ({ readonly kind: 'aceLayer' } & Omit<AceLayerOptions, 'seed'>);
+
 export interface BackgroundTasksDeps {
   readonly store: SongsStore;
   readonly events: EventHub;
@@ -458,102 +469,113 @@ export class BackgroundTasks {
 
   /** Starts cleaning up an uploaded track (the vocals service's clean stage, with the ticked steps). */
   startCleanTrack(ownerId: string, songId: string, song: Song, o: CleanTrackOptions): TaskRow {
-    const parsed = CleanTrackOptionsSchema.safeParse(o);
-    if (!parsed.success) throw new TaskError(400, 'invalid_options', parsed.error.issues[0]?.message ?? 'invalid options');
-    const options = parsed.data;
-    this.checkCanStart(ownerId, songId, 'cleanTrack', song, { cleanTrack: options });
-    const id = randomUUID();
-    this.deps.store.insertTask({ id, ownerId, songId, kind: 'cleanTrack', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), options });
-    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
-    this.enqueue(ownerId, id, 'cleanTrack');
-    return this.deps.store.getTask(ownerId, id)!;
+    return this.startJob(ownerId, songId, song, { kind: 'cleanTrack', ...o });
   }
 
   /** Starts Add vocal FX on the owner's project `songId` from the posted working song (its sung lead takes): a run
    *  that suggests, or with `o.place` one that renders exactly the moments a person placed (owner 2026-11-29). */
   startVocalFx(ownerId: string, songId: string, song: Song, o?: VocalFxOptions): TaskRow {
-    let options: VocalFxOptions | undefined;
-    if (o !== undefined) {
-      const parsed = VocalFxOptionsSchema.safeParse(o);
-      if (!parsed.success) throw new TaskError(400, 'invalid_options', parsed.error.issues[0]?.message ?? 'invalid options');
-      options = parsed.data;
-    }
-    this.checkCanStart(ownerId, songId, 'vocalFx', song, options ? { vocalFx: options } : {});
-    const id = randomUUID();
-    this.deps.store.insertTask({ id, ownerId, songId, kind: 'vocalFx', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), ...(options ? { options } : {}) });
-    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
-    this.enqueue(ownerId, id, 'vocalFx');
-    return this.deps.store.getTask(ownerId, id)!;
+    return this.startJob(ownerId, songId, song, { kind: 'vocalFx', ...(o !== undefined ? { place: o.place } : {}) });
   }
 
   /** Starts transcribing an uploaded vocal (its notes from the hum service). */
   startTranscribeTrack(ownerId: string, songId: string, song: Song, track: string): TaskRow {
-    const options: TranscribeTrackOptions = { track };
-    this.checkCanStart(ownerId, songId, 'transcribeTrack', song, { transcribeTrack: options });
-    const id = randomUUID();
-    this.deps.store.insertTask({ id, ownerId, songId, kind: 'transcribeTrack', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), options });
-    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
-    this.enqueue(ownerId, id, 'transcribeTrack');
-    return this.deps.store.getTask(ownerId, id)!;
+    return this.startJob(ownerId, songId, song, { kind: 'transcribeTrack', track });
   }
 
   /** Starts Write lyrics for these section kinds only (the others keep their words). */
   startWriteLyrics(ownerId: string, songId: string, song: Song, types: readonly string[]): TaskRow {
-    const options: WriteLyricsOptions = { types: [...types] };
-    this.checkCanStart(ownerId, songId, 'writeLyrics', song, { lyrics: options });
-    const id = randomUUID();
-    this.deps.store.insertTask({ id, ownerId, songId, kind: 'writeLyrics', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), options });
-    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
-    this.enqueue(ownerId, id, 'writeLyrics');
-    return this.deps.store.getTask(ownerId, id)!;
+    return this.startJob(ownerId, songId, song, { kind: 'writeLyrics', types });
   }
 
   /** Starts Sing on the owner's project `songId` from the posted working song, with the chosen singer. */
   startSing(ownerId: string, songId: string, song: Song, singerId: string, sections?: readonly string[]): TaskRow {
-    const { store } = this.deps;
-    if (!this.deps.sing) throw new TaskError(503, 'no_vocal_service', 'Sing is not set up: the brain needs VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.');
-    try {
-      this.deps.sing.singerVoice(ownerId, singerId);
-    } catch (err) {
-      throw new TaskError(400, 'unknown_singer', err instanceof Error ? err.message : String(err));
-    }
-    const parsed = SingOptionsSchema.safeParse({ singerId, ...(sections ? { sections: [...sections] } : {}) });
-    if (!parsed.success) throw new TaskError(400, 'invalid_options', parsed.error.issues[0]?.message ?? 'invalid options');
-    const options = parsed.data;
-    this.checkCanStart(ownerId, songId, 'sing', song, { sing: options });
-    const id = randomUUID();
-    store.insertTask({ id, ownerId, songId, kind: 'sing', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), options });
-    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
-    this.enqueue(ownerId, id, 'sing');
-    return store.getTask(ownerId, id)!;
+    return this.startJob(ownerId, songId, song, { kind: 'sing', singerId, ...(sections ? { sections } : {}) });
   }
 
   /** Starts an ACE layer task on the owner's project `songId` from the posted working song. */
   startAceLayer(ownerId: string, songId: string, song: Song, request: Omit<AceLayerOptions, 'seed'>): TaskRow {
-    const parsed = AceLayerOptionsSchema.safeParse({ ...request, seed: randomInt(0, 2 ** 31 - 1) });
-    if (!parsed.success) throw new TaskError(400, 'invalid_options', parsed.error.issues[0]?.message ?? 'invalid options');
-    const options = parsed.data;
-    this.checkCanStart(ownerId, songId, 'aceLayer', song, { ace: options });
-    const id = randomUUID();
-    const { store } = this.deps;
-    store.insertTask({ id, ownerId, songId, kind: 'aceLayer', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), options });
-    this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
-    this.enqueue(ownerId, id, 'aceLayer');
-    return store.getTask(ownerId, id)!;
+    return this.startJob(ownerId, songId, song, { kind: 'aceLayer', ...request });
   }
 
   /** Starts Write rap lyrics on the owner's project `songId` from the posted working song. */
   startWriteRapLyrics(ownerId: string, songId: string, song: Song, request: WriteRapLyricsOptions): TaskRow {
-    const parsed = WriteRapLyricsOptionsSchema.safeParse(request);
-    if (!parsed.success) throw new TaskError(400, 'invalid_options', parsed.error.issues[0]?.message ?? 'invalid options');
-    const options = parsed.data;
-    this.checkCanStart(ownerId, songId, 'writeRapLyrics', song, { rapLyrics: options });
+    return this.startJob(ownerId, songId, song, { kind: 'writeRapLyrics', ...request });
+  }
+
+  /** Whether `job` could start on the owner's song now: throws the TaskError its start would, starts nothing (the
+   *  Studio assistant checks a job before asking the page to start it). */
+  check(ownerId: string, songId: string, song: Song, job: JobRequest): void {
+    this.prepareJob(ownerId, songId, song, job);
+  }
+
+  /** Starts one of the song's jobs (the editor's buttons and the assistant), checked as `check` does. */
+  startJob(ownerId: string, songId: string, song: Song, job: JobRequest): TaskRow {
+    const { kind, options } = this.prepareJob(ownerId, songId, song, job);
     const id = randomUUID();
     const { store } = this.deps;
-    store.insertTask({ id, ownerId, songId, kind: 'writeRapLyrics', input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), options });
+    store.insertTask({ id, ownerId, songId, kind, input: canonicalStringifySong(song, 2), startedAt: this.deps.clock(), ...(options !== undefined ? { options } : {}) });
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
-    this.enqueue(ownerId, id, 'writeRapLyrics');
+    this.enqueue(ownerId, id, kind);
     return store.getTask(ownerId, id)!;
+  }
+
+  /** A job's options, parsed and checked against the song and what runs (TaskError when it cannot start). */
+  private prepareJob(ownerId: string, songId: string, song: Song, job: JobRequest): { kind: TaskKind; options?: unknown } {
+    const parse = <T>(schema: z.ZodType<T>, value: unknown): T => {
+      const parsed = schema.safeParse(value);
+      if (!parsed.success) throw new TaskError(400, 'invalid_options', parsed.error.issues[0]?.message ?? 'invalid options');
+      return parsed.data;
+    };
+    switch (job.kind) {
+      case 'writeLyrics': {
+        if (job.types === undefined) {
+          this.checkCanStart(ownerId, songId, 'writeLyrics', song, {});
+          return { kind: 'writeLyrics' };
+        }
+        const options: WriteLyricsOptions = { types: [...job.types] };
+        this.checkCanStart(ownerId, songId, 'writeLyrics', song, { lyrics: options });
+        return { kind: 'writeLyrics', options };
+      }
+      case 'sing': {
+        if (!this.deps.sing) throw new TaskError(503, 'no_vocal_service', 'Sing is not set up: the brain needs VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.');
+        try {
+          this.deps.sing.singerVoice(ownerId, job.singerId);
+        } catch (err) {
+          throw new TaskError(400, 'unknown_singer', err instanceof Error ? err.message : String(err));
+        }
+        const options = parse(SingOptionsSchema, { singerId: job.singerId, ...(job.sections ? { sections: [...job.sections] } : {}) });
+        this.checkCanStart(ownerId, songId, 'sing', song, { sing: options });
+        return { kind: 'sing', options };
+      }
+      case 'writeRapLyrics': {
+        const options = parse(WriteRapLyricsOptionsSchema, { style: job.style, sections: [...job.sections] });
+        this.checkCanStart(ownerId, songId, 'writeRapLyrics', song, { rapLyrics: options });
+        return { kind: 'writeRapLyrics', options };
+      }
+      case 'transcribeTrack': {
+        const options: TranscribeTrackOptions = { track: job.track };
+        this.checkCanStart(ownerId, songId, 'transcribeTrack', song, { transcribeTrack: options });
+        return { kind: 'transcribeTrack', options };
+      }
+      case 'vocalFx': {
+        const options = job.place !== undefined ? parse(VocalFxOptionsSchema, { place: job.place }) : undefined;
+        this.checkCanStart(ownerId, songId, 'vocalFx', song, options ? { vocalFx: options } : {});
+        return { kind: 'vocalFx', ...(options ? { options } : {}) };
+      }
+      case 'cleanTrack': {
+        const { kind: _kind, ...o } = job;
+        const options = parse(CleanTrackOptionsSchema, o);
+        this.checkCanStart(ownerId, songId, 'cleanTrack', song, { cleanTrack: options });
+        return { kind: 'cleanTrack', options };
+      }
+      case 'aceLayer': {
+        const { kind: _kind, ...request } = job;
+        const options = parse(AceLayerOptionsSchema, { ...request, seed: randomInt(0, 2 ** 31 - 1) });
+        this.checkCanStart(ownerId, songId, 'aceLayer', song, { ace: options });
+        return { kind: 'aceLayer', options };
+      }
+    }
   }
 
   /** Starts Add a singer for the owner: the recording is checked (the consent box, female or male, readable
