@@ -52,7 +52,9 @@ export function judgesQueryOptions(
     enabled: scriptTaskId !== null,
     staleTime: Infinity,
     retry: false,
-    refetchInterval: (query: { state: { data: LiveCastingJudges | LiveCastingPending | undefined } }) => judgesPollMs(query.state.data),
+    // A failed fetch keeps the last data (pending): no more asking once the query is in error.
+    refetchInterval: (query: { state: { status: string; data: LiveCastingJudges | LiveCastingPending | undefined } }) =>
+      query.state.status === 'error' ? false : judgesPollMs(query.state.data),
   } as const;
 }
 

@@ -65,6 +65,27 @@ describe('the judges’ part query', () => {
     client.clear();
   });
 
+  it('a pending judges’ part whose later fetch fails is not asked again', async () => {
+    let calls = 0;
+    const fetchJudges = vi.fn(async (): Promise<LiveCastingJudges | LiveCastingPending> => {
+      calls += 1;
+      if (calls === 1) return pending;
+      throw new Error('the judges part failed');
+    });
+    const client = new QueryClient();
+    const observer = new QueryObserver(client, judgesQueryOptions('s1', 'script-2', fetchJudges));
+    const stop = observer.subscribe(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchJudges).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(fetchJudges).toHaveBeenCalledTimes(2);
+    expect(observer.getCurrentResult().error?.message).toBe('the judges part failed');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetchJudges).toHaveBeenCalledTimes(2);
+    stop();
+    client.clear();
+  });
+
   it('is keyed by the casting, and asks for nothing without a judges-pending casting', async () => {
     expect(judgesQueryOptions('s1', 'script-2').queryKey).toEqual(['talent', 'live', 's1', 'judges', 'script-2']);
     expect(judgesQueryOptions('s1', 'script-3').queryKey).not.toEqual(judgesQueryOptions('s1', 'script-2').queryKey);
