@@ -282,6 +282,62 @@ describe('the castingSoundtrack task', () => {
   it('needs no recorded judge voice: every judge speaks in a made voice', () => {
     expect(JUDGES.filter((j) => j.voice.referenceAudio !== undefined)).toEqual([]);
   });
+  const stageScript = {
+    format: 'stage',
+    outcome: 'threeOne',
+    votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'no' },
+    lines: [
+      { speaker: 'love', text: 'Lovely melody and the chorus lifts.', delivery: 'warm', gesture: 'nod' },
+      { speaker: 'bob', text: 'Not for me.', delivery: 'flat', gesture: 'shakeHead' },
+      { speaker: 'nicky', text: 'Yes, from me.', delivery: 'bright', gesture: 'clap', vote: 'yes' },
+      { speaker: 'love', text: 'It is a yes.', delivery: 'warm', gesture: 'nod', vote: 'yes' },
+      { speaker: 'bob', text: 'No, sorry.', delivery: 'flat', gesture: 'shakeHead', vote: 'no' },
+      { speaker: 'ice', text: 'And a yes from me.', delivery: 'dry', gesture: 'point', vote: 'yes' },
+    ],
+  };
+  const writtenStage = (avatarId: string) => {
+    store.insertTask({ id: 'script-1', ownerId: 'me', songId, kind: 'castingScript', input: '', startedAt: 't', options: { avatarId, outcome: 'threeOne', title: 'Electric Daydream', singerName: 'Kesha', singerDescription: null, avatarName: 'Mia' } });
+    store.setTaskState('script-1', { state: 'done', result: stageScript, message: null, finishedAt: 't' });
+  };
+  it('a stage soundtrack needs no singer voice', async () => {
+    // The singer has no speaking voice at all, and the show's backstage, door and closing music is not there.
+    const karla = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'karla' }, PNG, 't');
+    writtenStage(karla.id);
+    rmSync(join(dir, 'music', 'The Grand Entrance.mp3'));
+    rmSync(join(dir, 'music', 'Poised and Ready.mp3'));
+    rmSync(join(dir, 'music', 'outro.mp3'));
+    rmSync(join(dir, 'music', 'verdict-beds', 'bed-02.wav'));
+    const task = tasks.startCastingSoundtrack('me', songId);
+    expect(task.options).toEqual({ scriptTaskId: 'script-1' });
+    await tasks.idle();
+    const done = store.getTask('me', task.id)!;
+    expect(done.message ?? null).toBeNull();
+    expect(done.state).toBe('done');
+    const timeline = storedCastingTimeline(done.result);
+    expect(timeline).toMatchObject({ format: 'stage', scriptTaskId: 'script-1' });
+    expect(timeline.lines.map((l) => l.speaker)).toEqual(['love', 'bob', 'nicky', 'love', 'bob', 'ice']);
+    expect(timeline.segments.map((x) => x.kind)).toEqual(['performance', 'judges']);
+    // Only the judges were spoken: no singer, no narrator.
+    const spokenLines = speech.jobs[0]!.params['lines'] as { id: string }[];
+    expect(spokenLines).toHaveLength(6);
+    const wav = tasks.stepFile('me', task.id, 'soundtrack', 'casting.wav');
+    const seconds = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', wav]).toString());
+    expect(seconds).toBeCloseTo(timeline.durationSeconds, 1);
+  });
+  it('still names a missing applause clip for a stage casting', () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    writtenStage(mia.id);
+    rmSync(join(dir, 'music', 'applause', 'applause-02.wav'));
+    refused(() => tasks.startCastingSoundtrack('me', songId), 503, 'music_missing');
+  });
+  it('an old show casting still makes its soundtrack', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    written(mia.id);
+    const task = tasks.startCastingSoundtrack('me', songId);
+    expect(task.options).toMatchObject({ singerVoice: { seed: singerVoice.seed } });
+    await tasks.idle();
+    expect(store.getTask('me', task.id)!.state).toBe('done');
+  });
   it('speaks the script, lays it out and mixes one file, recording which script it came from', async () => {
     const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
     written(mia.id);

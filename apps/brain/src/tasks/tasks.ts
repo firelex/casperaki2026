@@ -47,11 +47,11 @@ import type { UserAvatars } from '../avatars/userAvatars.js';
 import { songSinger } from '../avatars/videoAvatars.js';
 import { castNames, JUDGES, verdictVotes } from '../casting/cast.js';
 import { castingFacts, isChorus } from '../casting/facts.js';
-import { storedCastingScript, writeScript, type SceneId } from '../casting/writer.js';
-import { directShow, LAST_PLANS } from '../casting/director.js';
-import { layOut, storedCastingTimeline } from '../casting/timeline.js';
+import { storedCastingScript } from '../casting/writer.js';
+import { writeStageScript } from '../casting/stageWriter.js';
+import { layOut, layOutStage, storedCastingTimeline } from '../casting/timeline.js';
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
-import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, gainTo, OUTRO_LUFS, TALK_BED_LUFS, mixSoundtrack, pickFor, speakerGains } from '../casting/mix.js';
+import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, gainTo, OUTRO_LUFS, TALK_BED_LUFS, mixSoundtrack, mixStageSoundtrack, pickFor, speakerGains } from '../casting/mix.js';
 import { wavLevels, wavSeconds } from '../routes/renders.js';
 import { castingVideoInput, isLeadTake, isRapTake, judgeVrmPath, missingJudgeVrms, performedRap, rapParts, takeLevels } from '../casting/video.js';
 import { cutLevels, cutOf, cutSongAudio, performanceCut, toSong } from '../casting/performanceCut.js';
@@ -267,7 +267,7 @@ export const CASTING_VOICE_LUFS = -16;
 export const CASTING_BIN_SECONDS = 0.05;
 export const CASTING_SOUNDTRACK_NOT_SET_UP = 'Casting soundtracks are not set up: the brain needs SPEECH_SERVICE_URL, BRAIN_CASTING_MUSIC_DIR, BRAIN_TASK_FILES_DIR, BRAIN_SINGERS_DATA_DIR and rendering.';
 const CastingSoundtrackOptionsSchema = z
-  .object({ scriptTaskId: z.string().min(1), singerVoice: z.object({ description: z.string().min(1), seed: z.number().int(), referenceText: z.string().min(1) }).strict() })
+  .object({ scriptTaskId: z.string().min(1), singerVoice: z.object({ description: z.string().min(1), seed: z.number().int(), referenceText: z.string().min(1) }).strict().optional() })
   .strict();
 /** The script a soundtrack task names (the one field every soundtrack ever stored has; older ones lack later fields). */
 const SoundtrackScriptSchema = z.object({ scriptTaskId: z.string().min(1) });
@@ -686,7 +686,7 @@ export class BackgroundTasks {
     if (start.thenSoundtrack) {
       rapperId = this.castingRapper(ownerId, song, avatar.id, start.rapperId);
       if (store.runningTask(ownerId, songId, 'castingSoundtrack')) throw new TaskError(409, 'already_running', 'A casting soundtrack for this song is already being made.');
-      this.soundtrackReady(ownerId, avatar.id, stageName);
+      this.soundtrackReady(ownerId, avatar.id, stageName, true);
     } else if (start.rapperId !== undefined) throw new TaskError(400, 'invalid_rapper', 'A rapper is chosen with the casting video, not with the script.');
     const options = CastingOptionsSchema.parse({
       avatarId: avatar.id,
@@ -804,16 +804,13 @@ export class BackgroundTasks {
 
   /** What a casting soundtrack for this avatar needs, checked (TaskError naming what is missing): the avatar's
    *  speaking voice (made with its words), the casting music and the judges' voices. */
-  private soundtrackReady(ownerId: string, avatarId: string, singerName: string): { description: string; seed: number; line: string } {
+  private soundtrackReady(ownerId: string, avatarId: string, singerName: string, stage: boolean): { description: string; seed: number; line: string } | null {
     const c = this.deps.castingSoundtrack;
     if (!c) throw new TaskError(503, 'no_casting', CASTING_SOUNDTRACK_NOT_SET_UP);
-    const avatar = c.avatars.get(ownerId, avatarId);
-    if (!avatar || avatar.singerId === null) throw new TaskError(400, 'avatar_gone', `The avatar the script was written for is gone or has no voice: write the script again.`);
-    const voice = c.singerVoice(ownerId, avatar.singerId);
-    if (!voice) throw new TaskError(400, 'no_speaking_voice', `Make ${singerName}'s speaking voice on the Singers page first.`);
-    // The singer's reference says the exact line their speaking voice was chosen with: it reproduces that voice.
-    if (!voice.line) throw new TaskError(400, 'remake_speaking_voice', `${singerName}'s speaking voice was made before it kept its words: make it again on the Singers page.`);
-    for (const f of Object.values(CASTING_MUSIC)) {
+    // A stage casting has no speaking singer: only the judges speak, so it needs no voice of the singer's, and not the
+    // backstage, door and closing music of the show.
+    const speaker = stage ? null : this.speakingVoice(c, ownerId, avatarId, singerName);
+    for (const f of stage ? [] : Object.values(CASTING_MUSIC)) {
       if (!existsSync(join(c.musicDir, f))) throw new TaskError(503, 'music_missing', `The casting music "${f}" is missing from ${c.musicDir}.`);
     }
     for (const j of JUDGES) {
@@ -821,10 +818,22 @@ export class BackgroundTasks {
       const f = join(c.musicDir, JUDGE_VOICES_DIR, j.voice.referenceAudio);
       if (!existsSync(f)) throw new TaskError(503, 'voice_missing', `${j.name}'s recorded voice is missing: ${f}.`);
     }
-    // Two applause clips (after the song, at the very end); two music beds (one under the meeting, another under the verdicts).
-    for (const [folder, needed] of [[CASTING_APPLAUSE_DIR, 2], [CASTING_BEDS_DIR, 2]] as const) {
+    // Two applause clips (after the song, at the very end); music beds (a stage has one under the judges; a show another
+    // under the meeting).
+    for (const [folder, needed] of [[CASTING_APPLAUSE_DIR, 2], [CASTING_BEDS_DIR, stage ? 1 : 2]] as const) {
       if (wavsIn(join(c.musicDir, folder)).length < needed) throw new TaskError(503, 'music_missing', `${join(c.musicDir, folder)} needs at least ${needed} WAV file${needed > 1 ? 's' : ''}.`);
     }
+    return speaker;
+  }
+
+  /** A show casting's singer's speaking voice (TaskError naming what is missing). */
+  private speakingVoice(c: CastingSoundtrackDeps, ownerId: string, avatarId: string, singerName: string): { description: string; seed: number; line: string } {
+    const avatar = c.avatars.get(ownerId, avatarId);
+    if (!avatar || avatar.singerId === null) throw new TaskError(400, 'avatar_gone', `The avatar the script was written for is gone or has no voice: write the script again.`);
+    const voice = c.singerVoice(ownerId, avatar.singerId);
+    if (!voice) throw new TaskError(400, 'no_speaking_voice', `Make ${singerName}'s speaking voice on the Singers page first.`);
+    // The singer's reference says the exact line their speaking voice was chosen with: it reproduces that voice.
+    if (!voice.line) throw new TaskError(400, 'remake_speaking_voice', `${singerName}'s speaking voice was made before it kept its words: make it again on the Singers page.`);
     return { description: voice.description, seed: voice.seed, line: voice.line };
   }
 
@@ -839,9 +848,9 @@ export class BackgroundTasks {
     const script = scriptTaskId === undefined ? latestDone(store, ownerId, songId, 'castingScript') : store.getTask(ownerId, scriptTaskId);
     if (!script || script.kind !== 'castingScript' || script.state !== 'done') throw new TaskError(400, 'no_script', 'Write the casting script first.');
     const o = CastingOptionsSchema.parse(script.options);
-    const voice = this.soundtrackReady(ownerId, o.avatarId, o.singerName);
+    const voice = this.soundtrackReady(ownerId, o.avatarId, o.singerName, 'format' in storedCastingScript(script.result));
     if (store.runningTask(ownerId, songId, 'castingSoundtrack')) throw new TaskError(409, 'already_running', 'A casting soundtrack for this song is already being made.');
-    const options = CastingSoundtrackOptionsSchema.parse({ scriptTaskId: script.id, singerVoice: { description: voice.description, seed: voice.seed, referenceText: voice.line } });
+    const options = CastingSoundtrackOptionsSchema.parse({ scriptTaskId: script.id, ...(voice === null ? {} : { singerVoice: { description: voice.description, seed: voice.seed, referenceText: voice.line } }) });
     const id = randomUUID();
     store.insertTask({ id, ownerId, songId, kind: 'castingSoundtrack', input: stored.canonical, startedAt: this.deps.clock(), options });
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId, state: 'running' });
@@ -1663,7 +1672,8 @@ export class BackgroundTasks {
       const scriptTask = store.getTask(task.ownerId, o.scriptTaskId);
       if (!scriptTask || scriptTask.state !== 'done') throw new Error('the casting script this soundtrack was made from is gone: write it again');
       const script = storedCastingScript(scriptTask.result);
-      if ('format' in script) throw new Error('casting soundtrack: a stage script cannot be made into a show soundtrack yet');
+      // A show script has the singer speak (their voice is required); a stage script has only the judges speak.
+      if (!('format' in script) && !o.singerVoice) throw new Error('casting soundtrack: a show script needs the singer\'s speaking voice (singerVoice), and this soundtrack has none');
       const filesDir = join(resolve(c.filesDir), task.id);
       let voiceSteps: TaskStep[] = [];
       const own: Record<'export' | 'mix', TaskStep> = {
@@ -1678,7 +1688,7 @@ export class BackgroundTasks {
       };
       const spoken = await speakLines(
         { client: c.client, filesDir, pollMs: c.pollMs, signal, jobs: task.jobs, setJobs: (jobs) => store.setTaskJobs(task.id, jobs), setSteps: (steps) => ((voiceSteps = steps), publish()) },
-        lineVoices(script, o.singerVoice, join(resolve(c.musicDir), JUDGE_VOICES_DIR)),
+        lineVoices(script, o.singerVoice ?? null, join(resolve(c.musicDir), JUDGE_VOICES_DIR)),
       );
       own.export = { ...own.export, state: 'running', startedAt: clock() };
       publish();
@@ -1692,6 +1702,42 @@ export class BackgroundTasks {
       // The performance plays the song recut (its intro, the pre-chorus and the first chorus), the fade's tail after it.
       const performanceWav = join(outDir, 'performance.wav');
       cutSongAudio({ ffmpegBin: c.ffmpegBin, songPath: exported.path, songSeconds: exported.seconds, cut: performanceCut(songTiming(song).sections), tailSeconds: PERFORMANCE_FADE, outPath: performanceWav });
+      if ('format' in script) {
+        const timeline = layOutStage({
+          script,
+          spoken: new Map([...spoken].map(([id, v]) => [id, { seconds: v.seconds, levels: wavLevels(v.file, CASTING_BIN_SECONDS) }])),
+          sections: songTiming(song).sections,
+          exportSeconds: exported.seconds,
+          binSeconds: CASTING_BIN_SECONDS,
+          scriptTaskId: scriptTask.id,
+        });
+        const bySpeaker = new Map<string, string[]>();
+        for (const l of timeline.lines) bySpeaker.set(l.speaker, [...(bySpeaker.get(l.speaker) ?? []), spoken.get(l.id)!.file]);
+        const perSpeaker = speakerGains(c.ffmpegBin, bySpeaker, CASTING_VOICE_LUFS);
+        const applauses = wavsIn(join(c.musicDir, CASTING_APPLAUSE_DIR));
+        const applause = pickFor(applauses, scriptTask.id, 'applause');
+        const finalApplause = pickFor(applauses.filter((f) => f !== applause), scriptTask.id, 'final applause');
+        const verdictBed = pickFor(wavsIn(join(c.musicDir, CASTING_BEDS_DIR)), scriptTask.id, 'verdict music');
+        mixStageSoundtrack(
+          timeline,
+          {
+            lines: new Map([...spoken].map(([id, v]) => [id, v.file])),
+            gains: new Map(timeline.lines.map((l) => [l.id, perSpeaker.get(l.speaker)!])),
+            song: performanceWav,
+            applause: join(c.musicDir, CASTING_APPLAUSE_DIR, applause),
+            applauseGain: gainTo(c.ffmpegBin, join(c.musicDir, CASTING_APPLAUSE_DIR, applause), APPLAUSE_LUFS),
+            finalApplause: join(c.musicDir, CASTING_APPLAUSE_DIR, finalApplause),
+            finalApplauseGain: gainTo(c.ffmpegBin, join(c.musicDir, CASTING_APPLAUSE_DIR, finalApplause), APPLAUSE_LUFS),
+            verdictBed: join(c.musicDir, CASTING_BEDS_DIR, verdictBed),
+            bedGain: gainTo(c.ffmpegBin, join(c.musicDir, CASTING_BEDS_DIR, verdictBed), BED_LUFS),
+          },
+          join(outDir, 'casting.wav'),
+          c.ffmpegBin,
+        );
+        own.mix = { ...own.mix, state: 'done', finishedAt: clock(), text: `${timeline.durationSeconds.toFixed(0)} s`, files: ['soundtrack/casting.wav'] };
+        publish();
+        return { ...timeline, music: { applause, finalApplause, verdictBed } };
+      }
       const timeline = layOut({
         script,
         spoken: new Map([...spoken].map(([id, v]) => [id, { seconds: v.seconds, levels: wavLevels(v.file, CASTING_BIN_SECONDS) }])),
@@ -1882,65 +1928,29 @@ export class BackgroundTasks {
       const song = parseSong(JSON.parse(task.input));
       const facts = castingFacts(song, o.title, { name: o.singerName, description: o.singerDescription }, o.avatarName, o.backstory ?? null);
       const votes = verdictVotes(o.outcome, songIdOf(task));
-      const labels: Record<SceneId | 'plan', string> = {
-        plan: 'Planning the show',
-        backstage: 'Backstage (narrator)',
-        judges: 'The judges comment and vote',
-        judgesChat: 'The judges chat before the singer comes on',
-        meeting: 'The judges meet the singer',
-        question: 'A question for the singer',
-        discussion: 'The judges talk it over',
-        verdicts: 'The verdicts',
-        closing: 'The last word',
-      };
-      // The steps: the plan first, then a step per scene once the plan names them.
-      let order: (SceneId | 'plan')[] = ['plan', 'backstage'];
-      const lines: Partial<Record<SceneId | 'plan', number>> = {};
-      let current: SceneId | 'plan' = 'plan';
-      const started: Partial<Record<SceneId | 'plan', string>> = { plan: clock() };
-      const finished: Partial<Record<SceneId | 'plan', string>> = {};
-      const publish = () => {
-        const steps: TaskStep[] = order.map((sc) => ({
-          id: sc,
-          label: labels[sc],
-          state: finished[sc] ? 'done' : sc === current ? 'running' : 'waiting',
-          ...(started[sc] ? { startedAt: started[sc] } : {}),
-          ...(finished[sc] ? { finishedAt: finished[sc] } : {}),
-          ...(lines[sc] ? { text: `${lines[sc]} lines` } : {}),
-        }));
+      // One streamed call writes the judges' comments and votes: a single step, the line count as its text.
+      let written = 0;
+      const startedAt = clock();
+      const publish = (state: TaskStep['state']) => {
         const now = store.getTask(task.ownerId, task.id);
         if (!now || now.state !== 'running') return;
-        store.setTaskSteps(task.id, steps);
+        const step: TaskStep = {
+          id: 'judges',
+          label: "Writing the judges' comments",
+          state,
+          startedAt,
+          ...(state === 'done' ? { finishedAt: clock() } : {}),
+          ...(written > 0 ? { text: `${written} lines` } : {}),
+        };
+        store.setTaskSteps(task.id, [step]);
         events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: task.songId, state: 'running' });
       };
-      publish();
-      // The owner's last finished shows (any song), newest first: the director makes this one different.
-      const lastPlans = store
-        .listTasks(task.ownerId, '')
-        .filter((t) => t.kind === 'castingScript' && t.state === 'done' && t.id !== task.id)
-        .sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''))
-        .slice(0, LAST_PLANS)
-        .flatMap((t) => {
-          const stored = storedCastingScript(t.result);
-          return 'plan' in stored ? [stored.plan] : [];
-        });
-      const plan = await directShow(c.chat, facts, o.outcome, votes, lastPlans, signal);
-      order = ['plan', 'backstage', ...plan.moments.map((m) => m.kind)];
-      finished.plan = clock();
-      current = 'backstage';
-      started.backstage = clock();
-      publish();
-      const script = await writeScript(c.chat, facts, o.outcome, votes, plan, signal, (scene) => {
-        if (scene !== current) {
-          finished[current] = clock();
-          current = scene;
-          started[scene] = clock();
-        }
-        lines[scene] = (lines[scene] ?? 0) + 1;
-        publish();
+      publish('running');
+      const script = await writeStageScript(c.chat, facts, o.outcome, votes, signal, (_line, i) => {
+        written = i + 1;
+        publish('running');
       });
-      finished[current] = clock();
-      publish();
+      publish('done');
       return script;
     }
     if (task.kind === 'avatarBuild') {

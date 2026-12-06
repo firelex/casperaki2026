@@ -244,10 +244,10 @@ describe('1 in 360', { timeout: 60_000 }, () => {
     // A rapped verse is cut away: no rapper.
     await refused({ songId: SONGS.verseRap, avatarId: mia.id, rapperId: zoe.id }, 400, 'invalid_rapper');
     await refused({ songId: SONGS.plain, avatarId: mia.id, backstory: 'x'.repeat(1201) }, 400, 'invalid_backstory');
-    // The soundtrack's needs are checked at once: the singer's speaking voice.
-    put('a000000000000007', base, 'Mute Song', 'mute');
-    await refused({ songId: 'a000000000000007', avatarId: mute.id }, 400, 'no_speaking_voice');
     expect(store.listTasks('me', '').filter((t) => t.kind === 'castingScript')).toEqual([]);
+    // A stage casting has only the judges speak: a singer with no speaking voice is accepted.
+    put('a000000000000007', base, 'Mute Song', 'mute');
+    expect((await submit({ songId: 'a000000000000007', avatarId: mute.id })).status).toBe(202);
   });
 
   it('lists and submits beside soundtracks stored in an older shape (they are read only for their script)', async () => {
@@ -291,7 +291,13 @@ describe('1 in 360', { timeout: 60_000 }, () => {
 
   it("fails the casting with the script's message when the script fails", async () => {
     const mia = avatar('Mia', 'kesha');
-    chat = fakeChat(() => JSON.stringify({ ...SHOW, moments: [...SHOW.moments].reverse() }));
+    chat = fakeChat();
+    // The judges never vote: the script breaks the rules twice.
+    chat.stream = async (_m, _o, onText) => {
+      const bad = JSON.stringify({ lines: [{ speaker: 'Ice', text: 'Hello there everyone.', delivery: 'dry', gesture: 'nod' }] });
+      onText(bad);
+      return bad;
+    };
     tasks = makeTasks();
     const app = express();
     app.use(express.json());
@@ -307,7 +313,7 @@ describe('1 in 360', { timeout: 60_000 }, () => {
       const { castings } = (await (await fetch(`${url}/api/talent/castings`)).json()) as { castings: TalentCasting[] };
       expect(castings).toHaveLength(1);
       expect(castings[0]).toMatchObject({ songId: SONGS.plain, state: 'failed' });
-      expect(castings[0]!.message).toMatch(/casting director: the plan still breaks the show's rules/);
+      expect(castings[0]!.message).toMatch(/casting writer: the stage script still breaks its rules after one correction/);
       expect(store.listTasks('me', '').some((t) => t.kind === 'castingSoundtrack')).toBe(false);
     } finally {
       await new Promise<void>((r) => s.close(() => r()));
@@ -318,7 +324,7 @@ describe('1 in 360', { timeout: 60_000 }, () => {
     const mia = avatar('Mia', 'kesha');
     // Started directly, so the music goes before the script is written (no request round trip in between).
     tasks.startCastingScript('me', SONGS.plain, { avatarId: mia.id, outcome: 'threeOne', thenSoundtrack: true });
-    rmSync(join(dir, 'music', 'The Grand Entrance.mp3'));
+    rmSync(join(dir, 'music', 'applause', 'a2.wav'));
     await tasks.idle();
     const script = store.listTasks('me', '').find((t) => t.kind === 'castingScript')!;
     expect(script.state).toBe('done');
@@ -326,7 +332,7 @@ describe('1 in 360', { timeout: 60_000 }, () => {
     const [c] = body.castings as TalentCasting[];
     expect(c).toMatchObject({ state: 'failed' });
     expect(c!.message).toContain(CASTING_SOUNDTRACK_NOT_STARTED);
-    expect(c!.message).toContain('The Grand Entrance.mp3');
+    expect(c!.message).toContain('needs at least 2 WAV files');
   });
 
   it('starts the soundtrack after a script resumed by a restart (the chaining is in the task options)', async () => {

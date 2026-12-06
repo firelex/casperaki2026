@@ -93,7 +93,8 @@ describe('writeStageScript', () => {
   });
 
   it('a chat that cannot stream throws', async () => {
-    await expect(writeStageScript(fakeChat(), facts, 'threeOne', votes, ctl.signal)).rejects.toThrow('casting writer: the chat model cannot stream');
+    const { stream: _stream, ...noStream } = fakeChat();
+    await expect(writeStageScript(noStream, facts, 'threeOne', votes, ctl.signal)).rejects.toThrow('casting writer: the chat model cannot stream');
   });
 });
 

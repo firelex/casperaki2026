@@ -16,6 +16,17 @@ export const SHOW: CastingPlan = {
   cameras: { backstage: 'highCorner', door: 'followBehind', performance: 'judgesView' },
 };
 
+/** A valid stage script answer for the votes named in the writer's prompt ("The votes: Ice: yes, Nicky: no, ..."). */
+export function stageAnswerFor(prompt: string): string {
+  const votes = Object.fromEntries([...prompt.matchAll(/(Ice|Nicky|Love|Bob): (yes|no)\b/gu)].map((m) => [m[1]!, m[2]!]));
+  const filler = Array.from({ length: 12 }, () => 'word').join(' ');
+  const L = (speaker: string, text: string, vote?: string) => ({ speaker, text, delivery: 'dry', gesture: 'nod', ...(vote ? { vote } : {}) });
+  const say = (j: string) => L(j, `${votes[j]![0]!.toUpperCase()}${votes[j]!.slice(1)}, from me.`, votes[j]);
+  return JSON.stringify({
+    lines: [L('Love', `The melody is lovely and the chorus lifts, ${filler}.`), L('Nicky', `I felt it, ${filler}.`), L('Bob', `I heard it, ${filler}.`), L('Ice', `Right, your votes, ${filler}.`), say('Nicky'), say('Love'), say('Bob'), say('Ice')],
+  });
+}
+
 /** A fake model: a show plan, and scene plans and lines that pass the writer's checks (each vote said in the judge's
  *  last verdicts turn). `director` answers the director's call. */
 export function fakeChat(director: () => string = () => JSON.stringify(SHOW)): ChatModel & { calls: number; prompts: string[] } {
@@ -37,6 +48,14 @@ export function fakeChat(director: () => string = () => JSON.stringify(SHOW)): C
       }
       const vote = /say plainly, with the word "(yes|no)"/u.exec(system)?.[1];
       return line(vote ? `, ${vote}` : '');
+    },
+    // The stage writer's one streamed call: a valid script for the votes in its prompt.
+    stream: async (messages: readonly { content: string }[], _options: { thinking: boolean }, onText: (soFar: string) => void): Promise<string> => {
+      fake.calls += 1;
+      fake.prompts.push(messages.map((m) => m.content).join('\n'));
+      const answer = stageAnswerFor(messages[0]!.content);
+      onText(answer);
+      return answer;
     },
   };
   return fake;
