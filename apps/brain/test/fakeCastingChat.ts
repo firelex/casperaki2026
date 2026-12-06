@@ -42,3 +42,25 @@ export function fakeChat(director: () => string = () => JSON.stringify(SHOW)): C
   return fake;
 }
 
+
+/** A fake model that streams: each answer in `answers` in turn (the last repeats), in small pieces; with
+ *  `cutAfter` set, the stream rejects after that many characters of the first answer, as a dropped connection does. */
+export function fakeStreamChat(answers: readonly string[], cutAfter?: number): ChatModel & { calls: number; prompts: string[] } {
+  const fake = {
+    calls: 0,
+    prompts: [] as string[],
+    complete: async (): Promise<string> => {
+      throw new Error('fakeStreamChat: complete() is not expected');
+    },
+    stream: async (messages: readonly { content: string }[], _options: { thinking: boolean }, onText: (soFar: string) => void): Promise<string> => {
+      const answer = answers[Math.min(fake.calls, answers.length - 1)]!;
+      fake.prompts.push(messages.map((m) => m.content).join('\n'));
+      fake.calls += 1;
+      const limit = fake.calls === 1 && cutAfter !== undefined ? cutAfter : answer.length;
+      for (let at = 0; at < limit; at += 40) onText(answer.slice(0, Math.min(at + 40, limit)));
+      if (limit < answer.length) throw new Error('the language model stopped streaming before it finished its answer');
+      return answer;
+    },
+  };
+  return fake;
+}

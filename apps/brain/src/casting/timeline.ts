@@ -5,7 +5,7 @@
 import { AFTER_SONG, DEFAULT_CASTING_PLAN, segmentOrderProblem, type CastingPlan, type MomentKind, type SegmentKind } from '@casperaki/video';
 
 import { cutOf, performanceCut, type SongSpan } from './performanceCut.js';
-import { lineId, type CastingScript, type Gesture, type ScriptLine, type Speaker } from './writer.js';
+import { lineId, type ShowScript, type Gesture, type ScriptLine, type Speaker } from './writer.js';
 
 export type { SegmentKind };
 export interface CastingTimeline {
@@ -83,7 +83,7 @@ export const FANFARE_OVERLAP = 1.5;
 export const FINAL_APPLAUSE_EARLY = 1.5;
 
 export function layOut(args: {
-  script: CastingScript;
+  script: ShowScript;
   spoken: ReadonlyMap<string, { seconds: number; levels: readonly number[] }>;
   sections: readonly { name: string; startSeconds: number; endSeconds: number }[];
   exportSeconds: number;
@@ -149,7 +149,7 @@ export function layOut(args: {
   // After the song: the applause has the first moment's lead to itself; the closing music plays after the last one.
   const after = AFTER_SONG.filter((k) => momentLines.has(k));
   after.forEach((kind, i) => speak(kind, moment(kind)!, i === 0 ? APPLAUSE_LEAD : 0, i === after.length - 1 ? args.outroSeconds : AIR));
-  const problem = segmentOrderProblem(segments.map((s) => s.kind));
+  const problem = segmentOrderProblem(segments.map((s) => s.kind), 'show');
   if (problem) throw new Error(`casting: the timeline's segments are not a show (${problem})`);
   return {
     binSeconds: args.binSeconds,

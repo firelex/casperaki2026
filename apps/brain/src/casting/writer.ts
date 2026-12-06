@@ -23,6 +23,7 @@ import { CancelledError } from '../sing/singTask.js';
 import { castNames, JUDGES, JURY_DYNAMIC, JURY_RULES, NARRATOR_PROFILE, type JudgeId, type Outcome, type Vote } from './cast.js';
 import { NARRATOR_ANGLE_MEANING } from './director.js';
 import type { CastingFacts } from './facts.js';
+import type { StageScript } from './stageWriter.js';
 
 export const GESTURES = ['nod', 'shakeHead', 'laugh', 'leanBack', 'leanIn', 'point', 'clap', 'handsUp', 'shrug', 'none'] as const;
 export type Gesture = (typeof GESTURES)[number];
@@ -34,8 +35,9 @@ export interface ScriptLine {
   readonly gesture: Gesture;
 }
 /** A scene of the script: the narrator backstage, or one of the plan's talk moments. */
-export type SceneId = 'backstage' | MomentKind;
-export interface CastingScript {
+export type SceneId = 'backstage' | MomentKind | 'judges';
+/** The script of a show-format casting (the director's plan, the narrator, the talk moments). */
+export interface ShowScript {
   readonly outcome: Outcome;
   readonly votes: Readonly<Record<JudgeId, Vote>>;
   /** The director's plan the script was written to. */
@@ -45,8 +47,12 @@ export interface CastingScript {
   readonly moments: readonly { readonly kind: MomentKind; readonly lines: readonly ScriptLine[] }[];
 }
 
+/** A casting script: the show format, or the stage format (the judges' one scene). */
+export type CastingScript = ShowScript | StageScript;
+
 /** The script's scenes in order, each with its lines. */
 export function scriptScenes(script: CastingScript): { scene: SceneId; lines: readonly ScriptLine[] }[] {
+  if ('format' in script) return [{ scene: 'judges', lines: script.lines }];
   return [{ scene: 'backstage', lines: script.backstage }, ...script.moments.map((m) => ({ scene: m.kind, lines: m.lines }))];
 }
 /** A line's id: "<scene>-<n>", n from 1 in the scene. */
@@ -59,6 +65,14 @@ const StoredLineSchema = z
   .strict();
 const vote = z.enum(['yes', 'no']);
 const StoredBase = { outcome: z.enum(['fourYes', 'threeOne', 'notThisTime']), votes: z.object({ ice: vote, nicky: vote, love: vote, bob: vote }).strict(), backstage: z.array(StoredLineSchema) };
+const StageScriptSchema = z
+  .object({
+    format: z.literal('stage'),
+    outcome: StoredBase.outcome,
+    votes: StoredBase.votes,
+    lines: z.array(z.object({ speaker: z.enum(['ice', 'nicky', 'love', 'bob']), text: z.string(), delivery: z.string(), gesture: z.enum(GESTURES), vote: vote.optional() }).strict()),
+  })
+  .strict();
 const DirectedScriptSchema = z
   .object({ ...StoredBase, plan: z.unknown(), moments: z.array(z.object({ kind: z.enum(['judgesChat', 'meeting', 'question', 'discussion', 'verdicts', 'closing']), lines: z.array(StoredLineSchema) }).strict()) })
   .strict();
@@ -71,6 +85,11 @@ const UndirectedScriptSchema = z.object({ ...StoredBase, banter: z.array(StoredL
  * else is not a casting script and throws, naming what is wrong.
  */
 export function storedCastingScript(result: unknown): CastingScript {
+  if (typeof result === 'object' && result !== null && 'format' in result) {
+    const r = StageScriptSchema.safeParse(result);
+    if (!r.success) throw new Error(`casting: the stored script is not a casting script (${r.error.issues[0]!.path.join('.')}: ${r.error.issues[0]!.message})`);
+    return r.data;
+  }
   if (typeof result === 'object' && result !== null && 'plan' in result) {
     const r = DirectedScriptSchema.safeParse(result);
     if (!r.success) throw new Error(`casting: the stored script is not a casting script (${r.error.issues[0]!.path.join('.')}: ${r.error.issues[0]!.message})`);
@@ -238,7 +257,7 @@ export async function writeScript(
   plan: CastingPlan,
   signal: AbortSignal,
   onLine?: (scene: SceneId, line: ScriptLine) => void,
-): Promise<CastingScript> {
+): Promise<ShowScript> {
   if (castNames().includes(facts.singerName.trim().toLowerCase())) {
     throw new Error(`casting writer: the singer "${facts.singerName}" has the same name as someone in the cast: rename the singer`);
   }

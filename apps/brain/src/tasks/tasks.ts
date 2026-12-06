@@ -1663,6 +1663,7 @@ export class BackgroundTasks {
       const scriptTask = store.getTask(task.ownerId, o.scriptTaskId);
       if (!scriptTask || scriptTask.state !== 'done') throw new Error('the casting script this soundtrack was made from is gone: write it again');
       const script = storedCastingScript(scriptTask.result);
+      if ('format' in script) throw new Error('casting soundtrack: a stage script cannot be made into a show soundtrack yet');
       const filesDir = join(resolve(c.filesDir), task.id);
       let voiceSteps: TaskStep[] = [];
       const own: Record<'export' | 'mix', TaskStep> = {
@@ -1884,6 +1885,7 @@ export class BackgroundTasks {
       const labels: Record<SceneId | 'plan', string> = {
         plan: 'Planning the show',
         backstage: 'Backstage (narrator)',
+        judges: 'The judges comment and vote',
         judgesChat: 'The judges chat before the singer comes on',
         meeting: 'The judges meet the singer',
         question: 'A question for the singer',
@@ -1918,7 +1920,10 @@ export class BackgroundTasks {
         .filter((t) => t.kind === 'castingScript' && t.state === 'done' && t.id !== task.id)
         .sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''))
         .slice(0, LAST_PLANS)
-        .map((t) => storedCastingScript(t.result).plan);
+        .flatMap((t) => {
+          const stored = storedCastingScript(t.result);
+          return 'plan' in stored ? [stored.plan] : [];
+        });
       const plan = await directShow(c.chat, facts, o.outcome, votes, lastPlans, signal);
       order = ['plan', 'backstage', ...plan.moments.map((m) => m.kind)];
       finished.plan = clock();
