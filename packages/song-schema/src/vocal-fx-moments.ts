@@ -25,7 +25,7 @@
 
 import { sectionTypeOfSegment } from './section-types.js';
 import { sungEnds } from './sung-ends.js';
-import { sungMelodyOfSong, type SungNote } from './sung-melody.js';
+import { sungNotesOfSong, type SungNote } from './sung-melody.js';
 import type { Song } from './schemas/song.js';
 import { z } from 'zod';
 
@@ -224,7 +224,7 @@ export function lineWords(line: Pick<Line, 'notes'>): Word[] {
 /** The sung lines of the song, in song order (sections without a sung melody have none). Errors name a note without
  *  a word: effects are chosen on sung words. */
 export function linesOf(song: Song): Line[] {
-  const melody = sungMelodyOfSong(song);
+  const melody = sungNotesOfSong(song);
   const structure = song.songStructure;
   const sortedOf = (name: string) => [...(melody[name] ?? [])].sort((a, b) => a.start - b.start);
   // Beats from a section's end to the next sung note of the song, null when none follows: what Sing sends the singer

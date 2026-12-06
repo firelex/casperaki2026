@@ -10,8 +10,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { generatorParams, laneWordsOn, sungSections } from '@casperaki/arrangement';
+import { laneWordsOn, sungSections } from '@casperaki/arrangement';
 import { isTakeFresh, type Song } from '@casperaki/song-schema';
+import { sungMelodyOfSong, sungNotesOfSong } from '@casperaki/song-schema/sung-melody';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -190,8 +191,10 @@ describe('the Transcribe melody task', { timeout: 60_000 }, () => {
     const takesOf = (s: Song) => s.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment').map((a) => a.id);
     expect(takesOf(after)).toEqual(takesOf(song).filter((t) => !t.includes(`:${verse}:`)));
     for (const a of after.aiArtifacts) expect(isTakeFresh(after, a)).toBe(true);
-    const sungMelody = generatorParams(after).params?.['sungMelody'] as Record<string, unknown>;
-    for (const other of others) expect(sungMelody[other]).toEqual((generatorParams(song).params?.['sungMelody'] as Record<string, unknown>)[other]);
+    // What was sung in the other sections stays recorded: a Sing records it apart (sungAs), the lane keeping the written
+    // melody (owner 2026-12-06); the transcribed section's lane is its sung melody.
+    for (const other of others) expect(sungNotesOfSong(after)[other]).toEqual(sungNotesOfSong(song)[other]);
+    expect(Object.keys(sungMelodyOfSong(after))).toEqual([verse]);
   });
 
   it('without written lyrics: pitch-only notes from the hum service, without words (the lane has none yet)', async () => {

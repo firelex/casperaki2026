@@ -44,3 +44,27 @@ export function sungMelodyOfSong(song: { readonly generator?: { readonly params?
   if (typeof inner !== 'object' || inner === null || Array.isArray(inner)) throw new Error("the song's generator params are not an object");
   return sungMelodyOf(inner as Record<string, unknown>);
 }
+
+/** What Sing sang, by section, in songs whose lead keeps the melody as written (owner 2026-12-06: "Let's keep the
+ *  written melody"): the notes, words and phonemes the singer got. A section sung before this (or transcribed) has
+ *  its sung melody (SUNG_MELODY_PARAM) as its lead instead; a section never has both. */
+export const SUNG_AS_PARAM = 'sungAs';
+
+/** `sungAs` in generator params (empty when the key is absent). */
+export function sungAsOf(params: Readonly<Record<string, unknown>> | undefined): SungMelody {
+  const raw = params?.[SUNG_AS_PARAM];
+  if (raw === undefined) return {};
+  return SungMelodySchema.parse(raw);
+}
+
+/** The notes sung in each sung section of a song: its sung melody (sections whose lead it is) and its `sungAs`
+ *  (sections whose lead keeps the written melody). A section in both is an error. */
+export function sungNotesOfSong(song: { readonly generator?: { readonly params?: unknown } | undefined }): SungMelody {
+  const melody = sungMelodyOfSong(song);
+  const inner = (song.generator!.params as { params?: Record<string, unknown> }).params;
+  const as = sungAsOf(inner);
+  const both = Object.keys(as).filter((k) => k in melody);
+  if (both.length > 0) throw new Error(`the sections ${both.join(', ')} have both a sung melody and a sungAs record`);
+  return { ...melody, ...as };
+}
+

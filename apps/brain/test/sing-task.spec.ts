@@ -305,7 +305,9 @@ describe('the Sing task', { timeout: 60_000 }, () => {
     expect(project.mixOverrides?.buses['vocals']).toBeUndefined();
     // The melody stays exactly as written: the sung melody recorded is the lane's notes, and the vocal lanes of the
     // sung sections (lead and backings, which were sung as they are) come out of the apply unchanged.
-    const melody = generatorParams(saved).params?.['sungMelody'] as Record<string, { midi: number }[]>;
+    // Sing keeps the written melody (owner 2026-12-06): what was sung is recorded as sungAs, not as the sung melody.
+    expect(generatorParams(saved).params).not.toHaveProperty('sungMelody');
+    const melody = generatorParams(saved).params?.['sungAs'] as Record<string, { midi: number }[]>;
     expect(Object.keys(melody).sort()).toEqual([...sung].sort());
     expect(melody['chorus1']!.map((n) => n.midi)).toEqual(laneMidi(song, 'chorus1', 'Vocal'));
     for (const name of sung) {

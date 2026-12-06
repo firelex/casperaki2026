@@ -22,6 +22,7 @@ import { lyricLines, type LyricLine } from '../vocals/lyric-lines.js';
 import { chosenMelodiesOf } from '../vocals/catchy/choose.js';
 import { MELODY_VARIANTS_PARAM, melodyVariantsOf } from '../vocals/melody-variants.js';
 import { SUNG_MELODY_PARAM, SungMelodySchema, sungMelodyOf, type SungMelody } from '../vocals/sung-melody.js';
+import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 import { VOCAL_MELODY_PARAM, vocalMelodyShownIn } from '../vocals/vocal-melody.js';
 import { pronounce, sungLineSyllables, wordsOf as wordsOfLine, WRITTEN_LYRICS_PARAM, writtenLyricsOf, type WrittenLyrics } from '../vocals/written-lyrics.js';
 import { chosenOfType, chosenOrder, isChosenType, withChosenAgain } from './catchy-edits.js';
@@ -99,13 +100,17 @@ export function paramsWithLyrics(params: GenerateParams, lyrics: WrittenLyrics):
 
 /** The generator params without the sung melody of the sections of these types (new words no longer fit it). */
 function paramsWithoutSung(params: GenerateParams, types: ReadonlySet<string>): GenerateParams {
-  const sung = sungMelodyOf(params.params);
-  const kept = Object.fromEntries(Object.entries(sung).filter(([name]) => !types.has(segmentType(name))));
-  if (Object.keys(kept).length === Object.keys(sung).length) return params;
   const inner = { ...(params.params ?? {}) };
-  if (Object.keys(kept).length > 0) inner[SUNG_MELODY_PARAM] = kept;
-  else delete inner[SUNG_MELODY_PARAM];
-  return withInner(params, inner);
+  let changed = false;
+  // The sung melody (a section's lead) and what Sing sang over a written lead (sungAs) both go.
+  for (const [key, sung] of [[SUNG_MELODY_PARAM, sungMelodyOf(params.params)], [SUNG_AS_PARAM, sungAsOf(params.params)]] as const) {
+    const kept = Object.fromEntries(Object.entries(sung).filter(([name]) => !types.has(segmentType(name))));
+    if (Object.keys(kept).length === Object.keys(sung).length) continue;
+    changed = true;
+    if (Object.keys(kept).length > 0) inner[key] = kept;
+    else delete inner[key];
+  }
+  return changed ? withInner(params, inner) : params;
 }
 
 /** Whether the song's vocal tracks show their melody (see vocals/vocal-melody.ts). */
@@ -161,7 +166,7 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
   const types = only === undefined ? sung : new Set(only);
   const inner: Record<string, unknown> = { ...(params.params ?? {}) };
   if (only === undefined) {
-    for (const key of [WRITTEN_LYRICS_PARAM, LYRIC_RHYTHMS_PARAM, RHYTHM_VARIANTS_PARAM, SUNG_MELODY_PARAM, SUB_PHRASES_PARAM]) delete inner[key];
+    for (const key of [WRITTEN_LYRICS_PARAM, LYRIC_RHYTHMS_PARAM, RHYTHM_VARIANTS_PARAM, SUNG_MELODY_PARAM, SUNG_AS_PARAM, SUB_PHRASES_PARAM]) delete inner[key];
   } else {
     // The chosen types' words, recut rhythms (by type or by section), rhythm variants and sung melody go.
     const keep = (key: string, of: (k: string) => string) => {
@@ -175,6 +180,7 @@ function rewriteMelody(working: Song, only?: readonly string[]): Song {
     keep(LYRIC_RHYTHMS_PARAM, segmentType);
     keep(RHYTHM_VARIANTS_PARAM, segmentType);
     keep(SUNG_MELODY_PARAM, segmentType);
+    keep(SUNG_AS_PARAM, segmentType);
     keep(SUB_PHRASES_PARAM, segmentType);
   }
   let next = withInner(params, inner);
@@ -359,6 +365,9 @@ export interface ApplySungOptions {
   /** The result covers only the sections of its melody (Transcribe melody): sung takes of other sections are kept,
    *  those of its sections replaced by `sung.takes`. Without it (Sing) every earlier sung take is replaced. */
   readonly partial?: boolean;
+  /** Sing (owner 2026-12-06: "Let's keep the written melody"): what was sung is recorded as `sungAs`, the lead lane
+   *  keeps the melody as written. A section sung before (its sung melody is its lead) keeps that record. */
+  readonly keepWritten?: boolean;
 }
 
 /**
@@ -368,10 +377,19 @@ export interface ApplySungOptions {
  * those of the melody's sections), each stamped with the fingerprint of the vocal lane it was sung over.
  */
 export function applySungVocals(working: Song, sung: { melody: SungMelody; takes: readonly SungTake[] }, opts: ApplySungOptions = {}): Song {
-  const melody = SungMelodySchema.parse(sung.melody);
+  const parsedMelody = SungMelodySchema.parse(sung.melody);
   const hidden = !vocalMelodyShown(working);
   const base = generatorParams(working);
-  const inner = { ...(base.params ?? {}), [SUNG_MELODY_PARAM]: { ...sungMelodyOf(base.params), ...melody } };
+  const before = sungMelodyOf(base.params);
+  // With keepWritten, the sections whose lead is not a sung melody record what was sung apart (sungAs).
+  const apart = opts.keepWritten ? Object.fromEntries(Object.entries(parsedMelody).filter(([name]) => !(name in before))) : {};
+  const melody = Object.fromEntries(Object.entries(parsedMelody).filter(([name]) => !(name in apart)));
+  const inner: Record<string, unknown> = { ...(base.params ?? {}) };
+  if (Object.keys(melody).length > 0) inner[SUNG_MELODY_PARAM] = { ...before, ...melody };
+  // A section whose lead becomes its sung melody (Transcribe, or sung before) drops any sungAs record.
+  const as = Object.fromEntries(Object.entries({ ...sungAsOf(base.params), ...apart }).filter(([name]) => !(name in melody)));
+  if (Object.keys(as).length > 0) inner[SUNG_AS_PARAM] = as;
+  else delete inner[SUNG_AS_PARAM];
   const withMelody = withInner(base, inner);
   const params = hidden ? paramsShowingMelody(withMelody) : withMelody;
   const regenerated = orchestrate(params);
@@ -387,10 +405,10 @@ export function applySungVocals(working: Song, sung: { melody: SungMelody; takes
   song = recordParams(song, params);
   const replaced = (a: AIArtifact) =>
     (SUNG_TAKE_KINDS as readonly string[]).includes(a.kind) &&
-    (!opts.partial || (a.attachedTo.scope === 'segment' && melody[a.attachedTo.segment] !== undefined));
+    (!opts.partial || (a.attachedTo.scope === 'segment' && parsedMelody[a.attachedTo.segment] !== undefined));
   if (opts.partial) {
     for (const t of sung.takes) {
-      if (melody[t.segment] === undefined) throw new Error(`applySungVocals: a partial result's take is for ${t.segment}, which is not among its sections`);
+      if (parsedMelody[t.segment] === undefined) throw new Error(`applySungVocals: a partial result's take is for ${t.segment}, which is not among its sections`);
     }
   }
   const kept = song.aiArtifacts.filter((a) => !replaced(a));

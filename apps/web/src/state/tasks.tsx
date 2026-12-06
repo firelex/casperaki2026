@@ -58,7 +58,7 @@ export interface ApplyContext {
  *  melody's covers its section only: `partial`, so the other sections keep their takes). */
 export function mergeOp(kind: BackgroundTask['kind'], result: AppliedTask['result'], saved: Song): TrackEdit {
   // Sing covers the sections it sang: the other sections keep their takes.
-  if (kind === 'sing') return { kind: 'applySung', result, sungOver: saved, partial: true };
+  if (kind === 'sing') return { kind: 'applySung', result, sungOver: saved, partial: true, keepWritten: true };
   if (kind === 'writeRapLyrics') {
     const rap = (result as { rapLyrics?: Readonly<Record<string, readonly string[]>> } | null)?.rapLyrics;
     if (!rap) throw new Error('a Write rap lyrics result without its rapLyrics');

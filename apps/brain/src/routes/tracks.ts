@@ -12,7 +12,7 @@
 //                                          under it, the phrase bank's words) for every section of that type
 //       | { kind: 'writeMelody', types? }  the vocal tracks show the melody the generator chose (new songs start empty);
 //                                          with types, a new melody for those section types only
-//       | { kind: 'applySung', result, sungOver, partial? }  a finished Sing (or, with partial, Transcribe melody) task's result put into the posted working copy (sungOver: the saved version, whose take fingerprints it keeps; partial: the result covers only its melody's sections)
+//       | { kind: 'applySung', result, sungOver, partial?, keepWritten? }  a finished Sing (or, with partial, Transcribe melody) task's result put into the posted working copy (sungOver: the saved version, whose take fingerprints it keeps; partial: the result covers only its melody's sections; keepWritten: Sing, the lead keeps the melody as written)
 //       | { kind: 'applyAceLayer', result }  a finished ACE layer task's clips on their "ACE <Instrument>" track
 //       | { kind: 'setRapLyrics', lyrics }  the rap's words of some sections (section → lines)
 //       | { kind: 'applyVocalFx', result }  a finished Add vocal FX task's patches as the song's vocal-fx artifacts
@@ -78,7 +78,7 @@ const VocalEditSchema = z.union([
   z.object({ kind: z.literal('applyLyrics'), lyrics: WrittenLyricsSchema }).strict(),
   z.object({ kind: z.literal('applyLyricsFirst'), lyrics: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)) }).strict(),
   z.object({ kind: z.literal('newRhythm'), section: z.string().min(1) }).strict(),
-  z.object({ kind: z.literal('applySung'), result: SingResultSchema, sungOver: z.unknown(), partial: z.boolean().optional() }).strict(),
+  z.object({ kind: z.literal('applySung'), result: SingResultSchema, sungOver: z.unknown(), partial: z.boolean().optional(), keepWritten: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('applyAceLayer'), result: AceLayerResultSchema }).strict(),
   // Rap like singing (docs/superpowers/specs/2026-11-28-rap-like-singing-design.md): the rap's words of some sections,
   // and a take (one track, one section) muted or unmuted.
@@ -201,7 +201,7 @@ export function createTracksRouter({ isSinging }: TracksRouterDeps): Router {
     if (op.kind === 'approveVocalFx') return run(res, () => ({ song: approveVocalFx(song, op.id), track: 'Vocal' }));
     if (op.kind === 'unapproveVocalFx') return run(res, () => ({ song: unapproveVocalFx(song, op.id), track: 'Vocal' }));
     if (op.kind === 'setTakesMuted') return run(res, () => ({ song: setTakesMuted(song, op.track, op.segment, op.muted), track: op.track }));
-    if (op.kind === 'applySung') return run(res, () => ({ song: applySungVocalsOver(song, op.result, parseSong(op.sungOver), { partial: op.partial === true }), track: 'Vocal' }));
+    if (op.kind === 'applySung') return run(res, () => ({ song: applySungVocalsOver(song, op.result, parseSong(op.sungOver), { partial: op.partial === true, keepWritten: op.keepWritten === true }), track: 'Vocal' }));
     return run(res, () => editTrack(song, op));
   });
 
