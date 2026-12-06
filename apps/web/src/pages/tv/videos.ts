@@ -78,7 +78,7 @@ export const VIDEOS: readonly MusicVideo[] = [
     image: '/tv/cassie.webp',
     imageAlt: 'Cassie, red hair tied up, singing on a rooftop above the city',
     mp3: '/tv/cassie-casper-pop.mp3',
-    youtube: 'https://youtu.be/YUp3U9xRxFA',
+    youtube: 'https://youtu.be/T2NDawT1Gvo',
   },
   {
     artistId: 'marbox',
@@ -87,6 +87,6 @@ export const VIDEOS: readonly MusicVideo[] = [
     image: '/tv/marbox.webp',
     imageAlt: 'Marbox, rainbow hair under a black hood, on a wet street at night',
     mp3: '/tv/marbox-hold-me-now.mp3',
-    youtube: 'https://youtu.be/WvODZVuSTkA',
+    youtube: 'https://youtu.be/jtgc9VFLdBQ',
   },
 ];

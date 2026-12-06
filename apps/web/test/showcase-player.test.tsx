@@ -26,7 +26,7 @@ describe('Showcase videos play in place', () => {
     expect(before).toContain('Play the video');
     expect(before).not.toContain('<iframe');
     const after = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(VideoSection, { ...props, playing: true })));
-    expect(after).toContain('youtube-nocookie.com/embed/YUp3U9xRxFA');
+    expect(after).toContain(`youtube-nocookie.com/embed/${youtubeId(VIDEOS[0]!.youtube)}`);
     expect(after).not.toContain('tv-video-image');
     expect(after).toContain('Open on YouTube');
   });
