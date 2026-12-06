@@ -32,6 +32,12 @@ WARM_UP_S, WARM_UP_FADE_S = 1.0, 0.005
 # word SoulX swallowed it ("stones": 22 dB under the vowel even with the longer note; its own "s" note: 9 dB; its own
 # "z" note did not help).
 SIBILANT_S = 0.12
+# A long note whose word ends in a stop, sung straight into a word starting with a vowel, lost its stop ("all week"
+# into "And": no closure before the k, owner 2026-12-06). It ends STOP_BREAK_S early, at the song's tempo, a rest
+# giving the closure its silence (A/B on "Nobody knows": 80 and 150 ms both fixed it, 80 ms "maybe a bit better").
+STOP_BREAK_S = 0.08
+STOP_BREAK_MIN_BEATS = 1.0
+STOPS = ("K", "T", "P", "B", "D", "G")
 # How a phrase ends (its release, and its last note compressed before a close next phrase) and the slower singing:
 # pipeline.render_phrase.
 
@@ -67,11 +73,13 @@ def tail_beats(notes, section_beats, rest_after) -> float:
     return max(0.0, _sung_until(written_end, float(section_beats), rest_after) - float(section_beats))
 
 
-def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "section"):
+def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "section", song_bpm=None):
     """SoulX score phrases: [{"start" (seconds from the section start), "phoneme", "duration" (s), "pitch" (MIDI,
     0 for a rest), "type" (1 rest, 2 note)}]. notes: [{"start", "duration" (beats), "midi", "phonemes"}]; rest_after:
-    beats from the section end to the next section's first sung note (None: nothing is sung after)."""
+    beats from the section end to the next section's first sung note (None: nothing is sung after); song_bpm: the
+    song's tempo when the phrases are laid out at another (a line sung at its own tempo), None when bpm is it."""
     beat_s = 60.0 / float(bpm)
+    stop_break = STOP_BREAK_S * float(bpm if song_bpm is None else song_bpm) / 60.0  # in beats
     ns = []
     for n in sorted(notes, key=lambda n: n["start"]):
         if not n.get("phonemes"):
@@ -110,6 +118,13 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
         for a, b in zip(g, g[1:]):
             if a["word"].endswith("-") or b["word"] == "-":
                 a["end"] = max(a["end"], b["start"])
+    for g in groups:
+        for a, b in zip(g, g[1:]):
+            first = b["phones"][3:].split("-")[0]
+            if (b.get("wid") != a.get("wid") and b["word"] != "-" and a["end"] >= b["start"]
+                    and b["start"] - a["start"] >= STOP_BREAK_MIN_BEATS and a["phones"][3:].split("-")[-1] in STOPS
+                    and first[-1:].isdigit()):
+                a["end"] = b["start"] - stop_break
     sib_beats = SIBILANT_S / beat_s
     limit = float(section_beats)
     for gi, g in enumerate(groups):
@@ -207,7 +222,7 @@ class Singer:
             # The line at its own tempo (rp.line_bpm): its phrases laid out at that tempo, this one sung.
             sung = rp.line_bpm(q0["beats"], bpm)
             if sung not in by_tempo:
-                by_tempo[sung] = phrases(notes, sung, bars * 4, rest_after=rest_after, section=section)
+                by_tempo[sung] = phrases(notes, sung, bars * 4, rest_after=rest_after, section=section, song_bpm=bpm)
                 if len(by_tempo[sung]) != len(at_song):
                     raise RuntimeError(f"{section}: {len(by_tempo[sung])} phrases at {sung:.0f} bpm, {len(at_song)} at the song's tempo")
             ps_ = by_tempo[sung]
