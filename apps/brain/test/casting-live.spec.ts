@@ -3,7 +3,7 @@
 // manifest.
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { gzipSync } from 'node:zlib';
@@ -18,7 +18,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserAvatars } from '../src/avatars/userAvatars.js';
 import { LIVE_CROWD_PEOPLE, liveCastingKey } from '../src/casting/live.js';
 import { performanceLevels } from '../src/casting/video.js';
-import { layOut, layOutStage, type CastingTimeline } from '../src/casting/timeline.js';
+import { layOut, layOutPendingStage, layOutStage, type CastingTimeline, type PendingStageTimeline } from '../src/casting/timeline.js';
+import { verdictVotes } from '../src/casting/cast.js';
 import { lineVoices } from '../src/casting/voices.js';
 import { storedCastingScript, type CastingScript, type ScriptLine } from '../src/casting/writer.js';
 import { EventHub } from '../src/events.js';
@@ -135,7 +136,104 @@ describe('the live casting', () => {
     return join(out, 'casting.wav');
   };
 
+  /** A casting submitted since the performance is made at submit: its script still being written, its performance
+   *  made (a judges-pending timeline, the performance piece, the hold piece and the two end to end). */
+  const L = (speaker: string, text: string, vote?: string) => ({ speaker, text, delivery: 'dry', gesture: 'nod', ...(vote ? { vote } : {}) });
+  const stageScript = {
+    format: 'stage',
+    outcome: 'threeOne',
+    votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'no' },
+    lines: [L('love', 'Lovely.'), L('ice', 'Votes please.'), L('nicky', 'Yes.', 'yes'), L('love', 'Yes.', 'yes'), L('bob', 'No.', 'no'), L('ice', 'Yes.', 'yes')],
+  };
+  const tone = (path: string, seconds: number) => {
+    mkdirSync(dirname(path), { recursive: true });
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=sin(440*2*PI*t)*0.5:s=48000:d=${seconds}`, '-c:a', 'pcm_s16le', path]);
+  };
+  const performed = (avatarId: string, state: 'running' | 'done' | 'failed' = 'done'): PendingStageTimeline => {
+    const sections = songTiming(song).sections;
+    const pending = layOutPendingStage({ sections, exportSeconds: sections.at(-1)!.endSeconds, binSeconds: 0.05, scriptTaskId: 'script-2' });
+    store.insertTask({ id: 'script-2', ownerId: 'me', songId, kind: 'castingScript', input: '', startedAt: 't3', options: { avatarId, outcome: 'threeOne', title: 'Electric Daydream', singerName: 'Kesha', singerDescription: null, avatarName: 'Mia', thenSoundtrack: true, rapperId: null, performanceTaskId: 'perf-1' } });
+    store.insertTask({ id: 'perf-1', ownerId: 'me', songId, kind: 'castingPerformance', input: canonical, startedAt: 't3', options: { scriptTaskId: 'script-2' } });
+    if (state === 'failed') store.setTaskState('perf-1', { state: 'failed', result: null, message: 'the renderer is down', finishedAt: 't4' });
+    if (state !== 'done') return pending;
+    const perfEnd = pending.segments[0]!.endSeconds;
+    const out = join(dir, 'files', 'perf-1', 'performance');
+    tone(join(out, 'performance-piece.wav'), perfEnd);
+    tone(join(out, 'hold-piece.wav'), 34);
+    tone(join(out, 'performance-and-hold.wav'), perfEnd + 34);
+    store.setTaskState('perf-1', { state: 'done', result: { ...pending, music: { applause: 'a.wav', verdictBed: 'b.wav' } }, message: null, finishedAt: 't4' });
+    return pending;
+  };
+
+  /** The judges' part of that casting: its soundtrack task (running, done with the final timeline and the judges' MP3, or
+   *  failed). */
+  const judgesPart = (state: 'running' | 'done' | 'failed') => {
+    if (!store.getTask('me', 'sound-2')) store.insertTask({ id: 'sound-2', ownerId: 'me', songId, kind: 'castingSoundtrack', input: canonical, startedAt: 't5', options: { scriptTaskId: 'script-2', performanceTaskId: 'perf-1' } });
+    if (state === 'failed') store.setTaskState('sound-2', { state: 'failed', result: null, message: 'casting soundtrack: the speech service fell over', finishedAt: 't6' });
+    if (state !== 'done') return undefined;
+    store.setTaskState('script-2', { state: 'done', result: stageScript, message: null, finishedAt: 't5' });
+    const sections = songTiming(song).sections;
+    const spoken = new Map(lineVoices(storedCastingScript(stageScript), null, '/voices').map((r) => [r.id, { seconds: 2, levels: [0.1, 0.4, 0.2] }]));
+    const final = layOutStage({ script: stageScript as never, spoken, sections, exportSeconds: sections.at(-1)!.endSeconds, binSeconds: 0.05, scriptTaskId: 'script-2' });
+    const out = join(dir, 'files', 'sound-2', 'soundtrack');
+    tone(join(out, 'judges-piece.wav'), final.durationSeconds - final.segments[0]!.endSeconds);
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', join(out, 'judges-piece.wav'), '-codec:a', 'libmp3lame', join(out, 'judges-piece.mp3')]);
+    tone(join(out, 'casting.wav'), final.durationSeconds);
+    store.setTaskState('sound-2', { state: 'done', result: { ...final, music: { applause: 'a.wav', finalApplause: 'c.wav', verdictBed: 'b.wav' } }, message: null, finishedAt: 't6' });
+    return final;
+  };
+
   const choice = { orientation: 'landscape', dancerIds: [], rapperId: null };
+
+  it('the performance manifest is served before the script is written', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    const pending = performed(mia.id);
+    stageFiles = () => ({ 'judges/ice.vrm': 'ice', 'judges/nicky.vrm': 'nicky', 'judges/love.vrm': 'love', 'judges/bob.vrm': 'bob' });
+    const m = await tasks.liveCasting('me', songId, choice);
+    if ('state' in m) throw new Error('expected the manifest');
+    const perfEnd = pending.segments[0]!.endSeconds;
+    expect(m).toMatchObject({
+      audioUrl: `${m.filesBase}performance.mp3`,
+      holdUrl: `${m.filesBase}hold.mp3`,
+      holdLoopFromSeconds: 6.5,
+    });
+    expect(m.durationSeconds).toBeCloseTo(perfEnd + 34, 3);
+    // The scene is the pending one, its sound the performance piece; the engine took the performance and the hold end to
+    // end as the timeline's audio (as long as the pending timeline), and the votes drawn at submit.
+    const input = planned[0]!.input;
+    expect(input.timeline).toMatchObject({ format: 'stage', judgesPending: true, lines: [] });
+    expect(input.audio.path).toBe(join(dir, 'files', 'perf-1', 'performance', 'performance-and-hold.wav'));
+    expect(input.audio.durationSeconds).toBeCloseTo(perfEnd + 34, 1);
+    expect(input.votes).toEqual(verdictVotes('threeOne', songId));
+    expect((m.props as { input: { audio: { path: string } } }).input.audio.path).toBe(m.audioUrl);
+    // Every judge's person is staged now: the judges' part needs no new files.
+    expect(input.judges.map((j) => j.id).sort()).toEqual(['bob', 'ice', 'love', 'nicky']);
+    expect(optimized.sort()).toEqual(['judges/bob.vrm', 'judges/ice.vrm', 'judges/love.vrm', 'judges/nicky.vrm']);
+    const served = tasks.liveCastingDir('me', m.key);
+    for (const f of ['performance.mp3', 'hold.mp3']) expect(existsSync(join(served, 'public', f))).toBe(true);
+    // The script is still being written: nothing of the judges' part exists yet.
+    expect(store.getTask('me', 'script-2')!.state).toBe('running');
+  });
+
+  it('an old casting still gets one manifest', async () => {
+    const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+    soundtrack(mia.id);
+    const m = await tasks.liveCasting('me', songId, choice);
+    if ('state' in m) throw new Error('expected the manifest');
+    expect(m.audioUrl).toBe(`${m.filesBase}soundtrack.mp3`);
+    expect(m).not.toHaveProperty('holdUrl');
+    expect(m).not.toHaveProperty('holdLoopFromSeconds');
+    expect(planned[0]!.input.timeline).not.toHaveProperty('judgesPending');
+    expect(planned[0]!.input.audio.path).toBe(join(dir, 'files', 'sound-1', 'soundtrack', 'casting.wav'));
+    // It has no judges' part of its own.
+    let thrown: unknown;
+    try {
+      tasks.liveJudges('me', songId);
+    } catch (err) {
+      thrown = err;
+    }
+    expect(thrown).toMatchObject({ status: 404 });
+  });
 
   it('stages a casting once and gives the manifest', async () => {
     const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
@@ -272,6 +370,62 @@ describe('the live casting', () => {
       });
       return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => new Promise<void>((r) => server.close(() => r())) };
     }
+
+    it('the manifest waits for the performance, and names its failure', async () => {
+      const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+      performed(mia.id, 'running');
+      const s = await serve();
+      try {
+        const live = `${s.url}/api/songs/${songId}/casting/live?orientation=landscape`;
+        const preparing = await fetch(live);
+        expect(preparing.status).toBe(202);
+        expect(await preparing.json()).toEqual({ state: 'pending' });
+        store.setTaskState('perf-1', { state: 'failed', result: null, message: 'the renderer is down', finishedAt: 't4' });
+        const failed = await fetch(live);
+        expect(failed.status).toBe(409);
+        expect(((await failed.json()) as { message: string }).message).toBe('the renderer is down');
+      } finally {
+        await s.close();
+      }
+    });
+
+    it('judges endpoint: pending, then ready with the final timeline and the judges MP3, then failed with the task’s error', async () => {
+      const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');
+      performed(mia.id);
+      const s = await serve();
+      try {
+        const judges = `${s.url}/api/songs/${songId}/casting/live/judges`;
+        // The script is being written: no soundtrack yet.
+        let res = await fetch(judges);
+        expect(res.status).toBe(202);
+        expect(await res.json()).toEqual({ state: 'pending' });
+        judgesPart('running');
+        res = await fetch(judges);
+        expect(res.status).toBe(202);
+        expect(await res.json()).toEqual({ state: 'pending' });
+        const final = judgesPart('done')!;
+        res = await fetch(judges);
+        expect(res.status).toBe(200);
+        const ready = (await res.json()) as { timeline: { format: string; lines: unknown[]; votesAt: object; durationSeconds: number; music?: unknown }; audioUrl: string; startSeconds: number };
+        expect(ready.startSeconds).toBeCloseTo(final.segments[0]!.endSeconds, 3);
+        expect(ready.timeline).toMatchObject({ format: 'stage', durationSeconds: final.durationSeconds, votesAt: final.votesAt });
+        expect(ready.timeline.lines).toHaveLength(final.lines.length);
+        expect(ready.timeline).not.toHaveProperty('music');
+        expect(ready.audioUrl).toBe(`/api/songs/${songId}/casting/live/judges/sound-2/judges-piece.mp3`);
+        const mp3 = await fetch(`${s.url}${ready.audioUrl}`);
+        expect(mp3.status).toBe(200);
+        expect((await mp3.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+        // Another song's address does not reach this casting's file.
+        expect((await fetch(`${s.url}/api/songs/0000000000000000/casting/live/judges/sound-2/judges-piece.mp3`)).status).toBe(404);
+        store.setTaskState('sound-2', { state: 'running', result: null, message: null, finishedAt: null });
+        judgesPart('failed');
+        res = await fetch(judges);
+        expect(res.status).toBe(409);
+        expect(((await res.json()) as { message: string }).message).toBe('casting soundtrack: the speech service fell over');
+      } finally {
+        await s.close();
+      }
+    });
 
     it('list the songs that have a casting, in one request', async () => {
       const mia = avatars.save('me', { style: 'anime', name: 'Mia', recipe, singerId: 'kesha' }, PNG, 't');

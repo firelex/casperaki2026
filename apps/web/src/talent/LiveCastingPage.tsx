@@ -53,16 +53,18 @@ export function LiveCastingPage() {
   const manifest = useQuery({ queryKey: ['talent', 'live', songId, rapperId], queryFn: ({ signal }) => liveCasting(songId, rapperId, signal), staleTime: Infinity, retry: false });
   const castings = useQuery({ queryKey: talentCastingsQueryKey, queryFn: ({ signal }) => talentApi.castings(signal) });
   const needsRapper = manifest.error instanceof BrainError && manifest.error.body?.error === 'needs_rapper';
+  // The brain answers { state: 'pending' } while a casting's performance is being made (Task 4 waits for it).
+  const ready = manifest.data && !('state' in manifest.data) ? manifest.data : undefined;
   return (
     <div className="landing min-h-screen px-4 py-3">
       <TalentTop trail={[{ label: 'Your castings', to: '/talent' }, { label: castingCrumb(castings.data, songId) }]} className="mb-3" />
-      {manifest.isPending ? (
+      {manifest.isPending || (manifest.data && !ready) ? (
         <div className="flex min-h-[70vh] items-center justify-center">
           <LoadingCard steps={loadingSteps({ manifest: false, sound: false, pending: [], warm: null })} percent={0} />
         </div>
       ) : null}
       {needsRapper && manifest.error ? <RapperChoice message={manifest.error.message} /> : manifest.isError ? <p className="text-red-300">{manifest.error.message}</p> : null}
-      {manifest.data ? <LiveCastingPlayer key={manifest.data.key} manifest={manifest.data} stats={search.has('stats')} /> : null}
+      {ready ? <LiveCastingPlayer key={ready.key} manifest={ready} stats={search.has('stats')} /> : null}
     </div>
   );
 }

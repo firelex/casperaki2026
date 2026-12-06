@@ -12,7 +12,16 @@
 //   GET  /api/songs/:id/casting/video.mp4 → the latest finished casting video (404 none)
 //   GET  /api/castings → { castings: [{ songId, title }] } the owner's songs with a finished casting soundtrack, latest first
 // * GET  /api/songs/:id/casting/live?orientation=landscape|portrait&dancerIds=a,b&rapperId=x → the live player's manifest
-//                                        (docs/superpowers/specs/2026-12-05-realtime-casting-design.md; 404 no soundtrack)
+//                                        (docs/superpowers/specs/2026-12-05-realtime-casting-design.md; 404 no soundtrack).
+//                                        A casting submitted since the performance is made at submit
+//                                        (docs/superpowers/specs/2026-12-06-casting-play-at-once-design.md): the
+//                                        judges-pending manifest (audioUrl the performance piece, holdUrl and
+//                                        holdLoopFromSeconds) once its performance is made; 202 { state: 'pending' } until
+//                                        then; 409 { message } when it failed
+// * GET  /api/songs/:id/casting/live/judges → such a casting's judges' part: 200 { timeline, audioUrl, startSeconds } when its
+//                                        soundtrack is made, 202 { state: 'pending' } while it (or the script) is being made,
+//                                        409 { message } (the task's own error) when it failed; 404 for an older casting
+// * GET  /api/songs/:id/casting/live/judges/:taskId/judges-piece.mp3 → that judges' part's sound
 // * GET  /api/songs/:id/casting/live/:key/files/<path> → a file of that staged casting (400 for a path leaving it)
 // * GET  /api/live-files/:engine/<path> → a file every live casting shares (kept by browsers)
 
@@ -30,7 +39,7 @@ import { taskJson } from './tasks.js';
 
 export interface CastingRouterDeps {
   readonly store: SongsStore;
-  readonly tasks: Pick<BackgroundTasks, 'startCastingScript' | 'startCastingSoundtrack' | 'startCastingVideo' | 'stepFile' | 'liveCasting' | 'liveCastingDir' | 'liveSharedDir'>;
+  readonly tasks: Pick<BackgroundTasks, 'startCastingScript' | 'startCastingSoundtrack' | 'startCastingVideo' | 'stepFile' | 'liveCasting' | 'liveJudges' | 'liveJudgesFile' | 'liveCastingDir' | 'liveSharedDir'>;
   readonly isAdminRequest: (req: Request) => boolean;
   readonly ownerOf: (req: Request) => string;
 }
@@ -131,7 +140,6 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
 
   router.get('/api/songs/:id/casting/live', async (req, res, next) => {
     const owner = deps.ownerOf(req);
-    if (!latest(owner, req.params.id, 'castingSoundtrack')) return res.status(404).json({ error: 'not_found', message: 'No casting soundtrack has been made for this song yet.' });
     const q = req.query as Record<string, unknown>;
     const list = (v: unknown) => (typeof v === 'string' && v.length > 0 ? v.split(',') : v === undefined || v === '' ? [] : v);
     try {
@@ -140,10 +148,33 @@ export function createCastingRouter(deps: CastingRouterDeps): Router {
         dancerIds: list(q.dancerIds),
         rapperId: typeof q.rapperId === 'string' && q.rapperId.length > 0 ? q.rapperId : null,
       });
+      if ('state' in manifest) return res.status(202).json(manifest);
       return res.json(manifest);
     } catch (err) {
       if (err instanceof TaskError) return res.status(err.status).json({ error: err.code, message: err.message });
       return next(err); // Express 4 does not catch an async handler's throw
+    }
+  });
+
+  router.get('/api/songs/:id/casting/live/judges', (req, res) => {
+    try {
+      const judges = deps.tasks.liveJudges(deps.ownerOf(req), req.params.id);
+      if (!('state' in judges)) return res.json(judges);
+      if (judges.state === 'pending') return res.status(202).json(judges);
+      return res.status(409).json({ error: 'judges_failed', message: judges.message });
+    } catch (err) {
+      if (err instanceof TaskError) return res.status(err.status).json({ error: err.code, message: err.message });
+      throw err;
+    }
+  });
+
+  router.get('/api/songs/:id/casting/live/judges/:taskId/judges-piece.mp3', (req, res) => {
+    try {
+      // The file never changes at its address (a task's file), so browsers keep it.
+      return res.sendFile(deps.tasks.liveJudgesFile(deps.ownerOf(req), req.params.id, req.params.taskId!), { maxAge: '365d', immutable: true });
+    } catch (err) {
+      if (err instanceof TaskError) return res.status(err.status).json({ error: err.code, message: err.message });
+      throw err;
     }
   });
 

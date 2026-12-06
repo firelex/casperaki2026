@@ -23,7 +23,13 @@ export interface LiveCastingManifest {
   readonly sharedBase: string;
   /** The scene's files that differ from the shared folder's (a user's own singer, a rebuilt file). */
   readonly localFiles: readonly string[];
+  /** The soundtrack's MP3: the whole casting's, or (a judges-pending casting) the performance piece's. */
   readonly audioUrl: string;
+  /** A judges-pending casting only (props.input.timeline.judgesPending): the hold piece's MP3, played from the
+   *  performance's end while the judges' part is not there yet (mix.ts mixHoldPiece), and where in it (seconds) the
+   *  verdict music is alone, which the player loops to the piece's end until the judges arrive. */
+  readonly holdUrl?: string;
+  readonly holdLoopFromSeconds?: number;
 }
 
 /** 16 hex characters fixed by the engine input, the orientation and `salt` (the engine's version and the people
@@ -56,9 +62,12 @@ async function stageOnce(args: {
   stage: (plan: VideoPlan, dir: string) => Promise<void>;
   /** Makes one staged file lighter for the browser, in place (browserFiles.ts). */
   optimize: (file: string) => Promise<void>;
-  /** Writes the soundtrack, compressed for the browser, to the given path. */
-  encodeSoundtrack: (outPath: string) => void;
-  manifest: Omit<LiveCastingManifest, 'compositionId' | 'props' | 'localFiles' | 'audioUrl'>;
+  /** The soundtrack, compressed for the browser: its name in the staged folder (SOUNDTRACK, or PERFORMANCE_PIECE for
+   *  a judges-pending casting) and what writes it to a path. */
+  audio: { readonly name: string; readonly encode: (outPath: string) => void };
+  /** A judges-pending casting's hold piece (staged as HOLD_PIECE): what writes its MP3, and where its loop starts. */
+  hold?: { readonly encode: (outPath: string) => void; readonly loopFromSeconds: number };
+  manifest: Omit<LiveCastingManifest, 'compositionId' | 'props' | 'localFiles' | 'audioUrl' | 'holdUrl' | 'holdLoopFromSeconds'>;
 }): Promise<LiveCastingManifest> {
   const manifestPath = join(args.dir, MANIFEST);
   if (existsSync(manifestPath)) return JSON.parse(readFileSync(manifestPath, 'utf8')) as LiveCastingManifest;
@@ -71,14 +80,16 @@ async function stageOnce(args: {
     await args.stage(plan, tmp);
     for (const f of filesBelow(tmp)) await args.optimize(join(tmp, f));
     localFiles = shareFiles(tmp, args.sharedDir);
-    args.encodeSoundtrack(join(tmp, SOUNDTRACK));
+    args.audio.encode(join(tmp, args.audio.name));
+    args.hold?.encode(join(tmp, HOLD_PIECE));
     renameSync(tmp, join(args.dir, LIVE_PUBLIC));
   } catch (err) {
     rmSync(tmp, { recursive: true, force: true });
     throw err;
   }
-  const audioUrl = `${args.manifest.filesBase}${SOUNDTRACK}`;
-  const manifest: LiveCastingManifest = { ...args.manifest, localFiles, audioUrl, compositionId: plan.id, props: livePlayerProps(plan.props(audioUrl)) };
+  const audioUrl = `${args.manifest.filesBase}${args.audio.name}`;
+  const hold = args.hold ? { holdUrl: `${args.manifest.filesBase}${HOLD_PIECE}`, holdLoopFromSeconds: args.hold.loopFromSeconds } : {};
+  const manifest: LiveCastingManifest = { ...args.manifest, localFiles, audioUrl, ...hold, compositionId: plan.id, props: livePlayerProps(plan.props(audioUrl)) };
   // Written whole, then renamed: a reader never meets half a manifest.
   writeFileSync(`${manifestPath}.tmp-${process.pid}`, JSON.stringify(manifest));
   renameSync(`${manifestPath}.tmp-${process.pid}`, manifestPath);
@@ -97,6 +108,9 @@ export function livePlayerProps(props: unknown): unknown {
 
 /** The casting's soundtrack in its folder (MP3: a tenth of the WAV). */
 export const SOUNDTRACK = 'soundtrack.mp3';
+/** A judges-pending casting's sound in its folder: the performance piece, and the hold piece. */
+export const PERFORMANCE_PIECE = 'performance.mp3';
+export const HOLD_PIECE = 'hold.mp3';
 
 const sha1 = (file: string) => createHash('sha1').update(readFileSync(file)).digest('hex');
 

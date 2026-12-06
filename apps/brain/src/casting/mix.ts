@@ -185,10 +185,12 @@ function applauseChain(graph: string[], input: number, t: Pick<Perf, 'applauseSt
   graph.push(`[${input}:a]${STEREO},atrim=0:${len.toFixed(3)},volume=${gain.toFixed(4)},afade=t=out:st=${(len - APPLAUSE_FADE).toFixed(3)}:d=${APPLAUSE_FADE},adelay=${ms(t.applauseStartSeconds)}:all=1[applause]`);
 }
 
-/** The verdict music under the talk after the song: in after the applause, out at the end (looped if the talk outlasts it). */
-function verdictBedChain(graph: string[], input: number, span: Span, gain: number): void {
+/** The verdict music under the talk after the song: in after the applause, out at the end (looped if the talk outlasts it).
+ *  `fadeOut` false keeps it at its level to the span's end (the live player's hold piece, whose end is looped). */
+function verdictBedChain(graph: string[], input: number, span: Span, gain: number, fadeOut: boolean): void {
   const len = span.endSeconds - span.startSeconds;
-  graph.push(`[${input}:a]${STEREO},atrim=start=${VERDICT_BED_FROM},asetpts=PTS-STARTPTS,aloop=loop=-1:size=2147483647,atrim=0:${len.toFixed(3)},volume=${gain.toFixed(4)},afade=t=in:d=${BED_FADE},afade=t=out:st=${Math.max(0, len - BED_FADE).toFixed(3)}:d=${BED_FADE},adelay=${ms(span.startSeconds)}:all=1[bed]`);
+  const out = fadeOut ? `,afade=t=out:st=${Math.max(0, len - BED_FADE).toFixed(3)}:d=${BED_FADE}` : '';
+  graph.push(`[${input}:a]${STEREO},atrim=start=${VERDICT_BED_FROM},asetpts=PTS-STARTPTS,aloop=loop=-1:size=2147483647,atrim=0:${len.toFixed(3)},volume=${gain.toFixed(4)},afade=t=in:d=${BED_FADE}${out},adelay=${ms(span.startSeconds)}:all=1[bed]`);
 }
 
 /** The applause at the very end: in quickly as the last line ends, dying away to the end of the video. */
@@ -242,7 +244,7 @@ export function mixSoundtrack(timeline: ShowTimeline, files: SoundtrackFiles, ou
   songChain(graph, 2, timeline);
   applauseChain(graph, 3, timeline, files.applauseGain, place.firstLineAfterSong);
   // The verdict music under all the talk after the song.
-  verdictBedChain(graph, 4, place.verdictBed, files.bedGain);
+  verdictBedChain(graph, 4, place.verdictBed, files.bedGain, true);
   // Music under the meeting: in with the talk, faded to zero by its end (then the song's second of silence); the same
   // music under the judges' chat before the door, when there is one.
   const talkBed = (span: { startSeconds: number; endSeconds: number }, input: string, label: string) => {
@@ -317,7 +319,7 @@ function stageMix(timeline: StageTimeline, files: StageSoundtrackFiles): { input
     voices.push(`l${i}`);
   });
   const performance = stagePerformanceChains(graph, timeline, files.applauseGain, first.startSeconds);
-  verdictBedChain(graph, 2, { startSeconds: first.startSeconds, endSeconds: judges.endSeconds }, files.bedGain);
+  verdictBedChain(graph, 2, { startSeconds: first.startSeconds, endSeconds: judges.endSeconds }, files.bedGain, true);
   finalApplauseChain(graph, 3, timeline, files.finalApplauseGain);
   return { inputs, graph, labels: [...performance, 'bed', 'finalapplause', ...voices] };
 }
@@ -348,4 +350,48 @@ export function mixPerformancePiece(timeline: PendingStageTimeline | StageTimeli
   const labels = stagePerformanceChains(graph, timeline, files.applauseGain, segmentOf(timeline, 'judges').startSeconds + PANEL_ENTRY);
   mixDown(graph, labels, 0, performance.endSeconds);
   runFfmpeg(ffmpegBin, ['-i', files.song, '-i', files.applause], graph, outPath);
+}
+
+/** Where the hold piece (mixHoldPiece) is the verdict music alone, in seconds from its start: the applause has died away
+ *  (it dies from the panel's first line, PANEL_ENTRY after the performance, over APPLAUSE_FADE), the music has faded in
+ *  (BED_FADE from there) and the song's fade is over. The live player loops the piece from here to its end. */
+export function holdLoopFromSeconds(timeline: Pick<PendingStageTimeline, 'segments' | 'performance'>): number {
+  const judges = segmentOf(timeline, 'judges');
+  const { videoStartSeconds, songToSeconds, fadeSeconds } = timeline.performance;
+  const quiet = Math.max(judges.startSeconds + PANEL_ENTRY + APPLAUSE_FADE, judges.startSeconds + PANEL_ENTRY + BED_FADE, videoStartSeconds + songToSeconds + fadeSeconds);
+  if (quiet >= judges.endSeconds) throw new Error(`casting soundtrack: the pending judges segment ends at ${judges.endSeconds} s, before the hold's music is alone (${quiet} s)`);
+  return quiet - judges.startSeconds;
+}
+
+/** The live player's hold piece for a judges-pending stage (played from the performance's end when the judges' part is
+ *  late): the whole stage mix from the judges segment's start with no lines yet — the applause going on and dying away
+ *  where the first line would come in, the verdict music fading in there — to the pending segment's end, the music not
+ *  faded out, so the player can loop its end (holdLoopFromSeconds). */
+export function mixHoldPiece(
+  timeline: PendingStageTimeline,
+  files: Pick<StageSoundtrackFiles, 'song' | 'applause' | 'applauseGain' | 'verdictBed' | 'bedGain'>,
+  outPath: string,
+  ffmpegBin: string,
+): void {
+  requireFiles([['song', files.song], ['applause', files.applause], ['verdict music', files.verdictBed]]);
+  const judges = segmentOf(timeline, 'judges');
+  const firstLineAt = judges.startSeconds + PANEL_ENTRY;
+  const graph: string[] = [];
+  const labels = stagePerformanceChains(graph, timeline, files.applauseGain, firstLineAt);
+  verdictBedChain(graph, 2, { startSeconds: firstLineAt, endSeconds: judges.endSeconds }, files.bedGain, false);
+  mixDown(graph, [...labels, 'bed'], judges.startSeconds, judges.endSeconds);
+  runFfmpeg(ffmpegBin, ['-i', files.song, '-i', files.applause, '-i', files.verdictBed], graph, outPath);
+}
+
+/** `pieces` (WAVs of one format) played one after another, sample for sample, as one WAV. */
+export function joinPieces(ffmpegBin: string, pieces: readonly string[], outPath: string): void {
+  requireFiles(pieces.map((p) => ['piece', p] as const));
+  const graph = [`${pieces.map((_, i) => `[${i}:a]`).join('')}concat=n=${pieces.length}:v=0:a=1[out]`];
+  runFfmpeg(ffmpegBin, pieces.flatMap((p) => ['-i', p]), graph, outPath);
+}
+
+/** A soundtrack (or a piece of it) compressed for the browser: an MP3, a tenth of the WAV. */
+export function encodeMp3(ffmpegBin: string, wav: string, outPath: string): void {
+  requireFiles([['soundtrack', wav]]);
+  execFileSync(ffmpegBin, ['-loglevel', 'error', '-y', '-i', wav, '-codec:a', 'libmp3lame', '-b:a', '192k', outPath]);
 }

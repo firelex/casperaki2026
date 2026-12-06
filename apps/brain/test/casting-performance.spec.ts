@@ -11,10 +11,11 @@ import { join } from 'node:path';
 import { orchestrate } from '@casperaki/arrangement';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 import { CastingTimelineSchema } from '@casperaki/video';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UserAvatars } from '../src/avatars/userAvatars.js';
-import { pickFor } from '../src/casting/mix.js';
+import { holdLoopFromSeconds, pickFor } from '../src/casting/mix.js';
+import type { PendingStageTimeline } from '../src/casting/timeline.js';
 import { EventHub } from '../src/events.js';
 import { hashCanonical } from '../src/routes/songs.js';
 import { VocalsClient } from '../src/sing/vocalsClient.js';
@@ -37,6 +38,13 @@ const samples = (wav: string): Float32Array => {
 const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'casting-3' });
 const SONG_ID = 'a000000000000001';
 
+/** A window's loudness (dB of its mean square), `window` samples from `from`. */
+const windowDb = (a: Float32Array, from: number, window: number) => {
+  let sum = 0;
+  for (let i = from; i < Math.min(a.length, from + window); i++) sum += a[i]! * a[i]!;
+  return 10 * Math.log10(sum / window + 1e-12);
+};
+
 describe('the castingPerformance task', { timeout: 400_000 }, () => {
   let dir: string;
   let store: SongsStore;
@@ -44,6 +52,8 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
   let speech: FakeSpeechService;
   let tasks: BackgroundTasks;
   let exports: number;
+  let events: EventHub;
+  let exportFails: boolean;
 
   beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), 'casting-performance-'));
@@ -63,9 +73,11 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
     avatars = new UserAvatars(join(dir, 'singers'));
     speech = await startFakeSpeechService();
     exports = 0;
+    exportFails = false;
+    events = new EventHub();
     tasks = new BackgroundTasks({
       store,
-      events: new EventHub(),
+      events,
       hash: hashCanonical,
       clock: () => new Date().toISOString(),
       casting: { chat: fakeChat(), avatars, findSinger: () => ({ name: 'Kesha', description: 'bright pop voice' }) },
@@ -78,6 +90,7 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
         avatars,
         singerVoice: () => undefined,
         exportSong: async () => {
+          if (exportFails) throw new Error('the renderer is down');
           exports += 1;
           return { path: join(dir, 'song.mp3'), seconds: 120 };
         },
@@ -174,5 +187,56 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
       expect(Math.abs(a - b), `the 0.5 s window at ${(from / 48_000).toFixed(1)} s`).toBeLessThan(0.5);
     }
     expect(compared).toBeGreaterThan(100);
+  });
+
+  it('also makes the hold piece and the engine’s audio: the performance and the hold end to end', async () => {
+    submit();
+    await tasks.idle();
+    const performance = store.getTask('me', ofKind('castingPerformance')[0]!.id)!;
+    const soundtrack = store.getTask('me', ofKind('castingSoundtrack')[0]!.id)!;
+    expect(soundtrack.state).toBe('done');
+    const piece = samples(tasks.stepFile('me', performance.id, 'performance', 'performance-piece.wav'));
+    const hold = samples(tasks.stepFile('me', performance.id, 'performance', 'hold-piece.wav'));
+    // The pending judges segment: 4 s of fly-in and the 30 s hold.
+    expect(hold.length / 48_000).toBeCloseTo(34, 2);
+    const joined = samples(tasks.stepFile('me', performance.id, 'performance', 'performance-and-hold.wav'));
+    expect(joined.length).toBe(piece.length + hold.length);
+    expect(joined.subarray(piece.length, piece.length + 48_000)).toEqual(hold.subarray(0, 48_000));
+    // The hold goes on as the whole mix does: its first 4 s (the applause, before the first line) are casting.wav's.
+    const all = samples(tasks.stepFile('me', soundtrack.id, 'soundtrack', 'casting.wav'));
+    const window = 24_000;
+    for (let from = 0; from < 4 * 48_000; from += window) {
+      expect(Math.abs(windowDb(hold, from, window) - windowDb(all, piece.length + from, window)), `the hold at ${(from / 48_000).toFixed(1)} s`).toBeLessThan(0.5);
+    }
+    // From where the applause has died away the hold is the verdict music alone, at one level, to its end.
+    const loopFrom = holdLoopFromSeconds(performance.result as PendingStageTimeline);
+    expect(loopFrom).toBeCloseTo(6.5, 3);
+    const tail: number[] = [];
+    for (let from = Math.ceil(loopFrom * 48_000); from + window <= hold.length; from += window) tail.push(windowDb(hold, from, window));
+    expect(tail.length).toBeGreaterThan(50);
+    for (const db of tail) {
+      expect(db).toBeGreaterThan(-60);
+      expect(Math.abs(db - tail[0]!)).toBeLessThan(0.5);
+    }
+    // The judges' piece is ready for the browser when the soundtrack is.
+    expect(existsSync(tasks.stepFile('me', soundtrack.id, 'soundtrack', 'judges-piece.mp3'))).toBe(true);
+  });
+
+  it('publishes castingJudges when the judges’ part is made', async () => {
+    const published = vi.spyOn(events, 'publish');
+    submit();
+    await tasks.idle();
+    const judges = published.mock.calls.map(([, e]) => e).filter((e) => e.type === 'castingJudges');
+    expect(judges).toEqual([{ type: 'castingJudges', songId: SONG_ID, state: 'ready' }]);
+  });
+
+  it('publishes castingJudges failed when the judges’ part fails', async () => {
+    exportFails = true;
+    const published = vi.spyOn(events, 'publish');
+    submit();
+    await tasks.idle();
+    expect(store.getTask('me', ofKind('castingSoundtrack')[0]!.id)!.state).toBe('failed');
+    const judges = published.mock.calls.map(([, e]) => e).filter((e) => e.type === 'castingJudges');
+    expect(judges).toEqual([{ type: 'castingJudges', songId: SONG_ID, state: 'failed' }]);
   });
 });
