@@ -4,7 +4,7 @@
 // seek bar ends.
 import { describe, expect, it } from 'vitest';
 
-import { HANDOVER_FADE, judgesArrived, judgesDelay, holdOffset, pendingSchedule, pictureTime, seekLimit, showEnd, singleSchedule, sourcesAt } from '../src/talent/judgesTiming';
+import { clockText, HANDOVER_FADE, judgesArrived, judgesDelay, holdOffset, pendingSchedule, pictureTime, seekLimit, showEnd, singleSchedule, sourcesAt, totalText } from '../src/talent/judgesTiming';
 
 // A pending casting: the performance ends (the judges segment starts) at 100 s; the panel's first line would start at
 // 104 s; the hold piece is 34 s long, the verdict music alone from 6.5 s.
@@ -65,7 +65,8 @@ describe('before the judges arrive', () => {
 });
 
 describe('when the judges arrive', () => {
-  const judges = { judgesStartSeconds: 100, finalDurationSeconds: 160 };
+  // The final timeline's judges segment starts at 100 s; its first line (the late piece's start) at 104 s.
+  const judges = { judgesStartSeconds: 100, lateStartSeconds: 104, finalDurationSeconds: 160 };
 
   it('early (before the first line would start): no delay, the judges piece at the judges start, no hold after it', () => {
     const { schedule, delaySeconds } = judgesArrived(pending, { arrivedAtShowSeconds: 60, ...judges });
@@ -86,35 +87,48 @@ describe('when the judges arrive', () => {
     expect(sourcesAt(102, schedule)).toEqual([{ piece: 'judges', inSeconds: 0, offsetSeconds: 2 }]);
   });
 
-  it('late: the hold plays on to the first line (1 s after arrival), where the judges piece takes over past its applause', () => {
+  it('late: the hold plays on to the first line (1 s after arrival), where it hands over to the late judges’ piece', () => {
     const { schedule, delaySeconds } = judgesArrived(pending, { arrivedAtShowSeconds: 120, ...judges });
     expect(delaySeconds).toBe(17);
     expect(showEnd(schedule)).toBe(177);
     expect(seekLimit(schedule)).toBe(177);
-    // At arrival: the hold fades out from the first line (121 s), the judges piece fades in there from its own first
-    // line (4 s in: its applause, already died into the music in the hold, is not heard again).
+    // At arrival: the hold fades out from the first line (121 s) as the late piece (no applause, the verdict music at
+    // its level) fades in there from its start: music into music. The normal judges' piece is not played.
     const hold = { piece: 'hold', loop: { startSeconds: 6.5, endSeconds: 34 } } as const;
     expect(sourcesAt(120, schedule)).toEqual([
       { ...hold, inSeconds: 0, offsetSeconds: 20, fadeOutInSeconds: 1, stopInSeconds: 1 + HANDOVER_FADE },
-      { piece: 'judges', inSeconds: 1, offsetSeconds: 4, fadeInSeconds: HANDOVER_FADE },
+      { piece: 'late', inSeconds: 1, offsetSeconds: 0, fadeInSeconds: HANDOVER_FADE },
     ]);
-    // A seek back into the hold: the hold, then the same handover.
+    // A seek back into the hold: the hold, then the same handover to the late piece.
     expect(sourcesAt(105, schedule)).toEqual([
       { ...hold, inSeconds: 0, offsetSeconds: 5, fadeOutInSeconds: 16, stopInSeconds: 16 + HANDOVER_FADE },
-      { piece: 'judges', inSeconds: 16, offsetSeconds: 4, fadeInSeconds: HANDOVER_FADE },
+      { piece: 'late', inSeconds: 16, offsetSeconds: 0, fadeInSeconds: HANDOVER_FADE },
     ]);
     // A seek back into the performance: all three in turn.
     expect(sourcesAt(90, schedule)).toEqual([
       { piece: 'performance', inSeconds: 0, offsetSeconds: 90 },
       { ...hold, inSeconds: 10, offsetSeconds: 0, fadeOutInSeconds: 31, stopInSeconds: 31 + HANDOVER_FADE },
-      { piece: 'judges', inSeconds: 31, offsetSeconds: 4, fadeInSeconds: HANDOVER_FADE },
+      { piece: 'late', inSeconds: 31, offsetSeconds: 0, fadeInSeconds: HANDOVER_FADE },
     ]);
-    // A seek into the judges' part: its piece at its place (0 s of it at the shifted segment start, 117 s).
-    expect(sourcesAt(130, schedule)).toEqual([{ piece: 'judges', inSeconds: 0, offsetSeconds: 13 }]);
+    // A seek past the handover: the late piece at its place (its 0 s at the shifted first line, 121 s).
+    expect(sourcesAt(130, schedule)).toEqual([{ piece: 'late', inSeconds: 0, offsetSeconds: 9 }]);
+    expect(sourcesAt(121, schedule)).toEqual([{ piece: 'late', inSeconds: 0, offsetSeconds: 0 }]);
+    expect(sourcesAt(130, schedule).some((x) => x.piece === 'judges')).toBe(false);
+  });
+
+  it('in time, never plays the late piece', () => {
+    const { schedule } = judgesArrived(pending, { arrivedAtShowSeconds: 103.9, ...judges });
+    for (const t of [10, 100, 103.9, 104, 130]) expect(sourcesAt(t, schedule).some((x) => x.piece === 'late')).toBe(false);
+  });
+
+  it('refuses a late piece that does not start at the panel’s first line', () => {
+    expect(() => judgesArrived(pending, { arrivedAtShowSeconds: 120, ...judges, lateStartSeconds: 105 })).toThrow(
+      'The live player: the late judges’ piece starts at 105 s, but the panel’s first line is at 104 s.',
+    );
   });
 
   it('refuses a judges start that is not the pending timeline’s, and a second arrival', () => {
-    expect(() => judgesArrived(pending, { arrivedAtShowSeconds: 10, judgesStartSeconds: 99, finalDurationSeconds: 160 })).toThrow(/judges segment/u);
+    expect(() => judgesArrived(pending, { arrivedAtShowSeconds: 10, judgesStartSeconds: 99, lateStartSeconds: 104, finalDurationSeconds: 160 })).toThrow(/judges segment/u);
     const { schedule } = judgesArrived(pending, { arrivedAtShowSeconds: 10, ...judges });
     expect(() => judgesArrived(schedule, { arrivedAtShowSeconds: 10, ...judges })).toThrow(/already/u);
     expect(() => judgesArrived(singleSchedule(180), { arrivedAtShowSeconds: 10, ...judges })).toThrow(/judges-pending/u);
@@ -131,8 +145,22 @@ describe('the picture while the judges are late', () => {
   });
 
   it('follows the show once the judges are there, and for an old casting', () => {
-    const { schedule } = judgesArrived(pending, { arrivedAtShowSeconds: 150, judgesStartSeconds: 100, finalDurationSeconds: 160 });
+    const { schedule } = judgesArrived(pending, { arrivedAtShowSeconds: 150, judgesStartSeconds: 100, lateStartSeconds: 104, finalDurationSeconds: 160 });
     expect(pictureTime(150, schedule)).toBe(150);
     expect(pictureTime(170, singleSchedule(180))).toBe(170);
+  });
+});
+
+describe('the time shown beside the seek bar', () => {
+  it('while the judges have not arrived, the show’s length is not known: never a total smaller than the time played', () => {
+    // 1:29 into the hold (the performance ended at 1:40 here: 100 s): the total is unknown, not the performance's end.
+    expect(totalText(pending)).toBe('–:––');
+    expect(clockText(89)).toBe('1:29');
+  });
+
+  it('shows the show’s end once the judges are there (moved later when they came late), and an old casting’s length', () => {
+    expect(totalText(judgesArrived(pending, { arrivedAtShowSeconds: 120, judgesStartSeconds: 100, lateStartSeconds: 104, finalDurationSeconds: 160 }).schedule)).toBe('2:57');
+    expect(totalText(judgesArrived(pending, { arrivedAtShowSeconds: 60, judgesStartSeconds: 100, lateStartSeconds: 104, finalDurationSeconds: 160 }).schedule)).toBe('2:40');
+    expect(totalText(singleSchedule(180))).toBe('3:00');
   });
 });

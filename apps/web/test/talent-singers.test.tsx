@@ -32,7 +32,7 @@ const avatar = (id: string, name: string, backstory?: string): AvatarInfo => ({
   updatedAt: 't',
   ...(backstory ? { backstory } : {}),
 });
-const casting: TalentCasting = { songId: 's1', title: 'Hold Me Now', singerName: 'Mia', state: 'ready', playable: true, updatedAt: 't' };
+const casting: TalentCasting = { songId: 's1', title: 'Hold Me Now', singerName: 'Mia', rapperId: null, state: 'ready', playable: true, updatedAt: 't' };
 
 /** The page at `path` (matched by `route`), with some queries' answers already known. */
 function page(route: string, path: string, el: ReactElement, known: [readonly unknown[], unknown][] = []): string {

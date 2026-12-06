@@ -89,9 +89,16 @@ describe('playing at once (the casting page)', () => {
 
   it('the player passes the scene the final timeline and refuses one that is not judges-pending', async () => {
     const { finalTimelineProps } = await import('../src/talent/judgesTiming');
-    const props = { input: { timeline: { judgesPending: true, durationSeconds: 134 }, title: 't' }, packs: {} };
-    const next = finalTimelineProps(props, { durationSeconds: 177, lines: [] });
-    expect(next).toEqual({ input: { timeline: { durationSeconds: 177, lines: [] }, title: 't' }, packs: {} });
+    const props = { input: { timeline: { judgesPending: true, durationSeconds: 134, scriptTaskId: 'script-2' }, title: 't' }, packs: {} };
+    const next = finalTimelineProps(props, { durationSeconds: 177, lines: [], scriptTaskId: 'script-2' });
+    expect(next).toEqual({ input: { timeline: { durationSeconds: 177, lines: [], scriptTaskId: 'script-2' }, title: 't' }, packs: {} });
     expect(() => finalTimelineProps({ input: { timeline: { durationSeconds: 1 } } }, {})).toThrow(/judges-pending/u);
+  });
+
+  it('the player refuses the judges’ part of another casting of the song (another script)', async () => {
+    const { finalTimelineProps } = await import('../src/talent/judgesTiming');
+    const props = { input: { timeline: { judgesPending: true, durationSeconds: 134, scriptTaskId: 'script-2' } } };
+    expect(() => finalTimelineProps(props, { durationSeconds: 177, scriptTaskId: 'script-1' })).toThrow('The live player: the judges’ part is another casting’s (script script-1), not this one’s (script script-2). Open the casting again.');
+    expect(() => finalTimelineProps(props, { durationSeconds: 177 })).toThrow(/another casting/u);
   });
 });

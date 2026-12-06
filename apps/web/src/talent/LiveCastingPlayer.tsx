@@ -5,8 +5,8 @@
 //
 // A judges-pending casting (docs/superpowers/specs/2026-12-06-casting-play-at-once-design.md) plays at once: the
 // performance piece from 0, the hold piece from the performance's end (its tail looped) until the judges' part arrives,
-// then the judges' piece and the final timeline, both moved later when they arrived late (judgesTiming.ts). An old
-// casting plays its one soundtrack as before.
+// then the final timeline and the judges' piece; arrived late, the timeline is moved later and the hold hands over to
+// the late judges' piece at the shifted first line (judgesTiming.ts). An old casting plays its one soundtrack as before.
 import { flushSync as flushSyncThree } from '@react-three/fiber';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
@@ -34,7 +34,7 @@ import {
 } from '@casperaki/video/live';
 
 import type { LiveCastingJudges, LiveCastingManifest } from '../api/liveCasting';
-import { finalTimelineProps, judgesArrived, pendingSchedule, pictureTime, seekLimit, showEnd, singleSchedule, sourcesAt, type Piece, type ShowSchedule, type SourceStart } from './judgesTiming';
+import { clockText, finalTimelineProps, judgesArrived, pendingSchedule, pictureTime, seekLimit, showEnd, singleSchedule, sourcesAt, totalText, type Piece, type ShowSchedule, type SourceStart } from './judgesTiming';
 import { LiveClock } from './liveClock';
 import { LoadingCard, loadingPercent, loadingSteps } from './LoadingCard';
 import { judgesWarmUpTimes, warmUpTimes } from './warmUp';
@@ -63,7 +63,7 @@ interface Sound {
   schedule: ShowSchedule | null;
 }
 
-const PIECE_WORDS: Readonly<Record<Piece, string>> = { performance: 'the soundtrack', hold: 'the hold piece', judges: 'the judges’ piece' };
+const PIECE_WORDS: Readonly<Record<Piece, string>> = { performance: 'the soundtrack', hold: 'the hold piece', judges: 'the judges’ piece', late: 'the late judges’ piece' };
 const allPieces = () => true;
 /** A piece started or stopped mid-sound ramps in or out this fast, so it does not click. */
 const CLICK_FADE = 0.03;
@@ -127,7 +127,8 @@ function stopSources(a: Sound, only: (p: Piece) => boolean = allPieces): void {
 }
 
 /** The judges' part has just arrived while the show plays: the hold already playing (or scheduled) is kept and given
- *  its end (the handover's fade out), and the judges' piece is scheduled; nothing that plays on is restarted. */
+ *  its end (the handover's fade out), and the judges' piece (or, arrived late, the late one) is scheduled; nothing that
+ *  plays on is restarted. */
 function handOver(a: Sound): void {
   if (!a.schedule) throw new Error('The live player: the judges’ part came before the soundtrack was decoded.');
   const now = a.ctx.currentTime;
@@ -143,7 +144,7 @@ function handOver(a: Sound): void {
   } else if (playingHold) {
     stopSources(a, (p) => p === 'hold');
   }
-  const judges = plan.find((s) => s.piece === 'judges');
+  const judges = plan.find((s) => s.piece === 'judges' || s.piece === 'late');
   if (!judges) throw new Error('The live player: the judges’ part arrived but its piece has no place in the show.');
   startPiece(a, judges, now);
 }
@@ -193,8 +194,6 @@ function scheduleOf(manifest: LiveCastingManifest, props: CastingVideoProps, hol
   return pendingSchedule({ judgesStartSeconds: judges.startSeconds, firstLineSeconds: judges.startSeconds + PANEL_ENTRY, hold: { durationSeconds: length, loopFromSeconds: manifest.holdLoopFromSeconds! } });
 }
 
-const clockText = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-
 /** Draws the frame at `t` at once (both React roots flushed, then the three.js scene). */
 function drawAt(t: number): void {
   flushSyncThree(() => flushSync(() => showTime(t)));
@@ -217,8 +216,8 @@ function Committed({ onCommit }: { onCommit: () => void }) {
   return null;
 }
 
-/** A judges' part decoded, waiting for the player to be ready to take it. */
-type Arrived = { judges: LiveCastingJudges; buffer: AudioBuffer };
+/** A judges' part decoded (its piece and its late piece), waiting for the player to be ready to take it. */
+type Arrived = { judges: LiveCastingJudges; buffer: AudioBuffer; late: AudioBuffer };
 
 export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { manifest: LiveCastingManifest; stats: boolean; judges: LiveCastingJudges | null; judgesError: string | null }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading', waitingFor: [], sound: false, soundFraction: 0, scene: { done: 0, seen: 0 }, warm: null });
@@ -235,6 +234,8 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
   const [now, setNow] = useState(0);
   /** Where the seek bar ends: the show's end, or the performance's end while the judges have not arrived. */
   const [limit, setLimit] = useState(manifest.durationSeconds);
+  /** The show's length as shown beside the seek bar ("–:––" while the judges have not arrived: the end is not known). */
+  const [total, setTotal] = useState<string | null>(null);
   /** The judges' part arrived while the show was not playing: its moments are being warmed (the stage covered). */
   const [warmingJudges, setWarmingJudges] = useState<{ done: number; total: number } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -262,21 +263,28 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
   /** Takes the judges' part: the final timeline (moved later when it came late) into the scene, its piece scheduled,
    *  the hold piece stopped where the judges' piece starts. Returns the warm-up moments of the judges segment. */
   const takeJudges = useCallback(
-    ({ judges: part, buffer }: Arrived): number[] => {
+    ({ judges: part, buffer, late }: Arrived): number[] => {
       const a = audio.current;
       const swap = sceneSwap.current;
       if (!a?.schedule || !swap) throw new Error('The live player: the judges’ part came before the player was ready to take it.');
       if (tookJudges.current) throw new Error('The live player: the judges’ part came twice.');
       tookJudges.current = true;
       const final = CastingVideoPropsChecked.parse(finalTimelineProps(scene.props, part.timeline));
-      const { schedule, delaySeconds } = judgesArrived(a.schedule, { arrivedAtShowSeconds: a.clock.seconds, judgesStartSeconds: part.startSeconds, finalDurationSeconds: final.input.timeline.durationSeconds });
+      const { schedule, delaySeconds } = judgesArrived(a.schedule, {
+        arrivedAtShowSeconds: a.clock.seconds,
+        judgesStartSeconds: part.startSeconds,
+        lateStartSeconds: part.lateStartSeconds,
+        finalDurationSeconds: final.input.timeline.durationSeconds,
+      });
       const timeline = shiftJudges(final.input.timeline, delaySeconds);
       a.buffers.judges = buffer;
+      a.buffers.late = late;
       a.schedule = schedule;
       setLiveConfig({ ...getLiveConfig(), durationInFrames: Math.ceil(timeline.durationSeconds * LIVE_FPS) });
       swap({ ...final, input: { ...final.input, timeline } });
       if (a.clock.running) handOver(a);
       setLimit(seekLimit(schedule));
+      setTotal(totalText(schedule));
       return judgesWarmUpTimes(timeline.segments, timeline.durationSeconds);
     },
     [scene],
@@ -391,6 +399,7 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
       if (!live || !audio.current) return;
       audio.current.schedule = scheduleOf(manifest, props, audio.current.buffers.hold);
       setLimit(seekLimit(audio.current.schedule));
+      setTotal(totalText(audio.current.schedule));
       setPhase((p) => (p.kind === 'loading' ? { ...p, sound: true } : p));
     });
     Promise.all([liveReady(), sound])
@@ -447,13 +456,17 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
     let live = true;
     const abort = new AbortController();
     void (async () => {
-      const buffer = await loadSound(a.ctx, judges.audioUrl, 'The judges’ piece', abort.signal, () => undefined);
+      // Both pieces: whether the part is late is known only when it is taken.
+      const [buffer, late] = await Promise.all([
+        loadSound(a.ctx, judges.audioUrl, 'The judges’ piece', abort.signal, () => undefined),
+        loadSound(a.ctx, judges.lateAudioUrl, 'The late judges’ piece', abort.signal, () => undefined),
+      ]);
       if (!live || failed.current || audio.current !== a) return;
       if (!loaded.current) {
-        waiting.current = { judges, buffer };
+        waiting.current = { judges, buffer, late };
         return;
       }
-      await takeAndWarm({ judges, buffer }, () => live);
+      await takeAndWarm({ judges, buffer, late }, () => live);
     })().catch((err: unknown) => live && fail(err));
     return () => {
       live = false;
@@ -605,7 +618,7 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
             value={Math.min(now, limit)}
             onChange={(e) => seek(Number(e.target.value))}
           />
-          <span className="w-12 font-mono text-[12px] text-white/70">{clockText(limit)}</span>
+          <span className="w-12 font-mono text-[12px] text-white/70">{total}</span>
         </div>
       ) : null}
       <div className="flex gap-3">

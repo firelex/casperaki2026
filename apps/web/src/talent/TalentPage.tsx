@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 
-import { talentApi, talentCastingsQueryKey, type NewCasting, type TalentCasting } from '../api/talent';
+import { talentApi, talentCastingsQueryKey, type TalentCasting } from '../api/talent';
 import { TalentTop } from './TalentHeader';
 
 /** How often the list is asked again while a casting is in the making. */
@@ -15,7 +15,7 @@ export function anyInTheMaking(castings: readonly TalentCasting[]): boolean {
 }
 
 /** A casting's live player (with the rapper of a rapped song, whom the player's manifest names). */
-export function castingPlayerPath(c: Pick<NewCasting, 'songId' | 'rapperId'>): string {
+export function castingPlayerPath(c: { readonly songId: string; readonly rapperId?: string | null }): string {
   return `/talent/casting/${encodeURIComponent(c.songId)}${c.rapperId ? `?rapper=${encodeURIComponent(c.rapperId)}` : ''}`;
 }
 
@@ -59,7 +59,7 @@ export function CastingsList({ castings }: { castings: readonly TalentCasting[] 
               <Progress casting={c as TalentCasting & { state: 'writing' | 'voicing' }} />
             )}
             {c.state !== 'failed' && c.playable ? (
-              <Link to={castingPlayerPath({ songId: c.songId })} className="landing-btn landing-btn-quiet self-start" data-state={c.state}>
+              <Link to={castingPlayerPath({ songId: c.songId, rapperId: c.rapperId })} className="landing-btn landing-btn-quiet self-start" data-state={c.state}>
                 Watch
               </Link>
             ) : null}

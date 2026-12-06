@@ -34,14 +34,26 @@ export interface LiveCastingPending {
 }
 
 /** A judges-pending casting's judges' part: the final stage timeline (the engine's CastingTimeline), the judges' piece
- *  as an MP3, and where it starts in the show (the judges segment's start, in seconds). */
+ *  as an MP3, and where it starts in the show (the judges segment's start, in seconds); and the late judges' piece (the
+ *  judges from the first line, no applause, the verdict music at its level at once: played when the part came late) and
+ *  where it starts (the first line, in seconds, on the final timeline). */
 export interface LiveCastingJudges {
   readonly timeline: unknown;
   readonly audioUrl: string;
   readonly startSeconds: number;
+  readonly lateAudioUrl: string;
+  readonly lateStartSeconds: number;
 }
 
 const castingPath = (id: string) => `/api/songs/${encodeURIComponent(id)}/casting`;
+
+/** Every live query of a song's casting (its manifests and judges' parts): removed when the song is cast again, so the
+ *  player never shows the previous casting. */
+export const liveCastingQueriesKey = (songId: string) => ['talent', 'live', songId] as const;
+/** The manifest's query, by song and rapper. */
+export const liveCastingQueryKey = (songId: string, rapperId: string | null) => [...liveCastingQueriesKey(songId), 'manifest', rapperId] as const;
+/** The judges' part's query, by song and casting (the script task the manifest's timeline names; null: none asked for). */
+export const liveJudgesQueryKey = (songId: string, scriptTaskId: string | null) => [...liveCastingQueriesKey(songId), 'judges', scriptTaskId] as const;
 
 /** The manifest's address: landscape (laptops first), with the rapper when the song is rapped. */
 export function liveCastingPath(songId: string, rapperId: string | null): string {

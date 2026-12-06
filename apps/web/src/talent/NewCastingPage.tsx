@@ -1,11 +1,12 @@
 // 1 in 360: a new casting, three steps on one page (docs/superpowers/specs/2026-12-05-talent-submit-design.md):
 // 1 your singer, 2 the song (only songs this singer's voice has sung, with a chorus), 3 an optional back story and,
 // when the performance has a rap part, the rapper. Submit → back to /talent.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { talentApi, talentCastingsQueryKey, talentSingersQueryKey, talentSongsQueryKey, type NewCasting, type TalentSinger, type TalentSong } from '../api/talent';
+import { liveCastingQueriesKey } from '../api/liveCasting';
 import { TalentTop } from './TalentHeader';
 import { castingPlayerPath } from './TalentPage';
 
@@ -203,6 +204,14 @@ export function StoryAndRapper({
   );
 }
 
+/** After a casting is submitted: the song's live queries of an earlier casting are forgotten (else the player would
+ *  play that casting, or take its judges' part), the castings list refreshes, and the user goes to the player. */
+export async function afterSubmit(queryClient: QueryClient, navigate: (to: string) => void, body: Pick<NewCasting, 'songId' | 'rapperId'>): Promise<void> {
+  queryClient.removeQueries({ queryKey: liveCastingQueriesKey(body.songId) });
+  await queryClient.invalidateQueries({ queryKey: talentCastingsQueryKey });
+  navigate(castingPlayerPath(body));
+}
+
 export function NewCastingPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -219,10 +228,7 @@ export function NewCastingPage() {
   const submit = useMutation({
     mutationFn: (body: NewCasting) => talentApi.submit(body),
     // Straight to the player, which says "Preparing the stage…" until the performance is made.
-    onSuccess: async (_casting, body) => {
-      await queryClient.invalidateQueries({ queryKey: talentCastingsQueryKey });
-      navigate(castingPlayerPath(body));
-    },
+    onSuccess: (_casting, body) => afterSubmit(queryClient, navigate, body),
   });
   const draft: CastingDraft = { avatarId, song, backstory, rapperId };
   const problem = draftProblem(draft);

@@ -33,6 +33,8 @@ export interface TalentCasting {
   readonly songId: string;
   readonly title: string;
   readonly singerName: string;
+  /** The rapper chosen at submit (a rapped song), or null: the live player is asked for them. */
+  readonly rapperId: string | null;
   readonly state: TalentCastingState;
   readonly step?: string;
   /** 0 to 100, from the tasks' steps. */

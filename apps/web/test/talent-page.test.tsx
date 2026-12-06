@@ -13,6 +13,7 @@ const casting = (songId: string, extra: Partial<TalentCasting>): TalentCasting =
   songId,
   title: `Song ${songId}`,
   singerName: 'Ice',
+  rapperId: null,
   state: 'ready',
   playable: true,
   updatedAt: '2026-12-05T10:00:00Z',
@@ -28,6 +29,10 @@ describe('your castings', () => {
     expect(page).toContain('Sung by Ice');
     expect(page).toContain('>Watch<');
     expect(links(page)).toEqual(['/talent/casting/a1']);
+  });
+
+  it('a rapped casting’s Watch names its rapper, as the player is asked for them', () => {
+    expect(links(list([casting('a1', { rapperId: 'r-000000000001' })]))).toEqual(['/talent/casting/a1?rapper=r-000000000001']);
   });
 
   it('one in the making shows its step and a progress bar, and no Watch', () => {
