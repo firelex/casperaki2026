@@ -75,7 +75,13 @@ export interface RecutPhrasing {
    *  rest of SUB_PHRASE_REST or more, falls only there, at a comma or dash, or at the line's end; a line without marks is
    *  one sub-phrase. */
   readonly subPhrases?: readonly (readonly number[])[];
+  /** Room for heavy words (owner 2026-12-06: "danced etc. with the too short vowels"): roomForHeavyWords after the
+   *  search (the song's ROOMY_WORDS_PARAM). */
+  readonly roomyWords?: boolean;
 }
+/** The song's mark for RecutPhrasing.roomyWords. */
+export const ROOMY_WORDS_PARAM = 'roomyWords';
+const HEAVY_MIN_MS = 300;
 const SUB_PHRASE_HOLD = 1.5 * 4;
 const SUB_PHRASE_REST = 0.5 * 4;
 const RUN_COST = 4;
@@ -128,6 +134,8 @@ interface Syllable {
   readonly breakAfter: boolean;
   /** It ends a sub-phrase: breakAfter, or a sub-phrase mark after its word. */
   readonly phraseEnd: boolean;
+  /** Stressed, with three or more consonants: its vowel needs room (RecutPhrasing.roomyWords). */
+  readonly heavy: boolean;
 }
 
 interface Note {
@@ -168,7 +176,8 @@ function syllablesOf(text: string, subPhraseEnds: readonly number[] = []): Sylla
       const lean = p.phones.length === 1 && p.rhythm[0] === '0' ? (small ? '-' : '+') : undefined;
       const vowel = phones.findIndex((x) => /\d$/u.test(x));
       const light = vowel === phones.length - 1;
-      return { stress: p.rhythm[i]!, byStress, twinStress, small, lean, length: syllableLength(phones, endsWord), light, endsWord, breakAfter: endsWord && breaks[k]!, phraseEnd: endsWord && (breaks[k]! || subPhraseEnds.includes(k)) };
+      const heavy = (p.rhythm[i] === '+' || lean === '+') && phones.length - 1 >= 3;
+      return { stress: p.rhythm[i]!, byStress, twinStress, small, lean, length: syllableLength(phones, endsWord), light, endsWord, breakAfter: endsWord && breaks[k]!, phraseEnd: endsWord && (breaks[k]! || subPhraseEnds.includes(k)), heavy };
     });
   });
 }
@@ -474,6 +483,28 @@ function echoed(laid: readonly Note[], text: string, limit: number): Note[] {
   return laid.map((note, i) => (i < first ? note : { s: s0 + (i - first) * step, d: step }));
 }
 
+/**
+ * Room for heavy words (owner 2026-12-06: "danced etc. with the too short vowels"; "A Drink(1/2) And(1)" sang "drink"
+ * like a sixteenth): a stressed syllable with three or more consonants on a note shorter than HEAVY_MIN_MS, followed
+ * straight away by a longer note of a lighter syllable inside the line, swaps lengths with it. The heavy word keeps its
+ * onset ("A Drink(1) And(1/2)"); every other note stays. Not when the length rule refuses the heavy syllable the longer
+ * note, and never with the line's last note (the next line's pickup rules read it).
+ */
+function roomForHeavyWords(laid: readonly Note[], syl: readonly Syllable[], lineStart: number, bpm: number): Note[] {
+  const out = [...laid];
+  for (let i = 0; i + 2 < out.length; i++) {
+    const n = out[i]!;
+    const next = out[i + 1]!;
+    const y = syl[i]!;
+    if (!y.heavy || n.s < lineStart || (n.d * 60000) / (Q * bpm) >= HEAVY_MIN_MS) continue;
+    if (next.s !== n.s + n.d || next.d <= n.d || syl[i + 1]!.heavy) continue;
+    if (!lengthFits(y.length, next.d / Q, bpm) || (next.d >= HOLD && !y.endsWord)) continue;
+    out[i] = { s: n.s, d: next.d };
+    out[i + 1] = { s: n.s + next.d, d: n.d };
+  }
+  return out;
+}
+
 function singOn(laid: readonly Note[], syl: readonly Syllable[], lineStart: number, bpm: number): Note[] {
   return laid.map((n, i) => {
     const next = laid[i + 1];
@@ -537,8 +568,9 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
     // A line sung to an earlier line's rhythm takes that line's draw of eighth runs too, so it comes out the same.
     const drawn = same < i ? same : opts.echo && i % 4 >= 2 ? i - 2 : i;
     const raw = recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn);
-    asLaid.push(raw);
-    const laid = echoed(singOn(raw, syl, lineStart, opts.bpm), text, lineLimits[i]!);
+    const roomy = opts.phrasing?.roomyWords === true ? roomForHeavyWords(raw, syl, lineStart, opts.bpm) : raw;
+    asLaid.push(roomy);
+    const laid = echoed(singOn(roomy, syl, lineStart, opts.bpm), text, lineLimits[i]!);
     notes.push(...laid);
     lineEnds.push(notes.length - 1);
     const last = laid.at(-1)!;
