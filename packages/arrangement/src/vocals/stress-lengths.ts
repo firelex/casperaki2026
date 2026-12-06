@@ -1,15 +1,15 @@
-// The stressed syllable gets the length (owner 2026-12-06, "Nobody knows": "The speakers hum" sounded rushed: "and" was
-// held a beat, the stressed "Spea-" got an eighth; "Ideal" once the two lengths were swapped). After the melody is
-// chosen and its words attached, a small word (SMALL_WORDS: and, the, is …) held longer than the stressed syllable
-// straight after it gives that syllable its length: the longest small word of the pickup (the small words sung
-// without a rest before the stressed syllable) takes the stressed syllable's length, the stressed syllable takes the
-// small word's, the notes between move up. Pitches stay with their syllables, the stressed syllable's end stays, so
-// nothing after it moves. A song made with the rule records it (STRESS_LENGTHS_PARAM): songs made before keep their
-// rhythm when edited.
+// The stressed syllable gets the length: the singer's phrasing (owner 2026-12-06, "Nobody knows": "The speakers hum"
+// sounded rushed: "and" was held a beat, the stressed "Spea-" got an eighth; "Ideal" once the two lengths were swapped).
+// A small word (SMALL_WORDS: and, the, is …) held longer than the stressed syllable straight after it gives that
+// syllable its length: the longest small word of the pickup (the small words sung without a rest before the stressed
+// syllable, never a line's last note) takes the stressed syllable's length, the stressed syllable takes the small
+// word's, the notes between move up. Pitches stay with their syllables, the stressed syllable's end stays, so nothing
+// after it moves. Only the notes sent to the singer change (apps/brain sing/plan.ts); the piano roll keeps the melody
+// as written (owner: "the original melody should stay in the piano roll", with a view of what the singer gets). A song
+// made with the rule records it (STRESS_LENGTHS_PARAM): songs made before are sung as written.
 
 import { lyricLines } from './lyric-lines.js';
 import { SMALL_WORDS } from './recut.js';
-import type { VocalBar, VocalNoteEvent, VocalSegment } from './types.js';
 import { beatKey } from './written-lyrics.js';
 
 /** The song's mark for the rule. */
@@ -68,26 +68,4 @@ function lineEndsOf(notes: readonly WordNote[]): Set<number> {
   }
   const index = new Map(notes.map((n, i) => [Math.round(n.start * 1e6), i]));
   return new Set(lyricLines(bars).map((line) => index.get(Math.round(line.at(-1)!.start * 1e6))!));
-}
-
-/** The rule on a lead section's notes (one note per beat key, words attached). */
-export function stressLengthsOnSegment(segment: VocalSegment): VocalSegment {
-  const notes = segment.bars.flatMap((bar, b) =>
-    (Object.entries(bar.notes) as [string, VocalNoteEvent[] | undefined][]).map(([beat, evs]) => {
-      if (evs?.length !== 1) throw new Error(`stress lengths: ${segment.segmentName} bar ${b + 1} beat ${beat} has ${evs?.length ?? 0} lead notes`);
-      const ev = evs[0]!;
-      if (ev.duration === undefined) throw new Error(`stress lengths: ${segment.segmentName} bar ${b + 1} beat ${beat} has no length`);
-      return { start: b * BEATS_PER_BAR + Number(beat), duration: ev.duration, ev, ...(ev.fullWord !== undefined && { word: ev.fullWord }), ...(ev.vocaloidPhonemes && { phonemes: ev.vocaloidPhonemes }) };
-    }),
-  ).sort((a, b) => a.start - b.start);
-  const moved = stressGetsTheLength(notes);
-  if (moved.every((n, i) => n === notes[i])) return segment;
-  const bars: VocalBar[] = segment.bars.map((bar) => ({ ...bar, notes: {} }));
-  for (const n of moved) {
-    const b = Math.floor(n.start / BEATS_PER_BAR + EPS);
-    const bar = bars[b];
-    if (!bar) throw new Error(`stress lengths: ${segment.segmentName} a note moved to beat ${n.start}, outside the section`);
-    (bar.notes as Record<string, VocalNoteEvent[]>)[beatKey(n.start - b * BEATS_PER_BAR)] = [{ ...n.ev, duration: n.duration }];
-  }
-  return { ...segment, bars };
 }

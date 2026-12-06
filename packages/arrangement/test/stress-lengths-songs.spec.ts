@@ -1,5 +1,5 @@
-// The stressed syllable gets the length on whole songs: lyrics first in every genre, with real words (small words
-// before stressed ones), no lead line breaks the rule; a song made before the rule keeps its rhythm.
+// The stressed syllable gets the length on whole songs: new songs are made with the rule's mark, and the rule is the
+// singer's phrasing, so the lead lane (the piano roll) keeps lines the singer will phrase.
 import { expect, it } from 'vitest';
 import type { Song } from '@casperaki/song-schema';
 import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate, STRESS_LENGTHS_PARAM, stressGetsTheLength, type WordNote } from '../src/index.js';
@@ -25,18 +25,12 @@ function lyricsFirst(genre: string, seed: string, mark: boolean): Song {
 
 const changed = (lines: WordNote[][]) => lines.filter((l) => stressGetsTheLength(l).some((n, i) => n !== l[i])).length;
 
-it('new songs: no lead line leaves a small word longer than the stressed syllable after it', () => {
-  const broken: string[] = [];
+it('new songs carry the mark, and their piano roll keeps the melody as written (the singer phrases it, apps/brain sing/plan.ts)', () => {
+  let written = 0;
   for (const genre of ['brightPop', 'edm', 'ballad', 'latin', 'rock']) for (const seed of ['s1', 's2']) {
     const song = lyricsFirst(genre, seed, true);
     expect(generatorParams(song).params?.[STRESS_LENGTHS_PARAM]).toBe(true);
-    if (changed(leadLines(song)) > 0) broken.push(`${genre}/${seed}`);
+    written += changed(leadLines(song));
   }
-  expect(broken).toEqual([]);
-}, 600000);
-
-it('songs made before the rule keep their rhythm (and would have changed)', () => {
-  let before = 0;
-  for (const genre of ['brightPop', 'edm', 'ballad', 'latin', 'rock']) for (const seed of ['s1', 's2']) before += changed(leadLines(lyricsFirst(genre, seed, false)));
-  expect(before).toBeGreaterThan(0);
+  expect(written).toBeGreaterThan(0);
 }, 600000);
