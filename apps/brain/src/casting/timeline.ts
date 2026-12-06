@@ -94,8 +94,10 @@ export const FANFARE_OVERLAP = 1.5;
 /** In a stage the applause plays alone this long after the song's fade, while the judges' windows fly in, before the
  *  first line. */
 export const PANEL_ENTRY = 4;
-/** The stage's judges' segment ends this long after the last line. */
-export const JUDGES_TAIL = 3;
+/** The stage's judges' segment ends this long after the last line. The engine fades the final tally in over 0.4 s at the
+ *  end of Ice's vote line and starts the end card at max(last line end + 0.8, duration - 3): with 6 s the end card starts
+ *  3 s after the last line, so the tally is on screen for about 2.5 s before the end card darkens it (with 3 s it was 0.4 s). */
+export const JUDGES_TAIL = 6;
 /** The final applause comes in this long before the last line ends (the owner: "the final applause can start a bit
  *  earlier"). */
 export const FINAL_APPLAUSE_EARLY = 1.5;

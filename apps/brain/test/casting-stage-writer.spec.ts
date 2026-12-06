@@ -73,6 +73,34 @@ describe('writeStageScript', () => {
     expect((err as Error).message).toContain(bad2);
   });
 
+  it('reports an unknown speaker once, by the name written, never as singer', async () => {
+    const bad = valid().map((l, i) => (i === 1 ? { ...l, speaker: 'Bob2' } : l));
+    const chat = fakeStreamChat([answer(bad), answer(valid())]);
+    await writeStageScript(chat, facts, 'threeOne', votes, ctl.signal);
+    const correction = chat.prompts[1]!.slice(chat.prompts[0]!.length);
+    expect(correction.split('spoken by "Bob2"')).toHaveLength(2);
+    expect(correction).not.toContain('singer');
+  });
+
+  it('asks again when the first answer is malformed, then succeeds', async () => {
+    const noDelivery = JSON.stringify({ lines: [{ speaker: 'Ice', text: 'Hello', gesture: 'nod' }] });
+    for (const first of ['Sure! Here is the script.', noDelivery]) {
+      const chat = fakeStreamChat([first, answer(valid())]);
+      const script = await writeStageScript(chat, facts, 'threeOne', votes, ctl.signal);
+      expect(chat.calls).toBe(2);
+      expect(chat.prompts[1]!.slice(chat.prompts[0]!.length)).toContain('Your script breaks these rules');
+      expect(script.lines).toHaveLength(9);
+    }
+  });
+
+  it('fails after two malformed answers, quoting both', async () => {
+    const m1 = 'Sure! Here is the script.';
+    const m2 = JSON.stringify({ lines: [{ speaker: 'Ice', text: 'Hello', gesture: 'nod' }] });
+    const err = await writeStageScript(fakeStreamChat([m1, m2]), facts, 'threeOne', votes, ctl.signal).catch((e: Error) => e);
+    expect((err as Error).message).toContain(m1);
+    expect((err as Error).message).toContain(m2);
+  });
+
   it('rejects a vote against the drawn votes', () => {
     const lines = valid().map((l) => (l.speaker === 'Bob' && 'vote' in l ? L('Bob', 'Yes, I love it.', 'yes') : l));
     const parsed = lines.map((l) => ({ ...l, speaker: l.speaker.toLowerCase() })) as unknown as StageLine[];

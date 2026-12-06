@@ -120,7 +120,8 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
         'starts the yes-or-no round (for example by asking the others for their votes), and it is quick: each judge says their vote in a few words, ' +
         'in their own manner, and Ice gives his vote last, as the very last line of the scene. ' +
         "Every line of a judge fits that judge's vote: a judge voting no is unconvinced throughout (kind or harsh, as is their way), never praising the song " +
-        'first and voting no later; a judge voting yes liked it. Never refer to a judge\'s vote before that judge has said it. Never read out numbers such as the tempo. ' +
+        'first and voting no later; a judge voting yes liked it. In this scene no judge changes their mind: ignore any advice below that says judges sometimes change their minds, ' +
+        'because here each judge\'s comments fit their vote from their first word. Never refer to a judge\'s vote before that judge has said it. Never read out numbers such as the tempo. ' +
         "Ice is the funniest person on the panel: every line of his is short, dry and genuinely funny, with a sharp, unexpected comparison or put-down.\n\n" +
         `Rules: every judge speaks at least once. Each judge has exactly one vote line, the line where they say their vote plainly, using the word "yes" or "no" in the text, ` +
         'with conviction, like a television judge sending someone through or not; only that line has a "vote" field. Together the lines have between ' +
@@ -140,30 +141,31 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
 }
 
 /** An answer's lines (judges by id), and what is wrong with them as lines. */
-function readAnswer(answer: string, facts: CastingFacts): { lines: StageLine[]; problems: string[] } {
+function readAnswer(answer: string, facts: CastingFacts): { lines: StageLine[]; problems: string[]; malformed: boolean } {
   let json: unknown;
   try {
     json = JSON.parse(answer);
   } catch {
-    throw new Error(`casting writer: the stage answer is not JSON: ${answer.slice(0, 200)}`);
+    return { lines: [], malformed: true, problems: ['the answer is not valid JSON: answer with the JSON object only, with no other text'] };
   }
   const r = RawAnswer.safeParse(json);
-  if (!r.success) throw new Error(`casting writer: the stage answer is not the JSON asked for (${r.error.issues[0]!.path.join('.')}: ${r.error.issues[0]!.message}): ${answer.slice(0, 200)}`);
+  if (!r.success) {
+    const issues = r.error.issues.slice(0, 5).map((i) => `${i.path.join('.') || 'the answer'}: ${i.message}`);
+    return { lines: [], malformed: true, problems: [`the answer is not the JSON asked for (${issues.join('; ')}): every line needs "speaker", "text", "delivery" and "gesture"`] };
+  }
   const problems: string[] = [];
-  const lines = r.data.lines.map((l, i): StageLine => {
+  const lines = r.data.lines.map((l): StageLine => {
     const name = l.speaker.trim().toLowerCase();
     const judge = JUDGES.find((j) => j.name.toLowerCase() === name);
     let speaker: ScriptLine['speaker'];
     if (judge) speaker = judge.id;
     else if (name === 'narrator') speaker = 'narrator';
     else if (name === facts.singerName.trim().toLowerCase()) speaker = 'singer';
-    else {
-      problems.push(`line ${i + 1} is spoken by "${l.speaker}", who is not one of the four judges: only Ice, Nicky, Love and Bob speak`);
-      speaker = 'singer';
-    }
+    // An unknown name stays as the model wrote it, so stageScriptProblems reports it once, by that name.
+    else speaker = l.speaker.trim() as ScriptLine['speaker'];
     return { speaker, text: l.text.trim(), delivery: l.delivery.trim(), gesture: l.gesture as ScriptLine['gesture'], ...(l.vote ? { vote: l.vote } : {}) };
   });
-  return { lines, problems };
+  return { lines, problems, malformed: false };
 }
 
 /**
@@ -192,8 +194,8 @@ export async function writeStageScript(
   };
   const base = messages(facts, outcome, votes);
   const check = (answer: string) => {
-    const { lines, problems } = readAnswer(answer, facts);
-    return { lines, problems: [...problems, ...stageScriptProblems(lines, votes)] };
+    const { lines, problems, malformed } = readAnswer(answer, facts);
+    return { lines, problems: malformed ? problems : [...problems, ...stageScriptProblems(lines, votes)] };
   };
 
   const first = await ask(base);

@@ -53,7 +53,8 @@ export interface TalentCasting {
 const latestOf = (a: string, b: string) => (a > b ? a : b);
 const stamp = (t: TaskRow) => latestOf(t.startedAt, t.finishedAt ?? '');
 
-/** The script's progress: its steps (the plan, backstage, then each moment the plan names) done. */
+/** The script's progress: its steps done. A stage casting has the single 'judges' step (the whole script is one call); an
+ *  old show casting has the plan, backstage, then each moment the plan names. */
 function writing(script: TaskRow): { step?: string; percent: number } {
   const steps = script.steps;
   if (steps.length === 0) return { percent: 0 };
