@@ -1,4 +1,5 @@
 import { deletesSelection, togglesFollow } from './shortcuts';
+import { asSung } from '../api/asSung';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
@@ -1748,6 +1749,11 @@ export function TimelineView() {
                         : addEffectMenu({ song: viewSong, lines: sungLines.lines, playing: playingTakes(viewSong, stale.data) }, model.sections[detail.section]!.name, starts),
                   onPlace: startPlace,
                 }
+              : undefined
+          }
+          asSung={
+            detailTrack.name === LEAD_VOCAL_NAME && activeSong?.id
+              ? { key: `${activeSong.id}/${model.sections[detail.section]!.name}`, load: () => asSung(activeSong.id, model.sections[detail.section]!.name) }
               : undefined
           }
           pianoName={detailTrack.isVocal ? previewPiano : undefined}

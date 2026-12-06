@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { sungSections } from '@casperaki/arrangement';
 import type { Song } from '@casperaki/song-schema';
 
-import { backingShift, laneNotes, planSinging, SingError } from '../src/sing/plan.js';
+import { backingShift, laneNotes, planSinging, SingError, sungNotesOf } from '../src/sing/plan.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RAW = readFileSync(join(HERE, 'fixtures', 'sing-a31c5ba0.json'), 'utf8');
@@ -216,5 +216,55 @@ describe('backingShift: a backing line\'s own octave', () => {
     expect(() => backingShift([40, 75], [60], 'Backing vocals 2 in bridge1')).toThrow(
       'Backing vocals 2 in bridge1 spans E2-D#5, which no octave shift puts within the singable range F3-A5',
     );
+  });
+});
+
+describe('phrasing for the singer: the stressed syllable gets the length (owner 2026-12-06, step 1: the piano roll keeps the written melody)', () => {
+  // "and the SPEA-kers hum" in verse 1: "and" held a beat, the stressed "Spea-" an eighth.
+  function speakers(song: Song, marked: boolean): Song {
+    const name = sungSections(song)[0]!.name;
+    const bars = laneOf(song, name);
+    const proto = Object.values(bars[0]!.notes)[0]![0]!;
+    const ev = (note: number, duration: number, fullWord: string, vocaloidPhonemes: string[]) => [{ ...proto, note, duration, fullWord, vocaloidPhonemes }];
+    bars.forEach((b) => (b.notes = {}));
+    bars[0]!.notes = { '2.5': ev(60, 1, 'And', ['ah0', 'n', 'd']), '3.5': ev(62, 0.5, 'The', ['dh', 'ah0']) };
+    bars[1]!.notes = { '0': ev(64, 0.5, 'Spea-', ['s', 'p', 'iy1']), '0.5': ev(62, 0.5, 'kers', ['k', 'er0', 'z']), '1': ev(60, 1.5, 'Hum', ['hh', 'ah1', 'm']) };
+    const g = song.generator as unknown as { params: { params: Record<string, unknown> } };
+    if (marked) g.params.params.stressLengths = true;
+    return song;
+  }
+  const timing = (notes: readonly { start: number; duration: number }[]) => notes.map((n) => `${n.start}:${n.duration}`).join(' ');
+
+  it('sends the singer the phrased notes and leaves the lane as written', () => {
+    const song = speakers(withLyrics(fresh()), true);
+    const name = sungSections(song)[0]!.name;
+    const lane = JSON.stringify(laneOf(song, name));
+    const plan = planSinging(song, [name]);
+    expect(timing(plan.sections[0]!.notes)).toBe('2.5:0.5 3:0.5 3.5:1 4.5:0.5 5:1.5');
+    expect(plan.sections[0]!.notes.map((n) => n.midi)).toEqual([60, 62, 64, 62, 60]);
+    expect(JSON.stringify(laneOf(song, name))).toBe(lane);
+    expect(timing(laneNotes(song, name, 'Vocal'))).toBe('2.5:1 3.5:0.5 4:0.5 4.5:0.5 5:1.5');
+  });
+
+  it('a backing line on the lead\'s rhythm is phrased with it', () => {
+    const song = speakers(withLyrics(fresh()), true);
+    const name = sungSections(song)[0]!.name;
+    withBacking(song, name, 'Backing vocals 1', -4);
+    const plan = planSinging(song, [name]);
+    expect(timing(plan.backings.find((b) => b.track === 'Backing vocals 1')!.notes)).toBe('2.5:0.5 3:0.5 3.5:1 4.5:0.5 5:1.5');
+  });
+
+  it('sungNotesOf: the notes the singer gets for one section, for the Studio\'s As sung view', () => {
+    const song = speakers(withLyrics(fresh()), true);
+    const name = sungSections(song)[0]!.name;
+    expect(sungNotesOf(song, name).phrased).toBe(true);
+    expect(timing(sungNotesOf(song, name).notes)).toBe(timing(planSinging(song, [name]).sections[0]!.notes));
+    expect(sungNotesOf(speakers(withLyrics(fresh()), false), name)).toMatchObject({ phrased: false });
+  });
+
+  it('a song made before the rule is sung as written', () => {
+    const song = speakers(withLyrics(fresh()), false);
+    const name = sungSections(song)[0]!.name;
+    expect(timing(planSinging(song, [name]).sections[0]!.notes)).toBe('2.5:1 3.5:0.5 4:0.5 4.5:0.5 5:1.5');
   });
 });
