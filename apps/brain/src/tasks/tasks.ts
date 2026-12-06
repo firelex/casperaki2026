@@ -1523,6 +1523,9 @@ export class BackgroundTasks {
     store.setTaskState(id, { state: 'failed', result: null, message: 'Cancelled', finishedAt: at });
     this.aborts.get(id)?.abort();
     this.deps.events.publish(ownerId, { type: 'task', taskId: id, songId: task.songId, state: 'failed' });
+    // A cancelled script or soundtrack of a casting made since the performance is made at submit: its judges' part will
+    // not come. The run's own ending publishes nothing more (the task is no longer running when it ends).
+    if (task.kind === 'castingSoundtrack' || task.kind === 'castingScript') this.judgesPartOver(task, 'failed');
     return store.getTask(ownerId, id)!;
   }
 

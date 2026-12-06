@@ -239,4 +239,29 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
     const judges = published.mock.calls.map(([, e]) => e).filter((e) => e.type === 'castingJudges');
     expect(judges).toEqual([{ type: 'castingJudges', songId: SONG_ID, state: 'failed' }]);
   });
+
+  it('publishes castingJudges failed once when the script is cancelled', async () => {
+    const published = vi.spyOn(events, 'publish');
+    const script = submit();
+    tasks.cancel('me', script.id);
+    await tasks.idle();
+    expect(ofKind('castingSoundtrack')).toHaveLength(0);
+    const judges = published.mock.calls.map(([, e]) => e).filter((e) => e.type === 'castingJudges');
+    expect(judges).toEqual([{ type: 'castingJudges', songId: SONG_ID, state: 'failed' }]);
+  });
+
+  it('publishes castingJudges failed once when the soundtrack is cancelled', async () => {
+    const published = vi.spyOn(events, 'publish');
+    submit();
+    // Wait for the chained soundtrack to start, then cancel it while it runs.
+    for (let i = 0; i < 2000 && ofKind('castingSoundtrack').length === 0; i++) await new Promise((r) => setTimeout(r, 5));
+    const soundtrack = ofKind('castingSoundtrack')[0];
+    if (!soundtrack) throw new Error('the soundtrack never started');
+    expect(soundtrack.state).toBe('running');
+    tasks.cancel('me', soundtrack.id);
+    await tasks.idle();
+    expect(store.getTask('me', soundtrack.id)!.message).toBe('Cancelled');
+    const judges = published.mock.calls.map(([, e]) => e).filter((e) => e.type === 'castingJudges');
+    expect(judges).toEqual([{ type: 'castingJudges', songId: SONG_ID, state: 'failed' }]);
+  });
 });
