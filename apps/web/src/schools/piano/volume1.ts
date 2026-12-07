@@ -88,6 +88,7 @@ const CHECKUP_TASKS = [
 const EXERCISES: Exercise[] = [
   learn({
     number: 1,
+    drawing: '01-finger-numbers.webp',
     title: 'Finger Numbers',
     teaches: 'Every finger has a number: the thumbs are 1, the little fingers are 5.',
     parentNote: 'Hold up your hands together, palms out. Touch each finger and count: thumb 1, pointer 2, middle 3, ring 4, little finger 5. Then ask for "finger 3!" on either hand.',
@@ -100,6 +101,7 @@ const EXERCISES: Exercise[] = [
   }),
   learn({
     number: 2,
+    drawing: '02-twos-and-threes.webp',
     title: 'Twos and Threes',
     teaches: 'The black keys come in groups of two and three.',
     parentNote: 'Point at the black keys together. They come in little groups: two, then three, then two again. Ask your child to touch every group of two, then every group of three.',
@@ -113,6 +115,7 @@ const EXERCISES: Exercise[] = [
   }),
   {
     number: 3,
+    drawing: '03-ding-dong.webp',
     title: 'Ding Dong',
     teaches: 'Fingers 2 and 3 of your right hand on the group of two black keys.',
     kind: 'piece',
@@ -134,6 +137,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 4,
+    drawing: '04-hot-cross-buns.webp',
     title: 'Hot Cross Buns',
     source: 'Traditional (England)',
     teaches: 'Fingers 2, 3 and 4 of your right hand on the group of three black keys.',
@@ -157,6 +161,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 5,
+    drawing: '05-hot-cross-buns-down-low.webp',
     title: 'Hot Cross Buns, Down Low',
     source: 'Traditional (England)',
     teaches: 'The same tune with your left hand, on the three black keys below the middle.',
@@ -180,6 +185,7 @@ const EXERCISES: Exercise[] = [
   },
   learn({
     number: 6,
+    drawing: '06-high-and-low.webp',
     title: 'High and Low',
     teaches: 'To the right the notes go up high; to the left they go down low.',
     parentNote: 'Press Play to hear a high note and a low note. Then let your child play a key far to the right ("a little bird") and far to the left ("a big bear").',
@@ -194,6 +200,7 @@ const EXERCISES: Exercise[] = [
   }),
   learn({
     number: 7,
+    drawing: '07-finding-middle-c.webp',
     title: 'Finding Middle C',
     teaches: 'Middle C is the white key just to the left of the two black keys in the middle.',
     parentNote: 'Find the group of two black keys nearest the middle of the piano. The white key just to the left of it is middle C. Find it a few times, with each hand.',
@@ -207,6 +214,7 @@ const EXERCISES: Exercise[] = [
   }),
   {
     number: 8,
+    drawing: '08-pitter-patter.webp',
     title: 'Pitter, Patter',
     teaches: 'Your right thumb on middle C: four steady beats in every bar.',
     kind: 'piece',
@@ -228,6 +236,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 9,
+    drawing: '09-thunder.webp',
     title: 'Thunder',
     teaches: 'Now your left thumb plays middle C: a low, rumbling beat.',
     kind: 'piece',
@@ -249,6 +258,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 10,
+    drawing: '10-kitten-and-mitten.webp',
     title: 'Kitten and Mitten',
     teaches: 'Finger 2 of your right hand plays D, the key just above C.',
     kind: 'piece',
@@ -270,6 +280,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 11,
+    drawing: '11-bees-in-the-clover.webp',
     title: 'Bees in the Clover',
     teaches: 'Finger 2 of your left hand plays B, the key just below C.',
     kind: 'piece',
@@ -291,6 +302,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 12,
+    drawing: '12-hot-cross-buns-white-keys.webp',
     title: 'Hot Cross Buns on White Keys',
     source: 'Traditional (England)',
     teaches: 'Finger 3 of your right hand plays E: the buns tune on C, D and E.',
@@ -314,6 +326,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 13,
+    drawing: '13-old-grey-donkey.webp',
     title: 'Old Grey Donkey',
     teaches: 'Finger 3 of your left hand plays A: three keys going down.',
     kind: 'piece',
@@ -339,6 +352,7 @@ const EXERCISES: Exercise[] = [
   },
   learn({
     number: 14,
+    drawing: '14-long-and-short.webp',
     title: 'Long and Short',
     teaches: 'Some notes are short like a step; some are long: hold them while you count.',
     parentNote: 'Press Play and listen together: four short notes ("walk, walk, walk, walk"), two longer ones ("stop... stop..."), and one very long one ("wait..."). Count out loud while the long notes sound.',
@@ -353,6 +367,7 @@ const EXERCISES: Exercise[] = [
   }),
   {
     number: 15,
+    drawing: '15-mary-had-a-little-lamb.webp',
     title: 'Mary Had a Little Lamb',
     source: 'Words by Sarah Josepha Hale (1830); traditional American tune, simplified',
     teaches: 'A whole note lasts four beats: hold "snow" all the way to the end.',
@@ -370,6 +385,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 16,
+    drawing: '16-sleepy-bear.webp',
     title: 'Sleepy Bear',
     teaches: 'A three-beat note: hold it while you count "one, two, three".',
     kind: 'piece',
@@ -395,6 +411,7 @@ const EXERCISES: Exercise[] = [
   },
   learn({
     number: 17,
+    drawing: '17-meet-the-staff.webp',
     title: 'Meet the Staff',
     teaches: 'Music is written on five lines, the staff; middle C sits on its own little line.',
     parentNote: 'Look at the staff together and count its five lines. Show middle C: its own short line between the two staves. Notes higher on the staff sound higher. From now on, the pieces are written on the staff.',
@@ -411,6 +428,7 @@ const EXERCISES: Exercise[] = [
   }),
   {
     number: 18,
+    drawing: '18-tick-tock.webp',
     title: 'Tick, Tock',
     source: 'Beyer Op. 101, No. 1',
     teaches: 'Your first Beyer exercise: C and D, then a whole note on C.',
@@ -432,6 +450,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 19,
+    drawing: '19-hop-hop-hop.webp',
     title: 'Hop, Hop, Hop',
     source: 'Beyer Op. 101, No. 2',
     teaches: 'Three beats in a bar: count "one, two, three".',
@@ -453,6 +472,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 20,
+    drawing: '20-down-and-bounce.webp',
     title: 'Down and Bounce',
     source: 'Beyer Op. 101, No. 3',
     teaches: 'Down from E to C, then bounce back up to E.',
@@ -474,6 +494,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 21,
+    drawing: '21-rocking.webp',
     title: 'Rocking',
     source: 'Beyer Op. 101, No. 4',
     teaches: 'Up to E and back to D, like a rocking chair, and home to C.',
@@ -495,6 +516,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 22,
+    drawing: '22-the-owl.webp',
     title: 'The Owl',
     teaches: 'The left hand reads the bottom staff: C, B and A.',
     kind: 'piece',
@@ -516,6 +538,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 23,
+    drawing: '23-little-boat.webp',
     title: 'Little Boat',
     teaches: 'The hands take turns: the right hand sings first, then the left.',
     kind: 'piece',
@@ -545,6 +568,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 24,
+    drawing: '24-check-up.webp',
     title: 'Check-up',
     teaches: 'Show what you know: middle C with each thumb, and three keys with each hand.',
     kind: 'checkup',
@@ -562,6 +586,7 @@ const EXERCISES: Exercise[] = [
   },
   {
     number: 25,
+    drawing: '25-recital.webp',
     title: 'Recital: Mary Had a Little Lamb',
     source: 'Words by Sarah Josepha Hale (1830); traditional American tune, simplified',
     teaches: 'Your first recital piece, read from the staff.',

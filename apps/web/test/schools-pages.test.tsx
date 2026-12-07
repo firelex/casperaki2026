@@ -103,8 +103,8 @@ describe('the piano school rebuilt on Beyer (2026-12-07)', () => {
     expect(html).not.toContain('aria-label="Score"');
     expect(text(html)).toContain(v1()[7]!.parentNote);
   });
-  it('shows a drawing only for an item that has one', () => {
-    expect(at('/schools/piano/1/8')).not.toContain('/schools/piano/drawings/');
+  it('shows the item\'s drawing', () => {
+    expect(at('/schools/piano/1/8')).toContain(`src="/schools/piano/drawings/${v1()[7]!.drawing}"`);
   });
   it('a check-up lists its tasks', () => {
     const html = at('/schools/piano/1/24');

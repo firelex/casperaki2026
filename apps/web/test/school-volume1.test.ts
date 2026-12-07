@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { checkVolume } from '../src/schools/piano/checks'
 import { VOLUME_1 } from '../src/schools/piano/volume1'
@@ -65,5 +66,12 @@ describe('piano school volume 1: Finding the Keys', () => {
       'Finding the Keys', 'The Right Hand', 'The Left Hand', 'Both Hands Together', 'Further Afield', 'Quick Notes', 'The Bass Clef', 'First Recital',
     ])
     expect(PIANO_SCHOOL.slice(1).every((v) => v.exercises.length === 0)).toBe(true)
+  })
+
+  it('gives every item its approved drawing, and every drawing file is there', () => {
+    for (const e of VOLUME_1.exercises) {
+      expect(e.drawing, `item ${e.number}`).toMatch(new RegExp(`^${String(e.number).padStart(2, '0')}-[a-z0-9-]+\\.webp$`))
+      expect(existsSync(new URL(`../public/schools/piano/drawings/${e.drawing}`, import.meta.url)), e.drawing).toBe(true)
+    }
   })
 })
