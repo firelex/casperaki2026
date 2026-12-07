@@ -14,7 +14,7 @@ interface Founder {
 export const FOUNDERS: readonly Founder[] = [
   {
     name: 'Mathias',
-    role: 'Co-founder',
+    role: 'Founder',
     bio: [
       'Mathias Strasser is an Austrian technology entrepreneur and the founder of Casperaki, an AI-powered platform ' +
         'designed to make music creation, performance and education accessible to everyone.',

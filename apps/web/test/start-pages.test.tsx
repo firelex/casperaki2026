@@ -129,6 +129,7 @@ describe('Team', () => {
   it('names both founders by first name, without pictures, with their bios and why we made Casperaki', () => {
     const page = html(TeamPage);
     expect(FOUNDERS.map((f) => f.name)).toEqual(['Mathias', 'Stefan']);
+    expect(FOUNDERS.map((f) => f.role)).toEqual(['Founder', 'Co-founder']);
     for (const f of FOUNDERS) {
       expect(page).toContain(`>${f.name}</h2>`);
       for (const para of f.bio) expect(page).toContain(para.replaceAll('’', '’'));
