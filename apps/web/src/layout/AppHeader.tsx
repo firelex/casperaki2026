@@ -39,7 +39,6 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
           ) : null}
           <HeaderLink to="/sounds">Sounds</HeaderLink>
           <HeaderLink to="/singers">Singers</HeaderLink>
-          <HeaderLink to="/talent/singers" lit={pathname.startsWith('/talent/singers/')}>Avatars</HeaderLink>
           <HeaderLink to="/melodies">Melodies</HeaderLink>
           {user?.isAdmin ? <HeaderLink to="/suggestions">Suggestions</HeaderLink> : null}
         </nav>

@@ -10,7 +10,6 @@ describe('the account menu', () => {
       ['Songs', '/studio'],
       ['Sounds', '/sounds'],
       ['Singers', '/singers'],
-      ['Avatars', '/talent/singers'],
       ['Melodies', '/melodies'],
     ]);
   });
