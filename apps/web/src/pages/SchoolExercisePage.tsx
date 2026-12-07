@@ -274,8 +274,8 @@ function ExercisePractice<E extends SchoolExercise>({
       ) : null}
     </nav>
   );
-  // Full screen is for reading the score; an item without one offers no way in, but always a way out.
-  const fullButton = !view.score && !full ? null : (
+  // Every item has full screen: the score (or a Learn page's explanation) with the instrument below it.
+  const fullButton = (
     <button type="button" onClick={onToggleFull} className={NAV_LINK} title={full ? 'Leave full screen (Esc)' : 'The score on the whole screen'}>
       {full ? 'Exit full screen' : '⛶ Full screen'}
     </button>

@@ -94,6 +94,9 @@ describe('the piano school rebuilt on Beyer (2026-12-07)', () => {
     expect(text(html)).toContain(e.parentNote);
     expect(html).not.toContain('aria-label="Score"');
   });
+  it('every item, Learn pages too, has the Full screen button', () => {
+    for (const e of v1()) expect(at(`/schools/piano/1/${e.number}`), `item ${e.number}`).toMatch(/<button[^>]*>[^<]*Full screen/u);
+  });
   it('a Learn page with sounds to hear has Play, still no score', () => {
     const html = at('/schools/piano/1/6');
     expect(html).toContain('title="Play the exercise"');
