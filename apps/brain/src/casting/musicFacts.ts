@@ -5,15 +5,55 @@
 
 import type { Song } from '@casperaki/song-schema';
 
+import { sectionDisplayName } from '../video/videoInput.js';
+
 const LEAD_VOCAL = 'Vocal';
 
-/** An instrument type in plain words: "bassesSynthDistorted" → "basses synth distorted". */
-export function soundWords(type: string): string {
-  return type
-    .replace(/([a-z])([A-Z])/gu, '$1 $2')
-    .toLowerCase()
-    .trim();
+/** Sound families in plain words, by the library type's start (first match wins). The judges name sounds this way,
+ *  never by our track names ("PopStrings") or library types (owner 2026-12-07). */
+const FAMILIES: readonly (readonly [RegExp, string])[] = [
+  [/^(kickDrums|snareDrums|hiHats|cymbals|toms|drumKits|drums$|clapsSnaps)/u, 'drums'],
+  [/^(percussion|shakers)/u, 'percussion'],
+  [/^(basses|orchestralBass)/u, 'bass'],
+  [/^acousticGuitarsBanjo/u, 'banjo'],
+  [/^acousticGuitarsMandoline/u, 'mandolin'],
+  [/^acousticGuitarsUkulele/u, 'ukulele'],
+  [/^acousticGuitars/u, 'acoustic guitar'],
+  [/^electricGuitars/u, 'electric guitar'],
+  [/^keysAcousticPiano/u, 'piano'],
+  [/^keysElectronicPiano/u, 'electric piano'],
+  [/^keysOrgan/u, 'organ'],
+  [/^keysChoir/u, 'choir'],
+  [/^leadSynths/u, 'lead synth'],
+  [/^synths(Bright|Soft)Pad/u, 'synth pad'],
+  [/^synthsPlucked/u, 'plucked synth'],
+  [/^synthsArpeggiated/u, 'arpeggiated synth'],
+  [/^(pop|orchestral)(High|Low)Strings|^orchestral(Violin|Viola|Cello)|^string$/u, 'strings'],
+  [/^(pop|orchestral)\w*(Brass|Reeds)/u, 'brass'],
+  [/^orchestralWoodwinds/u, 'woodwinds'],
+  [/^(fx|orchestralHit)/u, 'effects'],
+  [/^(vocals|Vocaloid)/u, 'vocals'],
+];
+
+/** A sound's family in plain words ("popHighStringsStaccato" → "strings"); throws for a type no family covers. */
+export function plainSound(type: string): string {
+  const hit = FAMILIES.find(([re]) => re.test(type));
+  if (!hit) throw new Error(`music facts: no plain name for the instrument type "${type}" (FAMILIES in musicFacts.ts)`);
+  return hit[1];
 }
+
+/** Plain names of the song's tracks: the vocals by role, every other track by its sound's family. */
+function plainNames(song: Song): Map<string, string> {
+  return new Map(
+    song.instrumentDefinitions.map((d) => {
+      if (d.name === LEAD_VOCAL) return [d.name, 'lead vocal'];
+      if (d.name.startsWith('Backing vocals')) return [d.name, 'backing vocals'];
+      if (!d.type) throw new Error(`music facts: the instrument "${d.name}" has no type`);
+      return [d.name, plainSound(d.type)];
+    }),
+  );
+}
+const unique = (xs: readonly string[]) => xs.filter((x, i) => xs.indexOf(x) === i);
 
 /** The kind of a section from its name: "preChorus1" → "preChorus". */
 const kindOf = (name: string) => name.replace(/\d+$/u, '');
@@ -55,18 +95,15 @@ const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.sl
 export function musicFacts(song: Song, performed: readonly string[]): string[] {
   const facts: string[] = [];
   const playing = new Map(performed.map((s) => [s, playingIn(song, s)]));
+  const names = plainNames(song);
+  const plain = (tracks: readonly string[]) => unique(tracks.map((t) => names.get(t)!));
 
-  // The sounds, each once: what kind of sound each track is.
+  // The sounds, each family once.
   const heard = new Set([...playing.values()].flat());
-  const sounds = song.instrumentDefinitions
-    .filter((d) => heard.has(d.name) && !isVocal(d.name))
-    .map((d) => {
-      if (!d.type) throw new Error(`music facts: the instrument "${d.name}" has no type`);
-      return `${d.name} (${soundWords(d.type)})`;
-    });
+  const sounds = plain(song.instrumentDefinitions.filter((d) => heard.has(d.name) && !isVocal(d.name)).map((d) => d.name));
   if (sounds.length > 0) facts.push(`The sounds heard in the performance: ${list(sounds)}.`);
 
-  for (const s of performed) facts.push(`In ${s}: ${list(playing.get(s)!)}.`);
+  for (const s of performed) facts.push(`In the ${sectionDisplayName(s).toLowerCase()}: ${list(plain(playing.get(s)!))}.`);
 
   // The lift from the verse into the chorus: the parts added and dropped.
   const verse = performed.find((s) => kindOf(s) === 'verse');
@@ -74,8 +111,11 @@ export function musicFacts(song: Song, performed: readonly string[]): string[] {
   if (verse && chorus) {
     const v = playing.get(verse)!;
     const c = playing.get(chorus)!;
-    const added = c.filter((x) => !v.includes(x));
-    const dropped = v.filter((x) => !c.includes(x));
+    // In plain names: a second track of a family already playing is "another" one; a family still playing is not dropped.
+    const verseSounds = plain(v);
+    const chorusSounds = plain(c);
+    const added = unique(c.filter((x) => !v.includes(x)).map((x) => (verseSounds.includes(names.get(x)!) ? `another ${names.get(x)!}` : names.get(x)!)));
+    const dropped = plain(v.filter((x) => !c.includes(x))).filter((x) => !chorusSounds.includes(x));
     const change = [added.length > 0 ? `adds ${list(added)}` : 'adds nothing', ...(dropped.length > 0 ? [`drops ${list(dropped)}`] : [])].join(' and ');
     facts.push(`From the verse to the chorus, the arrangement ${change} (${c.length} parts against ${v.length}).`);
 
@@ -116,7 +156,8 @@ export function musicFacts(song: Song, performed: readonly string[]): string[] {
     const onlyChorus = song.instrumentDefinitions
       .map((d) => d.name)
       .filter((n) => !isVocal(n) && chorusSections.every((s) => playingIn(song, s).includes(n)) && otherSections.every((s) => !playingIn(song, s).includes(n)));
-    if (onlyChorus.length > 0) facts.push(`${list(onlyChorus)} play${onlyChorus.length === 1 ? 's' : ''} only in the choruses.`);
+    const only = plain(onlyChorus);
+    if (only.length > 0) facts.push(`The ${list(only)} play${only.length === 1 && !only[0]!.endsWith('s') ? 's' : ''} only in the choruses.`);
   }
   return facts;
 }

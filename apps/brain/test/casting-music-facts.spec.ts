@@ -4,7 +4,7 @@ import { orchestrate } from '@casperaki/arrangement';
 import type { Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
-import { musicFacts, soundWords } from '../src/casting/musicFacts.js';
+import { musicFacts, plainSound } from '../src/casting/musicFacts.js';
 
 const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'casting-1' });
 const sectionNames = song.songStructure.map((s) => s.name);
@@ -19,14 +19,20 @@ function playing(s: Song, section: string, on: readonly string[]): Song {
 }
 
 describe('the music facts', () => {
-  it('turns an instrument type into plain words', () => {
-    expect(soundWords('bassesSynthDistorted')).toBe('basses synth distorted');
-    expect(soundWords('kickDrumsElectronic')).toBe('kick drums electronic');
+  it('names a sound by its family in plain words, never by our track or library names (owner 2026-12-07)', () => {
+    expect(['popHighStringsStaccato', 'orchestralCelloLegato', 'synthsPlucked', 'kickDrumsElectronic', 'keysAcousticPiano', 'leadSynthsAnalog', 'bassesSynthDistorted', 'electricGuitarsDominoStereo', 'percussionLoops', 'synthsSoftPad'].map(plainSound)).toEqual(
+      ['strings', 'strings', 'plucked synth', 'drums', 'piano', 'lead synth', 'bass', 'electric guitar', 'percussion', 'synth pad'],
+    );
+    expect(() => plainSound('kazooSolo')).toThrow(/kazooSolo/u);
   });
 
-  it('names every sound once, with what kind of sound it is', () => {
+  it('names every sound heard by its family, and no track name of ours', () => {
     const facts = musicFacts(song, [verse, chorus]).join('\n');
-    for (const d of song.instrumentDefinitions) if (!d.name.startsWith('Backing')) expect(facts).toContain(d.name);
+    for (const d of song.instrumentDefinitions) {
+      if (d.name === 'Vocal' || d.name.startsWith('Backing')) continue;
+      expect(facts).toContain(plainSound(d.type!));
+      if (d.name.toLowerCase() !== plainSound(d.type!)) expect(facts).not.toContain(d.name);
+    }
   });
 
   it('says what the chorus adds and drops against the verse before it', () => {
@@ -35,8 +41,9 @@ describe('the music facts', () => {
     const s = playing(playing(song, verse, ['Vocal', a!, b!]), chorus, ['Vocal', b!, c!]);
     const facts = musicFacts(s, [verse, chorus]);
     const line = facts.find((f) => f.startsWith('From the verse to the chorus'))!;
-    expect(line).toContain(`adds ${c}`);
-    expect(line).toContain(`drops ${a}`);
+    const plain = (n: string) => plainSound(song.instrumentDefinitions.find((d) => d.name === n)!.type!);
+    expect(line).toContain(`adds ${plain(c!)}`);
+    expect(line).toContain(`drops ${plain(a!)}`);
     expect(line).toMatch(/3 parts against 3/u);
   });
 
@@ -50,6 +57,10 @@ describe('the music facts', () => {
     const facts = musicFacts(song, [verse, chorus]);
     const choruses = sectionNames.filter((n) => /^chorus/u.test(n)).length;
     expect(facts.some((f) => f.startsWith(`The full song has ${choruses} chorus`))).toBe(true);
+  });
+
+  it('names the sections in plain words', () => {
+    expect(musicFacts(song, [verse, chorus]).some((f) => /^In the verse \d+: /u.test(f))).toBe(true);
   });
 
   it('refuses sections the song does not have', () => {

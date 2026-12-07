@@ -4,7 +4,7 @@ import { GENRE_LABELS, SongGenreSchema, type Song } from '@casperaki/song-schema
 
 import { lyricLines, lyricLinesWithWords, songTiming } from '../video/videoInput.js';
 import type { ListeningNotes } from './listening.js';
-import { musicFacts } from './musicFacts.js';
+import { musicFacts, plainSound } from './musicFacts.js';
 import { cutLyrics, cutSections, performanceCut } from './performanceCut.js';
 import { rappedSections } from './video.js';
 
@@ -71,7 +71,11 @@ export function castingFacts(song: Song, title: string, singer: { name: string; 
     genre,
     bpm: song.bpm,
     key: song.key,
-    instruments: song.instrumentDefinitions.map((d) => d.name).filter((n, i, all) => all.indexOf(n) === i),
+    // In plain words, by family (owner 2026-12-07: never our track names, "PopStrings").
+    instruments: song.instrumentDefinitions.filter((d) => d.name !== 'Vocal' && !d.name.startsWith('Backing vocals')).map((d) => {
+        if (!d.type) throw new Error(`casting: the track "${d.name}" has no instrument type`);
+        return plainSound(d.type);
+      }).filter((n, i, all) => all.indexOf(n) === i),
     performedSections: cutSections(cut, sections).map((s) => s.name),
     music: musicFacts(song, cutSections(cut, sections.map((s, i) => ({ ...s, segment: song.songStructure[i]!.name }))).map((s) => s.segment)),
     performedLyrics: cutLyrics(cut, lyricLinesWithWords(song)).map((l) => l.text),

@@ -41,8 +41,10 @@ const APPLAUSE_FADE = 2.5;
 export const BED_LUFS = -31;
 /** The meeting's music sits a little louder (it was inaudible at -31 under the judges). */
 export const TALK_BED_LUFS = -26;
-/** How the verdict music ducks under the judges: about 8 dB down while they talk, back up between lines. */
-const JUDGES_DUCK = 'threshold=0.02:ratio=6:attack=20:release=500';
+/** How the verdict music ducks under the judges: about 5 dB while they talk, measured with real judge lines at -16
+ *  LUFS over a verdict bed at -31 (owner 2026-12-07: "a bit louder again, not as loud as before"; the first setting,
+ *  threshold 0.02 ratio 6, took it 14 dB down), back up between lines. */
+const JUDGES_DUCK = 'threshold=0.05:ratio=2:attack=20:release=500';
 /** The closing music's loudness: over the final applause, under nothing. */
 export const OUTRO_LUFS = -18;
 /** Where in their tracks the beds start: ACE's tracks open sparse and soft (about -33 dB for 15 s). */
