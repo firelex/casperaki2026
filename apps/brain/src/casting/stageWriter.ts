@@ -64,6 +64,9 @@ export function completeLines(text: string): unknown[] {
 const RawLine = z.object({ speaker: z.string(), text: z.string(), delivery: z.string(), gesture: z.string(), vote: z.enum(['yes', 'no']).optional() });
 const RawAnswer = z.object({ lines: z.array(RawLine).min(1) });
 
+/** Phrases the writer kept repeating from one casting to the next (owner 2026-12-07). */
+const WORN_OUT = ["Don't make me regret it", 'squeak'];
+
 /** The problems with a script's lines against the drawn votes (empty when it is good). */
 export function stageScriptProblems(lines: readonly StageLine[], votes: Readonly<Record<JudgeId, Vote>>): string[] {
   const problems: string[] = [];
@@ -71,6 +74,7 @@ export function stageScriptProblems(lines: readonly StageLine[], votes: Readonly
     if (!JUDGES.some((j) => j.id === l.speaker)) problems.push(`line ${i + 1} is spoken by "${l.speaker}", who is not one of the four judges: only Ice, Nicky, Love and Bob speak`);
     if (!(GESTURES as readonly string[]).includes(l.gesture)) problems.push(`line ${i + 1} has the gesture "${l.gesture}", which is not one of: ${GESTURES.join(', ')}`);
     if (!l.text.trim()) problems.push(`line ${i + 1} is empty`);
+    for (const w of WORN_OUT) if (l.text.toLowerCase().includes(w.toLowerCase())) problems.push(`line ${i + 1} uses the worn-out phrase "${w}": say it another way`);
   }
   for (const j of JUDGES) {
     if (!lines.some((l) => l.speaker === j.id)) problems.push(`${j.name} does not speak: every judge must speak`);
@@ -100,9 +104,6 @@ const OUTCOME_WORDS: Readonly<Record<Outcome, string>> = {
   threeOne: 'The contestant goes through, three votes to one.',
   notThisTime: 'The contestant does not go through: fewer than three judges say yes.',
 };
-
-/** Phrases the writer kept repeating from one casting to the next (owner 2026-12-07). */
-const WORN_OUT = ["Don't make me regret it", 'squeak'];
 
 const SHOW =
   'This is a short animated video in the style of a television talent show (like a music audition programme): a ' +
@@ -147,7 +148,7 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
         'starts the yes-or-no round (for example by asking the others for their votes), and it is quick: each judge says their vote in a few words, ' +
         'in their own manner, and Ice gives his vote last, as the very last line of the scene. ' +
         "Every line of a judge fits that judge's vote: a judge voting no is unconvinced throughout (kind or harsh, as is their way), never praising the song " +
-        'first and voting no later; a judge voting yes liked it. In this scene no judge changes their mind: ignore any advice below that says judges sometimes change their minds, ' +
+        'first and voting no later; a judge voting yes liked it: their critique is mostly praise, with at most one small reservation said lightly, never a put-down of the song. In this scene no judge changes their mind: ignore any advice below that says judges sometimes change their minds, ' +
         'because here each judge\'s comments fit their vote from their first word. Each judge\'s vote comes from their taste in music (given below): a judge explains it through what they love or what puts them off in this song. ' +
         `Never use these worn-out phrases: ${WORN_OUT.map((w) => `"${w}"`).join(', ')}. ` +
         'Never refer to a judge\'s vote before that judge has said it. Never read out numbers such as the tempo. ' +

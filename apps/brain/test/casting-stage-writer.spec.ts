@@ -150,6 +150,13 @@ describe('writeStageScript', () => {
     expect(stageScriptProblems(parsed, votes).join(' ')).toMatch(/Bob/u);
   });
 
+  it('rejects the worn-out phrases, whatever their case', () => {
+    const lines = valid().map((l, i) => ({ ...l, speaker: l.speaker.toLowerCase(), ...(i === 0 ? { text: 'I wanted to SQUEAK, and I did not.' } : {}) })) as unknown as StageLine[];
+    expect(stageScriptProblems(lines, votes).join(' ')).toMatch(/line 1 uses the worn-out phrase "squeak"/u);
+    const clean = valid().map((l) => ({ ...l, speaker: l.speaker.toLowerCase() })) as unknown as StageLine[];
+    expect(stageScriptProblems(clean, votes).join(' ')).not.toMatch(/worn-out/u);
+  });
+
   it('rejects a narrator or singer line', () => {
     const lines = [{ ...valid()[0]!, speaker: 'narrator' }, ...valid().slice(1).map((l) => ({ ...l, speaker: l.speaker.toLowerCase() }))] as unknown as StageLine[];
     expect(stageScriptProblems(lines, votes).join(' ')).toMatch(/narrator/u);
