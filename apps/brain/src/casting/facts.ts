@@ -33,6 +33,8 @@ export interface CastingFacts {
   readonly backstory: string | null;
   /** Facts about the music, from the song file (musicFacts.ts): sounds, what the chorus adds, melody, hook, build. */
   readonly music: readonly string[];
+  /** How to refer to the singer, from the avatar's body (avatars/pronouns.ts). */
+  readonly pronouns: string;
 }
 
 /** `title`: the project's title (songs keep theirs with the project). */
@@ -48,7 +50,7 @@ export function pickQuotes(lines: readonly { text: string; startSeconds: number 
   return (inChorus.length > 0 ? inChorus : lines).slice(0, 4).map((l) => l.text);
 }
 
-export function castingFacts(song: Song, title: string, singer: { name: string; description: string | null }, avatarName: string, backstory: string | null): CastingFacts {
+export function castingFacts(song: Song, title: string, singer: { name: string; description: string | null }, avatarName: string, backstory: string | null, pronouns: string): CastingFacts {
   const { sections } = songTiming(song);
   const lines = lyricLines(song);
   const quotes = pickQuotes(lines, sections);
@@ -76,5 +78,6 @@ export function castingFacts(song: Song, title: string, singer: { name: string; 
     singerDescription: singer.description,
     avatarName,
     backstory: backstory?.trim() ? backstory.trim() : null,
+    pronouns,
   };
 }

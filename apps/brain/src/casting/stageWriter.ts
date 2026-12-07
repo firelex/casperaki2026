@@ -157,7 +157,7 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
       role: 'user',
       content:
         `${JUDGES.map(judgeText).join('\n\n')}\n\nHow the judges play together: ${JURY_DYNAMIC}\n\n${JURY_RULES}\n\n` +
-        `The contestant: a singer called ${n} (always call them ${n}). ` +
+        `The contestant: a singer called ${n} (always call them ${n}; refer to ${n} as ${facts.pronouns}). ` +
         (facts.singerDescription ? `What the person who added this singer wrote about the voice: "${facts.singerDescription}". ` : '') +
         (facts.backstory ? `${n}'s back story: "${facts.backstory}". ` : '') +
         `\n\nThe song: "${facts.title}"${facts.genre ? `, ${facts.genre}` : ''}, ${facts.tempoWord}, in ${facts.key}. ` +

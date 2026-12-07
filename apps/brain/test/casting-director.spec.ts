@@ -11,7 +11,7 @@ import { castingFacts } from '../src/casting/facts.js';
 import type { ChatMessage, ChatModel } from '../src/llm/chatModel.js';
 
 const song = orchestrate({ genre: 'brightPop', key: 'C', bpm: 120, seed: 'casting-director' });
-const facts = { ...castingFacts(song, 'Electric Daydream', { name: 'Kesha', description: 'a bright, clear pop voice' }, 'Mia', 'Grew up above a chip shop in Leeds.'), quotes: ['Hands up under the lights'] };
+const facts = { ...castingFacts(song, 'Electric Daydream', { name: 'Kesha', description: 'a bright, clear pop voice' }, 'Mia', 'Grew up above a chip shop in Leeds.', 'she/her'), quotes: ['Hands up under the lights'] };
 const votes = { ice: 'yes', nicky: 'no', love: 'yes', bob: 'yes' } as const;
 
 const GOOD: CastingPlan = {

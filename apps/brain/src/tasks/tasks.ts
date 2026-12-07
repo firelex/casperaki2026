@@ -49,6 +49,7 @@ import { castNames, judgeFocus, JUDGES, verdictVotes, type JudgeId } from '../ca
 import { castingFacts, isChorus } from '../casting/facts.js';
 import { storedCastingScript } from '../casting/writer.js';
 import { writeStageScript } from '../casting/stageWriter.js';
+import { avatarPronouns } from '../avatars/pronouns.js';
 import { drawLines, isStageScriptResult, JUDGE_LINE_EXAMPLES, judgeLineBank, RECENT_CASTINGS, recentJudgeLines, stageScriptLines } from '../casting/judgeLines.js';
 import { layOut, layOutPendingStage, layOutStage, layOutStageJudges, stagePerformanceOf, storedCastingTimeline, type CastingTimeline, type PendingStageTimeline, type StageTimeline } from '../casting/timeline.js';
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
@@ -2304,7 +2305,9 @@ export class BackgroundTasks {
       const { store, events, clock } = this.deps;
       const o = CastingOptionsSchema.parse(task.options);
       const song = parseSong(JSON.parse(task.input));
-      const facts = castingFacts(song, o.title, { name: o.singerName, description: o.singerDescription }, o.avatarName, o.backstory ?? null);
+      const avatar = c.avatars.get(task.ownerId, o.avatarId);
+      if (!avatar) throw new TaskError(400, 'avatar_gone', `The avatar "${o.avatarName}" the casting was made for is gone: write the script again with another avatar.`);
+      const facts = castingFacts(song, o.title, { name: o.singerName, description: o.singerDescription }, o.avatarName, o.backstory ?? null, avatarPronouns(avatar));
       const votes = verdictVotes(o.outcome, songIdOf(task));
       // One streamed call writes the judges' comments and votes: a single step, the line count as its text.
       let written = 0;

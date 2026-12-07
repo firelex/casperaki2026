@@ -37,7 +37,7 @@ describe('the cast', () => {
 
 describe('the song facts', () => {
   it('quotes the first chorus and describes the tempo', () => {
-    const f = castingFacts(song, 'Electric Daydream', { name: 'Kesha', description: 'bright pop voice' }, 'Mia', null);
+    const f = castingFacts(song, 'Electric Daydream', { name: 'Kesha', description: 'bright pop voice' }, 'Mia', null, 'she/her');
     expect(f.title).toBe('Electric Daydream');
     expect(f.bpm).toBe(120);
     expect(f.tempoWord).toBe('fast');
@@ -57,11 +57,11 @@ describe('the song facts', () => {
     expect(f.performedSections.length).toBeLessThanOrEqual(f.sections.length);
   });
   it('refuses a song without a title', () => {
-    expect(() => castingFacts(song, ' ', { name: 'Kesha', description: null }, 'Mia', null)).toThrow(/no title/);
+    expect(() => castingFacts(song, ' ', { name: 'Kesha', description: null }, 'Mia', null, 'she/her')).toThrow(/no title/);
   });
   it('has no quotes for a song without words', () => {
     const silent = { ...song, arrangement: Object.fromEntries(Object.entries(song.arrangement).map(([k, v]) => [k, { ...v, overrides: {} }])) } as typeof song;
-    expect(castingFacts(silent, 'Electric Daydream', { name: 'Kesha', description: null }, 'Mia', null).quotes).toEqual([]);
+    expect(castingFacts(silent, 'Electric Daydream', { name: 'Kesha', description: null }, 'Mia', null, 'she/her').quotes).toEqual([]);
   });
 });
 
@@ -139,7 +139,7 @@ function fakeModel(over: { plan?: Partial<Record<string, Plan>>; turn?: (n: numb
   };
   return { chat, calls };
 }
-const facts = { ...castingFacts(song, 'Electric Daydream', { name: 'Kesha', description: 'a bright, clear pop voice' }, 'Mia', null), quotes: ['Hands up, hands up, under the lights'] };
+const facts = { ...castingFacts(song, 'Electric Daydream', { name: 'Kesha', description: 'a bright, clear pop voice' }, 'Mia', null, 'she/her'), quotes: ['Hands up, hands up, under the lights'] };
 const yes = { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'yes' } as const;
 const run = (chat: ChatModel, signal = new AbortController().signal, f = facts, plan = PLAN) => writeScript(chat, f, 'fourYes', yes, plan, signal);
 
