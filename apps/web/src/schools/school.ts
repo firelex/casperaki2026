@@ -52,7 +52,13 @@ export interface SchoolCatalogue<I extends SchoolItem> {
 /** A school that listens to the child (the piano school with a MIDI keyboard): while `following`, the score and the
  *  instrument go by `beat` (the next note to play) instead of the play clock. */
 export interface ListenState {
+  /** Start listening was pressed: the instrument takes taps, and the child's keys are followed. */
+  readonly listening: boolean;
   readonly following: boolean;
+  /** A key tapped or clicked on the instrument. */
+  readonly press: (pitch: number, on: boolean) => void;
+  /** The computer key printed on each piano key. */
+  readonly keyLabels: ReadonlyMap<number, string>;
   readonly beat: number | undefined;
   /** The keys held down now, and the key the tutor lights. */
   readonly held: readonly number[];

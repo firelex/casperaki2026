@@ -57,7 +57,7 @@ describe('listening to a child play an exercise', () => {
   })
 
   it('throws for an item with nothing to play', () => {
-    expect(() => newListen(item(1))).toThrow(/nothing to play/)
+    expect(() => newListen({ ...item(1), notes: [] })).toThrow(/nothing to play/)
   })
 })
 

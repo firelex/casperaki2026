@@ -41,7 +41,8 @@ export function pianoZones(insts: readonly string[], samples: readonly PlaybackS
   }
 }
 
-const RELEASE_SEC = 0.25
+/** A released key fades this fast (owner: less sustain). */
+const RELEASE_SEC = 0.12
 
 /** Sounds piano keys at once. `load` first (from a piano exercise's payload). Browsers let a page make sound only after
  *  the person has touched it: until then (`needsTap`) keys are not sounded (the page asks for a tap) rather than queued
@@ -161,7 +162,7 @@ export class PianoVoice {
   }
 
   /** A key played for the child: struck, held `seconds`, released. Returns the function that cancels it. */
-  play(pitch: number, seconds = 1.2): () => void {
+  play(pitch: number, seconds = 0.8): () => void {
     this.noteOn(pitch, 90)
     const id = setTimeout(() => this.noteOff(pitch), seconds * 1000)
     return () => {

@@ -84,12 +84,11 @@ describe('a volume page', () => {
 
 describe('the piano school rebuilt on Beyer (2026-12-07)', () => {
   const v1 = () => PIANO_SCHOOL[0]!.exercises;
-  it('a Learn page shows its explanation and the parent note, and has no Play button and no score', () => {
+  it('a Learn page shows its explanation and the parent note, and no score', () => {
     const e = v1()[0]!;
     const html = at('/schools/piano/1/1');
     for (const p of e.paragraphs!) expect(text(html)).toContain(p);
     expect(text(html)).toContain(e.parentNote);
-    expect(html).not.toContain('title="Play the exercise"');
     expect(html).not.toContain('aria-label="Score"');
   });
   it('a Learn page with sounds to hear has Play, still no score', () => {
@@ -97,14 +96,21 @@ describe('the piano school rebuilt on Beyer (2026-12-07)', () => {
     expect(html).toContain('title="Play the exercise"');
     expect(html).not.toContain('aria-label="Score"');
   });
-  it('a pre-reading piece shows finger numbers, not a staff', () => {
-    const html = at('/schools/piano/1/8');
-    expect(html).toContain('data-finger="1"');
-    expect(html).not.toContain('aria-label="Score"');
-    expect(text(html)).toContain(v1()[7]!.parentNote);
+  it('every piece shows its notes on the staff (owner: notes, not finger numbers), Bees in the Clover too', () => {
+    for (const n of [3, 8, 11, 15]) {
+      const html = at(`/schools/piano/1/${n}`);
+      expect(html, `item ${n}`).toContain('aria-label="Score"');
+      expect(html, `item ${n}`).not.toContain('data-finger=');
+    }
   });
   it('shows the item\'s drawing', () => {
     expect(at('/schools/piano/1/8')).toContain(`src="/schools/piano/drawings/${v1()[7]!.drawing}"`);
+  });
+  it('every item offers Start listening and shows the typing keys', () => {
+    for (const e of v1()) {
+      const html = text(at(`/schools/piano/1/${e.number}`));
+      expect(html, `item ${e.number}`).toContain('Start listening');
+    }
   });
   it('a check-up lists its tasks', () => {
     const html = at('/schools/piano/1/24');

@@ -11,6 +11,8 @@ describe('what Casperaki says out loud', () => {
     for (const e of PIANO_SCHOOL[0]!.exercises) expect(texts).toContain(e.childLine)
     expect(texts).toContain(BANK.goodStart[0])
     expect(texts).toContain('Try finger 2 on your right hand.')
+    // the Learn pages' try-it notes count too (item 1: the right little finger on G)
+    expect(texts).toContain('Try finger 5 on your right hand.')
     expect(texts.some((t) => /[{}]/u.test(t))).toBe(false)
     expect(new Set(texts).size).toBe(texts.length)
   })

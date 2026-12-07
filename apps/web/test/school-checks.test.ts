@@ -19,7 +19,7 @@ const r = (pitch: number, finger: SchoolNote['finger'], start: number, length: n
 function ex(notes: SchoolNote[], over: Partial<Exercise> = {}, al: Partial<Allowed> = {}): Exercise {
   return {
     number: 3, title: 't', teaches: 'x', meter: 4, bpm: 60, bars: 2, notes, allowed: { ...allowed, ...al }, newThing: 'start',
-    kind: 'piece', position: MIDDLE_C_POSITION, notation: 'staff', parentNote: 'Show your child.', childLine: 'Off we go!', ...over,
+    kind: 'piece', position: MIDDLE_C_POSITION, parentNote: 'Show your child.', childLine: 'Off we go!', ...over,
   }
 }
 

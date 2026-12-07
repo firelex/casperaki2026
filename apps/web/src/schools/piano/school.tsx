@@ -7,7 +7,6 @@ import { PianoHand } from '../../editor/sequencer/PianoHand';
 import { Score } from '../../editor/sequencer/Score';
 import { exerciseBeats, type School } from '../school';
 import type { Exercise } from './exercise';
-import { FingerScore } from './FingerScore';
 import { LessonPanel } from './LessonPanel';
 import { PianoSettings } from './PianoSettings';
 import { exerciseRequest, schoolScoreNotes, staffOfHand } from './playback';
@@ -49,7 +48,6 @@ export const PIANO: School<Exercise> = {
   useListen: (exercise, opts) => usePianoListen(exercise, opts, (signal) => pianoPayload(exercise, signal)),
   Score: function PianoScore({ exercise, beat, layout }) {
     const notes = useMemo(() => schoolScoreNotes(exercise), [exercise]);
-    if (exercise.notation === 'fingers') return <FingerScore exercise={exercise} beat={beat} />;
     return (
       <Score
         notes={notes}
@@ -70,7 +68,7 @@ export const PIANO: School<Exercise> = {
     const notes = useMemo(() => schoolScoreNotes(exercise), [exercise]);
     // Listening to a keyboard: the flat keys, lit where the child presses and where the tutor shows (the hands playing
     // the next note would give it away). A Learn page at rest: the keys it points at.
-    const lit = listen?.following
+    const lit = listen?.listening
       ? [
           ...listen.held.map((pitch) => ({ pitch, color: HELD })),
           ...(listen.highlight !== undefined && !listen.held.includes(listen.highlight) ? [{ pitch: listen.highlight, color: SHOWN }] : []),
@@ -83,7 +81,15 @@ export const PIANO: School<Exercise> = {
       const range = [...notes, ...(exercise.keys ?? []).map((pitch) => ({ pitch, start: 0, length: 0 })), { pitch: 60, start: 0, length: 0 }];
       return (
         <div className="flex h-full items-center justify-center overflow-x-auto px-4 pb-4 pt-2">
-          <Keyboard notes={range} beat={beat} bpm={bpm} scale={1.8} middleC lit={lit} />
+          <Keyboard
+            notes={range}
+            beat={beat}
+            bpm={bpm}
+            scale={1.8}
+            middleC
+            lit={lit}
+            {...(listen?.listening ? { onPress: listen.press, keyLabels: listen.keyLabels } : {})}
+          />
         </div>
       );
     }

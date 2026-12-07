@@ -58,8 +58,6 @@ export interface Exercise extends SchoolExercise {
   newThing: string
   kind: ItemKind
   position: Position
-  /** How the notes are shown: finger numbers over coloured keys (before staff reading), or the grand staff. */
-  notation: 'fingers' | 'staff'
   /** What the parent reads out or shows, 1-3 short sentences. */
   parentNote: string
   /** What Casperaki says to the child, 1-2 short sentences. */

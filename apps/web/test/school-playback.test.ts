@@ -19,7 +19,7 @@ const synthetic = (meter: 3 | 4, bars: number): Exercise => ({
   allowed: { right: [60], left: [], lengths: [1], rests: false, meters: [meter], dynamics: false, leaps: false, blackKeys: false },
   kind: 'piece',
   position: MIDDLE_C_POSITION,
-  notation: 'staff',
+ 
   parentNote: 'p',
   childLine: 'c',
   notes: Array.from({ length: bars * meter }, (_, i) => ({ hand: 'right' as const, pitch: 60, start: i, length: 1, finger: 1 as const })),
@@ -29,8 +29,14 @@ describe('playing a piano-school exercise', () => {
   it('asks for the notes as written: no count-in, the music starts at once (owner: "no count-in")', () => {
     const e = synthetic(4, 4);
     const body = exerciseRequest(e, 60);
-    expect(body).toEqual({ bpm: 60, meter: 4, notes: e.notes.map((n) => ({ pitch: n.pitch, start: n.start, length: n.length })) });
+    expect(body).toEqual({ bpm: 60, meter: 4, notes: e.notes.map((n) => ({ pitch: n.pitch, start: n.start, length: 0.75 })) });
     expect(exerciseRequest(synthetic(3, 2), 90).notes[0]!.start).toBe(0);
+  });
+
+  it('plays each note a little shorter than written, so it does not ring into the next (owner: less sustain)', () => {
+    const base = synthetic(4, 2);
+    const e: Exercise = { ...base, notes: [{ ...base.notes[0]!, length: 0.5 }, { ...base.notes[1]!, start: 0.5, length: 2 }, { ...base.notes[2]!, start: 4, length: 4 }] };
+    expect(exerciseRequest(e, 60).notes.map((n) => n.length)).toEqual([0.375, 1.75, 3.75]);
   });
 
   it('passes each note’s dynamic, so p and f are heard', () => {

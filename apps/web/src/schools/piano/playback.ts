@@ -31,11 +31,17 @@ export function schoolScoreNotes(ex: Exercise): SchoolScoreNote[] {
   }));
 }
 
-/** What to ask the brain for: the notes as written, at `bpm`, each with its dynamic (p and f are heard). */
+/** How much shorter a note is played than written: a quarter beat, or a quarter of a shorter note (owner 2026-12-07:
+ *  "less sustain", so a note does not ring into the next). The score still shows the written length. */
+export function playedLength(length: number): number {
+  return length - Math.min(0.25, length / 4)
+}
+
+/** What to ask the brain for: the notes at `bpm`, each played a little short, with its dynamic (p and f are heard). */
 export function exerciseRequest(ex: Exercise, bpm: number): { bpm: number; meter: 3 | 4; notes: PianoExerciseNote[] } {
   return {
     bpm,
     meter: ex.meter,
-    notes: ex.notes.map((n) => ({ pitch: n.pitch, start: n.start, length: n.length, ...(n.dynamic !== undefined ? { dynamic: n.dynamic } : {}) })),
+    notes: ex.notes.map((n) => ({ pitch: n.pitch, start: n.start, length: playedLength(n.length), ...(n.dynamic !== undefined ? { dynamic: n.dynamic } : {}) })),
   };
 }

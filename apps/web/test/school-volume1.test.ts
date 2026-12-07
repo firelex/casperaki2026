@@ -31,9 +31,7 @@ describe('piano school volume 1: Finding the Keys', () => {
     }
   })
 
-  it('reads from finger numbers up to item 16, from the staff from item 17', () => {
-    for (const e of VOLUME_1.exercises) expect(e.notation, `item ${e.number}`).toBe(e.number <= 16 ? 'fingers' : 'staff')
-  })
+
 
   it('plays Beyer Op. 101 Nos. 1-4 note for note (repeats written out), credited', () => {
     expect(item(18).source).toBe('Beyer Op. 101, No. 1')
@@ -72,6 +70,18 @@ describe('piano school volume 1: Finding the Keys', () => {
     for (const e of VOLUME_1.exercises) {
       expect(e.drawing, `item ${e.number}`).toMatch(new RegExp(`^${String(e.number).padStart(2, '0')}-[a-z0-9-]+\\.webp$`))
       expect(existsSync(new URL(`../public/schools/piano/drawings/${e.drawing}`, import.meta.url)), e.drawing).toBe(true)
+    }
+  })
+
+  it('gives the child something to play in every item, Learn pages included', () => {
+    for (const e of VOLUME_1.exercises) expect(e.notes.length, `item ${e.number}`).toBeGreaterThan(0)
+  })
+
+  it('opens every item with a few sentences for the child', () => {
+    for (const e of VOLUME_1.exercises) {
+      const sentences = e.childLine.split(/(?<=[.!?])\s+/u).filter(Boolean)
+      expect(sentences.length, `item ${e.number}: ${e.childLine}`).toBeGreaterThanOrEqual(2)
+      expect(e.childLine.length, `item ${e.number}`).toBeGreaterThanOrEqual(90)
     }
   })
 })

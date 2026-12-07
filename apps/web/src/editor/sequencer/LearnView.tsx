@@ -27,6 +27,8 @@ export function Keyboard({
   scale = 1,
   middleC = false,
   lit,
+  onPress,
+  keyLabels,
 }: {
   notes: readonly (ScoreNote & { readonly hand?: Hand })[];
   /** Keys lit by the caller instead of the notes sounding at the playhead (the piano school listening to a keyboard:
@@ -37,6 +39,10 @@ export function Keyboard({
   scale?: number;
   /** Middle C in the centre, a symmetric range around it (the piano school); else the wide range around the notes. */
   middleC?: boolean;
+  /** Keys that play when tapped or clicked (the piano school without a MIDI keyboard): pressed and released. */
+  onPress?: (pitch: number, on: boolean) => void;
+  /** A small letter on keys (the computer key that plays each). */
+  keyLabels?: ReadonlyMap<number, string>;
 }) {
   const pitches = notes.map((n) => n.pitch);
   const keys = keysOf(middleC ? middleCKeyboardRange(pitches) : wideKeyboardRange(pitches));
@@ -58,14 +64,34 @@ export function Keyboard({
     : new Map([...struck].map(([pitch, s]) => [pitch, s.finger]));
   const colorOf = (midi: number) => litColor.get(midi) ?? PRESSED;
   const whites = keys.filter((k) => !k.black);
+  // Tapping a key: pressed on pointer down, released on pointer up or when the pointer leaves it.
+  const press = (midi: number) =>
+    onPress
+      ? {
+          onPointerDown: (e: { preventDefault(): void }) => {
+            e.preventDefault();
+            onPress(midi, true);
+          },
+          onPointerUp: () => onPress(midi, false),
+          onPointerLeave: (e: { buttons: number }) => {
+            if (e.buttons !== 0) onPress(midi, false);
+          },
+          style: { cursor: 'pointer', touchAction: 'none' } as const,
+        }
+      : {};
   const w = WHITE_W * scale;
   const width = whites.length * w;
   const h = WHITE_H * scale;
   return (
-    <svg width={width} height={h + 2} viewBox={`0 0 ${width} ${h + 2}`} className="block" role="img" aria-label="Keyboard">
+    <svg width={width} height={h + 2} viewBox={`0 0 ${width} ${h + 2}`} className="block select-none [&_text]:pointer-events-none" role="img" aria-label="Keyboard">
       {whites.map((k) => (
         <g key={k.midi}>
-          <rect x={k.x * w + 0.5} y={0.5} width={w - 1} height={h} rx={3 * scale} fill={on.has(k.midi) ? colorOf(k.midi) : '#f4f4f2'} stroke="#2a2b30" />
+          <rect x={k.x * w + 0.5} y={0.5} width={w - 1} height={h} rx={3 * scale} fill={on.has(k.midi) ? colorOf(k.midi) : '#f4f4f2'} stroke="#2a2b30" {...press(k.midi)} />
+          {keyLabels?.has(k.midi) ? (
+            <text x={k.x * w + w / 2} y={h - 40 * scale} textAnchor="middle" fontSize={9 * scale} fill="#9a9ca4" pointerEvents="none">
+              {keyLabels.get(k.midi)}
+            </text>
+          ) : null}
           {on.has(k.midi) && fingerOf.has(k.midi) ? (
             <text x={k.x * w + w / 2} y={h - 22 * scale} textAnchor="middle" fontSize={12 * scale} fontWeight={700} fill="#fff">
               {fingerOf.get(k.midi)}
@@ -82,7 +108,12 @@ export function Keyboard({
         .filter((k) => k.black)
         .map((k) => (
           <g key={k.midi}>
-            <rect x={k.x * w} y={0.5} width={w * 0.6} height={BLACK_H * scale} rx={2 * scale} fill={on.has(k.midi) ? colorOf(k.midi) : '#1b1c20'} stroke="#000" />
+            <rect x={k.x * w} y={0.5} width={w * 0.6} height={BLACK_H * scale} rx={2 * scale} fill={on.has(k.midi) ? colorOf(k.midi) : '#1b1c20'} stroke="#000" {...press(k.midi)} />
+            {keyLabels?.has(k.midi) ? (
+              <text x={k.x * w + w * 0.3} y={BLACK_H * scale - 26 * scale} textAnchor="middle" fontSize={8 * scale} fill="#8a8c94" pointerEvents="none">
+                {keyLabels.get(k.midi)}
+              </text>
+            ) : null}
             {on.has(k.midi) && fingerOf.has(k.midi) ? (
               <text x={k.x * w + w * 0.3} y={BLACK_H * scale - 8 * scale} textAnchor="middle" fontSize={11 * scale} fontWeight={700} fill="#fff">
                 {fingerOf.get(k.midi)}

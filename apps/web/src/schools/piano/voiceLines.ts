@@ -24,7 +24,6 @@ export function spokenTexts(volumes: readonly Volume[], bank: LineBank): string[
   for (const v of volumes) {
     for (const e of v.exercises) {
       out.add(e.childLine)
-      if (e.kind === 'learn') continue
       for (const n of e.notes) {
         const s = { note: noteName(n.pitch), finger: String(n.finger), hand: n.hand }
         slots.set(JSON.stringify(s), s)
