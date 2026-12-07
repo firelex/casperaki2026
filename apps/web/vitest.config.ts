@@ -9,6 +9,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
+    // The site header's menus stand in for the real dropdowns in every test (test/setup-header.ts).
+    setupFiles: ['test/setup-header.ts'],
     // The video engine (@casperaki/video/avatar, /live) is a git dependency whose pnpm folder name holds a "#", which
     // vite-node reads as a URL fragment: bundle it once into vite's cache (a path without "#") instead.
     deps: { optimizer: { ssr: { enabled: true, include: ['@casperaki/video/avatar', '@casperaki/video/live'] } } },

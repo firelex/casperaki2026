@@ -2,14 +2,18 @@
 // gateway); everyone else gets a link to the team sign-in, which comes back here.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+
+// The pages carry the site's header: a visitor who is not signed in.
+vi.mock("../src/auth/AuthContext", () => ({ useAuth: () => ({ user: null, signIn: () => undefined, signOut: async () => undefined }) }));
 
 import { gatewaySignInUrl, SignInView } from "../src/pages/SignInPage";
 
 describe("the sign-in page", () => {
   it("offers the demo account when the brain does", () => {
     const page = renderToStaticMarkup(
-      createElement(SignInView, { demo: true, returnTo: "/studio" }),
+      createElement(MemoryRouter, null, createElement(SignInView, { demo: true, returnTo: "/studio" })),
     );
     expect(page).toContain("demo@example.com");
     expect(page).toContain('type="password"');
@@ -17,7 +21,7 @@ describe("the sign-in page", () => {
 
   it("shows neither the demo account nor its form to other visitors, only the team sign-in", () => {
     const page = renderToStaticMarkup(
-      createElement(SignInView, { demo: false, returnTo: "/studio" }),
+      createElement(MemoryRouter, null, createElement(SignInView, { demo: false, returnTo: "/studio" })),
     );
     expect(page).not.toContain("demo@example.com");
     expect(page).not.toContain("demo123");

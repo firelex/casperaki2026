@@ -12,7 +12,6 @@ import { movedAvatarPath } from '../src/talent/OldAvatarsRedirect';
 vi.mock('../src/auth/AuthContext', () => ({ useAuth: () => ({ user: { isAdmin: false, email: 'a@b.c', name: 'A' } }) }));
 vi.mock('../src/state/session', () => ({ useSession: () => ({ activeSong: undefined }) }));
 vi.mock('../src/layout/TasksMenu', () => ({ TasksMenu: () => null }));
-vi.mock('../src/layout/AccountMenu', () => ({ AccountMenu: () => null }));
 
 const singer = (id: string, voiceName: string | null): TalentSinger => ({ id, name: id.toUpperCase(), portraitUrl: `/p/${id}.png`, singerId: voiceName === null ? null : `v-${id}`, voiceName, backstory: null });
 const song = (songId: string, rapInPerformance = false): TalentSong => ({ songId, title: `Song ${songId}`, hasRap: rapInPerformance, rapInPerformance });
@@ -111,11 +110,13 @@ describe('the singer designer moved to 1 in 360', () => {
     expect(() => movedAvatarPath('/avatarsx', '')).toThrow();
   });
 
-  it('Studio’s navigation links to the designer at its new place', async () => {
+  it('the designer is reached from 1 in 360’s row (Your singers), no longer from Studio’s', async () => {
     const { AppHeader } = await import('../src/layout/AppHeader');
-    const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(AppHeader)));
-    expect(links(page)).toContain('/talent/singers');
-    expect(links(page)).not.toContain('/avatars');
+    const { TalentHeader } = await import('../src/talent/TalentHeader');
+    const studio = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(AppHeader)));
+    expect(links(studio)).not.toContain('/talent/singers');
+    expect(links(studio)).not.toContain('/avatars');
+    expect(links(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TalentHeader))))).toContain('/talent/singers');
   });
 
   it('a card’s Edit opens the dressing room at its new place', async () => {

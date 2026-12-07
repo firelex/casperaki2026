@@ -21,7 +21,7 @@ import {
   textureChoices,
 } from '../avatars/recipeEdit';
 import { BackstoryField } from '../avatars/BackstoryField';
-import { TalentTop } from '../talent/TalentHeader';
+import { TalentHeader, TalentTop } from '../talent/TalentHeader';
 import type { Crumb } from '../talent/Breadcrumbs';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -68,6 +68,7 @@ export function singerTrail(avatarId: string | undefined, avatars: readonly Avat
 export function SingerDesignerFrame({ trail, children }: { trail: readonly Crumb[]; children: ReactNode }) {
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
+      <TalentHeader />
       <div className="landing shrink-0 border-b border-line/60 px-5 py-3 sm:px-8">
         <TalentTop trail={trail} className="" />
       </div>

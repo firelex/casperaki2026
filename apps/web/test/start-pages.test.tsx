@@ -4,7 +4,9 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../src/auth/AuthContext', () => ({ useAuth: () => ({ user: null, signIn: () => undefined, signOut: async () => undefined }) }));
 
 import { START_IMAGES, srcSet } from '../src/pages/start/images';
 import { LegalPage } from '../src/pages/start/LegalPage';
@@ -84,15 +86,14 @@ describe('the start page', () => {
 });
 
 describe('the start page’s bar, journey and footer', () => {
-  it('offers Sign in when signed out and Open Studio when signed in', () => {
-    expect(html(StartPage)).toMatch(/<a class="start-bar-button" href="\/sign-in"[^>]*>Sign in<\/a>/u);
-    const signedIn = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(StartPage, { signedIn: true })));
-    expect(signedIn).toMatch(/<a class="start-bar-button" href="\/studio"[^>]*>Open Studio<\/a>/u);
+  it('has the site’s header, see-through over the opening, with Sign in when signed out', () => {
+    expect(html(StartPage)).toContain('<header class="site-header" data-overlay="true">');
+    expect(html(StartPage)).toContain('>Sign in</button>');
   });
 
-  it('links Studio, 1 in 360 Talent, Showcase and the Learn section from the bar; Showcase loads afresh (it is not cross-origin isolated)', () => {
-    const bar = html(StartPage).match(/<nav aria-label="Casperaki" class="start-bar-links">(.*?)<\/nav>/u)?.[1] ?? '';
-    expect([...bar.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Studio'], ['/talent', '1 in 360 Talent'], ['/showcase', 'Showcase'], ['#learn-section', 'Learn'], ['/team', 'Team']]);
+  it('links Studio, 1 in 360 Talent, Showcase, the Learn section and Team from the bar; Showcase loads afresh (it is not cross-origin isolated)', () => {
+    const bar = html(StartPage).match(/<nav aria-label="Casperaki" class="site-links">(.*?)<\/nav>/u)?.[1] ?? '';
+    expect([...bar.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Studio'], ['/talent', '1 in 360 Talent'], ['/showcase', 'Showcase'], ['/#learn-section', 'Learn'], ['/team', 'Team']]);
     expect(html(StartPage)).toContain('id="learn-section"');
     expect(reloads('/showcase')).toBe(true);
     expect(reloads('/studio')).toBe(false);

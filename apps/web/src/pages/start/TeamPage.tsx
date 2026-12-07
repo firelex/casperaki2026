@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 
+import { SiteHeader } from '../../layout/SiteHeader';
+
 interface Founder {
   readonly name: string;
   readonly role: string;
@@ -41,12 +43,8 @@ export const FOUNDERS: readonly Founder[] = [
 export function TeamPage() {
   return (
     <div className="landing start-page">
-      <header className="start-bar" data-solid="true">
-        <Link to="/" aria-label="Casperaki start page">
-          <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={162} height={19} className="block h-[19px] w-auto" />
-        </Link>
-      </header>
-      <main className="px-5 pb-24 pt-32 sm:px-8">
+      <SiteHeader />
+      <main className="px-5 pb-24 pt-16 sm:px-8">
         <p className="text-[15px] text-white/60">Team</p>
         <h1 className="landing-display mt-3 max-w-[18ch] text-[clamp(36px,4vw,56px)]">The songwriters behind Casperaki.</h1>
         <section aria-labelledby="team-why" className="mt-6 max-w-[60ch]">

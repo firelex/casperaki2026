@@ -1,49 +1,42 @@
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../auth/AuthContext';
 import { useSession } from '../state/session';
-import { AccountMenu } from './AccountMenu';
-import { TasksMenu } from './TasksMenu';
+import { SectionNav, SiteHeader, type SectionLink } from './SiteHeader';
 
 /**
- * The navigation of every signed-in page, the editor included: wordmark,
- * page links, one "New song" action and the account menu, 44 px high on
- * every page. `compact`: the editor's (solid background, as its own control
- * bar sits below). While a song is
- * open, its title is a link back to it (the view it was left in), so the
- * sound library and the other pages are a click away from the song.
+ * The header of Studio's pages: the site's header (SiteHeader, as on every page) and Studio's own row under it: Songs,
+ * the open song, Sounds, Singers, Melodies (Suggestions for admins), with Hum a song and New song on the right.
+ * `compact`: the editor's: the site's header only, as the editor's own control bar sits below. While a song is open,
+ * its title in the row is a link back to it (the view it was left in).
  */
 let lastSongPath: string | undefined;
 
 export function AppHeader({ compact = false }: { compact?: boolean }) {
+  const { pathname } = useLocation();
+  if (pathname.startsWith('/editor/')) lastSongPath = pathname;
+  return <SiteHeader>{compact ? null : <StudioNav />}</SiteHeader>;
+}
+
+function StudioNav() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { pathname } = useLocation();
   const { activeSong } = useSession();
-  const inSong = pathname.startsWith('/editor/');
-  if (inSong) lastSongPath = pathname;
   const songPath = activeSong ? (lastSongPath?.startsWith(`/editor/${activeSong.id}/`) ? lastSongPath : `/editor/${activeSong.id}/timeline`) : undefined;
+  const links: SectionLink[] = [
+    { label: 'Songs', to: '/studio', end: true },
+    ...(activeSong && songPath ? [{ label: `♪ ${activeSong.project.title}`, to: songPath, title: `Back to ${activeSong.project.title}` }] : []),
+    { label: 'Sounds', to: '/sounds', end: true },
+    { label: 'Singers', to: '/singers', end: true },
+    { label: 'Melodies', to: '/melodies', end: true },
+    ...(user?.isAdmin ? [{ label: 'Suggestions', to: '/suggestions', end: true }] : []),
+  ];
   return (
-    <header className={`h-11 shrink-0 border-b border-line/60 ${compact ? 'bg-bg' : ''}`}>
-      <div className="flex h-full items-center gap-6 px-4 sm:gap-10">
-        <Link to="/" className="shrink-0" aria-label="Casperaki start page">
-          <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={140} height={16} className="block h-[16px] w-auto" />
-        </Link>
-        {/* The page links from 1024 px up (a tablet held upright has them in the account menu: they do not fit beside the actions). */}
-        <nav className="hidden h-full items-center gap-6 text-[15px] lg:flex" aria-label="Main">
-          <HeaderLink to="/studio">Songs</HeaderLink>
-          {activeSong && songPath ? (
-            <HeaderLink to={songPath} lit={inSong} title={`Back to ${activeSong.project.title}`}>
-              {`♪ ${activeSong.project.title}`}
-            </HeaderLink>
-          ) : null}
-          <HeaderLink to="/sounds">Sounds</HeaderLink>
-          <HeaderLink to="/singers">Singers</HeaderLink>
-          <HeaderLink to="/melodies">Melodies</HeaderLink>
-          {user?.isAdmin ? <HeaderLink to="/suggestions">Suggestions</HeaderLink> : null}
-        </nav>
-        <div className="ml-auto flex items-center gap-3">
-          <TasksMenu />
+    <SectionNav
+      label="Studio"
+      links={links}
+      actions={
+        <>
           <button
             type="button"
             onClick={() => navigate('/hum')}
@@ -58,26 +51,8 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
           >
             New song
           </button>
-          <AccountMenu song={activeSong && songPath ? { to: songPath, title: activeSong.project.title } : undefined} />
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function HeaderLink({ to, lit = false, title, children }: { to: string; lit?: boolean; title?: string; children: string }) {
-  return (
-    <NavLink
-      to={to}
-      end
-      title={title}
-      className={({ isActive }) =>
-        `flex h-full min-w-0 max-w-[220px] shrink-0 items-center whitespace-nowrap border-b-2 transition-colors ${
-          isActive || lit ? 'border-accent text-white' : 'border-transparent text-white/60 hover:text-white'
-        }`
+        </>
       }
-    >
-      <span className="truncate">{children}</span>
-    </NavLink>
+    />
   );
 }

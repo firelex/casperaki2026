@@ -8,6 +8,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The pages carry the site's header: a visitor who is not signed in.
+vi.mock('../src/auth/AuthContext', () => ({ useAuth: () => ({ user: null, signIn: () => undefined, signOut: async () => undefined }) }));
+
 import type { Song } from '@casperaki/song-schema';
 
 import type { ProductionLesson } from '../src/schools/production/lesson';

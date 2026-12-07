@@ -2,6 +2,8 @@ import '@fontsource-variable/archivo/wdth.css';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
+import { SiteHeader } from '../../layout/SiteHeader';
+
 import './tv.css';
 import { SOURCE_FILES } from './sources';
 import { ARTISTS, VIDEOS, type MusicVideo } from './videos';
@@ -43,13 +45,9 @@ export function TvPage() {
   const [playing, setPlaying] = useState<string | undefined>(undefined);
   return (
     <div className="landing tv-page min-h-full">
-      <header className="flex items-center justify-between gap-6 px-5 py-5 sm:px-8">
-        <Link to="/" reloadDocument aria-label="Casperaki start page">
-          <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={162} height={19} className="block h-[19px] w-auto" />
-        </Link>
-        <h1 className="text-[16px] text-white/75">Showcase</h1>
-      </header>
-      <main>
+      <SiteHeader />
+      <main className="pt-8">
+        <h1 className="landing-display px-5 pb-4 text-[clamp(30px,3vw,44px)] sm:px-8">Showcase</h1>
         {isolationError ? (
           <p className="px-5 pb-4 text-[15px] text-err sm:px-8" role="alert">
             {isolationError}

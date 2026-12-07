@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 
 import { talentApi, talentCastingsQueryKey, type TalentCasting } from '../api/talent';
-import { TalentTop } from './TalentHeader';
+import { TalentHeader, TalentTop } from './TalentHeader';
 
 /** How often the list is asked again while a casting is in the making. */
 export const POLL_MS = 5000;
@@ -77,8 +77,9 @@ export function TalentPage() {
     refetchInterval: (query) => (query.state.data && anyInTheMaking(query.state.data) ? POLL_MS : false),
   });
   return (
-    <div className="landing min-h-screen px-5 py-8 sm:px-8">
-      <div className="mx-auto max-w-[960px]">
+    <div className="landing min-h-screen">
+      <TalentHeader />
+      <div className="mx-auto box-content max-w-[960px] px-5 py-8 sm:px-8">
         <TalentTop trail={[{ label: 'Your castings' }]} />
         <div className="mb-6 flex flex-wrap items-end gap-4">
           <h1 className="landing-display min-w-0 flex-1 text-[30px]">Your castings</h1>

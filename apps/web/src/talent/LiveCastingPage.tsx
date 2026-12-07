@@ -14,7 +14,7 @@ import { liveCasting, liveCastingJudges, liveCastingQueryKey, liveJudgesQueryKey
 import { useCastingJudges } from '../state/castingJudges';
 import { LiveCastingPlayer } from './LiveCastingPlayer';
 import { LoadingCard, loadingSteps } from './LoadingCard';
-import { TalentTop } from './TalentHeader';
+import { TalentHeader, TalentTop } from './TalentHeader';
 
 /** The watch page's last crumb: the song's title from the castings list (while it loads, or for a casting not in it:
  *  "Casting"). */
@@ -141,11 +141,14 @@ export function LiveCastingPage() {
   }, [news, pendingJudges, judgesReady, refetch]);
   const judgesPart = judges.data && !('state' in judges.data) ? judges.data : null;
   return (
-    <div className="landing min-h-screen px-4 py-3">
+    <div className="landing min-h-screen">
+      <TalentHeader />
+      <div className="px-4 py-3">
       <TalentTop trail={[{ label: 'Your castings', to: '/talent' }, { label: castingCrumb(castings.data, songId) }]} className="mb-3" />
       {manifest.isPending || (manifest.data && !ready) ? <PreparingStage /> : null}
       {needsRapper && manifest.error ? <RapperChoice message={manifest.error.message} /> : manifest.isError ? <p className="text-red-300">{manifest.error.message}</p> : null}
       {ready ? <LiveCastingPlayer key={ready.key} manifest={ready} stats={search.has('stats')} judges={judgesPart} judgesError={judgesFailure(judges.error)} /> : null}
+      </div>
     </div>
   );
 }

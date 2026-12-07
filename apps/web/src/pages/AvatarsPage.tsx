@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { avatarsApi, avatarsQueryKey, type AvatarInfo } from '../api/avatars';
 import { singersApi, singersQueryKey, type SingerInfo } from '../api/singers';
-import { TalentTop } from '../talent/TalentHeader';
+import { TalentHeader, TalentTop } from '../talent/TalentHeader';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -25,8 +25,9 @@ export function AvatarsPage() {
   const avatars = useQuery({ queryKey: avatarsQueryKey, queryFn: ({ signal }) => avatarsApi.list(signal) });
   const singers = useQuery({ queryKey: singersQueryKey, queryFn: ({ signal }) => singersApi.list(signal), staleTime: 60_000 });
   return (
-    <div className="landing min-h-screen px-5 py-8 text-white sm:px-8">
-      <main>
+    <div className="landing min-h-screen text-white">
+      <TalentHeader />
+      <main className="px-5 py-8 sm:px-8">
         <div className="mx-auto flex max-w-[960px] flex-col gap-6">
           <TalentTop trail={[{ label: 'Your singers' }]} className="" />
           <div className="flex items-end gap-4">

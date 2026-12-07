@@ -2,6 +2,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import type { ReactNode } from 'react';
 
 import { useAuth } from '../../auth/AuthContext';
+import { SectionNav, SiteHeader } from '../../layout/SiteHeader';
 import { ArrangementHero } from './ArrangementHero';
 import { Screenshot } from './Screenshot';
 
@@ -17,7 +18,7 @@ export function LandingPage() {
   const { signIn } = useAuth();
   return (
     <div className="landing min-h-full">
-      <Nav onSignIn={signIn} />
+      <Nav />
       <main>
         <Hero onStart={signIn} />
         <Difference />
@@ -44,24 +45,20 @@ function PrimaryButton({ onClick, children }: { onClick(): void; children: React
   );
 }
 
-function Nav({ onSignIn }: { onSignIn(): void }) {
+/** The site's header (SiteHeader, as on every page) with this page's sections in Studio's row under it. */
+function Nav() {
   return (
-    <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-bg/85 backdrop-blur">
-      <Wrap className="flex h-16 items-center justify-between gap-6">
-        <a href="/" aria-label="Casperaki start page">
-          <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={162} height={19} className="block h-[19px] w-auto" />
-        </a>
-        <nav className="hidden md:flex items-center gap-8 text-[15px] text-white/70" aria-label="Page sections">
-          <a href="#how" className="landing-link">How it works</a>
-          <a href="#control" className="landing-link">What you control</a>
-          <a href="#sounds" className="landing-link">Where the sound comes from</a>
-          <a href="#faq" className="landing-link">Questions</a>
-        </nav>
-        <button type="button" onClick={onSignIn} className="landing-btn landing-btn-quiet">
-          Sign in
-        </button>
-      </Wrap>
-    </header>
+    <SiteHeader>
+      <SectionNav
+        label="Page sections"
+        links={[
+          { label: 'How it works', to: '#how' },
+          { label: 'What you control', to: '#control' },
+          { label: 'Where the sound comes from', to: '#sounds' },
+          { label: 'Questions', to: '#faq' },
+        ]}
+      />
+    </SiteHeader>
   );
 }
 

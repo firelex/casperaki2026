@@ -1,6 +1,8 @@
 import '@fontsource-variable/archivo/wdth.css';
-import type { CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, type CSSProperties } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+
+import { SiteHeader } from '../../layout/SiteHeader';
 
 import { SCHOOL_ENTRIES } from '../../schools/entries';
 import { srcSet } from './images';
@@ -67,32 +69,23 @@ const SLIDE_SECONDS = 6;
 /** The start page, for everyone (signed in or not): the opening (the apps' pictures behind the owner's headline, the
  *  journey under it), the three Casperaki apps, Learn, Inside Casperaki (real screens) and a footer, under a bar that
  *  stays at the top. Once per browser session the reveal plays first (useReveal). Copy: docs/superpowers/specs/
- *  2026-12-05-homepage-copy.md. `signedIn`: the bar's button opens Studio (else: Sign in). */
-export function StartPage({ signedIn = false }: { signedIn?: boolean }) {
+ *  2026-12-05-homepage-copy.md. The bar is the site's header (SiteHeader), see-through over the opening. */
+export function StartPage() {
   const { revealing, skip } = useReveal();
   const current = useHeroSlide(SLIDES.length, SLIDE_SECONDS);
   const scrolled = useScrolled(24);
+  // The header's Learn link (/#learn-section, from any page): scroll to the section, also when it is followed again.
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash, key]);
   const step = JOURNEY.findIndex((j) => (j.slides as readonly number[]).includes(current));
   const cycle = { '--slides': SLIDES.length, '--slide': `${SLIDE_SECONDS}s` } as CSSProperties;
   return (
     <div className="landing start-page">
       {revealing ? <Reveal onSkip={skip} /> : null}
       <div className={revealing ? 'start-rise' : undefined}>
-        <header className="start-bar" data-solid={scrolled ? 'true' : undefined}>
-          <Link to="/" aria-label="Casperaki start page" className="shrink-0">
-            <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={162} height={19} className="block h-[17px] w-auto sm:h-[20px]" />
-          </Link>
-          <nav aria-label="Casperaki" className="start-bar-links">
-            <Link to="/studio">Studio</Link>
-            <Link to="/talent">1 in 360 Talent</Link>
-            <Link to="/showcase" reloadDocument>Showcase</Link>
-            <a href="#learn-section">Learn</a>
-            <Link to="/team">Team</Link>
-          </nav>
-          <Link to={signedIn ? '/studio' : '/sign-in'} className="start-bar-button">
-            {signedIn ? 'Open Studio' : 'Sign in'}
-          </Link>
-        </header>
+        <SiteHeader overlay solid={scrolled} />
         <section className="start-hero" style={cycle} aria-labelledby="start-title">
           <div className="start-hero-pictures" aria-hidden="true">
             {SLIDES.map((s, i) => (

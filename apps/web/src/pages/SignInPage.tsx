@@ -6,6 +6,7 @@
 // sign-in, which comes back here.
 import "@fontsource-variable/archivo/wdth.css";
 import { useEffect, useState, type FormEvent } from "react";
+import { SiteHeader } from "../layout/SiteHeader";
 
 import { auth } from "../api/auth";
 import { BrainError } from "../api/client";
@@ -97,19 +98,7 @@ export function SignInView({
         aria-hidden="true"
       />
 
-      <header>
-        <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center px-4 sm:px-8">
-          <a href="/" aria-label="Casperaki home">
-            <img
-              src="/brand/casperaki-logo.svg"
-              alt="Casperaki"
-              width={162}
-              height={19}
-              className="block h-[19px] w-auto"
-            />
-          </a>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="flex flex-1 items-center justify-center px-4 py-12">
         <div className="sign-in-card w-full max-w-[420px] rounded-[20px] p-6 sm:p-8">

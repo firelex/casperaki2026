@@ -5,6 +5,9 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The pages carry the site's header; its tasks menu (an @teamsuzie/ui dropdown) cannot load in this browser-less file.
+vi.mock('../src/layout/TasksMenu', () => ({ TasksMenu: () => null }));
+
 // React Query runs no polling on a server (it tells one by there being no window): this file plays a browser's page,
 // whose window events (focus, online) never fire here.
 vi.hoisted(() => {

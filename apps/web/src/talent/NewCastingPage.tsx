@@ -7,7 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { talentApi, talentCastingsQueryKey, talentSingersQueryKey, talentSongsQueryKey, type NewCasting, type TalentSinger, type TalentSong } from '../api/talent';
 import { liveCastingQueriesKey } from '../api/liveCasting';
-import { TalentTop } from './TalentHeader';
+import { TalentHeader, TalentTop } from './TalentHeader';
 import { castingPlayerPath } from './TalentPage';
 
 import { BACKSTORY_MAX } from '../api/avatars';
@@ -240,8 +240,9 @@ export function NewCastingPage() {
     setRapperId(null);
   };
   return (
-    <div className="landing min-h-screen px-5 py-8 sm:px-8">
-      <div className="mx-auto flex max-w-[960px] flex-col gap-8">
+    <div className="landing min-h-screen">
+      <TalentHeader />
+      <div className="mx-auto box-content flex max-w-[960px] flex-col gap-8 px-5 py-8 sm:px-8">
         <TalentTop trail={[{ label: 'New casting' }]} className="" />
         <h1 className="landing-display text-[30px]">New casting</h1>
         <Step n={1} title="Your singer">

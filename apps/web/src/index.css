@@ -534,45 +534,79 @@ body {
   }
 }
 
-/* The bar: logo, links and the sign-in (or Open Studio) button. It stays at the top: clear over the opening, solid
- * once the page scrolls (useScrolled). On a phone: the logo and the button. */
-.start-bar {
+/* The site's header, the same on every page (layout/SiteHeader.tsx): the logo, the sections (the current one with the
+ * red line under it), and the tasks and account menu, or Sign in; a section's own row under it (.site-section). It
+ * stays at the top. Over the start page's opening it is see-through until the page scrolls (data-overlay). */
+.site-header {
   position: sticky;
   top: 0;
   z-index: 30;
+  flex-shrink: 0;
+  font-family: 'Archivo Variable', var(--font-sans);
+  font-stretch: 100%;
+  background: rgb(13 13 23 / 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  transition: background-color 300ms, border-color 300ms;
+}
+.site-header[data-overlay] {
+  margin-bottom: -57px;
+}
+.site-header[data-overlay]:not([data-solid]) {
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom-color: transparent;
+}
+.site-bar {
   display: flex;
   align-items: center;
   gap: 32px;
-  height: 72px;
-  margin-bottom: -72px;
+  height: 56px;
   padding: 0 20px;
-  border-bottom: 1px solid transparent;
-  transition: background-color 300ms, border-color 300ms;
 }
-.start-bar[data-solid] {
-  background: rgb(13 13 23 / 0.92);
-  backdrop-filter: blur(10px);
-  border-bottom-color: rgb(255 255 255 / 0.08);
-}
-.start-bar-links {
-  display: flex;
+.site-links {
+  display: none;
+  align-self: stretch;
   gap: 26px;
   font-size: 16px;
 }
-.start-bar-links a,
-.start-footer-links a {
-  color: rgb(255 255 255 / 0.78);
-  transition: color 150ms;
+.site-link {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  color: rgb(255 255 255 / 0.72);
+  transition: color 150ms, border-color 150ms;
 }
-.start-bar-links a:hover,
-.start-footer-links a:hover {
+.site-link:hover {
   color: #fff;
 }
-.start-bar-button {
+.site-link[aria-current='page'],
+.site-link.is-on {
+  color: #fff;
+  border-bottom-color: var(--color-accent);
+}
+.site-section {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 44px;
+  padding: 0 20px;
+  border-top: 1px solid rgb(255 255 255 / 0.06);
+  font-size: 15px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.site-section-links {
+  display: flex;
+  align-self: stretch;
+  gap: 24px;
+}
+.site-sign-in {
   display: inline-flex;
   align-items: center;
-  height: 40px;
-  margin-left: auto;
+  height: 36px;
   padding: 0 18px;
   border-radius: 999px;
   background: var(--color-accent);
@@ -581,11 +615,37 @@ body {
   font-weight: 600;
   transition: box-shadow 200ms;
 }
-.start-bar-button:hover {
+.site-sign-in:hover {
   box-shadow: 0 0 24px rgb(255 0 0 / 0.55);
 }
-#learn-section {
-  scroll-margin-top: 72px;
+.site-menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 18px;
+}
+.site-menu-button:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+@media (min-width: 640px) {
+  .site-bar,
+  .site-section {
+    padding: 0 32px;
+  }
+}
+@media (min-width: 1024px) {
+  .site-links {
+    display: flex;
+  }
+}
+/* Sections reached by a link (#…) are not hidden under the header and its row. */
+#learn-section,
+.landing section[id] {
+  scroll-margin-top: 104px;
 }
 .start-footer-links {
   display: flex;
@@ -593,22 +653,12 @@ body {
   gap: 10px 22px;
   font-size: 15px;
 }
-@media (min-width: 640px) {
-  .start-bar {
-    padding: 0 32px;
-  }
+.start-footer-links a {
+  color: rgb(255 255 255 / 0.78);
+  transition: color 150ms;
 }
-@media (max-width: 640px) {
-  .start-bar {
-    height: 60px;
-    margin-bottom: -60px;
-  }
-  .start-bar-links {
-    display: none;
-  }
-  #learn-section {
-    scroll-margin-top: 60px;
-  }
+.start-footer-links a:hover {
+  color: #fff;
 }
 
 /* Inside Casperaki: real screens of the app in a grid, the mixing console and the production lesson largest. Each screen sits on black with its
@@ -1008,7 +1058,7 @@ body {
     transform: scaleX(1);
   }
   .start-journey-label,
-  .start-bar,
+  .site-header,
   .start-app-screen img {
     transition: none;
   }

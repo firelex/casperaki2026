@@ -7,6 +7,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
+// The pages carry the site's header: a visitor who is not signed in.
+vi.mock('../src/auth/AuthContext', () => ({ useAuth: () => ({ user: null, signIn: () => undefined, signOut: async () => undefined }) }));
+
 // The player's state hooks subscribe to the audio player, which a server render cannot: an idle player.
 vi.mock('../src/audio/useLivePlayer', () => ({
   useLiveState: () => ({ status: 'idle', key: undefined, durationSec: 0, step: '', error: undefined, laneNames: [], muted: [], solo: [], looping: false, loopRange: undefined }),

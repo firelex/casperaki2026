@@ -111,7 +111,7 @@ export function App() {
       <BrainEvents />
       <Suspense fallback={<PageSplash />}>
       <Routes>
-        <Route path="/" element={<StartPage signedIn />} />
+        <Route path="/" element={<StartPage />} />
         <Route path="/showcase" element={<TvPage />} />
         <Route path="/showcase/:artist" element={<ArtistPage />} />
         <Route path="/imprint" element={<LegalPage title="Imprint" />} />

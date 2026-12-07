@@ -1,6 +1,8 @@
 import '@fontsource-variable/archivo/wdth.css';
 import { Link } from 'react-router-dom';
 
+import { SiteHeader } from '../../layout/SiteHeader';
+
 import { EXAMPLE_CASTINGS } from './castings';
 
 /** 1 in 360 Talent for visitors who are not signed in (/talent): what it is, how a casting works, and three example
@@ -27,15 +29,8 @@ const STEPS: ReadonlyArray<{ title: string; body: string }> = [
 export function TalentInfoPage() {
   return (
     <div className="landing start-page">
-      <header className="start-bar" data-solid="true">
-        <Link to="/" aria-label="Casperaki start page">
-          <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={162} height={19} className="block h-[19px] w-auto" />
-        </Link>
-        <Link to="/sign-in?return_to=%2Ftalent" className="start-bar-button">
-          Sign in
-        </Link>
-      </header>
-      <main className="mx-auto max-w-[1240px] px-5 pb-24 pt-32 sm:px-8">
+      <SiteHeader />
+      <main className="mx-auto max-w-[1240px] px-5 pb-24 pt-16 sm:px-8">
         <p className="text-[15px] text-white/60">1 in 360 Talent</p>
         <h1 className="landing-display mt-3 max-w-[18ch] text-[clamp(36px,4.4vw,64px)]">Your singer. Four judges. One audition.</h1>
         <p className="mt-5 max-w-[56ch] text-[18px] leading-[1.55] text-white/80">
