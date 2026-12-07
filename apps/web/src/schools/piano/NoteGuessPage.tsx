@@ -10,14 +10,14 @@ import { Score } from '../../editor/sequencer/Score'
 import { SchoolHeader } from '../../layout/SchoolHeader'
 import { BANK, LinePicker, SITUATIONS, type Situation } from './lines'
 import { useMidiKeyboard } from './midi'
-import { DEFAULT_RANGE, judge, keyName, pickNote, SLIDER_HIGH, SLIDER_LOW, type GuessRange } from './noteGuess'
+import { DEFAULT_GUESS, guessAbc, judge, keyName, pickNote, SLIDER_HIGH, SLIDER_LOW, type GuessSettings, type Question } from './noteGuess'
 import { pianoPayload } from './pianoSound'
 import { pianoVoice } from './pianoVoice'
 import { read, readSchoolMode, write } from './settings'
 import { typingLabels, useTypedKeys } from './typing'
 import { clipFile, VOICE_DIR } from './voiceLines'
 
-const STORE = 'casperaki.school.guessRange'
+const STORE = 'casperaki.school.guessSettings'
 /** Wrong tries on one note before its key lights up. */
 const SHOW_AFTER = 2
 /** How long "Right!" stays before the next note (ms). */
@@ -27,21 +27,23 @@ const LABELS = typingLabels()
 /** The tutor's lines that name no note (this game does not know which hand or finger plays). */
 const PLAIN = Object.fromEntries(SITUATIONS.map((s) => [s, BANK[s].filter((l) => !l.includes('{'))])) as unknown as Record<Situation, readonly string[]>
 
-function readRange(): GuessRange {
+function readSettings(): GuessSettings {
   const raw = read(STORE)
-  if (raw === null) return DEFAULT_RANGE
-  const r = JSON.parse(raw) as GuessRange
-  if (typeof r.low !== 'number' || typeof r.high !== 'number' || typeof r.whiteOnly !== 'boolean') throw new Error(`Guess the notes: the remembered range ${raw} is not a range`)
-  return r
+  if (raw === null) return DEFAULT_GUESS
+  const g = JSON.parse(raw) as GuessSettings
+  const ok = typeof g.low === 'number' && typeof g.high === 'number' && [g.treble, g.bass, g.sharps, g.flats].every((x) => typeof x === 'boolean')
+  if (!ok) throw new Error(`Guess the notes: the remembered settings ${raw} are not settings`)
+  return g
 }
 
 export function NoteGuessPage() {
-  const [range, setRangeState] = useState<GuessRange>(readRange)
-  const setRange = (r: GuessRange) => {
+  const [range, setRangeState] = useState<GuessSettings>(readSettings)
+  const setRange = (r: GuessSettings) => {
     setRangeState(r)
     write(STORE, JSON.stringify(r))
   }
-  const [target, setTarget] = useState<number | undefined>(undefined)
+  const [question, setQuestion] = useState<Question | undefined>(undefined)
+  const target = question?.pitch
   const [said, setSaid] = useState<string | undefined>(undefined)
   const [right, setRight] = useState(0)
   const [tries, setTries] = useState(0)
@@ -71,8 +73,14 @@ export function NoteGuessPage() {
     }
   }
 
-  const next = (r: GuessRange, previous: number | undefined) => {
-    setTarget(pickNote(r, previous, Math.random))
+  const next = (r: GuessSettings, previous: number | undefined) => {
+    try {
+      setQuestion(pickNote(r, previous, Math.random))
+      setError(undefined)
+    } catch (err) {
+      setQuestion(undefined)
+      setError(err instanceof Error ? err.message : String(err))
+    }
     setMissesHere(0)
   }
   const start = () => {
@@ -116,10 +124,10 @@ export function NoteGuessPage() {
   useEffect(() => () => pianoVoice.allOff(), [])
 
   // A new range while playing: the next note comes from it.
-  const changeRange = (r: GuessRange) => {
+  const changeRange = (r: GuessSettings) => {
     if (r.low > r.high) return
     setRange(r)
-    if (target !== undefined && (target < r.low || target > r.high)) next(r, undefined)
+    if (question !== undefined) next(r, undefined)
   }
 
   const shown = target !== undefined && missesHere >= SHOW_AFTER
@@ -137,6 +145,13 @@ export function NoteGuessPage() {
     </label>
   )
 
+  const check = (label: string, field: 'treble' | 'bass' | 'sharps' | 'flats') => (
+    <label className="inline-flex min-h-[44px] items-center gap-2 text-[14px] text-white/80">
+      <input type="checkbox" checked={range[field]} onChange={(e) => changeRange({ ...range, [field]: e.target.checked })} className="h-5 w-5" />
+      {label}
+    </label>
+  )
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-white">
       <SchoolHeader />
@@ -149,12 +164,14 @@ export function NoteGuessPage() {
           <p className="text-[14px] leading-snug text-white/65">A note appears on the staff. Play its key: on a MIDI keyboard, with the letters on your computer keys, or by tapping the keys.</p>
           {slider('Lowest note', range.low, (v) => changeRange({ ...range, low: v }))}
           {slider('Highest note', range.high, (v) => changeRange({ ...range, high: v }))}
-          <label className="inline-flex min-h-[44px] items-center gap-2 text-[14px] text-white/80">
-            <input type="checkbox" checked={range.whiteOnly} onChange={(e) => changeRange({ ...range, whiteOnly: e.target.checked })} className="h-5 w-5" />
-            White keys only
-          </label>
+          <div className="grid grid-cols-2 gap-x-3">
+            {check('Treble clef', 'treble')}
+            {check('Bass clef', 'bass')}
+            {check('Sharps ♯', 'sharps')}
+            {check('Flats ♭', 'flats')}
+          </div>
           <button type="button" onClick={start} className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-emerald-400 px-5 text-[17px] font-semibold text-black hover:bg-emerald-300">
-            {target === undefined ? '● Start' : '↻ Start again'}
+            {question === undefined ? '● Start' : '↻ Start again'}
           </button>
           {said ? (
             <p className="rounded-[10px] bg-sky-400/15 px-3 py-1.5 text-[17px] font-medium text-sky-50" role="status" aria-live="polite">
@@ -178,18 +195,7 @@ export function NoteGuessPage() {
             {target === undefined ? (
               <p className="py-16 text-center text-[17px] text-white/55">Set the lowest and highest note, then press Start.</p>
             ) : (
-              <Score
-                notes={[{ pitch: target, start: 0, length: 4, hand: target >= 60 ? ('right' as const) : ('left' as const) }]}
-                beats={4}
-                songKey="C"
-                bpm={60}
-                beat={undefined}
-                meter={4}
-                grandStaff
-                staffOf={(n) => (n.hand === 'right' ? 'treble' : 'bass')}
-                keepCase
-                caption=""
-              />
+              <Score abc={guessAbc(question!)} notes={[]} beats={4} songKey="C" bpm={60} beat={undefined} caption="" />
             )}
           </div>
           <div className="min-h-0 flex-1 px-4 pb-2">

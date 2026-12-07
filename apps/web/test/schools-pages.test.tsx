@@ -147,14 +147,14 @@ describe('guess the notes (owner 2026-12-07)', () => {
   it('is linked from the piano school page', () => {
     expect(at('/schools/piano')).toContain('href="/schools/piano/notes"');
   });
-  it('has the lowest and highest note sliders, white keys only, Start, and the keyboard with the computer keys', () => {
+  it('has the lowest and highest note sliders, treble/bass/sharps/flats boxes, Start, and the keyboard', () => {
     const html = at('/schools/piano/notes');
     expect(text(html)).toContain('Guess the notes');
     expect(html).toContain('aria-label="Lowest note"');
     expect(html).toContain('aria-label="Highest note"');
-    expect(text(html)).toContain('Lowest note: C4');
+    expect(text(html)).toContain('Lowest note: F3');
     expect(text(html)).toContain('Highest note: G4');
-    expect(text(html)).toContain('White keys only');
+    for (const box of ['Treble clef', 'Bass clef', 'Sharps ♯', 'Flats ♭']) expect(text(html)).toContain(box);
     expect(text(html)).toContain('Start');
     expect(html).toContain('aria-label="Keyboard"');
   });
