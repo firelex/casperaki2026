@@ -72,6 +72,8 @@ export function NoteGuessPage() {
   const [question, setQuestion] = useState<Question | undefined>(undefined)
   const target = question?.pitch
   const [said, setSaid] = useState<string | undefined>(undefined)
+  // What the last wrong try played, named for the child ("You played C3").
+  const [played, setPlayed] = useState<string | undefined>(undefined)
   // Every try, oldest first: right or not.
   const [results, setResults] = useState<readonly boolean[]>([])
   const right = results.filter(Boolean).length
@@ -133,6 +135,7 @@ export function NoteGuessPage() {
     if (!on || target === undefined || busy.current) return
     const verdict = judge(target, pitch)
     setResults((r) => [...r, verdict === 'right'])
+    setPlayed(verdict === 'right' ? undefined : keyName(pitch))
     if (verdict === 'right') {
       say('checkupTick')
       busy.current = true
@@ -203,6 +206,7 @@ export function NoteGuessPage() {
           {said ? (
             <p className="rounded-[10px] bg-sky-400/15 px-3 py-1.5 text-[17px] font-medium text-sky-50" role="status" aria-live="polite">
               {said}
+              {played ? <span className="mt-1 block text-[14px] font-normal text-sky-100/80">You played {played}.</span> : null}
             </p>
           ) : null}
           {question !== undefined ? <Scoreboard right={right} wrong={wrong} recent={results.slice(-RECENT)} /> : null}
@@ -214,7 +218,7 @@ export function NoteGuessPage() {
           ) : null}
         </aside>
         <section className="flex min-w-0 flex-1 flex-col">
-          <div className="mx-auto w-full max-w-[520px] shrink-0 p-3">
+          <div className="mx-auto w-full max-w-[520px] shrink-0 p-3" data-question={question?.pitch}>
             {target === undefined ? (
               <p className="py-16 text-center text-[17px] text-white/55">Set the lowest and highest note, then press Start.</p>
             ) : (
