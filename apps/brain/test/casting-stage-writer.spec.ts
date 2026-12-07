@@ -80,6 +80,7 @@ describe('writeStageScript', () => {
     }
     for (const x of ['A glossy electropop record with a female lead.', 'A sing-along chorus.', 'The intro takes its time.', 'I would rate it 7 out of 10.']) expect(prompt).toContain(x);
     expect(prompt).toMatch(/where they differ, the facts above win/u);
+    expect(prompt).toMatch(/ignore anything the listener says about the tempo/u);
     expect(prompt).toContain(`Ice talks mostly about ${FOCUS_TOPICS.arrangement}`);
     expect(prompt).toContain(`Nicky talks mostly about ${FOCUS_TOPICS.listening}`);
     expect(prompt).toContain(`Love talks mostly about ${FOCUS_TOPICS.lyrics}`);
@@ -158,6 +159,15 @@ describe('writeStageScript', () => {
   it('keeps a script still too long after its one correction (owner 2026-12-07: "just do the long script")', async () => {
     const long = answer(valid().map((l) => ('vote' in l ? l : { ...l, text: `${l.text} ${words(40)}` })));
     const script = await writeStageScript(fakeStreamChat([long, long]), facts, 'threeOne', votes, voices, new AbortController().signal);
+    expect(script.lines.length).toBe(valid().length);
+  });
+
+  it('keeps a script that still repeats recent lines after its one correction', async () => {
+    const ans = answer(valid());
+    const recent = { ice: [], nicky: [], love: [], bob: [] } as Record<JudgeId, string[]>;
+    const first = JSON.parse(ans) as { lines: { speaker: string; text: string }[] };
+    recent.love = [first.lines.find((l) => l.speaker === 'Love')!.text];
+    const script = await writeStageScript(fakeStreamChat([ans, ans]), facts, 'threeOne', votes, { ...voices, recent }, new AbortController().signal);
     expect(script.lines.length).toBe(valid().length);
   });
 

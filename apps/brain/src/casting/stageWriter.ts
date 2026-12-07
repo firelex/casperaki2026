@@ -191,7 +191,7 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
         `\n\nThe song: "${facts.title}"${facts.genre ? `, ${facts.genre}` : ''}, ${facts.tempoWord}, in ${facts.key}. ` +
         `Its instruments: ${facts.instruments.join(', ')}. ${n} sang these parts of it: ${facts.performedSections.join(', ')}.\n${quotes}\n\n` +
         `Facts about the music (exact, from the song file):\n${facts.music.map((f) => `  ${f}`).join('\n')}\n\n` +
-        `What a listener heard (a music-listening AI played the song; impressions, good on the voice, the words and the mood, often wrong about genre labels, instruments and numbers: where they differ, the facts above win; never read out its numbers or quote it as a machine):\n` +
+        `What a listener heard (a music-listening AI played the song; impressions, good on the voice, the words and the mood, often wrong about genre labels, instruments and numbers: where they differ, the facts above win; ignore anything the listener says about the tempo: the song is ${facts.bpm} BPM, ${facts.tempoWord}; never read out its numbers or quote it as a machine):\n` +
         `  Its description: ${facts.listening.description}\n  The song's best points for the charts: ${facts.listening.best}\n  What most holds it back: ${facts.listening.holdsBack}\n  Its overall rating: ${facts.listening.rating}\n\n` +
         `This episode's subjects (each judge talks mostly about theirs, in their own voice; any judge may still react to the others):\n${JUDGES.map((j) => `  ${j.name} talks mostly about ${FOCUS_TOPICS[voices.focus[j.id]]}.`).join('\n')}\n\nWrite the scene.`,
     },
@@ -252,9 +252,12 @@ export async function writeStageScript(
     return answer;
   };
   const base = messages(facts, outcome, votes, voices);
-  const check = (answer: string, maxWords: number = STAGE_WORDS[1]) => {
+  const check = (answer: string, corrected = false) => {
     const { lines, problems, malformed } = readAnswer(answer, facts);
-    return { lines, problems: malformed ? problems : [...problems, ...stageScriptProblems(lines, votes, maxWords), ...repeatedLineProblems(lines, voices.recent)] };
+    if (malformed) return { lines, problems };
+    // The corrected script is kept even when still too long or still repeating recent lines (owner 2026-12-07: "just
+    // do the long script"; repeats of the song's own facts are hard to avoid on a song cast again).
+    return { lines, problems: [...problems, ...stageScriptProblems(lines, votes, corrected ? Number.POSITIVE_INFINITY : STAGE_WORDS[1]), ...(corrected ? [] : repeatedLineProblems(lines, voices.recent))] };
   };
 
   const first = await ask(base);
@@ -262,8 +265,7 @@ export async function writeStageScript(
   let lines = a.lines;
   if (a.problems.length > 0) {
     const again = await ask([...base, { role: 'assistant', content: first }, { role: 'user', content: `Your script breaks these rules:\n- ${a.problems.join('\n- ')}\nWrite the whole script again, with every problem fixed, as JSON only.` }]);
-    // A corrected script still too long is kept (owner 2026-12-07: "just do the long script"): only a longer video.
-    const b = check(again, Number.POSITIVE_INFINITY);
+    const b = check(again, true);
     if (b.problems.length > 0) {
       throw new Error(
         `casting writer: the stage script still breaks its rules after one correction: ${b.problems.join('; ')} (the first answer's problems: ${a.problems.join('; ')}). The corrected answer: ${again} The first answer: ${first}`,
