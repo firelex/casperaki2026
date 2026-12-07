@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseMidi, watchMidi, type MidiStatus } from '../src/schools/piano/midi'
-import { PianoVoice, pianoZones } from '../src/schools/piano/pianoVoice'
+import { noteNumber, PianoVoice, pianoZones } from '../src/schools/piano/pianoVoice'
 
 describe('reading a MIDI keyboard', () => {
   it('reads note-on, note-off and note-on with velocity 0, on any channel, and nothing else', () => {
@@ -43,6 +43,10 @@ describe('reading a MIDI keyboard', () => {
 })
 
 describe('the piano sampler', () => {
+  it('reads the instruments\' note names, lower case as the engine writes them', () => {
+    expect(['c2', 'a#2', 'c#3', 'C4', 'F#3', 'Bb2'].map(noteNumber)).toEqual([36, 46, 49, 60, 54, 46])
+    expect(() => noteNumber('h4')).toThrow(/not a note name/)
+  })
   it('maps each long-note sample of the piano to its key and URL, and finds the nearest for any key', () => {
     const inst = { name: 'Piano', type: 'keys', samples: [{ id: 3, note: 'C4', type: 'longNote' }, { id: 4, note: 'E4', type: 'longNote' }, { id: 5, note: 'C4', type: 'shortNote' }] }
     const zones = pianoZones([JSON.stringify(inst)], [

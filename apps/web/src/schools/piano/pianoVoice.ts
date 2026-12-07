@@ -12,11 +12,11 @@ export interface Zone {
 
 const STEPS: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 
-/** "C4" = 60, "F#3" = 54, "Bb2" = 46. */
+/** "C4" = 60, "F#3" = 54, "Bb2" = 46; the engine writes them lower case ("a#2"). */
 export function noteNumber(note: string): number {
-  const m = /^([A-G])([#b]?)(-?\d)$/u.exec(note)
+  const m = /^([A-Ga-g])([#b]?)(-?\d)$/u.exec(note)
   if (!m) throw new Error(`noteNumber: "${note}" is not a note name`)
-  return (Number(m[3]) + 1) * 12 + STEPS[m[1]!]! + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0)
+  return (Number(m[3]) + 1) * 12 + STEPS[m[1]!.toUpperCase()]! + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0)
 }
 
 /** The piano's long-note samples by key, from a payload's instruments and samples. */
