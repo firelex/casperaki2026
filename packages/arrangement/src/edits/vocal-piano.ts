@@ -2,7 +2,7 @@
 // sing yet, so the preview window plays the melody (one note per syllable,
 // same pitch and length) on an acoustic piano instead.
 
-import { parseSong, type Song } from '@casperaki/song-schema';
+import { aceInstrumentOfTrack, isTakeFresh, parseSong, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
 
 import { loadValidatedCatalog, type ValidatedCatalogEntry } from '../catalog/validated-catalog.js';
 import { instrumentDefinitionFromCatalog } from '../orchestrate/index.js';
@@ -69,27 +69,35 @@ export function vocalAsPiano(song: Song, track: string): { song: Song; piano: Va
 }
 
 /**
- * The song as playback plays it while its melody has no lyrics (owner 2026-11-28: the piano the detail view plays
- * the vocal on, "over the song with the rest of the instruments"): the lead track, keeping its name (its mixer strip,
- * mute and solo), plays its notes on `previewPiano`, without the vocal effects; everything else as it is. `song`
- * itself when the lead has no notes or any note carries a word (lyrics written: the takes sing it).
+ * Whether a section's lead is voiced: a sung lead take that still fits the section (muted too: the user chose that
+ * silence), or a rap over it (sung takes are muted under a rap). A stale take is not heard, so it does not count.
+ */
+function leadVoiced(song: Song, segment: string): boolean {
+  return song.aiArtifacts.some((a) => {
+    const at = a.attachedTo;
+    if (at.scope !== 'segment' || at.segment !== segment || at.instrument === undefined) return false;
+    if (at.instrument === LEAD_VOCAL_TRACK && (SUNG_TAKE_KINDS as readonly string[]).includes(a.kind)) return isTakeFresh(song, a);
+    return aceInstrumentOfTrack(at.instrument) === 'rap';
+  });
+}
+
+/**
+ * The song as playback plays it before its melody is sung (owner 2026-11-28: the piano the detail view plays the vocal
+ * on, "over the song with the rest of the instruments"; 2026-12-07: also once the lyrics are written, until it is sung):
+ * the lead track, keeping its name (its mixer strip, mute and solo), plays its notes on `previewPiano` in every section
+ * whose lead is not voiced (no sung take that still fits, no rap), without the vocal effects; the voiced sections and
+ * everything else as they are. `song` itself when no section's lead needs the piano.
  */
 export function wordlessMelodyAsPiano(song: Song): Song {
   if (!song.instrumentDefinitions.some((d) => d.name === LEAD_VOCAL_TRACK)) return song;
-  let notes = 0;
-  for (const payload of Object.values(song.arrangement)) {
-    for (const bar of payload.overrides?.[LEAD_VOCAL_TRACK]?.bars ?? []) {
-      for (const events of Object.values(bar.notes ?? {})) {
-        for (const e of events ?? []) {
-          const ev = e as { type: string; fullWord?: string };
-          if (ev.type !== 'vocalNote') continue;
-          if (ev.fullWord !== undefined) return song;
-          notes++;
-        }
-      }
-    }
-  }
-  if (notes === 0) return song;
+  const hasNotes = (bars: readonly { notes?: Record<string, readonly unknown[] | undefined> }[]) =>
+    bars.some((bar) => Object.values(bar.notes ?? {}).some((evs) => (evs ?? []).some((e) => (e as { type: string }).type === 'vocalNote')));
+  const unsung = new Set(
+    Object.entries(song.arrangement)
+      .filter(([name, payload]) => hasNotes(payload.overrides?.[LEAD_VOCAL_TRACK]?.bars ?? []) && !leadVoiced(song, name))
+      .map(([name]) => name),
+  );
+  if (unsung.size === 0) return song;
   const piano = previewPiano();
   const arrangement: Song['arrangement'] = {};
   for (const [name, payload] of Object.entries(song.arrangement)) {
@@ -98,18 +106,21 @@ export function wordlessMelodyAsPiano(song: Song): Song {
       arrangement[name] = payload;
       continue;
     }
+    // A voiced section: its takes sing, the lead's notes stay silent on the piano.
     const bars = (part.bars ?? []).map((bar) => ({
       ...bar,
-      notes: Object.fromEntries(
-        Object.entries(bar.notes ?? {}).map(([beat, events]) => [
-          beat,
-          (events ?? []).map((e) => {
-            const ev = e as { type: string; note: unknown; duration: number };
-            if (ev.type !== 'vocalNote' || typeof ev.note !== 'number') return e;
-            return { type: 'note', note: ev.note, duration: ev.duration };
-          }),
-        ]),
-      ),
+      notes: unsung.has(name)
+        ? Object.fromEntries(
+            Object.entries(bar.notes ?? {}).map(([beat, events]) => [
+              beat,
+              (events ?? []).map((e) => {
+                const ev = e as { type: string; note: unknown; duration: number };
+                if (ev.type !== 'vocalNote' || typeof ev.note !== 'number') return e;
+                return { type: 'note', note: ev.note, duration: ev.duration };
+              }),
+            ]),
+          )
+        : {},
     }));
     const { [LEAD_VOCAL_TRACK]: _fx, ...signalProcessors } = payload.signalProcessors ?? {};
     arrangement[name] = { ...payload, overrides: { ...payload.overrides, [LEAD_VOCAL_TRACK]: { ...part, bars } }, signalProcessors } as typeof payload;

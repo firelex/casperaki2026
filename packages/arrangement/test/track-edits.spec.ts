@@ -226,3 +226,30 @@ describe('track edits on a song with thin-section partner tracks', () => {
     otherTracksSame(song, renewed, 'Pad 2');
   });
 });
+
+// Owner 2026-12-07 ("If I could be boss"): strings and brass follow the melody, and a track given another sound still
+// does (the generator writes it): its notes are the ones it played before the edit.
+describe('a track given another sound still follows the melody', () => {
+  for (const family of ['popStrings', 'popBrass'] as const) {
+    it(`${family}: the same notes before and after changeSound`, () => {
+      let song: Song | undefined;
+      let lane: string | undefined;
+      for (let i = 0; i < 60 && !lane; i++) {
+        const s = orchestrate({ genre: 'schlager', key: 'D', bpm: 120, seed: `follow-edited-${family}-${i}` });
+        const def = s.instrumentDefinitions.find((d) => laneFamilyOf(d.name) === family);
+        if (def) {
+          song = s;
+          lane = def.name;
+        }
+      }
+      if (!song || !lane) throw new Error(`no schlager song with a ${family} track in 60 seeds`);
+      const def = song.instrumentDefinitions.find((d) => d.name === lane)!;
+      // Schlager offers one strings sound (violins): the edit picks it again, still an edit.
+      const soundId = family === 'popStrings' ? def.id : familySoundPool(family, 'schlager').find((e) => e.id !== def.id)!.id;
+      const { song: edited } = editTrack(song, { kind: 'changeSound', track: lane, soundId });
+      expect(JSON.stringify(edited.generator)).toContain('changeSound');
+      const notes = (s: Song) => JSON.stringify(s.songStructure.map((seg) => s.arrangement[seg.name]!.overrides[lane!] ?? null));
+      expect(notes(edited)).toBe(notes(song));
+    });
+  }
+});

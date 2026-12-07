@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { vocalTakeFingerprint } from '@casperaki/song-schema';
 import { applyLyricsFirst, LEARN_PIANO_ID, notesAsPiano, orchestrate, previewPiano, vocalAsPiano, wordlessMelodyAsPiano } from '../src/index.js';
 
 describe('vocalAsPiano', () => {
@@ -46,12 +47,49 @@ describe('wordlessMelodyAsPiano (playback of a melody without lyrics)', () => {
     }
   });
 
-  it('a melody with lyrics is left as it is', () => {
-    const withWords = applyLyricsFirst(full, {
-      verse: ['Met you at the corner store', 'A name I do not know', 'You said it was nothing', 'But I could see it show'],
-      chorus: ['Hold me closer in the light', 'We could stay up all the night', 'Every heartbeat feels so right', 'Hold me closer hold me tight'],
-    });
-    expect(wordlessMelodyAsPiano(withWords)).toBe(withWords);
+  const lyrics = {
+    verse: ['Met you at the corner store', 'A name I do not know', 'You said it was nothing', 'But I could see it show'],
+    chorus: ['Hold me closer in the light', 'We could stay up all the night', 'Every heartbeat feels so right', 'Hold me closer hold me tight'],
+  };
+  const sha = (c: string) => c.repeat(64);
+  const takeOn = (song: typeof full, segment: string, o: { fresh: boolean; muted?: boolean }) => ({
+    id: `take-${segment}`,
+    kind: 'soulx-vocal' as const,
+    modelId: 'soulx',
+    modelVersion: 'v1',
+    conditioning: { hashes: [o.fresh ? vocalTakeFingerprint(song, segment, 'Vocal') : sha('0')] },
+    output: { uri: `takes/${segment}.wav`, sha256: sha('a') },
+    attachedTo: { scope: 'segment' as const, segment, instrument: 'Vocal' },
+    ...(o.muted ? { muted: true } : {}),
+  });
+  const pianoSections = (song: typeof full) =>
+    Object.entries(song.arrangement).filter(([, a]) => (a.overrides['Vocal']?.bars ?? []).some((b) => Object.values(b.notes ?? {}).flat().some((e) => (e as { type: string }).type === 'note'))).map(([n]) => n);
+
+  // Owner 2026-12-07 ("If I could be boss": lyrics written, nothing sung, "I can't hear the piano lead").
+  it('a melody with lyrics but not yet sung plays on the piano too', () => {
+    const withWords = applyLyricsFirst(full, lyrics);
+    const out = wordlessMelodyAsPiano(withWords);
+    expect(out.instrumentDefinitions.find((d) => d.name === 'Vocal')!.lowLevelType).toBe('keysAcousticPiano');
+    expect(events(out, 'Vocal').map((e) => [e.type, e.note, e.duration])).toEqual(events(withWords, 'Vocal').map((e) => ['note', e.note, e.duration]));
+  });
+
+  it('a section with a sung take that still fits (muted too) has no piano; a stale take does not count', () => {
+    const withWords = applyLyricsFirst(full, lyrics);
+    const sections = Object.keys(withWords.arrangement).filter((n) => (withWords.arrangement[n]!.overrides['Vocal']?.bars ?? []).length > 0);
+    const [sung, muted, stale, ...rest] = sections;
+    const song = { ...withWords, aiArtifacts: [takeOn(withWords, sung!, { fresh: true }), takeOn(withWords, muted!, { fresh: true, muted: true }), takeOn(withWords, stale!, { fresh: false })] };
+    const playing = pianoSections(wordlessMelodyAsPiano(song));
+    expect(playing).not.toContain(sung);
+    expect(playing).not.toContain(muted);
+    expect(playing).toContain(stale);
+    for (const r of rest) expect(playing).toContain(r);
+  });
+
+  it('a song whose every section is sung is left as it is', () => {
+    const withWords = applyLyricsFirst(full, lyrics);
+    const sections = Object.keys(withWords.arrangement).filter((n) => (withWords.arrangement[n]!.overrides['Vocal']?.bars ?? []).some((b) => Object.keys(b.notes ?? {}).length > 0));
+    const song = { ...withWords, aiArtifacts: sections.map((n) => takeOn(withWords, n, { fresh: true })) };
+    expect(wordlessMelodyAsPiano(song)).toBe(song);
   });
 
   it('a song without a lead melody is left as it is', () => {

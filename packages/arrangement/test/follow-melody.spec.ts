@@ -109,7 +109,7 @@ describe('the guitar keeps its rhythm (owner: "the guitar also sounds fuller, al
 describe(`which parts follow the melody (owner: "everything that's written with playful gets adjusted, no matter the instrument")`, () => {
   const playful = { type: 'noteRelative', chord: 'C', octave: 5, direction: 'center', numberOfNotes: 5, note: 2, offset: 0, duration: 0.5 };
   const stab = [{ type: 'note', note: 60, duration: 0.25 }, { type: 'note', note: 64, duration: 0.25 }];
-  it('guitar and keys always; any other part only where the playful style wrote it', () => {
+  it('guitar, keys, strings and brass always; any other part only where the playful style wrote it', () => {
     const played = bar([[0, [playful]], [1.5, [playful]]]);
     const stabs = bar([[0, stab], [0.75, stab]]);
     expect(followsMelody('guitar', stabs)).toBe(true);
@@ -117,6 +117,9 @@ describe(`which parts follow the melody (owner: "everything that's written with 
     expect(followsMelody('synths', played)).toBe(true);
     expect(followsMelody('pluckedSynths', played)).toBe(true);
     expect(followsMelody('popStrings', played)).toBe(true);
+    // strings and brass always (owner 2026-12-07)
+    expect(followsMelody('popStrings', stabs)).toBe(true);
+    expect(followsMelody('popBrass', stabs)).toBe(true);
     expect(followsMelody('synths', stabs)).toBe(false);
     expect(followsMelody('pluckedSynths', stabs)).toBe(false);
     expect(followsMelody('drums', played)).toBe(false);

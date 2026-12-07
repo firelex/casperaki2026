@@ -17,7 +17,11 @@
 // Guitar: a strum shorter than an eighth is a chop (fx1-fx4 of the virtual guitarist: muted strokes; owner: "fx 1 to
 // 4 are chops, 5 is a slide, 6 to 8 are the sound when you hit the body of the guitar"); the noises the pattern layers
 // on its strums go, and a knock on the body (fx6-fx8) marks the first bar of every four.
-// Only songs that carry the mark (FOLLOW_MELODY_PARAM, every fresh song) and only lanes the user did not edit.
+// Strings and brass follow it as the keys do (owner 2026-12-07: "brass and strings should be included in the
+// instruments where we adjust the pattern after the melody is written").
+// Only songs that carry the mark (FOLLOW_MELODY_PARAM, every fresh song). A track the user gave another sound or a new
+// pattern follows too: the generator still writes it (owner 2026-12-07, "If I could be boss": its strings and brass
+// had new sounds and patterns and were to follow the melody).
 
 import { formatBarBeat, parseBarBeat, type Rng } from '@casperaki/music-theory';
 
@@ -27,6 +31,8 @@ import type { SelectionResult } from '../selection/types.js';
 import type { SongStructure } from '@casperaki/song-schema';
 
 import { isPlayfulNote } from '../patterns/synths.js';
+import { chorusStringAccentsOn } from '../selection/index.js';
+import { segmentType } from './segment-type.js';
 import type { VocalBar, VocalResult } from '../vocals/types.js';
 
 /** Songs that carry this mark have guitar and keys follow the melody; songs made before it regenerate as they were. */
@@ -166,11 +172,11 @@ export function followGuitarBar(bar: BarPattern, shape: VocalShape, rng: Rng, ba
   return barOf(out);
 }
 
-/** Whether a bar of a part follows the melody: guitar and keys always; any other part (synths, plucked synths,
- *  strings...) where the playful style wrote it (owner 2026-12-05: "everything that's written with playful gets
+/** Whether a bar of a part follows the melody: guitar, keys, strings and brass always; any other part (synths,
+ *  plucked synths...) where the playful style wrote it (owner 2026-12-05: "everything that's written with playful gets
  *  adjusted, no matter the instrument"; a pattern such as plucked stabs keeps its rhythm). Drums and bass never. */
 export function followsMelody(family: string, bar: BarPattern): boolean {
-  if (family === 'guitar' || family === 'keys') return true;
+  if (family === 'guitar' || family === 'keys' || family === 'popStrings' || family === 'popBrass') return true;
   if (family === 'drums' || family === 'bass') return false;
   const evs = Object.values(bar.notes).flatMap((x) => x ?? []);
   return evs.length > 0 && evs.every(isPlayfulNote);
@@ -207,12 +213,13 @@ export function followKeysBar(bar: BarPattern, shape: VocalShape): BarPattern {
   return barOf(kept);
 }
 
-/** Guitar, keys and playful-written parts of a song with the mark follow the lead vocal of each section (lanes the user edited stay). */
-export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructure, selection: SelectionResult, patterns: PatternResult, vocals: VocalResult | undefined, edited: ReadonlySet<string>): PatternResult {
+/** Guitar, keys, strings, brass and playful-written parts of a song with the mark follow the lead vocal of each section. */
+export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructure, selection: SelectionResult, patterns: PatternResult, vocals: VocalResult | undefined): PatternResult {
   if (ctx.params.params?.[FOLLOW_MELODY_PARAM] !== true || !vocals) return patterns;
-  const lanes = selection.instruments.filter((i) => i.family !== 'drums' && i.family !== 'bass' && !edited.has(i.lane));
+  const lanes = selection.instruments.filter((i) => i.family !== 'drums' && i.family !== 'bass');
   if (lanes.length === 0) return patterns;
   const lead = new Map(vocals.segments.map((s) => [s.segmentName, s.bars]));
+  const accents = chorusStringAccentsOn(ctx);
   return {
     segments: patterns.segments.map((seg) => {
       const sung = lead.get(seg.segmentName);
@@ -224,6 +231,9 @@ export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructur
       for (const { lane, family } of lanes) {
         const part = seg.lanes[lane];
         if (!part) continue;
+        // A recipe's chorus string accents (string-accents.ts) play the owner's approved stab rhythm over the strings'
+        // chords, written after this: those strings are left as they are.
+        if (family === 'popStrings' && accents && segmentType(seg.segmentName) === 'chorus') continue;
         const rng = ctx.rng.fork(`arrangement-polish/follow-melody/${seg.segmentName}/${lane}`);
         next[lane] = {
           bars: part.bars.map((bar, b) => {
