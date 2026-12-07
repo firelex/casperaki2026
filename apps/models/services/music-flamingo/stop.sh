@@ -5,7 +5,7 @@ set -euo pipefail
 SESSION=music-flamingo
 PORT=8196
 if ! tmux has-session -t "=$SESSION" 2>/dev/null; then echo "$SESSION is not running" >&2; exit 1; fi
-tmux send-keys -t "=$SESSION" C-c
+tmux send-keys -t "=$SESSION:" C-c  # "=name:" (the session's pane): a bare "=name" is not a pane target
 for _ in $(seq 1 30); do tmux has-session -t "=$SESSION" 2>/dev/null || break; sleep 1; done
 tmux kill-session -t "=$SESSION" 2>/dev/null || true
 sleep 2
