@@ -90,7 +90,7 @@ export const PIANO: School<Exercise> = {
     const tap = listen ? { onPress: listen.press, keyLabels: listen.keyLabels } : {};
     const flat = (scale: number) => <Keyboard notes={range} beat={beat} bpm={bpm} scale={scale} middleC {...(lit ? { lit } : {})} {...tap} />;
     // The index above the 3D hands: only the keys the computer keys play, large enough to read their letters.
-    const index = <Keyboard notes={TYPED_INDEX} beat={beat} bpm={bpm} scale={1.25} {...(lit ? { lit } : {})} {...tap} />;
+    const index = <Keyboard notes={TYPED_INDEX} beat={beat} bpm={bpm} scale={0.95} {...(lit ? { lit } : {})} {...tap} />;
     const liveNotesNow = useMemo(() => liveNotes(exercise, held), [exercise, held]);
     if (!threeD) return <div className="flex h-full items-center justify-center overflow-x-auto px-4 pb-4 pt-2">{flat(1.8)}</div>;
     // 3D: the hands, with a slim flat keyboard above them showing which computer key plays which piano key.

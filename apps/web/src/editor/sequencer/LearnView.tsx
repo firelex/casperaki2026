@@ -88,7 +88,7 @@ export function Keyboard({
         <g key={k.midi}>
           <rect x={k.x * w + 0.5} y={0.5} width={w - 1} height={h} rx={3 * scale} fill={on.has(k.midi) ? colorOf(k.midi) : '#f4f4f2'} stroke="#2a2b30" {...press(k.midi)} />
           {keyLabels?.has(k.midi) ? (
-            <text x={k.x * w + w / 2} y={h - 40 * scale} textAnchor="middle" fontSize={9 * scale} fill="#9a9ca4" pointerEvents="none">
+            <text x={k.x * w + w / 2} y={h - 34 * scale} textAnchor="middle" fontSize={Math.max(11, 10 * scale)} fontWeight={700} fill="#55575f" pointerEvents="none">
               {keyLabels.get(k.midi)}
             </text>
           ) : null}
@@ -110,7 +110,7 @@ export function Keyboard({
           <g key={k.midi}>
             <rect x={k.x * w} y={0.5} width={w * 0.6} height={BLACK_H * scale} rx={2 * scale} fill={on.has(k.midi) ? colorOf(k.midi) : '#1b1c20'} stroke="#000" {...press(k.midi)} />
             {keyLabels?.has(k.midi) ? (
-              <text x={k.x * w + w * 0.3} y={BLACK_H * scale - 26 * scale} textAnchor="middle" fontSize={8 * scale} fill="#8a8c94" pointerEvents="none">
+              <text x={k.x * w + w * 0.3} y={BLACK_H * scale - 24 * scale} textAnchor="middle" fontSize={Math.max(10, 9 * scale)} fontWeight={700} fill="#d4d6dc" pointerEvents="none">
                 {keyLabels.get(k.midi)}
               </text>
             ) : null}
