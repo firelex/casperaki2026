@@ -6,8 +6,11 @@ who are not signed in, so they can see what the app does before signing in: Show
 
 ## Decided with the owner
 - **Studio** (signed-out /studio, today's LandingPage "Pop deserves better."): keeps its text, gains real screenshots
-  from the app, taken on Hold Me Now: arrangement view, piano roll with lyrics, Pro mixer, Sing window, assistant;
-  each next to the section of the page it illustrates.
+  from the app, taken on Hold Me Now, each next to the section of the page it illustrates. Builder's finding: the page
+  already has seven described screenshot slots (Placeholder: step-genre, step-draft, step-edit, step-render,
+  control-structure, control-sounds, control-render); the screenshots fill those, as their notes describe. (Proposed
+  to the owner first: arrangement, piano roll with lyrics, Pro mixer, Sing window, assistant; those without a section
+  on the page are left out, owner told.)
 - **1 in 360 Talent** (signed-out /talent; today it wrongly shows the Studio page): its own page. A short opening
   (your own singer auditions for the judges), how it works in four steps (design your singer in the dressing room and
   give them a voice; pick your song; the casting plays live: backstage, walk-on, the four judges, the performance of
