@@ -14,7 +14,7 @@ import express from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UserAvatars } from '../src/avatars/userAvatars.js';
-import { drawVerdict, talentCastings, type TalentCasting } from '../src/casting/talent.js';
+import { talentCastings, type TalentCasting } from '../src/casting/talent.js';
 import { EventHub } from '../src/events.js';
 import { createCastingRouter } from '../src/routes/casting.js';
 import { hashCanonical } from '../src/routes/songs.js';
@@ -36,23 +36,6 @@ function seeded(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-describe('the verdict draw', () => {
-  it('draws all three verdicts, about 30% four yeses, 40% three to one, 30% not this time', () => {
-    const random = seeded(360);
-    const counts = { fourYes: 0, threeOne: 0, notThisTime: 0 };
-    for (let i = 0; i < 2000; i++) counts[drawVerdict(random)] += 1;
-    expect(counts.fourYes / 2000).toBeCloseTo(0.3, 1);
-    expect(counts.threeOne / 2000).toBeCloseTo(0.4, 1);
-    expect(counts.notThisTime / 2000).toBeCloseTo(0.3, 1);
-    for (const n of Object.values(counts)) expect(n).toBeGreaterThan(0);
-  });
-  it('maps the random number onto the weights and refuses a broken random source', () => {
-    expect([0, 0.29, 0.3, 0.69, 0.7, 0.999].map((u) => drawVerdict(() => u))).toEqual(['fourYes', 'fourYes', 'threeOne', 'threeOne', 'notThisTime', 'notThisTime']);
-    expect(() => drawVerdict(() => 1)).toThrow(/not a number from 0 up to 1/);
-    expect(() => drawVerdict(() => Number.NaN)).toThrow(/NaN/);
-  });
-});
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const recipe = { pack: 'drophunter', parts: { body: '0' }, textures: {}, colors: {} };
@@ -161,7 +144,7 @@ describe('1 in 360', { timeout: 60_000 }, () => {
       (req as unknown as { user: unknown }).user = { id: 'me', email: 'me@example.com' };
       next();
     });
-    app.use(createTalentRouter({ store, tasks, avatars, voiceName: (_o, id) => ({ kesha: 'Kesha', karla: 'Karla' })[id] ?? null, random: () => random(), ownerOf: () => 'me' }));
+    app.use(createTalentRouter({ store, tasks, avatars, voiceName: (_o, id) => ({ kesha: 'Kesha', karla: 'Karla' })[id] ?? null, ownerOf: () => 'me' }));
     app.use(createCastingRouter({ store, tasks, isAdminRequest: () => false, ownerOf: () => 'me' }));
     const s = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
       const l = app.listen(0, '127.0.0.1', () => resolve(l));
@@ -270,7 +253,7 @@ describe('1 in 360', { timeout: 60_000 }, () => {
     expect(r.status).toBe(202);
     expect(r.body.casting).toMatchObject({ songId: SONGS.chorusRap, title: 'Chorus Rap', singerName: 'Kesha', avatarId: mia.id, rapperId: zoe.id, state: 'writing', percent: 0 });
     const script = store.listTasks('me', '').find((t) => t.kind === 'castingScript')!;
-    expect(script.options).toMatchObject({ outcome: 'fourYes', backstory: 'From Leeds.', thenSoundtrack: true, rapperId: zoe.id });
+    expect(script.options).toMatchObject({ outcome: 'judged', backstory: 'From Leeds.', thenSoundtrack: true, rapperId: zoe.id });
     // One under way for the song: refused.
     expect((await submit({ songId: SONGS.chorusRap, avatarId: mia.id, rapperId: zoe.id })).status).toBe(409);
     await tasks.idle();
@@ -305,7 +288,7 @@ describe('1 in 360', { timeout: 60_000 }, () => {
     tasks = makeTasks();
     const app = express();
     app.use(express.json());
-    app.use(createTalentRouter({ store, tasks, avatars, voiceName: () => 'Kesha', random: () => 0.5, ownerOf: () => 'me' }));
+    app.use(createTalentRouter({ store, tasks, avatars, voiceName: () => 'Kesha', ownerOf: () => 'me' }));
     const s = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
       const l = app.listen(0, '127.0.0.1', () => resolve(l));
     });

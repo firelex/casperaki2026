@@ -81,6 +81,26 @@ describe('starting a casting script', () => {
     refused(() => tasks.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'maybe' }), 400, 'invalid_outcome');
     refused(() => tasks.startCastingScript('someone', songId, { avatarId: mia.id, outcome: 'fourYes' }), 404, 'not_found');
   });
+  it('a judged casting (1 in 360) gets its votes from the listener\'s rating and the judges\' tastes', async () => {
+    sung('kesha');
+    const mia = avatar('kesha');
+    const judged = async (rating: number) => {
+      const t = new BackgroundTasks({
+        store,
+        events: new EventHub(),
+        hash: hashCanonical,
+        clock: () => new Date().toISOString(),
+        casting: { chat: fakeChat(), avatars, findSinger: () => ({ name: 'Kesha', description: null }), listening: fakeListening(join(dir, `r${rating}`), rating) },
+      });
+      const task = t.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'judged' });
+      await t.idle();
+      const done = store.getTask('me', task.id)!;
+      expect(done.message ?? null).toBeNull();
+      return storedCastingScript(done.result);
+    };
+    expect(await judged(9.5)).toMatchObject({ outcome: 'fourYes', votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'yes' } });
+    expect(await judged(2)).toMatchObject({ outcome: 'notThisTime', votes: { ice: 'no', nicky: 'no', love: 'no', bob: 'no' } });
+  });
   it('a new casting script is a stage script written in one call', async () => {
     sung('kesha');
     const mia = avatar('kesha');

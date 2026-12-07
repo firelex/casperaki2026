@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
 import { CancelledError } from '../sing/singTask.js';
-import { castNames, FOCUS_TOPICS, judgeCharacter, JUDGES, JURY_DYNAMIC, JURY_RULES, type Focus, type JudgeId, type Outcome, type Vote } from './cast.js';
+import { castNames, FOCUS_TOPICS, judgeCharacter, JUDGE_TASTES, JUDGES, JURY_DYNAMIC, JURY_RULES, type Focus, type JudgeId, type Outcome, type Vote } from './cast.js';
 import type { CastingFacts } from './facts.js';
 import type { RecentJudgeLines } from './judgeLines.js';
 import { GESTURES, type ScriptLine } from './writer.js';
@@ -98,8 +98,11 @@ export function stageScriptProblems(lines: readonly StageLine[], votes: Readonly
 const OUTCOME_WORDS: Readonly<Record<Outcome, string>> = {
   fourYes: 'The contestant goes through with four yeses.',
   threeOne: 'The contestant goes through, three votes to one.',
-  notThisTime: 'The contestant does not go through: every judge says no.',
+  notThisTime: 'The contestant does not go through: fewer than three judges say yes.',
 };
+
+/** Phrases the writer kept repeating from one casting to the next (owner 2026-12-07). */
+const WORN_OUT = ["Don't make me regret it", 'squeak'];
 
 const SHOW =
   'This is a short animated video in the style of a television talent show (like a music audition programme): a ' +
@@ -125,6 +128,7 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
     const recent = voices.recent[j.id];
     return (
       `${j.name}: ${judgeCharacter(j)}\n` +
+      `${j.name}'s taste in music: loves ${JUDGE_TASTES[j.id].loves}; put off by ${JUDGE_TASTES[j.id].offBy}.\n` +
       `Lines in ${j.name}'s voice (to show how ${j.name} talks; never reuse them or their jokes):\n${voices.examples[j.id].map((l) => `  "${l}"`).join('\n')}` +
       (recent.length > 0 ? `\nWhat ${j.name} said in recent episodes (never repeat these lines, their phrases, catchphrases or jokes):\n${recent.map((l) => `  "${l}"`).join('\n')}` : '')
     );
@@ -144,7 +148,9 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
         'in their own manner, and Ice gives his vote last, as the very last line of the scene. ' +
         "Every line of a judge fits that judge's vote: a judge voting no is unconvinced throughout (kind or harsh, as is their way), never praising the song " +
         'first and voting no later; a judge voting yes liked it. In this scene no judge changes their mind: ignore any advice below that says judges sometimes change their minds, ' +
-        'because here each judge\'s comments fit their vote from their first word. Never refer to a judge\'s vote before that judge has said it. Never read out numbers such as the tempo. ' +
+        'because here each judge\'s comments fit their vote from their first word. Each judge\'s vote comes from their taste in music (given below): a judge explains it through what they love or what puts them off in this song. ' +
+        `Never use these worn-out phrases: ${WORN_OUT.map((w) => `"${w}"`).join(', ')}. ` +
+        'Never refer to a judge\'s vote before that judge has said it. Never read out numbers such as the tempo. ' +
         "Ice is the funniest person on the panel because he is bone-dry: every line of his is short and deadpan, never exclaims and never gushes; his humour is the quiet understatement or the precise put-down, and even his praise is grudging.\n\n" +
         'Ground every opinion in the facts about the song below, so the comments could only be about this song: quote or play on its words, name its sounds, what the chorus adds, how the melody moves, how the song is built. Use only those facts; never invent musical details they do not give. ' +
         `Rules: every judge speaks at least twice: at least one line of opinion in the critique, then their vote line. Each judge has exactly one vote line, the line where they say their vote plainly, using the word "yes" or "no" in the text, ` +

@@ -1,34 +1,10 @@
 // 1 in 360's castings (docs/superpowers/specs/2026-12-05-talent-submit-design.md, "The brain's API for 1 in 360"): the
-// verdict the show draws when a casting is submitted, and each of the user's castings as it stands (its script being
+// user's castings as it stands (its script being
 // written, its soundtrack being voiced, ready, or failed), from the tasks behind it.
 
 import type { TaskRow, TaskStep } from '../store.js';
 import { CASTING_SOUNDTRACK_NOT_STARTED, castingOptionsOf, soundtrackScriptId } from '../tasks/tasks.js';
 import { scriptScenes, storedCastingScript } from './writer.js';
-
-export type Verdict = 'fourYes' | 'threeOne' | 'notThisTime';
-
-/** The verdict weights: most acts get through (the design's call; the owner may correct it). */
-export const VERDICT_WEIGHTS: readonly (readonly [Verdict, number])[] = [
-  ['fourYes', 0.3],
-  ['threeOne', 0.4],
-  ['notThisTime', 0.3],
-];
-
-/** The random source the brain draws verdicts with (tests pass a seeded one). */
-export const verdictRandom = (): number => Math.random();
-
-/** The show's verdict, drawn with `random` (a number in [0, 1), as Math.random gives). */
-export function drawVerdict(random: () => number): Verdict {
-  const u = random();
-  if (!(u >= 0 && u < 1)) throw new Error(`drawing the verdict: the random source gave ${u}, not a number from 0 up to 1`);
-  let edge = 0;
-  for (const [verdict, weight] of VERDICT_WEIGHTS) {
-    edge += weight;
-    if (u < edge) return verdict;
-  }
-  return VERDICT_WEIGHTS.at(-1)![0];
-}
 
 export type CastingState = 'writing' | 'voicing' | 'ready' | 'failed';
 

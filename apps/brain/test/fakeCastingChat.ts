@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // A fake language model for casting scripts: the director's show plan, and scene plans and lines that pass the
@@ -89,15 +89,16 @@ export function fakeStreamChat(answers: readonly string[], cutAfter?: number): C
 }
 
 /** The casting's listening deps with a fake music-listening model (src/casting/listening.ts): every answer names its
- *  question; the song "export" is an empty file in `dir`. */
-export function fakeListening(dir: string): CastingDeps['listening'] {
+ *  question, the rating answer gives `rating` out of 10; the song "export" is an empty file in `dir`. */
+export function fakeListening(dir: string, rating = 7): CastingDeps['listening'] {
   return {
-    listener: { describe: async (_audio: string, prompt: string) => `The listener on: ${prompt.slice(0, 40)}` },
+    listener: { describe: async (_audio: string, prompt: string) => (/rate/u.test(prompt) ? `I would rate it ${rating} out of 10.` : `The listener on: ${prompt.slice(0, 40)}`) },
     cacheDir: join(dir, 'listening'),
     exportSong: async () => {
+      mkdirSync(dir, { recursive: true });
       const f = join(dir, 'song.wav');
       writeFileSync(f, '');
-      return f;
+      return { path: f, seconds: 60 };
     },
   };
 }

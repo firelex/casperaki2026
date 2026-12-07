@@ -16,7 +16,7 @@ import { Router, type Request, type Response } from 'express';
 import type { UserAvatars } from '../avatars/userAvatars.js';
 import { songSinger, songSingers } from '../avatars/videoAvatars.js';
 import { performanceCut, isChorusSection } from '../casting/performanceCut.js';
-import { drawVerdict, talentCastings } from '../casting/talent.js';
+import { talentCastings } from '../casting/talent.js';
 import { performedRap, rapParts } from '../casting/video.js';
 import type { SongsStore } from '../store.js';
 import { TaskError, type BackgroundTasks } from '../tasks/tasks.js';
@@ -30,8 +30,6 @@ export interface TalentRouterDeps {
   readonly avatars?: UserAvatars;
   /** The name of one of the owner's singers (a voice), or null when there is no such singer (deleted). */
   readonly voiceName: (ownerId: string, singerId: string) => string | null;
-  /** Draws the show's verdict (verdictRandom; tests pass a seeded one). */
-  readonly random: () => number;
   readonly ownerOf: (req: Request) => string;
 }
 
@@ -93,7 +91,7 @@ export function createTalentRouter(deps: TalentRouterDeps): Router {
     try {
       deps.tasks.startCastingScript(owner, body.songId, {
         avatarId: body.avatarId,
-        outcome: drawVerdict(deps.random),
+        outcome: 'judged',
         ...(body.backstory !== undefined ? { backstory: body.backstory } : {}),
         ...(body.rapperId !== undefined ? { rapperId: body.rapperId } : {}),
         thenSoundtrack: true,

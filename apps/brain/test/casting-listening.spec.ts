@@ -20,12 +20,19 @@ describe('listeningNotes', () => {
     writeFileSync(audio, 'x');
     let exports = 0;
     const listener = fakeListener();
-    const exportSong = async () => (exports++, audio);
-    const notes = await listeningNotes({ listener, cacheDir: dir, exportSong }, 'abc123', new AbortController().signal);
-    expect(listener.asked).toEqual(Object.values(LISTENING_QUESTIONS));
+    const exportSong = async () => (exports++, { path: audio, seconds: 186.5 });
+    const song = { bpm: 120, key: 'A' };
+    const notes = await listeningNotes({ listener, cacheDir: dir, exportSong }, 'abc123', song, new AbortController().signal);
+    // Only the description is told the song file's tempo, key and length; the judgement questions are judged by ear.
+    expect(listener.asked).toEqual([
+      `Facts about this song (exact, from its project file): tempo 120 BPM, key A, length 3:07. ${LISTENING_QUESTIONS.description}`,
+      LISTENING_QUESTIONS.best,
+      LISTENING_QUESTIONS.holdsBack,
+      LISTENING_QUESTIONS.rating,
+    ]);
     expect(notes.description).toContain('answer to:');
     expect(Object.keys(notes).sort()).toEqual(['best', 'description', 'holdsBack', 'rating']);
-    const again = await listeningNotes({ listener, cacheDir: dir, exportSong }, 'abc123', new AbortController().signal);
+    const again = await listeningNotes({ listener, cacheDir: dir, exportSong }, 'abc123', song, new AbortController().signal);
     expect(again).toEqual(notes);
     expect(exports).toBe(1);
     expect(listener.asked).toHaveLength(4);
@@ -35,6 +42,6 @@ describe('listeningNotes', () => {
   it('fails loud when the listener fails', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'listen-'));
     const listener: MusicListener = { describe: async () => { throw new Error('Music Flamingo answered 503'); } };
-    await expect(listeningNotes({ listener, cacheDir: dir, exportSong: async () => join(dir, 'a.wav') }, 'v1', new AbortController().signal)).rejects.toThrow(/503/u);
+    await expect(listeningNotes({ listener, cacheDir: dir, exportSong: async () => ({ path: join(dir, 'a.wav'), seconds: 60 }) }, 'v1', { bpm: 100, key: 'C' }, new AbortController().signal)).rejects.toThrow(/503/u);
   });
 });

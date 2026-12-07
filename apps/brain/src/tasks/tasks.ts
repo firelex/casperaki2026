@@ -45,12 +45,12 @@ import { AddSingerOptionsSchema, MAX_RECORDING_SECONDS, recordingSeconds, runAdd
 import { buildAvatar, type AvatarBuildDeps } from '../avatars/avatarBuildTask.js';
 import type { UserAvatars } from '../avatars/userAvatars.js';
 import { songSinger } from '../avatars/videoAvatars.js';
-import { castNames, judgeFocus, JUDGES, verdictVotes, type JudgeId } from '../casting/cast.js';
+import { castNames, judgeFocus, JUDGES, outcomeOf, tasteVotes, verdictVotes, type JudgeId } from '../casting/cast.js';
 import { castingFacts, isChorus } from '../casting/facts.js';
 import { storedCastingScript } from '../casting/writer.js';
 import { writeStageScript } from '../casting/stageWriter.js';
 import { avatarPronouns } from '../avatars/pronouns.js';
-import { listeningNotes, type MusicListener } from '../casting/listening.js';
+import { listeningNotes, ratingOutOf10, type MusicListener } from '../casting/listening.js';
 import { drawLines, isStageScriptResult, JUDGE_LINE_EXAMPLES, judgeLineBank, RECENT_CASTINGS, recentJudgeLines, stageScriptLines } from '../casting/judgeLines.js';
 import { layOut, layOutPendingStage, layOutStage, layOutStageJudges, stagePerformanceOf, storedCastingTimeline, type CastingTimeline, type PendingStageTimeline, type StageTimeline } from '../casting/timeline.js';
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
@@ -215,7 +215,7 @@ export interface CastingDeps {
   readonly findSinger: (ownerId: string, singerId: string) => { name: string; description: string | null };
   /** The music-listening model (Music Flamingo) the judges' facts include, its answers' folder (kept per song
    *  version), and the song's export (the audio it listens to). */
-  readonly listening: { readonly listener: MusicListener; readonly cacheDir: string; readonly exportSong: (ownerId: string, songId: string) => Promise<string> };
+  readonly listening: { readonly listener: MusicListener; readonly cacheDir: string; readonly exportSong: (ownerId: string, songId: string) => Promise<{ path: string; seconds: number }> };
 }
 
 export interface CastingSoundtrackDeps {
@@ -322,7 +322,9 @@ export const soundtrackScriptId = (task: TaskRow): string => SoundtrackScriptSch
 const CastingOptionsSchema = z
   .object({
     avatarId: z.string().min(1),
-    outcome: z.enum(['fourYes', 'threeOne', 'notThisTime']),
+    /** 'judged' (1 in 360, since 2026-12-07): the judges vote by their tastes on the listener's rating, after the
+     *  listening; the others: the outcome chosen up front. */
+    outcome: z.enum(['fourYes', 'threeOne', 'notThisTime', 'judged']),
     title: z.string().min(1),
     singerName: z.string().min(1),
     singerDescription: z.string().nullable(),
@@ -712,8 +714,8 @@ export class BackgroundTasks {
     const project = store.getProject(ownerId, songId);
     const stored = project ? store.get(songId) : undefined;
     if (!project || !stored) throw new TaskError(404, 'not_found', 'There is no such song.');
-    const outcome = z.enum(['fourYes', 'threeOne', 'notThisTime']).safeParse(start.outcome);
-    if (!outcome.success) throw new TaskError(400, 'invalid_outcome', 'Choose the outcome: fourYes, threeOne or notThisTime.');
+    const outcome = z.enum(['fourYes', 'threeOne', 'notThisTime', 'judged']).safeParse(start.outcome);
+    if (!outcome.success) throw new TaskError(400, 'invalid_outcome', 'Choose the outcome: fourYes, threeOne, notThisTime or judged.');
     const avatar = typeof start.avatarId === 'string' ? c.avatars.get(ownerId, start.avatarId) : undefined;
     if (!avatar) throw new TaskError(400, 'unknown_avatar', `You have no avatar "${String(start.avatarId)}".`);
     const singerId = songSinger(store, ownerId, songId);
@@ -1255,10 +1257,10 @@ export class BackgroundTasks {
       throw new Error(`the casting soundtrack ${soundtrackTaskId} is gone or not finished: make the soundtrack again`);
     }
     const { scriptTask, script, singer } = this.castingSinger(ownerId, soundtrackScriptId(soundtrack));
-    const { votes } = storedCastingScript(scriptTask.result);
+    const { votes, outcome } = storedCastingScript(scriptTask.result);
     const wav = this.soundtrackWav(soundtrack.id);
     if (!existsSync(wav)) throw new Error(`the casting soundtrack's file is gone (${wav}): make the soundtrack again`);
-    return this.videoInputOf(ownerId, { timeline: storedCastingTimeline(soundtrack.result), song: parseSong(JSON.parse(soundtrack.input)), script, votes, singer, audio: wav, dancerIds, rapperId });
+    return this.videoInputOf(ownerId, { timeline: storedCastingTimeline(soundtrack.result), song: parseSong(JSON.parse(soundtrack.input)), script, outcome, votes, singer, audio: wav, dancerIds, rapperId });
   }
 
   /** The video engine's input for the live player's judges-pending scene of the owner's castingPerformance task: the
@@ -1273,7 +1275,8 @@ export class BackgroundTasks {
     const { script, singer } = this.castingSinger(ownerId, CastingPerformanceOptionsSchema.parse(performance.options).scriptTaskId);
     const audio = this.performanceFile(performance.id, PERFORMANCE_FILES.pending);
     if (!existsSync(audio)) throw new Error(`the casting performance's file is gone (${audio}): submit the casting again`);
-    return this.videoInputOf(ownerId, { timeline: pendingTimelineOf(performance), song: parseSong(JSON.parse(performance.input)), script, votes: verdictVotes(script.outcome, songIdOf(performance)), singer, audio, dancerIds, rapperId });
+    // The judges-pending scene has no verdicts: its votes are never shown, and a judged casting's are not decided yet.
+    return this.videoInputOf(ownerId, { timeline: pendingTimelineOf(performance), song: parseSong(JSON.parse(performance.input)), script, ...PENDING_VERDICT, singer, audio, dancerIds, rapperId });
   }
 
   /** The engine's input from a casting's timeline and audio (its levels and the voices' measured here). */
@@ -1283,6 +1286,7 @@ export class BackgroundTasks {
       timeline: CastingTimeline | PendingStageTimeline;
       song: Song;
       script: z.infer<typeof CastingOptionsSchema>;
+      outcome: CastingVideoInput['outcome'];
       votes: CastingVideoInput['votes'];
       singer: Parameters<typeof castingVideoInput>[0]['singer'];
       audio: string;
@@ -1304,7 +1308,7 @@ export class BackgroundTasks {
       title: a.script.title,
       // The casting's artist is its singer (the narrator and the judges call them by this name).
       artist: a.script.singerName,
-      outcome: a.script.outcome,
+      outcome: a.outcome,
       votes: a.votes,
       soundtrack: { path: a.audio, seconds: wavSeconds(a.audio), levels: wavLevels(a.audio, timeline.binSeconds) },
       singer: a.singer,
@@ -2311,7 +2315,6 @@ export class BackgroundTasks {
       const song = parseSong(JSON.parse(task.input));
       const avatar = c.avatars.get(task.ownerId, o.avatarId);
       if (!avatar) throw new TaskError(400, 'avatar_gone', `The avatar "${o.avatarName}" the casting was made for is gone: write the script again with another avatar.`);
-      const votes = verdictVotes(o.outcome, songIdOf(task));
       // Two steps: a music-listening model listens to the song (its answers kept per song version, so only the first
       // casting of a version waits), then one streamed call writes the judges' comments and votes (the line count as
       // its text).
@@ -2328,9 +2331,16 @@ export class BackgroundTasks {
       const notes = await listeningNotes(
         { listener: c.listening.listener, cacheDir: c.listening.cacheDir, exportSong: () => c.listening.exportSong(task.ownerId, songIdOf(task)) },
         this.deps.hash(task.input),
+        { bpm: song.bpm, key: song.key },
         signal,
       );
       listening = { ...listening, state: 'done', finishedAt: clock() };
+      // The votes: by the judges' tastes on the listener's rating, or the outcome chosen up front.
+      const votes =
+        o.outcome === 'judged'
+          ? tasteVotes(ratingOutOf10(notes.rating), { genre: genreOf(song), rap: rapParts(song, Number.POSITIVE_INFINITY).length > 0, bpm: song.bpm }, Math.random)
+          : verdictVotes(o.outcome, songIdOf(task));
+      const outcome = o.outcome === 'judged' ? outcomeOf(votes) : o.outcome;
       const facts = castingFacts(song, o.title, { name: o.singerName, description: o.singerDescription }, o.avatarName, o.backstory ?? null, avatarPronouns(avatar), notes);
       const startedAt = clock();
       const judgesStep = (state: TaskStep['state']): TaskStep => ({
@@ -2353,7 +2363,7 @@ export class BackgroundTasks {
         .slice(0, RECENT_CASTINGS)
         .map((t) => stageScriptLines(t.result));
       const voices = { examples, recent: recentJudgeLines(earlier), focus: judgeFocus(Math.random) };
-      const script = await writeStageScript(c.chat, facts, o.outcome, votes, voices, signal, (_line, i) => {
+      const script = await writeStageScript(c.chat, facts, outcome, votes, voices, signal, (_line, i) => {
         written = i + 1;
         judges = judgesStep('running');
         publish();
@@ -2437,6 +2447,15 @@ function resultInto(task: TaskRow, song: Song): Song {
 }
 
 /** A done castingPerformance task's judges-pending stage timeline (its result, with the music it picked). */
+/** A song's genre, which the judges' tastes need. */
+function genreOf(song: Song): string {
+  if (!song.genre) throw new Error('casting: the song has no genre, which the judges\' votes need');
+  return song.genre;
+}
+
+/** The verdict the engine is given for the judges-pending scene, which shows no verdict (no vote lines, no standing). */
+const PENDING_VERDICT = { outcome: 'notThisTime', votes: { ice: 'no', nicky: 'no', love: 'no', bob: 'no' } } as const;
+
 function pendingTimelineOf(performance: TaskRow): PendingStageTimeline {
   PerformanceResultSchema.parse(performance.result);
   const timeline = storedCastingTimeline(performance.result);

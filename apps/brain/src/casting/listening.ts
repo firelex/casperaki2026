@@ -13,7 +13,9 @@ import { z } from 'zod';
 
 import { CancelledError } from '../sing/singTask.js';
 
-/** The questions, in the order they are asked. */
+/** The questions, in the order they are asked. Only the description is told the song file's tempo, key and length (so
+ *  it does not invent them): given facts, the listener reasons from them instead of listening (2026-12-07 test: it
+ *  called a 3:06 song too short), so the judgement questions are asked by ear alone. */
 export const LISTENING_QUESTIONS = {
   description:
     'Describe this song as a music producer would: genre, instruments and sounds, the arrangement and how it changes from verse to chorus, the production, the vocals, the hook, and anything original or unusual.',
@@ -52,21 +54,33 @@ export class MusicFlamingoListener implements MusicListener {
  * exported (`exportSong` gives the audio file's path) and the four questions asked one after another.
  */
 export async function listeningNotes(
-  deps: { readonly listener: MusicListener; readonly cacheDir: string; readonly exportSong: () => Promise<string> },
+  deps: { readonly listener: MusicListener; readonly cacheDir: string; readonly exportSong: () => Promise<{ path: string; seconds: number }> },
   version: string,
+  song: { readonly bpm: number; readonly key: string },
   signal: AbortSignal,
 ): Promise<ListeningNotes> {
   if (!/^[0-9a-z]+$/iu.test(version)) throw new Error(`listening: "${version}" is not a song version`);
   const file = join(deps.cacheDir, `${version}.json`);
   if (existsSync(file)) return NotesSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
-  const audio = await deps.exportSong();
+  const exported = await deps.exportSong();
+  const total = Math.round(exported.seconds);
+  const facts = `Facts about this song (exact, from its project file): tempo ${song.bpm} BPM, key ${song.key}, length ${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}.`;
   const answers: Partial<Record<keyof ListeningNotes, string>> = {};
-  for (const [key, prompt] of Object.entries(LISTENING_QUESTIONS) as [keyof ListeningNotes, string][]) {
+  for (const [key, question] of Object.entries(LISTENING_QUESTIONS) as [keyof ListeningNotes, string][]) {
     if (signal.aborted) throw new CancelledError();
-    answers[key] = await deps.listener.describe(audio, prompt, signal);
+    answers[key] = await deps.listener.describe(exported.path, key === 'description' ? `${facts} ${question}` : question, signal);
   }
   const notes = NotesSchema.parse(answers);
   mkdirSync(deps.cacheDir, { recursive: true });
   writeFileSync(file, `${JSON.stringify(notes, null, 1)}\n`);
   return notes;
+}
+
+/** The rating out of 10 in the listener's answer to the rating question ("… as a 7 out of 10", "8.5/10"). */
+export function ratingOutOf10(answer: string): number {
+  const m = /(\d+(?:\.\d+)?)\s*(?:out of|\/)\s*10\b/iu.exec(answer);
+  if (!m) throw new Error(`listening: the listener's rating answer has no rating out of 10: "${answer.slice(0, 200)}"`);
+  const n = Number.parseFloat(m[1]!);
+  if (!(n >= 0 && n <= 10)) throw new Error(`listening: the listener's rating ${n} is not out of 10`);
+  return n;
 }

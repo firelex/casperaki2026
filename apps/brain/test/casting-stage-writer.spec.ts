@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CastingFacts } from '../src/casting/facts.js';
 import { stageScriptProblems, writeStageScript, type JudgeVoices, type StageLine } from '../src/casting/stageWriter.js';
 import { scriptScenes, storedCastingScript } from '../src/casting/writer.js';
-import { FOCUS_TOPICS, judgeFocus, type JudgeId, type Vote } from '../src/casting/cast.js';
+import { FOCUS_TOPICS, JUDGE_TASTES, judgeFocus, type JudgeId, type Vote } from '../src/casting/cast.js';
 import { fakeChat, fakeStreamChat } from './fakeCastingChat.js';
 
 const facts: CastingFacts = {
@@ -74,6 +74,11 @@ describe('writeStageScript', () => {
     const prompt = chat.prompts[0]!;
     expect(prompt).toContain('the arrangement adds Strings (3 parts against 2)');
     expect(prompt).toContain('refer to Kesha Moon as she/her');
+    for (const t of Object.values(JUDGE_TASTES)) {
+      expect(prompt).toContain(t.loves);
+      expect(prompt).toContain(t.offBy);
+    }
+    expect(prompt).toMatch(/never use these worn-out phrases[^.]*"Don't make me regret it"[^.]*"squeak"/iu);
     for (const x of ['A glossy electropop record with a female lead.', 'A sing-along chorus.', 'The intro takes its time.', 'I would rate it 7 out of 10.']) expect(prompt).toContain(x);
     expect(prompt).toMatch(/where they differ, the facts above win/u);
     expect(prompt).toContain(`Ice talks mostly about ${FOCUS_TOPICS.arrangement}`);

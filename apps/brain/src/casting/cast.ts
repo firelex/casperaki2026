@@ -3,6 +3,7 @@
 // speaking voices, the narrator, and how the outcome the user chose turns into each judge's vote.
 
 import { hashString } from './hash.js';
+import type { SongGenre } from '@casperaki/song-schema';
 
 export type JudgeId = 'ice' | 'nicky' | 'love' | 'bob';
 export interface Judge {
@@ -127,4 +128,77 @@ export function verdictVotes(outcome: Outcome, songId: string): Record<JudgeId, 
 /** The names of the cast besides the singer (lower case): a singer called one of these cannot be cast. */
 export function castNames(): string[] {
   return ['narrator', ...JUDGES.map((j) => j.name.toLowerCase())];
+}
+
+/** What each judge loves and what puts them off (owner 2026-12-07): words for the writer, and the numbers their vote
+ *  is worked out from. `genres`: how much a song's genre adds to (or takes from) the listener's rating out of 10 for
+ *  that judge; `rap`: a song with rap parts; `slow`: a song at 95 BPM or slower. */
+export interface JudgeTaste {
+  readonly loves: string;
+  readonly offBy: string;
+  readonly genres: Readonly<Record<SongGenre, number>>;
+  readonly rap: number;
+  readonly slow: number;
+}
+export const JUDGE_TASTES: Readonly<Record<JudgeId, JudgeTaste>> = {
+  ice: {
+    loves: 'classic songwriting, a strong melody, a big chorus, ballads done well',
+    offBy: 'over-production, gimmicks, lyrics with nothing to say',
+    genres: { ballad: 1.5, brightPop: 0, edm: -1, latin: -0.5, organicVibes: 1, rock: 0.5, schlager: -1, urban: -0.5, casperakiPop: 0, casperakiPopBubblegum: -1, casperakiPopCandidate: 0, casperakiTechno: -1.5, casperakiDanceExtended: -1 },
+    rap: -0.5,
+    slow: 0.5,
+  },
+  nicky: {
+    loves: 'hip-hop, urban, dance, edgy sounds, attitude, rap parts, Latin grooves',
+    offBy: 'anything timid, twee or dated, slow ballads',
+    genres: { ballad: -1.5, brightPop: 0, edm: 1, latin: 1.5, organicVibes: -0.5, rock: 0, schlager: -2, urban: 2, casperakiPop: 1, casperakiPopBubblegum: -1, casperakiPopCandidate: 0.5, casperakiTechno: 1, casperakiDanceExtended: 1 },
+    rap: 1.5,
+    slow: -1,
+  },
+  love: {
+    loves: 'catchy bright pop, sugar-sweet hooks, a chorus that lifts, Schlager',
+    offBy: 'dark or aggressive songs, a song without a clear chorus',
+    genres: { ballad: 0, brightPop: 2, edm: 0.5, latin: 1, organicVibes: 0, rock: -1, schlager: 1.5, urban: -0.5, casperakiPop: 1.5, casperakiPopBubblegum: 2, casperakiPopCandidate: 1.5, casperakiTechno: -1.5, casperakiDanceExtended: 0.5 },
+    rap: 0,
+    slow: 0,
+  },
+  bob: {
+    loves: 'heartfelt songs, ballads, 80s and 90s pop, organic and acoustic sounds, singalongs',
+    offBy: 'cold electronic tracks, harsh vocals',
+    genres: { ballad: 2, brightPop: 0, edm: -1, latin: 0, organicVibes: 1.5, rock: 0.5, schlager: 1, urban: -1, casperakiPop: -0.5, casperakiPopBubblegum: 0, casperakiPopCandidate: 0, casperakiTechno: -2, casperakiDanceExtended: -1 },
+    rap: -0.5,
+    slow: 1,
+  },
+};
+
+/** A judge votes yes when the rating, moved by their taste and a small random nudge, reaches this. */
+const YES_FROM = 7;
+/** At most this much either way: similar songs do not always get the same verdict. */
+const NUDGE = 1;
+const SLOW_BPM = 95;
+
+/**
+ * Each judge's vote on a song the listener rated `rating` out of 10: the rating, plus how the song's genre, rap parts
+ * and tempo sit with that judge's taste, plus a nudge of up to ±1 (`random`: from 0 up to 1). Throws for a genre a
+ * judge has no liking for.
+ */
+export function tasteVotes(rating: number, song: { readonly genre: string; readonly rap: boolean; readonly bpm: number }, random: () => number): Record<JudgeId, Vote> {
+  if (!(rating >= 0 && rating <= 10)) throw new Error(`the judges' votes: the rating ${rating} is not out of 10`);
+  return Object.fromEntries(
+    JUDGES.map((j) => {
+      const t = JUDGE_TASTES[j.id];
+      const genre = (t.genres as Record<string, number | undefined>)[song.genre];
+      if (genre === undefined) throw new Error(`the judges' votes: ${j.name} has no liking set for the genre "${song.genre}" (JUDGE_TASTES in cast.ts)`);
+      const u = random();
+      if (!(u >= 0 && u < 1)) throw new Error(`the judges' votes: the random source gave ${u}, not a number from 0 up to 1`);
+      const score = rating + genre + (song.rap ? t.rap : 0) + (song.bpm <= SLOW_BPM ? t.slow : 0) + (u * 2 - 1) * NUDGE;
+      return [j.id, score >= YES_FROM ? 'yes' : 'no'];
+    }),
+  ) as Record<JudgeId, Vote>;
+}
+
+/** The outcome of the votes: through with four or three yeses, otherwise not this time. */
+export function outcomeOf(votes: Readonly<Record<JudgeId, Vote>>): Outcome {
+  const yes = JUDGES.filter((j) => votes[j.id] === 'yes').length;
+  return yes === 4 ? 'fourYes' : yes === 3 ? 'threeOne' : 'notThisTime';
 }

@@ -19,7 +19,6 @@ import { UserAvatars } from '../src/avatars/userAvatars.js';
 import { LIVE_CROWD_PEOPLE, liveCastingKey } from '../src/casting/live.js';
 import { performanceLevels } from '../src/casting/video.js';
 import { layOut, layOutPendingStage, layOutStage, type CastingTimeline, type PendingStageTimeline } from '../src/casting/timeline.js';
-import { verdictVotes } from '../src/casting/cast.js';
 import { lineVoices } from '../src/casting/voices.js';
 import { storedCastingScript, type CastingScript, type ScriptLine } from '../src/casting/writer.js';
 import { EventHub } from '../src/events.js';
@@ -201,12 +200,13 @@ describe('the live casting', () => {
     });
     expect(m.durationSeconds).toBeCloseTo(perfEnd + 34, 3);
     // The scene is the pending one, its sound the performance piece; the engine took the performance and the hold end to
-    // end as the timeline's audio (as long as the pending timeline), and the votes drawn at submit.
+    // end as the timeline's audio (as long as the pending timeline).
     const input = planned[0]!.input;
     expect(input.timeline).toMatchObject({ format: 'stage', judgesPending: true, lines: [] });
     expect(input.audio.path).toBe(join(dir, 'files', 'perf-1', 'performance', 'performance-and-hold.wav'));
     expect(input.audio.durationSeconds).toBeCloseTo(perfEnd + 34, 1);
-    expect(input.votes).toEqual(verdictVotes('threeOne', songId));
+    // The waiting scene shows no verdict (a judged casting's votes are not decided yet): it is given none to show.
+    expect(input).toMatchObject({ outcome: 'notThisTime', votes: { ice: 'no', nicky: 'no', love: 'no', bob: 'no' } });
     expect((m.props as { input: { audio: { path: string } } }).input.audio.path).toBe(m.audioUrl);
     // Every judge's person is staged now: the judges' part needs no new files.
     expect(input.judges.map((j) => j.id).sort()).toEqual(['bob', 'ice', 'love', 'nicky']);
