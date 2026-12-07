@@ -33,7 +33,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-import { cameraDistance, handTimeline, handXAt, keyCenter, notesOfHand, pressAt, restingHandAt, WHITE_W, type FingeredNote, type Hand, type HandTimeline } from './pianoHandMotion';
+import { cameraAimZ, cameraDistance, handTimeline, handXAt, keyCenter, notesOfHand, pressAt, restingHandAt, WHITE_W, type FingeredNote, type Hand, type HandTimeline } from './pianoHandMotion';
 
 const WHITE_L = 0.15;
 const WHITE_H = 0.022;
@@ -444,10 +444,10 @@ export class PianoHandScene {
     // Seen from steeply above, far enough back for the keyboard's width and the hands' depth.
     const d = cameraDistance({ whiteKeys: whites, aspect: this.camera.aspect, fovDeg: this.camera.fov });
     const cx = width / 2;
+    const z = cameraAimZ(d, this.camera.fov);
     // Owner 2026-11-29: "maybe use an even steeper angle": about 83 degrees down.
-    this.camera.position.set(cx, d, d * 0.12);
-    // Aimed at the middle of the keys and the hands in front of them, so the keys start near the top of the view.
-    this.camera.lookAt(cx, 0, 0);
+    this.camera.position.set(cx, d, z + d * 0.12);
+    this.camera.lookAt(cx, 0, z);
     this.camera.updateProjectionMatrix();
   }
 }

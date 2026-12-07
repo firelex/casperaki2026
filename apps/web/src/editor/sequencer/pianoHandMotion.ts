@@ -174,8 +174,17 @@ export function cameraDistance({ whiteKeys, aspect, fovDeg }: { whiteKeys: numbe
   const width = Math.max(1, whiteKeys) * WHITE_W;
   const vHalf = Math.tan((fovDeg * Math.PI) / 360);
   const hHalf = vHalf * aspect;
-  // The keyboard plus room at either end (owner 2026-11-29: "make the zoom smaller on the piano hand").
-  const byWidth = ((width + 0.3) * 0.55) / hHalf;
+  // The keyboard plus a little room at either end (owner 2026-12-07: the keys and hands should fill the space).
+  const byWidth = ((width + 0.12) * 0.55) / hHalf;
   const byDepth = DEPTH_HALF / vHalf;
   return Math.max(byWidth, byDepth);
+}
+
+/** How deep the white keys are (m), from their front edge (z = 0) back. */
+export const KEY_DEPTH = 0.15;
+
+/** Where along the keys (z) the camera aims: the back of the keys just under the top of the view, so a tall box has
+ *  the keys at its top and the hands below them, not empty room above the keys (owner 2026-12-07). */
+export function cameraAimZ(distance: number, fovDeg: number): number {
+  return -KEY_DEPTH - 0.015 + distance * Math.tan((fovDeg * Math.PI) / 360);
 }
