@@ -201,7 +201,19 @@ function ExercisePractice<E extends SchoolExercise>({
   // The click only while playing: no timer runs while stopped.
   useMetronome({ click: click && playing, meter, bpm: audioBpm, player: patternPlayer });
 
+  // The school's opening (the piano school's spoken line) before the first Play of this visit.
+  const introDone = useRef(false);
+  const [introError, setIntroError] = useState<string | undefined>(undefined);
   const play = () => {
+    if (!introDone.current && school.beforeFirstPlay) {
+      introDone.current = true;
+      setIntroError(undefined);
+      school.beforeFirstPlay(exercise).then(playMusic, (err: unknown) => setIntroError(`The opening could not be said: ${err instanceof Error ? err.message : String(err)}`));
+      return;
+    }
+    playMusic();
+  };
+  const playMusic = () => {
     // One thing plays at a time: a song pauses where it is.
     void livePlayer.pause();
     // From the start; the loop (the exercise alone, without the 4/4 song's silence after a 3/4 exercise) on when
@@ -286,6 +298,11 @@ function ExercisePractice<E extends SchoolExercise>({
       {fullError ? (
         <p className="shrink-0 px-4 py-2 text-[14px] text-err" role="alert">
           {fullError}
+        </p>
+      ) : null}
+      {introError ? (
+        <p className="shrink-0 px-4 py-2 text-[14px] text-err" role="alert">
+          {introError}
         </p>
       ) : null}
       {ours && pattern.status === 'error' ? (

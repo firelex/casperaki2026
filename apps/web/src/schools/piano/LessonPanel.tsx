@@ -16,8 +16,8 @@ export function LessonPanel({ exercise, heard }: { exercise: Exercise; heard?: r
   // A check-up's ticks: heard from the keyboard, or ticked by the parent.
   const [tapped, setTapped] = useState<readonly boolean[]>(() => (exercise.tasks ?? []).map(() => false))
   const ticks = tapped.map((t, i) => t || heard?.[i] === true)
-  // Casperaki mode: the item's line for the child, spoken as it opens (once the page has been tapped: browsers allow
-  // sound only then) and again on the button.
+  // Casperaki mode: the item's line for the child, shown; spoken when Play is first pressed (owner: not on page load,
+  // see intro.ts) and on the button.
   const [mode] = useSchoolMode()
   const [speech, setSpeech] = useState<'idle' | 'needs a tap' | string>('idle')
   const speak = async () => {
@@ -29,14 +29,8 @@ export function LessonPanel({ exercise, heard }: { exercise: Exercise; heard?: r
       setSpeech(`Casperaki could not say it: ${err instanceof Error ? err.message : String(err)}`)
     }
   }
-  useEffect(() => {
-    if (mode !== 'casperaki') return
-    void pianoVoice
-      .speak(`${VOICE_DIR}${clipFile(exercise.childLine)}`)
-      .then((r) => setSpeech(r === 'needs a tap' ? r : 'idle'))
-      .catch((err: unknown) => setSpeech(`Casperaki could not say it: ${err instanceof Error ? err.message : String(err)}`))
-    return () => pianoVoice.hush()
-  }, [mode, exercise.childLine])
+  // Leaving the item: Casperaki stops talking.
+  useEffect(() => () => pianoVoice.hush(), [])
   return (
     <section className={`flex shrink-0 gap-4 border-b border-line/60 px-4 py-3 ${learn ? 'min-h-0 flex-1 overflow-y-auto' : ''}`} aria-label="Lesson">
       {exercise.drawing ? (
@@ -76,7 +70,7 @@ export function LessonPanel({ exercise, heard }: { exercise: Exercise; heard?: r
             <p className="rounded-[12px] bg-sky-400/15 px-3 py-2 text-[18px] font-medium text-sky-50">{exercise.childLine}</p>
             <button type="button" onClick={() => void speak()} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-sky-300/50 px-4 text-[15px] text-sky-100 hover:bg-sky-400/10">
               <span aria-hidden="true">🔊</span>
-              {speech === 'needs a tap' ? 'Tap to hear Casperaki' : 'Hear it again'}
+              {speech === 'needs a tap' ? 'Tap to hear Casperaki' : 'Hear Casperaki'}
             </button>
             {speech !== 'idle' && speech !== 'needs a tap' ? (
               <span className="text-[14px] text-err" role="alert">

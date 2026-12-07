@@ -27,8 +27,13 @@ function write(key: string, value: string): void {
   }
 }
 
+/** The mode remembered in this browser (parent until Casperaki is chosen). */
+export function readSchoolMode(): SchoolMode {
+  return CASPERAKI_MODE_READY && read(MODE) === 'casperaki' ? 'casperaki' : 'parent'
+}
+
 export function useSchoolMode(): [SchoolMode, (m: SchoolMode) => void] {
-  const [mode, setMode] = useState<SchoolMode>(() => (CASPERAKI_MODE_READY && read(MODE) === 'casperaki' ? 'casperaki' : 'parent'))
+  const [mode, setMode] = useState<SchoolMode>(readSchoolMode)
   return [mode, (m) => { setMode(m); write(MODE, m) }]
 }
 

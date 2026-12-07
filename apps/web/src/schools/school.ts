@@ -99,6 +99,8 @@ export interface School<E extends SchoolExercise> extends SchoolCatalogue<E> {
   readonly ViewToggle?: ComponentType<{ exercise: E; threeD: boolean; onChange(threeD: boolean): void }>;
   /** What goes with the item between its heading and its score (the piano school: drawing, parent's note, Learn text). */
   readonly Lesson?: ComponentType<{ exercise: E; listen?: ListenState }>;
+  /** Run on the first Play of a visit to the item, before the music (the piano school: Casperaki's opening line). */
+  readonly beforeFirstPlay?: (exercise: E) => Promise<void>;
   /** What the item's page shows; every item has Play and a score when absent. */
   readonly itemView?: (exercise: E) => ItemView;
   /** Listening to the child (a hook, called on every render of the item's page). */

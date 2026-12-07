@@ -8,7 +8,10 @@ import { Score } from '../../editor/sequencer/Score';
 import { exerciseBeats, type School } from '../school';
 import type { Exercise } from './exercise';
 import { liveFinger, liveNotes } from './liveHands';
+import { speakIntro } from './intro';
 import { LessonPanel } from './LessonPanel';
+import { pianoVoice } from './pianoVoice';
+import { readSchoolMode } from './settings';
 import { PianoSettings } from './PianoSettings';
 import { exerciseRequest, schoolScoreNotes, staffOfHand } from './playback';
 import { usePianoListen } from './usePianoListen';
@@ -51,6 +54,7 @@ export const PIANO: School<Exercise> = {
   // Owner 2026-12-07: full screen shows the score and the keys/hands together.
   instrumentInFullScreen: true,
   Settings: PianoSettings,
+  beforeFirstPlay: async (exercise) => void (await speakIntro(exercise, readSchoolMode(), pianoVoice)),
   Lesson: ({ exercise, listen }) => <LessonPanel exercise={exercise} {...(listen?.ticks ? { heard: listen.ticks } : {})} />,
   itemView: (e) => ({ play: e.notes.length > 0, score: e.kind !== 'learn' }),
   useListen: (exercise, opts) => usePianoListen(exercise, opts, (signal) => pianoPayload(exercise, signal)),
