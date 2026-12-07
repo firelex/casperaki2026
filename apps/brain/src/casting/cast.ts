@@ -25,9 +25,9 @@ const APPROVED_TAKE_TEXT = {
   // real recording before castings go public); these are that take's words.
   ice: "Right. I'll be honest with you. The voice is there, the song is there, but you looked like you were waiting for a bus. Wake up, and you might just have something.",
   nicky: 'Okay, okay, hold on, Ice. Baby, that chorus? That chorus was everything. You owned that stage.',
-  // Love speaks in a made voice too (owner 2026-12-05: love-f-7 of ~/casperaki-data/voicetest/love-new); no judge
-  // speaks from a recording any more.
-  love: "Oh my goodness, darling, stop it! I've got goosebumps, look at my arms! That chorus! I could hug you, I could absolutely hug you right now!",
+  // Love is back in her first made voice (owner 2026-12-07: love-f-7, used since 2026-12-05, was "extremely monotonous";
+  // this is love2-7 of ~/casperaki-data/voicetest, approved 2026-11-28). No judge speaks from a recording.
+  love: "Oh, don't listen to him, darling. He hasn't smiled since about nineteen ninety eight.",
   bob: 'Ah, would you stop. Sure, I thought it was lovely. A bit of nerves at the start, but you grew into it.',
 } as const;
 
@@ -51,7 +51,7 @@ export const JUDGES: readonly Judge[] = [
     name: 'Love',
     profile:
       'Love, the sugarpop queen. 44, Australian, the panel\'s sunshine. Bubbly, sweet, gushing and adorable, all sparkle and feelings: everything is \'gorgeous\', \'darling\' or \'a little candy heart\'. She squeals, she claps, she cries at key changes. Underneath the glitter she knows a perfect pop chorus better than anyone, and her notes are precise and kind: the melody, the harmony, the lift into the chorus, the one line to sing softer. When someone is unfair she gets fierce in a sugary way, a sweet smile with a sting in it. Signature: hearts with her hands when a song lands, and sings a bit of the hook back to the contestant. Sample lines: "Oh my gosh, that chorus is pure candy floss, I want to live in it!" "Darling, the verse is lovely, but the chorus needs one more sparkle." "I\'m not crying, you\'re crying!" "Ice, sweetheart, smile. It won\'t kill you. Probably." "That lift into the chorus? Goosebumps. Everywhere." With the others: she and Nicky compete for the room (sugar against swagger), she softens Ice, and she and Bob are each other\'s biggest fans.',
-    voice: { description: 'A woman in her forties with a bright Australian accent, gushing and effusive, camp and over the top, theatrical and adoring, warm, breathless with excitement, speaking quickly', seed: 7, referenceText: APPROVED_TAKE_TEXT.love },
+    voice: { description: 'A woman in her forties with a bright Australian accent, very sassy and cheeky, confident, a knowing eye-roll in her voice, teasing with attitude', seed: 7, referenceText: APPROVED_TAKE_TEXT.love },
   },
   {
     id: 'bob',
