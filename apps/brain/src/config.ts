@@ -24,8 +24,12 @@ const ConfigSchema = z.object({
   renderArtifactPath: z.string().default('../engine-spike/out/brain-roundtrip/out.wav'),
   // --- Auth (OIDC client) ---
   sessionSecret: z.string().default(''),
-  /** Fake sign-in with one fixed demo account (src/auth/demoAuth.ts) instead of OIDC. */
-  demoLogin: z.enum(['0', '1']).default('0').transform((v) => v === '1'),
+  /** Fake sign-in with one fixed demo account (src/auth/demoAuth.ts) instead of OIDC: '1' for anyone, 'gateway' only
+   *  for visitors the gateway names as signed in (X-Gateway-Login), so the site itself can be public. */
+  demoLogin: z
+    .enum(['0', '1', 'gateway'])
+    .default('0')
+    .transform((v) => (v === '0' ? false : v === '1' ? ('open' as const) : ('gateway' as const))),
   authDbPath: z.string().default('./data/auth.sqlite'),
   webOrigin: z.string().default('http://localhost:5173'),
   oidcIssuerUrl: z.string().optional(),

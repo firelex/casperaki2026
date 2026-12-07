@@ -18,6 +18,8 @@ export const auth = {
   me: () => defaultBrainClient.get<MeResponse>('/api/auth/me'),
   /** The demo sign-in (brain BRAIN_DEMO_LOGIN=1): sets the session cookie or fails with 401. */
   demoLogin: (email: string, password: string) => defaultBrainClient.post<{ ok: true }>('/api/auth/login', { email, password }),
+  /** Whether the sign-in page offers the demo account to this visitor (brain BRAIN_DEMO_LOGIN=gateway: gateway logins only). */
+  demoAvailable: () => defaultBrainClient.get<{ available: boolean }>('/api/auth/demo'),
   logout: () => defaultBrainClient.post<{ ok: true }>('/api/auth/logout', {}),
   loginUrl: (returnTo?: string): string => {
     const q = returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : '';
