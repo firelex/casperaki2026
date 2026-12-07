@@ -4,7 +4,7 @@ import { START_TUTOR, tutorStep, type StepInfo, type TutorAction, type TutorStat
 import type { FollowEvent } from '../src/schools/piano/follow'
 
 const D: StepInfo = { pitch: 62, hand: 'right', finger: 2, endsLine: false }
-const handOf = (p: number) => (p >= 60 ? 'right' : 'left') as const
+const handOf = (p: number): 'right' | 'left' => (p >= 60 ? 'right' : 'left')
 
 function run(events: [FollowEvent, StepInfo][], from: TutorState = START_TUTOR) {
   let t = from
