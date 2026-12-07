@@ -183,7 +183,8 @@ export function totalText(s: ShowSchedule): string {
 /** The scene's props with the final timeline in place of the judges-pending one (the people and packs unchanged, so
  *  the scene keeps its loaded assets). The final timeline must be the same casting's (its script's task id): a judges'
  *  part of another casting of the song is refused. */
-export function finalTimelineProps<P extends { input: { timeline: unknown } }>(props: P, finalTimeline: unknown): P {
+export function finalTimelineProps<P extends { input: { timeline: unknown } }>(props: P, part: { timeline: unknown; verdict: { outcome: string; votes: Readonly<Record<string, string>> } }): P {
+  const finalTimeline = part.timeline;
   const current = props.input.timeline as { judgesPending?: unknown; scriptTaskId?: unknown };
   if (current.judgesPending !== true) throw new Error('The live player: the scene’s timeline is not judges-pending; there is no judges’ part to swap in.');
   const theirs = (finalTimeline as { scriptTaskId?: unknown }).scriptTaskId;
@@ -191,7 +192,8 @@ export function finalTimelineProps<P extends { input: { timeline: unknown } }>(p
   if (theirs !== current.scriptTaskId) {
     throw new Error(`The live player: the judges’ part is another casting’s (script ${String(theirs)}), not this one’s (script ${current.scriptTaskId}). Open the casting again.`);
   }
-  return { ...props, input: { ...props.input, timeline: finalTimeline } };
+  // The verdict comes with the judges' part: the judges-pending scene's was a stand-in (none shown).
+  return { ...props, input: { ...props.input, timeline: finalTimeline, outcome: part.verdict.outcome, votes: part.verdict.votes } };
 }
 
 /** Whether the show may start its sound by itself: browsers allow it once the viewer has clicked on the page (sticky

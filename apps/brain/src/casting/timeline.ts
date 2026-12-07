@@ -140,6 +140,8 @@ export function layOut(args: {
   script: ShowScript;
   spoken: ReadonlyMap<string, { seconds: number; levels: readonly number[] }>;
   sections: readonly { name: string; startSeconds: number; endSeconds: number }[];
+  /** The song's rapped sections (rappedSections): the performance keeps a rapped verse with the sung one. */
+  rapped: readonly string[];
   exportSeconds: number;
   entranceSeconds: number;
   /** How long the closing music is heard: it plays from the end of the last line, and the video ends with it (the
@@ -148,7 +150,7 @@ export function layOut(args: {
   binSeconds: number;
   scriptTaskId: string;
 }): ShowTimeline {
-  const cut = performanceCut(args.sections);
+  const cut = performanceCut(args.sections, args.rapped);
   const chorusEnd = cut.spans.at(-1)!.toSeconds;
   if (chorusEnd + PERFORMANCE_FADE > args.exportSeconds) {
     throw new Error(`casting: the song's first chorus ends at ${chorusEnd.toFixed(1)} s (plus a ${PERFORMANCE_FADE} s fade), but its export is only ${args.exportSeconds.toFixed(1)} s long`);
@@ -232,8 +234,8 @@ export const JUDGES_PENDING_HOLD = 30;
 /** The performance's camera seed for a casting's script task. */
 export const cameraSeedOf = (scriptTaskId: string): number => hashString(`camera:${scriptTaskId}`);
 
-export function layOutStagePerformance(args: { sections: readonly { name: string; startSeconds: number; endSeconds: number }[]; exportSeconds: number; scriptTaskId: string }): StagePerformance {
-  const cut = performanceCut(args.sections);
+export function layOutStagePerformance(args: { sections: readonly { name: string; startSeconds: number; endSeconds: number }[]; rapped: readonly string[]; exportSeconds: number; scriptTaskId: string }): StagePerformance {
+  const cut = performanceCut(args.sections, args.rapped);
   const chorusEnd = cut.spans.at(-1)!.toSeconds;
   if (chorusEnd + PERFORMANCE_FADE > args.exportSeconds) {
     throw new Error(`casting: the song's first chorus ends at ${chorusEnd.toFixed(1)} s (plus a ${PERFORMANCE_FADE} s fade), but its export is only ${args.exportSeconds.toFixed(1)} s long`);
@@ -269,6 +271,8 @@ function stageSegments(performanceEnd: number, end: number): StageTimeline['segm
  *  JUDGES_PENDING_HOLD) until their part is made. */
 export function layOutPendingStage(args: {
   sections: readonly { name: string; startSeconds: number; endSeconds: number }[];
+  /** The song's rapped sections (rappedSections): the performance keeps a rapped verse with the sung one. */
+  rapped: readonly string[];
   exportSeconds: number;
   binSeconds: number;
   scriptTaskId: string;
@@ -331,6 +335,8 @@ export function layOutStage(args: {
   script: StageScript;
   spoken: ReadonlyMap<string, { seconds: number; levels: readonly number[] }>;
   sections: readonly { name: string; startSeconds: number; endSeconds: number }[];
+  /** The song's rapped sections (rappedSections): the performance keeps a rapped verse with the sung one. */
+  rapped: readonly string[];
   exportSeconds: number;
   binSeconds: number;
   scriptTaskId: string;

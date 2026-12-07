@@ -91,7 +91,7 @@ describe('the timeline', () => {
     { name: 'Chorus 1', startSeconds: 32, endSeconds: 48 },
     { name: 'Verse 2', startSeconds: 48, endSeconds: 64 },
   ];
-  const t: CastingTimeline = layOut({ script, spoken, sections, exportSeconds: 120, entranceSeconds: 14.544, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'task-1' });
+  const t: CastingTimeline = layOut({ script, spoken, sections, rapped: [], exportSeconds: 120, entranceSeconds: 14.544, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'task-1' });
   it('runs backstage, door, meeting, performance, verdicts, end to end, carrying the plan', () => {
     expect(t.segments.map((s) => s.kind)).toEqual(['backstage', 'door', 'meeting', 'performance', 'verdicts']);
     expect(t.plan).toEqual(DEFAULT_CASTING_PLAN);
@@ -127,10 +127,10 @@ describe('the timeline', () => {
     expect(t.lines[0]!.startSeconds).toBeCloseTo(1.5, 6);
   });
   it('refuses a song whose export ends before the first chorus does, naming both', () => {
-    expect(() => layOut({ script, spoken, sections, exportSeconds: 40, entranceSeconds: 14.544, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/48.*40/);
+    expect(() => layOut({ script, spoken, sections, rapped: [], exportSeconds: 40, entranceSeconds: 14.544, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/48.*40/);
   });
   it('refuses a song without a chorus', () => {
-    expect(() => layOut({ script, spoken, sections: sections.filter((s) => !s.name.startsWith('Chorus')), exportSeconds: 120, entranceSeconds: 14.544, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/chorus/);
+    expect(() => layOut({ script, spoken, sections: sections.filter((s) => !s.name.startsWith('Chorus')), rapped: [], exportSeconds: 120, entranceSeconds: 14.544, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/chorus/);
   });
 });
 
@@ -162,7 +162,7 @@ describe('the mix', () => {
   it('makes one 48 kHz file as long as the timeline, with the lines, the music and the song in place', () => {
     const spoken = new Map(lineVoices(script, singerVoice, '/voices').map((r) => [r.id, { seconds: 1, levels: [0.3] }]));
     const sections = [{ name: 'Verse', startSeconds: 0, endSeconds: 4 }, { name: 'Chorus', startSeconds: 4, endSeconds: 8 }];
-    const t = layOut({ script, spoken, sections, exportSeconds: 12, entranceSeconds: 3, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
+    const t = layOut({ script, spoken, sections, rapped: [], exportSeconds: 12, entranceSeconds: 3, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
     const lines = new Map([...spoken.keys()].map((id) => [id, tone(`${id}.wav`, 1, 440)]));
     const out = join(dir, 'casting.wav');
     mixSoundtrack(t, { gains: new Map([...spoken.keys()].map((id) => [id, 1])), lines, song: tone('song.mp3', 12, 220), poised: tone('poised.mp3', 30, 330), entrance: tone('entrance.mp3', 3, 550), applause: tone('applause.wav', 8, 880), applauseGain: 1, finalApplause: tone('fa.wav', 8, 990), finalApplauseGain: 1, verdictBed: tone('bed.wav', 60, 110), bedGain: 1, talkBed: tone('tb.wav', 60, 120), talkBedGain: 1, outro: tone('outro.mp3', 4, 660), outroGain: 1 }, out, 'ffmpeg');
@@ -173,7 +173,7 @@ describe('the mix', () => {
   });
   it('fails naming a missing music file', () => {
     const spoken = new Map(lineVoices(script, singerVoice, '/voices').map((r) => [r.id, { seconds: 1, levels: [0.3] }]));
-    const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 4 }], exportSeconds: 12, entranceSeconds: 3, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
+    const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 4 }], rapped: [], exportSeconds: 12, entranceSeconds: 3, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
     const lines = new Map([...spoken.keys()].map((id) => [id, tone(`${id}.wav`, 1, 440)]));
     expect(() => mixSoundtrack(t, { gains: new Map([...spoken.keys()].map((id) => [id, 1])), lines, song: tone('song.mp3', 12, 220), poised: join(dir, 'Poised and Ready.mp3'), entrance: tone('e.mp3', 3, 550), applause: tone('ap.wav', 8, 880), applauseGain: 1, finalApplause: tone('fa.wav', 8, 990), finalApplauseGain: 1, verdictBed: tone('vb.wav', 60, 110), bedGain: 1, talkBed: tone('tb.wav', 60, 120), talkBedGain: 1, outro: tone('outro.mp3', 4, 660), outroGain: 1 }, join(dir, 'o.wav'), 'ffmpeg')).toThrow(/Poised and Ready\.mp3/);
   });
@@ -430,7 +430,7 @@ describe('natural timing', () => {
   };
   const spoken = new Map(lineVoices(chatty, singerVoice, '/voices').map((r) => [r.id, { seconds: 2.5, levels: [0.2] }]));
   const sections = [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }];
-  const lay = (id: string) => layOut({ script: chatty, spoken, sections, exportSeconds: 20, entranceSeconds: 13, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: id });
+  const lay = (id: string) => layOut({ script: chatty, spoken, sections, rapped: [], exportSeconds: 20, entranceSeconds: 13, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: id });
   const gaps = (t: CastingTimeline, kind: string) => t.lines.filter((_, i) => i > 0).map((l, i) => ({ l, prev: t.lines[i]! })).filter(({ l, prev }) => {
     const seg = t.segments.find((s) => s.kind === kind)!;
     return l.startSeconds >= seg.startSeconds && prev.startSeconds >= seg.startSeconds && l.endSeconds <= seg.endSeconds;
@@ -459,7 +459,7 @@ describe('natural timing', () => {
 describe('applause and the verdict music', () => {
   it('leaves the applause room before the first verdict, after the song', () => {
     const spoken = new Map(lineVoices(script, singerVoice, '/voices').map((r) => [r.id, { seconds: 1, levels: [0.2] }]));
-    const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], exportSeconds: 20, entranceSeconds: 13, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
+    const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], rapped: [], exportSeconds: 20, entranceSeconds: 13, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
     const verdicts = t.segments.find((s) => s.kind === 'verdicts')!;
     const firstVerdict = t.lines.find((l) => l.startSeconds >= verdicts.startSeconds)!;
     expect(firstVerdict.startSeconds - verdicts.startSeconds).toBeCloseTo(2.5, 6);
@@ -468,7 +468,7 @@ describe('applause and the verdict music', () => {
     // It comes in 1.5 s before the last line ends (not before it starts), and the video ends with the closing music.
     expect(t.finalApplauseStartSeconds).toBeCloseTo(Math.max(t.lines.at(-1)!.startSeconds, t.lines.at(-1)!.endSeconds - 1.5), 6);
     expect(t.durationSeconds - t.lines.at(-1)!.endSeconds).toBeCloseTo(5, 6);
-    const shorter = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], exportSeconds: 20, entranceSeconds: 13, outroSeconds: 4.4, binSeconds: 0.05, scriptTaskId: 'x' });
+    const shorter = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], rapped: [], exportSeconds: 20, entranceSeconds: 13, outroSeconds: 4.4, binSeconds: 0.05, scriptTaskId: 'x' });
     expect(shorter.durationSeconds - shorter.lines.at(-1)!.endSeconds).toBeCloseTo(4.4, 6);
   });
   it('picks one applause and one verdict bed per script, the same each time', async () => {
@@ -487,7 +487,7 @@ describe('applause and the verdict music', () => {
         return p;
       };
       const spoken = new Map(lineVoices(script, singerVoice, '/voices').map((r) => [r.id, { seconds: 1, levels: [0.3] }]));
-      const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 4 }], exportSeconds: 12, entranceSeconds: 3, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
+      const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 4 }], rapped: [], exportSeconds: 12, entranceSeconds: 3, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
       const lines = new Map([...spoken.keys()].map((id) => [id, tone(`${id}.wav`, 1, 440)]));
       const out = join(dir, 'o.wav');
       mixSoundtrack(t, { gains: new Map([...spoken.keys()].map((id) => [id, 1])), lines, song: tone('s.mp3', 12, 220), poised: tone('p.mp3', 30, 330), entrance: tone('e.mp3', 3, 550), applause: tone('ap.wav', 8, 880), applauseGain: 1, finalApplause: tone('fa.wav', 8, 990), finalApplauseGain: 1, verdictBed: tone('vb.wav', 60, 110), bedGain: 1, talkBed: tone('tb.wav', 60, 120), talkBedGain: 1, outro: tone('outro.mp3', 4, 660), outroGain: 1 }, out, 'ffmpeg');
@@ -502,7 +502,7 @@ describe('applause and the verdict music', () => {
 describe('right after the fanfare', () => {
   it('the judge starts at once, and the exchange moves quickly', () => {
     const spoken = new Map(lineVoices(script, singerVoice, '/voices').map((r) => [r.id, { seconds: 1, levels: [0.2] }]));
-    const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], exportSeconds: 20, entranceSeconds: 13, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
+    const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], rapped: [], exportSeconds: 20, entranceSeconds: 13, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
     const talk = t.segments.find((x) => x.kind === 'meeting')!;
     const lines = t.lines.filter((l) => l.startSeconds >= talk.startSeconds && l.endSeconds <= talk.endSeconds);
     expect(lines[0]!.startSeconds).toBeCloseTo(talk.startSeconds, 6);
@@ -550,7 +550,7 @@ describe('a directed show', () => {
   const lay = (plan: CastingPlan, outro = 5) => {
     const s = scriptOf(plan);
     const spoken = new Map(lineVoices(s, singerVoice, '/voices').map((r) => [r.id, { seconds: 1.5, levels: [0.2] }]));
-    return layOut({ script: s, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], exportSeconds: 20, entranceSeconds: 6, outroSeconds: outro, binSeconds: 0.05, scriptTaskId: 'x' });
+    return layOut({ script: s, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], rapped: [], exportSeconds: 20, entranceSeconds: 6, outroSeconds: outro, binSeconds: 0.05, scriptTaskId: 'x' });
   };
   const segOf = (t: CastingTimeline, kind: string) => t.segments.find((s) => s.kind === kind)!;
 
@@ -602,7 +602,7 @@ describe('a directed show', () => {
   it('refuses a script whose moments are not its plan\'s', () => {
     const s = { ...scriptOf(after), plan: before };
     const spoken = new Map(lineVoices(s, singerVoice, '/voices').map((r) => [r.id, { seconds: 1, levels: [0.2] }]));
-    expect(() => layOut({ script: s, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], exportSeconds: 20, entranceSeconds: 6, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/moments.*not its plan/);
+    expect(() => layOut({ script: s, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], rapped: [], exportSeconds: 20, entranceSeconds: 6, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/moments.*not its plan/);
   });
   it('places the sound by the rules: the talk bed under the chat and the talk before the song, the verdict music under all the talk after it', () => {
     const b = lay(before);
@@ -642,7 +642,7 @@ describe('a directed show', () => {
 
 describe('a timeline stored before the director', () => {
   const spoken = new Map(lineVoices(script, singerVoice, '/voices').map((r) => [r.id, { seconds: 1, levels: [0.2] }]));
-  const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], exportSeconds: 20, entranceSeconds: 6, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
+  const t = layOut({ script, spoken, sections: [{ name: 'Chorus', startSeconds: 0, endSeconds: 8 }], rapped: [], exportSeconds: 20, entranceSeconds: 6, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
   const { plan: _plan, ...rest } = t;
   const old = { ...rest, segments: t.segments.map((s) => (s.kind === 'meeting' ? { ...s, kind: 'talk' } : s)), music: { applause: 'a.wav' } };
   it('is read with its talk as the meeting and the default plan, its other fields kept', () => {

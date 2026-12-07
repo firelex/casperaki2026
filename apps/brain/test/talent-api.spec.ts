@@ -195,7 +195,7 @@ describe('1 in 360', { timeout: 60_000 }, () => {
     const songs = body.songs as { songId: string; title: string; hasRap: boolean; rapInPerformance: boolean }[];
     expect([...songs].sort((a, b) => a.songId.localeCompare(b.songId))).toEqual([
       { songId: SONGS.plain, title: 'Electric Daydream', hasRap: false, rapInPerformance: false },
-      { songId: SONGS.verseRap, title: 'Verse Rap', hasRap: true, rapInPerformance: false },
+      { songId: SONGS.verseRap, title: 'Verse Rap', hasRap: true, rapInPerformance: true },
       { songId: SONGS.chorusRap, title: 'Chorus Rap', hasRap: true, rapInPerformance: true },
     ]);
     const kai = avatar('Kai', null);
@@ -224,8 +224,8 @@ describe('1 in 360', { timeout: 60_000 }, () => {
     await refused({ songId: SONGS.chorusRap, avatarId: mia.id, rapperId: kai.id }, 400, 'invalid_rapper');
     await refused({ songId: SONGS.chorusRap, avatarId: mia.id, rapperId: mia.id }, 400, 'invalid_rapper');
     await refused({ songId: SONGS.chorusRap, avatarId: mia.id, rapperId: 'a-000000000000' }, 400, 'invalid_rapper');
-    // A rapped verse is cut away: no rapper.
-    await refused({ songId: SONGS.verseRap, avatarId: mia.id, rapperId: zoe.id }, 400, 'invalid_rapper');
+    // A rapped verse is performed with the sung verse (owner 2026-12-07): it needs a rapper.
+    await refused({ songId: SONGS.verseRap, avatarId: mia.id }, 400, 'needs_rapper');
     await refused({ songId: SONGS.plain, avatarId: mia.id, backstory: 'x'.repeat(1201) }, 400, 'invalid_backstory');
     expect(store.listTasks('me', '').filter((t) => t.kind === 'castingScript')).toEqual([]);
     // A stage casting has only the judges speak: a singer with no speaking voice is accepted.

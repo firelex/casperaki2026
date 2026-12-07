@@ -225,7 +225,7 @@ type Exporting = { kind: 'loading' } | { kind: 'running'; done: number; total: n
 function exportSourceOf(manifest: LiveCastingManifest, props: CastingVideoProps, judges: LiveCastingJudges | null): { props: CastingVideoProps; audioUrl: string } | null {
   if (!props.input.timeline.judgesPending) return { props, audioUrl: manifest.audioUrl };
   if (!judges) return null;
-  return { props: CastingVideoPropsChecked.parse(finalTimelineProps(props, judges.timeline)), audioUrl: judges.soundtrackUrl };
+  return { props: CastingVideoPropsChecked.parse(finalTimelineProps(props, judges)), audioUrl: judges.soundtrackUrl };
 }
 
 /** A judges' part decoded (its piece and its late piece), waiting for the player to be ready to take it. */
@@ -289,7 +289,7 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
       if (!a?.schedule || !swap) throw new Error('The live player: the judges’ part came before the player was ready to take it.');
       if (tookJudges.current) throw new Error('The live player: the judges’ part came twice.');
       tookJudges.current = true;
-      const final = CastingVideoPropsChecked.parse(finalTimelineProps(scene.props, part.timeline));
+      const final = CastingVideoPropsChecked.parse(finalTimelineProps(scene.props, part));
       const { schedule, delaySeconds } = judgesArrived(a.schedule, {
         arrivedAtShowSeconds: a.clock.seconds,
         judgesStartSeconds: part.startSeconds,

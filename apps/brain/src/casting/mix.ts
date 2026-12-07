@@ -41,6 +41,8 @@ const APPLAUSE_FADE = 2.5;
 export const BED_LUFS = -31;
 /** The meeting's music sits a little louder (it was inaudible at -31 under the judges). */
 export const TALK_BED_LUFS = -26;
+/** How the verdict music ducks under the judges: about 8 dB down while they talk, back up between lines. */
+const JUDGES_DUCK = 'threshold=0.02:ratio=6:attack=20:release=500';
 /** The closing music's loudness: over the final applause, under nothing. */
 export const OUTRO_LUFS = -18;
 /** Where in their tracks the beds start: ACE's tracks open sparse and soft (about -33 dB for 15 s). */
@@ -325,7 +327,11 @@ function stageMix(timeline: StageTimeline, files: StageSoundtrackFiles, late: bo
   const performance = late ? [] : stagePerformanceChains(graph, timeline, files.applauseGain, first.startSeconds);
   verdictBedChain(graph, 2, { startSeconds: first.startSeconds, endSeconds: judges.endSeconds }, files.bedGain, { fadeIn: !late, fadeOut: true });
   finalApplauseChain(graph, 3, timeline, files.finalApplauseGain);
-  return { inputs, graph, labels: [...performance, 'bed', 'finalapplause', ...voices] };
+  // The verdict music ducks under the judges' voices (owner 2026-12-07: "the judges are hard to understand over the
+  // backing track"), as the backstage music ducks under the narration.
+  graph.push(`${voices.map((v) => `[${v}]`).join('')}amix=inputs=${voices.length}:normalize=0,asplit=2[voices][voicekey]`);
+  graph.push(`[bed][voicekey]sidechaincompress=${JUDGES_DUCK}[bedducked]`);
+  return { inputs, graph, labels: [...performance, 'bedducked', 'finalapplause', 'voices'] };
 }
 
 /** The stage's soundtrack: the recut song and its fade, the applause alone while the judges' windows fly in, the verdict

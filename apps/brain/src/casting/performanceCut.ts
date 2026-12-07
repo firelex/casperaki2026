@@ -47,6 +47,8 @@ export function cutOf(spans: readonly SongSpan[]): PerformanceCut {
 }
 
 const isVerseSection = (name: string): boolean => kindOf(name) === 'verse';
+/** A section's name for matching: lower case, without spaces and hyphens ("Verse 2" and "verse2" match). */
+const sectionKey = (name: string): string => name.toLowerCase().replace(/[\s-]+/gu, '');
 
 /**
  * The performance's cut from the song's sections (songTiming(song).sections), in two parts:
@@ -56,8 +58,11 @@ const isVerseSection = (name: string): boolean => kindOf(name) === 'verse';
  *   between them (the pre-chorus), to the end of that chorus.
  * A song with no verse before any chorus is kept from its start to the end of its first chorus. Throws for a song
  * without a chorus.
+ * `rapped`: the song's rapped sections (names in any spelling, "verse2" or "Verse 2"). When the verses before that
+ * chorus include a rapped one and a sung one, the performance keeps both (owner 2026-12-07: "we should perform the sung
+ * verse and the rapped verse"): from the earlier of the last rapped and the last sung verse.
  */
-export function performanceCut(sections: readonly TimedSection[]): PerformanceCut {
+export function performanceCut(sections: readonly TimedSection[], rapped: readonly string[]): PerformanceCut {
   const firstChorus = sections.findIndex((s) => isChorusSection(s.name));
   if (firstChorus < 0) throw new Error(`performance cut: the song has no chorus (its sections: ${sections.map((s) => s.name).join(', ')}), which the performance ends with`);
   const firstVerse = sections.findIndex((s) => isVerseSection(s.name));
@@ -65,6 +70,11 @@ export function performanceCut(sections: readonly TimedSection[]): PerformanceCu
   if (chorus < 0) return cutOf([{ fromSeconds: sections[0]!.startSeconds, toSeconds: sections[firstChorus]!.endSeconds }]);
   let verse = chorus - 1;
   while (!isVerseSection(sections[verse]!.name)) verse--;
+  const isRapped = new Set(rapped.map(sectionKey));
+  const verses = sections.map((s, i) => ({ s, i })).filter(({ s, i }) => i < chorus && isVerseSection(s.name));
+  const lastRap = verses.filter(({ s }) => isRapped.has(sectionKey(s.name))).at(-1);
+  const lastSung = verses.filter(({ s }) => !isRapped.has(sectionKey(s.name))).at(-1);
+  if (lastRap && lastSung) verse = Math.min(lastRap.i, lastSung.i);
   const spans: SongSpan[] = [];
   if (firstVerse > 0) spans.push({ fromSeconds: sections[0]!.startSeconds, toSeconds: sections[firstVerse - 1]!.endSeconds });
   spans.push({ fromSeconds: sections[verse]!.startSeconds, toSeconds: sections[chorus]!.endSeconds });

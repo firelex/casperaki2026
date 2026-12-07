@@ -1,6 +1,6 @@
 // The stage format's timeline and soundtrack (docs/superpowers/specs/2026-12-06-casting-stage-and-judges-design.md).
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,11 +29,11 @@ const script: StageScript = {
 };
 const sections = [{ name: 'Verse', startSeconds: 0, endSeconds: 4 }, { name: 'Chorus', startSeconds: 4, endSeconds: 8 }];
 const spokenFor = (s: StageScript) => new Map(s.lines.map((_, i) => [`judges-${i + 1}`, { seconds: 1.5, levels: [0.3] }]));
-const lay = () => layOutStage({ script, spoken: spokenFor(script), sections, exportSeconds: 12, binSeconds: 0.05, scriptTaskId: 'x' });
+const lay = () => layOutStage({ script, spoken: spokenFor(script), sections, rapped: [], exportSeconds: 12, binSeconds: 0.05, scriptTaskId: 'x' });
 
 describe('the stage timeline', () => {
   it('films each casting its own way: the camera seed comes from the script task, the same in the pending and the final timeline', () => {
-    const pending = layOutPendingStage({ sections, exportSeconds: 12, binSeconds: 0.05, scriptTaskId: 'x' });
+    const pending = layOutPendingStage({ sections, rapped: [], exportSeconds: 12, binSeconds: 0.05, scriptTaskId: 'x' });
     expect(pending.cameraSeed).toBe(cameraSeedOf('x'));
     expect(cameraSeedOf('y')).not.toBe(cameraSeedOf('x'));
     const final = layOutStageJudges({ performance: stagePerformanceOf(pending), script, spoken: spokenFor(script), binSeconds: 0.05, scriptTaskId: 'x' });
@@ -67,14 +67,14 @@ describe('the stage timeline', () => {
     expect(CastingTimelineSchema.parse(t).format).toBe('stage');
   });
   it('throws when the first chorus is past the export', () => {
-    expect(() => layOutStage({ script, spoken: spokenFor(script), sections, exportSeconds: 9, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/first chorus ends at 8\.0 s.*export is only 9\.0 s/);
+    expect(() => layOutStage({ script, spoken: spokenFor(script), sections, rapped: [], exportSeconds: 9, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/first chorus ends at 8\.0 s.*export is only 9\.0 s/);
   });
   it('throws naming a judge without exactly one vote line', () => {
     const noBobVote = { ...script, lines: script.lines.map((l) => (l.speaker === 'bob' ? line('bob', l.text) : l)) };
-    expect(() => layOutStage({ script: noBobVote, spoken: spokenFor(noBobVote), sections, exportSeconds: 12, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/bob has 0 vote lines/);
+    expect(() => layOutStage({ script: noBobVote, spoken: spokenFor(noBobVote), sections, rapped: [], exportSeconds: 12, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/bob has 0 vote lines/);
   });
   it('throws naming a line that was not spoken', () => {
-    expect(() => layOutStage({ script, spoken: new Map(), sections, exportSeconds: 12, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/judges-1 was not spoken/);
+    expect(() => layOutStage({ script, spoken: new Map(), sections, rapped: [], exportSeconds: 12, binSeconds: 0.05, scriptTaskId: 'x' })).toThrow(/judges-1 was not spoken/);
   });
 });
 
@@ -87,7 +87,7 @@ describe('the stored timeline', () => {
       { kind: 'verdicts', lines: [{ speaker: 'bob', text: 'No.', delivery: '', gesture: 'nod' }] },
     ] };
     const spoken = new Map(['backstage-1', 'meeting-1', 'verdicts-1'].map((id) => [id, { seconds: 1, levels: [0.3] }]));
-    const show = layOut({ script: showScript, spoken, sections, exportSeconds: 12, entranceSeconds: 3, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
+    const show = layOut({ script: showScript, spoken, sections, rapped: [], exportSeconds: 12, entranceSeconds: 3, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'x' });
     expect(storedCastingTimeline(JSON.parse(JSON.stringify(show)))).toEqual(show);
   });
 });
@@ -123,6 +123,18 @@ describe('the stage mix', () => {
     const info = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=sample_rate:format=duration', '-of', 'json', out]).toString()) as { streams: { sample_rate: string }[]; format: { duration: string } };
     expect(info.streams[0]!.sample_rate).toBe('48000');
     expect(Number(info.format.duration)).toBeCloseTo(t.durationSeconds, 1);
+  });
+  it('ducks the verdict music under the judges\' voices (owner 2026-12-07: "the judges are hard to understand")', () => {
+    const t = lay();
+    const line = t.lines[1]!;
+    // The music alone (its 110 Hz tone) in the middle of a line, with the voices speaking and with them silent.
+    const level = (gain: number) => {
+      const out = join(dir, `g${gain}.wav`);
+      mixStageSoundtrack(t, { ...files(t), gains: new Map(t.lines.map((l) => [l.id, gain])) }, out, 'ffmpeg');
+      const r = spawnSync('ffmpeg', ['-hide_banner', '-ss', String(line.startSeconds + 0.6), '-t', '0.6', '-i', out, '-af', 'lowpass=f=150,lowpass=f=150,volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+      return Number(/mean_volume: (-?[\d.]+) dB/u.exec(r.stderr)![1]);
+    };
+    expect(level(0) - level(1)).toBeGreaterThan(5);
   });
   it('fails naming a missing file', () => {
     const t = lay();

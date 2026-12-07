@@ -6,6 +6,7 @@ import { lyricLines, lyricLinesWithWords, songTiming } from '../video/videoInput
 import type { ListeningNotes } from './listening.js';
 import { musicFacts } from './musicFacts.js';
 import { cutLyrics, cutSections, performanceCut } from './performanceCut.js';
+import { rappedSections } from './video.js';
 
 export interface CastingFacts {
   readonly title: string;
@@ -57,7 +58,7 @@ export function castingFacts(song: Song, title: string, singer: { name: string; 
   const { sections } = songTiming(song);
   const lines = lyricLines(song);
   const quotes = pickQuotes(lines, sections);
-  const cut = performanceCut(sections);
+  const cut = performanceCut(sections, rappedSections(song));
   if (!title.trim()) throw new Error('casting: the song has no title; give it one first');
   let genre: string | null = null;
   if (song.genre) {

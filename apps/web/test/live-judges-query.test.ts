@@ -22,7 +22,7 @@ import { talentCastingsQueryKey } from '../src/api/talent';
 import { afterSubmit } from '../src/talent/NewCastingPage';
 import { JUDGES_POLL_MS, judgesQueryOptions, pendingCastingScript } from '../src/talent/LiveCastingPage';
 
-const ready: LiveCastingJudges = { timeline: { scriptTaskId: 'script-2' }, audioUrl: '/j.mp3', startSeconds: 52, lateAudioUrl: '/l.mp3', lateStartSeconds: 56, soundtrackUrl: '/c.wav' };
+const ready: LiveCastingJudges = { timeline: { scriptTaskId: 'script-2' }, verdict: { outcome: 'fourYes', votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'yes' } }, audioUrl: '/j.mp3', startSeconds: 52, lateAudioUrl: '/l.mp3', lateStartSeconds: 56, soundtrackUrl: '/c.wav' };
 const pending: LiveCastingPending = { state: 'pending' };
 
 describe('the judges’ part query', () => {

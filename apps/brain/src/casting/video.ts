@@ -52,6 +52,9 @@ export function performanceLevels(soundtrackLevels: readonly number[], timeline:
 const BEATS_PER_BAR = 4;
 const round = (s: number) => Math.round(s * 1000) / 1000;
 
+/** The song's rapped sections (song structure names), for the performance cut. */
+export const rappedSections = (song: Song): string[] => rapSections(song);
+
 /** The song's rapped sections (song time, cut at `toSeconds`), each with its rap lines (empty when no words were
  *  written). */
 export function rapParts(song: Song, toSeconds: number): { name: string; startSeconds: number; endSeconds: number; lines: string[] }[] {

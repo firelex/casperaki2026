@@ -39,6 +39,8 @@ export interface LiveCastingPending {
  *  where it starts (the first line, in seconds, on the final timeline); and the whole soundtrack, for the MP4 export. */
 export interface LiveCastingJudges {
   readonly timeline: unknown;
+  /** The verdict the judges' script was written with (the judges-pending scene's is a stand-in). */
+  readonly verdict: { readonly outcome: 'fourYes' | 'threeOne' | 'notThisTime'; readonly votes: Readonly<Record<'ice' | 'nicky' | 'love' | 'bob', 'yes' | 'no'>> };
   readonly audioUrl: string;
   readonly startSeconds: number;
   readonly lateAudioUrl: string;

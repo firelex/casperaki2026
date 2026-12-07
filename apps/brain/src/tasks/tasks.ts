@@ -56,7 +56,7 @@ import { layOut, layOutPendingStage, layOutStage, layOutStageJudges, stagePerfor
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
 import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, encodeMp3, gainTo, holdLoopFromSeconds, joinPieces, OUTRO_LUFS, TALK_BED_LUFS, lateJudgesFromSeconds, mixHoldPiece, mixJudgesPiece, mixLateJudgesPiece, mixPerformancePiece, mixSoundtrack, mixStageSoundtrack, pickFor, speakerGains, type StageSoundtrackFiles } from '../casting/mix.js';
 import { wavLevels, wavSeconds } from '../routes/renders.js';
-import { castingVideoInput, isLeadTake, isRapTake, judgeVrmPath, missingJudgeVrms, performedRap, rapParts, takeLevels } from '../casting/video.js';
+import { castingVideoInput, isLeadTake, isRapTake, judgeVrmPath, missingJudgeVrms, performedRap, rapParts, rappedSections, takeLevels } from '../casting/video.js';
 import { cutLevels, cutOf, cutSongAudio, performanceCut, toSong } from '../casting/performanceCut.js';
 import { PERFORMANCE_FADE } from '../casting/timeline.js';
 import { CastingTimelineSchema, JUDGE_IDS, LAYOUTS, type CastingRenderRequest, type CastingVideoInput, type VideoPlan } from '@casperaki/video';
@@ -859,7 +859,7 @@ export class BackgroundTasks {
   private castingRapper(ownerId: string, song: Song, singerAvatarId: string, rapperId: unknown): string | null {
     const c = this.deps.casting;
     if (!c) throw new TaskError(503, 'no_casting', CASTING_NOT_SET_UP);
-    const rap = performedRap(song, performanceCut(songTiming(song).sections));
+    const rap = performedRap(song, performanceCut(songTiming(song).sections, rappedSections(song)));
     if (rap.length === 0) {
       if (rapperId !== undefined && rapperId !== null) throw new TaskError(400, 'invalid_rapper', 'The performed part of the song has no rap: choose no rapper.');
       return null;
@@ -1130,7 +1130,7 @@ export class BackgroundTasks {
   liveJudges(
     ownerId: string,
     songId: string,
-  ): { timeline: unknown; audioUrl: string; startSeconds: number; lateAudioUrl: string; lateStartSeconds: number; soundtrackUrl: string } | { state: 'pending' } | { state: 'failed'; message: string } {
+  ): { timeline: unknown; verdict: Pick<CastingVideoInput, 'outcome' | 'votes'>; audioUrl: string; startSeconds: number; lateAudioUrl: string; lateStartSeconds: number; soundtrackUrl: string } | { state: 'pending' } | { state: 'failed'; message: string } {
     if (!this.deps.store.getProject(ownerId, songId)) throw new TaskError(404, 'not_found', 'There is no such song.');
     const live = this.livePerformance(ownerId, songId);
     if (!live) throw new TaskError(404, 'not_found', "This song's casting has no judges' part of its own: it plays from one soundtrack.");
@@ -1153,8 +1153,11 @@ export class BackgroundTasks {
       this.liveJudgesFile(ownerId, songId, soundtrack.id, LATE_JUDGES_PIECE_MP3);
       this.liveJudgesFile(ownerId, songId, soundtrack.id, CASTING_WAV);
       const base = `/api/songs/${songId}/casting/live/judges/${soundtrack.id}`;
+      // The verdict the script was written with (the judges-pending scene had none to show).
+      const { outcome, votes } = storedCastingScript(script.result);
       return {
         timeline,
+        verdict: { outcome, votes },
         audioUrl: `${base}/${JUDGES_PIECE_MP3}`,
         startSeconds: judges.startSeconds,
         lateAudioUrl: `${base}/${LATE_JUDGES_PIECE_MP3}`,
@@ -2019,12 +2022,13 @@ export class BackgroundTasks {
       own.export = { ...own.export, state: 'done', finishedAt: clock(), text: `${exported.seconds.toFixed(0)} s` };
       own.mix = { ...own.mix, state: 'running', startedAt: clock() };
       publish();
-      const sections = songTiming(parseSong(JSON.parse(task.input))).sections;
-      const timeline = layOutPendingStage({ sections, exportSeconds: exported.seconds, binSeconds: CASTING_BIN_SECONDS, scriptTaskId: o.scriptTaskId });
+      const song = parseSong(JSON.parse(task.input));
+      const sections = songTiming(song).sections;
+      const timeline = layOutPendingStage({ sections, rapped: rappedSections(song), exportSeconds: exported.seconds, binSeconds: CASTING_BIN_SECONDS, scriptTaskId: o.scriptTaskId });
       const outDir = join(resolve(c.filesDir), task.id, CASTING_PERFORMANCE_STAGE);
       mkdirSync(outDir, { recursive: true });
       const performanceWav = join(outDir, 'performance.wav');
-      cutSongAudio({ ffmpegBin: c.ffmpegBin, songPath: exported.path, songSeconds: exported.seconds, cut: performanceCut(sections), tailSeconds: PERFORMANCE_FADE, outPath: performanceWav });
+      cutSongAudio({ ffmpegBin: c.ffmpegBin, songPath: exported.path, songSeconds: exported.seconds, cut: performanceCut(sections, rappedSections(song)), tailSeconds: PERFORMANCE_FADE, outPath: performanceWav });
       // The same picks the soundtrack makes for this script: the applause after the song, and the verdict music (the live
       // player loops it while the judges' part is still being made).
       const applause = pickFor(wavsIn(join(c.musicDir, CASTING_APPLAUSE_DIR)), o.scriptTaskId, 'applause');
@@ -2107,12 +2111,13 @@ export class BackgroundTasks {
       publish();
       // The performance plays the song recut (its intro, the pre-chorus and the first chorus), the fade's tail after it.
       const performanceWav = join(outDir, 'performance.wav');
-      cutSongAudio({ ffmpegBin: c.ffmpegBin, songPath: exported.path, songSeconds: exported.seconds, cut: performanceCut(songTiming(song).sections), tailSeconds: PERFORMANCE_FADE, outPath: performanceWav });
+      cutSongAudio({ ffmpegBin: c.ffmpegBin, songPath: exported.path, songSeconds: exported.seconds, cut: performanceCut(songTiming(song).sections, rappedSections(song)), tailSeconds: PERFORMANCE_FADE, outPath: performanceWav });
       if ('format' in script) {
         const timeline = layOutStage({
           script,
           spoken: new Map([...spoken].map(([id, v]) => [id, { seconds: v.seconds, levels: wavLevels(v.file, CASTING_BIN_SECONDS) }])),
           sections: songTiming(song).sections,
+          rapped: rappedSections(song),
           exportSeconds: exported.seconds,
           binSeconds: CASTING_BIN_SECONDS,
           scriptTaskId: scriptTask.id,
@@ -2129,6 +2134,7 @@ export class BackgroundTasks {
         script,
         spoken: new Map([...spoken].map(([id, v]) => [id, { seconds: v.seconds, levels: wavLevels(v.file, CASTING_BIN_SECONDS) }])),
         sections: songTiming(song).sections,
+        rapped: rappedSections(song),
         exportSeconds: exported.seconds,
         // The stage door lasts as long as its music is heard (the file ends with 1.5 s of silence).
         entranceSeconds: audibleSeconds(c.ffmpegBin, join(c.musicDir, CASTING_MUSIC.entrance)),

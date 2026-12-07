@@ -17,7 +17,7 @@ import type { UserAvatars } from '../avatars/userAvatars.js';
 import { songSinger, songSingers } from '../avatars/videoAvatars.js';
 import { performanceCut, isChorusSection } from '../casting/performanceCut.js';
 import { talentCastings } from '../casting/talent.js';
-import { performedRap, rapParts } from '../casting/video.js';
+import { performedRap, rapParts, rappedSections } from '../casting/video.js';
 import type { SongsStore } from '../store.js';
 import { TaskError, type BackgroundTasks } from '../tasks/tasks.js';
 import { songTiming } from '../video/videoInput.js';
@@ -77,7 +77,7 @@ export function createTalentRouter(deps: TalentRouterDeps): Router {
       const song = stored.song;
       const sections = songTiming(song).sections;
       if (!sections.some((s) => isChorusSection(s.name))) return [];
-      return [{ songId: p.songId, title: p.title, hasRap: rapParts(song, Number.POSITIVE_INFINITY).length > 0, rapInPerformance: performedRap(song, performanceCut(sections)).length > 0 }];
+      return [{ songId: p.songId, title: p.title, hasRap: rapParts(song, Number.POSITIVE_INFINITY).length > 0, rapInPerformance: performedRap(song, performanceCut(sections, rappedSections(song))).length > 0 }];
     });
     return res.json({ songs });
   });

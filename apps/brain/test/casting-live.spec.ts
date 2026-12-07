@@ -118,7 +118,7 @@ describe('the live casting', () => {
     });
     const spoken = new Map(lineVoices(script, { description: 'x', seed: 1, referenceText: 'x' }, '/voices').map((r) => [r.id, { seconds: 2, levels: [0.1, 0.4, 0.2] }]));
     const sections = songTiming(song).sections;
-    timeline = layOut({ script, spoken, sections, exportSeconds: sections.at(-1)!.endSeconds, entranceSeconds: 6, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'script-1' });
+    timeline = layOut({ script, spoken, sections, rapped: [], exportSeconds: sections.at(-1)!.endSeconds, entranceSeconds: 6, outroSeconds: 5, binSeconds: 0.05, scriptTaskId: 'script-1' });
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -150,7 +150,7 @@ describe('the live casting', () => {
   };
   const performed = (avatarId: string, state: 'running' | 'done' | 'failed' = 'done'): PendingStageTimeline => {
     const sections = songTiming(song).sections;
-    const pending = layOutPendingStage({ sections, exportSeconds: sections.at(-1)!.endSeconds, binSeconds: 0.05, scriptTaskId: 'script-2' });
+    const pending = layOutPendingStage({ sections, rapped: [], exportSeconds: sections.at(-1)!.endSeconds, binSeconds: 0.05, scriptTaskId: 'script-2' });
     store.insertTask({ id: 'script-2', ownerId: 'me', songId, kind: 'castingScript', input: '', startedAt: 't3', options: { avatarId, outcome: 'threeOne', title: 'Electric Daydream', singerName: 'Kesha', singerDescription: null, avatarName: 'Mia', thenSoundtrack: true, rapperId: null, performanceTaskId: 'perf-1' } });
     store.insertTask({ id: 'perf-1', ownerId: 'me', songId, kind: 'castingPerformance', input: canonical, startedAt: 't3', options: { scriptTaskId: 'script-2' } });
     if (state === 'failed') store.setTaskState('perf-1', { state: 'failed', result: null, message: 'the renderer is down', finishedAt: 't4' });
@@ -173,7 +173,7 @@ describe('the live casting', () => {
     store.setTaskState('script-2', { state: 'done', result: stageScript, message: null, finishedAt: 't5' });
     const sections = songTiming(song).sections;
     const spoken = new Map(lineVoices(storedCastingScript(stageScript), null, '/voices').map((r) => [r.id, { seconds: 2, levels: [0.1, 0.4, 0.2] }]));
-    const final = layOutStage({ script: stageScript as never, spoken, sections, exportSeconds: sections.at(-1)!.endSeconds, binSeconds: 0.05, scriptTaskId: 'script-2' });
+    const final = layOutStage({ script: stageScript as never, spoken, sections, rapped: [], exportSeconds: sections.at(-1)!.endSeconds, binSeconds: 0.05, scriptTaskId: 'script-2' });
     const out = join(dir, 'files', 'sound-2', 'soundtrack');
     tone(join(out, 'judges-piece.wav'), final.durationSeconds - final.segments[0]!.endSeconds);
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', join(out, 'judges-piece.wav'), '-codec:a', 'libmp3lame', join(out, 'judges-piece.mp3')]);
@@ -275,7 +275,7 @@ describe('the live casting', () => {
     };
     const sections = songTiming(song).sections;
     const spoken = new Map(lineVoices(storedCastingScript(stage), null, '/voices').map((r) => [r.id, { seconds: 2, levels: [0.1, 0.4, 0.2] }]));
-    const stageTimeline = layOutStage({ script: stage as never, spoken, sections, exportSeconds: sections.at(-1)!.endSeconds, binSeconds: 0.05, scriptTaskId: 'script-1' });
+    const stageTimeline = layOutStage({ script: stage as never, spoken, sections, rapped: [], exportSeconds: sections.at(-1)!.endSeconds, binSeconds: 0.05, scriptTaskId: 'script-1' });
     soundtrack(mia.id, { script: stage, timeline: stageTimeline, options: {} });
     const m = await tasks.liveCasting('me', songId, choice);
     // The engine's own schema parsed the input (castingVideoInput), and the manifest carries the stage timeline.
@@ -410,6 +410,8 @@ describe('the live casting', () => {
         expect(res.status).toBe(200);
         const ready = (await res.json()) as { timeline: { format: string; lines: unknown[]; votesAt: object; durationSeconds: number; music?: unknown }; audioUrl: string; startSeconds: number; lateAudioUrl: string; lateStartSeconds: number; soundtrackUrl: string };
         expect(ready.startSeconds).toBeCloseTo(final.segments[0]!.endSeconds, 3);
+        // The verdict the script was written with: the waiting scene had none to show.
+        expect((ready as unknown as { verdict: unknown }).verdict).toEqual({ outcome: 'threeOne', votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'no' } });
         expect(ready.timeline).toMatchObject({ format: 'stage', durationSeconds: final.durationSeconds, votesAt: final.votesAt });
         expect(ready.timeline.lines).toHaveLength(final.lines.length);
         expect(ready.timeline).not.toHaveProperty('music');
