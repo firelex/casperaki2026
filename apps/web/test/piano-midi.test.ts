@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { parseMidi, watchMidi, type MidiStatus } from '../src/schools/piano/midi'
+import { pianoZones } from '../src/schools/piano/pianoVoice'
+
+describe('reading a MIDI keyboard', () => {
+  it('reads note-on, note-off and note-on with velocity 0, on any channel, and nothing else', () => {
+    expect(parseMidi(new Uint8Array([0x90, 60, 100]))).toEqual({ pitch: 60, velocity: 100, on: true })
+    expect(parseMidi(new Uint8Array([0x93, 62, 40]))).toEqual({ pitch: 62, velocity: 40, on: true })
+    expect(parseMidi(new Uint8Array([0x80, 60, 0]))).toEqual({ pitch: 60, velocity: 0, on: false })
+    expect(parseMidi(new Uint8Array([0x90, 60, 0]))).toEqual({ pitch: 60, velocity: 0, on: false })
+    expect(parseMidi(new Uint8Array([0xb0, 64, 127]))).toBeUndefined()
+    expect(parseMidi(new Uint8Array([0xf8]))).toBeUndefined()
+  })
+
+  it('no requestMIDIAccess: the browser cannot hear a keyboard', async () => {
+    const seen: MidiStatus[] = []
+    await watchMidi({}, () => {}, (s) => seen.push(s))
+    expect(seen.at(-1)).toEqual({ state: 'unsupported' })
+  })
+
+  it('a refused request is reported', async () => {
+    const seen: MidiStatus[] = []
+    await watchMidi({ requestMIDIAccess: () => Promise.reject(new Error('denied')) }, () => {}, (s) => seen.push(s))
+    expect(seen.at(-1)).toEqual({ state: 'refused', why: 'denied' })
+  })
+
+  it('connects to a keyboard, passes its notes on, and notices when it is unplugged (device removed)', async () => {
+    const input = { id: 'k1', name: 'Little Keys', state: 'connected', onmidimessage: null as null | ((e: { data: Uint8Array }) => void) }
+    const inputs = new Map([['k1', input]])
+    const access = { inputs, onstatechange: null as null | (() => void) }
+    const seen: MidiStatus[] = []
+    const notes: unknown[] = []
+    const stop = await watchMidi({ requestMIDIAccess: () => Promise.resolve(access) }, (n) => notes.push(n), (s) => seen.push(s))
+    expect(seen.at(-1)).toEqual({ state: 'connected', name: 'Little Keys' })
+    input.onmidimessage!({ data: new Uint8Array([0x90, 64, 90]) })
+    expect(notes).toEqual([{ pitch: 64, velocity: 90, on: true }])
+    inputs.delete('k1')
+    access.onstatechange!()
+    expect(seen.at(-1)).toEqual({ state: 'none' })
+    stop()
+    expect(access.onstatechange).toBeNull()
+  })
+})
+
+describe('the piano sampler', () => {
+  it('maps each long-note sample of the piano to its key and URL, and finds the nearest for any key', () => {
+    const inst = { name: 'Piano', type: 'keys', samples: [{ id: 3, note: 'C4', type: 'longNote' }, { id: 4, note: 'E4', type: 'longNote' }, { id: 5, note: 'C4', type: 'shortNote' }] }
+    const zones = pianoZones([JSON.stringify(inst)], [
+      { key: '3', kind: 'tonal', url: '/s/3.ogg' },
+      { key: '4', kind: 'tonal', url: '/s/4.ogg' },
+      { key: '5', kind: 'tonal', url: '/s/5.ogg' },
+    ])
+    expect(zones.list).toEqual([{ root: 60, url: '/s/3.ogg' }, { root: 64, url: '/s/4.ogg' }])
+    expect(zones.nearest(61)).toEqual({ root: 60, url: '/s/3.ogg' })
+    expect(zones.nearest(63)).toEqual({ root: 64, url: '/s/4.ogg' })
+  })
+  it('throws when the song has no piano samples', () => {
+    expect(() => pianoZones([JSON.stringify({ name: 'Drums', type: 'drums', samples: [] })], [])).toThrow(/piano/)
+  })
+})

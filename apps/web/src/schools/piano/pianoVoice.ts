@@ -1,0 +1,105 @@
+// The piano heard in the browser the moment a key is pressed: the child's own keys (a MIDI keyboard may have no
+// speakers) and the tutor's "Listen, this is G". The live player cannot sound single notes as they come, so this is a
+// small sampler built from the same concert grand: the long-note samples of a piano exercise's playback payload, each
+// played at its own key or pitched to the keys between.
+
+import type { PlaybackPayload, PlaybackSample } from '../../api/playback'
+
+export interface Zone {
+  readonly root: number
+  readonly url: string
+}
+
+const STEPS: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
+
+/** "C4" = 60, "F#3" = 54, "Bb2" = 46. */
+export function noteNumber(note: string): number {
+  const m = /^([A-G])([#b]?)(-?\d)$/u.exec(note)
+  if (!m) throw new Error(`noteNumber: "${note}" is not a note name`)
+  return (Number(m[3]) + 1) * 12 + STEPS[m[1]!]! + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0)
+}
+
+/** The piano's long-note samples by key, from a payload's instruments and samples. */
+export function pianoZones(insts: readonly string[], samples: readonly PlaybackSample[]): { list: Zone[]; nearest(pitch: number): Zone } {
+  const urlOf = new Map(samples.map((s) => [s.key, s.url]))
+  const list: Zone[] = []
+  for (const text of insts) {
+    const inst = JSON.parse(text) as { type?: string; samples?: { id: number; note?: string; type?: string }[] }
+    if (inst.type === 'drums' || !Array.isArray(inst.samples)) continue
+    for (const s of inst.samples) {
+      if (s.type !== 'longNote' || typeof s.note !== 'string') continue
+      const url = urlOf.get(String(s.id))
+      if (url === undefined) throw new Error(`pianoZones: sample ${s.id} (${s.note}) has no URL in the payload`)
+      list.push({ root: noteNumber(s.note), url })
+    }
+  }
+  if (list.length === 0) throw new Error('pianoZones: the song has no piano samples')
+  list.sort((a, b) => a.root - b.root)
+  return {
+    list,
+    nearest: (pitch) => list.reduce((best, z) => (Math.abs(z.root - pitch) < Math.abs(best.root - pitch) ? z : best)),
+  }
+}
+
+const RELEASE_SEC = 0.25
+
+/** Sounds piano keys at once. `load` first (from a piano exercise's payload); the AudioContext starts on a user gesture. */
+export class PianoVoice {
+  private ctx: AudioContext | undefined
+  private zones: ReturnType<typeof pianoZones> | undefined
+  private readonly buffers = new Map<string, AudioBuffer>()
+  private readonly sounding = new Map<number, { src: AudioBufferSourceNode; gain: GainNode }>()
+
+  get loaded(): boolean {
+    return this.zones !== undefined
+  }
+
+  async load(payload: PlaybackPayload, signal: AbortSignal): Promise<void> {
+    const zones = pianoZones(payload.insts, payload.samples)
+    this.ctx ??= new AudioContext()
+    const ctx = this.ctx
+    await Promise.all(
+      zones.list.map(async (z) => {
+        if (this.buffers.has(z.url)) return
+        const res = await fetch(z.url, { signal })
+        if (!res.ok) throw new Error(`PianoVoice: ${z.url} answered ${res.status}`)
+        this.buffers.set(z.url, await ctx.decodeAudioData(await res.arrayBuffer()))
+      }),
+    )
+    this.zones = zones
+  }
+
+  noteOn(pitch: number, velocity: number): void {
+    if (!this.zones || !this.ctx) throw new Error('PianoVoice: noteOn before the piano was loaded')
+    const ctx = this.ctx
+    if (ctx.state === 'suspended') void ctx.resume()
+    this.noteOff(pitch)
+    const zone = this.zones.nearest(pitch)
+    const src = ctx.createBufferSource()
+    src.buffer = this.buffers.get(zone.url)!
+    src.playbackRate.value = 2 ** ((pitch - zone.root) / 12)
+    const gain = ctx.createGain()
+    gain.gain.value = 0.25 + 0.75 * (velocity / 127)
+    src.connect(gain).connect(ctx.destination)
+    src.start()
+    this.sounding.set(pitch, { src, gain })
+  }
+
+  noteOff(pitch: number): void {
+    const v = this.sounding.get(pitch)
+    if (!v || !this.ctx) return
+    this.sounding.delete(pitch)
+    const t = this.ctx.currentTime
+    v.gain.gain.setValueAtTime(v.gain.gain.value, t)
+    v.gain.gain.linearRampToValueAtTime(0, t + RELEASE_SEC)
+    v.src.stop(t + RELEASE_SEC + 0.02)
+  }
+
+  /** A key played for the child: struck, held `seconds`, released. */
+  play(pitch: number, seconds = 1.2): void {
+    this.noteOn(pitch, 90)
+    setTimeout(() => this.noteOff(pitch), seconds * 1000)
+  }
+}
+
+export const pianoVoice = new PianoVoice()
