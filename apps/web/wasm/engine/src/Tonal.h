@@ -514,4 +514,25 @@ inline void addNoteToClip(Clip& clip, const TimeNote& tn, VelocityMode mode, Ran
                               tn.start, tn.duration, velocity});
 }
 
+// A recording that sounds only over part of the keyboard (the sound library's multisampleMetadata.json lowestNote /
+// highestNote, carried on the instrument as "playableRange"): the slots outside it are silent, so the lowering leaves
+// them out and every note outside the range moves by whole octaves into it, as an arranger would write it (a basses
+// patch asked for violin notes, or violins for a bass note; owner 2026-12-07). The two semitones past each end are
+// played by stretching the nearest recorded note, as between any two slots. No range: the notes are left alone.
+inline void foldIntoPlayableRange(std::vector<TimeNote>& notes, const json& instData) {
+    if (!instData.contains("playableRange")) return;
+    const json& r = instData.at("playableRange");
+    const int lo = music::getMidiNoteNumber(r.at("lowestNote").get<std::string>()) - 2;
+    const int hi = music::getMidiNoteNumber(r.at("highestNote").get<std::string>()) + 2;
+    if (hi - lo < 12)
+        throw std::runtime_error("playableRange " + r.dump() + " spans less than an octave: notes cannot be moved into it");
+    for (auto& tn : notes) {
+        if (tn.kind != TimeNote::ntTonal) continue;
+        int n = tn.note.midiNote;
+        while (n < lo) n += 12;
+        while (n > hi) n -= 12;
+        tn.note = MNote{n};
+    }
+}
+
 } // namespace casperaki

@@ -306,3 +306,23 @@ describe('a recording that does not start on the timing table first note (owner 
     expect(res.slots.map((s) => (s.status === 'resolved' ? s.sliceStart : s.status))).toEqual([0.5, 4.5, 16.5, 20.5]);
   });
 });
+
+describe('a recording silent outside part of the keyboard (library lowestNote/highestNote, owner 2026-12-07)', () => {
+  const notes = ['c2', 'd#2', 'f#2', 'a2', 'c3', 'd#3'];
+  const timing = notes.map((note, i) => ({ start: `00.${String(i * 4).padStart(2, '0')}.00`, end: `00.${String(i * 4 + 4).padStart(2, '0')}.00`, type: 'longNote', note }));
+  const samples = notes.map((note, i) => ({ id: i + 1, note, type: 'longNote' }));
+  const resolve = (range: { lowestNote?: string; highestNote?: string }) =>
+    resolveMultisampleSlots({ family: 'popStrings', samples, familyTimingMap: { popStrings: 'padAndSynthNotes' }, loadTimingForName: () => timing, ...range });
+
+  it('the slots outside the range are left out (marked outsideRange); the ones inside keep their own slices', () => {
+    const res = resolve({ lowestNote: 'd#2', highestNote: 'a2' });
+    expect(res.slots.map((s) => (s.status === 'resolved' ? s.sliceStart : s.status))).toEqual(['unresolved', 4, 8, 12, 'unresolved', 'unresolved']);
+    expect(res.slots.map((s) => Boolean(s.outsideRange))).toEqual([true, false, false, false, true, true]);
+  });
+
+  it('half a range, or one upside down, is refused', () => {
+    expect(() => resolve({ lowestNote: 'c2' })).toThrow(/both lowestNote and highestNote/u);
+    expect(() => resolve({ lowestNote: 'c3', highestNote: 'c2' })).toThrow(/not below/u);
+    expect(() => resolve({ lowestNote: 'C', highestNote: 'c3' })).toThrow(/not a note with an octave/u);
+  });
+});

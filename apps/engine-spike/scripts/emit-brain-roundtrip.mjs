@@ -500,6 +500,12 @@ function attachMultisamplePlan(verdict, instJson) {
   const sheet = typeof verdict.relativePath === 'string' ? multisampleMetadata()[verdict.relativePath] : undefined;
   const firstNote = sheet?.firstNote;
   const tuneCents = sheet?.tuneCents;
+  const lowestNote = sheet?.lowestNote;
+  const highestNote = sheet?.highestNote;
+  if ((lowestNote === undefined) !== (highestNote === undefined)) throw new Error(`multisampleMetadata.json: ${verdict.relativePath} needs both lowestNote and highestNote (got ${lowestNote} and ${highestNote})`);
+  for (const n of [lowestNote, highestNote]) {
+    if (n !== undefined && !/^[a-g](?:#|b)?\d$/iu.test(String(n))) throw new Error(`multisampleMetadata.json: ${verdict.relativePath} has "${n}" for a range end (a note with an octave, e.g. a3)`);
+  }
   if (tuneCents !== undefined && !(Number.isFinite(tuneCents) && Math.abs(tuneCents) <= 100)) throw new Error(`multisampleMetadata.json: ${verdict.relativePath} has tuneCents ${tuneCents} (a number of cents, at most 100 either way)`);
   try {
     const res = resolveMultisampleSlots({
@@ -507,13 +513,21 @@ function attachMultisamplePlan(verdict, instJson) {
       samples: samples.map((s) => ({ id: s.id, note: s.note, type: s.type })),
       ...(firstNote ? { firstNote } : {}),
       ...(tuneCents ? { tuneCents } : {}),
+      ...(lowestNote !== undefined || highestNote !== undefined ? { lowestNote, highestNote } : {}),
     });
     // Notes past the top of a recording that starts early ("BA Brooks 1"): left out of the instrument, so the sampler's
     // highest real zone stretches over them as it does between slots (owner 2026-11-28 "for the missing note, yes,
     // stretch"); kept, an empty slot would play the placeholder sound. The instrument files are rewritten below.
-    const past = new Set(res.slots.filter((x) => x.pastRecording).map((x) => x.slot.id));
+    // Slots where the recording is silent (outside the library's lowestNote..highestNote, e.g. a double-bass patch
+    // rendered up to C6) are left out too, and the instrument carries the range: the engine moves every note outside it
+    // into it by octaves (owner 2026-12-07), so a string stab on basses or violins keeps all its notes.
+    const past = new Set(res.slots.filter((x) => x.pastRecording || x.outsideRange).map((x) => x.slot.id));
     if (past.size > 0) {
       instJson.samples = instJson.samples.filter((x) => !past.has(x.id));
+      instsChanged = true;
+    }
+    if (lowestNote !== undefined) {
+      instJson.playableRange = { lowestNote, highestNote };
       instsChanged = true;
     }
     return {

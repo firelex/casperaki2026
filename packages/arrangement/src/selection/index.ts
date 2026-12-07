@@ -273,14 +273,18 @@ const SEQUENCE: LaneSpec = {
   cfg: { family: 'synths', lowLevels: ['synthsPlucked'] },
 };
 // popStrings → legacy `popStringsGeneric` (the `stabs` string pattern); the
-// union catalog split it into High/Low × articulation, we take the Staccato
-// (stab) rows. popBrass → legacy `popBrassBrightBrassSection`.
+// union catalog split it into High/Low × articulation, we take the high
+// Staccato (stab) rows: the stab patterns are written for the whole section
+// (a low note under three notes an octave apart), and a double-bass patch has
+// no sound above F#3, so on "Basses Staccato" only the low note was heard
+// (owner 2026-12-07, "If I could be boss"). popBrass → legacy
+// `popBrassBrightBrassSection`.
 const STRINGS: LaneSpec = {
   familyClass: 'popStrings',
   token: 'popStringsGeneric',
   cfg: {
     family: 'popStrings',
-    lowLevels: ['popHighStringsStaccato', 'popLowStringsStaccato'],
+    lowLevels: ['popHighStringsStaccato'],
     fallbackToAnyGenre: true,
   },
 };

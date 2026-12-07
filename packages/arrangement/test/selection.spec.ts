@@ -312,3 +312,20 @@ describe('selectInstruments — popStrings roster breadth (to-do #9)', () => {
     });
   }
 });
+
+// Owner 2026-12-07 ("If I could be boss"): the strings stab patterns are written for the whole section, a low note
+// under three notes an octave apart, and a double-bass patch is silent above F#3, so the Pop Strings lane takes only
+// the high (violin) staccato sounds.
+describe('selectInstruments — the Pop Strings lane plays violins, never basses', () => {
+  for (const genre of ['ballad', 'edm', 'schlager', 'organicVibes', 'urban']) {
+    it(`"${genre}": every popStrings lane over 200 seeds is a popHighStringsStaccato sound`, () => {
+      const kinds = new Set<string>();
+      for (let i = 0; i < 200; i++) {
+        for (const s of generate(`strings-kind-${genre}-${i}`, 'C', genre).instruments) {
+          if (s.family === 'popStrings') kinds.add(s.lowLevel);
+        }
+      }
+      expect([...kinds]).toEqual(['popHighStringsStaccato']);
+    });
+  }
+});

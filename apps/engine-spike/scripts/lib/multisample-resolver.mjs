@@ -195,6 +195,8 @@ function buildTimingIndex(timing) {
  *   dataDir?: string;
  *   firstNote?: string;
  *   tuneCents?: number;
+ *   lowestNote?: string;
+ *   highestNote?: string;
  * }} opts
  * @returns {MultisampleResolution}
  */
@@ -206,6 +208,8 @@ export function resolveMultisampleSlots({
   dataDir,
   firstNote,
   tuneCents,
+  lowestNote,
+  highestNote,
 }) {
   const map = familyTimingMap ?? loadFamilyTimingMap(dataDir ? { dataDir } : undefined);
   const timingName = map?.[family];
@@ -235,6 +239,18 @@ export function resolveMultisampleSlots({
   // on F#, not C; owner 2026-11-28 "offset the notes in the player"): every slot takes the slice that many further on.
   const shift = firstNote === undefined ? 0 : slicesBeforeFirst(timing, firstNote, timingName);
 
+  // The part of the keyboard the recording sounds over (the library's multisampleMetadata.json lowestNote/highestNote):
+  // the slots outside it are silent recordings (a double-bass patch rendered up to C6), so they are left out like the
+  // slots past a recording's top, and the engine moves the notes outside the range into it by octaves.
+  if ((lowestNote === undefined) !== (highestNote === undefined)) {
+    throw new Error(`multisample: a playable range needs both lowestNote and highestNote (got ${lowestNote} and ${highestNote})`);
+  }
+  const lowMidi = lowestNote === undefined ? undefined : noteMidi(lowestNote);
+  const highMidi = highestNote === undefined ? undefined : noteMidi(highestNote);
+  if (lowMidi !== undefined && highMidi !== undefined && !(highMidi > lowMidi)) {
+    throw new Error(`multisample: lowestNote ${lowestNote} is not below highestNote ${highestNote}`);
+  }
+
   /** @type {MultisampleSlotResolution[]} */
   const slots = [];
   let resolvedCount = 0;
@@ -249,6 +265,15 @@ export function resolveMultisampleSlots({
       });
       unresolvedCount++;
       continue;
+    }
+    if (lowMidi !== undefined && highMidi !== undefined) {
+      const m = noteMidi(s.note);
+      if (m < lowMidi || m > highMidi) {
+        idx.take(s.note, s.type);
+        slots.push({ slot: { id: s.id, note: s.note, type: s.type }, status: 'unresolved', reason: `the recording is silent outside ${lowestNote}..${highestNote}, so it has no sound for (note=${s.note}, type=${s.type})`, outsideRange: true });
+        unresolvedCount++;
+        continue;
+      }
     }
     const tIndex = idx.take(s.note, s.type);
     if (tIndex === undefined) {
@@ -293,6 +318,14 @@ export function resolveMultisampleSlots({
     total: slots.length,
     slots,
   };
+}
+
+/** "c3" → 48, the engine's numbering (music::getMidiNoteNumber: C4 = 60). Throws for anything else. */
+function noteMidi(note) {
+  const m = /^([a-g](?:#|b)?)(-?\d)$/iu.exec(String(note).trim());
+  const pc = m ? PITCH_CLASSES[m[1].toLowerCase()] : undefined;
+  if (pc === undefined) throw new Error(`multisample: "${note}" is not a note with an octave (e.g. c3)`);
+  return pc + Number(m[2]) * 12 + 12;
 }
 
 const PITCH_CLASSES = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11 };

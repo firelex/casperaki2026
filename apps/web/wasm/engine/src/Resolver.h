@@ -381,6 +381,7 @@ private:
 
             std::vector<TimeNote> notes = buildTonalNotes(
                 effective.at("bars"), *seg.bars, songKey, inst.octaveAdjustment, isScalePentatonic);
+            foldIntoPlayableRange(notes, inst.data);
 
             double startSec = seg.startBeat * secPerBeat_;
             double endSec = startSec + seg.numBars * BEATS_PER_BAR * secPerBeat_;
