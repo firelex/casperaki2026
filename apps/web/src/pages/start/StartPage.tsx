@@ -87,6 +87,7 @@ export function StartPage({ signedIn = false }: { signedIn?: boolean }) {
             <Link to="/talent">1 in 360 Talent</Link>
             <Link to="/showcase" reloadDocument>Showcase</Link>
             <a href="#learn-section">Learn</a>
+            <Link to="/team">Team</Link>
           </nav>
           <Link to={signedIn ? '/studio' : '/sign-in'} className="start-bar-button">
             {signedIn ? 'Open Studio' : 'Sign in'}
@@ -198,6 +199,7 @@ export function StartPage({ signedIn = false }: { signedIn?: boolean }) {
             <Link to="/showcase" reloadDocument>Showcase</Link>
             <a href="#learn-section">Learn</a>
             <Link to="/teachers">For teachers</Link>
+            <Link to="/team">Team</Link>
           </nav>
           <nav aria-label="Legal" className="start-footer-links">
             <Link to="/imprint">Imprint</Link>

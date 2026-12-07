@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { START_IMAGES, srcSet } from '../src/pages/start/images';
 import { LegalPage } from '../src/pages/start/LegalPage';
 import { TeachersPage } from '../src/pages/start/TeachersPage';
+import { FOUNDERS, TeamPage } from '../src/pages/start/TeamPage';
 import { reloads, StartPage } from '../src/pages/start/StartPage';
 import { TvPage } from '../src/pages/tv/TvPage';
 import { SCHOOL_ENTRIES } from '../src/schools/entries';
@@ -91,7 +92,7 @@ describe('the start page’s bar, journey and footer', () => {
 
   it('links Studio, 1 in 360 Talent, Showcase and the Learn section from the bar; Showcase loads afresh (it is not cross-origin isolated)', () => {
     const bar = html(StartPage).match(/<nav aria-label="Casperaki" class="start-bar-links">(.*?)<\/nav>/u)?.[1] ?? '';
-    expect([...bar.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Studio'], ['/talent', '1 in 360 Talent'], ['/showcase', 'Showcase'], ['#learn-section', 'Learn']]);
+    expect([...bar.matchAll(/href="([^"]+)"[^>]*>([^<]+)</gu)].map((m) => [m[1], m[2]])).toEqual([['/studio', 'Studio'], ['/talent', '1 in 360 Talent'], ['/showcase', 'Showcase'], ['#learn-section', 'Learn'], ['/team', 'Team']]);
     expect(html(StartPage)).toContain('id="learn-section"');
     expect(reloads('/showcase')).toBe(true);
     expect(reloads('/studio')).toBe(false);
@@ -105,7 +106,7 @@ describe('the start page’s bar, journey and footer', () => {
 
   it('links the apps, Learn, For teachers and Imprint, Privacy and Terms from the footer; the legal pages say they are being prepared', () => {
     const footer = html(StartPage).match(/<footer class="start-footer">(.*?)<\/footer>/u)?.[1] ?? '';
-    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/talent', '/showcase', '#learn-section', '/teachers', '/imprint', '/privacy', '/terms']);
+    expect([...footer.matchAll(/href="([^"]+)"/gu)].map((m) => m[1])).toEqual(['/studio', '/talent', '/showcase', '#learn-section', '/teachers', '/team', '/imprint', '/privacy', '/terms']);
     expect(footer).toContain('© 2026 Casperaki');
     for (const title of ['Imprint', 'Privacy', 'Terms'] as const) {
       const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(LegalPage, { title })));
@@ -120,6 +121,19 @@ describe('For teachers', () => {
     const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TeachersPage)));
     expect(page).toContain('>Write a school musical together.</h1>');
     expect(page).toContain('Help your pupils write original songs, arrange them in Casperaki Studio and bring their own musical to the stage.');
+  });
+});
+
+describe('Team', () => {
+  it('shows both founders with their pictures, bios and own sites, and why we made Casperaki', () => {
+    const page = html(TeamPage);
+    expect(FOUNDERS.map((f) => f.name)).toEqual(['Mathias Strasser', 'Stefan Moessle']);
+    for (const f of FOUNDERS) {
+      expect(existsSync(PUBLIC + f.image), f.image).toBe(true);
+      expect(page).toContain(`src="${f.image}" alt="${f.name}"`);
+      expect(page).toContain(`href="${f.site.href}"`);
+    }
+    expect(page).toContain('Pop music used to be great.');
   });
 });
 

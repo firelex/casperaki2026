@@ -13,6 +13,7 @@ import { SignInPage } from './pages/SignInPage';
 import { StartPage } from './pages/start/StartPage';
 import { LegalPage } from './pages/start/LegalPage';
 import { TeachersPage } from './pages/start/TeachersPage';
+import { TeamPage } from './pages/start/TeamPage';
 import { TalentInfoPage } from './pages/talent-info/TalentInfoPage';
 import { ArtistPage } from './pages/tv/ArtistPage';
 import { TvPage } from './pages/tv/TvPage';
@@ -44,6 +45,7 @@ const HumSongPage = lazy(() => import('./pages/HumSongPage').then((m) => ({ defa
  *   /                          → the start page: the reveal, the three Casperaki apps and Learn (public)
  *   /showcase                  → Showcase: the music videos (public); /tv redirects there (old links)
  *   /showcase/:artist          → a pop star's page: backstory, video, model card, press kit (public)
+ *   /team                      → the founders, their bios and why they made Casperaki (public)
  *   /studio                    → Casperaki Studio: Projects (listing + Create CTA)
  *   /sounds                    → Sounds (the sound library)
  *   /catalog                   → Sample catalog (admins: source names, audit)
@@ -91,6 +93,7 @@ export function App() {
         <Route path="/privacy" element={<LegalPage title="Privacy" />} />
         <Route path="/terms" element={<LegalPage title="Terms" />} />
         <Route path="/teachers" element={<TeachersPage />} />
+        <Route path="/team" element={<TeamPage />} />
         <Route path="/tv" element={<Navigate to="/showcase" replace />} />
         <Route path="/schools/*" element={<SchoolSignIn />} />
         <Route path="/sign-in" element={<SignInPage />} />
@@ -115,6 +118,7 @@ export function App() {
         <Route path="/privacy" element={<LegalPage title="Privacy" />} />
         <Route path="/terms" element={<LegalPage title="Terms" />} />
         <Route path="/teachers" element={<TeachersPage />} />
+        <Route path="/team" element={<TeamPage />} />
         <Route path="/tv" element={<Navigate to="/showcase" replace />} />
         <Route path="/studio" element={<ProjectsPage />} />
         {/* The sound library lists source names: admins only. */}
