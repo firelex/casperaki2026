@@ -1,5 +1,6 @@
 // 1 in 360 Talent's details page for visitors who are not signed in: what it is, how a casting works in four steps,
 // and three example castings as MP4s (the app's own export), served from the brain's Showcase folder.
+import { existsSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,6 +12,10 @@ import { TalentInfoPage } from '../src/pages/talent-info/TalentInfoPage';
 const page = () => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TalentInfoPage)));
 
 describe('the 1 in 360 Talent page', () => {
+  it('has a poster image in public/ for each example casting', () => {
+    for (const c of EXAMPLE_CASTINGS) expect(existsSync(new URL(`../public${c.poster}`, import.meta.url).pathname), c.poster).toBe(true);
+  });
+
   it('says what it is and how a casting works, in four steps', () => {
     const html = page();
     expect(html).toContain('1 in 360 Talent');
