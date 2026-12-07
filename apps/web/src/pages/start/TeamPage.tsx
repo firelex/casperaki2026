@@ -7,13 +7,11 @@ interface Founder {
   readonly role: string;
   readonly image: string;
   readonly bio: string;
-  /** The founder's own site, where the bio and picture come from. */
-  readonly site: { readonly label: string; readonly href: string };
 }
 
 /** The two founders (owner 2026-12-07). Bios from their own sites: ohpair-official.com (Mathias) and
- *  secret-sounds.com (Stefan, "Secret Sounds"; his picture: LinkedIn). Both pictures framed and graded alike by
- *  ~/casperaki-data/team/match.py (sources there). */
+ *  secret-sounds.com (Stefan, "Secret Sounds"; his picture: LinkedIn). Both pictures lined up by the eyes and graded
+ *  alike by ~/casperaki-data/team/match.py (sources there). */
 export const FOUNDERS: readonly Founder[] = [
   {
     name: 'Mathias Strasser',
@@ -23,7 +21,6 @@ export const FOUNDERS: readonly Founder[] = [
       'Austrian, raised in Frankfurt, based in London. Tech founder, lawyer and hobby rapper. Mathias co-wrote San ' +
       'Marino’s entry for Eurovision 2018, once managed DSDS finalist Monika Ivkic, and raps and writes for the band ' +
       'Oh Pair!',
-    site: { label: 'Oh Pair!', href: 'https://www.ohpair-official.com/' },
   },
   {
     name: 'Stefan Moessle',
@@ -34,7 +31,6 @@ export const FOUNDERS: readonly Founder[] = [
       'eight years producing in Jersey City for New York artists, with music for the film Blood of Redemption, ' +
       'Lifetime’s Dance Moms and ABC’s The Middle. He has written and produced for Mia Martina and Ira Losco, and ' +
       'co-wrote and produced Who We Are, San Marino’s entry for Eurovision 2018.',
-    site: { label: 'Secret Sounds', href: 'https://secret-sounds.com/' },
   },
 ];
 
@@ -62,13 +58,10 @@ export function TeamPage() {
         <ul className="mt-14 grid max-w-[960px] gap-10 sm:grid-cols-2">
           {FOUNDERS.map((f) => (
             <li key={f.name}>
-              <img src={f.image} alt={f.name} width={450} height={600} className="block aspect-[3/4] w-full max-w-[420px] object-cover" />
+              <img src={f.image} alt={f.name} width={220} height={220} className="block h-[220px] w-[220px]" />
               <h2 className="mt-5 text-[24px] font-semibold">{f.name}</h2>
               <p className="text-[15px] text-white/60">{f.role}</p>
               <p className="mt-3 max-w-[48ch] text-[16px] leading-[1.55] text-white/80">{f.bio}</p>
-              <a href={f.site.href} target="_blank" rel="noreferrer" className="mt-3 inline-block text-[15px] text-white/70 underline underline-offset-4 hover:text-white">
-                {f.site.label}
-              </a>
             </li>
           ))}
         </ul>
