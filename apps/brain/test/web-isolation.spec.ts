@@ -7,6 +7,6 @@ describe('cross-origin isolation of the web pages', () => {
     for (const p of ['/', '/studio', '/editor/abc', '/schools/production/1/4', '/talent', '/assets/index-x.js', '/wasm/engine-render.wasm']) expect(isolatedPage(p)).toBe(true);
   });
   it('leaves Showcase and its old address not isolated, so its YouTube players can play', () => {
-    for (const p of ['/showcase', '/showcase/', '/tv', '/tv/', '/showcase/cassie', '/showcase/marbox/']) expect(isolatedPage(p)).toBe(false);
+    for (const p of ['/showcase', '/showcase/', '/tv', '/tv/', '/showcase/cassie', '/showcase/marbox/', '/showcase/deejay-one']) expect(isolatedPage(p)).toBe(false);
   });
 });

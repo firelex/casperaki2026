@@ -1,11 +1,11 @@
 import '@fontsource-variable/archivo/wdth.css';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import './tv.css';
 import { useLeaveIsolation, VideoSection } from './TvPage';
 import { SOURCE_FILES } from './sources';
-import { ARTISTS, VIDEOS, type Artist } from './videos';
+import { ARTISTS, shownImage, VIDEOS, type Artist } from './videos';
 
 /** A pop star's page on Showcase (/showcase/<id>), for fans and press: the backstory, the music video (a YouTube player,
  *  so the brain serves the page without cross-origin isolation, like Showcase), the model card, and a press kit (who
@@ -15,8 +15,11 @@ export function ArtistPage() {
   const isolationError = useLeaveIsolation();
   const [playing, setPlaying] = useState<string | undefined>(undefined);
   const artist = ARTISTS.find((a) => a.id === id);
+  const top = useRef<HTMLDivElement>(null);
+  // a singer's page opens at its top, whatever was scrolled before (scrollIntoView moves whichever element scrolls)
+  useEffect(() => top.current?.scrollIntoView({ block: 'start' }), [id]);
   return (
-    <div className="landing tv-page min-h-full">
+    <div ref={top} className="landing tv-page min-h-full">
       <header className="flex items-center justify-between gap-6 px-5 py-5 sm:px-8">
         <Link to="/" reloadDocument aria-label="Casperaki start page">
           <img src="/brand/casperaki-logo.svg" alt="Casperaki" width={162} height={19} className="block h-[19px] w-auto" />
@@ -43,7 +46,7 @@ function ArtistBody({ artist, playing, onWatch }: { artist: Artist; playing: str
   return (
     <>
       <section className="grid gap-8 px-5 pb-12 sm:px-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center">
-        <img src={artist.portrait} alt={artist.portraitAlt} className="aspect-[4/5] w-full rounded-2xl object-cover" />
+        <img src={shownImage(artist.portrait)} alt={artist.portraitAlt} className="aspect-[4/5] w-full rounded-2xl object-cover" />
         <div>
           <h1 className="landing-display text-[clamp(56px,8vw,120px)] leading-none">{artist.name}</h1>
           <p className="mt-4 text-[clamp(20px,2vw,28px)] text-white/85">{artist.tagline}</p>
@@ -64,7 +67,7 @@ function ArtistBody({ artist, playing, onWatch }: { artist: Artist; playing: str
           Model card
         </h2>
         <a href={artist.modelCard} download={`${artist.name} - model card.jpg`} className="mt-6 block">
-          <img src={artist.modelCard} alt={`${artist.name}'s model card: portrait, details, and front, side and back views`} className="w-full rounded-2xl" />
+          <img src={shownImage(artist.modelCard)} alt={`${artist.name}'s model card: portrait, details, and front, side and back views`} className="w-full rounded-2xl" />
         </a>
       </section>
 
@@ -94,7 +97,7 @@ function ArtistBody({ artist, playing, onWatch }: { artist: Artist; playing: str
           {artist.stills.map((s, i) => (
             <li key={s}>
               <a href={s} download={`${artist.name} - still ${i + 1}.jpg`} className="group block overflow-hidden rounded-xl">
-                <img src={s} alt={`${artist.name}, still ${i + 1} from the music video`} className="aspect-video w-full object-cover transition-transform group-hover:scale-[1.03]" loading="lazy" />
+                <img src={shownImage(s)} alt={`${artist.name}, still ${i + 1} from the music video`} className="aspect-video w-full object-cover transition-transform group-hover:scale-[1.03]" loading="lazy" />
               </a>
             </li>
           ))}

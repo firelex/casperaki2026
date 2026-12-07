@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { ArtistPage } from '../src/pages/tv/ArtistPage';
 import { TvPage } from '../src/pages/tv/TvPage';
 import { SOURCE_FILES } from '../src/pages/tv/sources';
-import { ARTISTS, VIDEOS } from '../src/pages/tv/videos';
+import { ARTISTS, shownImage, VIDEOS } from '../src/pages/tv/videos';
 
 const PUBLIC = new URL('../public', import.meta.url).pathname;
 const at = (path: string) =>
@@ -54,6 +54,10 @@ describe('a pop star’s page', () => {
     for (const s of cassie.stills) expect(links).toContain(s);
     expect(links).toContain('/tv/cassie-casper-pop.mp3');
     expect(links).toContain('/api/showcase/files/cassie-casper-pop-music-video.mp4');
+    // shown as optimised WebP, downloaded full size
+    expect(page).toContain(`src="${shownImage(cassie.modelCard)}"`);
+    for (const st of cassie.stills) expect(page).toContain(`src="${shownImage(st)}"`);
+    expect(page).not.toMatch(/<img [^>]*src="[^"]+\.jpg"/u);
     expect(links).toContain(SOURCE_FILES.url);
   });
 
@@ -63,7 +67,10 @@ describe('a pop star’s page', () => {
 
   it('every picture and download in the web app exists', () => {
     for (const a of ARTISTS) {
-      for (const f of [a.modelCard, a.portrait, ...a.stills]) expect(existsSync(PUBLIC + f), f).toBe(true);
+      for (const f of [a.modelCard, a.portrait, ...a.stills]) {
+        expect(existsSync(PUBLIC + f), f).toBe(true);
+        expect(existsSync(PUBLIC + shownImage(f)), shownImage(f)).toBe(true);
+      }
       expect(a.musicVideo).toMatch(/^\/api\/showcase\/files\/[a-z0-9-]+\.mp4$/u);
     }
     for (const v of VIDEOS) expect(ARTISTS.some((a) => a.id === v.artistId), v.song).toBe(true);

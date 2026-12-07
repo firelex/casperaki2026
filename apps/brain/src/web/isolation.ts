@@ -5,7 +5,7 @@
 
 /** The pages served without cross-origin isolation (Showcase, its singers' pages (keep in step with the web app's
  *  ARTISTS) and its old address that redirects there). */
-export const NOT_ISOLATED_PATHS: readonly string[] = ['/showcase', '/tv', '/showcase/cassie', '/showcase/marbox'];
+export const NOT_ISOLATED_PATHS: readonly string[] = ['/showcase', '/tv', '/showcase/cassie', '/showcase/marbox', '/showcase/deejay-one'];
 
 /** Whether a web page at `path` is served cross-origin isolated. */
 export function isolatedPage(path: string): boolean {
