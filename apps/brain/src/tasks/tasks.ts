@@ -45,7 +45,7 @@ import { AddSingerOptionsSchema, MAX_RECORDING_SECONDS, recordingSeconds, runAdd
 import { buildAvatar, type AvatarBuildDeps } from '../avatars/avatarBuildTask.js';
 import type { UserAvatars } from '../avatars/userAvatars.js';
 import { songSinger } from '../avatars/videoAvatars.js';
-import { castNames, JUDGES, verdictVotes, type JudgeId } from '../casting/cast.js';
+import { castNames, judgeFocus, JUDGES, verdictVotes, type JudgeId } from '../casting/cast.js';
 import { castingFacts, isChorus } from '../casting/facts.js';
 import { storedCastingScript } from '../casting/writer.js';
 import { writeStageScript } from '../casting/stageWriter.js';
@@ -2333,7 +2333,7 @@ export class BackgroundTasks {
         .sort((x, y) => (y.finishedAt ?? '').localeCompare(x.finishedAt ?? ''))
         .slice(0, RECENT_CASTINGS)
         .map((t) => stageScriptLines(t.result));
-      const voices = { examples, recent: recentJudgeLines(earlier) };
+      const voices = { examples, recent: recentJudgeLines(earlier), focus: judgeFocus(Math.random) };
       const script = await writeStageScript(c.chat, facts, o.outcome, votes, voices, signal, (_line, i) => {
         written = i + 1;
         publish('running');

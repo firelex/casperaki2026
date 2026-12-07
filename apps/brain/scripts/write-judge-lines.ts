@@ -4,9 +4,9 @@
 // the owner prunes the file when convenient.
 //
 //   set -a; . ~/.config/casperaki/brain.env; set +a
-//   tsx scripts/write-judge-lines.ts
+//   tsx scripts/write-judge-lines.ts [ice nicky love bob]   (only those judges; none named: all four)
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 import { OpenAiChatModel } from '../src/llm/chatModel.js';
 import { judgeCharacter, JUDGES, JURY_DYNAMIC, type JudgeId } from '../src/casting/cast.js';
@@ -31,8 +31,22 @@ const KINDS = [
   'surprising themselves: liking something they expected to hate, or the reverse',
 ];
 
-const bank = {} as Record<JudgeId, string[]>;
-for (const j of JUDGES) {
+/** How each judge talks, above all (owner 2026-12-07: "Ice is dry, Bob is supportive/empathetic, Nicky is all black
+ *  powerwoman/rapper, Love is sugarpop"). Every kind of line, praise included, is said their way. */
+const STYLE: Record<JudgeId, string> = {
+  ice: 'Ice is bone-dry and deadpan. No exclamation marks, no gushing, no warm adjectives. His praise is grudging, backhanded or a flat understatement; his criticism is a quiet, precise put-down. Every line should make a viewer smirk.',
+  nicky: 'Nicky talks like a female rap superstar: punchy, rhythmic, confident and slangy, often with a little rhyme or wordplay, big boss energy; she calls people baby, superstar, queen or king.',
+  love: 'Love is sugarpop: sweet, bubbly and gushing, sparkly words and feelings, little squeals of delight, yet her musical notes are precise and kind.',
+  bob: 'Bob is warm and empathetic, a proud Irish uncle: he notices the person, the nerves and the courage, encourages them, and wraps any criticism gently.',
+};
+/** Lines a judge may not have: Ice never exclaims. */
+const refused = (id: JudgeId, line: string) => id === 'ice' && line.includes('!');
+
+/** Only these judges are written again (argv), the others keep their lines; none named: all four. */
+const only = process.argv.slice(2) as JudgeId[];
+for (const id of only) if (!JUDGES.some((j) => j.id === id)) throw new Error(`no judge "${id}": one of ${JUDGES.map((j) => j.id).join(', ')}`);
+const bank = (only.length ? JSON.parse(readFileSync(JUDGE_LINES_FILE, 'utf8')) : {}) as Record<JudgeId, string[]>;
+for (const j of JUDGES.filter((x) => only.length === 0 || only.includes(x.id))) {
   const all = new Map<string, string>();
   for (const kind of KINDS) {
     const want = JUDGE_LINES_PER_JUDGE / KINDS.length;
@@ -42,6 +56,7 @@ for (const j of JUDGES) {
         'You write lines for a fictional judge on an animated television talent show (a music audition programme), where contestants sing their own new pop songs to four judges.',
         `The judge: ${judgeCharacter(j)}`,
         `The panel: ${JURY_DYNAMIC}`,
+        `Above all: ${STYLE[j.id]}`,
         `Write 60 different lines this judge might say on the show, all of this kind: ${kind}.`,
         'Each line is one to three short sentences of natural, spoken English, in this judge\'s own voice, and funny where the judge is funny.',
         'Every line must work for any contestant and any song: no names of contestants, no song titles, no quoted lyrics, no numbers such as tempos.',
@@ -55,7 +70,7 @@ for (const j of JUDGES) {
         if (typeof l !== 'string') continue;
         const line = l.trim().replace(/^["“]+|["”]+$/gu, '').trim();
         const key = line.toLowerCase().replace(/[^a-z' ]/gu, '');
-        if (!line || /\d/u.test(line) || all.has(key) || got.has(key)) continue;
+        if (!line || /\d/u.test(line) || refused(j.id, line) || all.has(key) || got.has(key)) continue;
         got.set(key, line);
       }
     }

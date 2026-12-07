@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
 import { CancelledError } from '../sing/singTask.js';
-import { castNames, judgeCharacter, JUDGES, JURY_DYNAMIC, JURY_RULES, type JudgeId, type Outcome, type Vote } from './cast.js';
+import { castNames, FOCUS_TOPICS, judgeCharacter, JUDGES, JURY_DYNAMIC, JURY_RULES, type Focus, type JudgeId, type Outcome, type Vote } from './cast.js';
 import type { CastingFacts } from './facts.js';
 import type { RecentJudgeLines } from './judgeLines.js';
 import { GESTURES, type ScriptLine } from './writer.js';
@@ -111,6 +111,8 @@ const SHOW =
 export interface JudgeVoices {
   readonly examples: Readonly<Record<JudgeId, readonly string[]>>;
   readonly recent: RecentJudgeLines;
+  /** What each judge mostly talks about in this casting (judgeFocus). */
+  readonly focus: Readonly<Record<JudgeId, Focus>>;
 }
 
 function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<JudgeId, Vote>>, voices: JudgeVoices): ChatMessage[] {
@@ -135,16 +137,16 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
         `You write the spoken script of one scene. ${SHOW}\n\n` +
         `The scene: the contestant, ${n}, has just sung part of the song (${facts.performedSections.join(', ')}) and now stands and listens. ${n} does not speak in this scene, ` +
         `and nobody else speaks except the four judges: Ice, Nicky, Love and Bob. ${OUTCOME_WORDS[outcome]} The votes: ${list}. ` +
-        'The scene has three parts. First, the critique: every one of the four judges says what they thought, about specific things in this song ' +
-        '(its words, its chorus, its melody, its instruments, its tempo and feel, the voice): one judge leads and talks a little longer (two to four sentences), ' +
+        'The scene has three parts. First, the critique: every one of the four judges says what they thought, about specific things in this song, ' +
+        'each mostly about their own subject for this episode (given below), so the panel covers the words and the music: one judge leads and talks a little longer (two to four sentences), ' +
         'each of the others gives their own opinion in one or two sentences, and they react to each other. Then Ice, the head judge, ' +
         'starts the yes-or-no round (for example by asking the others for their votes), and it is quick: each judge says their vote in a few words, ' +
         'in their own manner, and Ice gives his vote last, as the very last line of the scene. ' +
         "Every line of a judge fits that judge's vote: a judge voting no is unconvinced throughout (kind or harsh, as is their way), never praising the song " +
         'first and voting no later; a judge voting yes liked it. In this scene no judge changes their mind: ignore any advice below that says judges sometimes change their minds, ' +
         'because here each judge\'s comments fit their vote from their first word. Never refer to a judge\'s vote before that judge has said it. Never read out numbers such as the tempo. ' +
-        "Ice is the funniest person on the panel: every line of his is short, dry and genuinely funny, with a sharp, unexpected comparison or put-down.\n\n" +
-        'Ground every opinion in the facts about the song below, so the comments could only be about this song: quote or play on its words, name its instruments, its genre, its feel. ' +
+        "Ice is the funniest person on the panel because he is bone-dry: every line of his is short and deadpan, never exclaims and never gushes; his humour is the quiet understatement or the precise put-down, and even his praise is grudging.\n\n" +
+        'Ground every opinion in the facts about the song below, so the comments could only be about this song: quote or play on its words, name its sounds, what the chorus adds, how the melody moves, how the song is built. Use only those facts; never invent musical details they do not give. ' +
         `Rules: every judge speaks at least twice: at least one line of opinion in the critique, then their vote line. Each judge has exactly one vote line, the line where they say their vote plainly, using the word "yes" or "no" in the text, ` +
         'with conviction, like a television judge sending someone through or not; only that line has a "vote" field. Together the lines have between ' +
         `${STAGE_WORDS[0]} and ${STAGE_WORDS[1]} spoken words, so keep it tight; vote lines are only a few words. Each line also has a short delivery note for the voice actor ` +
@@ -159,7 +161,9 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
         (facts.singerDescription ? `What the person who added this singer wrote about the voice: "${facts.singerDescription}". ` : '') +
         (facts.backstory ? `${n}'s back story: "${facts.backstory}". ` : '') +
         `\n\nThe song: "${facts.title}"${facts.genre ? `, ${facts.genre}` : ''}, ${facts.tempoWord}, in ${facts.key}. ` +
-        `Its instruments: ${facts.instruments.join(', ')}. ${n} sang these parts of it: ${facts.performedSections.join(', ')}.\n${quotes}\n\nWrite the scene.`,
+        `Its instruments: ${facts.instruments.join(', ')}. ${n} sang these parts of it: ${facts.performedSections.join(', ')}.\n${quotes}\n\n` +
+        `Facts about the music (exact, from the song file):\n${facts.music.map((f) => `  ${f}`).join('\n')}\n\n` +
+        `This episode's subjects (each judge talks mostly about theirs, in their own voice; any judge may still react to the others):\n${JUDGES.map((j) => `  ${j.name} talks mostly about ${FOCUS_TOPICS[voices.focus[j.id]]}.`).join('\n')}\n\nWrite the scene.`,
     },
   ];
 }

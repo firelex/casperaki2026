@@ -3,17 +3,19 @@ import { describe, expect, it } from 'vitest';
 import type { CastingFacts } from '../src/casting/facts.js';
 import { stageScriptProblems, writeStageScript, type JudgeVoices, type StageLine } from '../src/casting/stageWriter.js';
 import { scriptScenes, storedCastingScript } from '../src/casting/writer.js';
-import type { JudgeId, Vote } from '../src/casting/cast.js';
+import { FOCUS_TOPICS, judgeFocus, type JudgeId, type Vote } from '../src/casting/cast.js';
 import { fakeChat, fakeStreamChat } from './fakeCastingChat.js';
 
 const facts: CastingFacts = {
   title: 'Electric Daydream', genre: 'Bright Pop', bpm: 120, tempoWord: 'mid-tempo', sections: ['Verse', 'Chorus'],
   quotes: ['Dancing in the light'], singerName: 'Kesha Moon', singerDescription: null, avatarName: 'Mia', backstory: 'Grew up above a chip shop.',
   key: 'A minor', instruments: ['Drums', 'Bass', 'Funk guitar'], performedSections: ['Verse', 'Chorus'], performedLyrics: ['Walking on the wire', 'Dancing in the light'],
+  music: ['From the verse to the chorus, the arrangement adds Strings (3 parts against 2).'],
 };
 const voices: JudgeVoices = {
   examples: { ice: ['Ice bank line.'], nicky: ['Nicky bank line.'], love: ['Love bank line.'], bob: ['Bob bank line.'] },
   recent: { ice: ["Don't make me regret it."], nicky: [], love: [], bob: [] },
+  focus: { ice: 'arrangement', nicky: 'listening', love: 'lyrics', bob: 'free' },
 };
 const votes: Record<JudgeId, Vote> = { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'no' };
 const ctl = new AbortController();
@@ -62,6 +64,17 @@ describe('writeStageScript', () => {
     const prompt = chat.prompts[0]!;
     for (const x of ['Walking on the wire', 'Funk guitar', 'A minor', 'Grew up above a chip shop.', 'Ice bank line.', 'Bob bank line.', "Don't make me regret it."]) expect(prompt).toContain(x);
     expect(prompt).not.toContain('microwave');
+  });
+
+  it('gives the writer the facts about the music and each judge\'s subject for this episode', async () => {
+    const chat = fakeStreamChat([answer(valid())]);
+    await writeStageScript(chat, facts, 'threeOne', votes, voices, ctl.signal);
+    const prompt = chat.prompts[0]!;
+    expect(prompt).toContain('the arrangement adds Strings (3 parts against 2)');
+    expect(prompt).toContain(`Ice talks mostly about ${FOCUS_TOPICS.arrangement}`);
+    expect(prompt).toContain(`Nicky talks mostly about ${FOCUS_TOPICS.listening}`);
+    expect(prompt).toContain(`Love talks mostly about ${FOCUS_TOPICS.lyrics}`);
+    expect(prompt).toContain(`Bob talks mostly about ${FOCUS_TOPICS.free}`);
   });
 
   it('rewrites once when a judge only votes', async () => {
@@ -153,5 +166,17 @@ describe('storedCastingScript', () => {
     expect(scriptScenes(s)).toEqual([{ scene: 'judges', lines: stage.lines }]);
     const old = { outcome: 'fourYes', votes: { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'yes' }, backstage: [], banter: [], verdicts: [] };
     expect(scriptScenes(storedCastingScript(old)).map((x) => x.scene)).toEqual(['backstage', 'meeting', 'verdicts']);
+  });
+});
+
+describe('judgeFocus', () => {
+  it('gives each judge a different subject, every subject once, and changes from casting to casting', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const f = judgeFocus(Math.random);
+      expect(new Set(Object.values(f))).toEqual(new Set(['lyrics', 'listening', 'arrangement', 'free']));
+      seen.add(JSON.stringify(f));
+    }
+    expect(seen.size).toBeGreaterThan(5);
   });
 });

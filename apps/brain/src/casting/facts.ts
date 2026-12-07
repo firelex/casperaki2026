@@ -3,6 +3,7 @@
 import { GENRE_LABELS, SongGenreSchema, type Song } from '@casperaki/song-schema';
 
 import { lyricLines, lyricLinesWithWords, songTiming } from '../video/videoInput.js';
+import { musicFacts } from './musicFacts.js';
 import { cutLyrics, cutSections, performanceCut } from './performanceCut.js';
 
 export interface CastingFacts {
@@ -30,6 +31,8 @@ export interface CastingFacts {
   readonly avatarName: string;
   /** The singer's back story as the user wrote it (who they are, who created them, where from), or null. */
   readonly backstory: string | null;
+  /** Facts about the music, from the song file (musicFacts.ts): sounds, what the chorus adds, melody, hook, build. */
+  readonly music: readonly string[];
 }
 
 /** `title`: the project's title (songs keep theirs with the project). */
@@ -64,6 +67,7 @@ export function castingFacts(song: Song, title: string, singer: { name: string; 
     key: song.key,
     instruments: song.instrumentDefinitions.map((d) => d.name).filter((n, i, all) => all.indexOf(n) === i),
     performedSections: cutSections(cut, sections).map((s) => s.name),
+    music: musicFacts(song, cutSections(cut, sections.map((s, i) => ({ ...s, segment: song.songStructure[i]!.name }))).map((s) => s.segment)),
     performedLyrics: cutLyrics(cut, lyricLinesWithWords(song)).map((l) => l.text),
     tempoWord: song.bpm < 95 ? 'slow' : song.bpm < 115 ? 'mid-tempo' : 'fast',
     sections: sections.map((s) => s.name),
