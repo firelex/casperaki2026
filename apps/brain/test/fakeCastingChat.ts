@@ -20,14 +20,18 @@ export const SHOW: CastingPlan = {
   cameras: { backstage: 'highCorner', door: 'followBehind', performance: 'judgesView' },
 };
 
-/** A valid stage script answer for the votes named in the writer's prompt ("The votes: Ice: yes, Nicky: no, ..."). */
+let answers = 0;
+/** A valid stage script answer for the votes named in the writer's prompt ("The votes: Ice: yes, Nicky: no, ...").
+ *  Every answer's words are its own, so no casting repeats an earlier one's lines (the writer refuses repeats). */
 export function stageAnswerFor(prompt: string): string {
   const votes = Object.fromEntries([...prompt.matchAll(/(Ice|Nicky|Love|Bob): (yes|no)\b/gu)].map((m) => [m[1]!, m[2]!]));
-  const filler = Array.from({ length: 12 }, () => 'word').join(' ');
+  const n = (answers += 1);
+  let k = 0;
+  const filler = () => Array.from({ length: 14 }, () => `w${n}x${(k += 1)}`).join(' ');
   const L = (speaker: string, text: string, vote?: string) => ({ speaker, text, delivery: 'dry', gesture: 'nod', ...(vote ? { vote } : {}) });
   const say = (j: string) => L(j, `${votes[j]![0]!.toUpperCase()}${votes[j]!.slice(1)}, from me.`, votes[j]);
   return JSON.stringify({
-    lines: [L('Love', `The melody is lovely and the chorus lifts, ${filler}.`), L('Nicky', `I felt it, ${filler}.`), L('Bob', `I heard it, ${filler}.`), L('Ice', `Right then, let us hear your votes, ${filler}.`), say('Nicky'), say('Love'), say('Bob'), say('Ice')],
+    lines: [L('Love', `The melody is lovely, ${filler()}.`), L('Nicky', `I felt it, ${filler()}.`), L('Bob', `I heard it, ${filler()}.`), L('Ice', `Right then, ${filler()}.`), say('Nicky'), say('Love'), say('Bob'), say('Ice')],
   });
 }
 

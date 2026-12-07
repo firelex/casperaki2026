@@ -64,6 +64,31 @@ export function completeLines(text: string): unknown[] {
 const RawLine = z.object({ speaker: z.string(), text: z.string(), delivery: z.string(), gesture: z.string(), vote: z.enum(['yes', 'no']).optional() });
 const RawAnswer = z.object({ lines: z.array(RawLine).min(1) });
 
+/** How many words in a row a line may share with a line from a recent casting. */
+const REPEAT_WORDS = 6;
+const wordsOf = (text: string) => text.toLowerCase().match(/[a-z0-9']+/gu) ?? [];
+
+/** Lines that repeat REPEAT_WORDS words in a row of any judge's line in recent castings (the writer copied lines
+ *  despite being told not to, 2026-12-07). */
+export function repeatedLineProblems(lines: readonly StageLine[], recent: RecentJudgeLines): string[] {
+  const seen = new Set<string>();
+  for (const text of Object.values(recent).flat()) {
+    const w = wordsOf(text);
+    for (let i = 0; i + REPEAT_WORDS <= w.length; i++) seen.add(w.slice(i, i + REPEAT_WORDS).join(' '));
+  }
+  const problems: string[] = [];
+  for (const [n, l] of lines.entries()) {
+    const w = wordsOf(l.text);
+    let from = -1;
+    for (let i = 0; i + REPEAT_WORDS <= w.length; i++) if (seen.has(w.slice(i, i + REPEAT_WORDS).join(' '))) { from = i; break; }
+    if (from < 0) continue;
+    let to = from + REPEAT_WORDS;
+    while (to < w.length && seen.has(w.slice(to - REPEAT_WORDS + 1, to + 1).join(' '))) to++;
+    problems.push(`line ${n + 1} repeats "${w.slice(from, to).join(' ')}" from a recent episode: write something new`);
+  }
+  return problems;
+}
+
 /** Phrases the writer kept repeating from one casting to the next (owner 2026-12-07). */
 const WORN_OUT = ["Don't make me regret it", 'squeak'];
 
@@ -233,7 +258,7 @@ export async function writeStageScript(
   const base = messages(facts, outcome, votes, voices);
   const check = (answer: string) => {
     const { lines, problems, malformed } = readAnswer(answer, facts);
-    return { lines, problems: malformed ? problems : [...problems, ...stageScriptProblems(lines, votes)] };
+    return { lines, problems: malformed ? problems : [...problems, ...stageScriptProblems(lines, votes), ...repeatedLineProblems(lines, voices.recent)] };
   };
 
   const first = await ask(base);

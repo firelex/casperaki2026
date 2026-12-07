@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CastingFacts } from '../src/casting/facts.js';
-import { stageScriptProblems, writeStageScript, type JudgeVoices, type StageLine } from '../src/casting/stageWriter.js';
+import { repeatedLineProblems, stageScriptProblems, writeStageScript, type JudgeVoices, type StageLine } from '../src/casting/stageWriter.js';
 import { scriptScenes, storedCastingScript } from '../src/casting/writer.js';
 import { FOCUS_TOPICS, JUDGE_TASTES, judgeFocus, type JudgeId, type Vote } from '../src/casting/cast.js';
 import { fakeChat, fakeStreamChat } from './fakeCastingChat.js';
@@ -155,6 +155,12 @@ describe('writeStageScript', () => {
     expect(stageScriptProblems(lines, votes).join(' ')).toMatch(/line 1 uses the worn-out phrase "squeak"/u);
     const clean = valid().map((l) => ({ ...l, speaker: l.speaker.toLowerCase() })) as unknown as StageLine[];
     expect(stageScriptProblems(clean, votes).join(' ')).not.toMatch(/worn-out/u);
+  });
+
+  it('rejects a line that repeats six words in a row of a line from a recent casting', () => {
+    const recent = { ice: [], nicky: ['Safe? Baby, that chorus is a whole fireworks show. The backing vocals earn it.'], love: [], bob: [] };
+    const lines = [{ speaker: 'nicky', text: 'Baby, THAT chorus is a whole fireworks show!', delivery: 'x', gesture: 'nod' }, { speaker: 'love', text: 'That chorus is a whole lot of fun.', delivery: 'x', gesture: 'nod' }] as StageLine[];
+    expect(repeatedLineProblems(lines, recent)).toEqual(['line 1 repeats "baby that chorus is a whole fireworks show" from a recent episode: write something new']);
   });
 
   it('rejects a narrator or singer line', () => {
