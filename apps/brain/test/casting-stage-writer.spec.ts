@@ -78,7 +78,6 @@ describe('writeStageScript', () => {
       expect(prompt).toContain(t.loves);
       expect(prompt).toContain(t.offBy);
     }
-    expect(prompt).toMatch(/never use these worn-out phrases[^.]*"Don't make me regret it"[^.]*"squeak"/iu);
     for (const x of ['A glossy electropop record with a female lead.', 'A sing-along chorus.', 'The intro takes its time.', 'I would rate it 7 out of 10.']) expect(prompt).toContain(x);
     expect(prompt).toMatch(/where they differ, the facts above win/u);
     expect(prompt).toContain(`Ice talks mostly about ${FOCUS_TOPICS.arrangement}`);
@@ -148,13 +147,6 @@ describe('writeStageScript', () => {
     const lines = valid().map((l) => (l.speaker === 'Bob' && 'vote' in l ? L('Bob', 'Yes, I love it.', 'yes') : l));
     const parsed = lines.map((l) => ({ ...l, speaker: l.speaker.toLowerCase() })) as unknown as StageLine[];
     expect(stageScriptProblems(parsed, votes).join(' ')).toMatch(/Bob/u);
-  });
-
-  it('rejects the worn-out phrases, whatever their case', () => {
-    const lines = valid().map((l, i) => ({ ...l, speaker: l.speaker.toLowerCase(), ...(i === 0 ? { text: 'I wanted to SQUEAK, and I did not.' } : {}) })) as unknown as StageLine[];
-    expect(stageScriptProblems(lines, votes).join(' ')).toMatch(/line 1 uses the worn-out phrase "squeak"/u);
-    const clean = valid().map((l) => ({ ...l, speaker: l.speaker.toLowerCase() })) as unknown as StageLine[];
-    expect(stageScriptProblems(clean, votes).join(' ')).not.toMatch(/worn-out/u);
   });
 
   it('rejects a line that repeats six words in a row of a line from a recent casting', () => {

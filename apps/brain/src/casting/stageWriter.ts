@@ -89,9 +89,6 @@ export function repeatedLineProblems(lines: readonly StageLine[], recent: Recent
   return problems;
 }
 
-/** Phrases the writer kept repeating from one casting to the next (owner 2026-12-07). */
-const WORN_OUT = ["Don't make me regret it", 'squeak'];
-
 /** The problems with a script's lines against the drawn votes (empty when it is good). */
 /** `maxWords`: the most spoken words the script may have (STAGE_WORDS; no limit once the writer was asked to shorten). */
 export function stageScriptProblems(lines: readonly StageLine[], votes: Readonly<Record<JudgeId, Vote>>, maxWords: number = STAGE_WORDS[1]): string[] {
@@ -100,7 +97,6 @@ export function stageScriptProblems(lines: readonly StageLine[], votes: Readonly
     if (!JUDGES.some((j) => j.id === l.speaker)) problems.push(`line ${i + 1} is spoken by "${l.speaker}", who is not one of the four judges: only Ice, Nicky, Love and Bob speak`);
     if (!(GESTURES as readonly string[]).includes(l.gesture)) problems.push(`line ${i + 1} has the gesture "${l.gesture}", which is not one of: ${GESTURES.join(', ')}`);
     if (!l.text.trim()) problems.push(`line ${i + 1} is empty`);
-    for (const w of WORN_OUT) if (l.text.toLowerCase().includes(w.toLowerCase())) problems.push(`line ${i + 1} uses the worn-out phrase "${w}": say it another way`);
   }
   for (const j of JUDGES) {
     if (!lines.some((l) => l.speaker === j.id)) problems.push(`${j.name} does not speak: every judge must speak`);
@@ -176,7 +172,6 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
         "Every line of a judge fits that judge's vote: a judge voting no is unconvinced throughout (kind or harsh, as is their way), never praising the song " +
         'first and voting no later; a judge voting yes liked it: their critique is mostly praise, with at most one small reservation said lightly, never a put-down of the song. In this scene no judge changes their mind: ignore any advice below that says judges sometimes change their minds, ' +
         'because here each judge\'s comments fit their vote from their first word. Each judge\'s vote comes from their taste in music (given below): a judge explains it through what they love or what puts them off in this song. ' +
-        `Never use these worn-out phrases: ${WORN_OUT.map((w) => `"${w}"`).join(', ')}. ` +
         'Never refer to a judge\'s vote before that judge has said it. Never read out numbers such as the tempo. ' +
         "Ice is the funniest person on the panel because he is bone-dry: every line of his is short and deadpan, never exclaims and never gushes; his humour is the quiet understatement or the precise put-down, and even his praise is grudging.\n\n" +
         'Ground every opinion in the facts about the song below, so the comments could only be about this song: quote or play on its words, name its sounds, what the chorus adds, how the melody moves, how the song is built. Use only those facts; never invent musical details they do not give. ' +
