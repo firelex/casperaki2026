@@ -21,6 +21,8 @@ const HELD = '#ff0000';
 /** The lowest and highest keys the computer keys play, and middle C: always on the keyboard. */
 const TYPED_RANGE = [53, 60, 70];
 const NO_KEYS: readonly number[] = [];
+/** The index keyboard's range: the computer keys' lowest and highest keys (zero-length notes never sound). */
+const TYPED_INDEX = [53, 70].map((pitch) => ({ pitch, start: 0, length: 0 }));
 
 /** The piano sound for the listening keyboard: the concert grand, from a piano exercise's song. */
 async function pianoPayload(exercise: Exercise, signal: AbortSignal) {
@@ -87,13 +89,15 @@ export const PIANO: School<Exercise> = {
     const range = [...notes, ...[...(exercise.keys ?? []), ...TYPED_RANGE].map((pitch) => ({ pitch, start: 0, length: 0 }))];
     const tap = listen ? { onPress: listen.press, keyLabels: listen.keyLabels } : {};
     const flat = (scale: number) => <Keyboard notes={range} beat={beat} bpm={bpm} scale={scale} middleC {...(lit ? { lit } : {})} {...tap} />;
+    // The index above the 3D hands: only the keys the computer keys play, large enough to read their letters.
+    const index = <Keyboard notes={TYPED_INDEX} beat={beat} bpm={bpm} scale={1.25} {...(lit ? { lit } : {})} {...tap} />;
     const liveNotesNow = useMemo(() => liveNotes(exercise, held), [exercise, held]);
     if (!threeD) return <div className="flex h-full items-center justify-center overflow-x-auto px-4 pb-4 pt-2">{flat(1.8)}</div>;
     // 3D: the hands, with a slim flat keyboard above them showing which computer key plays which piano key.
     return (
       <div className="flex h-full flex-col px-2 pb-2">
         <div className="flex shrink-0 justify-center overflow-x-auto pt-1" aria-label="Computer keys">
-          {flat(0.7)}
+          {index}
         </div>
         <div className="min-h-0 flex-1">
           {live ? <PianoHand notes={liveNotesNow} beat={0.5} bpm={bpm} middleC /> : <PianoHand notes={notes} beat={beat} bpm={bpm} middleC />}
