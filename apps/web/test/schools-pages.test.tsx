@@ -87,20 +87,20 @@ describe('a volume page', () => {
 
 describe('the piano school rebuilt on Beyer (2026-12-07)', () => {
   const v1 = () => PIANO_SCHOOL[0]!.exercises;
-  it('a Learn page shows its explanation and the parent note, and no score', () => {
+  it('a Learn page shows its explanation, the parent note, and its try-it notes on the staff (owner: a score everywhere)', () => {
     const e = v1()[0]!;
     const html = at('/schools/piano/1/1');
     for (const p of e.paragraphs!) expect(text(html)).toContain(p);
     expect(text(html)).toContain(e.parentNote);
-    expect(html).not.toContain('aria-label="Score"');
+    expect(html).toContain('aria-label="Score"');
   });
   it('every item, Learn pages too, has the Full screen button', () => {
     for (const e of v1()) expect(at(`/schools/piano/1/${e.number}`), `item ${e.number}`).toMatch(/<button[^>]*>[^<]*Full screen/u);
   });
-  it('a Learn page with sounds to hear has Play, still no score', () => {
+  it('a Learn page with sounds to hear has Play and its notes on the staff', () => {
     const html = at('/schools/piano/1/6');
     expect(html).toContain('title="Play the exercise"');
-    expect(html).not.toContain('aria-label="Score"');
+    expect(html).toContain('aria-label="Score"');
   });
   it('every piece shows its notes on the staff (owner: notes, not finger numbers), Bees in the Clover too', () => {
     for (const n of [3, 8, 11, 15]) {

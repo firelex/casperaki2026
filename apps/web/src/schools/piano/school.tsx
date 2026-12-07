@@ -55,8 +55,9 @@ export const PIANO: School<Exercise> = {
   instrumentInFullScreen: true,
   Settings: PianoSettings,
   beforeFirstPlay: async (exercise) => void (await speakIntro(exercise, readSchoolMode(), pianoVoice)),
-  Lesson: ({ exercise, listen }) => <LessonPanel exercise={exercise} {...(listen?.ticks ? { heard: listen.ticks } : {})} />,
-  itemView: (e) => ({ play: e.notes.length > 0, score: e.kind !== 'learn' }),
+  Lesson: ({ exercise, listen, column }) => <LessonPanel exercise={exercise} column={column === true} {...(listen?.ticks ? { heard: listen.ticks } : {})} />,
+  // Every item with notes has a score, Learn pages too (their try-it notes; owner 2026-12-07).
+  itemView: (e) => ({ play: e.notes.length > 0, score: e.notes.length > 0 }),
   useListen: (exercise, opts) => usePianoListen(exercise, opts, (signal) => pianoPayload(exercise, signal)),
   Score: function PianoScore({ exercise, beat, layout }) {
     const notes = useMemo(() => schoolScoreNotes(exercise), [exercise]);
@@ -94,11 +95,12 @@ export const PIANO: School<Exercise> = {
     // The range: the item's notes and keys, and every key the computer keys play (zero-length notes never sound).
     const range = [...notes, ...[...(exercise.keys ?? []), ...TYPED_RANGE].map((pitch) => ({ pitch, start: 0, length: 0 }))];
     const tap = listen ? { onPress: listen.press, keyLabels: listen.keyLabels } : {};
-    const flat = (scale: number) => <Keyboard notes={range} beat={beat} bpm={bpm} scale={scale} middleC {...(lit ? { lit } : {})} {...tap} />;
+    const flat = (scale: number) => <Keyboard notes={range} beat={beat} bpm={bpm} scale={scale} middleC fill {...(lit ? { lit } : {})} {...tap} />;
     // The index above the 3D hands: only the keys the computer keys play, large enough to read their letters.
     const index = <Keyboard notes={TYPED_INDEX} beat={beat} bpm={bpm} scale={0.95} {...(lit ? { lit } : {})} {...tap} />;
     const liveNotesNow = useMemo(() => liveNotes(exercise, held), [exercise, held]);
-    if (!threeD) return <div className="flex h-full items-center justify-center overflow-x-auto px-4 pb-4 pt-2">{flat(1.8)}</div>;
+    // 2D: the flat keyboard filling the space (as wide or as tall as it allows), from the top.
+    if (!threeD) return <div className="h-full px-4 pb-2 pt-2">{flat(1.8)}</div>;
     // 3D: the hands, with a slim flat keyboard above them showing which computer key plays which piano key.
     return (
       <div className="flex h-full flex-col px-2 pb-2">

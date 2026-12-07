@@ -446,7 +446,8 @@ export class PianoHandScene {
     const cx = width / 2;
     // Owner 2026-11-29: "maybe use an even steeper angle": about 83 degrees down.
     this.camera.position.set(cx, d, d * 0.12);
-    this.camera.lookAt(cx, 0, -0.06);
+    // Aimed at the middle of the keys and the hands in front of them, so the keys start near the top of the view.
+    this.camera.lookAt(cx, 0, 0);
     this.camera.updateProjectionMatrix();
   }
 }

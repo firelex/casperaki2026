@@ -340,6 +340,7 @@ function ExercisePractice<E extends SchoolExercise>({
           {practiceControls}
           {listen?.bar}
           {alerts}
+          {school.Lesson ? <school.Lesson exercise={exercise} column {...(listen ? { listen } : {})} /> : null}
           <div className="mt-auto flex flex-wrap items-center gap-2">
             {exerciseLinks}
             <button
@@ -356,8 +357,13 @@ function ExercisePractice<E extends SchoolExercise>({
           </div>
         </aside>
         <section className="flex min-w-0 flex-1 flex-col">
-          {/* The score at the top (its own 38 %, more without the instrument), the keys/hands straight under it. */}
-          <div className={`flex min-h-0 flex-col ${showHands ? 'h-[38%] shrink-0' : 'flex-1'}`}>{fullBody}</div>
+          {/* From the top, no gaps: the score at its own height (at most 40 % with the instrument), then the keys/hands
+              filling everything below it. */}
+          {view.score ? (
+            <FittedScore bars={exercise.bars} lineUnits={school.lineUnits} share={showHands ? 0.4 : 1}>
+              {(layout) => <school.Score exercise={exercise} beat={shownBeat} layout={layout} />}
+            </FittedScore>
+          ) : null}
           {showHands ? <div className="min-h-0 flex-1">{instrumentItself}</div> : null}
         </section>
       </main>
@@ -435,23 +441,39 @@ function ExercisePractice<E extends SchoolExercise>({
 
 /** The score as large as its box allows with all of it in view (full screen): the bars a line and the staff width
  *  chosen for the box's shape, then its width set so the drawing, which keeps its proportions, fits the box. */
-function FittedScore({ bars, lineUnits, children }: { bars: number; lineUnits: number; children: (layout: ScoreLayout) => ReactNode }) {
+function FittedScore({
+  bars,
+  lineUnits,
+  share,
+  children,
+}: {
+  bars: number;
+  lineUnits: number;
+  /** Fit into this share of the parent's height and shrink to the score (the instrument takes the rest below it),
+   *  instead of filling its own box. */
+  share?: number;
+  children: (layout: ScoreLayout) => ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | undefined>(undefined);
   useEffect(() => {
-    const b = box.current!;
+    const own = box.current!;
+    // With a share, the parent is measured (the box's own height follows the score, so measuring it would loop).
+    const b = share === undefined ? own : own.parentElement;
+    if (!b) throw new Error('FittedScore: a score fitted to a share of its parent has no parent');
     const measure = () => {
       const r = b.getBoundingClientRect();
       // (not laid out yet: nothing to fit)
       if (r.width === 0 || r.height === 0) return;
-      setSize((was) => (was && was.w === r.width && was.h === r.height ? was : { w: r.width, h: r.height }));
+      const h = share === undefined ? r.height : r.height * share;
+      setSize((was) => (was && was.w === r.width && was.h === h ? was : { w: r.width, h }));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(b);
     return () => ro.disconnect();
-  }, []);
+  }, [share]);
   const layout = size ? chooseScoreLayout({ bars, lineUnits, boxW: size.w, boxH: size.h }) : undefined;
   // After the score is drawn for this layout: its width so all of it fits.
   useEffect(() => {
@@ -466,7 +488,7 @@ function FittedScore({ bars, lineUnits, children }: { bars: number; lineUnits: n
     w.style.width = `${fitScoreWidth({ boxW: size.w, boxH: size.h, extraW: outer.width - s.width, extraH: outer.height - s.height, aspect: vb.width / vb.height })}px`;
   }, [size, layout?.barsPerLine, layout?.staffWidth]);
   return (
-    <div ref={box} className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+    <div ref={box} className={share === undefined ? 'flex min-h-0 flex-1 items-center justify-center overflow-hidden' : 'flex shrink-0 justify-center overflow-hidden'}>
       <div ref={wrap} className="w-full">
         {layout ? children(layout) : null}
       </div>

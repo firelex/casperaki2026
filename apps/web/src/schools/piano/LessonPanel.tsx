@@ -11,7 +11,7 @@ import { clipFile, VOICE_DIR } from './voiceLines'
 
 export const DRAWINGS = '/schools/piano/drawings/'
 
-export function LessonPanel({ exercise, heard }: { exercise: Exercise; heard?: readonly boolean[] }) {
+export function LessonPanel({ exercise, heard, column = false }: { exercise: Exercise; heard?: readonly boolean[]; column?: boolean }) {
   const learn = exercise.kind === 'learn'
   // A check-up's ticks: heard from the keyboard, or ticked by the parent.
   const [tapped, setTapped] = useState<readonly boolean[]>(() => (exercise.tasks ?? []).map(() => false))
@@ -32,17 +32,20 @@ export function LessonPanel({ exercise, heard }: { exercise: Exercise; heard?: r
   // Leaving the item: Casperaki stops talking.
   useEffect(() => () => pianoVoice.hush(), [])
   return (
-    <section className={`flex shrink-0 gap-4 border-b border-line/60 px-4 py-3 ${learn ? 'min-h-0 flex-1 overflow-y-auto' : ''}`} aria-label="Lesson">
+    <section
+      className={column ? 'flex flex-col gap-3 border-t border-line/60 pt-3' : `flex shrink-0 gap-4 border-b border-line/60 px-4 py-3 ${learn ? 'max-h-[40vh] overflow-y-auto' : ''}`}
+      aria-label="Lesson"
+    >
       {exercise.drawing ? (
         <img
           src={`${DRAWINGS}${exercise.drawing}`}
           alt=""
-          className={`shrink-0 rounded-[10px] bg-white object-contain ${learn ? 'h-[min(40vh,360px)] w-auto' : 'h-[min(13vh,120px)] w-auto'}`}
+          className={`shrink-0 rounded-[10px] bg-white object-contain ${column ? 'h-auto w-full max-w-[200px]' : learn ? 'h-[min(28vh,260px)] w-auto' : 'h-[min(13vh,120px)] w-auto'}`}
         />
       ) : null}
       <div className="flex min-w-0 max-w-[70ch] flex-col gap-2">
         {learn && exercise.paragraphs ? (
-          <div className="flex flex-col gap-2 text-[17px] leading-relaxed text-white/90">
+          <div className={`flex flex-col gap-2 leading-relaxed text-white/90 ${column ? 'text-[15px]' : 'text-[17px]'}`}>
             {exercise.paragraphs.map((p) => (
               <p key={p}>{p}</p>
             ))}

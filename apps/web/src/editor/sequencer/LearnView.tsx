@@ -29,6 +29,7 @@ export function Keyboard({
   lit,
   onPress,
   keyLabels,
+  fill = false,
 }: {
   notes: readonly (ScoreNote & { readonly hand?: Hand })[];
   /** Keys lit by the caller instead of the notes sounding at the playhead (the piano school listening to a keyboard:
@@ -43,6 +44,8 @@ export function Keyboard({
   onPress?: (pitch: number, on: boolean) => void;
   /** A small letter on keys (the computer key that plays each). */
   keyLabels?: ReadonlyMap<number, string>;
+  /** Fill the box it is in (as wide or as tall as it allows, at the top) instead of a fixed size. */
+  fill?: boolean;
 }) {
   const pitches = notes.map((n) => n.pitch);
   const keys = keysOf(middleC ? middleCKeyboardRange(pitches) : wideKeyboardRange(pitches));
@@ -83,7 +86,15 @@ export function Keyboard({
   const width = whites.length * w;
   const h = WHITE_H * scale;
   return (
-    <svg width={width} height={h + 2} viewBox={`0 0 ${width} ${h + 2}`} className="block select-none [&_text]:pointer-events-none" role="img" aria-label="Keyboard">
+    <svg
+      width={fill ? '100%' : width}
+      height={fill ? '100%' : h + 2}
+      viewBox={`0 0 ${width} ${h + 2}`}
+      preserveAspectRatio="xMidYMin meet"
+      className="block select-none [&_text]:pointer-events-none"
+      role="img"
+      aria-label="Keyboard"
+    >
       {whites.map((k) => (
         <g key={k.midi}>
           <rect x={k.x * w + 0.5} y={0.5} width={w - 1} height={h} rx={3 * scale} fill={on.has(k.midi) ? colorOf(k.midi) : '#f4f4f2'} stroke="#2a2b30" {...press(k.midi)} />
