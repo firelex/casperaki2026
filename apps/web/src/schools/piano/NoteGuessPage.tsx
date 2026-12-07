@@ -36,6 +36,33 @@ function readSettings(): GuessSettings {
   return g
 }
 
+/** Tries shown as dots under the counts. */
+const RECENT = 12
+
+/** The score: big right and wrong counts, and the last tries as a row of dots (newest on the right). */
+function Scoreboard({ right, wrong, recent }: { right: number; wrong: number; recent: readonly boolean[] }) {
+  const tile = 'flex flex-1 flex-col items-center rounded-[14px] px-3 py-2'
+  return (
+    <div className="flex flex-col gap-2" aria-label={`${right} right, ${wrong} wrong`}>
+      <div className="flex gap-2">
+        <div className={`${tile} bg-emerald-400/15 ring-1 ring-emerald-400/40`}>
+          <span className="text-[34px] font-bold leading-none text-emerald-300">✓ {right}</span>
+          <span className="mt-1 text-[12px] uppercase tracking-wide text-emerald-200/70">right</span>
+        </div>
+        <div className={`${tile} bg-rose-400/15 ring-1 ring-rose-400/40`}>
+          <span className="text-[34px] font-bold leading-none text-rose-300">✗ {wrong}</span>
+          <span className="mt-1 text-[12px] uppercase tracking-wide text-rose-200/70">wrong</span>
+        </div>
+      </div>
+      <div className="flex min-h-[18px] items-center gap-1.5" aria-hidden="true">
+        {recent.map((ok, i) => (
+          <span key={i} className={`h-3.5 w-3.5 rounded-full ${ok ? 'bg-emerald-400' : 'bg-rose-400'} ${i === recent.length - 1 ? 'scale-125 ring-2 ring-white/60' : ''}`} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function NoteGuessPage() {
   const [range, setRangeState] = useState<GuessSettings>(readSettings)
   const setRange = (r: GuessSettings) => {
@@ -45,8 +72,10 @@ export function NoteGuessPage() {
   const [question, setQuestion] = useState<Question | undefined>(undefined)
   const target = question?.pitch
   const [said, setSaid] = useState<string | undefined>(undefined)
-  const [right, setRight] = useState(0)
-  const [tries, setTries] = useState(0)
+  // Every try, oldest first: right or not.
+  const [results, setResults] = useState<readonly boolean[]>([])
+  const right = results.filter(Boolean).length
+  const wrong = results.length - right
   const [missesHere, setMissesHere] = useState(0)
   const [held, setHeld] = useState<readonly number[]>([])
   const [error, setError] = useState<string | undefined>(undefined)
@@ -87,8 +116,7 @@ export function NoteGuessPage() {
     setError(undefined)
     void pianoVoice.unlock()
     void loadVoice().catch(() => {})
-    setRight(0)
-    setTries(0)
+    setResults([])
     next(range, undefined)
     say('start')
   }
@@ -103,10 +131,9 @@ export function NoteGuessPage() {
       if (pianoVoice.loaded) pianoVoice.noteOff(pitch)
     }
     if (!on || target === undefined || busy.current) return
-    setTries((t) => t + 1)
     const verdict = judge(target, pitch)
+    setResults((r) => [...r, verdict === 'right'])
     if (verdict === 'right') {
-      setRight((n) => n + 1)
       say('checkupTick')
       busy.current = true
       setTimeout(() => {
@@ -178,11 +205,7 @@ export function NoteGuessPage() {
               {said}
             </p>
           ) : null}
-          {target !== undefined ? (
-            <p className="text-[15px] text-white/80">
-              Right: <strong className="text-white">{right}</strong> of {tries} tries
-            </p>
-          ) : null}
+          {question !== undefined ? <Scoreboard right={right} wrong={wrong} recent={results.slice(-RECENT)} /> : null}
           {midi.state === 'connected' ? <p className="text-[13px] text-emerald-200/80">MIDI keyboard: {midi.name}</p> : null}
           {error ? (
             <p className="text-[14px] text-err" role="alert">

@@ -7,7 +7,7 @@ import { PianoHand } from '../../editor/sequencer/PianoHand';
 import { Score } from '../../editor/sequencer/Score';
 import { exerciseBeats, type School } from '../school';
 import type { Exercise } from './exercise';
-import { liveFinger, liveNotes } from './liveHands';
+import { liveNotes } from './liveHands';
 import { speakIntro } from './intro';
 import { pianoPayload } from './pianoSound';
 import { LessonPanel } from './LessonPanel';
@@ -25,6 +25,7 @@ const HELD = '#ff0000';
 /** The lowest and highest keys the computer keys play, and middle C: always on the keyboard. */
 const TYPED_RANGE = [53, 60, 70];
 const NO_KEYS: readonly number[] = [];
+const NO_FINGERS: ReadonlyMap<number, { hand: 'right' | 'left'; finger: number }> = new Map();
 /** The index keyboard's range: the computer keys' lowest and highest keys (zero-length notes never sound). */
 const TYPED_INDEX = [53, 70].map((pitch) => ({ pitch, start: 0, length: 0 }));
 
@@ -80,7 +81,11 @@ export const PIANO: School<Exercise> = {
     // or a key held down. The hands then play the held keys, never the next note (that would give it away).
     const live = listen?.live === true;
     const held = live ? listen!.held : NO_KEYS;
-    const fingerOf = (pitch: number) => liveFinger(exercise, pitch).finger;
+    const fingerOf = (pitch: number) => {
+      const f = listen!.heldFingers.get(pitch);
+      if (f === undefined) throw new Error(`PianoHands: the key ${pitch} is held but has no finger`);
+      return f.finger;
+    };
     const lit = live
       ? [
           ...held.map((pitch) => ({ pitch, color: HELD, finger: fingerOf(pitch) })),
@@ -95,7 +100,8 @@ export const PIANO: School<Exercise> = {
     const flat = (scale: number) => <Keyboard notes={range} beat={beat} bpm={bpm} scale={scale} middleC fill {...(lit ? { lit } : {})} {...tap} />;
     // The index above the 3D hands: only the keys the computer keys play, large enough to read their letters.
     const index = <Keyboard notes={TYPED_INDEX} beat={beat} bpm={bpm} scale={0.95} {...(lit ? { lit } : {})} {...tap} />;
-    const liveNotesNow = useMemo(() => liveNotes(exercise, held), [exercise, held]);
+    const heldFingers = live ? listen!.heldFingers : NO_FINGERS;
+    const liveNotesNow = useMemo(() => liveNotes(heldFingers), [heldFingers]);
     // 2D: the flat keyboard filling the space (as wide or as tall as it allows), from the top.
     if (!threeD) return <div className="h-full px-4 pb-2 pt-2">{flat(1.8)}</div>;
     // 3D: the hands, with a slim flat keyboard above them showing which computer key plays which piano key.

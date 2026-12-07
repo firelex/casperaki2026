@@ -68,6 +68,8 @@ export interface ListenState {
   readonly beat: number | undefined;
   /** The keys held down now, and the key the tutor lights. */
   readonly held: readonly number[];
+  /** The hand and finger each held key was played with (the hands move when a key is out of reach). */
+  readonly heldFingers: ReadonlyMap<number, { readonly hand: 'right' | 'left'; readonly finger: number }>;
   readonly highlight?: number;
   /** A check-up's tasks heard so far. */
   readonly ticks?: readonly boolean[];

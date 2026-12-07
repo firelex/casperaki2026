@@ -13,6 +13,7 @@ import { BANK, LinePicker, type Situation } from './lines'
 import { again, beatOf, hear, namedBeat, newListen, type ListenModel } from './listening'
 import { useMidiKeyboard, type MidiNote, type MidiStatus } from './midi'
 import { pianoVoice } from './pianoVoice'
+import { MIDDLE_C_ANCHORS, playFinger, type HandAnchors } from './liveHands'
 import { useSchoolMode, useSoundHere } from './settings'
 import { typingLabels, useTypedKeys } from './typing'
 import { clipFile, VOICE_DIR } from './voiceLines'
@@ -54,6 +55,11 @@ export function usePianoListen(
   modelRef.current = model
   const held = useRef(new Set<number>())
   const [heldList, setHeldList] = useState<readonly number[]>([])
+  // Where the hands are (they start with the thumbs on middle C and move when a key is out of reach), and the hand and
+  // finger each held key was played with.
+  const anchors = useRef<HandAnchors>(MIDDLE_C_ANCHORS)
+  const fingers = useRef(new Map<number, { hand: 'right' | 'left'; finger: number }>())
+  const [heldFingers, setHeldFingers] = useState<ReadonlyMap<number, { hand: 'right' | 'left'; finger: number }>>(new Map())
   const [said, setSaid] = useState<string | undefined>(undefined)
   const [highlight, setHighlight] = useState<number | undefined>(undefined)
   const [voiceError, setVoiceError] = useState<string | undefined>(undefined)
@@ -115,14 +121,19 @@ export function usePianoListen(
     if (n.on) {
       if (held.current.has(n.pitch)) return
       held.current.add(n.pitch)
+      const f = playFinger(exercise, n.pitch, anchors.current)
+      anchors.current = f.anchors
+      fingers.current.set(n.pitch, { hand: f.hand, finger: f.finger })
       setTouched(true)
       if (audible) sounded(() => pianoVoice.noteOn(n.pitch, n.velocity))
     } else {
       if (!held.current.has(n.pitch)) return
       held.current.delete(n.pitch)
+      fingers.current.delete(n.pitch)
       if (audible && pianoVoice.loaded) pianoVoice.noteOff(n.pitch)
     }
     setHeldList([...held.current])
+    setHeldFingers(new Map(fingers.current))
     const m = modelRef.current
     // Naming notes (not following the piece): the score lights the note of the key played.
     if (n.on && !following.current) {
@@ -176,7 +187,9 @@ export function usePianoListen(
   useEffect(() => {
     if (connected) return
     held.current.clear()
+    fingers.current.clear()
     setHeldList([])
+    setHeldFingers(new Map())
     if (pianoVoice.loaded) pianoVoice.allOff()
   }, [connected])
 
@@ -298,6 +311,7 @@ export function usePianoListen(
     keyLabels: LABELS,
     beat: following.current ? beatOf(model) : undefined,
     held: heldList,
+    heldFingers,
     ...(highlight !== undefined ? { highlight } : {}),
     ticks: model.ticks,
     bar,
