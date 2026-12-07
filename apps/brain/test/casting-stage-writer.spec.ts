@@ -150,6 +150,15 @@ describe('writeStageScript', () => {
     expect(stageScriptProblems(parsed, votes).join(' ')).toMatch(/Bob/u);
   });
 
+  it('rejects a delivery note asking for any music: the judges only speak (owner 2026-12-07: "Love almost sang")', () => {
+    const parsed = valid().map((l) => ({ ...l, speaker: l.speaker.toLowerCase() })) as unknown as StageLine[];
+    expect(stageScriptProblems(parsed, votes)).toEqual([]);
+    for (const note of ['sings the hook back', 'humming', 'sing-song', 'with a tiny squeak', 'crooning', 'melodic, gushing', 'chanting']) {
+      const bad = parsed.map((l, i) => (i === 0 ? { ...l, delivery: note } : l));
+      expect(stageScriptProblems(bad, votes).join(' ')).toMatch(/line 1 .*spoken/u);
+    }
+  });
+
   it('rejects a line that repeats six words in a row of a line from a recent casting', () => {
     const recent = { ice: [], nicky: ['Safe? Baby, that chorus is a whole fireworks show. The backing vocals earn it.'], love: [], bob: [] };
     const lines = [{ speaker: 'nicky', text: 'Baby, THAT chorus is a whole fireworks show!', delivery: 'x', gesture: 'nod' }, { speaker: 'love', text: 'That chorus is a whole lot of fun.', delivery: 'x', gesture: 'nod' }] as StageLine[];

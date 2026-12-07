@@ -91,12 +91,16 @@ export function repeatedLineProblems(lines: readonly StageLine[], recent: Recent
 
 /** The problems with a script's lines against the drawn votes (empty when it is good). */
 /** `maxWords`: the most spoken words the script may have (STAGE_WORDS; no limit once the writer was asked to shorten). */
+/** Delivery notes that would make the speech engine sing, hum or chant (owner 2026-12-07: "Love almost sang"). */
+const MUSICAL_DELIVERY = /\b(sing|sings|singing|sang|sung|sing-song|singsong|hum|hums|humming|hummed|croon\w*|chant\w*|melod\w*|tun(e|es|eful|ing)|squeak\w*|squeal\w*|warbl\w*|lilt\w*|rhythmic|rap|rapping|rapped)\b/iu;
+
 export function stageScriptProblems(lines: readonly StageLine[], votes: Readonly<Record<JudgeId, Vote>>, maxWords: number = STAGE_WORDS[1]): string[] {
   const problems: string[] = [];
   for (const [i, l] of lines.entries()) {
     if (!JUDGES.some((j) => j.id === l.speaker)) problems.push(`line ${i + 1} is spoken by "${l.speaker}", who is not one of the four judges: only Ice, Nicky, Love and Bob speak`);
     if (!(GESTURES as readonly string[]).includes(l.gesture)) problems.push(`line ${i + 1} has the gesture "${l.gesture}", which is not one of: ${GESTURES.join(', ')}`);
     if (!l.text.trim()) problems.push(`line ${i + 1} is empty`);
+    if (MUSICAL_DELIVERY.test(l.delivery)) problems.push(`line ${i + 1} has the delivery note "${l.delivery}", which asks for music: the judges only ever speak, so describe how the line is spoken`);
   }
   for (const j of JUDGES) {
     if (!lines.some((l) => l.speaker === j.id)) problems.push(`${j.name} does not speak: every judge must speak`);
@@ -178,7 +182,7 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
         `Rules: every judge speaks at least twice: at least one line of opinion in the critique, then their vote line. Each judge has exactly one vote line, the line where they say their vote plainly, using the word "yes" or "no" in the text, ` +
         'with conviction, like a television judge sending someone through or not; only that line has a "vote" field. Together the lines have between ' +
         `${STAGE_WORDS[0]} and ${STAGE_WORDS[1]} spoken words, so keep it tight; vote lines are only a few words. Each line also has a short delivery note for the voice actor ` +
-        `(for example "dry, unimpressed" or "laughing") and one gesture for the body from this list: ${GESTURES.join(', ')}.\n\n` +
+        `(for example "dry, unimpressed" or "laughing"; the judges only ever speak: never singing, humming, chanting, squeaking or anything musical in the note) and one gesture for the body from this list: ${GESTURES.join(', ')}.\n\n` +
         'Answer with JSON only, in this form: {"lines": [{"speaker": "Ice" or "Nicky" or "Love" or "Bob", "text": "<the spoken words only>", "delivery": "...", "gesture": "...", "vote": "yes" or "no" (only on the judge\'s vote line)}, ...]}.',
     },
     {
