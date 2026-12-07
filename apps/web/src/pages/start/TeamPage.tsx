@@ -9,8 +9,9 @@ interface Founder {
   readonly site: { readonly label: string; readonly href: string };
 }
 
-/** The two founders (owner 2026-12-07). Bios and pictures from their own sites: ohpair-official.com (Mathias) and
- *  secret-sounds.com (Stefan, "Secret Sounds"). */
+/** The two founders (owner 2026-12-07). Bios from their own sites: ohpair-official.com (Mathias) and
+ *  secret-sounds.com (Stefan, "Secret Sounds"; his picture: LinkedIn). Both pictures framed and graded alike by
+ *  ~/casperaki-data/team/match.py (sources there). */
 export const FOUNDERS: readonly Founder[] = [
   {
     name: 'Mathias Strasser',
@@ -63,7 +64,7 @@ export function TeamPage() {
         <ul className="mt-14 grid max-w-[960px] gap-10 sm:grid-cols-2">
           {FOUNDERS.map((f) => (
             <li key={f.name}>
-              <img src={f.image} alt={f.name} width={600} height={800} className="block aspect-[3/4] w-full max-w-[420px] object-cover" />
+              <img src={f.image} alt={f.name} width={450} height={600} className="block aspect-[3/4] w-full max-w-[420px] object-cover" />
               <h2 className="mt-5 text-[24px] font-semibold">{f.name}</h2>
               <p className="text-[15px] text-white/60">{f.role}</p>
               <p className="mt-3 max-w-[48ch] text-[16px] leading-[1.55] text-white/80">{f.bio}</p>
