@@ -314,10 +314,56 @@ function ExercisePractice<E extends SchoolExercise>({
     </>
   );
   const instrument = (
-    <div className={full ? 'h-[40%] min-h-0 shrink-0' : 'min-h-[220px] flex-1'}>
+    <div className={full ? 'h-[45%] min-h-0 shrink-0' : 'min-h-[220px] flex-1'}>
       <school.Instrument exercise={exercise} beat={shownBeat} bpm={audioBpm} threeD={threeD} {...(listen ? { listen } : {})} />
     </div>
   );
+
+  const fullBody = view.score ? (
+    <FittedScore bars={exercise.bars} lineUnits={school.lineUnits}>
+      {(layout) => <school.Score exercise={exercise} beat={shownBeat} layout={layout} />}
+    </FittedScore>
+  ) : school.Lesson ? (
+    // A Learn page reached in full screen (Next keeps full screen): its explanation in place of a score.
+    <school.Lesson exercise={exercise} {...(listen ? { listen } : {})} />
+  ) : null;
+
+  if (full && school.instrumentInFullScreen) {
+    // Full screen with the instrument (the piano school, owner 2026-12-07): the controls and what Casperaki says in a
+    // column on the left, so the score and the keys/hands get the whole height on the right.
+    return (
+      <main className="flex min-h-0 flex-1 bg-[#1a1b1e]">
+        <aside className="flex w-[300px] shrink-0 flex-col gap-3 overflow-y-auto border-r border-line/60 p-3">
+          <span className="text-[16px] font-semibold leading-snug" title={exercise.teaches}>
+            <span className="mr-1.5 font-mono text-accent">{exercise.number}</span>
+            {exercise.title}
+          </span>
+          {playButton}
+          {practiceControls}
+          {listen?.bar}
+          {alerts}
+          <div className="mt-auto flex flex-wrap items-center gap-2">
+            {exerciseLinks}
+            <button
+              type="button"
+              onClick={onToggleHands}
+              aria-pressed={showHands}
+              className={`${NAV_LINK} ${showHands ? 'bg-white/15 text-white' : ''}`}
+              title={`${showHands ? 'Hide' : 'Show'} the instrument below the score`}
+            >
+              {school.instrumentName}
+            </button>
+            {showHands ? handMode : null}
+            {fullButton}
+          </div>
+        </aside>
+        <section className="flex min-w-0 flex-1 flex-col">
+          {fullBody}
+          {showHands ? instrument : null}
+        </section>
+      </main>
+    );
+  }
 
   if (full) {
     // Full screen: a slim bar, then the whole score as large as the screen allows; the hands below it when asked for.
@@ -347,14 +393,7 @@ function ExercisePractice<E extends SchoolExercise>({
         </div>
         {alerts}
         {listen?.bar}
-        {view.score ? (
-          <FittedScore bars={exercise.bars} lineUnits={school.lineUnits}>
-            {(layout) => <school.Score exercise={exercise} beat={shownBeat} layout={layout} />}
-          </FittedScore>
-        ) : school.Lesson ? (
-          // A Learn page reached in full screen (Next keeps full screen): its explanation in place of a score.
-          <school.Lesson exercise={exercise} {...(listen ? { listen } : {})} />
-        ) : null}
+        {fullBody}
         {showHands ? instrument : null}
       </main>
     );

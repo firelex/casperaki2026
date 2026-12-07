@@ -164,3 +164,18 @@ export function pressAt(notes: readonly FingeredNote[], beat: number | undefined
   }
   return out;
 }
+
+/** Half the depth that must stay in view (m): the keys (15 cm) and the hands in front of them, with a margin. */
+export const DEPTH_HALF = 0.17;
+
+/** How far the camera stands back to see the whole keyboard across the box and the keys with the hands top to bottom:
+ *  in a wide, short box (full screen) the width alone would make the hands grow out of it (owner 2026-12-07). */
+export function cameraDistance({ whiteKeys, aspect, fovDeg }: { whiteKeys: number; aspect: number; fovDeg: number }): number {
+  const width = Math.max(1, whiteKeys) * WHITE_W;
+  const vHalf = Math.tan((fovDeg * Math.PI) / 360);
+  const hHalf = vHalf * aspect;
+  // The keyboard plus room at either end (owner 2026-11-29: "make the zoom smaller on the piano hand").
+  const byWidth = ((width + 0.3) * 0.55) / hHalf;
+  const byDepth = DEPTH_HALF / vHalf;
+  return Math.max(byWidth, byDepth);
+}

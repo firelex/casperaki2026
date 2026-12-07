@@ -33,7 +33,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-import { handTimeline, handXAt, keyCenter, notesOfHand, pressAt, restingHandAt, WHITE_W, type FingeredNote, type Hand, type HandTimeline } from './pianoHandMotion';
+import { cameraDistance, handTimeline, handXAt, keyCenter, notesOfHand, pressAt, restingHandAt, WHITE_W, type FingeredNote, type Hand, type HandTimeline } from './pianoHandMotion';
 
 const WHITE_L = 0.15;
 const WHITE_H = 0.022;
@@ -441,11 +441,8 @@ export class PianoHandScene {
   private fitCamera(): void {
     const whites = [...this.centres.values()].filter((c) => !c.black).length;
     const width = Math.max(1, whites) * WHITE_W;
-    const vfov = (this.camera.fov * Math.PI) / 180;
-    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
-    // The keyboard plus room at either end, seen from steeply above (about 75 degrees down; owner 2026-11-29: "make
-    // the zoom smaller on the piano hand and adjust the viewport so it's a steeper angle").
-    const d = ((width + 0.3) * 0.55) / Math.tan(hfov / 2);
+    // Seen from steeply above, far enough back for the keyboard's width and the hands' depth.
+    const d = cameraDistance({ whiteKeys: whites, aspect: this.camera.aspect, fovDeg: this.camera.fov });
     const cx = width / 2;
     // Owner 2026-11-29: "maybe use an even steeper angle": about 83 degrees down.
     this.camera.position.set(cx, d, d * 0.12);

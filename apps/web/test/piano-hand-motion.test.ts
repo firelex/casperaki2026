@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Keyboard } from '../src/editor/sequencer/LearnView';
 
-import { handTimeline, handXAt, keyCenter, leadHandAt, notesOfHand, pressAt, restingHandAt, WHITE_W, type FingeredNote } from '../src/editor/sequencer/pianoHandMotion';
+import { handTimeline, handXAt, keyCenter, leadHandAt, notesOfHand, pressAt, restingHandAt, WHITE_W, type FingeredNote , cameraDistance, DEPTH_HALF } from '../src/editor/sequencer/pianoHandMotion';
 
 const RANGE = { low: 60, high: 83 };
 
@@ -186,3 +186,18 @@ describe('the flat keyboard with two hands', () => {
   });
 });
 
+
+describe('how far the 3D camera stands back', () => {
+  const at = (aspect: number) => cameraDistance({ whiteKeys: 28, aspect, fovDeg: 28 });
+  it('fits the keyboard to the width of an ordinary box, as before', () => {
+    const width = 28 * WHITE_W;
+    const hfov = 2 * Math.atan(Math.tan((14 * Math.PI) / 180) * 2.2);
+    expect(at(2.2)).toBeCloseTo(((width + 0.3) * 0.55) / Math.tan(hfov / 2), 6);
+  });
+  it('stands back further in a wide, short box (full screen), so the hands do not grow out of it', () => {
+    const wide = at(5);
+    const widthOnly = ((28 * WHITE_W + 0.3) * 0.55) / (Math.tan((14 * Math.PI) / 180) * 5);
+    expect(wide).toBeGreaterThan(widthOnly);
+    expect(wide).toBeCloseTo(DEPTH_HALF / Math.tan((14 * Math.PI) / 180), 6);
+  });
+});
