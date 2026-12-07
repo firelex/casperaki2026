@@ -641,6 +641,9 @@ body {
   .site-links {
     display: flex;
   }
+  .site-menu-button {
+    display: none;
+  }
 }
 /* Sections reached by a link (#…) are not hidden under the header and its row. */
 #learn-section,

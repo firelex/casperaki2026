@@ -19,7 +19,7 @@ export function SectionsMenu({ current }: { current: SectionName | undefined }) 
   };
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="site-menu-button lg:hidden" aria-label="Sections">
+      <DropdownMenuTrigger className="site-menu-button" aria-label="Sections">
         <span aria-hidden="true">☰</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="z-50 min-w-[220px] rounded-[10px] border border-line bg-panel p-1 text-white shadow-2xl">
