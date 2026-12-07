@@ -5,6 +5,16 @@
 import { Cache, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Timer, Vector2, Vector3, WebGLRenderer } from 'three';
 import { movePose, type Avatar } from '@casperaki/video/avatar';
 
+import { portraitFraming } from './portraitFraming';
+
+/** The height of the avatar's head bone in the scene, in metres (every part shares the body's skeleton). */
+function headHeight(avatar: Avatar): number {
+  const head = avatar.parts.map((p) => p.humanoid?.getRawBoneNode('head')).find((n) => n != null);
+  if (!head) throw new Error('The portrait: the avatar has no head bone to frame on.');
+  avatar.root.updateMatrixWorld(true);
+  return head.getWorldPosition(new Vector3()).y;
+}
+
 // The same part files are loaded again on every change of the recipe: keep them in memory once fetched.
 Cache.enabled = true;
 
@@ -15,7 +25,6 @@ export interface Framing {
 }
 
 const FULL_BODY: Framing = { distance: 3.2, height: 0.88 };
-const PORTRAIT: Framing = { distance: 0.75, height: 1.32 };
 const PORTRAIT_SIZE = 512;
 /** Vertical field of view (degrees): with it, the packs' per-group camera distances frame their groups. */
 const FOV = 40;
@@ -88,9 +97,10 @@ export class AvatarStage {
     this.avatar.root.rotation.y = 0;
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(PORTRAIT_SIZE, PORTRAIT_SIZE, false);
+    const framing = portraitFraming(headHeight(this.avatar));
     const cam = new PerspectiveCamera(FOV, 1, 0.05, 50);
-    cam.position.set(0, PORTRAIT.height, PORTRAIT.distance);
-    cam.lookAt(0, PORTRAIT.height - 0.05, 0);
+    cam.position.set(0, framing.height, framing.distance);
+    cam.lookAt(0, framing.height - 0.05, 0);
     this.renderer.render(this.scene, cam);
     const png = this.canvas.toDataURL('image/png');
     this.avatar.root.rotation.y = turn;
