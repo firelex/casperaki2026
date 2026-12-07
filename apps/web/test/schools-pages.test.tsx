@@ -38,6 +38,8 @@ const at = (path: string): string =>
   );
 
 /** The text of the HTML (tags dropped, entities for quotes decoded). */
+/** The page has a score: drawn, or its box, which draws it once a browser has measured it (server renders cannot). */
+const hasScore = (html: string) => html.includes('aria-label="Score"') || html.includes('data-score-box');
 const text = (html: string) => html.replace(/<[^>]+>/gu, ' ').replace(/&quot;/gu, '"').replace(/&#x27;/gu, "'").replace(/&amp;/gu, '&').replace(/\s+/gu, ' ');
 
 describe.each([
@@ -92,7 +94,7 @@ describe('the piano school rebuilt on Beyer (2026-12-07)', () => {
     const html = at('/schools/piano/1/1');
     for (const p of e.paragraphs!) expect(text(html)).toContain(p);
     expect(text(html)).toContain(e.parentNote);
-    expect(html).toContain('aria-label="Score"');
+    expect(hasScore(html)).toBe(true);
   });
   it('every item, Learn pages too, has the Full screen button', () => {
     for (const e of v1()) expect(at(`/schools/piano/1/${e.number}`), `item ${e.number}`).toMatch(/<button[^>]*>[^<]*Full screen/u);
@@ -100,12 +102,12 @@ describe('the piano school rebuilt on Beyer (2026-12-07)', () => {
   it('a Learn page with sounds to hear has Play and its notes on the staff', () => {
     const html = at('/schools/piano/1/6');
     expect(html).toContain('title="Play the exercise"');
-    expect(html).toContain('aria-label="Score"');
+    expect(hasScore(html)).toBe(true);
   });
   it('every piece shows its notes on the staff (owner: notes, not finger numbers), Bees in the Clover too', () => {
     for (const n of [3, 8, 11, 15]) {
       const html = at(`/schools/piano/1/${n}`);
-      expect(html, `item ${n}`).toContain('aria-label="Score"');
+      expect(hasScore(html), `item ${n}`).toBe(true);
       expect(html, `item ${n}`).not.toContain('data-finger=');
     }
   });
@@ -141,13 +143,30 @@ describe('the piano school rebuilt on Beyer (2026-12-07)', () => {
   });
 });
 
+describe('guess the notes (owner 2026-12-07)', () => {
+  it('is linked from the piano school page', () => {
+    expect(at('/schools/piano')).toContain('href="/schools/piano/notes"');
+  });
+  it('has the lowest and highest note sliders, white keys only, Start, and the keyboard with the computer keys', () => {
+    const html = at('/schools/piano/notes');
+    expect(text(html)).toContain('Guess the notes');
+    expect(html).toContain('aria-label="Lowest note"');
+    expect(html).toContain('aria-label="Highest note"');
+    expect(text(html)).toContain('Lowest note: C4');
+    expect(text(html)).toContain('Highest note: G4');
+    expect(text(html)).toContain('White keys only');
+    expect(text(html)).toContain('Start');
+    expect(html).toContain('aria-label="Keyboard"');
+  });
+});
+
 describe('an exercise page', () => {
   it('shows a staff exercise (Beyer No. 1): its title, what it teaches, the score and the practice controls', () => {
     const html = at('/schools/piano/1/18');
     const e = PIANO_SCHOOL[0]!.exercises[17]!;
     expect(text(html)).toContain(e.title);
     expect(text(html)).toContain(e.teaches);
-    expect(html).toContain('aria-label="Score"');
+    expect(hasScore(html)).toBe(true);
     expect(html).toContain('aria-label="Practice tempo"');
     expect(text(html)).toContain('Click');
     expect(text(html)).toContain('Repeat');

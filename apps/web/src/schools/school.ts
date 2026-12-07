@@ -58,6 +58,8 @@ export interface ListenState {
   readonly playing: boolean;
   /** The instrument shows the keys the child plays (listening, or a key played since the piece last played back). */
   readonly live: boolean;
+  /** Naming notes (playing, not following the piece): the beat of the note the key played, lit in the score. */
+  readonly namedBeat?: number;
   readonly following: boolean;
   /** A key tapped or clicked on the instrument. */
   readonly press: (pitch: number, on: boolean) => void;
@@ -91,6 +93,9 @@ export interface School<E extends SchoolExercise> extends SchoolCatalogue<E> {
   readonly lineUnits: number;
   /** The instrument being played, filling its box. */
   readonly Instrument: ComponentType<{ exercise: E; beat: number | undefined; bpm: number; threeD: boolean; listen?: ListenState }>;
+  /** The page's layout in and out of full screen: the controls and the lesson in a column on the left, the score and
+   *  the instrument filling the right (the piano school); else bars above the score. */
+  readonly sideColumn?: boolean;
   /** Full screen starts with the instrument shown under the score (else hidden until its button is pressed). */
   readonly instrumentInFullScreen?: boolean;
   /** The full-screen button that shows the instrument. */

@@ -11,7 +11,8 @@ export const CASPERAKI_MODE_READY = true
 const MODE = 'casperaki.school.mode'
 const SOUND = 'casperaki.school.soundHere'
 
-function read(key: string): string | null {
+/** A value remembered in this browser, or null. */
+export function read(key: string): string | null {
   try {
     return window.localStorage.getItem(key)
   } catch {
@@ -19,7 +20,8 @@ function read(key: string): string | null {
     return null
   }
 }
-function write(key: string, value: string): void {
+/** Remembers a value in this browser (where it can). */
+export function write(key: string, value: string): void {
   try {
     window.localStorage.setItem(key, value)
   } catch {

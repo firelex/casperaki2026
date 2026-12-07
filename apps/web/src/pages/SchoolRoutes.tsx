@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { DRUMS } from '../schools/drums/school';
 import { PRODUCTION } from '../schools/production/school';
+import { NoteGuessPage } from '../schools/piano/NoteGuessPage';
 import { PIANO } from '../schools/piano/school';
 import type { SchoolCatalogue, SchoolItem } from '../schools/school';
 import { ProductionLessonPage } from './ProductionLessonPage';
@@ -15,6 +16,7 @@ import { SchoolVolumePage } from './SchoolVolumePage';
 export function SchoolRoutes() {
   return (
     <Routes>
+      <Route path="piano/notes" element={<NoteGuessPage />} />
       {schoolRoutes(PIANO, 'exercise', <SchoolExercisePage key={PIANO.id} school={PIANO} />)}
       {schoolRoutes(DRUMS, 'exercise', <SchoolExercisePage key={DRUMS.id} school={DRUMS} />)}
       {schoolRoutes(PRODUCTION, 'lesson', <ProductionLessonPage />)}

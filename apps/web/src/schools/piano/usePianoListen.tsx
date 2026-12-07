@@ -10,11 +10,11 @@ import type { PlaybackPayload } from '../../api/playback'
 import type { ListenState } from '../school'
 import type { Exercise } from './exercise'
 import { BANK, LinePicker, type Situation } from './lines'
-import { again, beatOf, hear, newListen, type ListenModel } from './listening'
+import { again, beatOf, hear, namedBeat, newListen, type ListenModel } from './listening'
 import { useMidiKeyboard, type MidiNote, type MidiStatus } from './midi'
 import { pianoVoice } from './pianoVoice'
 import { useSchoolMode, useSoundHere } from './settings'
-import { typedPitch, typingLabels } from './typing'
+import { typingLabels, useTypedKeys } from './typing'
 import { clipFile, VOICE_DIR } from './voiceLines'
 
 /** The computer key on each piano key. */
@@ -99,6 +99,9 @@ export function usePianoListen(
 
   // Casperaki follows and answers only after Start listening (owner 2026-12-07); before that the keys just sound.
   const [listening, setListening] = useState(false)
+  // The note the key just played names, lit in the score when not following (undefined: the piece has no such key).
+  const [named, setNamed] = useState<number | undefined>(undefined)
+  const lastNamed = useRef<number | undefined>(undefined)
   // A key played since the piece last played back: the instrument shows the keys played (not the piece) until Play.
   const [touched, setTouched] = useState(false)
   useEffect(() => {
@@ -121,6 +124,11 @@ export function usePianoListen(
     }
     setHeldList([...held.current])
     const m = modelRef.current
+    // Naming notes (not following the piece): the score lights the note of the key played.
+    if (n.on && !following.current) {
+      lastNamed.current = namedBeat(exercise.notes, n.pitch, lastNamed.current) ?? lastNamed.current
+      setNamed(namedBeat(exercise.notes, n.pitch, undefined) === undefined ? undefined : lastNamed.current)
+    }
     if (!n.on || !following.current || !m) return
     lastNoteAt.current = Date.now()
     pauseSaid.current = false
@@ -157,29 +165,8 @@ export function usePianoListen(
   const connected = status.state === 'connected'
   following.current = listening && !playing && model !== undefined
 
-  // The computer keyboard as a piano (typing.ts); not while typing into a field, nor with Ctrl, Alt or Cmd.
-  const onKeyRef = useRef(onKey)
-  onKeyRef.current = onKey
-  useEffect(() => {
-    const handle = (on: boolean) => (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey) return
-      const t = e.target
-      if (t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
-      const pitch = typedPitch(e.code)
-      if (pitch === undefined) return
-      e.preventDefault()
-      if (on && e.repeat) return
-      onKeyRef.current({ pitch, velocity: 90, on }, 'typed')
-    }
-    const down = handle(true)
-    const up = handle(false)
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-    }
-  }, [])
+  // The computer keyboard as a piano (typing.ts).
+  useTypedKeys((pitch, on) => onKey({ pitch, velocity: 90, on }, 'typed'))
 
   useEffect(() => {
     if (connected) void loadVoice().catch(() => {})
@@ -305,6 +292,7 @@ export function usePianoListen(
     listening,
     playing,
     live: !playing && (listening || touched),
+    ...(named !== undefined && !following.current && !playing ? { namedBeat: named } : {}),
     following: following.current,
     press: (pitch: number, on: boolean) => onKey({ pitch, velocity: 90, on }, 'tapped'),
     keyLabels: LABELS,

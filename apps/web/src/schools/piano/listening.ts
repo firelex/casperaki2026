@@ -85,3 +85,14 @@ export function hear(m: ListenModel, pitch: number, held: ReadonlySet<number>, t
 export function again(m: ListenModel): ListenModel {
   return newListen(m.exercise)
 }
+
+/** Naming notes (a key played without Start listening, owner 2026-12-07): the beat of the piece's note with that key,
+ *  the first after the one lit last (`after`), else the first; undefined when the piece has no such key. */
+export function namedBeat(notes: readonly { pitch: number; start: number }[], pitch: number, after: number | undefined): number | undefined {
+  const starts = notes
+    .filter((n) => n.pitch === pitch)
+    .map((n) => n.start)
+    .sort((a, b) => a - b)
+  if (starts.length === 0) return undefined
+  return (after === undefined ? undefined : starts.find((s) => s > after + 1e-6)) ?? starts[0]
+}

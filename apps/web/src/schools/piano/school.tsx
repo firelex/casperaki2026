@@ -9,6 +9,7 @@ import { exerciseBeats, type School } from '../school';
 import type { Exercise } from './exercise';
 import { liveFinger, liveNotes } from './liveHands';
 import { speakIntro } from './intro';
+import { pianoPayload } from './pianoSound';
 import { LessonPanel } from './LessonPanel';
 import { pianoVoice } from './pianoVoice';
 import { readSchoolMode } from './settings';
@@ -26,12 +27,6 @@ const TYPED_RANGE = [53, 60, 70];
 const NO_KEYS: readonly number[] = [];
 /** The index keyboard's range: the computer keys' lowest and highest keys (zero-length notes never sound). */
 const TYPED_INDEX = [53, 70].map((pitch) => ({ pitch, start: 0, length: 0 }));
-
-/** The piano sound for the listening keyboard: the concert grand, from a piano exercise's song. */
-async function pianoPayload(exercise: Exercise, signal: AbortSignal) {
-  const out = await schoolsApi.pianoExercise(exerciseRequest(exercise, exercise.bpm), signal);
-  return playbackApi.forSong(out.song, signal);
-}
 
 /** The piano school: the score on two staves (the right hand's notes on the treble staff, the left hand's on the bass
  *  staff, the fingers above the notes, the words under them) and the keyboard with the hands playing (3D, or the flat
@@ -53,12 +48,14 @@ export const PIANO: School<Exercise> = {
   instrumentName: 'Hands',
   // Owner 2026-12-07: full screen shows the score and the keys/hands together.
   instrumentInFullScreen: true,
+  // Owner 2026-12-07: the same side-column layout out of full screen too.
+  sideColumn: true,
   Settings: PianoSettings,
   beforeFirstPlay: async (exercise) => void (await speakIntro(exercise, readSchoolMode(), pianoVoice)),
   Lesson: ({ exercise, listen, column }) => <LessonPanel exercise={exercise} column={column === true} {...(listen?.ticks ? { heard: listen.ticks } : {})} />,
   // Every item with notes has a score, Learn pages too (their try-it notes; owner 2026-12-07).
   itemView: (e) => ({ play: e.notes.length > 0, score: e.notes.length > 0 }),
-  useListen: (exercise, opts) => usePianoListen(exercise, opts, (signal) => pianoPayload(exercise, signal)),
+  useListen: (exercise, opts) => usePianoListen(exercise, opts, pianoPayload),
   Score: function PianoScore({ exercise, beat, layout }) {
     const notes = useMemo(() => schoolScoreNotes(exercise), [exercise]);
     return (

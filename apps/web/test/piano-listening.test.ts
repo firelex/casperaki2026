@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { VOLUME_1 } from '../src/schools/piano/volume1'
-import { beatOf, handOfIn, hear, newListen } from '../src/schools/piano/listening'
+import { beatOf, handOfIn, hear, namedBeat, newListen } from '../src/schools/piano/listening'
 
 const item = (n: number) => VOLUME_1.exercises[n - 1]!
 let clock = 0
@@ -71,5 +71,22 @@ describe('what stays on screen', () => {
     const right = hear(wrong.model, 62, new Set(), 101_000)
     expect(right.action).toBeUndefined()
     expect(right.settled).toBe(true)
+  })
+})
+
+describe('naming notes (playing without Start listening): the score lights the note played', () => {
+  const finger = VOLUME_1.exercises[0]! // C D E F G
+  it('lights the first note with that key', () => {
+    expect(namedBeat(finger.notes, 64, undefined)).toBe(2)
+    expect(namedBeat(finger.notes, 60, undefined)).toBe(0)
+  })
+  it('goes on from the note lit last, round to the start', () => {
+    const mary = VOLUME_1.exercises[14]!.notes // E D C D E E E ...
+    expect(namedBeat(mary, 64, 0)).toBe(4)
+    expect(namedBeat(mary, 64, 4)).toBe(5)
+    expect(namedBeat(mary, 60, 30)).toBe(2)
+  })
+  it('lights nothing for a key the piece does not have', () => {
+    expect(namedBeat(finger.notes, 61, undefined)).toBeUndefined()
   })
 })

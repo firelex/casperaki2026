@@ -1,5 +1,7 @@
 // The piano school's settings on its page: who does the talking, and whether the child's keys sound here.
 
+import { Link } from 'react-router-dom'
+
 import { CASPERAKI_MODE_READY, useSchoolMode, useSoundHere } from './settings'
 
 const CHOICE = 'inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border px-3 text-[14px]'
@@ -29,6 +31,9 @@ export function PianoSettings() {
         Sound the keyboard here
         <span className="text-white/45">(off for a keyboard with its own speakers)</span>
       </label>
+      <Link to="/schools/piano/notes" className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-emerald-300/50 px-4 text-[15px] font-semibold text-emerald-100 hover:bg-emerald-400/10">
+        Guess the notes ›
+      </Link>
       <p className="w-full text-[13px] text-white/50">
         With a MIDI keyboard plugged in (Chrome or Edge on a computer, Chrome on Android), Casperaki listens and follows along. iPads cannot connect one.
       </p>

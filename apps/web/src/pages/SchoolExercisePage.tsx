@@ -115,6 +115,16 @@ export function SchoolExercisePage<E extends SchoolExercise>({ school }: { schoo
   );
 }
 
+/** What an item teaches and the credit of the melody it uses (the side column's heading has the title itself). */
+function ExerciseHeadingNote({ exercise }: { exercise: SchoolItem & { readonly source?: string } }) {
+  return (
+    <p className="-mt-2 text-[13px] leading-snug text-white/60">
+      {exercise.teaches}
+      {exercise.source ? <span className="block text-white/40">Melody: {exercise.source}</span> : null}
+    </p>
+  );
+}
+
 /** An exercise's or lesson's number and title, what it teaches, and the credit of a public-domain melody it uses. */
 export function ExerciseHeading({ exercise }: { exercise: SchoolItem & { readonly source?: string } }) {
   return (
@@ -196,7 +206,9 @@ function ExercisePractice<E extends SchoolExercise>({
   const next = volume.exercises[index + 1];
   const base = `/schools/${school.id}/${volume.number}`;
   const listen = school.useListen?.(exercise, { playing, nextHref: next ? `${base}/${next.number}` : undefined });
-  const shownBeat = listen?.following ? listen.beat : beat;
+  // Following the child: the next note to play; naming notes: the note just played (a tiny bit in, so it is lit);
+  // else the player's clock.
+  const shownBeat = listen?.following ? listen.beat : listen?.namedBeat !== undefined ? listen.namedBeat + 0.01 : beat;
 
   // The click only while playing: no timer runs while stopped.
   useMetronome({ click: click && playing, meter, bpm: audioBpm, player: patternPlayer });
@@ -326,16 +338,22 @@ function ExercisePractice<E extends SchoolExercise>({
     <school.Lesson exercise={exercise} {...(listen ? { listen } : {})} />
   ) : null;
 
-  if (full && school.instrumentInFullScreen) {
-    // Full screen with the instrument (the piano school, owner 2026-12-07): the controls and what Casperaki says in a
-    // column on the left, so the score and the keys/hands get the whole height on the right.
+  if (school.sideColumn) {
+    // The piano school (owner 2026-12-07), in and out of full screen: the controls, what Casperaki says and the lesson
+    // in a column on the left, so the score and the keys/hands get the whole height on the right.
     return (
       <main className="flex min-h-0 flex-1 bg-[#1a1b1e]">
         <aside className="flex w-[300px] shrink-0 flex-col gap-3 overflow-y-auto border-r border-line/60 p-3">
+          {full ? null : (
+            <Link to={base} className="inline-flex min-h-[36px] items-center text-[14px] text-white/55 hover:text-white" title={`Volume ${volume.number}: ${volume.title}`}>
+              ‹ Volume {volume.number}: {volume.title}
+            </Link>
+          )}
           <span className="text-[16px] font-semibold leading-snug" title={exercise.teaches}>
             <span className="mr-1.5 font-mono text-accent">{exercise.number}</span>
             {exercise.title}
           </span>
+          {full ? null : <ExerciseHeadingNote exercise={exercise} />}
           {playButton}
           {practiceControls}
           {listen?.bar}
@@ -343,6 +361,7 @@ function ExercisePractice<E extends SchoolExercise>({
           {school.Lesson ? <school.Lesson exercise={exercise} column {...(listen ? { listen } : {})} /> : null}
           <div className="mt-auto flex flex-wrap items-center gap-2">
             {exerciseLinks}
+            {full ? (
             <button
               type="button"
               onClick={onToggleHands}
@@ -352,7 +371,8 @@ function ExercisePractice<E extends SchoolExercise>({
             >
               {school.instrumentName}
             </button>
-            {showHands ? handMode : null}
+            ) : null}
+            {showHands || !full ? handMode : null}
             {fullButton}
           </div>
         </aside>
@@ -488,7 +508,7 @@ function FittedScore({
     w.style.width = `${fitScoreWidth({ boxW: size.w, boxH: size.h, extraW: outer.width - s.width, extraH: outer.height - s.height, aspect: vb.width / vb.height })}px`;
   }, [size, layout?.barsPerLine, layout?.staffWidth]);
   return (
-    <div ref={box} className={share === undefined ? 'flex min-h-0 flex-1 items-center justify-center overflow-hidden' : 'flex shrink-0 justify-center overflow-hidden'}>
+    <div ref={box} data-score-box className={share === undefined ? 'flex min-h-0 flex-1 items-center justify-center overflow-hidden' : 'flex shrink-0 justify-center overflow-hidden'}>
       <div ref={wrap} className="w-full">
         {layout ? children(layout) : null}
       </div>
