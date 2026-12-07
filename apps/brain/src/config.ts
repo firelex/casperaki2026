@@ -114,6 +114,9 @@ const ConfigSchema = z.object({
   /** Song artwork: the image service (svc-artwork, small-sd on the serving harness) and the directory the pictures
    *  are kept in. Both or neither (without them songs get no artwork). */
   artworkServiceUrl: z.string().url().optional(),
+  /** Music Flamingo, the music-listening model the casting judges hear the song through (on the head Spark,
+   *  apps/models/services/music-flamingo). Unset → castings answer 503. */
+  musicListeningUrl: z.string().url().optional(),
   artworkDir: z.string().min(1).optional(),
   /** The song assistant's model: an OpenAI-compatible endpoint with tool calling (both or neither). */
   assistantLlmUrl: z.string().url().optional(),
@@ -198,6 +201,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BrainConfig {
     taskFilesDir: env.BRAIN_TASK_FILES_DIR || undefined,
     aceServiceUrl: env.ACE_SERVICE_URL || undefined,
     artworkServiceUrl: env.ARTWORK_SERVICE_URL || undefined,
+    musicListeningUrl: env.MUSIC_LISTENING_URL || undefined,
     artworkDir: env.BRAIN_ARTWORK_DIR || undefined,
     assistantLlmUrl: env.ASSISTANT_LLM_URL || undefined,
     assistantLlmModel: env.ASSISTANT_LLM_MODEL || undefined,

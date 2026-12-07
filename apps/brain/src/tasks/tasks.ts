@@ -50,6 +50,7 @@ import { castingFacts, isChorus } from '../casting/facts.js';
 import { storedCastingScript } from '../casting/writer.js';
 import { writeStageScript } from '../casting/stageWriter.js';
 import { avatarPronouns } from '../avatars/pronouns.js';
+import { listeningNotes, type MusicListener } from '../casting/listening.js';
 import { drawLines, isStageScriptResult, JUDGE_LINE_EXAMPLES, judgeLineBank, RECENT_CASTINGS, recentJudgeLines, stageScriptLines } from '../casting/judgeLines.js';
 import { layOut, layOutPendingStage, layOutStage, layOutStageJudges, stagePerformanceOf, storedCastingTimeline, type CastingTimeline, type PendingStageTimeline, type StageTimeline } from '../casting/timeline.js';
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
@@ -212,6 +213,9 @@ export interface CastingDeps {
   readonly chat: ChatModel;
   readonly avatars: UserAvatars;
   readonly findSinger: (ownerId: string, singerId: string) => { name: string; description: string | null };
+  /** The music-listening model (Music Flamingo) the judges' facts include, its answers' folder (kept per song
+   *  version), and the song's export (the audio it listens to). */
+  readonly listening: { readonly listener: MusicListener; readonly cacheDir: string; readonly exportSong: (ownerId: string, songId: string) => Promise<string> };
 }
 
 export interface CastingSoundtrackDeps {
@@ -2307,26 +2311,38 @@ export class BackgroundTasks {
       const song = parseSong(JSON.parse(task.input));
       const avatar = c.avatars.get(task.ownerId, o.avatarId);
       if (!avatar) throw new TaskError(400, 'avatar_gone', `The avatar "${o.avatarName}" the casting was made for is gone: write the script again with another avatar.`);
-      const facts = castingFacts(song, o.title, { name: o.singerName, description: o.singerDescription }, o.avatarName, o.backstory ?? null, avatarPronouns(avatar));
       const votes = verdictVotes(o.outcome, songIdOf(task));
-      // One streamed call writes the judges' comments and votes: a single step, the line count as its text.
+      // Two steps: a music-listening model listens to the song (its answers kept per song version, so only the first
+      // casting of a version waits), then one streamed call writes the judges' comments and votes (the line count as
+      // its text).
       let written = 0;
-      const startedAt = clock();
-      const publish = (state: TaskStep['state']) => {
+      let listening: TaskStep = { id: 'listening', label: 'Listening to the song', state: 'running', startedAt: clock() };
+      let judges: TaskStep | undefined;
+      const publish = () => {
         const now = store.getTask(task.ownerId, task.id);
         if (!now || now.state !== 'running') return;
-        const step: TaskStep = {
-          id: 'judges',
-          label: "Writing the judges' comments",
-          state,
-          startedAt,
-          ...(state === 'done' ? { finishedAt: clock() } : {}),
-          ...(written > 0 ? { text: `${written} lines` } : {}),
-        };
-        store.setTaskSteps(task.id, [step]);
+        store.setTaskSteps(task.id, judges ? [listening, judges] : [listening]);
         events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: task.songId, state: 'running' });
       };
-      publish('running');
+      publish();
+      const notes = await listeningNotes(
+        { listener: c.listening.listener, cacheDir: c.listening.cacheDir, exportSong: () => c.listening.exportSong(task.ownerId, songIdOf(task)) },
+        this.deps.hash(task.input),
+        signal,
+      );
+      listening = { ...listening, state: 'done', finishedAt: clock() };
+      const facts = castingFacts(song, o.title, { name: o.singerName, description: o.singerDescription }, o.avatarName, o.backstory ?? null, avatarPronouns(avatar), notes);
+      const startedAt = clock();
+      const judgesStep = (state: TaskStep['state']): TaskStep => ({
+        id: 'judges',
+        label: "Writing the judges' comments",
+        state,
+        startedAt,
+        ...(state === 'done' ? { finishedAt: clock() } : {}),
+        ...(written > 0 ? { text: `${written} lines` } : {}),
+      });
+      judges = judgesStep('running');
+      publish();
       // Each judge's voice: a few bank lines drawn at random, and what they said in the owner's recent castings.
       const bank = judgeLineBank();
       const examples = Object.fromEntries(JUDGES.map((j) => [j.id, drawLines(bank[j.id], JUDGE_LINE_EXAMPLES, Math.random)])) as Record<JudgeId, string[]>;
@@ -2339,9 +2355,11 @@ export class BackgroundTasks {
       const voices = { examples, recent: recentJudgeLines(earlier), focus: judgeFocus(Math.random) };
       const script = await writeStageScript(c.chat, facts, o.outcome, votes, voices, signal, (_line, i) => {
         written = i + 1;
-        publish('running');
+        judges = judgesStep('running');
+        publish();
       });
-      publish('done');
+      judges = judgesStep('done');
+      publish();
       return script;
     }
     if (task.kind === 'avatarBuild') {

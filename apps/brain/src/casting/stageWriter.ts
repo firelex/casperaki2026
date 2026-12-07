@@ -163,6 +163,8 @@ function messages(facts: CastingFacts, outcome: Outcome, votes: Readonly<Record<
         `\n\nThe song: "${facts.title}"${facts.genre ? `, ${facts.genre}` : ''}, ${facts.tempoWord}, in ${facts.key}. ` +
         `Its instruments: ${facts.instruments.join(', ')}. ${n} sang these parts of it: ${facts.performedSections.join(', ')}.\n${quotes}\n\n` +
         `Facts about the music (exact, from the song file):\n${facts.music.map((f) => `  ${f}`).join('\n')}\n\n` +
+        `What a listener heard (a music-listening AI played the song; impressions, good on the voice, the words and the mood, often wrong about genre labels, instruments and numbers: where they differ, the facts above win; never read out its numbers or quote it as a machine):\n` +
+        `  Its description: ${facts.listening.description}\n  The song's best points for the charts: ${facts.listening.best}\n  What most holds it back: ${facts.listening.holdsBack}\n  Its overall rating: ${facts.listening.rating}\n\n` +
         `This episode's subjects (each judge talks mostly about theirs, in their own voice; any judge may still react to the others):\n${JUDGES.map((j) => `  ${j.name} talks mostly about ${FOCUS_TOPICS[voices.focus[j.id]]}.`).join('\n')}\n\nWrite the scene.`,
     },
   ];

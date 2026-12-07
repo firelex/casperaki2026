@@ -27,6 +27,7 @@ import { EventHub } from './events.js';
 import { ArtworkTasks, HarnessImageService, type ImageService } from './artwork/tasks.js';
 import { SongTitler } from './titles/songTitler.js';
 import { OpenAiChatModel, type ChatModel } from './llm/chatModel.js';
+import { MusicFlamingoListener } from './casting/listening.js';
 import { createDawExportRouter } from './routes/dawExport.js';
 import { DawExportService } from './export/dawExportService.js';
 import { createPlaybackRouter } from './routes/playback.js';
@@ -409,17 +410,22 @@ export function createApp(config: BrainConfig, deps: CreateAppDeps = {}): Expres
   }
   // Casting scripts (src/casting): the assistant's language model writes them; the performer is one of the user's avatars.
   const casting =
-    lyricModel && userAvatars
+    lyricModel && userAvatars && config.musicListeningUrl && config.taskFilesDir && videos
       ? {
           chat: lyricModel,
           avatars: userAvatars,
+          listening: {
+            listener: new MusicFlamingoListener(config.musicListeningUrl),
+            cacheDir: join(resolve(config.taskFilesDir), 'listening'),
+            exportSong: async (ownerId: string, songId: string) => (await videos.exportSong(ownerId, songId)).path,
+          },
           findSinger: (ownerId: string, singerId: string) => {
             const s = speakingSinger(config.singersDir, userSingers, ownerId, singerId);
             return { name: s.name, description: s.description.trim() ? s.description : null };
           },
         }
       : undefined;
-  if (!casting) console.warn('[brain] ASSISTANT_LLM_URL (with BRAIN_SINGERS_DATA_DIR) not set — casting scripts answer 503.');
+  if (!casting) console.warn('[brain] ASSISTANT_LLM_URL, MUSIC_LISTENING_URL (with BRAIN_SINGERS_DATA_DIR, BRAIN_TASK_FILES_DIR, rendering) not set — casting scripts answer 503.');
   // Casting soundtracks (src/casting): the speech service speaks the script, the song's export and the music are mixed.
   const castingSoundtrack =
     config.speechServiceUrl && config.castingMusicDir && config.taskFilesDir && userAvatars && speakingVoices && videos

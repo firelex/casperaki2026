@@ -74,7 +74,7 @@ export function judgeCharacter(j: Judge): string {
 export type Focus = 'lyrics' | 'listening' | 'arrangement' | 'free';
 export const FOCUS_TOPICS: Readonly<Record<Focus, string>> = {
   lyrics: 'the title and the lyrics: what the words say, the best and worst lines, whether the title earns its place',
-  listening: 'how the record sounds: the sounds and production, the feel and the groove, the voice, and whether it could be a hit',
+  listening: 'how the record sounds and whether it could be a hit, going by what the listener heard: the voice, the production, the feel, its best points and what holds it back',
   arrangement: 'the arrangement: how the song is built, what changes from verse to chorus, which sounds carry it, and anything original or surprising in it',
   free: 'whatever struck them most, in their own way',
 };

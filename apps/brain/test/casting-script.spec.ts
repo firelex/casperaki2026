@@ -22,7 +22,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const recipe = { pack: 'drophunter', parts: { body: '0' }, textures: {}, colors: {} };
 
 import { storedCastingScript } from '../src/casting/writer.js';
-import { fakeChat } from './fakeCastingChat.js';
+import { fakeChat, fakeListening } from './fakeCastingChat.js';
 
 let dir: string;
 let store: SongsStore;
@@ -45,7 +45,7 @@ beforeEach(() => {
     events: new EventHub(),
     hash: hashCanonical,
     clock: () => new Date().toISOString(),
-    casting: { chat, avatars, findSinger: (_o, id) => ({ name: id === 'kesha' ? 'Kesha' : 'Karla', description: 'bright pop voice' }) },
+    casting: { chat, avatars, findSinger: (_o, id) => ({ name: id === 'kesha' ? 'Kesha' : 'Karla', description: 'bright pop voice' }), listening: fakeListening(dir) },
   });
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -97,7 +97,7 @@ describe('starting a casting script', () => {
     // No director call and no scene calls: one streamed call.
     expect(chat.calls).toBe(1);
     expect(chat.prompts[0]).not.toMatch(/^You are the director/u);
-    expect(done.steps.map((s) => [s.id, s.state, s.text])).toEqual([['judges', 'done', '8 lines']]);
+    expect(done.steps.map((s) => [s.id, s.state, s.text])).toEqual([['listening', 'done', undefined], ['judges', 'done', '8 lines']]);
   });
   it('fails the script naming the problem when the chat cannot stream', async () => {
     sung('kesha');
@@ -108,7 +108,7 @@ describe('starting a casting script', () => {
       events: new EventHub(),
       hash: hashCanonical,
       clock: () => new Date().toISOString(),
-      casting: { chat: noStream, avatars, findSinger: () => ({ name: 'Kesha', description: null }) },
+      casting: { chat: noStream, avatars, findSinger: () => ({ name: 'Kesha', description: null }), listening: fakeListening(dir) },
     });
     const task = t2.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'fourYes' });
     await t2.idle();
@@ -170,7 +170,7 @@ describe('a singer named like a judge', () => {
       events: new EventHub(),
       hash: hashCanonical,
       clock: () => new Date().toISOString(),
-      casting: { chat, avatars, findSinger: () => ({ name: 'Nicky', description: null }) },
+      casting: { chat, avatars, findSinger: () => ({ name: 'Nicky', description: null }), listening: fakeListening(dir) },
     });
     const mia = avatar('nicky-singer');
     refused(() => t2.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'fourYes' }), 400, 'name_clash');
@@ -185,7 +185,7 @@ describe('a singer still called by their default name', () => {
       events: new EventHub(),
       hash: hashCanonical,
       clock: () => new Date().toISOString(),
-      casting: { chat, avatars, findSinger: () => ({ name: 'Female singer 3', description: null }) },
+      casting: { chat, avatars, findSinger: () => ({ name: 'Female singer 3', description: null }), listening: fakeListening(dir) },
     });
     const mia = avatar('plain');
     const task = t2.startCastingScript('me', songId, { avatarId: mia.id, outcome: 'fourYes' });

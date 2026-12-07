@@ -21,7 +21,7 @@ import { hashCanonical } from '../src/routes/songs.js';
 import { VocalsClient } from '../src/sing/vocalsClient.js';
 import { openSongsStore, type SongsStore, type TaskRow } from '../src/store.js';
 import { BackgroundTasks, castingOptionsOf } from '../src/tasks/tasks.js';
-import { fakeChat } from './fakeCastingChat.js';
+import { fakeChat, fakeListening } from './fakeCastingChat.js';
 import { startFakeSpeechService, type FakeSpeechService } from './fakeSpeechService.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -99,7 +99,7 @@ describe('the castingPerformance task', { timeout: 400_000 }, () => {
       events,
       hash: hashCanonical,
       clock: () => new Date().toISOString(),
-      casting: { chat: fakeChat(), avatars, findSinger: () => ({ name: 'Kesha', description: 'bright pop voice' }) },
+      casting: { chat: fakeChat(), avatars, findSinger: () => ({ name: 'Kesha', description: 'bright pop voice' }), listening: fakeListening(dir) },
       castingSoundtrack: {
         client: new VocalsClient(speech.url, 'speech service'),
         filesDir: join(dir, 'files'),

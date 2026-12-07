@@ -12,6 +12,7 @@ const facts: CastingFacts = {
   key: 'A minor', instruments: ['Drums', 'Bass', 'Funk guitar'], performedSections: ['Verse', 'Chorus'], performedLyrics: ['Walking on the wire', 'Dancing in the light'],
   music: ['From the verse to the chorus, the arrangement adds Strings (3 parts against 2).'],
   pronouns: 'she/her',
+  listening: { description: 'A glossy electropop record with a female lead.', best: 'A sing-along chorus.', holdsBack: 'The intro takes its time.', rating: 'I would rate it 7 out of 10.' },
 };
 const voices: JudgeVoices = {
   examples: { ice: ['Ice bank line.'], nicky: ['Nicky bank line.'], love: ['Love bank line.'], bob: ['Bob bank line.'] },
@@ -73,6 +74,8 @@ describe('writeStageScript', () => {
     const prompt = chat.prompts[0]!;
     expect(prompt).toContain('the arrangement adds Strings (3 parts against 2)');
     expect(prompt).toContain('refer to Kesha Moon as she/her');
+    for (const x of ['A glossy electropop record with a female lead.', 'A sing-along chorus.', 'The intro takes its time.', 'I would rate it 7 out of 10.']) expect(prompt).toContain(x);
+    expect(prompt).toMatch(/where they differ, the facts above win/u);
     expect(prompt).toContain(`Ice talks mostly about ${FOCUS_TOPICS.arrangement}`);
     expect(prompt).toContain(`Nicky talks mostly about ${FOCUS_TOPICS.listening}`);
     expect(prompt).toContain(`Love talks mostly about ${FOCUS_TOPICS.lyrics}`);

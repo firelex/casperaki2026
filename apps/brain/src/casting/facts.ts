@@ -3,6 +3,7 @@
 import { GENRE_LABELS, SongGenreSchema, type Song } from '@casperaki/song-schema';
 
 import { lyricLines, lyricLinesWithWords, songTiming } from '../video/videoInput.js';
+import type { ListeningNotes } from './listening.js';
 import { musicFacts } from './musicFacts.js';
 import { cutLyrics, cutSections, performanceCut } from './performanceCut.js';
 
@@ -35,6 +36,8 @@ export interface CastingFacts {
   readonly music: readonly string[];
   /** How to refer to the singer, from the avatar's body (avatars/pronouns.ts). */
   readonly pronouns: string;
+  /** What a music-listening model heard in the song (listening.ts): impressions, beside the exact facts above. */
+  readonly listening: ListeningNotes;
 }
 
 /** `title`: the project's title (songs keep theirs with the project). */
@@ -50,7 +53,7 @@ export function pickQuotes(lines: readonly { text: string; startSeconds: number 
   return (inChorus.length > 0 ? inChorus : lines).slice(0, 4).map((l) => l.text);
 }
 
-export function castingFacts(song: Song, title: string, singer: { name: string; description: string | null }, avatarName: string, backstory: string | null, pronouns: string): CastingFacts {
+export function castingFacts(song: Song, title: string, singer: { name: string; description: string | null }, avatarName: string, backstory: string | null, pronouns: string, listening: ListeningNotes): CastingFacts {
   const { sections } = songTiming(song);
   const lines = lyricLines(song);
   const quotes = pickQuotes(lines, sections);
@@ -79,5 +82,6 @@ export function castingFacts(song: Song, title: string, singer: { name: string; 
     avatarName,
     backstory: backstory?.trim() ? backstory.trim() : null,
     pronouns,
+    listening,
   };
 }

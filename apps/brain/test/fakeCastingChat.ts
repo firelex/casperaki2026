@@ -1,9 +1,13 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 // A fake language model for casting scripts: the director's show plan, and scene plans and lines that pass the
 // writer's checks (shared by the casting specs).
 
 import type { CastingPlan } from '@casperaki/video';
 
 import type { ChatModel } from '../src/llm/chatModel.js';
+import type { CastingDeps } from '../src/tasks/tasks.js';
 
 /** The show the fake director plans: Bob meets the singer, short verdicts. */
 export const SHOW: CastingPlan = {
@@ -82,4 +86,18 @@ export function fakeStreamChat(answers: readonly string[], cutAfter?: number): C
     },
   };
   return fake;
+}
+
+/** The casting's listening deps with a fake music-listening model (src/casting/listening.ts): every answer names its
+ *  question; the song "export" is an empty file in `dir`. */
+export function fakeListening(dir: string): CastingDeps['listening'] {
+  return {
+    listener: { describe: async (_audio: string, prompt: string) => `The listener on: ${prompt.slice(0, 40)}` },
+    cacheDir: join(dir, 'listening'),
+    exportSong: async () => {
+      const f = join(dir, 'song.wav');
+      writeFileSync(f, '');
+      return f;
+    },
+  };
 }

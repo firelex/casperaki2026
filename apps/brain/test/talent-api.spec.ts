@@ -22,7 +22,7 @@ import { createTalentRouter } from '../src/routes/talent.js';
 import { VocalsClient } from '../src/sing/vocalsClient.js';
 import { openSongsStore, type SongsStore, type TaskRow } from '../src/store.js';
 import { BackgroundTasks, CASTING_SOUNDTRACK_NOT_STARTED, soundtrackScriptId } from '../src/tasks/tasks.js';
-import { fakeChat, SHOW } from './fakeCastingChat.js';
+import { fakeChat, fakeListening, SHOW } from './fakeCastingChat.js';
 import { startFakeSpeechService, type FakeSpeechService } from './fakeSpeechService.js';
 
 /** A seeded random source (mulberry32). */
@@ -95,7 +95,7 @@ describe('1 in 360', { timeout: 60_000 }, () => {
       events: new EventHub(),
       hash: hashCanonical,
       clock: () => new Date().toISOString(),
-      casting: { chat, avatars, findSinger: (_o, id) => ({ name: id === 'kesha' ? 'Kesha' : id === 'mute' ? 'Mute' : 'Karla', description: 'bright pop voice' }) },
+      casting: { chat, avatars, findSinger: (_o, id) => ({ name: id === 'kesha' ? 'Kesha' : id === 'mute' ? 'Mute' : 'Karla', description: 'bright pop voice' }), listening: fakeListening(dir) },
       castingSoundtrack: {
         client: new VocalsClient(speech.url, 'speech service'),
         filesDir: join(dir, 'files'),
