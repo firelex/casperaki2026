@@ -34,6 +34,13 @@ export const BASE_GENRES: readonly SongGenre[] = GenreSchema.options;
 export const RECIPE_GENRES: readonly SongGenre[] = Object.keys(GENRE_RECIPES) as SongGenre[];
 /** The genres a new song can have, in the order the tiles show them: the base genres, then the recipes. */
 export const CANONICAL_GENRES: readonly SongGenre[] = [...BASE_GENRES, ...RECIPE_GENRES];
+/** The main genres a new song is offered (owner 2026-12-07): the base genres and Techno, in the order of their names. */
+export const MAIN_GENRES: readonly SongGenre[] = [...BASE_GENRES.slice(0, BASE_GENRES.indexOf('urban')), 'casperakiTechno', ...BASE_GENRES.slice(BASE_GENRES.indexOf('urban'))];
+/** The special styles offered below them: Casperaki Pop. Bubblegum and Candidate are Bright pop's variants, picked by
+ *  chance (GENRE_VARIANTS); Casperaki Dance – Extended is parked until its breakdowns work (owner 2026-12-07). */
+export const SPECIAL_GENRES: readonly SongGenre[] = ['casperakiPop'];
+/** The genres a new song is offered, in the order the tiles show them. */
+export const NEW_SONG_GENRES: readonly SongGenre[] = [...MAIN_GENRES, ...SPECIAL_GENRES];
 
 /** Instrument families the engine adapter currently understands. */
 export const TONAL_FAMILIES = ['Drums', 'Bass', 'Keys', 'Pad'] as const;

@@ -16,7 +16,7 @@ import { EDM_BUILDS_PARAM } from './arrangement-polish/edm-builds.js';
 import { MID_DROP_PARAM } from './arrangement-polish/transitions.js';
 import { STRESS_LENGTHS_PARAM } from './vocals/stress-lengths.js';
 import { createRng, type Rng } from '@casperaki/music-theory';
-import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, generationRecipe, type GenreRecipe } from '@casperaki/song-schema';
+import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, GENRE_VARIANTS, generationRecipe, type GenreRecipe } from '@casperaki/song-schema';
 
 import { STRUCTURE_PARAM } from './structure/genre-forms.js';
 import { CATCHY_PARAM, melodyStyleOf, PHRASING_PARAM } from './vocals/catchy/params.js';
@@ -67,13 +67,32 @@ export function generatorContext(params: GenerateParams): GeneratorContext {
     : { params, rng: createRng(params.seed) };
 }
 
+/** The style a fresh song of `genre` gets: one of its GENRE_VARIANTS, drawn from its own stream of the seed (so the
+ *  song's other choices are not shifted), or the genre itself when it has none. */
+function styleVariant(genre: string, seed: GenerateParams['seed']): string {
+  const variants = GENRE_VARIANTS[genre];
+  if (!variants) return genre;
+  const total = variants.reduce((n, v) => n + v.weight, 0);
+  let at = createRng(`${String(seed)}:style-variant`).next() * total;
+  for (const v of variants) {
+    at -= v.weight;
+    if (at < 0) return v.genre;
+  }
+  throw new Error(`style variant of ${genre}: weights do not add up`);
+}
+
 /** Marker for values that depend on the seeded RNG — purely documentary today. */
 export type Seeded<T> = T;
 
 /** A fresh song's params: a genre with its own base recipe (EDM's club rules) gets it, recorded in the params so the
  *  song regenerates the same way later (BASE_RECIPE_PARAM). Songs made before the recipe lack the mark and keep the
  *  rules they were made with. */
-export function freshGenerateParams(params: GenerateParams): GenerateParams {
+export function freshGenerateParams(chosen: GenerateParams): GenerateParams {
+  return freshParamsOfGenre({ ...chosen, genre: styleVariant(chosen.genre, chosen.seed) });
+}
+
+/** A fresh song's params for exactly `params.genre`, without drawing one of its style variants (freshGenerateParams). */
+export function freshParamsOfGenre(params: GenerateParams): GenerateParams {
   // Every fresh song: genre-typical forms of a length that suits the genre (structure/genre-forms.ts).
   const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: true, [RECIPE_LESSONS_PARAM]: true, [CATCHY_PARAM]: true, [PHRASING_PARAM]: true, [SIXTEENTHS_PARAM]: SIXTEENTHS_ALLOWED, [FOLLOW_MELODY_PARAM]: true, [EDM_BUILDS_PARAM]: true, [MID_DROP_PARAM]: true, [STRESS_LENGTHS_PARAM]: true } };
   melodyStyleOf({ params: withForms, recipeGenre: params.genre }); // an unknown style, or one for Casperaki Techno, is refused

@@ -23,10 +23,10 @@ describe('song view helpers', () => {
   });
 
   // Owner 2026-11-28: "move Casperaki pop into a separate section below the bright pop, etc. in the style picker".
-  it('lists the base styles, then the recipe styles (shown in a section of their own)', () => {
+  it('lists the base styles, then the recipe styles, all genres a song can have (the picker: genre-picker.test.ts)', () => {
     expect(BASE_GENRES).toContain('brightPop');
     expect(BASE_GENRES).not.toContain('casperakiPop');
-    expect(RECIPE_GENRES).toEqual(['casperakiPop']);
+    expect(RECIPE_GENRES).toEqual(['casperakiPop', 'casperakiPopBubblegum', 'casperakiPopCandidate', 'casperakiTechno', 'casperakiDanceExtended']);
     expect(CANONICAL_GENRES).toEqual([...BASE_GENRES, ...RECIPE_GENRES]);
   });
 

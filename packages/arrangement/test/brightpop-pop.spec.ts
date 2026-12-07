@@ -5,9 +5,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { freshGenerateParams, orchestrate } from '../src/index.js';
+import { freshParamsOfGenre } from '../src/context.js';
 import { fitsKick } from '../src/patterns/bass-fit.js';
 
-const songs = Array.from({ length: 60 }, (_, i) => orchestrate(freshGenerateParams({ genre: 'brightPop', key: ['C', 'Am', 'G', 'E'][i % 4]!, bpm: 100 + (i % 30), seed: `pop-${i}` })));
+// Plain Bright pop only: half the fresh Bright pop songs draw one of its variants (Casperaki Pop, Bubblegum, Candidate;
+// bright-pop-variants.spec.ts), which keep their own rules. The variant changes only the genre, so these are the same
+// 60 songs as before, made as plain Bright pop (freshParamsOfGenre draws no variant).
+const songs = Array.from({ length: 60 }, (_, i) => orchestrate(freshParamsOfGenre({ genre: 'brightPop', key: ['C', 'Am', 'G', 'E'][i % 4]!, bpm: 100 + (i % 30), seed: `pop-${i}` })));
 type Song = (typeof songs)[number];
 type Bars = { notes: Record<string, { type: string; note?: number }[]> }[];
 const bars = (song: Song, section: string, lane: string) => (song.arrangement[section]!.overrides[lane] as { bars: Bars } | undefined)?.bars;

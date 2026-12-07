@@ -7,7 +7,7 @@ import { BrainError } from '../api/client';
 import { songsApi, songsQueryKeys, type GeneratedSong } from '../api/songs';
 import { useSession } from '../state/session';
 import { GENRE_BLURBS, GENRE_LABELS } from '../types/genres';
-import { BASE_GENRES, RECIPE_GENRES } from '../types/song';
+import { MAIN_GENRES, SPECIAL_GENRES } from '../types/song';
 import { hasMelodyStyles, melodyAfterGenre, melodyChoices, melodyStyleParams, standardMelody, type MelodyChoice } from './melodyStyle';
 
 /**
@@ -168,12 +168,12 @@ export function GenerateDialog({ open, initialGenre, onClose, onCreated }: Gener
           <fieldset>
             <legend className="mb-3 text-[14px] font-semibold text-white">Genre</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {BASE_GENRES.map(tile)}
+              {MAIN_GENRES.map(tile)}
             </div>
-            {/* The genre recipes in a section of their own, below the base genres (owner 2026-11-28). */}
+            {/* The special styles in a section of their own, below the main genres (owner 2026-11-28, 2026-12-07). */}
             <h3 className="mb-3 mt-5 text-[14px] font-semibold text-white">Casperaki styles</h3>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {RECIPE_GENRES.map(tile)}
+              {SPECIAL_GENRES.map(tile)}
             </div>
           </fieldset>
 

@@ -465,7 +465,7 @@ export const GENRE_RECIPES = {
   // major), "call it Casperaki pop - bubblegum", "also look at synth pattern, etc." Every choice below is measured
   // from the song (docs/70-casperaki-pop-bubblegum.md).
   casperakiPopBubblegum: {
-    label: 'Casperaki Pop – Bubblegum',
+    label: 'Bright pop – Bubblegum',
     blurb: 'Pumping four-on-the-floor pop with a sub bass and one chord loop',
     base: 'brightPop',
     drumLibrary: { library: 'drLuke', families: ['kickDrums', 'snareDrums', 'clapsSnaps'] },
@@ -529,7 +529,7 @@ export const GENRE_RECIPES = {
   // long-held 808 under the choruses, intro and outro on hats and synths only, a breakdown without hats or bass before
   // the last chorus with a stop bar, and the bass as the loudest part.
   casperakiPopCandidate: {
-    label: 'Casperaki Pop – Candidate',
+    label: 'Bright pop – Candidate',
     blurb: 'Half-time pop with a held 808, bass-less verses and busy kicks',
     base: 'brightPop',
     tempoRange: { min: 78, max: 90, defaultBpm: 82, legacyStyle: 'popTight' },
@@ -589,7 +589,7 @@ export const GENRE_RECIPES = {
   // pad, atmosphere; rendered in every key at 125-145 bpm). One minor chord the whole song (the loops hold the
   // harmony), four on the floor, long phrases; EDM's club pieces (drum styles, fitted bass, stabs, drop) otherwise.
   casperakiTechno: {
-    label: 'Casperaki Techno',
+    label: 'Techno',
     blurb: 'Driving four-on-the-floor techno built on loops',
     base: 'edm',
     // Measured on a Berlin deep-techno mix (owner's reference, 2026-12-02): 123 bpm; peak-time techno runs faster. The
@@ -683,6 +683,18 @@ export const GENRE_RECIPES = {
 } as const satisfies Record<string, GenreRecipe>;
 
 export type RecipeGenre = keyof typeof GENRE_RECIPES;
+
+/** Styles a genre picks by chance, one whole style per fresh song (weights). Owner 2026-12-07: Casperaki Pop, Bubblegum
+ *  and Candidate are variations of Bright pop; plain Bright pop in half the songs. Casperaki Pop can still be picked by
+ *  name. */
+export const GENRE_VARIANTS: Readonly<Partial<Record<string, readonly { readonly genre: string; readonly weight: number }[]>>> = {
+  brightPop: [
+    { genre: 'brightPop', weight: 3 },
+    { genre: 'casperakiPop', weight: 1 },
+    { genre: 'casperakiPopBubblegum', weight: 1 },
+    { genre: 'casperakiPopCandidate', weight: 1 },
+  ],
+};
 
 /** A base genre's own recipe: generated as itself, with the recipe's differences (no new genre). Owner 2026-12-02,
  *  "make EDM more varied, more club-like both from a fills perspective and from a patterns/instrumental perspective",

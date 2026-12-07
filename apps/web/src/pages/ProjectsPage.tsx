@@ -21,7 +21,7 @@ import type { LiveStatus } from '../audio/livePlayer';
 import { GenerateDialog } from '../editor/GenerateDialog';
 import { sectionColor } from '../editor/sectionColor';
 import { GENRE_BLURBS, GENRE_LABELS, genreLabel } from '../types/genres';
-import { CANONICAL_GENRES } from '../types/song';
+import { NEW_SONG_GENRES } from '../types/song';
 
 type SortKey = 'updated' | 'created' | 'title' | 'bpm';
 type View = 'grid' | 'list';
@@ -414,7 +414,7 @@ function EmptyState({ onStart }: { onStart(genre?: Genre): void }) {
         editor and render it to audio.
       </p>
       <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {CANONICAL_GENRES.map((g) => (
+        {NEW_SONG_GENRES.map((g) => (
           <li key={g}>
             <button
               type="button"
