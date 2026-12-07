@@ -51,6 +51,9 @@ export class PianoVoice {
   private zones: ReturnType<typeof pianoZones> | undefined
   private readonly buffers = new Map<string, AudioBuffer>()
   private readonly sounding = new Map<number, { src: AudioBufferSourceNode; gain: GainNode }>()
+  private readonly clips = new Map<string, AudioBuffer>()
+  /** Stops the line being spoken. */
+  private stopSpeaking: (() => void) | undefined
 
   constructor(
     private readonly makeContext: () => AudioContext = () => new AudioContext(),
@@ -70,10 +73,15 @@ export class PianoVoice {
     return this.ctx !== undefined && this.ctx.state !== 'running'
   }
 
+  /** The audio context, made on first use (it starts suspended until the person taps the page). */
+  private context(): AudioContext {
+    this.ctx ??= this.makeContext()
+    return this.ctx
+  }
+
   async load(payload: Pick<PlaybackPayload, 'insts' | 'samples'>, signal: AbortSignal): Promise<void> {
     const zones = pianoZones(payload.insts, payload.samples)
-    this.ctx ??= this.makeContext()
-    const ctx = this.ctx
+    const ctx = this.context()
     await Promise.all(
       zones.list.map(async (z) => {
         if (this.buffers.has(z.url)) return
@@ -85,7 +93,40 @@ export class PianoVoice {
 
   /** Lets it sound (called on a tap or key press on the page). */
   async unlock(): Promise<void> {
-    if (this.ctx && this.ctx.state !== 'running') await this.ctx.resume()
+    const ctx = this.context()
+    if (ctx.state !== 'running') await ctx.resume()
+  }
+
+  /** Casperaki says a recorded line (stopping the one it was saying). Resolves when it has been said, was cut off by
+   *  the next line, or could not start because the page has not been tapped yet. */
+  async speak(url: string): Promise<'ended' | 'stopped' | 'needs a tap'> {
+    const ctx = this.context()
+    if (ctx.state !== 'running') return 'needs a tap'
+    let buffer = this.clips.get(url)
+    if (!buffer) {
+      buffer = await ctx.decodeAudioData(await this.fetchBytes(url, new AbortController().signal))
+      this.clips.set(url, buffer)
+    }
+    this.stopSpeaking?.()
+    const src = ctx.createBufferSource()
+    src.buffer = buffer
+    src.connect(ctx.destination)
+    let cut = false
+    const said = new Promise<'ended' | 'stopped'>((resolve) => {
+      src.onended = () => resolve(cut ? 'stopped' : 'ended')
+    })
+    this.stopSpeaking = () => {
+      cut = true
+      src.stop()
+    }
+    src.start()
+    return said
+  }
+
+  /** Stops whatever Casperaki is saying. */
+  hush(): void {
+    this.stopSpeaking?.()
+    this.stopSpeaking = undefined
   }
 
   noteOn(pitch: number, velocity: number): void {

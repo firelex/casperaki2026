@@ -51,7 +51,7 @@ const A_16: Allowed = { ...A_15, lengths: [1, 2, 3, 4] }
 const A_19: Allowed = { ...A_16, meters: [4, 3] }
 
 /** A Learn page: it explains; any notes are only there to listen to. */
-function learn(fields: Pick<Exercise, 'number' | 'title' | 'teaches' | 'parentNote' | 'childLine' | 'paragraphs'> & Partial<Pick<Exercise, 'keys' | 'notes' | 'bars' | 'notation'>>): Exercise {
+function learn(fields: Pick<Exercise, 'number' | 'title' | 'teaches' | 'parentNote' | 'childLine' | 'paragraphs'> & Partial<Pick<Exercise, 'keys' | 'notes' | 'bars' | 'notation' | 'drawing'>>): Exercise {
   return {
     kind: 'learn',
     meter: 4,

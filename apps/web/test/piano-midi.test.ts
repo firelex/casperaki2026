@@ -75,7 +75,7 @@ describe('the piano voice', () => {
       resume: async () => { ctx.state = 'running' },
       decodeAudioData: async () => ({}),
       createBufferSource: () => {
-        const src = { buffer: null, playbackRate: { value: 1 }, connect: (g: unknown) => g, start: () => started.push(1), stop: () => stopped.push(1) }
+        const src = { buffer: null, onended: null as null | (() => void), playbackRate: { value: 1 }, connect: (g: unknown) => g, start: () => started.push(1), stop: () => { stopped.push(1); src.onended?.() } }
         return src
       },
       createGain: () => ({ gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: (d: unknown) => d }),
@@ -102,6 +102,23 @@ describe('the piano voice', () => {
     expect(v.needsTap).toBe(false)
     v.noteOn(60, 100)
     expect(started).toHaveLength(1)
+  })
+
+  it('speaks a recorded line, stopping the one before it, and says when it ends', async () => {
+    const { v, started, stopped } = await loadWith('running')
+    const first = v.speak('/voice/a.mp3')
+    await new Promise((r) => setTimeout(r, 0))
+    void v.speak('/voice/b.mp3')
+    await new Promise((r) => setTimeout(r, 0))
+    expect(started).toHaveLength(2)
+    expect(stopped).toHaveLength(1)
+    await expect(first).resolves.toBe('stopped')
+  })
+
+  it('does not speak before the page is tapped', async () => {
+    const { v, started } = await loadWith('suspended')
+    await expect(v.speak('/voice/a.mp3')).resolves.toBe('needs a tap')
+    expect(started).toHaveLength(0)
   })
 
   it('stops every sounding key at once (the keyboard unplugged)', async () => {

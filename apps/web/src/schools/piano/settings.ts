@@ -5,8 +5,8 @@ import { useState } from 'react'
 
 export type SchoolMode = 'parent' | 'casperaki'
 
-/** Whether Casperaki mode can be chosen yet: its voice is recorded in release 2 (the owner picks the voice first). */
-export const CASPERAKI_MODE_READY = false
+/** Whether Casperaki mode can be chosen: its voice (Kokoro af_heart, owner's pick 2026-12-07) is recorded. */
+export const CASPERAKI_MODE_READY = true
 
 const MODE = 'casperaki.school.mode'
 const SOUND = 'casperaki.school.soundHere'

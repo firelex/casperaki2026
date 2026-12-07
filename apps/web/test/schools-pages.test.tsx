@@ -110,11 +110,13 @@ describe('the piano school rebuilt on Beyer (2026-12-07)', () => {
     const html = at('/schools/piano/1/24');
     for (const t of v1()[23]!.tasks!) expect(text(html)).toContain(t.say);
   });
-  it('the piano school page offers Parent and Casperaki modes (Casperaki coming soon) and the keyboard sound setting', () => {
-    const html = text(at('/schools/piano'));
+  it('the piano school page offers Parent and Casperaki modes and the keyboard sound setting', () => {
+    const raw = at('/schools/piano');
+    const html = text(raw);
     expect(html).toContain('Parent reads');
     expect(html).toContain('Casperaki speaks');
-    expect(html).toContain('coming soon');
+    expect(html).not.toContain('coming soon');
+    expect(raw).not.toMatch(/<button[^>]* disabled=""[^>]*>Casperaki speaks/u);
     expect(html).toContain('Sound the keyboard here');
   });
   it('the drums school page has no such settings', () => {

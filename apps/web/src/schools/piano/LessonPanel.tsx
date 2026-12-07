@@ -2,9 +2,12 @@
 // (docs/superpowers/specs/2026-12-07-piano-school-beyer-design.md, "Pages and display"): its drawing, the note the
 // parent reads out, a Learn page's explanation, and a check-up's tasks.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { Exercise } from './exercise'
+import { pianoVoice } from './pianoVoice'
+import { useSchoolMode } from './settings'
+import { clipFile, VOICE_DIR } from './voiceLines'
 
 export const DRAWINGS = '/schools/piano/drawings/'
 
@@ -13,6 +16,27 @@ export function LessonPanel({ exercise, heard }: { exercise: Exercise; heard?: r
   // A check-up's ticks: heard from the keyboard, or ticked by the parent.
   const [tapped, setTapped] = useState<readonly boolean[]>(() => (exercise.tasks ?? []).map(() => false))
   const ticks = tapped.map((t, i) => t || heard?.[i] === true)
+  // Casperaki mode: the item's line for the child, spoken as it opens (once the page has been tapped: browsers allow
+  // sound only then) and again on the button.
+  const [mode] = useSchoolMode()
+  const [speech, setSpeech] = useState<'idle' | 'needs a tap' | string>('idle')
+  const speak = async () => {
+    try {
+      await pianoVoice.unlock()
+      const r = await pianoVoice.speak(`${VOICE_DIR}${clipFile(exercise.childLine)}`)
+      setSpeech(r === 'needs a tap' ? r : 'idle')
+    } catch (err) {
+      setSpeech(`Casperaki could not say it: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+  useEffect(() => {
+    if (mode !== 'casperaki') return
+    void pianoVoice
+      .speak(`${VOICE_DIR}${clipFile(exercise.childLine)}`)
+      .then((r) => setSpeech(r === 'needs a tap' ? r : 'idle'))
+      .catch((err: unknown) => setSpeech(`Casperaki could not say it: ${err instanceof Error ? err.message : String(err)}`))
+    return () => pianoVoice.hush()
+  }, [mode, exercise.childLine])
   return (
     <section className={`flex shrink-0 gap-4 border-b border-line/60 px-4 py-3 ${learn ? 'min-h-0 flex-1 overflow-y-auto' : ''}`} aria-label="Lesson">
       {exercise.drawing ? (
@@ -46,6 +70,20 @@ export function LessonPanel({ exercise, heard }: { exercise: Exercise; heard?: r
               </li>
             ))}
           </ol>
+        ) : null}
+        {mode === 'casperaki' ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="rounded-[12px] bg-sky-400/15 px-3 py-2 text-[18px] font-medium text-sky-50">{exercise.childLine}</p>
+            <button type="button" onClick={() => void speak()} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-sky-300/50 px-4 text-[15px] text-sky-100 hover:bg-sky-400/10">
+              <span aria-hidden="true">🔊</span>
+              {speech === 'needs a tap' ? 'Tap to hear Casperaki' : 'Hear it again'}
+            </button>
+            {speech !== 'idle' && speech !== 'needs a tap' ? (
+              <span className="text-[14px] text-err" role="alert">
+                {speech}
+              </span>
+            ) : null}
+          </div>
         ) : null}
         <p className="rounded-[8px] border border-amber-300/25 bg-amber-300/[0.06] px-3 py-2 text-[14px] leading-snug text-amber-50/90">
           <span className="mr-1.5 font-semibold text-amber-200">For the parent:</span>

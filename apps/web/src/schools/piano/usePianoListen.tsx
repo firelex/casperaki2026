@@ -13,7 +13,8 @@ import { BANK, LinePicker, type Situation } from './lines'
 import { again, beatOf, hear, newListen, type ListenModel } from './listening'
 import { useMidiKeyboard, type MidiNote, type MidiStatus } from './midi'
 import { pianoVoice } from './pianoVoice'
-import { useSoundHere } from './settings'
+import { useSchoolMode, useSoundHere } from './settings'
+import { clipFile, VOICE_DIR } from './voiceLines'
 
 /** Quiet this long, mid-piece, and the tutor asks gently. */
 const PAUSE_MS = 10_000
@@ -41,6 +42,9 @@ export function usePianoListen(
   loadPayload: (signal: AbortSignal) => Promise<PlaybackPayload>,
 ): ListenState | undefined {
   const [sound] = useSoundHere()
+  const [mode] = useSchoolMode()
+  // The browser lets the piano (and Casperaki's voice) sound only after a tap or key press on the page.
+  const [needsTap, setNeedsTap] = useState(false)
   const picker = useRef(new LinePicker(BANK, Math.random))
   const [model, setModel] = useState<ListenModel | undefined>(() => (exercise.notes.length > 0 && exercise.kind !== 'learn' ? newListen(exercise) : undefined))
   const modelRef = useRef(model)
@@ -52,12 +56,23 @@ export function usePianoListen(
   const [voiceError, setVoiceError] = useState<string | undefined>(undefined)
   const lastNoteAt = useRef(0)
   const pauseSaid = useRef(false)
-  // The browser lets the piano sound only after a tap or key press on the page.
-  const [needsTap, setNeedsTap] = useState(false)
   // Notes the tutor is about to play or is playing: cancelled when the page goes.
   const timers = useRef(new Set<() => void>())
 
-  const say = useCallback((s: Situation, slots: Readonly<Record<string, string>> = {}) => setSaid(picker.current.pick(s, slots)), [])
+  // A tutor line: shown, and in Casperaki mode spoken. Resolves once it has been said (at once in parent mode).
+  const say = useCallback(
+    async (s: Situation, slots: Readonly<Record<string, string>> = {}): Promise<void> => {
+      const text = picker.current.pick(s, slots)
+      setSaid(text)
+      if (mode !== 'casperaki') return
+      try {
+        if ((await pianoVoice.speak(`${VOICE_DIR}${clipFile(text)}`)) === 'needs a tap') setNeedsTap(true)
+      } catch (err) {
+        setVoiceError(`Casperaki could not say "${text}": ${err instanceof Error ? err.message : String(err)}`)
+      }
+    },
+    [mode],
+  )
 
   // The piano sound, loaded once a keyboard is connected (the same concert grand as the exercises).
   const voice = useRef<Promise<void> | undefined>(undefined)
@@ -98,17 +113,23 @@ export function usePianoListen(
     modelRef.current = out.model
     setModel(out.model)
     if (out.action) {
-      say(out.action.say, out.action.slots)
+      const spoken = say(out.action.say, out.action.slots)
       setHighlight(out.action.highlight)
       const p = out.action.playPitch
       if (p !== undefined) {
+        // The note comes after the words ("Listen, this is G").
         let stop: (() => void) | undefined
-        const id = setTimeout(() => sounded(() => (stop = pianoVoice.play(p))), PLAY_AFTER_MS)
+        let id: ReturnType<typeof setTimeout> | undefined
+        let cancelled = false
         const cancel = () => {
+          cancelled = true
           clearTimeout(id)
           stop?.()
         }
         timers.current.add(cancel)
+        void spoken.then(() => {
+          if (!cancelled) id = setTimeout(() => sounded(() => (stop = pianoVoice.play(p))), PLAY_AFTER_MS)
+        })
       }
     } else if (out.settled) {
       // Back on track with nothing new to say: the last correction and the lit key go.
@@ -150,6 +171,7 @@ export function usePianoListen(
       for (const cancel of timers.current) cancel()
       timers.current.clear()
       if (pianoVoice.loaded) pianoVoice.allOff()
+      pianoVoice.hush()
     },
     [],
   )
@@ -157,10 +179,11 @@ export function usePianoListen(
   // The first words, once the keyboard is there.
   const greeted = useRef(false)
   useEffect(() => {
-    if (!connected || playing || !model || greeted.current) return
+    // (In Casperaki mode the item's own line, spoken as it opens, is the greeting.)
+    if (!connected || playing || !model || greeted.current || mode === 'casperaki') return
     greeted.current = true
-    say(exercise.kind === 'recital' ? 'recitalCheer' : 'start')
-  }, [connected, playing, model, exercise.kind, say])
+    void say(exercise.kind === 'recital' ? 'recitalCheer' : 'start')
+  }, [connected, playing, model, exercise.kind, say, mode])
 
   // A long pause in the middle: asked gently, once per pause.
   useEffect(() => {
@@ -170,7 +193,7 @@ export function usePianoListen(
       if (!following.current || !m || m.follow.at === 0 || m.follow.done || pauseSaid.current) return
       if (Date.now() - lastNoteAt.current > PAUSE_MS) {
         pauseSaid.current = true
-        say('pause')
+        void say('pause')
       }
     }, 1000)
     return () => clearInterval(id)
@@ -183,15 +206,15 @@ export function usePianoListen(
     modelRef.current = m
     setModel(m)
     setHighlight(undefined)
-    say('again')
+    void say('again')
   }
   const statusText = STATUS_TEXT(status, playing)
   const done = model.follow.done
   const bar = (
     <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line/60 px-4 py-2" data-listen-bar>
-      {connected && needsTap ? (
+      {(connected || mode === 'casperaki') && needsTap ? (
         <button type="button" onClick={() => void pianoVoice.unlock().then(() => setNeedsTap(pianoVoice.needsTap))} className="inline-flex min-h-[44px] items-center rounded-full bg-amber-300 px-4 text-[15px] font-semibold text-black">
-          Tap here to hear the piano
+          {mode === 'casperaki' ? 'Tap here to hear Casperaki' : 'Tap here to hear the piano'}
         </button>
       ) : null}
       {statusText ? <span className={`text-[13px] ${connected ? 'text-emerald-200/80' : 'text-white/45'}`}>{statusText}</span> : null}

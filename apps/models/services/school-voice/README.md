@@ -27,3 +27,16 @@ through the `espeakng-loader` package (no system install needed).
 
 Voices starting with `a` are American English, `b` British English
 (e.g. `af_heart`, `bf_emma`, `am_michael`). Output is a 24 kHz mono WAV.
+
+## Recording the piano school's lines
+
+Casperaki's voice in the piano school is **af_heart** (the owner's choice, 2026-12-07). To record every sentence
+(tutor line bank + each item's child line) after the lines or the volumes change:
+
+```
+cd apps/web && pnpm exec tsx scripts/piano-voice-texts.ts > /tmp/voice-texts.jsonl
+cd ../models/services/school-voice && .venv/bin/python record_lines.py --voice af_heart --lines /tmp/voice-texts.jsonl --out ../../../web/public/schools/piano/voice
+```
+
+Existing files are kept (each is named by the hash of its words); `apps/web/test/piano-voice-lines.test.ts` fails while
+a sentence has no recording.
