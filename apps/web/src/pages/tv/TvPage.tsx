@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import './tv.css';
+import { SOURCE_FILES } from './sources';
 import { ARTISTS, VIDEOS, type MusicVideo } from './videos';
 import { youtubeEmbed } from './youtube';
 
@@ -73,6 +74,17 @@ export function TvPage() {
             onWatch={() => setPlaying(video.youtube)}
           />
         ))}
+        <p className="px-5 py-10 text-[15px] text-white/70 sm:px-8">
+          The songs and videos in full, with the vocal takes, video scripts, stills and model cards that made them:{' '}
+          <a href={SOURCE_FILES.url} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-4 hover:decoration-white">
+            on Hugging Face
+          </a>
+          , free to remix for non-commercial use (
+          <a href={SOURCE_FILES.licenceUrl} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-4 hover:decoration-white">
+            {SOURCE_FILES.licence}
+          </a>
+          ).
+        </p>
       </main>
     </div>
   );

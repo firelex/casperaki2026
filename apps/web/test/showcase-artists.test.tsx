@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ArtistPage } from '../src/pages/tv/ArtistPage';
 import { TvPage } from '../src/pages/tv/TvPage';
+import { SOURCE_FILES } from '../src/pages/tv/sources';
 import { ARTISTS, VIDEOS } from '../src/pages/tv/videos';
 
 const PUBLIC = new URL('../public', import.meta.url).pathname;
@@ -21,7 +22,7 @@ describe('the Showcase filter', () => {
   it('shows every video, with a chip per pop star', () => {
     const page = at('/showcase');
     for (const v of VIDEOS) expect(page).toContain(v.song);
-    expect(hrefs(page)).toEqual(expect.arrayContaining(['/showcase', '/showcase?artist=cassie', '/showcase?artist=marbox']));
+    expect(hrefs(page)).toEqual(expect.arrayContaining(['/showcase', '/showcase?artist=cassie', '/showcase?artist=marbox', '/showcase?artist=deejay-one']));
   });
 
   it('shows one pop star’s videos when chosen, with a link to their page', () => {
@@ -29,6 +30,15 @@ describe('the Showcase filter', () => {
     expect(page).toContain('Hold Me Now');
     expect(page).not.toContain('Casper Pop');
     expect(hrefs(page)).toContain('/showcase/marbox');
+  });
+});
+
+describe('the source files', () => {
+  it('Showcase points to the songs and videos on Hugging Face, with their licence', () => {
+    const page = at('/showcase');
+    expect(SOURCE_FILES.url).toBe('https://huggingface.co/datasets/mstrasser/casperaki-showcase');
+    expect(hrefs(page)).toContain(SOURCE_FILES.url);
+    expect(page).toContain('CC BY-NC 4.0');
   });
 });
 
@@ -44,6 +54,7 @@ describe('a pop star’s page', () => {
     for (const s of cassie.stills) expect(links).toContain(s);
     expect(links).toContain('/tv/cassie-casper-pop.mp3');
     expect(links).toContain('/api/showcase/files/cassie-casper-pop-music-video.mp4');
+    expect(links).toContain(SOURCE_FILES.url);
   });
 
   it('says so for a pop star it does not know', () => {

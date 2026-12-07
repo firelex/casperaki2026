@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 
 import './tv.css';
 import { useLeaveIsolation, VideoSection } from './TvPage';
+import { SOURCE_FILES } from './sources';
 import { ARTISTS, VIDEOS, type Artist } from './videos';
 
 /** A pop star's page on Showcase (/showcase/<id>), for fans and press: the backstory, the music video (a YouTube player,
@@ -83,6 +84,9 @@ function ArtistBody({ artist, playing, onWatch }: { artist: Artist; playing: str
           ))}
           <a href={artist.musicVideo} download={file(artist.musicVideo)} className="landing-btn landing-btn-quiet landing-btn-glass !h-12">
             Music video (MP4)
+          </a>
+          <a href={SOURCE_FILES.url} target="_blank" rel="noreferrer" className="landing-btn landing-btn-quiet landing-btn-glass !h-12">
+            Source files ({SOURCE_FILES.licence})
           </a>
         </div>
         <h3 className="mt-10 text-[20px] text-white/90">Stills</h3>
