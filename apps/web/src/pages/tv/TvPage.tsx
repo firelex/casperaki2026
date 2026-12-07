@@ -55,6 +55,17 @@ export function TvPage() {
             {isolationError}
           </p>
         ) : null}
+        <p className="px-5 pb-5 text-[15px] text-white/70 sm:px-8">
+          The songs and music videos to download, with their song files, video seeds and model cards:{' '}
+          <a href={SOURCE_FILES.url} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-4 hover:decoration-white">
+            on Hugging Face
+          </a>
+          , free to remix for non-commercial use (
+          <a href={SOURCE_FILES.licenceUrl} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-4 hover:decoration-white">
+            {SOURCE_FILES.licence}
+          </a>
+          ).
+        </p>
         <nav aria-label="Pop stars" className="flex flex-wrap gap-2 px-5 pb-5 sm:px-8">
           <Link to="/showcase" className={chosen === null ? 'tv-chip is-on' : 'tv-chip'}>
             All
@@ -74,17 +85,6 @@ export function TvPage() {
             onWatch={() => setPlaying(video.youtube)}
           />
         ))}
-        <p className="px-5 py-10 text-[15px] text-white/70 sm:px-8">
-          The songs and videos in full, with the vocal takes, video scripts, stills and model cards that made them:{' '}
-          <a href={SOURCE_FILES.url} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-4 hover:decoration-white">
-            on Hugging Face
-          </a>
-          , free to remix for non-commercial use (
-          <a href={SOURCE_FILES.licenceUrl} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-4 hover:decoration-white">
-            {SOURCE_FILES.licence}
-          </a>
-          ).
-        </p>
       </main>
     </div>
   );

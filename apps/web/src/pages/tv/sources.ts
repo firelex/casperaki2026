@@ -1,5 +1,5 @@
-/** Where Showcase's songs and music videos are kept in full, with what made them (song files, vocal takes, the
- *  video scripts with their seeds, stills, model cards), free to remix for non-commercial use. */
+/** Where Showcase's songs and music videos are kept in full, with what made them (song files, the
+ *  seeds of the music videos, model cards), free to remix for non-commercial use. */
 export const SOURCE_FILES = {
   url: 'https://huggingface.co/datasets/mstrasser/casperaki-showcase',
   licence: 'CC BY-NC 4.0',
