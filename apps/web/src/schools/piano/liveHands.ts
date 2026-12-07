@@ -9,12 +9,10 @@ export const TYPING_RANGE_ANCHOR = 100_000
 /** The lowest and highest keys the computer keys play (typing.ts): the keyboard always shows them. */
 const RANGE = [53, 70] as const
 
-const WHITE = [0, 2, 4, 5, 7, 9, 11]
-/** White keys between two keys (a black key counts as the white key below it). */
-function whiteSteps(from: number, to: number): number {
-  const idx = (p: number) => Math.floor(p / 12) * 7 + WHITE.filter((w) => w <= ((p % 12) + 12) % 12).length - 1
-  return idx(to) - idx(from)
-}
+/** Each finger's home key with the thumbs on middle C (owner 2026-12-07): right hand C D E F G, left hand C B A G F;
+ *  neighbouring fingers are 1 or 2 semitones apart. */
+const RIGHT_HOMES = [60, 62, 64, 65, 67]
+const LEFT_HOMES = [60, 59, 57, 55, 53]
 
 /** The hand and finger that play `pitch` in this item. */
 export function liveFinger(e: Exercise, pitch: number): { hand: Hand; finger: number } {
@@ -28,10 +26,14 @@ export function liveFinger(e: Exercise, pitch: number): { hand: Hand; finger: nu
   }
   if (r !== undefined) return { hand: 'right', finger: r }
   if (l !== undefined) return { hand: 'left', finger: l }
-  // Outside the position: thumb on middle C, each finger a white key further out.
-  const hand: Hand = pitch >= 60 ? 'right' : 'left'
-  const steps = hand === 'right' ? whiteSteps(60, pitch) : whiteSteps(pitch, 60)
-  return { hand, finger: Math.min(5, Math.max(1, steps + 1)) }
+  // Outside the written position: the thumbs on middle C; a key takes the finger whose home it is, a black key the finger
+  // of the white key just beyond it (C sharp: 2, F sharp: 5), a key past the little finger's home the little finger.
+  if (pitch >= 60) {
+    const i = RIGHT_HOMES.findIndex((home) => home >= pitch)
+    return { hand: 'right', finger: i < 0 ? 5 : i + 1 }
+  }
+  const i = LEFT_HOMES.findIndex((home) => home <= pitch)
+  return { hand: 'left', finger: i < 0 ? 5 : i + 1 }
 }
 
 /** The held keys as notes sounding now (start 0), plus two far-away notes, one per hand (no finger: never played),

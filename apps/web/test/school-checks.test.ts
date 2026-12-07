@@ -200,4 +200,10 @@ describe('school checks', () => {
     const b = ex(clean(), { number: 3, newThing: 'rests' }, { rests: true })
     expect(checkVolume({ number: 1, title: 'v', topic: 't', exercises: [a, learn, b] })).toEqual([])
   })
+
+  it('flags a position where two neighbouring fingers sit more than 2 semitones apart', () => {
+    const position = { right: { 60: 1, 64: 2 } as const, left: {} }
+    const p = checkExercise(ex([r(60, 1, 0, 4), r(64, 2, 4, 4)], { position }, { right: [60, 64], left: [], leaps: true }), undefined)
+    expect(has(p, 'exercise 3', 'fingers 1 and 2', 'right hand', '4 semitones')).toBe(true)
+  })
 })

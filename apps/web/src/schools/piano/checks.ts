@@ -52,6 +52,19 @@ export function checkExercise(e: Exercise, previous: Exercise | undefined): stri
     }
   }
 
+  // Two neighbouring fingers only ever sit on keys 1 or 2 semitones apart (owner 2026-12-07).
+  for (const hand of ['right', 'left'] as const) {
+    const keys = Object.entries(FINGER[hand]).map(([pitch, finger]) => ({ pitch: Number(pitch), finger }))
+    for (const a of keys) {
+      for (const b of keys) {
+        const apart = Math.abs(a.pitch - b.pitch)
+        if (b.finger === a.finger + 1 && apart > 2) {
+          problems.push(`${at}: fingers ${a.finger} and ${b.finger} of the ${hand} hand sit ${apart} semitones apart (keys ${a.pitch} and ${b.pitch}); neighbouring fingers take keys 1 or 2 semitones apart`)
+        }
+      }
+    }
+  }
+
   if (!e.allowed.meters.includes(meter)) {
     problems.push(`${at}: meter ${meter} is not in the allowed meters (${e.allowed.meters.join(', ')})`)
   }

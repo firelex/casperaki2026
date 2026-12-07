@@ -313,11 +313,9 @@ function ExercisePractice<E extends SchoolExercise>({
       {loading && pattern.step ? <p className="shrink-0 px-4 pt-1 text-[12px] text-white/45">{pattern.step}</p> : null}
     </>
   );
-  const instrument = (
-    <div className={full ? 'h-[45%] min-h-0 shrink-0' : 'min-h-[220px] flex-1'}>
-      <school.Instrument exercise={exercise} beat={shownBeat} bpm={audioBpm} threeD={threeD} {...(listen ? { listen } : {})} />
-    </div>
-  );
+  const instrumentItself = <school.Instrument exercise={exercise} beat={shownBeat} bpm={audioBpm} threeD={threeD} {...(listen ? { listen } : {})} />;
+  const instrument = <div className={full ? 'h-[45%] min-h-0 shrink-0' : 'min-h-[220px] flex-1'}>{instrumentItself}</div>;
+
 
   const fullBody = view.score ? (
     <FittedScore bars={exercise.bars} lineUnits={school.lineUnits}>
@@ -358,8 +356,9 @@ function ExercisePractice<E extends SchoolExercise>({
           </div>
         </aside>
         <section className="flex min-w-0 flex-1 flex-col">
-          {fullBody}
-          {showHands ? instrument : null}
+          {/* The score at the top (its own 38 %, more without the instrument), the keys/hands straight under it. */}
+          <div className={`flex min-h-0 flex-col ${showHands ? 'h-[38%] shrink-0' : 'flex-1'}`}>{fullBody}</div>
+          {showHands ? <div className="min-h-0 flex-1">{instrumentItself}</div> : null}
         </section>
       </main>
     );
