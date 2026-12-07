@@ -297,6 +297,7 @@ export function usePianoListen(
   )
   return {
     listening,
+    playing,
     following: following.current,
     press: (pitch: number, on: boolean) => onKey({ pitch, velocity: 90, on }, 'tapped'),
     keyLabels: LABELS,

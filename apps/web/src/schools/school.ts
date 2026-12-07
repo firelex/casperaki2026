@@ -54,6 +54,8 @@ export interface SchoolCatalogue<I extends SchoolItem> {
 export interface ListenState {
   /** Start listening was pressed: the instrument takes taps, and the child's keys are followed. */
   readonly listening: boolean;
+  /** The piece is playing back (Play): the instrument shows it, not the keys pressed. */
+  readonly playing: boolean;
   readonly following: boolean;
   /** A key tapped or clicked on the instrument. */
   readonly press: (pitch: number, on: boolean) => void;

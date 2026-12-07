@@ -106,6 +106,11 @@ describe('the piano school rebuilt on Beyer (2026-12-07)', () => {
   it('shows the item\'s drawing', () => {
     expect(at('/schools/piano/1/8')).toContain(`src="/schools/piano/drawings/${v1()[7]!.drawing}"`);
   });
+  it('shows which computer key plays which piano key, in the 3D view too', () => {
+    const html = at('/schools/piano/1/11');
+    expect(html).toContain('aria-label="Computer keys"');
+    for (const letter of ['A', 'G', 'L', 'W', 'Y']) expect(html).toMatch(new RegExp(`<text[^>]*>${letter}</text>`, 'u'));
+  });
   it('every item offers Start listening and shows the typing keys', () => {
     for (const e of v1()) {
       const html = text(at(`/schools/piano/1/${e.number}`));

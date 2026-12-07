@@ -7,6 +7,7 @@ import { PianoHand } from '../../editor/sequencer/PianoHand';
 import { Score } from '../../editor/sequencer/Score';
 import { exerciseBeats, type School } from '../school';
 import type { Exercise } from './exercise';
+import { liveFinger, liveNotes } from './liveHands';
 import { LessonPanel } from './LessonPanel';
 import { PianoSettings } from './PianoSettings';
 import { exerciseRequest, schoolScoreNotes, staffOfHand } from './playback';
@@ -17,6 +18,8 @@ import { PIANO_SCHOOL } from './volumes';
 const SHOWN = '#f59e0b';
 /** The keys the child holds down. */
 const HELD = '#ff0000';
+/** The lowest and highest keys the computer keys play, and middle C: always on the keyboard. */
+const TYPED_RANGE = [53, 60, 70];
 
 /** The piano sound for the listening keyboard: the concert grand, from a piano exercise's song. */
 async function pianoPayload(exercise: Exercise, signal: AbortSignal) {
@@ -66,40 +69,34 @@ export const PIANO: School<Exercise> = {
   },
   Instrument: function PianoHands({ exercise, beat, bpm, threeD, listen }) {
     const notes = useMemo(() => schoolScoreNotes(exercise), [exercise]);
-    // Listening to a keyboard: the flat keys, lit where the child presses and where the tutor shows (the hands playing
-    // the next note would give it away). A Learn page at rest: the keys it points at.
-    const lit = listen?.listening
+    // What the child plays shows as they play it (owner 2026-12-07), whenever the piece is not playing back: listening,
+    // or a key held down. The hands then play the held keys, never the next note (that would give it away).
+    const live = listen !== undefined && !listen.playing && (listen.listening || listen.held.length > 0);
+    const held = live ? listen.held : [];
+    const fingerOf = (pitch: number) => liveFinger(exercise, pitch).finger;
+    const lit = live
       ? [
-          ...listen.held.map((pitch) => ({ pitch, color: HELD })),
-          ...(listen.highlight !== undefined && !listen.held.includes(listen.highlight) ? [{ pitch: listen.highlight, color: SHOWN }] : []),
+          ...held.map((pitch) => ({ pitch, color: HELD, finger: fingerOf(pitch) })),
+          ...(listen.highlight !== undefined && !held.includes(listen.highlight) ? [{ pitch: listen.highlight, color: SHOWN }] : []),
         ]
-      : (exercise.keys && beat === undefined) || exercise.notes.length === 0
-        ? (exercise.keys ?? []).map((pitch) => ({ pitch, color: SHOWN }))
+      : exercise.keys && beat === undefined
+        ? exercise.keys.map((pitch) => ({ pitch, color: SHOWN }))
         : undefined;
-    if (lit) {
-      // The range: the item's notes and keys, around middle C (a Learn page with neither shows the keys around it).
-      const range = [...notes, ...(exercise.keys ?? []).map((pitch) => ({ pitch, start: 0, length: 0 })), { pitch: 60, start: 0, length: 0 }];
-      return (
-        <div className="flex h-full items-center justify-center overflow-x-auto px-4 pb-4 pt-2">
-          <Keyboard
-            notes={range}
-            beat={beat}
-            bpm={bpm}
-            scale={1.8}
-            middleC
-            lit={lit}
-            {...(listen?.listening ? { onPress: listen.press, keyLabels: listen.keyLabels } : {})}
-          />
+    // The range: the item's notes and keys, and every key the computer keys play (zero-length notes never sound).
+    const range = [...notes, ...[...(exercise.keys ?? []), ...TYPED_RANGE].map((pitch) => ({ pitch, start: 0, length: 0 }))];
+    const tap = listen ? { onPress: listen.press, keyLabels: listen.keyLabels } : {};
+    const flat = (scale: number) => <Keyboard notes={range} beat={beat} bpm={bpm} scale={scale} middleC {...(lit ? { lit } : {})} {...tap} />;
+    const liveNotesNow = useMemo(() => liveNotes(exercise, held), [exercise, held]);
+    if (!threeD) return <div className="flex h-full items-center justify-center overflow-x-auto px-4 pb-4 pt-2">{flat(1.8)}</div>;
+    // 3D: the hands, with a slim flat keyboard above them showing which computer key plays which piano key.
+    return (
+      <div className="flex h-full flex-col px-2 pb-2">
+        <div className="flex shrink-0 justify-center overflow-x-auto pt-1" aria-label="Computer keys">
+          {flat(0.9)}
         </div>
-      );
-    }
-    return threeD ? (
-      <div className="h-full px-2 pb-2">
-        <PianoHand notes={notes} beat={beat} bpm={bpm} middleC />
-      </div>
-    ) : (
-      <div className="flex h-full items-center justify-center overflow-x-auto px-4 pb-4 pt-2">
-        <Keyboard notes={notes} beat={beat} bpm={bpm} scale={1.8} middleC />
+        <div className="min-h-0 flex-1">
+          {live ? <PianoHand notes={liveNotesNow} beat={0.5} bpm={bpm} middleC /> : <PianoHand notes={notes} beat={beat} bpm={bpm} middleC />}
+        </div>
       </div>
     );
   },
