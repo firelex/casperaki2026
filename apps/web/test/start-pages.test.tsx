@@ -126,13 +126,15 @@ describe('For teachers', () => {
 });
 
 describe('Team', () => {
-  it('shows both founders with their pictures and bios, and why we made Casperaki', () => {
+  it('names both founders by first name, without pictures, with their bios and why we made Casperaki', () => {
     const page = html(TeamPage);
-    expect(FOUNDERS.map((f) => f.name)).toEqual(['Mathias Strasser', 'Stefan Moessle']);
+    expect(FOUNDERS.map((f) => f.name)).toEqual(['Mathias', 'Stefan']);
     for (const f of FOUNDERS) {
-      expect(existsSync(PUBLIC + f.image), f.image).toBe(true);
-      expect(page).toContain(`src="${f.image}" alt="${f.name}"`);
+      expect(page).toContain(`>${f.name}</h2>`);
+      for (const para of f.bio) expect(page).toContain(para.replaceAll('’', '’'));
     }
+    expect(page).not.toContain('<img src="/start/team/');
+    expect(page).toContain('He believes technology should expand human creativity, not replace it.');
     expect(page).toContain('Pop music used to be great.');
   });
 });

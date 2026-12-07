@@ -5,32 +5,38 @@ import { SiteHeader } from '../../layout/SiteHeader';
 interface Founder {
   readonly name: string;
   readonly role: string;
-  readonly image: string;
-  readonly bio: string;
+  /** The bio, a paragraph each. */
+  readonly bio: readonly string[];
 }
 
-/** The two founders (owner 2026-12-07). Bios from their own sites: ohpair-official.com (Mathias) and
- *  secret-sounds.com (Stefan, "Secret Sounds"; his picture: LinkedIn). Both pictures lined up by the eyes and graded
- *  alike by ~/casperaki-data/team/match.py (sources there). */
+/** The two founders (owner 2026-12-07), by first name, without pictures (owner). Mathias's bio: the owner's own words;
+ *  Stefan's: from his site, secret-sounds.com ("Secret Sounds"). */
 export const FOUNDERS: readonly Founder[] = [
   {
-    name: 'Mathias Strasser',
+    name: 'Mathias',
     role: 'Co-founder',
-    image: '/start/team/mathias-strasser.webp',
-    bio:
-      'Austrian, raised in Frankfurt, based in London. Tech founder, lawyer and hobby rapper. Mathias co-wrote San ' +
-      'Marino’s entry for Eurovision 2018, once managed DSDS finalist Monika Ivkic, and raps and writes for the band ' +
-      'Oh Pair!',
+    bio: [
+      'Mathias Strasser is an Austrian technology entrepreneur and the founder of Casperaki, an AI-powered platform ' +
+        'designed to make music creation, performance and education accessible to everyone.',
+      'He has spent more than 20 years building technology businesses, including WSD, a financial technology company he ' +
+        'founded in 2009, and Scissero, an AI-enabled legal services and technology company serving leading global ' +
+        'financial institutions.',
+      'With Casperaki, Mathias is bringing his experience in artificial intelligence and software development to the ' +
+        'creative industries. His ambition is to make it possible for anyone, regardless of musical training or ' +
+        'technical ability, to write songs, produce professional-quality music and videos, and develop their musical ' +
+        'skills.',
+      'He believes technology should expand human creativity, not replace it.',
+    ],
   },
   {
-    name: 'Stefan Moessle',
+    name: 'Stefan',
     role: 'Co-founder',
-    image: '/start/team/stefan-moessle.webp',
-    bio:
+    bio: [
       'German-American songwriter and producer, known as Secret Sounds. After training at SAE Munich, Stefan spent ' +
-      'eight years producing in Jersey City for New York artists, with music for the film Blood of Redemption, ' +
-      'Lifetime’s Dance Moms and ABC’s The Middle. He has written and produced for Mia Martina and Ira Losco, and ' +
-      'co-wrote and produced Who We Are, San Marino’s entry for Eurovision 2018.',
+        'eight years producing in Jersey City for New York artists, with music for the film Blood of Redemption, ' +
+        'Lifetime’s Dance Moms and ABC’s The Middle. He has written and produced for Mia Martina and Ira Losco, and ' +
+        'co-wrote and produced Who We Are, San Marino’s entry for Eurovision 2018.',
+    ],
   },
 ];
 
@@ -58,10 +64,13 @@ export function TeamPage() {
         <ul className="mt-14 grid max-w-[960px] gap-10 sm:grid-cols-2">
           {FOUNDERS.map((f) => (
             <li key={f.name}>
-              <img src={f.image} alt={f.name} width={220} height={220} className="block h-[220px] w-[220px]" />
-              <h2 className="mt-5 text-[24px] font-semibold">{f.name}</h2>
+              <h2 className="text-[24px] font-semibold">{f.name}</h2>
               <p className="text-[15px] text-white/60">{f.role}</p>
-              <p className="mt-3 max-w-[48ch] text-[16px] leading-[1.55] text-white/80">{f.bio}</p>
+              {f.bio.map((para) => (
+                <p key={para} className="mt-3 max-w-[48ch] text-[16px] leading-[1.55] text-white/80">
+                  {para}
+                </p>
+              ))}
             </li>
           ))}
         </ul>
