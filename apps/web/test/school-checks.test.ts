@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Allowed, Exercise, SchoolNote } from '../src/schools/piano/exercise'
+import { MIDDLE_C_POSITION, type Allowed, type Exercise, type SchoolNote } from '../src/schools/piano/exercise'
 import { checkExercise, checkVolume } from '../src/schools/piano/checks'
 
 const allowed: Allowed = {
@@ -10,13 +10,17 @@ const allowed: Allowed = {
   meters: [4],
   dynamics: false,
   leaps: false,
+  blackKeys: false,
 }
 
 const r = (pitch: number, finger: SchoolNote['finger'], start: number, length: number, extra: Partial<SchoolNote> = {}): SchoolNote =>
   ({ hand: 'right', pitch, finger, start, length, ...extra })
 
 function ex(notes: SchoolNote[], over: Partial<Exercise> = {}, al: Partial<Allowed> = {}): Exercise {
-  return { number: 3, title: 't', teaches: 'x', meter: 4, bpm: 60, bars: 2, notes, allowed: { ...allowed, ...al }, newThing: 'start', ...over }
+  return {
+    number: 3, title: 't', teaches: 'x', meter: 4, bpm: 60, bars: 2, notes, allowed: { ...allowed, ...al }, newThing: 'start',
+    kind: 'piece', position: MIDDLE_C_POSITION, notation: 'staff', parentNote: 'Show your child.', childLine: 'Off we go!', ...over,
+  }
 }
 
 const clean = () => [r(60, 1, 0, 2), r(62, 2, 2, 2), r(64, 3, 4, 2), r(62, 2, 6, 2)]
@@ -100,12 +104,12 @@ describe('school checks', () => {
   it('flags a pitch outside the position even when allowed lists it', () => {
     const e = ex([r(69, 5, 0, 4), r(60, 1, 4, 4)], {}, { right: [60, 69] })
     const p = checkExercise(e, undefined)
-    expect(has(p, 'exercise 3, bar 1, note 1', 'pitch 69 is outside the volume-1 position for the right hand')).toBe(true)
+    expect(has(p, 'exercise 3, bar 1, note 1', 'pitch 69 is outside the position for the right hand')).toBe(true)
     expect(has(p, 'allowed right pitch 69')).toBe(true)
   })
   it('flags allowed left pitches outside the position', () => {
     const p = checkExercise(ex(clean(), {}, { left: [60, 62] }), undefined)
-    expect(has(p, 'allowed left pitch 62', 'outside the volume-1 position for the left hand')).toBe(true)
+    expect(has(p, 'allowed left pitch 62', 'outside the position for the left hand')).toBe(true)
   })
   it('requires the first exercise to be "start"', () => {
     expect(has(checkExercise(ex(clean(), { newThing: 'notes' }), undefined), 'exercise 3', 'first exercise', 'start')).toBe(true)
@@ -161,5 +165,39 @@ describe('school checks', () => {
     expect(has(p, 'number 0', 'positive integer')).toBe(true)
     expect(has(p, 'bars 1.5', 'positive integer')).toBe(true)
     expect(has(p, 'bpm 0', 'positive')).toBe(true)
+  })
+
+  it('takes fingers from the exercise position, and allows black keys only when blackKeys is on', () => {
+    const position = { right: { 61: 2, 63: 3 } as const, left: {} }
+    const notes = [r(61, 2, 0, 2), r(63, 3, 2, 2)]
+    const off = checkExercise(ex(notes, { bars: 1, position }, { right: [61, 63], left: [] }), undefined)
+    expect(has(off, 'note 1', 'black key')).toBe(true)
+    expect(checkExercise(ex(notes, { bars: 1, position }, { right: [61, 63], left: [], blackKeys: true }), undefined)).toEqual([])
+  })
+  it('lets a learn item have no notes, but needs its paragraphs', () => {
+    const learn = ex([], { kind: 'learn', paragraphs: ['Your fingers have numbers.'] })
+    expect(checkExercise(learn, undefined)).toEqual([])
+    expect(has(checkExercise(ex([], { kind: 'learn' }), undefined), 'exercise 3', 'learn item needs paragraphs')).toBe(true)
+  })
+  it('flags a piece without notes', () => {
+    expect(has(checkExercise(ex([]), undefined), 'exercise 3', 'has no notes')).toBe(true)
+  })
+  it('needs tasks on a check-up', () => {
+    expect(has(checkExercise(ex(clean(), { kind: 'checkup' }), undefined), 'exercise 3', 'check-up needs tasks')).toBe(true)
+  })
+  it('needs a parent note and a child line', () => {
+    const p = checkExercise(ex(clean(), { parentNote: '', childLine: ' ' }), undefined)
+    expect(has(p, 'exercise 3', 'parentNote')).toBe(true)
+    expect(has(p, 'exercise 3', 'childLine')).toBe(true)
+  })
+  it('names drawings as lower-case webp files', () => {
+    expect(has(checkExercise(ex(clean(), { drawing: 'Frog.png' }), undefined), 'exercise 3', 'drawing "Frog.png"')).toBe(true)
+    expect(checkExercise(ex(clean(), { drawing: 'rain-frog.webp' }), undefined)).toEqual([])
+  })
+  it('skips items without notes when looking for one new thing', () => {
+    const a = ex(clean(), { number: 1 })
+    const learn = ex([], { number: 2, kind: 'learn', paragraphs: ['p'], newThing: 'review' }, { rests: true })
+    const b = ex(clean(), { number: 3, newThing: 'rests' }, { rests: true })
+    expect(checkVolume({ number: 1, title: 'v', topic: 't', exercises: [a, learn, b] })).toEqual([])
   })
 })
