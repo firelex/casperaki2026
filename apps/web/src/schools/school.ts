@@ -1,7 +1,7 @@
 // What the schools (piano, drums, production) have in common: volumes of exercises, found by the page's address. The pages
 // (src/pages/School*.tsx) show any school; what differs (the score, the instrument, the sound) comes with the school.
 
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 import type { Song } from '@casperaki/song-schema';
 
@@ -45,6 +45,28 @@ export interface SchoolCatalogue<I extends SchoolItem> {
   readonly itemName: 'exercise' | 'lesson';
   /** The small print at the foot of an item's card, e.g. "4/4 · 8 bars" or "Theory and practice". */
   cardNote(item: I): string;
+  /** The school's own settings, shown on its page (the piano school: who does the talking, the keyboard's sound). */
+  readonly Settings?: ComponentType;
+}
+
+/** A school that listens to the child (the piano school with a MIDI keyboard): while `following`, the score and the
+ *  instrument go by `beat` (the next note to play) instead of the play clock. */
+export interface ListenState {
+  readonly following: boolean;
+  readonly beat: number | undefined;
+  /** The keys held down now, and the key the tutor lights. */
+  readonly held: readonly number[];
+  readonly highlight?: number;
+  /** A check-up's tasks heard so far. */
+  readonly ticks?: readonly boolean[];
+  /** Shown above the score: the keyboard's status, the tutor's words, the end of the piece. */
+  readonly bar: ReactNode;
+}
+
+/** What an item's page shows: the Play controls (something to hear) and the score (something to read). */
+export interface ItemView {
+  readonly play: boolean;
+  readonly score: boolean;
 }
 
 export interface School<E extends SchoolExercise> extends SchoolCatalogue<E> {
@@ -58,11 +80,17 @@ export interface School<E extends SchoolExercise> extends SchoolCatalogue<E> {
   /** The height of one line of the score (abcjs units), for the full-screen layout. */
   readonly lineUnits: number;
   /** The instrument being played, filling its box. */
-  readonly Instrument: ComponentType<{ exercise: E; beat: number | undefined; bpm: number; threeD: boolean }>;
+  readonly Instrument: ComponentType<{ exercise: E; beat: number | undefined; bpm: number; threeD: boolean; listen?: ListenState }>;
   /** The full-screen button that shows the instrument. */
   readonly instrumentName: string;
   /** The switch between the 3D instrument and a flat one, for a school that has both. */
   readonly ViewToggle?: ComponentType<{ exercise: E; threeD: boolean; onChange(threeD: boolean): void }>;
+  /** What goes with the item between its heading and its score (the piano school: drawing, parent's note, Learn text). */
+  readonly Lesson?: ComponentType<{ exercise: E; listen?: ListenState }>;
+  /** What the item's page shows; every item has Play and a score when absent. */
+  readonly itemView?: (exercise: E) => ItemView;
+  /** Listening to the child (a hook, called on every render of the item's page). */
+  readonly useListen?: (exercise: E, opts: { playing: boolean; nextHref: string | undefined }) => ListenState | undefined;
 }
 
 /** The exercise's beats (whole bars of its meter). */

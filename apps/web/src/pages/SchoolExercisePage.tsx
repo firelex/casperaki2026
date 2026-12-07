@@ -187,6 +187,16 @@ function ExercisePractice<E extends SchoolExercise>({
   // One clock for the score, the keys and the hands, in the exercise's beats (no count-in: the music starts at once).
   const beat = usePlayClock(playing ? (seconds * audioBpm) / 60 : undefined, audioBpm);
 
+  // What the item shows (a Learn page has no score; one without sounds has no Play), and a school that listens to the
+  // child: while it follows, the score and the instrument go by the next note to play instead of the clock.
+  const view = school.itemView?.(exercise) ?? { play: true, score: true };
+  const index = volume.exercises.indexOf(exercise);
+  const prev = volume.exercises[index - 1];
+  const next = volume.exercises[index + 1];
+  const base = `/schools/${school.id}/${volume.number}`;
+  const listen = school.useListen?.(exercise, { playing, nextHref: next ? `${base}/${next.number}` : undefined });
+  const shownBeat = listen?.following ? listen.beat : beat;
+
   // The click only while playing: no timer runs while stopped.
   useMetronome({ click: click && playing, meter, bpm: audioBpm, player: patternPlayer });
 
@@ -222,13 +232,9 @@ function ExercisePractice<E extends SchoolExercise>({
   );
 
   const scoreBox = useRef<HTMLDivElement>(null);
-  useScoreFollow(scoreBox, beat);
-  const index = volume.exercises.indexOf(exercise);
-  const prev = volume.exercises[index - 1];
-  const next = volume.exercises[index + 1];
-  const base = `/schools/${school.id}/${volume.number}`;
+  useScoreFollow(scoreBox, shownBeat);
 
-  const playButton = (
+  const playButton = !view.play ? null : (
     <Button
       type="button"
       onClick={playing ? stop : play}
@@ -240,7 +246,7 @@ function ExercisePractice<E extends SchoolExercise>({
       {loading ? 'Loading…' : playing ? 'Stop' : 'Play'}
     </Button>
   );
-  const practiceControls = (
+  const practiceControls = !view.play ? null : (
     <PracticeControls
       songBpm={exercise.bpm}
       practiceBpm={practiceBpm}
@@ -267,7 +273,7 @@ function ExercisePractice<E extends SchoolExercise>({
       ) : null}
     </nav>
   );
-  const fullButton = (
+  const fullButton = !view.score ? null : (
     <button type="button" onClick={onToggleFull} className={NAV_LINK} title={full ? 'Leave full screen (Esc)' : 'The score on the whole screen'}>
       {full ? 'Exit full screen' : '⛶ Full screen'}
     </button>
@@ -290,7 +296,7 @@ function ExercisePractice<E extends SchoolExercise>({
   );
   const instrument = (
     <div className={`min-h-0 ${full ? 'h-[40%] shrink-0' : 'flex-1'}`}>
-      <school.Instrument exercise={exercise} beat={beat} bpm={audioBpm} threeD={threeD} />
+      <school.Instrument exercise={exercise} beat={shownBeat} bpm={audioBpm} threeD={threeD} {...(listen ? { listen } : {})} />
     </div>
   );
 
@@ -321,8 +327,9 @@ function ExercisePractice<E extends SchoolExercise>({
           </span>
         </div>
         {alerts}
+        {listen?.bar}
         <FittedScore bars={exercise.bars} lineUnits={school.lineUnits}>
-          {(layout) => <school.Score exercise={exercise} beat={beat} layout={layout} />}
+          {(layout) => <school.Score exercise={exercise} beat={shownBeat} layout={layout} />}
         </FittedScore>
         {showHands ? instrument : null}
       </main>
@@ -351,10 +358,14 @@ function ExercisePractice<E extends SchoolExercise>({
         </span>
       </div>
       {alerts}
+      {school.Lesson ? <school.Lesson exercise={exercise} {...(listen ? { listen } : {})} /> : null}
+      {listen?.bar}
 
-      <div ref={scoreBox} className="mx-auto max-h-[45%] w-full max-w-[1400px] shrink-0 overflow-auto">
-        <school.Score exercise={exercise} beat={beat} />
-      </div>
+      {view.score ? (
+        <div ref={scoreBox} className="mx-auto max-h-[45%] w-full max-w-[1400px] shrink-0 overflow-auto">
+          <school.Score exercise={exercise} beat={shownBeat} />
+        </div>
+      ) : null}
       {showHands ? instrument : null}
     </main>
   );

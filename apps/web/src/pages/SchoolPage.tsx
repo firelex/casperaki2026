@@ -18,6 +18,7 @@ export function SchoolPage<I extends SchoolItem>({ school }: { school: SchoolCat
             <h1 className="text-[22px] font-semibold">{school.title}</h1>
             <p className="mt-1 max-w-[70ch] text-[14px] text-white/55">{school.intro}</p>
           </div>
+          {school.Settings ? <school.Settings /> : null}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
               {school.volumes.map((v) => {
                 const ready = v.exercises.length > 0;

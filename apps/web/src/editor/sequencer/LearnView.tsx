@@ -26,8 +26,12 @@ export function Keyboard({
   bpm,
   scale = 1,
   middleC = false,
+  lit,
 }: {
   notes: readonly (ScoreNote & { readonly hand?: Hand })[];
+  /** Keys lit by the caller instead of the notes sounding at the playhead (the piano school listening to a keyboard:
+   *  the keys held down, the key the tutor shows), each in its own colour. The notes still set the range. */
+  lit?: readonly { readonly pitch: number; readonly color: string; readonly finger?: number }[];
   beat: number | undefined;
   bpm: number;
   scale?: number;
@@ -36,7 +40,8 @@ export function Keyboard({
 }) {
   const pitches = notes.map((n) => n.pitch);
   const keys = keysOf(middleC ? middleCKeyboardRange(pitches) : wideKeyboardRange(pitches));
-  const on = soundingAt(notes, beat, (RELEASE_SEC * bpm) / 60);
+  const on = lit ? new Set(lit.map((l) => l.pitch)) : soundingAt(notes, beat, (RELEASE_SEC * bpm) / 60);
+  const litColor = new Map(lit?.map((l) => [l.pitch, l.color]));
   // The finger on each sounding key: of the note struck last on it (both hands may hold the same key, e.g. middle C);
   // struck at the same moment with different fingers cannot be shown as one number.
   const struck = new Map<number, { start: number; finger: number }>();
@@ -48,8 +53,10 @@ export function Keyboard({
     }
     if (!had || n.start > had.start) struck.set(n.pitch, { start: n.start, finger: n.finger });
   }
-  const fingerOf = new Map([...struck].map(([pitch, s]) => [pitch, s.finger]));
-  const color = PRESSED;
+  const fingerOf = lit
+    ? new Map(lit.filter((l) => l.finger !== undefined).map((l) => [l.pitch, l.finger!]))
+    : new Map([...struck].map(([pitch, s]) => [pitch, s.finger]));
+  const colorOf = (midi: number) => litColor.get(midi) ?? PRESSED;
   const whites = keys.filter((k) => !k.black);
   const w = WHITE_W * scale;
   const width = whites.length * w;
@@ -58,7 +65,7 @@ export function Keyboard({
     <svg width={width} height={h + 2} viewBox={`0 0 ${width} ${h + 2}`} className="block" role="img" aria-label="Keyboard">
       {whites.map((k) => (
         <g key={k.midi}>
-          <rect x={k.x * w + 0.5} y={0.5} width={w - 1} height={h} rx={3 * scale} fill={on.has(k.midi) ? color : '#f4f4f2'} stroke="#2a2b30" />
+          <rect x={k.x * w + 0.5} y={0.5} width={w - 1} height={h} rx={3 * scale} fill={on.has(k.midi) ? colorOf(k.midi) : '#f4f4f2'} stroke="#2a2b30" />
           {on.has(k.midi) && fingerOf.has(k.midi) ? (
             <text x={k.x * w + w / 2} y={h - 22 * scale} textAnchor="middle" fontSize={12 * scale} fontWeight={700} fill="#fff">
               {fingerOf.get(k.midi)}
@@ -75,7 +82,7 @@ export function Keyboard({
         .filter((k) => k.black)
         .map((k) => (
           <g key={k.midi}>
-            <rect x={k.x * w} y={0.5} width={w * 0.6} height={BLACK_H * scale} rx={2 * scale} fill={on.has(k.midi) ? color : '#1b1c20'} stroke="#000" />
+            <rect x={k.x * w} y={0.5} width={w * 0.6} height={BLACK_H * scale} rx={2 * scale} fill={on.has(k.midi) ? colorOf(k.midi) : '#1b1c20'} stroke="#000" />
             {on.has(k.midi) && fingerOf.has(k.midi) ? (
               <text x={k.x * w + w * 0.3} y={BLACK_H * scale - 8 * scale} textAnchor="middle" fontSize={11 * scale} fontWeight={700} fill="#fff">
                 {fingerOf.get(k.midi)}

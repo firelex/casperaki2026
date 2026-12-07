@@ -1,13 +1,29 @@
 import { useMemo } from 'react';
 
+import { playbackApi } from '../../api/playback';
 import { schoolsApi } from '../../api/schools';
 import { HandModeToggle, Keyboard } from '../../editor/sequencer/LearnView';
 import { PianoHand } from '../../editor/sequencer/PianoHand';
 import { Score } from '../../editor/sequencer/Score';
 import { exerciseBeats, type School } from '../school';
 import type { Exercise } from './exercise';
+import { FingerScore } from './FingerScore';
+import { LessonPanel } from './LessonPanel';
+import { PianoSettings } from './PianoSettings';
 import { exerciseRequest, schoolScoreNotes, staffOfHand } from './playback';
+import { usePianoListen } from './usePianoListen';
 import { PIANO_SCHOOL } from './volumes';
+
+/** The key the tutor shows, and the keys a Learn page points at. */
+const SHOWN = '#f59e0b';
+/** The keys the child holds down. */
+const HELD = '#ff0000';
+
+/** The piano sound for the listening keyboard: the concert grand, from a piano exercise's song. */
+async function pianoPayload(exercise: Exercise, signal: AbortSignal) {
+  const out = await schoolsApi.pianoExercise(exerciseRequest(exercise, exercise.bpm), signal);
+  return playbackApi.forSong(out.song, signal);
+}
 
 /** The piano school: the score on two staves (the right hand's notes on the treble staff, the left hand's on the bass
  *  staff, the fingers above the notes, the words under them) and the keyboard with the hands playing (3D, or the flat
@@ -15,7 +31,8 @@ import { PIANO_SCHOOL } from './volumes';
 export const PIANO: School<Exercise> = {
   id: 'piano',
   title: 'Piano school',
-  intro: 'For a young child at the piano: from middle C, one hand at a time, up to a little minuet for both hands. Watch, listen, then play along.',
+  intro:
+    "For a child from the age of 3, built on Ferdinand Beyer's Vorschule im Klavierspiel (Op. 101): finger numbers and black keys first, then middle C, the staff and Beyer's own exercises. A parent reads the notes out; with a MIDI keyboard plugged in, Casperaki listens and follows along.",
   itemName: 'exercise',
   cardNote: (e) => `${e.meter}/4 · ${e.bars} bars`,
   volumes: PIANO_SCHOOL,
@@ -26,8 +43,13 @@ export const PIANO: School<Exercise> = {
   },
   lineUnits: 175,
   instrumentName: 'Hands',
+  Settings: PianoSettings,
+  Lesson: ({ exercise, listen }) => <LessonPanel exercise={exercise} {...(listen?.ticks ? { heard: listen.ticks } : {})} />,
+  itemView: (e) => ({ play: e.notes.length > 0, score: e.kind !== 'learn' }),
+  useListen: (exercise, opts) => usePianoListen(exercise, opts, (signal) => pianoPayload(exercise, signal)),
   Score: function PianoScore({ exercise, beat, layout }) {
     const notes = useMemo(() => schoolScoreNotes(exercise), [exercise]);
+    if (exercise.notation === 'fingers') return <FingerScore exercise={exercise} beat={beat} />;
     return (
       <Score
         notes={notes}
@@ -44,8 +66,27 @@ export const PIANO: School<Exercise> = {
       />
     );
   },
-  Instrument: function PianoHands({ exercise, beat, bpm, threeD }) {
+  Instrument: function PianoHands({ exercise, beat, bpm, threeD, listen }) {
     const notes = useMemo(() => schoolScoreNotes(exercise), [exercise]);
+    // Listening to a keyboard: the flat keys, lit where the child presses and where the tutor shows (the hands playing
+    // the next note would give it away). A Learn page at rest: the keys it points at.
+    const lit = listen?.following
+      ? [
+          ...listen.held.map((pitch) => ({ pitch, color: HELD })),
+          ...(listen.highlight !== undefined && !listen.held.includes(listen.highlight) ? [{ pitch: listen.highlight, color: SHOWN }] : []),
+        ]
+      : (exercise.keys && beat === undefined) || exercise.notes.length === 0
+        ? (exercise.keys ?? []).map((pitch) => ({ pitch, color: SHOWN }))
+        : undefined;
+    if (lit) {
+      // The range: the item's notes and keys, around middle C (a Learn page with neither shows the keys around it).
+      const range = [...notes, ...(exercise.keys ?? []).map((pitch) => ({ pitch, start: 0, length: 0 })), { pitch: 60, start: 0, length: 0 }];
+      return (
+        <div className="flex h-full items-center justify-center overflow-x-auto px-4 pb-4 pt-2">
+          <Keyboard notes={range} beat={beat} bpm={bpm} scale={1.8} middleC lit={lit} />
+        </div>
+      );
+    }
     return threeD ? (
       <div className="h-full px-2 pb-2">
         <PianoHand notes={notes} beat={beat} bpm={bpm} middleC />

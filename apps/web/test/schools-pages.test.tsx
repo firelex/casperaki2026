@@ -82,10 +82,50 @@ describe('a volume page', () => {
   });
 });
 
-describe('an exercise page', () => {
-  it('shows exercise 1: its title, what it teaches, the score and the practice controls', () => {
+describe('the piano school rebuilt on Beyer (2026-12-07)', () => {
+  const v1 = () => PIANO_SCHOOL[0]!.exercises;
+  it('a Learn page shows its explanation and the parent note, and has no Play button and no score', () => {
+    const e = v1()[0]!;
     const html = at('/schools/piano/1/1');
-    const e = PIANO_SCHOOL[0]!.exercises[0]!;
+    for (const p of e.paragraphs!) expect(text(html)).toContain(p);
+    expect(text(html)).toContain(e.parentNote);
+    expect(html).not.toContain('title="Play the exercise"');
+    expect(html).not.toContain('aria-label="Score"');
+  });
+  it('a Learn page with sounds to hear has Play, still no score', () => {
+    const html = at('/schools/piano/1/6');
+    expect(html).toContain('title="Play the exercise"');
+    expect(html).not.toContain('aria-label="Score"');
+  });
+  it('a pre-reading piece shows finger numbers, not a staff', () => {
+    const html = at('/schools/piano/1/8');
+    expect(html).toContain('data-finger="1"');
+    expect(html).not.toContain('aria-label="Score"');
+    expect(text(html)).toContain(v1()[7]!.parentNote);
+  });
+  it('shows a drawing only for an item that has one', () => {
+    expect(at('/schools/piano/1/8')).not.toContain('/schools/piano/drawings/');
+  });
+  it('a check-up lists its tasks', () => {
+    const html = at('/schools/piano/1/24');
+    for (const t of v1()[23]!.tasks!) expect(text(html)).toContain(t.say);
+  });
+  it('the piano school page offers Parent and Casperaki modes (Casperaki coming soon) and the keyboard sound setting', () => {
+    const html = text(at('/schools/piano'));
+    expect(html).toContain('Parent reads');
+    expect(html).toContain('Casperaki speaks');
+    expect(html).toContain('coming soon');
+    expect(html).toContain('Sound the keyboard here');
+  });
+  it('the drums school page has no such settings', () => {
+    expect(text(at('/schools/drums'))).not.toContain('Parent reads');
+  });
+});
+
+describe('an exercise page', () => {
+  it('shows a staff exercise (Beyer No. 1): its title, what it teaches, the score and the practice controls', () => {
+    const html = at('/schools/piano/1/18');
+    const e = PIANO_SCHOOL[0]!.exercises[17]!;
     expect(text(html)).toContain(e.title);
     expect(text(html)).toContain(e.teaches);
     expect(html).toContain('aria-label="Score"');
@@ -103,8 +143,8 @@ describe('an exercise page', () => {
     // the 3D / 2D choice, as in Learn
     expect(text(html)).toContain('3D');
     expect(text(html)).toContain('2D');
-    // the next exercise; the first has no previous one
-    expect(html).toContain('href="/schools/piano/1/2"');
+    // the next exercise
+    expect(html).toContain('href="/schools/piano/1/19"');
     expect(text(html)).toContain('Next exercise');
   });
 

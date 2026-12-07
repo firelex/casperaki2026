@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { VOLUME_1 } from '../src/schools/piano/volume1'
+import { beatOf, handOfIn, hear, newListen } from '../src/schools/piano/listening'
+
+const item = (n: number) => VOLUME_1.exercises[n - 1]!
+
+describe('listening to a child play an exercise', () => {
+  it('starts at the first note, and the beat shown is the next note to play', () => {
+    const e = item(18) // Tick, Tock: C D C D C D C D C
+    const m = newListen(e)
+    expect(beatOf(m)).toBe(0)
+    const a = hear(m, 60, new Set()).model
+    expect(beatOf(a)).toBe(1)
+  })
+
+  it('follows a wrong note, a restart and the end, with the tutor\'s words', () => {
+    const e = item(18)
+    let m = newListen(e)
+    const says: (string | undefined)[] = []
+    for (const p of [60, 62, 60, 64, 62, 60]) {
+      const out = hear(m, p, new Set())
+      m = out.model
+      says.push(out.action?.say)
+    }
+    // 64 at the 4th note (D expected) is too high; then D is right; then 60 is right (step 5).
+    expect(says[3]).toBe('wrongHigher')
+    expect(beatOf(m)).toBe(5)
+    // The child goes back to the start of the bar 1... C is also step 6's key, so it is played on.
+    const back = hear(m, 64, new Set())
+    expect(back.action?.say).toBe('wrongHigher')
+    let end = m
+    for (const p of [62, 60, 62, 60]) end = hear(end, p, new Set()).model
+    expect(end.follow.done).toBe(true)
+    expect(beatOf(end)).toBeUndefined()
+  })
+
+  it('ticks check-up tasks as their notes are heard', () => {
+    const c = item(24)
+    let m = newListen(c)
+    const ticks: number[] = []
+    for (const p of [60, 60, 60, 62, 64, 60, 59, 57]) {
+      const out = hear(m, p, new Set())
+      m = out.model
+      if (out.ticked !== undefined) ticks.push(out.ticked)
+    }
+    expect(ticks).toEqual([0, 1, 2, 3])
+    expect(m.ticks).toEqual([true, true, true, true])
+  })
+
+  it('knows which hand a key belongs to in the position (middle C is both)', () => {
+    const e = item(23)
+    expect(handOfIn(e, 64)).toBe('right')
+    expect(handOfIn(e, 57)).toBe('left')
+    expect(handOfIn(e, 60)).toBeUndefined()
+  })
+
+  it('throws for an item with nothing to play', () => {
+    expect(() => newListen(item(1))).toThrow(/nothing to play/)
+  })
+})
