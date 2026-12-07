@@ -15,7 +15,7 @@ export const FOUNDERS: readonly Founder[] = [
   {
     name: 'Mathias Strasser',
     role: 'Co-founder',
-    image: '/team/mathias-strasser.webp',
+    image: '/start/team/mathias-strasser.webp',
     bio:
       'Austrian, raised in Frankfurt, based in London. Tech founder, lawyer and hobby rapper. Mathias co-wrote San ' +
       'Marino’s entry for Eurovision 2018, once managed DSDS finalist Monika Ivkic, and raps and writes for the band ' +
@@ -25,7 +25,7 @@ export const FOUNDERS: readonly Founder[] = [
   {
     name: 'Stefan Moessle',
     role: 'Co-founder',
-    image: '/team/stefan-moessle.webp',
+    image: '/start/team/stefan-moessle.webp',
     bio:
       'German-American songwriter and producer, known as Secret Sounds. After training at SAE Munich, Stefan spent ' +
       'eight years producing in Jersey City for New York artists, with music for the film Blood of Redemption, ' +
