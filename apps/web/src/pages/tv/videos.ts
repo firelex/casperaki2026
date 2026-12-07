@@ -119,6 +119,6 @@ export const VIDEOS: readonly MusicVideo[] = [
     image: '/tv/deejay-one.webp',
     imageAlt: 'A man in a shaggy brown fox costume and a purple sequin jacket dancing in a packed club, the DJ behind him',
     mp3: '/tv/deejay-one-nobody-knows.mp3',
-    youtube: 'https://youtu.be/igJqqVDfbH4',
+    youtube: 'https://youtu.be/cWzD6iI8Jvc',
   },
 ];
