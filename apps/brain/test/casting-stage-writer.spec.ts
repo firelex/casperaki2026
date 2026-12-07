@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CastingFacts } from '../src/casting/facts.js';
-import { stageScriptProblems, writeStageScript, type StageLine } from '../src/casting/stageWriter.js';
+import { stageScriptProblems, writeStageScript, type JudgeVoices, type StageLine } from '../src/casting/stageWriter.js';
 import { scriptScenes, storedCastingScript } from '../src/casting/writer.js';
 import type { JudgeId, Vote } from '../src/casting/cast.js';
 import { fakeChat, fakeStreamChat } from './fakeCastingChat.js';
 
 const facts: CastingFacts = {
   title: 'Electric Daydream', genre: 'Bright Pop', bpm: 120, tempoWord: 'mid-tempo', sections: ['Verse', 'Chorus'],
-  quotes: ['Dancing in the light'], singerName: 'Kesha Moon', singerDescription: null, avatarName: 'Mia', backstory: null,
+  quotes: ['Dancing in the light'], singerName: 'Kesha Moon', singerDescription: null, avatarName: 'Mia', backstory: 'Grew up above a chip shop.',
+  key: 'A minor', instruments: ['Drums', 'Bass', 'Funk guitar'], performedSections: ['Verse', 'Chorus'], performedLyrics: ['Walking on the wire', 'Dancing in the light'],
+};
+const voices: JudgeVoices = {
+  examples: { ice: ['Ice bank line.'], nicky: ['Nicky bank line.'], love: ['Love bank line.'], bob: ['Bob bank line.'] },
+  recent: { ice: ["Don't make me regret it."], nicky: [], love: [], bob: [] },
 };
 const votes: Record<JudgeId, Vote> = { ice: 'yes', nicky: 'yes', love: 'yes', bob: 'no' };
 const ctl = new AbortController();
@@ -42,7 +47,7 @@ describe('writeStageScript', () => {
   it('writes a stage script in one call', async () => {
     const chat = fakeStreamChat([answer(valid())]);
     const heard: number[] = [];
-    const script = await writeStageScript(chat, facts, 'threeOne', votes, ctl.signal, (_l, i) => heard.push(i));
+    const script = await writeStageScript(chat, facts, 'threeOne', votes, voices, ctl.signal, (_l, i) => heard.push(i));
     expect(chat.calls).toBe(1);
     expect(script.format).toBe('stage');
     expect(script.lines).toHaveLength(9);
@@ -51,10 +56,25 @@ describe('writeStageScript', () => {
     expect(good().length).toBe(7);
   });
 
+  it('tells the writer the song’s facts, each judge’s bank lines and what they said recently', async () => {
+    const chat = fakeStreamChat([answer(valid())]);
+    await writeStageScript(chat, facts, 'threeOne', votes, voices, ctl.signal);
+    const prompt = chat.prompts[0]!;
+    for (const x of ['Walking on the wire', 'Funk guitar', 'A minor', 'Grew up above a chip shop.', 'Ice bank line.', 'Bob bank line.', "Don't make me regret it."]) expect(prompt).toContain(x);
+    expect(prompt).not.toContain('microwave');
+  });
+
+  it('rewrites once when a judge only votes', async () => {
+    const bad = valid().filter((l) => !(l.speaker === 'Bob' && !('vote' in l)));
+    const chat = fakeStreamChat([answer(bad), answer(valid())]);
+    await writeStageScript(chat, facts, 'threeOne', votes, voices, ctl.signal);
+    expect(chat.prompts[1]!.slice(chat.prompts[0]!.length)).toContain('Bob only votes');
+  });
+
   it('rewrites once when a judge does not vote', async () => {
     const bad = valid().filter((l) => !(l.speaker === 'Love' && 'vote' in l));
     const chat = fakeStreamChat([answer(bad), answer(valid())]);
-    const script = await writeStageScript(chat, facts, 'threeOne', votes, ctl.signal);
+    const script = await writeStageScript(chat, facts, 'threeOne', votes, voices, ctl.signal);
     expect(chat.calls).toBe(2);
     // Only the correction text counts: the base prompt already names Love and votes.
     const correction = chat.prompts[1]!.slice(chat.prompts[0]!.length);
@@ -67,7 +87,7 @@ describe('writeStageScript', () => {
     const bad1 = answer(valid().filter((l) => !(l.speaker === 'Love' && 'vote' in l)));
     const bad2 = answer(valid().filter((l) => !(l.speaker === 'Nicky' && 'vote' in l)));
     const chat = fakeStreamChat([bad1, bad2]);
-    const err = await writeStageScript(chat, facts, 'threeOne', votes, ctl.signal).catch((e: Error) => e);
+    const err = await writeStageScript(chat, facts, 'threeOne', votes, voices, ctl.signal).catch((e: Error) => e);
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).toContain(bad1);
     expect((err as Error).message).toContain(bad2);
@@ -76,7 +96,7 @@ describe('writeStageScript', () => {
   it('reports an unknown speaker once, by the name written, never as singer', async () => {
     const bad = valid().map((l, i) => (i === 1 ? { ...l, speaker: 'Bob2' } : l));
     const chat = fakeStreamChat([answer(bad), answer(valid())]);
-    await writeStageScript(chat, facts, 'threeOne', votes, ctl.signal);
+    await writeStageScript(chat, facts, 'threeOne', votes, voices, ctl.signal);
     const correction = chat.prompts[1]!.slice(chat.prompts[0]!.length);
     expect(correction.split('spoken by "Bob2"')).toHaveLength(2);
     expect(correction).not.toContain('singer');
@@ -86,7 +106,7 @@ describe('writeStageScript', () => {
     const noDelivery = JSON.stringify({ lines: [{ speaker: 'Ice', text: 'Hello', gesture: 'nod' }] });
     for (const first of ['Sure! Here is the script.', noDelivery]) {
       const chat = fakeStreamChat([first, answer(valid())]);
-      const script = await writeStageScript(chat, facts, 'threeOne', votes, ctl.signal);
+      const script = await writeStageScript(chat, facts, 'threeOne', votes, voices, ctl.signal);
       expect(chat.calls).toBe(2);
       expect(chat.prompts[1]!.slice(chat.prompts[0]!.length)).toContain('Your script breaks these rules');
       expect(script.lines).toHaveLength(9);
@@ -96,7 +116,7 @@ describe('writeStageScript', () => {
   it('fails after two malformed answers, quoting both', async () => {
     const m1 = 'Sure! Here is the script.';
     const m2 = JSON.stringify({ lines: [{ speaker: 'Ice', text: 'Hello', gesture: 'nod' }] });
-    const err = await writeStageScript(fakeStreamChat([m1, m2]), facts, 'threeOne', votes, ctl.signal).catch((e: Error) => e);
+    const err = await writeStageScript(fakeStreamChat([m1, m2]), facts, 'threeOne', votes, voices, ctl.signal).catch((e: Error) => e);
     expect((err as Error).message).toContain(m1);
     expect((err as Error).message).toContain(m2);
   });
@@ -116,13 +136,13 @@ describe('writeStageScript', () => {
     const full = answer(valid());
     const chat = fakeStreamChat([full], full.indexOf('"Bob"') + 20);
     const heard: StageLine[] = [];
-    await expect(writeStageScript(chat, facts, 'threeOne', votes, ctl.signal, (l) => heard.push(l))).rejects.toThrow(/stopped streaming/u);
+    await expect(writeStageScript(chat, facts, 'threeOne', votes, voices, ctl.signal, (l) => heard.push(l))).rejects.toThrow(/stopped streaming/u);
     expect(heard).toEqual([]);
   });
 
   it('a chat that cannot stream throws', async () => {
     const { stream: _stream, ...noStream } = fakeChat();
-    await expect(writeStageScript(noStream, facts, 'threeOne', votes, ctl.signal)).rejects.toThrow('casting writer: the chat model cannot stream');
+    await expect(writeStageScript(noStream, facts, 'threeOne', votes, voices, ctl.signal)).rejects.toThrow('casting writer: the chat model cannot stream');
   });
 });
 

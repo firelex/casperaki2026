@@ -45,10 +45,11 @@ import { AddSingerOptionsSchema, MAX_RECORDING_SECONDS, recordingSeconds, runAdd
 import { buildAvatar, type AvatarBuildDeps } from '../avatars/avatarBuildTask.js';
 import type { UserAvatars } from '../avatars/userAvatars.js';
 import { songSinger } from '../avatars/videoAvatars.js';
-import { castNames, JUDGES, verdictVotes } from '../casting/cast.js';
+import { castNames, JUDGES, verdictVotes, type JudgeId } from '../casting/cast.js';
 import { castingFacts, isChorus } from '../casting/facts.js';
 import { storedCastingScript } from '../casting/writer.js';
 import { writeStageScript } from '../casting/stageWriter.js';
+import { drawLines, isStageScriptResult, JUDGE_LINE_EXAMPLES, judgeLineBank, RECENT_CASTINGS, recentJudgeLines, stageScriptLines } from '../casting/judgeLines.js';
 import { layOut, layOutPendingStage, layOutStage, layOutStageJudges, stagePerformanceOf, storedCastingTimeline, type CastingTimeline, type PendingStageTimeline, type StageTimeline } from '../casting/timeline.js';
 import { JUDGE_VOICES_DIR, lineVoices, speakLines } from '../casting/voices.js';
 import { APPLAUSE_LUFS, audibleSeconds, BED_LUFS, encodeMp3, gainTo, holdLoopFromSeconds, joinPieces, OUTRO_LUFS, TALK_BED_LUFS, lateJudgesFromSeconds, mixHoldPiece, mixJudgesPiece, mixLateJudgesPiece, mixPerformancePiece, mixSoundtrack, mixStageSoundtrack, pickFor, speakerGains, type StageSoundtrackFiles } from '../casting/mix.js';
@@ -2323,7 +2324,17 @@ export class BackgroundTasks {
         events.publish(task.ownerId, { type: 'task', taskId: task.id, songId: task.songId, state: 'running' });
       };
       publish('running');
-      const script = await writeStageScript(c.chat, facts, o.outcome, votes, signal, (_line, i) => {
+      // Each judge's voice: a few bank lines drawn at random, and what they said in the owner's recent castings.
+      const bank = judgeLineBank();
+      const examples = Object.fromEntries(JUDGES.map((j) => [j.id, drawLines(bank[j.id], JUDGE_LINE_EXAMPLES, Math.random)])) as Record<JudgeId, string[]>;
+      const earlier = store
+        .listTasks(task.ownerId, '')
+        .filter((t) => t.kind === 'castingScript' && t.state === 'done' && t.id !== task.id && isStageScriptResult(t.result))
+        .sort((x, y) => (y.finishedAt ?? '').localeCompare(x.finishedAt ?? ''))
+        .slice(0, RECENT_CASTINGS)
+        .map((t) => stageScriptLines(t.result));
+      const voices = { examples, recent: recentJudgeLines(earlier) };
+      const script = await writeStageScript(c.chat, facts, o.outcome, votes, voices, signal, (_line, i) => {
         written = i + 1;
         publish('running');
       });

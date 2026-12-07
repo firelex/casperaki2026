@@ -49,6 +49,12 @@ describe('the song facts', () => {
     expect(pickQuotes(lines, sections)).toEqual(['c1', 'c2', 'c3', 'c4']);
     expect(pickQuotes(lines.slice(0, 2), sections)).toEqual(['v1', 'p1']);
     expect(f).toMatchObject({ singerName: 'Kesha', singerDescription: 'bright pop voice', avatarName: 'Mia' });
+    // What the judges ground their comments in: the key, the instruments, the sections and words the performance sings.
+    expect(f.key).toBe(song.key);
+    expect(f.instruments.length).toBeGreaterThan(0);
+    expect(new Set(f.instruments).size).toBe(f.instruments.length);
+    expect(f.performedSections.some((n) => /^chorus\b/iu.test(n))).toBe(true);
+    expect(f.performedSections.length).toBeLessThanOrEqual(f.sections.length);
   });
   it('refuses a song without a title', () => {
     expect(() => castingFacts(song, ' ', { name: 'Kesha', description: null }, 'Mia', null)).toThrow(/no title/);

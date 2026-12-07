@@ -61,6 +61,14 @@ export const JUDGES: readonly Judge[] = [
   },
 ];
 
+/** A judge's character without the sample lines of their profile (the stage writer shows lines from the line bank,
+ *  judgeLines.ts, instead: the same few samples every time made the same phrases come back). */
+export function judgeCharacter(j: Judge): string {
+  const samples = / Sample lines: .*?(?= With the others:)/su;
+  if (!samples.test(j.profile)) throw new Error(`cast: ${j.name}'s profile has no "Sample lines: ... With the others:" part to leave out`);
+  return j.profile.replace(samples, '');
+}
+
 /** How the four play together, for every scene with judges. */
 export const JURY_DYNAMIC =
   'The dynamic. An ensemble, not four separate reviews. Ice vs Bob is the central comedy: Ice thinks Bob has terrible taste, Bob thinks Ice has forgotten how to enjoy music. Ice vs Nicky is generational: timeless songwriting against cultural relevance. Nicky vs Love is a friendly rivalry: attitude and originality against melody and feeling. Love vs Ice is the heart of the panel: Love sometimes persuades Ice to reconsider.';

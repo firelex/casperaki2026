@@ -145,15 +145,15 @@ export interface SaveFile {
   createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }>;
   getFile(): Promise<File>;
 }
-type SavePicker = (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<SaveFile>;
+type SavePicker = (options: { suggestedName: string; startIn: 'downloads'; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<SaveFile>;
 
-/** The browser's save dialog for an MP4 named `suggestedName`: the file chosen, or null when the viewer closed the
+/** The browser's save dialog (opening in Downloads) for an MP4 named `suggestedName`: the file chosen, or null when the viewer closed the
  *  dialog. Call it from the click itself (the browser opens the dialog only then). */
 export async function pickMp4File(suggestedName: string): Promise<SaveFile | null> {
   const picker = (window as unknown as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
   if (!picker) throw new Error('This browser cannot save a file where you choose. Use Chrome or Edge on a computer to export the MP4.');
   try {
-    return await picker.call(window, { suggestedName, types: [{ description: 'MP4 video', accept: { 'video/mp4': ['.mp4'] } }] });
+    return await picker.call(window, { suggestedName, startIn: 'downloads', types: [{ description: 'MP4 video', accept: { 'video/mp4': ['.mp4'] } }] });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') return null;
     throw err;

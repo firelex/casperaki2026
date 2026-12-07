@@ -782,7 +782,7 @@ export function LiveCastingPlayer({ manifest, stats, judges, judgesError }: { ma
         </div>
       ) : null}
       {exporting?.kind === 'saving' ? <div className="text-white/70">Writing the MP4 to your computer…</div> : null}
-      {exporting?.kind === 'done' ? <div className="text-white/70">Saved “{exporting.name}”.</div> : null}
+      {exporting?.kind === 'done' ? <div className="text-white/70">Saved “{exporting.name}” in the folder chosen in the save dialog (Downloads unless you picked another).</div> : null}
       {exporting?.kind === 'failed' ? <div className="max-w-xl text-center text-red-300">{exporting.message}</div> : null}
     </div>
   );

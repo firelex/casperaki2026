@@ -23,7 +23,7 @@ export function stageAnswerFor(prompt: string): string {
   const L = (speaker: string, text: string, vote?: string) => ({ speaker, text, delivery: 'dry', gesture: 'nod', ...(vote ? { vote } : {}) });
   const say = (j: string) => L(j, `${votes[j]![0]!.toUpperCase()}${votes[j]!.slice(1)}, from me.`, votes[j]);
   return JSON.stringify({
-    lines: [L('Love', `The melody is lovely and the chorus lifts, ${filler}.`), L('Nicky', `I felt it, ${filler}.`), L('Bob', `I heard it, ${filler}.`), L('Ice', `Right, your votes, ${filler}.`), say('Nicky'), say('Love'), say('Bob'), say('Ice')],
+    lines: [L('Love', `The melody is lovely and the chorus lifts, ${filler}.`), L('Nicky', `I felt it, ${filler}.`), L('Bob', `I heard it, ${filler}.`), L('Ice', `Right then, let us hear your votes, ${filler}.`), say('Nicky'), say('Love'), say('Bob'), say('Ice')],
   });
 }
 

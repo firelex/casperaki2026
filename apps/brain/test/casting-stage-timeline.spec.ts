@@ -9,7 +9,7 @@ import { CastingTimelineSchema, DEFAULT_CASTING_PLAN } from '@casperaki/video';
 
 import { mixStageSoundtrack } from '../src/casting/mix.js';
 import type { StageScript, StageLine } from '../src/casting/stageWriter.js';
-import { JUDGES_TAIL, layOut, layOutStage, PANEL_ENTRY, PERFORMANCE_FADE, PERFORMANCE_LEAD, storedCastingTimeline } from '../src/casting/timeline.js';
+import { cameraSeedOf, JUDGES_TAIL, layOut, layOutPendingStage, layOutStage, layOutStageJudges, PANEL_ENTRY, stagePerformanceOf, PERFORMANCE_FADE, PERFORMANCE_LEAD, storedCastingTimeline } from '../src/casting/timeline.js';
 import { lineVoices } from '../src/casting/voices.js';
 import type { ShowScript } from '../src/casting/writer.js';
 
@@ -32,6 +32,18 @@ const spokenFor = (s: StageScript) => new Map(s.lines.map((_, i) => [`judges-${i
 const lay = () => layOutStage({ script, spoken: spokenFor(script), sections, exportSeconds: 12, binSeconds: 0.05, scriptTaskId: 'x' });
 
 describe('the stage timeline', () => {
+  it('films each casting its own way: the camera seed comes from the script task, the same in the pending and the final timeline', () => {
+    const pending = layOutPendingStage({ sections, exportSeconds: 12, binSeconds: 0.05, scriptTaskId: 'x' });
+    expect(pending.cameraSeed).toBe(cameraSeedOf('x'));
+    expect(cameraSeedOf('y')).not.toBe(cameraSeedOf('x'));
+    const final = layOutStageJudges({ performance: stagePerformanceOf(pending), script, spoken: spokenFor(script), binSeconds: 0.05, scriptTaskId: 'x' });
+    expect(final.cameraSeed).toBe(pending.cameraSeed);
+    expect(lay().cameraSeed).toBe(cameraSeedOf('x'));
+    // A pending timeline made before camera seeds gives a final one without (the engine's fixed shots, as before).
+    const { cameraSeed: _seed, ...old } = pending;
+    expect('cameraSeed' in layOutStageJudges({ performance: stagePerformanceOf(old), script, spoken: spokenFor(script), binSeconds: 0.05, scriptTaskId: 'x' })).toBe(false);
+  });
+
   it('has the performance at 0, the judges after, and each vote at its line', () => {
     const t = lay();
     expect(t.format).toBe('stage');

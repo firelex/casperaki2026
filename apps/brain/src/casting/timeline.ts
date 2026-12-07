@@ -6,6 +6,7 @@ import { AFTER_SONG, DEFAULT_CASTING_PLAN, segmentOrderProblem, type CastingPlan
 
 import { cutOf, performanceCut, type SongSpan } from './performanceCut.js';
 import { JUDGES, type JudgeId } from './cast.js';
+import { hashString } from './hash.js';
 import type { StageScript } from './stageWriter.js';
 import { lineId, type SceneId, type ShowScript, type Gesture, type ScriptLine, type Speaker } from './writer.js';
 
@@ -53,6 +54,10 @@ export interface ShowTimeline {
 export interface StageTimeline extends Omit<ShowTimeline, 'format' | 'plan' | 'doorMusic'> {
   readonly format: 'stage';
   readonly votesAt: Readonly<Record<JudgeId, number>>;
+  /** What the engine draws the performance's camera from (owner 2026-12-07: "make sure every video is different"):
+   *  fixed by the script task, so each casting is filmed its own way and a re-render the same. Timelines made before
+   *  2026-12-07 have none, and the engine films them with its fixed shots. */
+  readonly cameraSeed?: number;
 }
 export type CastingTimeline = ShowTimeline | StageTimeline;
 type TimelineLine = ShowTimeline['lines'][number];
@@ -209,6 +214,7 @@ export interface StagePerformance {
   readonly performance: StageTimeline['performance'];
   readonly songSpans: StageTimeline['songSpans'];
   readonly applauseStartSeconds: number;
+  readonly cameraSeed?: number;
 }
 
 /** A stage timeline made before the judges' lines exist (the live player starts the show with it and swaps in the final
@@ -223,7 +229,10 @@ export interface PendingStageTimeline extends Omit<StageTimeline, 'votesAt' | 'f
 export const JUDGES_PENDING_HOLD = 30;
 
 /** The stage's performance half from the song's sections and its export's length. */
-export function layOutStagePerformance(args: { sections: readonly { name: string; startSeconds: number; endSeconds: number }[]; exportSeconds: number }): StagePerformance {
+/** The performance's camera seed for a casting's script task. */
+export const cameraSeedOf = (scriptTaskId: string): number => hashString(`camera:${scriptTaskId}`);
+
+export function layOutStagePerformance(args: { sections: readonly { name: string; startSeconds: number; endSeconds: number }[]; exportSeconds: number; scriptTaskId: string }): StagePerformance {
   const cut = performanceCut(args.sections);
   const chorusEnd = cut.spans.at(-1)!.toSeconds;
   if (chorusEnd + PERFORMANCE_FADE > args.exportSeconds) {
@@ -234,14 +243,16 @@ export function layOutStagePerformance(args: { sections: readonly { name: string
     performance: { songFromSeconds: 0, songToSeconds: cut.seconds, fadeSeconds: PERFORMANCE_FADE, videoStartSeconds: PERFORMANCE_LEAD },
     songSpans: cut.spans,
     applauseStartSeconds: PERFORMANCE_LEAD + cut.seconds,
+    cameraSeed: cameraSeedOf(args.scriptTaskId),
   };
 }
 
 /** The performance half of a laid-out stage timeline (a pending one: the judges' part is laid out after it). */
-export function stagePerformanceOf(tl: Pick<StageTimeline, 'segments' | 'performance' | 'songSpans' | 'applauseStartSeconds'>): StagePerformance {
+export function stagePerformanceOf(tl: Pick<StageTimeline, 'segments' | 'performance' | 'songSpans' | 'applauseStartSeconds' | 'cameraSeed'>): StagePerformance {
   const perf = tl.segments.find((x) => x.kind === 'performance');
   if (!perf) throw new Error('casting: the stage timeline has no performance segment');
-  return { performanceEnd: perf.endSeconds, performance: tl.performance, songSpans: tl.songSpans, applauseStartSeconds: tl.applauseStartSeconds };
+  // The final timeline films the performance as the pending one did (one made before camera seeds has none).
+  return { performanceEnd: perf.endSeconds, performance: tl.performance, songSpans: tl.songSpans, applauseStartSeconds: tl.applauseStartSeconds, ...(tl.cameraSeed !== undefined ? { cameraSeed: tl.cameraSeed } : {}) };
 }
 
 function stageSegments(performanceEnd: number, end: number): StageTimeline['segments'] {
@@ -275,6 +286,7 @@ export function layOutPendingStage(args: {
     songSpans: p.songSpans,
     scriptTaskId: args.scriptTaskId,
     applauseStartSeconds: p.applauseStartSeconds,
+    ...(p.cameraSeed !== undefined ? { cameraSeed: p.cameraSeed } : {}),
   };
 }
 
@@ -309,6 +321,7 @@ export function layOutStageJudges(args: {
     applauseStartSeconds: p.applauseStartSeconds,
     finalApplauseStartSeconds: Math.max(last.startSeconds, last.endSeconds - FINAL_APPLAUSE_EARLY),
     votesAt,
+    ...(p.cameraSeed !== undefined ? { cameraSeed: p.cameraSeed } : {}),
   };
 }
 

@@ -2,13 +2,22 @@
 
 import { GENRE_LABELS, SongGenreSchema, type Song } from '@casperaki/song-schema';
 
-import { lyricLines, songTiming } from '../video/videoInput.js';
+import { lyricLines, lyricLinesWithWords, songTiming } from '../video/videoInput.js';
+import { cutLyrics, cutSections, performanceCut } from './performanceCut.js';
 
 export interface CastingFacts {
   readonly title: string;
   /** The genre's name; null when the song has none. */
   readonly genre: string | null;
   readonly bpm: number;
+  /** The song's key, as the song has it (e.g. "C major"). */
+  readonly key: string;
+  /** The instruments of the arrangement, by name, each once. */
+  readonly instruments: readonly string[];
+  /** The sections the casting's performance sings (the recut song, performanceCut.ts), in order. */
+  readonly performedSections: readonly string[];
+  /** Every lyric line the performance sings, in order; none for a song without words. */
+  readonly performedLyrics: readonly string[];
   readonly tempoWord: 'slow' | 'mid-tempo' | 'fast';
   /** The song's sections in order, by name. */
   readonly sections: readonly string[];
@@ -40,6 +49,7 @@ export function castingFacts(song: Song, title: string, singer: { name: string; 
   const { sections } = songTiming(song);
   const lines = lyricLines(song);
   const quotes = pickQuotes(lines, sections);
+  const cut = performanceCut(sections);
   if (!title.trim()) throw new Error('casting: the song has no title; give it one first');
   let genre: string | null = null;
   if (song.genre) {
@@ -51,6 +61,10 @@ export function castingFacts(song: Song, title: string, singer: { name: string; 
     title: title.trim(),
     genre,
     bpm: song.bpm,
+    key: song.key,
+    instruments: song.instrumentDefinitions.map((d) => d.name).filter((n, i, all) => all.indexOf(n) === i),
+    performedSections: cutSections(cut, sections).map((s) => s.name),
+    performedLyrics: cutLyrics(cut, lyricLinesWithWords(song)).map((l) => l.text),
     tempoWord: song.bpm < 95 ? 'slow' : song.bpm < 115 ? 'mid-tempo' : 'fast',
     sections: sections.map((s) => s.name),
     quotes,
