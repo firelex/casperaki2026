@@ -20,6 +20,7 @@ const SHOWN = '#f59e0b';
 const HELD = '#ff0000';
 /** The lowest and highest keys the computer keys play, and middle C: always on the keyboard. */
 const TYPED_RANGE = [53, 60, 70];
+const NO_KEYS: readonly number[] = [];
 
 /** The piano sound for the listening keyboard: the concert grand, from a piano exercise's song. */
 async function pianoPayload(exercise: Exercise, signal: AbortSignal) {
@@ -71,13 +72,13 @@ export const PIANO: School<Exercise> = {
     const notes = useMemo(() => schoolScoreNotes(exercise), [exercise]);
     // What the child plays shows as they play it (owner 2026-12-07), whenever the piece is not playing back: listening,
     // or a key held down. The hands then play the held keys, never the next note (that would give it away).
-    const live = listen !== undefined && !listen.playing && (listen.listening || listen.held.length > 0);
-    const held = live ? listen.held : [];
+    const live = listen?.live === true;
+    const held = live ? listen!.held : NO_KEYS;
     const fingerOf = (pitch: number) => liveFinger(exercise, pitch).finger;
     const lit = live
       ? [
           ...held.map((pitch) => ({ pitch, color: HELD, finger: fingerOf(pitch) })),
-          ...(listen.highlight !== undefined && !held.includes(listen.highlight) ? [{ pitch: listen.highlight, color: SHOWN }] : []),
+          ...(listen!.highlight !== undefined && !held.includes(listen!.highlight) ? [{ pitch: listen!.highlight, color: SHOWN }] : []),
         ]
       : exercise.keys && beat === undefined
         ? exercise.keys.map((pitch) => ({ pitch, color: SHOWN }))

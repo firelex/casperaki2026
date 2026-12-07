@@ -24,6 +24,9 @@ export function PianoHand({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const scene = useRef<PianoHandScene | undefined>(undefined);
+  // The scene whose hands have loaded: when the hands change (one hand to two), a new scene is made and the notes wait
+  // for it (in that same render `ready` is still the old scene's).
+  const loaded = useRef<PianoHandScene | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [ready, setReady] = useState(false);
   const twoHands = notes.some((n) => n.hand === 'left');
@@ -50,6 +53,7 @@ export function PianoHand({
     s.load({ handUrls: twoHands ? { right: RIGHT_URL, left: LEFT_URL } : { right: RIGHT_URL } })
       .then(() => {
         if (!alive) return;
+        loaded.current = s;
         setReady(true);
         s.start();
       })
@@ -66,9 +70,10 @@ export function PianoHand({
   // The keyboard is built again only when the notes really change (the same notes handed in again leave it alone).
   const notesText = JSON.stringify(notes);
   useEffect(() => {
-    if (!ready || notes.length === 0) return;
+    const s = scene.current;
+    if (!ready || notes.length === 0 || !s || loaded.current !== s) return;
     const pitches = notes.map((n) => n.pitch);
-    scene.current!.setNotes(notes, middleC ? middleCKeyboardRange(pitches) : wideKeyboardRange(pitches));
+    s.setNotes(notes, middleC ? middleCKeyboardRange(pitches) : wideKeyboardRange(pitches));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by content, not identity
   }, [ready, notesText, middleC]);
 

@@ -56,6 +56,8 @@ export interface ListenState {
   readonly listening: boolean;
   /** The piece is playing back (Play): the instrument shows it, not the keys pressed. */
   readonly playing: boolean;
+  /** The instrument shows the keys the child plays (listening, or a key played since the piece last played back). */
+  readonly live: boolean;
   readonly following: boolean;
   /** A key tapped or clicked on the instrument. */
   readonly press: (pitch: number, on: boolean) => void;

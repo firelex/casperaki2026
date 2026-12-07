@@ -99,6 +99,11 @@ export function usePianoListen(
 
   // Casperaki follows and answers only after Start listening (owner 2026-12-07); before that the keys just sound.
   const [listening, setListening] = useState(false)
+  // A key played since the piece last played back: the instrument shows the keys played (not the piece) until Play.
+  const [touched, setTouched] = useState(false)
+  useEffect(() => {
+    if (playing) setTouched(false)
+  }, [playing])
   const following = useRef(false)
   /** A key from the MIDI keyboard, the computer keyboard or a tap on the screen. A MIDI keyboard sounds here only when
    *  "Sound the keyboard here" is on (it may have its own speakers); typed and tapped keys always sound. */
@@ -107,6 +112,7 @@ export function usePianoListen(
     if (n.on) {
       if (held.current.has(n.pitch)) return
       held.current.add(n.pitch)
+      setTouched(true)
       if (audible) sounded(() => pianoVoice.noteOn(n.pitch, n.velocity))
     } else {
       if (!held.current.has(n.pitch)) return
@@ -298,6 +304,7 @@ export function usePianoListen(
   return {
     listening,
     playing,
+    live: !playing && (listening || touched),
     following: following.current,
     press: (pitch: number, on: boolean) => onKey({ pitch, velocity: 90, on }, 'tapped'),
     keyLabels: LABELS,
