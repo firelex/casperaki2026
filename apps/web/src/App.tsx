@@ -13,6 +13,7 @@ import { SignInPage } from './pages/SignInPage';
 import { StartPage } from './pages/start/StartPage';
 import { LegalPage } from './pages/start/LegalPage';
 import { TeachersPage } from './pages/start/TeachersPage';
+import { TalentInfoPage } from './pages/talent-info/TalentInfoPage';
 import { ArtistPage } from './pages/tv/ArtistPage';
 import { TvPage } from './pages/tv/TvPage';
 
@@ -93,6 +94,8 @@ export function App() {
         <Route path="/tv" element={<Navigate to="/showcase" replace />} />
         <Route path="/schools/*" element={<SchoolSignIn />} />
         <Route path="/sign-in" element={<SignInPage />} />
+        {/* 1 in 360 Talent's details page; the Studio's is the landing page below. */}
+        <Route path="/talent/*" element={<TalentInfoPage />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     );
