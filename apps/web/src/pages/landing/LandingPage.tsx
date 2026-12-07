@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { useAuth } from '../../auth/AuthContext';
 import { ArrangementHero } from './ArrangementHero';
-import { Placeholder } from './Placeholder';
+import { Screenshot } from './Screenshot';
 
 /**
  * Public landing page, shown to every signed-out visitor.
@@ -11,8 +11,7 @@ import { Placeholder } from './Placeholder';
  * The point it makes: Casperaki writes songs the way producers do —
  * recorded instruments, arrangement rules, a mix — with AI limited to
  * suggestions, so the user controls every part and no other artist's
- * recording ends up in the song. Image slots are placeholders until the
- * artwork arrives (see Placeholder).
+ * recording ends up in the song. Its pictures are screenshots of the app (see Screenshot).
  */
 export function LandingPage() {
   const { signIn } = useAuth();
@@ -203,7 +202,7 @@ const STEPS: ReadonlyArray<{ title: string; body: string; slot: string; note: st
   },
 ];
 
-function HowItWorks() {
+export function HowItWorks() {
   return (
     <section id="how" className="border-t border-white/[0.06] py-20 sm:py-28">
       <Wrap>
@@ -214,7 +213,7 @@ function HowItWorks() {
               <span className="landing-step-number" aria-hidden="true">{i + 1}</span>
               <h3 className="mt-4 text-[20px] font-semibold leading-snug text-white">{step.title}</h3>
               <p className="mt-3 text-[16px] leading-[1.6] text-white/65">{step.body}</p>
-              <Placeholder slot={step.slot} note={step.note} ratio="4 / 3" className="mt-6" />
+              <Screenshot slot={step.slot} note={step.note} ratio="4 / 3" className="mt-6" />
             </li>
           ))}
         </ol>
@@ -247,7 +246,7 @@ const CONTROLS: ReadonlyArray<{ title: string; body: string; slot: string; note:
   },
 ];
 
-function Control() {
+export function Control() {
   return (
     <section id="control" className="border-t border-white/[0.06] py-20 sm:py-28">
       <Wrap>
@@ -264,7 +263,7 @@ function Control() {
                 <h3 className="landing-subheading">{c.title}</h3>
                 <p className="mt-4 max-w-[48ch] text-[17px] leading-[1.65] text-white/70">{c.body}</p>
               </div>
-              <Placeholder slot={c.slot} note={c.note} ratio="16 / 10" />
+              <Screenshot slot={c.slot} note={c.note} ratio="16 / 10" />
             </div>
           ))}
         </div>
