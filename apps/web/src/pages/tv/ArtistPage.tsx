@@ -16,8 +16,12 @@ export function ArtistPage() {
   const [playing, setPlaying] = useState<string | undefined>(undefined);
   const artist = ARTISTS.find((a) => a.id === id);
   const top = useRef<HTMLDivElement>(null);
-  // a singer's page opens at its top, whatever was scrolled before (scrollIntoView moves whichever element scrolls)
-  useEffect(() => top.current?.scrollIntoView({ block: 'start' }), [id]);
+  // a singer's page opens at its top, whatever was scrolled before (scrollIntoView moves whichever element scrolls).
+  // A block body: the effect must return nothing, since newer browsers' scrollIntoView returns a promise and React
+  // would call it as the cleanup on leaving the page ("… is not a function").
+  useEffect(() => {
+    top.current?.scrollIntoView({ block: 'start' });
+  }, [id]);
   return (
     <div ref={top} className="landing tv-page min-h-full">
       <header className="flex items-center justify-between gap-6 px-5 py-5 sm:px-8">
