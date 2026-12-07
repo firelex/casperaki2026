@@ -163,6 +163,12 @@ describe('writeStageScript', () => {
     expect(repeatedLineProblems(lines, recent)).toEqual(['line 1 repeats "baby that chorus is a whole fireworks show" from a recent episode: write something new']);
   });
 
+  it('keeps a script still too long after its one correction (owner 2026-12-07: "just do the long script")', async () => {
+    const long = answer(valid().map((l) => ('vote' in l ? l : { ...l, text: `${l.text} ${words(40)}` })));
+    const script = await writeStageScript(fakeStreamChat([long, long]), facts, 'threeOne', votes, voices, new AbortController().signal);
+    expect(script.lines.length).toBe(valid().length);
+  });
+
   it('rejects a narrator or singer line', () => {
     const lines = [{ ...valid()[0]!, speaker: 'narrator' }, ...valid().slice(1).map((l) => ({ ...l, speaker: l.speaker.toLowerCase() }))] as unknown as StageLine[];
     expect(stageScriptProblems(lines, votes).join(' ')).toMatch(/narrator/u);

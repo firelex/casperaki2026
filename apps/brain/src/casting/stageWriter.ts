@@ -93,7 +93,8 @@ export function repeatedLineProblems(lines: readonly StageLine[], recent: Recent
 const WORN_OUT = ["Don't make me regret it", 'squeak'];
 
 /** The problems with a script's lines against the drawn votes (empty when it is good). */
-export function stageScriptProblems(lines: readonly StageLine[], votes: Readonly<Record<JudgeId, Vote>>): string[] {
+/** `maxWords`: the most spoken words the script may have (STAGE_WORDS; no limit once the writer was asked to shorten). */
+export function stageScriptProblems(lines: readonly StageLine[], votes: Readonly<Record<JudgeId, Vote>>, maxWords: number = STAGE_WORDS[1]): string[] {
   const problems: string[] = [];
   for (const [i, l] of lines.entries()) {
     if (!JUDGES.some((j) => j.id === l.speaker)) problems.push(`line ${i + 1} is spoken by "${l.speaker}", who is not one of the four judges: only Ice, Nicky, Love and Bob speak`);
@@ -120,7 +121,7 @@ export function stageScriptProblems(lines: readonly StageLine[], votes: Readonly
   const iceFirst = lines.findIndex((l) => l.speaker === 'ice');
   if (iceFirst < 0 || iceFirst >= firstOther) problems.push('Ice must speak, to start the vote round, before the first other judge votes');
   const total = wordCount(lines);
-  if (total < STAGE_WORDS[0] || total > STAGE_WORDS[1]) problems.push(`the script has ${total} spoken words; it must have ${STAGE_WORDS[0]} to ${STAGE_WORDS[1]}`);
+  if (total < STAGE_WORDS[0] || total > maxWords) problems.push(`the script has ${total} spoken words; it must have ${STAGE_WORDS[0]} to ${STAGE_WORDS[1]}`);
   return problems;
 }
 
@@ -256,9 +257,9 @@ export async function writeStageScript(
     return answer;
   };
   const base = messages(facts, outcome, votes, voices);
-  const check = (answer: string) => {
+  const check = (answer: string, maxWords: number = STAGE_WORDS[1]) => {
     const { lines, problems, malformed } = readAnswer(answer, facts);
-    return { lines, problems: malformed ? problems : [...problems, ...stageScriptProblems(lines, votes), ...repeatedLineProblems(lines, voices.recent)] };
+    return { lines, problems: malformed ? problems : [...problems, ...stageScriptProblems(lines, votes, maxWords), ...repeatedLineProblems(lines, voices.recent)] };
   };
 
   const first = await ask(base);
@@ -266,7 +267,8 @@ export async function writeStageScript(
   let lines = a.lines;
   if (a.problems.length > 0) {
     const again = await ask([...base, { role: 'assistant', content: first }, { role: 'user', content: `Your script breaks these rules:\n- ${a.problems.join('\n- ')}\nWrite the whole script again, with every problem fixed, as JSON only.` }]);
-    const b = check(again);
+    // A corrected script still too long is kept (owner 2026-12-07: "just do the long script"): only a longer video.
+    const b = check(again, Number.POSITIVE_INFINITY);
     if (b.problems.length > 0) {
       throw new Error(
         `casting writer: the stage script still breaks its rules after one correction: ${b.problems.join('; ')} (the first answer's problems: ${a.problems.join('; ')}). The corrected answer: ${again} The first answer: ${first}`,
