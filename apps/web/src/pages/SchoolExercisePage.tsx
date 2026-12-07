@@ -25,7 +25,8 @@ const NAV_LINK =
 /**
  * One exercise of a school (docs/superpowers/specs/2026-11-29-piano-school-design.md): its title and what it teaches, the
  * score, and below it the instrument being played. Play starts the music at once; the score and the instrument follow;
- * the child then plays along on their own (Casperaki does not listen). Fits a tablet without page scroll: the score
+ * the child then plays along on their own. A school that listens (the piano school with a MIDI keyboard) follows the
+ * child instead of the clock. Fits a tablet without page scroll: the score
  * scrolls on its own, the instrument gets the rest.
  */
 export function SchoolExercisePage<E extends SchoolExercise>({ school }: { school: School<E> }) {
@@ -273,7 +274,8 @@ function ExercisePractice<E extends SchoolExercise>({
       ) : null}
     </nav>
   );
-  const fullButton = !view.score ? null : (
+  // Full screen is for reading the score; an item without one offers no way in, but always a way out.
+  const fullButton = !view.score && !full ? null : (
     <button type="button" onClick={onToggleFull} className={NAV_LINK} title={full ? 'Leave full screen (Esc)' : 'The score on the whole screen'}>
       {full ? 'Exit full screen' : '⛶ Full screen'}
     </button>
@@ -328,9 +330,14 @@ function ExercisePractice<E extends SchoolExercise>({
         </div>
         {alerts}
         {listen?.bar}
-        <FittedScore bars={exercise.bars} lineUnits={school.lineUnits}>
-          {(layout) => <school.Score exercise={exercise} beat={shownBeat} layout={layout} />}
-        </FittedScore>
+        {view.score ? (
+          <FittedScore bars={exercise.bars} lineUnits={school.lineUnits}>
+            {(layout) => <school.Score exercise={exercise} beat={shownBeat} layout={layout} />}
+          </FittedScore>
+        ) : school.Lesson ? (
+          // A Learn page reached in full screen (Next keeps full screen): its explanation in place of a score.
+          <school.Lesson exercise={exercise} {...(listen ? { listen } : {})} />
+        ) : null}
         {showHands ? instrument : null}
       </main>
     );

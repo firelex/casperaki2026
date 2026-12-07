@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseMidi, watchMidi, type MidiStatus } from '../src/schools/piano/midi'
-import { pianoZones } from '../src/schools/piano/pianoVoice'
+import { PianoVoice, pianoZones } from '../src/schools/piano/pianoVoice'
 
 describe('reading a MIDI keyboard', () => {
   it('reads note-on, note-off and note-on with velocity 0, on any channel, and nothing else', () => {
@@ -56,5 +56,55 @@ describe('the piano sampler', () => {
   })
   it('throws when the song has no piano samples', () => {
     expect(() => pianoZones([JSON.stringify({ name: 'Drums', type: 'drums', samples: [] })], [])).toThrow(/piano/)
+  })
+})
+
+describe('the piano voice', () => {
+  // A stand-in AudioContext: records the sources started and stopped.
+  function fakeContext(state: 'suspended' | 'running') {
+    const started: number[] = []
+    const stopped: number[] = []
+    const ctx = {
+      state,
+      currentTime: 0,
+      destination: {},
+      resume: async () => { ctx.state = 'running' },
+      decodeAudioData: async () => ({}),
+      createBufferSource: () => {
+        const src = { buffer: null, playbackRate: { value: 1 }, connect: (g: unknown) => g, start: () => started.push(1), stop: () => stopped.push(1) }
+        return src
+      },
+      createGain: () => ({ gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: (d: unknown) => d }),
+    }
+    return { ctx, started, stopped }
+  }
+  const payload = {
+    insts: [JSON.stringify({ name: 'Piano', type: 'keys', samples: [{ id: 1, note: 'C4', type: 'longNote' }] })],
+    samples: [{ key: '1', kind: 'tonal', url: '/s/1.ogg' }],
+  }
+  const loadWith = async (state: 'suspended' | 'running') => {
+    const f = fakeContext(state)
+    const v = new PianoVoice(() => f.ctx as unknown as AudioContext, async () => new ArrayBuffer(1))
+    await v.load(payload as never, new AbortController().signal)
+    return { v, ...f }
+  }
+
+  it('sounds nothing while the browser has not let it play yet, and says it needs a tap', async () => {
+    const { v, started } = await loadWith('suspended')
+    expect(v.needsTap).toBe(true)
+    v.noteOn(60, 100)
+    expect(started).toHaveLength(0)
+    await v.unlock()
+    expect(v.needsTap).toBe(false)
+    v.noteOn(60, 100)
+    expect(started).toHaveLength(1)
+  })
+
+  it('stops every sounding key at once (the keyboard unplugged)', async () => {
+    const { v, stopped } = await loadWith('running')
+    v.noteOn(60, 100)
+    v.noteOn(64, 100)
+    v.allOff()
+    expect(stopped).toHaveLength(2)
   })
 })

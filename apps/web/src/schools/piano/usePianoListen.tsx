@@ -52,6 +52,10 @@ export function usePianoListen(
   const [voiceError, setVoiceError] = useState<string | undefined>(undefined)
   const lastNoteAt = useRef(0)
   const pauseSaid = useRef(false)
+  // The browser lets the piano sound only after a tap or key press on the page.
+  const [needsTap, setNeedsTap] = useState(false)
+  // Notes the tutor is about to play or is playing: cancelled when the page goes.
+  const timers = useRef(new Set<() => void>())
 
   const say = useCallback((s: Situation, slots: Readonly<Record<string, string>> = {}) => setSaid(picker.current.pick(s, slots)), [])
 
@@ -62,6 +66,7 @@ export function usePianoListen(
       const ac = new AbortController()
       const payload = await loadPayload(ac.signal)
       await pianoVoice.load(payload, ac.signal)
+      setNeedsTap(pianoVoice.needsTap)
     })().catch((err: unknown) => {
       const why = err instanceof Error ? err.message : String(err)
       setVoiceError(`The piano sound could not be loaded: ${why}`)
@@ -89,15 +94,25 @@ export function usePianoListen(
     lastNoteAt.current = Date.now()
     pauseSaid.current = false
     const others = new Set([...held.current].filter((p) => p !== n.pitch))
-    const out = hear(m, n.pitch, others)
+    const out = hear(m, n.pitch, others, performance.now())
     modelRef.current = out.model
     setModel(out.model)
     if (out.action) {
       say(out.action.say, out.action.slots)
       setHighlight(out.action.highlight)
       const p = out.action.playPitch
-      if (p !== undefined) setTimeout(() => sounded(() => pianoVoice.play(p)), PLAY_AFTER_MS)
-    } else if (out.model.follow.at !== m.follow.at) {
+      if (p !== undefined) {
+        let stop: (() => void) | undefined
+        const id = setTimeout(() => sounded(() => (stop = pianoVoice.play(p))), PLAY_AFTER_MS)
+        const cancel = () => {
+          clearTimeout(id)
+          stop?.()
+        }
+        timers.current.add(cancel)
+      }
+    } else if (out.settled) {
+      // Back on track with nothing new to say: the last correction and the lit key go.
+      setSaid(undefined)
       setHighlight(undefined)
     }
   }
@@ -108,6 +123,36 @@ export function usePianoListen(
   useEffect(() => {
     if (connected) void loadVoice().catch(() => {})
   }, [connected, loadVoice])
+
+  // The keyboard gone: keys held down at that moment never sent their release.
+  useEffect(() => {
+    if (connected) return
+    held.current.clear()
+    setHeldList([])
+    if (pianoVoice.loaded) pianoVoice.allOff()
+  }, [connected])
+
+  // The first tap or key press on the page lets the piano sound.
+  useEffect(() => {
+    if (!needsTap) return
+    const unlock = () => void pianoVoice.unlock().then(() => setNeedsTap(pianoVoice.needsTap))
+    window.addEventListener('pointerdown', unlock)
+    window.addEventListener('keydown', unlock)
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [needsTap])
+
+  // Leaving the page: nothing goes on sounding.
+  useEffect(
+    () => () => {
+      for (const cancel of timers.current) cancel()
+      timers.current.clear()
+      if (pianoVoice.loaded) pianoVoice.allOff()
+    },
+    [],
+  )
 
   // The first words, once the keyboard is there.
   const greeted = useRef(false)
@@ -144,6 +189,11 @@ export function usePianoListen(
   const done = model.follow.done
   const bar = (
     <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line/60 px-4 py-2" data-listen-bar>
+      {connected && needsTap ? (
+        <button type="button" onClick={() => void pianoVoice.unlock().then(() => setNeedsTap(pianoVoice.needsTap))} className="inline-flex min-h-[44px] items-center rounded-full bg-amber-300 px-4 text-[15px] font-semibold text-black">
+          Tap here to hear the piano
+        </button>
+      ) : null}
       {statusText ? <span className={`text-[13px] ${connected ? 'text-emerald-200/80' : 'text-white/45'}`}>{statusText}</span> : null}
       {connected && said ? (
         <p className="rounded-[10px] bg-sky-400/15 px-3 py-1.5 text-[17px] font-medium text-sky-50" role="status" aria-live="polite">

@@ -3,13 +3,15 @@ import { VOLUME_1 } from '../src/schools/piano/volume1'
 import { beatOf, handOfIn, hear, newListen } from '../src/schools/piano/listening'
 
 const item = (n: number) => VOLUME_1.exercises[n - 1]!
+let clock = 0
+const t = () => (clock += 500)
 
 describe('listening to a child play an exercise', () => {
   it('starts at the first note, and the beat shown is the next note to play', () => {
     const e = item(18) // Tick, Tock: C D C D C D C D C
     const m = newListen(e)
     expect(beatOf(m)).toBe(0)
-    const a = hear(m, 60, new Set()).model
+    const a = hear(m, 60, new Set(), t()).model
     expect(beatOf(a)).toBe(1)
   })
 
@@ -18,7 +20,7 @@ describe('listening to a child play an exercise', () => {
     let m = newListen(e)
     const says: (string | undefined)[] = []
     for (const p of [60, 62, 60, 64, 62, 60]) {
-      const out = hear(m, p, new Set())
+      const out = hear(m, p, new Set(), t())
       m = out.model
       says.push(out.action?.say)
     }
@@ -26,10 +28,10 @@ describe('listening to a child play an exercise', () => {
     expect(says[3]).toBe('wrongHigher')
     expect(beatOf(m)).toBe(5)
     // The child goes back to the start of the bar 1... C is also step 6's key, so it is played on.
-    const back = hear(m, 64, new Set())
+    const back = hear(m, 64, new Set(), t())
     expect(back.action?.say).toBe('wrongHigher')
     let end = m
-    for (const p of [62, 60, 62, 60]) end = hear(end, p, new Set()).model
+    for (const p of [62, 60, 62, 60]) end = hear(end, p, new Set(), t()).model
     expect(end.follow.done).toBe(true)
     expect(beatOf(end)).toBeUndefined()
   })
@@ -39,7 +41,7 @@ describe('listening to a child play an exercise', () => {
     let m = newListen(c)
     const ticks: number[] = []
     for (const p of [60, 60, 60, 62, 64, 60, 59, 57]) {
-      const out = hear(m, p, new Set())
+      const out = hear(m, p, new Set(), t())
       m = out.model
       if (out.ticked !== undefined) ticks.push(out.ticked)
     }
@@ -56,5 +58,18 @@ describe('listening to a child play an exercise', () => {
 
   it('throws for an item with nothing to play', () => {
     expect(() => newListen(item(1))).toThrow(/nothing to play/)
+  })
+})
+
+describe('what stays on screen', () => {
+  it('a right note with nothing new to say clears the last correction', () => {
+    let m = newListen(VOLUME_1.exercises[17]!)
+    m = hear(m, 60, new Set(), 100_000).model
+    const wrong = hear(m, 64, new Set(), 100_500)
+    expect(wrong.action?.say).toBe('wrongHigher')
+    expect(wrong.settled).toBe(false)
+    const right = hear(wrong.model, 62, new Set(), 101_000)
+    expect(right.action).toBeUndefined()
+    expect(right.settled).toBe(true)
   })
 })

@@ -39,7 +39,7 @@ describe('piano school volume 1: Finding the Keys', () => {
     expect(pitches(18)).toEqual([60, 62, 60, 62, 60, 62, 60, 62, 60])
     expect(item(19).source).toBe('Beyer Op. 101, No. 2')
     expect(item(19).meter).toBe(3)
-    expect(pitches(19)).toEqual([60, 62, 64, 60, 62, 64, 62])
+    expect(pitches(19)).toEqual([60, 62, 64, 60, 62, 64, 60])
     expect(item(20).source).toBe('Beyer Op. 101, No. 3')
     expect(pitches(20)).toEqual([64, 62, 60, 64, 62, 60, 64])
     expect(item(21).source).toBe('Beyer Op. 101, No. 4')

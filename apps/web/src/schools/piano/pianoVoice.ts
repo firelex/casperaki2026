@@ -43,36 +43,55 @@ export function pianoZones(insts: readonly string[], samples: readonly PlaybackS
 
 const RELEASE_SEC = 0.25
 
-/** Sounds piano keys at once. `load` first (from a piano exercise's payload); the AudioContext starts on a user gesture. */
+/** Sounds piano keys at once. `load` first (from a piano exercise's payload). Browsers let a page make sound only after
+ *  the person has touched it: until then (`needsTap`) keys are not sounded (the page asks for a tap) rather than queued
+ *  to burst out together later; `unlock` on the first tap or key press. */
 export class PianoVoice {
   private ctx: AudioContext | undefined
   private zones: ReturnType<typeof pianoZones> | undefined
   private readonly buffers = new Map<string, AudioBuffer>()
   private readonly sounding = new Map<number, { src: AudioBufferSourceNode; gain: GainNode }>()
 
+  constructor(
+    private readonly makeContext: () => AudioContext = () => new AudioContext(),
+    private readonly fetchBytes: (url: string, signal: AbortSignal) => Promise<ArrayBuffer> = async (url, signal) => {
+      const res = await fetch(url, { signal })
+      if (!res.ok) throw new Error(`PianoVoice: ${url} answered ${res.status}`)
+      return res.arrayBuffer()
+    },
+  ) {}
+
   get loaded(): boolean {
     return this.zones !== undefined
   }
 
-  async load(payload: PlaybackPayload, signal: AbortSignal): Promise<void> {
+  /** Loaded, but the browser does not let it sound until the person taps the page. */
+  get needsTap(): boolean {
+    return this.ctx !== undefined && this.ctx.state !== 'running'
+  }
+
+  async load(payload: Pick<PlaybackPayload, 'insts' | 'samples'>, signal: AbortSignal): Promise<void> {
     const zones = pianoZones(payload.insts, payload.samples)
-    this.ctx ??= new AudioContext()
+    this.ctx ??= this.makeContext()
     const ctx = this.ctx
     await Promise.all(
       zones.list.map(async (z) => {
         if (this.buffers.has(z.url)) return
-        const res = await fetch(z.url, { signal })
-        if (!res.ok) throw new Error(`PianoVoice: ${z.url} answered ${res.status}`)
-        this.buffers.set(z.url, await ctx.decodeAudioData(await res.arrayBuffer()))
+        this.buffers.set(z.url, await ctx.decodeAudioData(await this.fetchBytes(z.url, signal)))
       }),
     )
     this.zones = zones
   }
 
+  /** Lets it sound (called on a tap or key press on the page). */
+  async unlock(): Promise<void> {
+    if (this.ctx && this.ctx.state !== 'running') await this.ctx.resume()
+  }
+
   noteOn(pitch: number, velocity: number): void {
     if (!this.zones || !this.ctx) throw new Error('PianoVoice: noteOn before the piano was loaded')
+    if (this.needsTap) return
     const ctx = this.ctx
-    if (ctx.state === 'suspended') void ctx.resume()
     this.noteOff(pitch)
     const zone = this.zones.nearest(pitch)
     const src = ctx.createBufferSource()
@@ -95,10 +114,19 @@ export class PianoVoice {
     v.src.stop(t + RELEASE_SEC + 0.02)
   }
 
-  /** A key played for the child: struck, held `seconds`, released. */
-  play(pitch: number, seconds = 1.2): void {
+  /** Every sounding key released (the keyboard unplugged, the page left). */
+  allOff(): void {
+    for (const pitch of [...this.sounding.keys()]) this.noteOff(pitch)
+  }
+
+  /** A key played for the child: struck, held `seconds`, released. Returns the function that cancels it. */
+  play(pitch: number, seconds = 1.2): () => void {
     this.noteOn(pitch, 90)
-    setTimeout(() => this.noteOff(pitch), seconds * 1000)
+    const id = setTimeout(() => this.noteOff(pitch), seconds * 1000)
+    return () => {
+      clearTimeout(id)
+      this.noteOff(pitch)
+    }
   }
 }
 

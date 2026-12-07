@@ -448,7 +448,7 @@ const EXERCISES: Exercise[] = [
     notes: R(0, [
       [C, 1, 1, 'Hop,'], [D, 2, 1, 'hop,'], [E, 3, 1, 'hop,'],
       [C, 1, 1, 'hop,'], [D, 2, 1, 'hop,'], [E, 3, 1, 'hop,'],
-      [D, 2, 3, 'stop!'],
+      [C, 1, 3, 'stop!'],
     ]),
   },
   {

@@ -44,10 +44,19 @@ export function beatOf(m: ListenModel): number | undefined {
   return m.follow.done ? undefined : m.steps[m.follow.at]!.start
 }
 
-/** A key the child played: the new model, what the tutor says or does, and the check-up task it ticked. */
-export function hear(m: ListenModel, pitch: number, held: ReadonlySet<number>): { model: ListenModel; action?: TutorAction; ticked?: number } {
+/** A key the child played at `time` (ms): the new model, what the tutor says or does, and the check-up task it ticked. */
+/** What hearing a key gives: the new model, what the tutor says or does, the check-up task it ticked, and whether the
+ *  child is back on track with nothing new to say (the last correction can go). */
+export interface Heard {
+  readonly model: ListenModel
+  readonly action?: TutorAction
+  readonly ticked?: number
+  readonly settled: boolean
+}
+
+export function hear(m: ListenModel, pitch: number, held: ReadonlySet<number>, time: number): Heard {
   const was = m.follow.at
-  const f = follow(m.steps, m.follow, pitch, held)
+  const f = follow(m.steps, m.follow, pitch, held, time)
   // The note the event is about: the one expected before this key (for a wrong note, the one still expected).
   const about = f.event.kind === 'wrong' ? f.event.step : Math.min(was, m.steps.length - 1)
   const step = m.steps[about]!
@@ -68,7 +77,8 @@ export function hear(m: ListenModel, pitch: number, held: ReadonlySet<number>): 
   const model: ListenModel = { ...m, follow: f.state, tutor: t.state, ticks }
   // On a check-up, a tick is praised as a tick (the end of a task is not "the end of a line").
   const action = ticked !== undefined && f.event.kind !== 'done' ? { say: 'checkupTick' as const } : t.action
-  return { model, ...(action ? { action } : {}), ...(ticked !== undefined ? { ticked } : {}) }
+  const onTrack = f.event.kind === 'right' || f.event.kind === 'skip' || f.event.kind === 'restart'
+  return { model, ...(action ? { action } : {}), ...(ticked !== undefined ? { ticked } : {}), settled: onTrack && action === undefined }
 }
 
 /** The same item from the start again ("Again"). */
