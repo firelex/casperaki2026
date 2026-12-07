@@ -8,14 +8,15 @@ export interface ExerciseView {
   readonly handsInFull: boolean;
 }
 
-export type ExerciseViewAction = { type: 'enterFull' } | { type: 'leaveFull' } | { type: 'toggleHands' };
+/** `handsShown`: the school starts full screen with the instrument shown (the piano school, owner 2026-12-07). */
+export type ExerciseViewAction = { type: 'enterFull'; handsShown?: boolean } | { type: 'leaveFull' } | { type: 'toggleHands' };
 
 export const INITIAL_VIEW: ExerciseView = { full: false, handsInFull: false };
 
 export function viewReducer(view: ExerciseView, action: ExerciseViewAction): ExerciseView {
   switch (action.type) {
     case 'enterFull':
-      return { full: true, handsInFull: false };
+      return { full: true, handsInFull: action.handsShown === true };
     case 'leaveFull':
       return { full: false, handsInFull: false };
     case 'toggleHands':

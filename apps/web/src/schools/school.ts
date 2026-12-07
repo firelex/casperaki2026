@@ -91,6 +91,8 @@ export interface School<E extends SchoolExercise> extends SchoolCatalogue<E> {
   readonly lineUnits: number;
   /** The instrument being played, filling its box. */
   readonly Instrument: ComponentType<{ exercise: E; beat: number | undefined; bpm: number; threeD: boolean; listen?: ListenState }>;
+  /** Full screen starts with the instrument shown under the score (else hidden until its button is pressed). */
+  readonly instrumentInFullScreen?: boolean;
   /** The full-screen button that shows the instrument. */
   readonly instrumentName: string;
   /** The switch between the 3D instrument and a flat one, for a school that has both. */

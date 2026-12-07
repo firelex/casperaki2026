@@ -48,6 +48,8 @@ export const PIANO: School<Exercise> = {
   },
   lineUnits: 175,
   instrumentName: 'Hands',
+  // Owner 2026-12-07: full screen shows the score and the keys/hands together.
+  instrumentInFullScreen: true,
   Settings: PianoSettings,
   Lesson: ({ exercise, listen }) => <LessonPanel exercise={exercise} {...(listen?.ticks ? { heard: listen.ticks } : {})} />,
   itemView: (e) => ({ play: e.notes.length > 0, score: e.kind !== 'learn' }),

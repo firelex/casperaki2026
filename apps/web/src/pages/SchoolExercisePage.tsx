@@ -44,7 +44,7 @@ export function SchoolExercisePage<E extends SchoolExercise>({ school }: { schoo
   useEffect(() => {
     const onChange = () => {
       const inFull = document.fullscreenElement !== null && document.fullscreenElement === root.current;
-      dispatch({ type: inFull ? 'enterFull' : 'leaveFull' });
+      dispatch(inFull ? { type: 'enterFull', handsShown: school.instrumentInFullScreen === true } : { type: 'leaveFull' });
     };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);

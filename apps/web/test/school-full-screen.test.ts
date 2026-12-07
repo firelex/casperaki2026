@@ -25,6 +25,14 @@ describe('the exercise page in full screen', () => {
     expect(handsShown(viewReducer(left, { type: 'enterFull' }))).toBe(false);
   });
 
+  it('a school can start full screen with the hands shown (the piano school: score and keys/hands together)', () => {
+    const full = viewReducer(INITIAL_VIEW, { type: 'enterFull', handsShown: true });
+    expect(handsShown(full)).toBe(true);
+    expect(handsShown(viewReducer(full, { type: 'toggleHands' }))).toBe(false);
+    const again = viewReducer(viewReducer(full, { type: 'leaveFull' }), { type: 'enterFull', handsShown: true });
+    expect(handsShown(again)).toBe(true);
+  });
+
   it('the Hands button is only for full screen', () => {
     expect(() => viewReducer(INITIAL_VIEW, { type: 'toggleHands' })).toThrow(/only in full screen/u);
   });
