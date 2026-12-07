@@ -297,7 +297,7 @@ function ExercisePractice<E extends SchoolExercise>({
     </>
   );
   const instrument = (
-    <div className={`min-h-0 ${full ? 'h-[40%] shrink-0' : 'flex-1'}`}>
+    <div className={full ? 'h-[40%] min-h-0 shrink-0' : 'min-h-[220px] flex-1'}>
       <school.Instrument exercise={exercise} beat={shownBeat} bpm={audioBpm} threeD={threeD} {...(listen ? { listen } : {})} />
     </div>
   );
@@ -369,7 +369,7 @@ function ExercisePractice<E extends SchoolExercise>({
       {listen?.bar}
 
       {view.score ? (
-        <div ref={scoreBox} className="mx-auto max-h-[45%] w-full max-w-[1400px] shrink-0 overflow-auto">
+        <div ref={scoreBox} className="mx-auto min-h-[120px] max-h-[45%] w-full max-w-[1400px] shrink overflow-auto">
           <school.Score exercise={exercise} beat={shownBeat} />
         </div>
       ) : null}

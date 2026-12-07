@@ -93,7 +93,7 @@ export const PIANO: School<Exercise> = {
     return (
       <div className="flex h-full flex-col px-2 pb-2">
         <div className="flex shrink-0 justify-center overflow-x-auto pt-1" aria-label="Computer keys">
-          {flat(0.9)}
+          {flat(0.7)}
         </div>
         <div className="min-h-0 flex-1">
           {live ? <PianoHand notes={liveNotesNow} beat={0.5} bpm={bpm} middleC /> : <PianoHand notes={notes} beat={beat} bpm={bpm} middleC />}

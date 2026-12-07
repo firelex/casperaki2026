@@ -43,7 +43,7 @@ export function LessonPanel({ exercise, heard }: { exercise: Exercise; heard?: r
         <img
           src={`${DRAWINGS}${exercise.drawing}`}
           alt=""
-          className={`shrink-0 rounded-[10px] bg-white object-contain ${learn ? 'h-[min(40vh,360px)] w-auto' : 'h-[min(20vh,170px)] w-auto'}`}
+          className={`shrink-0 rounded-[10px] bg-white object-contain ${learn ? 'h-[min(40vh,360px)] w-auto' : 'h-[min(13vh,120px)] w-auto'}`}
         />
       ) : null}
       <div className="flex min-w-0 max-w-[70ch] flex-col gap-2">
