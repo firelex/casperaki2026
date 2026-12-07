@@ -3,97 +3,67 @@ import { checkVolume } from '../src/schools/piano/checks'
 import { VOLUME_1 } from '../src/schools/piano/volume1'
 import { PIANO_SCHOOL } from '../src/schools/piano/volumes'
 
-const ex = (n: number) => {
+const item = (n: number) => {
   const e = VOLUME_1.exercises[n - 1]
-  if (!e || e.number !== n) throw new Error(`exercise ${n} is missing`)
+  if (!e || e.number !== n) throw new Error(`item ${n} is missing`)
   return e
 }
+const pitches = (n: number) => item(n).notes.map((x) => x.pitch)
 
-describe('piano school volume 1', () => {
+describe('piano school volume 1: Finding the Keys', () => {
   it('passes every check', () => {
     expect(checkVolume(VOLUME_1)).toEqual([])
   })
 
-  it('has 20 exercises numbered 1 to 20', () => {
-    expect(VOLUME_1.exercises.map((e) => e.number)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
+  it('has 25 items numbered 1 to 25, in the planned kinds', () => {
+    expect(VOLUME_1.exercises.map((e) => e.number)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1))
+    const kinds = 'L L P P P L L P P P P P P L P P L P P P P P P C R'.split(' ')
+    const name = { L: 'learn', P: 'piece', C: 'checkup', R: 'recital' } as const
+    expect(VOLUME_1.exercises.map((e) => e.kind)).toEqual(kinds.map((k) => name[k as keyof typeof name]))
   })
 
-  it('gives every exercise a title, a teaches line, words, 4 to 8 bars and a slow tempo', () => {
+  it('gives every item a parent note, a child line and a teaches line', () => {
     for (const e of VOLUME_1.exercises) {
-      expect(e.title.length, `exercise ${e.number} title`).toBeGreaterThan(0)
-      expect(e.teaches.length, `exercise ${e.number} teaches`).toBeGreaterThan(0)
-      expect(e.bars, `exercise ${e.number} bars`).toBeGreaterThanOrEqual(4)
-      expect(e.bars, `exercise ${e.number} bars`).toBeLessThanOrEqual(8)
-      expect(e.bpm, `exercise ${e.number} bpm`).toBeGreaterThanOrEqual(60)
-      expect(e.bpm, `exercise ${e.number} bpm`).toBeLessThanOrEqual(80)
-      expect(e.notes.every((n) => n.syllable !== undefined && n.syllable.length > 0), `exercise ${e.number} words`).toBe(true)
+      expect(e.parentNote.length, `item ${e.number}`).toBeGreaterThan(20)
+      expect(e.childLine.length, `item ${e.number}`).toBeGreaterThan(10)
+      expect(e.teaches.length, `item ${e.number}`).toBeGreaterThan(10)
     }
   })
 
-  it('starts with the right thumb alone on middle C in quarter notes', () => {
-    const e = ex(1)
-    expect(e.meter).toBe(4)
-    expect(e.notes.every((n) => n.hand === 'right' && n.pitch === 60 && n.finger === 1 && n.length === 1)).toBe(true)
+  it('reads from finger numbers up to item 16, from the staff from item 17', () => {
+    for (const e of VOLUME_1.exercises) expect(e.notation, `item ${e.number}`).toBe(e.number <= 16 ? 'fingers' : 'staff')
   })
 
-  it('gives exercise 2 to the left thumb on middle C in quarter notes', () => {
-    const e = ex(2)
-    expect(e.meter).toBe(4)
-    expect(e.notes.every((n) => n.hand === 'left' && n.pitch === 60 && n.finger === 1 && n.length === 1)).toBe(true)
+  it('plays Beyer Op. 101 Nos. 1-4 note for note (repeats written out), credited', () => {
+    expect(item(18).source).toBe('Beyer Op. 101, No. 1')
+    expect(pitches(18)).toEqual([60, 62, 60, 62, 60, 62, 60, 62, 60])
+    expect(item(19).source).toBe('Beyer Op. 101, No. 2')
+    expect(item(19).meter).toBe(3)
+    expect(pitches(19)).toEqual([60, 62, 64, 60, 62, 64, 62])
+    expect(item(20).source).toBe('Beyer Op. 101, No. 3')
+    expect(pitches(20)).toEqual([64, 62, 60, 64, 62, 60, 64])
+    expect(item(21).source).toBe('Beyer Op. 101, No. 4')
+    expect(pitches(21)).toEqual([60, 62, 64, 62, 60, 62, 64, 62, 60])
+    expect(item(18).notes.map((x) => x.finger)).toEqual([1, 2, 1, 2, 1, 2, 1, 2, 1])
   })
 
-  it('brings the dotted half note first in exercise 15, still in 4/4', () => {
-    const first = VOLUME_1.exercises.find((e) => e.notes.some((n) => n.length === 3))
-    expect(first?.number).toBe(15)
-    expect(first?.meter).toBe(4)
+  it('starts on the black keys before middle C', () => {
+    expect(pitches(3).every((p) => p === 61 || p === 63)).toBe(true)
+    expect(pitches(4).every((p) => [66, 68, 70].includes(p))).toBe(true)
+    expect(item(5).notes.every((x) => x.hand === 'left')).toBe(true)
+    expect(item(7).keys).toEqual([60])
   })
 
-  it('brings 3/4 time and the dotted half note in exercise 16', () => {
-    const e = ex(16)
-    expect(e.meter).toBe(3)
-    expect(e.notes.some((n) => n.length === 3)).toBe(true)
+  it('makes every check-up task playable, and the check-up plays its tasks', () => {
+    const c = item(24)
+    expect(c.tasks!.length).toBeGreaterThanOrEqual(3)
+    expect(c.notes).toEqual(c.tasks!.flatMap((t) => t.notes))
   })
 
-  it('ends with three songs where the hands take turns', () => {
-    for (const n of [18, 19, 20]) {
-      const hands = new Set(ex(n).notes.map((x) => x.hand))
-      expect(hands, `exercise ${n}`).toEqual(new Set(['right', 'left']))
-      expect(ex(n).newThing).toBe('review')
-    }
-  })
-
-  it('opens every exercise from 17 on with a dynamic', () => {
-    for (const e of VOLUME_1.exercises.slice(16)) {
-      const first = [...e.notes].sort((a, b) => a.start - b.start)[0]
-      expect(first.dynamic, `exercise ${e.number}`).toBeDefined()
-    }
-  })
-
-  it('does not end the volume on three waltzes', () => {
-    expect([18, 19, 20].map((n) => ex(n).meter)).toContain(4)
-  })
-
-  it('credits the well-known songs it uses', () => {
-    const credited = VOLUME_1.exercises.filter((e) => e.source !== undefined)
-    expect(credited.length).toBeGreaterThan(0)
-    for (const e of credited) expect(e.source?.length, `exercise ${e.number} source`).toBeGreaterThan(0)
-  })
-
-  it('ends every exercise on middle C', () => {
-    for (const e of VOLUME_1.exercises) {
-      const last = [...e.notes].sort((a, b) => a.start - b.start).at(-1)
-      expect(last?.pitch, `exercise ${e.number}`).toBe(60)
-    }
-  })
-
-  it('lists 8 volumes, ending with the minuet', () => {
-    expect(PIANO_SCHOOL.map((v) => v.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
-    expect(PIANO_SCHOOL[0]).toBe(VOLUME_1)
-    for (const v of PIANO_SCHOOL.slice(1)) {
-      expect(v.title.length).toBeGreaterThan(0)
-      expect(v.topic.length).toBeGreaterThan(0)
-      expect(v.exercises).toEqual([])
-    }
-    expect(PIANO_SCHOOL[7].topic).toMatch(/minuet/i)
+  it('has 8 volumes; volumes 2-8 are planned, empty', () => {
+    expect(PIANO_SCHOOL.map((v) => v.title)).toEqual([
+      'Finding the Keys', 'The Right Hand', 'The Left Hand', 'Both Hands Together', 'Further Afield', 'Quick Notes', 'The Bass Clef', 'First Recital',
+    ])
+    expect(PIANO_SCHOOL.slice(1).every((v) => v.exercises.length === 0)).toBe(true)
   })
 })

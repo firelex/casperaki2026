@@ -1,49 +1,51 @@
 import type { Volume } from './exercise'
 import { VOLUME_1 } from './volume1'
 
-/** The whole piano school. Only volume 1 has exercises yet; volumes 2-8 show their shape. */
+/** The whole piano school, built on Ferdinand Beyer's Vorschule im Klavierspiel Op. 101
+ *  (docs/superpowers/specs/2026-12-07-piano-school-beyer-design.md). Only volume 1 has items yet; volumes 2-8 show
+ *  their shape. */
 export const PIANO_SCHOOL: readonly Volume[] = [
   VOLUME_1,
   {
     number: 2,
-    title: 'Hands Together',
-    topic: 'Both hands play at once around middle C: one hand holds long notes while the other plays the tune.',
+    title: 'The Right Hand',
+    topic: "The right hand in C position, C to G: Beyer's exercises for the right hand, his first theme with variations, and folk songs.",
     exercises: [],
   },
   {
     number: 3,
-    title: 'The C Position',
-    topic: 'The left hand moves down to the C below: both hands in C position, and tunes passed between them.',
+    title: 'The Left Hand',
+    topic: "The left hand in C position below middle C, read on the bass staff: Beyer's exercises for the left hand and his second theme.",
     exercises: [],
   },
   {
     number: 4,
-    title: 'Quick Notes',
-    topic: 'Eighth notes in pairs, the upbeat, and the first tied notes.',
+    title: 'Both Hands Together',
+    topic: "Beyer's exercises for both hands, and the first pieces where both hands play at once.",
     exercises: [],
   },
   {
     number: 5,
-    title: 'The G Position',
-    topic: 'The hands move to new homes on G: new keys, the first hand moves, and songs that end on G.',
+    title: 'Further Afield',
+    topic: 'Notes beyond the five-finger position: the hands reach up and down the staff.',
     exercises: [],
   },
   {
     number: 6,
-    title: 'The First Black Key',
-    topic: 'F sharp in the G position, then B flat: sharps, flats and naturals.',
+    title: 'Quick Notes',
+    topic: 'Eighth notes, in exercises and pieces for both hands.',
     exercises: [],
   },
   {
     number: 7,
-    title: 'Smooth and Short',
-    topic: 'Legato and staccato, slurs, getting louder and softer, and stretching out of the five-finger position.',
+    title: 'The Bass Clef',
+    topic: 'The bass clef in full, and the treble and bass clefs side by side.',
     exercises: [],
   },
   {
     number: 8,
-    title: 'The Little Minuet',
-    topic: 'Phrasing in 3/4 with both hands together, ending with a simple two-hand minuet.',
+    title: 'First Recital',
+    topic: 'Pieces in eighth notes for both hands, ending with a recital.',
     exercises: [],
   },
 ]

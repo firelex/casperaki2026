@@ -54,7 +54,7 @@ describe.each([
 
   it('opens every exercise of volume 1 from its card', () => {
     const cards = at(`/schools/${id}/1`);
-    expect(cards.match(/data-exercise-card/gu)).toHaveLength(20);
+    expect(cards.match(/data-exercise-card/gu)).toHaveLength(volumes[0]!.exercises.length);
     for (const e of volumes[0]!.exercises) {
       expect(cards).toContain(`href="/schools/${id}/1/${e.number}"`);
       expect(text(at(`/schools/${id}/1/${e.number}`))).toContain(e.teaches);
@@ -63,16 +63,16 @@ describe.each([
 });
 
 describe('a volume page', () => {
-  it('lists volume 1’s 20 exercises as cards: number, title and what each teaches, each a link', () => {
+  it('lists volume 1’s 25 items as cards: number, title and what each teaches, each a link', () => {
     const html = at('/schools/piano/1');
     const v1 = PIANO_SCHOOL[0]!;
-    expect(v1.exercises).toHaveLength(20);
+    expect(v1.exercises).toHaveLength(25);
     for (const e of v1.exercises) {
       expect(html).toContain(`href="/schools/piano/1/${e.number}"`);
       expect(text(html)).toContain(e.title);
       expect(text(html)).toContain(e.teaches);
     }
-    expect(html.match(/data-exercise-card/gu)).toHaveLength(20);
+    expect(html.match(/data-exercise-card/gu)).toHaveLength(25);
   });
 
   it('names an unknown volume in an error', () => {
@@ -114,7 +114,7 @@ describe('an exercise page', () => {
     expect(html).toContain('aria-label="Previous exercise"');
     expect(html).toContain('href="/schools/piano/1/3"');
     // the last has no next one
-    expect(at('/schools/piano/1/20')).not.toContain('Next exercise');
+    expect(at('/schools/piano/1/25')).not.toContain('Next exercise');
   });
 
   it('credits a public-domain melody when the exercise uses one (none in volume 1 does yet)', () => {
@@ -125,9 +125,9 @@ describe('an exercise page', () => {
   });
 
   it('names an unknown exercise (or volume) in an error', () => {
-    expect(text(at('/schools/piano/1/21'))).toContain('Volume 1 of the piano school has no exercise "21".');
+    expect(text(at('/schools/piano/1/26'))).toContain('Volume 1 of the piano school has no exercise "26".');
     expect(text(at('/schools/piano/7/1'))).toContain('Volume 7 of the piano school has no exercise "1".');
-    expect(at('/schools/piano/1/21')).toContain('role="alert"');
+    expect(at('/schools/piano/1/26')).toContain('role="alert"');
   });
 });
 

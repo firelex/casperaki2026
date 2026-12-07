@@ -1,77 +1,224 @@
-import type { Allowed, Exercise, Hand, SchoolNote, Volume } from './exercise'
+import { MIDDLE_C_POSITION, type Allowed, type Exercise, type Hand, type Position, type SchoolNote, type Volume } from './exercise'
 
-// Volume 1 of the piano school: "Middle C and its neighbours". Written by hand, note by note.
+// Volume 1 of the piano school: "Finding the Keys" (docs/superpowers/specs/2026-12-07-piano-school-beyer-design.md).
+// For a child from the age of 3: finger numbers, the black-key groups and middle C first, played from finger numbers;
+// then the staff, and the first exercises of Ferdinand Beyer's Vorschule im Klavierspiel Op. 101 (public domain), note
+// for note, with sing-along words of our own. Written by hand, note by note.
 //
-// Position: both thumbs share middle C. Right hand C D E F G = fingers 1-5; left hand C B A G F = fingers 1-5.
-// Syllables: a syllable that ends in "-" carries on into the next note's syllable ("Mid-" "dle").
+// Syllables: a syllable that ends in "-" carries on into the next note's syllable ("Kit-" "ten").
 
-// Right hand keys.
+// Middle-C position keys (both thumbs on middle C).
 const C = 60
 const D = 62
 const E = 64
-const F = 65
-const G = 67
-// Left hand keys below middle C (middle C is C for both hands).
 const B3 = 59
 const A3 = 57
-const G3 = 55
-const F3 = 53
 
 type Finger = SchoolNote['finger']
-type Dyn = NonNullable<SchoolNote['dynamic']>
-/** One played note: pitch, finger, length in beats, syllable, and an optional dynamic. */
-type Played = readonly [pitch: number, finger: Finger, length: number, syllable: string, dynamic?: Dyn]
-/** A rest of the given length in beats. */
-type Rest = readonly ['rest', number]
+/** One played note: pitch, finger, length in beats, syllable. */
+type Played = readonly [pitch: number, finger: Finger, length: number, syllable?: string]
 
-/** Lays one hand's phrase out from `start`, each item following the one before. */
-function phrase(hand: Hand, start: number, items: readonly (Played | Rest)[]): SchoolNote[] {
+/** Lays one hand's phrase out from `start`, each note following the one before. */
+function phrase(hand: Hand, start: number, items: readonly Played[]): SchoolNote[] {
   const out: SchoolNote[] = []
   let at = start
-  for (const item of items) {
-    if (item[0] === 'rest') {
-      at += item[1]
-      continue
-    }
-    const [pitch, finger, length, syllable, dynamic] = item
-    out.push({ hand, pitch, start: at, length, finger, syllable, ...(dynamic ? { dynamic } : {}) })
+  for (const [pitch, finger, length, syllable] of items) {
+    out.push({ hand, pitch, start: at, length, finger, ...(syllable !== undefined ? { syllable } : {}) })
     at += length
   }
   return out
 }
-const R = (start: number, items: readonly (Played | Rest)[]) => phrase('right', start, items)
-const L = (start: number, items: readonly (Played | Rest)[]) => phrase('left', start, items)
+const R = (start: number, items: readonly Played[]) => phrase('right', start, items)
+const L = (start: number, items: readonly Played[]) => phrase('left', start, items)
 
+// The black-key positions of the first tunes.
+const TWO_BLACK_RIGHT: Position = { right: { 61: 2, 63: 3 }, left: {} }
+const THREE_BLACK_RIGHT: Position = { right: { 66: 2, 68: 3, 70: 4 }, left: {} }
+const THREE_BLACK_LEFT: Position = { right: {}, left: { 58: 2, 56: 3, 54: 4 } }
 
-// What is allowed "so far", step by step. Each step changes one thing.
-const SO_FAR_1: Allowed = { right: [C], left: [], lengths: [1], rests: false, meters: [4], dynamics: false, leaps: false }
-const SO_FAR_2: Allowed = { ...SO_FAR_1, left: [C] }
-const SO_FAR_3: Allowed = { ...SO_FAR_2, right: [C, D] }
-const SO_FAR_4: Allowed = { ...SO_FAR_3, left: [C, B3] }
-const SO_FAR_5: Allowed = { ...SO_FAR_4, right: [C, D, E] }
-const SO_FAR_6: Allowed = { ...SO_FAR_5, left: [C, B3, A3] }
-const SO_FAR_7: Allowed = { ...SO_FAR_6, lengths: [1, 2] }
-const SO_FAR_8: Allowed = { ...SO_FAR_7, leaps: true }
-const SO_FAR_9: Allowed = { ...SO_FAR_8, right: [C, D, E, F] }
-const SO_FAR_10: Allowed = { ...SO_FAR_9, left: [C, B3, A3, G3] }
-const SO_FAR_11: Allowed = { ...SO_FAR_10, lengths: [1, 2, 4] }
-const SO_FAR_12: Allowed = { ...SO_FAR_11, right: [C, D, E, F, G] }
-const SO_FAR_13: Allowed = { ...SO_FAR_12, left: [C, B3, A3, G3, F3] }
-const SO_FAR_14: Allowed = { ...SO_FAR_13, rests: true }
-const SO_FAR_15: Allowed = { ...SO_FAR_14, lengths: [1, 2, 3, 4] }
-const SO_FAR_16: Allowed = { ...SO_FAR_15, meters: [4, 3] }
-const SO_FAR_17: Allowed = { ...SO_FAR_16, dynamics: true }
+// What each piece may use. Each step changes one thing.
+const A_3: Allowed = { right: [61, 63], left: [], lengths: [1, 2], rests: false, meters: [4], dynamics: false, leaps: true, blackKeys: true }
+const A_4: Allowed = { ...A_3, right: [66, 68, 70] }
+const A_5: Allowed = { ...A_3, right: [], left: [54, 56, 58] }
+const A_8: Allowed = { ...A_3, right: [C], left: [] }
+const A_9: Allowed = { ...A_8, left: [C] }
+const A_10: Allowed = { ...A_9, right: [C, D] }
+const A_11: Allowed = { ...A_10, left: [C, B3] }
+const A_12: Allowed = { ...A_11, right: [C, D, E] }
+const A_13: Allowed = { ...A_12, left: [C, B3, A3] }
+const A_15: Allowed = { ...A_13, lengths: [1, 2, 4] }
+const A_16: Allowed = { ...A_15, lengths: [1, 2, 3, 4] }
+const A_19: Allowed = { ...A_16, meters: [4, 3] }
+
+/** A Learn page: it explains; any notes are only there to listen to. */
+function learn(fields: Pick<Exercise, 'number' | 'title' | 'teaches' | 'parentNote' | 'childLine' | 'paragraphs'> & Partial<Pick<Exercise, 'keys' | 'notes' | 'bars' | 'notation'>>): Exercise {
+  return {
+    kind: 'learn',
+    meter: 4,
+    bpm: 72,
+    bars: 1,
+    notes: [],
+    allowed: A_3,
+    newThing: 'review',
+    position: MIDDLE_C_POSITION,
+    notation: 'fingers',
+    ...fields,
+  }
+}
+
+const MARY = () =>
+  R(0, [
+    [E, 3, 1, 'Ma-'], [D, 2, 1, 'ry'], [C, 1, 1, 'had'], [D, 2, 1, 'a'],
+    [E, 3, 1, 'lit-'], [E, 3, 1, 'tle'], [E, 3, 2, 'lamb,'],
+    [D, 2, 1, 'lit-'], [D, 2, 1, 'tle'], [D, 2, 2, 'lamb,'],
+    [E, 3, 1, 'lit-'], [E, 3, 1, 'tle'], [E, 3, 2, 'lamb,'],
+    [E, 3, 1, 'Ma-'], [D, 2, 1, 'ry'], [C, 1, 1, 'had'], [D, 2, 1, 'a'],
+    [E, 3, 1, 'lit-'], [E, 3, 1, 'tle'], [E, 3, 1, 'lamb,'], [E, 3, 1, 'its'],
+    [D, 2, 1, 'fleece'], [D, 2, 1, 'was'], [E, 3, 1, 'white'], [D, 2, 1, 'as'],
+    [C, 1, 4, 'snow.'],
+  ])
+
+const CHECKUP_TASKS = [
+  { say: 'Play middle C with your right thumb.', notes: R(0, [[C, 1, 4]]) },
+  { say: 'Now play middle C with your left thumb.', notes: L(4, [[C, 1, 4]]) },
+  { say: 'Play C, D, E with your right hand, going up.', notes: R(8, [[C, 1, 1], [D, 2, 1], [E, 3, 2]]) },
+  { say: 'Play C, B, A with your left hand, going down.', notes: L(12, [[C, 1, 1], [B3, 2, 1], [A3, 3, 2]]) },
+] as const
 
 const EXERCISES: Exercise[] = [
-  {
+  learn({
     number: 1,
-    title: 'Pitter, Patter',
-    teaches: 'Put your right thumb on middle C and play four steady beats in every bar.',
+    title: 'Finger Numbers',
+    teaches: 'Every finger has a number: the thumbs are 1, the little fingers are 5.',
+    parentNote: 'Hold up your hands together, palms out. Touch each finger and count: thumb 1, pointer 2, middle 3, ring 4, little finger 5. Then ask for "finger 3!" on either hand.',
+    childLine: 'Wiggle your thumbs! Thumbs are number 1. Can you wiggle finger 3?',
+    paragraphs: [
+      'Your fingers have numbers. Your thumb is 1, the finger next to it is 2, the middle finger is 3, then 4, and your little finger is 5.',
+      'Both hands count the same way, starting from the thumbs.',
+      'Play a game: someone calls a number and a hand, and you wiggle that finger.',
+    ],
+  }),
+  learn({
+    number: 2,
+    title: 'Twos and Threes',
+    teaches: 'The black keys come in groups of two and three.',
+    parentNote: 'Point at the black keys together. They come in little groups: two, then three, then two again. Ask your child to touch every group of two, then every group of three.',
+    childLine: 'Look at the black keys! Some are in twos, and some are in threes. Can you find a group of two?',
+    paragraphs: [
+      'The piano has white keys and black keys.',
+      'The black keys come in groups: a group of two, then a group of three, then two again, all the way along.',
+      'These groups help you find your way on the piano.',
+    ],
+    keys: [49, 51, 54, 56, 58, 61, 63, 66, 68, 70, 73, 75],
+  }),
+  {
+    number: 3,
+    title: 'Ding Dong',
+    teaches: 'Fingers 2 and 3 of your right hand on the group of two black keys.',
+    kind: 'piece',
+    notation: 'fingers',
+    position: TWO_BLACK_RIGHT,
+    parentNote: 'Find the group of two black keys in the middle of the piano. Right hand: finger 2 on the lower one, finger 3 on the higher one. Sing the words while you play.',
+    childLine: 'Put fingers 2 and 3 on the two black keys. Let\'s ring the bells!',
     meter: 4,
     bpm: 72,
     bars: 4,
-    allowed: SO_FAR_1,
+    allowed: A_3,
     newThing: 'start',
+    notes: R(0, [
+      [63, 3, 1, 'Ding,'], [61, 2, 1, 'dong,'], [63, 3, 1, 'ding,'], [61, 2, 1, 'dong,'],
+      [63, 3, 1, 'bells'], [61, 2, 1, 'ring'], [63, 3, 2, 'out.'],
+      [63, 3, 1, 'Ding,'], [61, 2, 1, 'dong,'], [63, 3, 1, 'ding,'], [61, 2, 1, 'dong,'],
+      [63, 3, 1, 'sing'], [61, 2, 1, 'and'], [63, 3, 2, 'shout!'],
+    ]),
+  },
+  {
+    number: 4,
+    title: 'Hot Cross Buns',
+    source: 'Traditional (England)',
+    teaches: 'Fingers 2, 3 and 4 of your right hand on the group of three black keys.',
+    kind: 'piece',
+    notation: 'fingers',
+    position: THREE_BLACK_RIGHT,
+    parentNote: 'Now the group of three black keys, just above the two. Right hand: fingers 2, 3 and 4, one on each. "Hot cross buns" walks down: 4, 3, 2.',
+    childLine: 'Find the three black keys. Fingers 2, 3 and 4 sit on top. Hot cross buns!',
+    meter: 4,
+    bpm: 76,
+    bars: 5,
+    allowed: A_4,
+    newThing: 'notes',
+    notes: R(0, [
+      [70, 4, 1, 'Hot'], [68, 3, 1, 'cross'], [66, 2, 2, 'buns!'],
+      [70, 4, 1, 'Hot'], [68, 3, 1, 'cross'], [66, 2, 2, 'buns!'],
+      [66, 2, 1, 'One'], [66, 2, 1, 'a'], [66, 2, 1, 'pen-'], [66, 2, 1, 'ny,'],
+      [68, 3, 1, 'two'], [68, 3, 1, 'a'], [68, 3, 1, 'pen-'], [68, 3, 1, 'ny,'],
+      [70, 4, 1, 'hot'], [68, 3, 1, 'cross'], [66, 2, 2, 'buns!'],
+    ]),
+  },
+  {
+    number: 5,
+    title: 'Hot Cross Buns, Down Low',
+    source: 'Traditional (England)',
+    teaches: 'The same tune with your left hand, on the three black keys below the middle.',
+    kind: 'piece',
+    notation: 'fingers',
+    position: THREE_BLACK_LEFT,
+    parentNote: 'Find the group of three black keys just below the middle of the piano. Left hand: finger 4 on the lowest, then 3, and finger 2 on the highest. The tune starts on finger 2.',
+    childLine: 'Now your left hand has a go! Fingers 2, 3 and 4 on the three black keys, down low.',
+    meter: 4,
+    bpm: 76,
+    bars: 5,
+    allowed: A_5,
+    newThing: 'notes',
+    notes: L(0, [
+      [58, 2, 1, 'Hot'], [56, 3, 1, 'cross'], [54, 4, 2, 'buns!'],
+      [58, 2, 1, 'Hot'], [56, 3, 1, 'cross'], [54, 4, 2, 'buns!'],
+      [54, 4, 1, 'One'], [54, 4, 1, 'a'], [54, 4, 1, 'pen-'], [54, 4, 1, 'ny,'],
+      [56, 3, 1, 'two'], [56, 3, 1, 'a'], [56, 3, 1, 'pen-'], [56, 3, 1, 'ny,'],
+      [58, 2, 1, 'hot'], [56, 3, 1, 'cross'], [54, 4, 2, 'buns!'],
+    ]),
+  },
+  learn({
+    number: 6,
+    title: 'High and Low',
+    teaches: 'To the right the notes go up high; to the left they go down low.',
+    parentNote: 'Press Play to hear a high note and a low note. Then let your child play a key far to the right ("a little bird") and far to the left ("a big bear").',
+    childLine: 'Listen! Up here the notes are high, like a little bird. Down there they are low, like a big bear.',
+    paragraphs: [
+      'Going to the right, the notes go up: higher and higher, like a little bird singing.',
+      'Going to the left, the notes go down: lower and lower, like a big bear growling.',
+      'Your right hand mostly plays the high notes, your left hand the low ones.',
+    ],
+    bars: 2,
+    notes: [...R(0, [[84, 1, 4]]), ...L(4, [[36, 1, 4]])],
+  }),
+  learn({
+    number: 7,
+    title: 'Finding Middle C',
+    teaches: 'Middle C is the white key just to the left of the two black keys in the middle.',
+    parentNote: 'Find the group of two black keys nearest the middle of the piano. The white key just to the left of it is middle C. Find it a few times, with each hand.',
+    childLine: 'Find the two black keys in the middle. The white key just next to them, on the left, is middle C!',
+    paragraphs: [
+      'Find the group of two black keys in the middle of the piano.',
+      'The white key just to the left of them is called C. This one, in the middle, is middle C.',
+      'Every group of two black keys has a C just below it. Middle C is where both thumbs start.',
+    ],
+    keys: [C],
+  }),
+  {
+    number: 8,
+    title: 'Pitter, Patter',
+    teaches: 'Your right thumb on middle C: four steady beats in every bar.',
+    kind: 'piece',
+    notation: 'fingers',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Right thumb on middle C. Play one note for each word, steady like rain. Clapping the words first helps.',
+    childLine: 'Put your right thumb on middle C. Pitter, patter, like the rain!',
+    meter: 4,
+    bpm: 72,
+    bars: 4,
+    allowed: A_8,
+    newThing: 'notes',
     notes: R(0, [
       [C, 1, 1, 'Pit-'], [C, 1, 1, 'ter,'], [C, 1, 1, 'pat-'], [C, 1, 1, 'ter,'],
       [C, 1, 1, 'rain'], [C, 1, 1, 'is'], [C, 1, 1, 'fall-'], [C, 1, 1, 'ing,'],
@@ -80,13 +227,18 @@ const EXERCISES: Exercise[] = [
     ]),
   },
   {
-    number: 2,
+    number: 9,
     title: 'Thunder',
     teaches: 'Now your left thumb plays middle C: a low, rumbling beat.',
+    kind: 'piece',
+    notation: 'fingers',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'The same key, middle C, but with the left thumb this time. Let the right hand rest in the lap.',
+    childLine: 'Now your left thumb plays middle C. Rumble, rumble, like the thunder!',
     meter: 4,
     bpm: 72,
     bars: 4,
-    allowed: SO_FAR_2,
+    allowed: A_9,
     newThing: 'notes',
     notes: L(0, [
       [C, 1, 1, 'Rum-'], [C, 1, 1, 'ble,'], [C, 1, 1, 'rum-'], [C, 1, 1, 'ble,'],
@@ -96,13 +248,18 @@ const EXERCISES: Exercise[] = [
     ]),
   },
   {
-    number: 3,
+    number: 10,
     title: 'Kitten and Mitten',
     teaches: 'Finger 2 of your right hand plays D, the key just above C.',
+    kind: 'piece',
+    notation: 'fingers',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Right thumb on middle C, finger 2 on the next white key up, D. Each finger stays on its own key.',
+    childLine: 'Thumb on C, finger 2 on D. Kitten, kitten, where\'s my mitten?',
     meter: 4,
     bpm: 72,
     bars: 4,
-    allowed: SO_FAR_3,
+    allowed: A_10,
     newThing: 'notes',
     notes: R(0, [
       [C, 1, 1, 'Kit-'], [C, 1, 1, 'ten,'], [D, 2, 1, 'kit-'], [D, 2, 1, 'ten,'],
@@ -112,13 +269,18 @@ const EXERCISES: Exercise[] = [
     ]),
   },
   {
-    number: 4,
+    number: 11,
     title: 'Bees in the Clover',
     teaches: 'Finger 2 of your left hand plays B, the key just below C.',
+    kind: 'piece',
+    notation: 'fingers',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Left thumb on middle C, left finger 2 on the white key just below it, B.',
+    childLine: 'Left thumb on C, finger 2 on B. Listen to the bees humming!',
     meter: 4,
     bpm: 72,
     bars: 4,
-    allowed: SO_FAR_4,
+    allowed: A_11,
     newThing: 'notes',
     notes: L(0, [
       [C, 1, 1, 'Hum-'], [B3, 2, 1, 'ming,'], [C, 1, 1, 'hum-'], [B3, 2, 1, 'ming,'],
@@ -128,33 +290,41 @@ const EXERCISES: Exercise[] = [
     ]),
   },
   {
-    number: 5,
-    title: "Teddy's Picnic",
-    teaches: 'Finger 3 of your right hand plays E: three keys in a row, up and down.',
+    number: 12,
+    title: 'Hot Cross Buns on White Keys',
+    source: 'Traditional (England)',
+    teaches: 'Finger 3 of your right hand plays E: the buns tune on C, D and E.',
+    kind: 'piece',
+    notation: 'fingers',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Right hand: thumb on C, 2 on D, 3 on E. It is the tune from the black keys, now on white keys: 3, 2, 1.',
+    childLine: 'Remember Hot Cross Buns? Now it\'s on the white keys: fingers 3, 2, 1!',
     meter: 4,
-    bpm: 72,
-    bars: 8,
-    allowed: SO_FAR_5,
+    bpm: 76,
+    bars: 5,
+    allowed: A_12,
     newThing: 'notes',
     notes: R(0, [
-      [E, 3, 1, 'Ted-'], [E, 3, 1, 'dy,'], [D, 2, 1, 'Ted-'], [D, 2, 1, 'dy,'],
-      [C, 1, 1, 'are'], [D, 2, 1, 'you'], [E, 3, 1, 'read-'], [E, 3, 1, 'y?'],
-      [E, 3, 1, 'Pack'], [E, 3, 1, 'your'], [D, 2, 1, 'sand-'], [D, 2, 1, 'wich,'],
-      [C, 1, 1, 'pack'], [C, 1, 1, 'your'], [D, 2, 1, 'hon-'], [D, 2, 1, 'ey,'],
-      [E, 3, 1, 'blan-'], [D, 2, 1, 'ket'], [E, 3, 1, 'spread'], [D, 2, 1, 'be-'],
-      [C, 1, 1, 'side'], [D, 2, 1, 'the'], [E, 3, 1, 'riv-'], [E, 3, 1, 'er,'],
-      [E, 3, 1, 'all'], [D, 2, 1, 'the'], [C, 1, 1, 'mead-'], [D, 2, 1, 'ow'],
-      [E, 3, 1, 'warm'], [D, 2, 1, 'and'], [C, 1, 1, 'sun-'], [C, 1, 1, 'ny.'],
+      [E, 3, 1, 'Hot'], [D, 2, 1, 'cross'], [C, 1, 2, 'buns!'],
+      [E, 3, 1, 'Hot'], [D, 2, 1, 'cross'], [C, 1, 2, 'buns!'],
+      [C, 1, 1, 'One'], [C, 1, 1, 'a'], [C, 1, 1, 'pen-'], [C, 1, 1, 'ny,'],
+      [D, 2, 1, 'two'], [D, 2, 1, 'a'], [D, 2, 1, 'pen-'], [D, 2, 1, 'ny,'],
+      [E, 3, 1, 'hot'], [D, 2, 1, 'cross'], [C, 1, 2, 'buns!'],
     ]),
   },
   {
-    number: 6,
+    number: 13,
     title: 'Old Grey Donkey',
     teaches: 'Finger 3 of your left hand plays A: three keys going down.',
+    kind: 'piece',
+    notation: 'fingers',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Left hand: thumb on C, 2 on B, 3 on A. Plod along slowly, like the donkey.',
+    childLine: 'Left hand: thumb on C, then B, then A. Plod along like a slow old donkey.',
     meter: 4,
     bpm: 72,
     bars: 8,
-    allowed: SO_FAR_6,
+    allowed: A_13,
     newThing: 'notes',
     notes: L(0, [
       [C, 1, 1, 'Old'], [C, 1, 1, 'grey'], [B3, 2, 1, 'don-'], [B3, 2, 1, 'key,'],
@@ -167,15 +337,197 @@ const EXERCISES: Exercise[] = [
       [B3, 2, 1, 'Farm-'], [B3, 2, 1, 'er'], [C, 1, 1, 'Sal-'], [C, 1, 1, 'ly.'],
     ]),
   },
+  learn({
+    number: 14,
+    title: 'Long and Short',
+    teaches: 'Some notes are short like a step; some are long: hold them while you count.',
+    parentNote: 'Press Play and listen together: four short notes ("walk, walk, walk, walk"), two longer ones ("stop... stop..."), and one very long one ("wait..."). Count out loud while the long notes sound.',
+    childLine: 'Some notes are short, like walking. Some are long, like waiting. Listen!',
+    paragraphs: [
+      'A short note lasts one beat, like one step when you walk.',
+      'A longer note lasts two beats: play it and hold it while you count "one, two".',
+      'A very long note lasts four beats: hold it all the way, "one, two, three, four".',
+    ],
+    bars: 3,
+    notes: R(0, [[C, 1, 1], [C, 1, 1], [C, 1, 1], [C, 1, 1], [C, 1, 2], [C, 1, 2], [C, 1, 4]]),
+  }),
   {
-    number: 7,
-    title: 'Little Boat',
-    teaches: 'A half note is long: play it and hold it for two beats. The right hand sings first, then the left.',
+    number: 15,
+    title: 'Mary Had a Little Lamb',
+    source: 'Words by Sarah Josepha Hale (1830); traditional American tune, simplified',
+    teaches: 'A whole note lasts four beats: hold "snow" all the way to the end.',
+    kind: 'piece',
+    notation: 'fingers',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Right hand on C, D, E (fingers 1, 2, 3). The last note, "snow", is held for four beats: count them out loud together.',
+    childLine: 'Right hand on C, D and E. Hold the very last note for four beats!',
+    meter: 4,
+    bpm: 80,
+    bars: 8,
+    allowed: A_15,
+    newThing: 'lengths',
+    notes: MARY(),
+  },
+  {
+    number: 16,
+    title: 'Sleepy Bear',
+    teaches: 'A three-beat note: hold it while you count "one, two, three".',
+    kind: 'piece',
+    notation: 'fingers',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Left hand on C, B, A. Most bars have a long three-beat note and a short one. Count "one, two, three, four" slowly together.',
+    childLine: 'Shh, the bear is sleepy. Hold the long notes nice and slowly with your left hand.',
     meter: 4,
     bpm: 72,
     bars: 8,
-    allowed: SO_FAR_7,
+    allowed: A_16,
     newThing: 'lengths',
+    notes: L(0, [
+      [C, 1, 3, 'Sleep-'], [B3, 2, 1, 'y'],
+      [A3, 3, 3, 'bear,'], [B3, 2, 1, 'snug'],
+      [C, 1, 3, 'in'], [B3, 2, 1, 'his'],
+      [A3, 3, 4, 'den,'],
+      [C, 1, 3, 'sleeps'], [B3, 2, 1, 'un-'],
+      [A3, 3, 3, 'til'], [B3, 2, 1, 'spring'],
+      [C, 1, 3, 'comes'], [B3, 2, 1, 'a-'],
+      [A3, 3, 4, 'gain.'],
+    ]),
+  },
+  learn({
+    number: 17,
+    title: 'Meet the Staff',
+    teaches: 'Music is written on five lines, the staff; middle C sits on its own little line.',
+    parentNote: 'Look at the staff together and count its five lines. Show middle C: its own short line between the two staves. Notes higher on the staff sound higher. From now on, the pieces are written on the staff.',
+    childLine: 'Music lives on five lines, called the staff. Middle C has its very own little line!',
+    paragraphs: [
+      'Music is written on five lines, called the staff. Notes sit on the lines and in the spaces between them.',
+      'A note higher on the staff sounds higher; lower on the staff sounds lower.',
+      'The right hand reads the top staff, with the treble clef. The left hand reads the bottom staff, with the bass clef.',
+      'Middle C sits between the two staves, on a short line of its own.',
+    ],
+    notation: 'staff',
+    bars: 2,
+    notes: [...R(0, [[C, 1, 1], [D, 2, 1], [E, 3, 2]]), ...L(4, [[C, 1, 1], [B3, 2, 1], [A3, 3, 2]])],
+  }),
+  {
+    number: 18,
+    title: 'Tick, Tock',
+    source: 'Beyer Op. 101, No. 1',
+    teaches: 'Your first Beyer exercise: C and D, then a whole note on C.',
+    kind: 'piece',
+    notation: 'staff',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Beyer says: each finger lifts at the very moment the next one plays. Play steadily and slowly, and not too hard, so the hand stays loose.',
+    childLine: 'This is like a little clock. Thumb on C, finger 2 on D. Tick, tock!',
+    meter: 4,
+    bpm: 72,
+    bars: 3,
+    allowed: A_16,
+    newThing: 'review',
+    notes: R(0, [
+      [C, 1, 1, 'Tick,'], [D, 2, 1, 'tock,'], [C, 1, 1, 'tick,'], [D, 2, 1, 'tock,'],
+      [C, 1, 1, 'tick,'], [D, 2, 1, 'tock,'], [C, 1, 1, 'tick,'], [D, 2, 1, 'tock,'],
+      [C, 1, 4, 'dong!'],
+    ]),
+  },
+  {
+    number: 19,
+    title: 'Hop, Hop, Hop',
+    source: 'Beyer Op. 101, No. 2',
+    teaches: 'Three beats in a bar: count "one, two, three".',
+    kind: 'piece',
+    notation: 'staff',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'This piece counts in threes, like a waltz: "one, two, three". The last note is held for all three beats.',
+    childLine: 'This one counts to three. Hop, hop, hop!',
+    meter: 3,
+    bpm: 72,
+    bars: 3,
+    allowed: A_19,
+    newThing: 'meter',
+    notes: R(0, [
+      [C, 1, 1, 'Hop,'], [D, 2, 1, 'hop,'], [E, 3, 1, 'hop,'],
+      [C, 1, 1, 'hop,'], [D, 2, 1, 'hop,'], [E, 3, 1, 'hop,'],
+      [D, 2, 3, 'stop!'],
+    ]),
+  },
+  {
+    number: 20,
+    title: 'Down and Bounce',
+    source: 'Beyer Op. 101, No. 3',
+    teaches: 'Down from E to C, then bounce back up to E.',
+    kind: 'piece',
+    notation: 'staff',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Start on finger 3 and walk down: 3, 2, 1. Still three beats in a bar.',
+    childLine: 'Start with finger 3 and walk down. Then bounce back up!',
+    meter: 3,
+    bpm: 72,
+    bars: 3,
+    allowed: A_19,
+    newThing: 'review',
+    notes: R(0, [
+      [E, 3, 1, 'Down,'], [D, 2, 1, 'down,'], [C, 1, 1, 'down,'],
+      [E, 3, 1, 'down,'], [D, 2, 1, 'down,'], [C, 1, 1, 'down,'],
+      [E, 3, 3, 'bounce!'],
+    ]),
+  },
+  {
+    number: 21,
+    title: 'Rocking',
+    source: 'Beyer Op. 101, No. 4',
+    teaches: 'Up to E and back to D, like a rocking chair, and home to C.',
+    kind: 'piece',
+    notation: 'staff',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Back to four beats in a bar. The fingers go 1, 2, 3, 2, like rocking gently. Keep it soft and even.',
+    childLine: 'Rock gently, up and down, like a baby in a cradle.',
+    meter: 4,
+    bpm: 72,
+    bars: 3,
+    allowed: A_19,
+    newThing: 'review',
+    notes: R(0, [
+      [C, 1, 1, 'Rock-'], [D, 2, 1, 'ing,'], [E, 3, 1, 'rock-'], [D, 2, 1, 'ing,'],
+      [C, 1, 1, 'rock-'], [D, 2, 1, 'ing,'], [E, 3, 1, 'rock-'], [D, 2, 1, 'ing,'],
+      [C, 1, 4, 'hush.'],
+    ]),
+  },
+  {
+    number: 22,
+    title: 'The Owl',
+    teaches: 'The left hand reads the bottom staff: C, B and A.',
+    kind: 'piece',
+    notation: 'staff',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'The left hand\'s notes are on the bottom staff. Left thumb on C, 2 on B, 3 on A.',
+    childLine: 'The owl is awake at night. Hoo, hoo! Your left hand plays this one.',
+    meter: 4,
+    bpm: 72,
+    bars: 4,
+    allowed: A_19,
+    newThing: 'review',
+    notes: L(0, [
+      [A3, 3, 1, 'Hoo,'], [B3, 2, 1, 'hoo,'], [C, 1, 2, 'hoo,'],
+      [C, 1, 1, 'says'], [B3, 2, 1, 'the'], [A3, 3, 2, 'owl,'],
+      [A3, 3, 1, 'wide'], [B3, 2, 1, 'a-'], [C, 1, 1, 'wake'], [C, 1, 1, 'at'],
+      [B3, 2, 1, 'night'], [B3, 2, 1, 'to'], [A3, 3, 2, 'prowl.'],
+    ]),
+  },
+  {
+    number: 23,
+    title: 'Little Boat',
+    teaches: 'The hands take turns: the right hand sings first, then the left.',
+    kind: 'piece',
+    notation: 'staff',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Both thumbs on middle C. The right hand plays the first line on the top staff, then the left hand answers on the bottom staff.',
+    childLine: 'Both thumbs on middle C. Right hand first, then your left hand answers.',
+    meter: 4,
+    bpm: 72,
+    bars: 8,
+    allowed: A_19,
+    newThing: 'review',
     notes: [
       ...R(0, [
         [C, 1, 1, 'Lit-'], [D, 2, 1, 'tle'], [E, 3, 2, 'boat'],
@@ -192,286 +544,44 @@ const EXERCISES: Exercise[] = [
     ],
   },
   {
-    number: 8,
-    title: 'Hot Cross Buns',
-    source: 'Traditional (England)',
-    teaches: 'Now you may hop over a key: from C up to E, without playing D.',
+    number: 24,
+    title: 'Check-up',
+    teaches: 'Show what you know: middle C with each thumb, and three keys with each hand.',
+    kind: 'checkup',
+    notation: 'staff',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Read each task out and let your child show you. With a keyboard connected, Casperaki ticks each task when it hears it; otherwise tick it yourself.',
+    childLine: 'Let\'s see what you know! I\'ll ask, you play.',
     meter: 4,
-    bpm: 76,
-    bars: 5,
-    allowed: SO_FAR_8,
-    newThing: 'leaps',
-    notes: R(0, [
-      [E, 3, 1, 'Hot'], [D, 2, 1, 'cross'], [C, 1, 2, 'buns!'],
-      [E, 3, 1, 'Hot'], [D, 2, 1, 'cross'], [C, 1, 2, 'buns!'],
-      [C, 1, 1, 'One'], [C, 1, 1, 'a'], [C, 1, 1, 'pen-'], [C, 1, 1, 'ny,'],
-      [D, 2, 1, 'two'], [D, 2, 1, 'a'], [D, 2, 1, 'pen-'], [D, 2, 1, 'ny,'],
-      [E, 3, 1, 'hot'], [D, 2, 1, 'cross'], [C, 1, 2, 'buns!'],
-    ]),
+    bpm: 60,
+    bars: 4,
+    allowed: A_19,
+    newThing: 'review',
+    tasks: CHECKUP_TASKS,
+    notes: CHECKUP_TASKS.flatMap((t) => t.notes),
   },
   {
-    number: 9,
-    title: 'My Kite',
-    teaches: 'Finger 4 of your right hand plays F, the top of the kite.',
-    meter: 4,
-    bpm: 76,
-    bars: 8,
-    allowed: SO_FAR_9,
-    newThing: 'notes',
-    notes: R(0, [
-      [C, 1, 1, 'See'], [D, 2, 1, 'my'], [E, 3, 1, 'kite'], [F, 4, 1, 'a-'],
-      [F, 4, 1, 'bove'], [E, 3, 1, 'the'], [F, 4, 2, 'trees,'],
-      [E, 3, 1, 'danc-'], [F, 4, 1, 'ing'], [E, 3, 1, 'in'], [D, 2, 1, 'the'],
-      [C, 1, 1, 'morn-'], [D, 2, 1, 'ing'], [E, 3, 2, 'breeze;'],
-      [F, 4, 1, 'red'], [F, 4, 1, 'and'], [E, 3, 1, 'yel-'], [E, 3, 1, 'low,'],
-      [D, 2, 1, 'blue'], [E, 3, 1, 'and'], [D, 2, 2, 'green,'],
-      [C, 1, 1, 'high-'], [D, 2, 1, 'est'], [E, 3, 1, 'kite'], [F, 4, 1, "I've"],
-      [E, 3, 1, 'ev-'], [D, 2, 1, 'er'], [C, 1, 2, 'seen!'],
-    ]),
-  },
-  {
-    number: 10,
-    title: 'The Whale',
-    teaches: 'Finger 4 of your left hand plays G, deep down like the whale.',
-    meter: 4,
-    bpm: 72,
-    bars: 8,
-    allowed: SO_FAR_10,
-    newThing: 'notes',
-    notes: L(0, [
-      [C, 1, 1, 'Big'], [B3, 2, 1, 'old'], [A3, 3, 1, 'whale'], [G3, 4, 1, 'be-'],
-      [G3, 4, 1, 'neath'], [A3, 3, 1, 'the'], [G3, 4, 2, 'waves'],
-      [A3, 3, 1, 'swims'], [B3, 2, 1, 'past'], [C, 1, 1, 'ships'], [B3, 2, 1, 'and'],
-      [A3, 3, 1, 'co-'], [A3, 3, 1, 'ral'], [B3, 2, 2, 'caves;'],
-      [C, 1, 1, 'deep'], [B3, 2, 1, 'and'], [A3, 3, 1, 'low'], [G3, 4, 1, 'and'],
-      [A3, 3, 1, 'slow'], [G3, 4, 1, 'and'], [G3, 4, 2, 'long:'],
-      [A3, 3, 1, 'can'], [B3, 2, 1, 'you'], [C, 1, 1, 'hear'], [B3, 2, 1, 'his'],
-      [A3, 3, 1, 'gen-'], [B3, 2, 1, 'tle'], [C, 1, 2, 'song?'],
-    ]),
-  },
-  {
-    number: 11,
-    title: 'By the Light of the Moon',
-    source: 'Traditional (France), "Au clair de la lune"; new English words',
-    teaches: 'A whole note lasts four beats: hold "town" and "down" all the way.',
-    meter: 4,
-    bpm: 66,
-    bars: 8,
-    allowed: SO_FAR_11,
-    newThing: 'lengths',
-    notes: R(0, [
-      [C, 1, 1, 'Moon-'], [C, 1, 1, 'light'], [C, 1, 1, 'on'], [D, 2, 1, 'the'],
-      [E, 3, 2, 'wa-'], [D, 2, 2, 'ter,'],
-      [C, 1, 1, 'stars'], [E, 3, 1, 'a-'], [D, 2, 1, 'bove'], [D, 2, 1, 'the'],
-      [C, 1, 4, 'town;'],
-      [C, 1, 1, 'lit-'], [C, 1, 1, 'tle'], [C, 1, 1, 'ducks'], [D, 2, 1, 'are'],
-      [E, 3, 2, 'bob-'], [D, 2, 2, 'bing'],
-      [C, 1, 1, 'as'], [E, 3, 1, 'the'], [D, 2, 1, 'moon'], [D, 2, 1, 'comes'],
-      [C, 1, 4, 'down.'],
-    ]),
-  },
-  {
-    number: 12,
-    title: 'Mary Had a Little Lamb',
-    source: 'Words by Sarah Josepha Hale (1830); traditional American tune',
-    teaches: 'Your right little finger plays G: the lamb jumps up to it from E.',
+    number: 25,
+    title: 'Recital: Mary Had a Little Lamb',
+    source: 'Words by Sarah Josepha Hale (1830); traditional American tune, simplified',
+    teaches: 'Your first recital piece, read from the staff.',
+    kind: 'recital',
+    notation: 'staff',
+    position: MIDDLE_C_POSITION,
+    parentNote: 'Make it a little concert: sit the family down, announce the piece, and clap at the end. This time it is read from the staff.',
+    childLine: 'It\'s your recital! Play Mary Had a Little Lamb for everyone.',
     meter: 4,
     bpm: 80,
     bars: 8,
-    allowed: SO_FAR_12,
-    newThing: 'notes',
-    notes: R(0, [
-      [E, 3, 1, 'Ma-'], [D, 2, 1, 'ry'], [C, 1, 1, 'had'], [D, 2, 1, 'a'],
-      [E, 3, 1, 'lit-'], [E, 3, 1, 'tle'], [E, 3, 2, 'lamb,'],
-      [D, 2, 1, 'lit-'], [D, 2, 1, 'tle'], [D, 2, 2, 'lamb,'],
-      [E, 3, 1, 'lit-'], [G, 5, 1, 'tle'], [G, 5, 2, 'lamb,'],
-      [E, 3, 1, 'Ma-'], [D, 2, 1, 'ry'], [C, 1, 1, 'had'], [D, 2, 1, 'a'],
-      [E, 3, 1, 'lit-'], [E, 3, 1, 'tle'], [E, 3, 1, 'lamb,'], [E, 3, 1, 'its'],
-      [D, 2, 1, 'fleece'], [D, 2, 1, 'was'], [E, 3, 1, 'white'], [D, 2, 1, 'as'],
-      [C, 1, 4, 'snow.'],
-    ]),
-  },
-  {
-    number: 13,
-    title: 'The Giant',
-    teaches: 'Your left little finger plays F, the lowest key yet: heavy giant steps.',
-    meter: 4,
-    bpm: 72,
-    bars: 8,
-    allowed: SO_FAR_13,
-    newThing: 'notes',
-    notes: L(0, [
-      [C, 1, 1, 'Down'], [B3, 2, 1, 'the'], [A3, 3, 1, 'moun-'], [G3, 4, 1, 'tain,'],
-      [F3, 5, 1, 'heav-'], [F3, 5, 1, 'y'], [F3, 5, 2, 'feet,'],
-      [G3, 4, 1, 'comes'], [A3, 3, 1, 'the'], [B3, 2, 1, 'gi-'], [C, 1, 1, 'ant'],
-      [B3, 2, 1, 'down'], [A3, 3, 1, 'our'], [B3, 2, 2, 'street.'],
-      [C, 1, 1, 'Hide'], [A3, 3, 1, 'the'], [C, 1, 1, 'bis-'], [A3, 3, 1, 'cuits,'],
-      [B3, 2, 1, 'hide'], [G3, 4, 1, 'the'], [B3, 2, 2, 'cake,'],
-      [A3, 3, 1, 'hear'], [G3, 4, 1, 'the'], [F3, 5, 1, 'cups'], [G3, 4, 1, 'and'],
-      [A3, 3, 1, 'sau-'], [B3, 2, 1, 'cers'], [C, 1, 2, 'shake!'],
-    ]),
-  },
-  {
-    number: 14,
-    title: 'Little Hen',
-    teaches: 'A rest is a quiet beat: lift your hand and count it in silence. The left hand asks, the right hand answers.',
-    meter: 4,
-    bpm: 76,
-    bars: 8,
-    allowed: SO_FAR_14,
-    newThing: 'rests',
-    notes: [
-      ...L(0, [
-        [C, 1, 1, 'Lit-'], [A3, 3, 1, 'tle'], [F3, 5, 1, 'hen,'], ['rest', 1],
-        [G3, 4, 1, 'in'], [A3, 3, 1, 'your'], [B3, 2, 1, 'pen,'], ['rest', 1],
-        [C, 1, 1, 'an-'], [A3, 3, 1, 'y'], [F3, 5, 1, 'eggs'], ['rest', 1],
-        [G3, 4, 1, 'for'], [A3, 3, 1, 'my'], [B3, 2, 1, 'tea?'], ['rest', 1],
-      ]),
-      ...R(16, [
-        [G, 5, 1, 'Cluck,'], [G, 5, 1, 'cluck,'], [G, 5, 1, 'cluck!'], ['rest', 1],
-        [E, 3, 1, 'One,'], [F, 4, 1, 'two,'], [G, 5, 1, 'three!'], ['rest', 1],
-        [G, 5, 1, 'Hold'], [F, 4, 1, 'them'], [E, 3, 1, 'tight,'], ['rest', 1],
-        [E, 3, 1, 'say'], [D, 2, 1, 'good-'], [C, 1, 2, 'night!'],
-      ]),
-    ],
-  },
-  {
-    number: 15,
-    title: 'Falling Snow',
-    teaches: 'A dotted half note lasts three beats: play, two, three, then one more note.',
-    meter: 4,
-    bpm: 66,
-    bars: 8,
-    allowed: SO_FAR_15,
-    newThing: 'lengths',
-    notes: R(0, [
-      [G, 5, 1, 'Snow'], [F, 4, 1, 'is'], [E, 3, 1, 'fall-'], [D, 2, 1, 'ing'],
-      [E, 3, 3, 'slow,'], [E, 3, 1, 'the'],
-      [F, 4, 1, 'hills'], [E, 3, 1, 'are'], [D, 2, 1, 'white'], [C, 1, 1, 'be-'],
-      [D, 2, 3, 'low,'], [D, 2, 1, 'the'],
-      [E, 3, 1, 'fox'], [F, 4, 1, 'is'], [G, 5, 1, 'curled'], [E, 3, 1, 'up'],
-      [F, 4, 3, 'tight,'], [D, 2, 1, 'and'],
-      [E, 3, 1, 'all'], [F, 4, 1, 'the'], [E, 3, 1, 'world'], [D, 2, 1, 'is'],
-      [C, 1, 4, 'white.'],
-    ]),
-  },
-  {
-    number: 16,
-    title: 'The Windmill',
-    teaches: 'Three beats in every bar now: ONE two three, like the sails going round.',
-    meter: 3,
-    bpm: 80,
-    bars: 8,
-    allowed: SO_FAR_16,
-    newThing: 'meter',
-    notes: [
-      ...R(0, [[C, 1, 1, 'Up'], [E, 3, 1, 'on'], [G, 5, 1, 'the'], [G, 5, 3, 'hill']]),
-      ...L(6, [[C, 1, 1, 'stands'], [A3, 3, 1, 'an'], [F3, 5, 1, 'old'], [A3, 3, 3, 'mill;']]),
-      ...R(12, [
-        [E, 3, 1, 'round'], [F, 4, 1, 'go'], [E, 3, 1, 'its'], [D, 2, 3, 'sails,'],
-        [F, 4, 1, 'slow'], [E, 3, 1, 'as'], [D, 2, 1, 'the'], [C, 1, 3, 'snails.'],
-      ]),
-    ],
-  },
-  {
-    number: 17,
-    title: 'Lion and Mouse',
-    teaches: 'f means loud and p means soft: the lion roars loudly in the left hand, the mouse squeaks softly in the right.',
-    meter: 4,
-    bpm: 76,
-    bars: 8,
-    allowed: SO_FAR_17,
-    newThing: 'dynamics',
-    notes: [
-      ...L(0, [
-        [C, 1, 1, 'Big', 'f'], [C, 1, 1, 'brown'], [A3, 3, 1, 'li-'], [A3, 3, 1, 'on'],
-        [G3, 4, 1, 'roar-'], [F3, 5, 1, 'ing'], [F3, 5, 2, 'loud,'],
-      ]),
-      ...R(8, [
-        [G, 5, 1, 'tim-', 'p'], [G, 5, 1, 'id'], [E, 3, 1, 'mouse-'], [E, 3, 1, 'y'],
-        [F, 4, 1, 'small'], [G, 5, 1, 'and'], [G, 5, 2, 'proud.'],
-      ]),
-      ...L(16, [
-        [F3, 5, 1, 'Stamp', 'f'], [G3, 4, 1, 'your'], [A3, 3, 1, 'feet'], [B3, 2, 1, 'and'],
-        [C, 1, 1, 'shake'], [A3, 3, 1, 'your'], [C, 1, 2, 'mane;'],
-      ]),
-      ...R(24, [
-        [G, 5, 1, 'tip-', 'p'], [E, 3, 1, 'toe,'], [G, 5, 1, 'tip-'], [E, 3, 1, 'toe,'],
-        [E, 3, 1, 'home'], [D, 2, 1, 'a-'], [C, 1, 2, 'gain.'],
-      ]),
-    ],
-  },
-  {
-    number: 18,
-    title: 'Are You Sleeping?',
-    source: 'Traditional (France), "Frère Jacques"',
-    teaches: 'The right hand sings softly to Brother John; the left hand rings the bells loudly, hopping from the thumb down to finger 4, over two keys.',
-    meter: 4,
-    bpm: 72,
-    bars: 6,
-    allowed: SO_FAR_17,
+    allowed: A_19,
     newThing: 'review',
-    notes: [
-      ...R(0, [
-        [C, 1, 1, 'Are', 'p'], [D, 2, 1, 'you'], [E, 3, 1, 'sleep-'], [C, 1, 1, 'ing,'],
-        [C, 1, 1, 'are'], [D, 2, 1, 'you'], [E, 3, 1, 'sleep-'], [C, 1, 1, 'ing,'],
-        [E, 3, 1, 'Broth-'], [F, 4, 1, 'er'], [G, 5, 2, 'John?'],
-        [E, 3, 1, 'Broth-'], [F, 4, 1, 'er'], [G, 5, 2, 'John?'],
-      ]),
-      ...L(16, [
-        [C, 1, 1, 'Ding,', 'f'], [G3, 4, 1, 'dang,'], [C, 1, 2, 'dong,'],
-        [C, 1, 1, 'ding,'], [G3, 4, 1, 'dang,'], [C, 1, 2, 'dong.'],
-      ]),
-    ],
-  },
-  {
-    number: 19,
-    title: 'Old MacDonald',
-    source: 'Traditional (England and United States)',
-    teaches: 'The left hand sings about the farm, hopping from the thumb down to finger 4, over two keys; the right hand answers "E, I, E, I, O!"',
-    meter: 4,
-    bpm: 80,
-    bars: 8,
-    allowed: SO_FAR_17,
-    newThing: 'review',
-    notes: [
-      ...L(0, [
-        [C, 1, 1, 'Old', 'f'], [C, 1, 1, 'Mac-'], [C, 1, 1, 'Don-'], [G3, 4, 1, 'ald'],
-        [A3, 3, 1, 'had'], [A3, 3, 1, 'a'], [G3, 4, 2, 'farm,'],
-      ]),
-      ...R(8, [[E, 3, 1, 'E,'], [E, 3, 1, 'I,'], [D, 2, 1, 'E,'], [D, 2, 1, 'I,'], [C, 1, 3, 'O!']]),
-      ...L(15, [
-        [G3, 4, 1, 'And'],
-        [C, 1, 1, 'on'], [C, 1, 1, 'his'], [C, 1, 1, 'farm'], [G3, 4, 1, 'he'],
-        [A3, 3, 1, 'had'], [A3, 3, 1, 'a'], [G3, 4, 2, 'cow,'],
-      ]),
-      ...R(24, [[E, 3, 1, 'E,'], [E, 3, 1, 'I,'], [D, 2, 1, 'E,'], [D, 2, 1, 'I,'], [C, 1, 4, 'O!']]),
-    ],
-  },
-  {
-    number: 20,
-    title: 'Night Song',
-    teaches: 'The last song of the book, a soft lullaby: lamps, stars and owls say goodnight.',
-    meter: 3,
-    bpm: 66,
-    bars: 8,
-    allowed: SO_FAR_17,
-    newThing: 'review',
-    notes: [
-      ...R(0, [
-        [E, 3, 1, 'Lamps', 'p'], [F, 4, 1, 'in'], [G, 5, 1, 'the'], [F, 4, 2, 'win-'], [E, 3, 1, 'dows,'],
-        [D, 2, 1, 'stars'], [E, 3, 1, 'in'], [F, 4, 1, 'the'], [G, 5, 3, 'sky,'],
-      ]),
-      ...L(12, [[A3, 3, 1, 'owls'], [F3, 5, 1, 'in'], [A3, 3, 1, 'the'], [G3, 4, 2, 'oak-'], [G3, 4, 1, 'tree']]),
-      ...R(18, [[F, 4, 1, 'call-'], [E, 3, 1, 'ing'], [D, 2, 1, 'good-'], [C, 1, 3, 'bye.']]),
-    ],
+    notes: MARY(),
   },
 ]
 
 export const VOLUME_1: Volume = {
   number: 1,
-  title: 'Middle C and Its Neighbours',
-  topic:
-    'One hand at a time from middle C: five keys for each hand, quarter, half, whole and dotted half notes, little hops, rests, 3/4 time, soft and loud, and the first well-known songs.',
+  title: 'Finding the Keys',
+  topic: 'Finger numbers, the black-key groups, high and low, and middle C; the first tunes from finger numbers, then the staff and the first Beyer exercises.',
   exercises: EXERCISES,
 }
