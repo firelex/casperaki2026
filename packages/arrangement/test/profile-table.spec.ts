@@ -1,0 +1,150 @@
+// The standing table per genre with a melody profile (docs/superpowers/specs/2026-12-08-melody-rules-distilled-design.md):
+// its real songs against fresh songs of ours, after their words are written, measure by measure. Each row allows the
+// gap measured when the profile came in (2026-12-08, 48 songs) plus a margin for the spread of 16 songs: a change that
+// widens a gap fails here, whichever genre it was made for. A genre with a profile gets a row set below.
+
+import { readdirSync } from 'node:fs';
+
+import { parseChord } from '@casperaki/music-theory';
+import type { Song } from '@casperaki/song-schema';
+import { describe, expect, it } from 'vitest';
+
+import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate } from '../src/index.js';
+import { lineEndings, precedentNotes, type MelodyNote } from '../src/vocals/catchy/measure.js';
+import { loadProfile, PROFILES_DIR, type MelodyProfile } from '../src/vocals/catchy/melody-profile.js';
+import { bankSections, chordFunction, endingRole, formOf, jumpMeasures, pitchMeasures } from '../src/vocals/catchy/profile-rules.js';
+import { keyOffsetFromC } from '../src/vocals/fit.js';
+
+const SONGS = 16;
+const LYRICS = [
+  {
+    chorus: ['If I could be boss for a day', "I'd tell everyone what to say", 'But I keep my mouth shut and smile', 'If I could be boss in some way'],
+    verse: ['I was at the coffee shop', 'You were in the corner spot', 'I was trying not to stare', 'You were looking pretty hot', 'Then you looked up and you smiled', 'I felt like a little child', 'I just turned and walked away', "But I'm feeling kinda wild"],
+  },
+  {
+    chorus: ['Dance with me under the summer moon', 'Hold me close and sing me a tune', 'Every night I am dreaming of you', 'Dance with me, my heart is in bloom'],
+    verse: ['Saw you standing by the sea', 'Golden light on you and me', 'Every wave was calling out', 'Telling me where I should be', 'Now the stars are shining bright', 'Hold my hand and hold me tight', 'Never let this feeling go', 'We will dance into the night'],
+  },
+];
+
+interface Section {
+  readonly song: number;
+  readonly type: 'verse' | 'chorus';
+  readonly bars: number;
+  readonly notes: MelodyNote[];
+  readonly chordAt: (beat: number) => string | undefined;
+  readonly tonic: number;
+}
+
+function ourSections(genre: string): Section[] {
+  const out: Section[] = [];
+  const keys = ['C', 'D', 'E', 'F', 'G', 'A', 'Bb', 'Eb'];
+  for (let i = 0; i < SONGS; i++) {
+    const key = keys[i % keys.length]!;
+    const base = orchestrate(freshGenerateParams({ genre, key, bpm: 110 + ((i * 7) % 25), seed: `profile-table-${i}` }));
+    const set = LYRICS[i % LYRICS.length]!;
+    const song: Song = applyLyricsFirst(base, Object.fromEntries(lyricsFirstParts(generatorParams(base)).map((p) => [p.part, Array.from({ length: p.lines }, (_, k) => (p.type === 'chorus' ? set.chorus : set.verse)[k % (p.type === 'chorus' ? 4 : 8)]!)])));
+    const seen = new Set<string>();
+    for (const s of song.songStructure) {
+      const type = s.name.replace(/[0-9]+$/u, '');
+      if ((type !== 'verse' && type !== 'chorus') || seen.has(type)) continue;
+      const bars = song.arrangement[s.name]?.overrides?.['Vocal']?.bars ?? [];
+      const notes = bars.flatMap((b, j) => Object.entries(b.notes ?? {}).flatMap(([k, evs]) => (evs ?? []).filter((e) => e.type === 'vocalNote').map((e) => ({ start: j * 4 + Number.parseFloat(k), duration: (e as { duration: number }).duration, midi: (e as { note: number }).note })))).sort((a, b) => a.start - b.start);
+      if (notes.length === 0) continue;
+      seen.add(type);
+      out.push({ song: i, type, bars: s.bars.length, notes, chordAt: (b) => { const bar = s.bars[Math.floor(b / 4)]; return bar ? bar.chords[Math.min(bar.chords.length - 1, Math.floor(b % 4))] : undefined; }, tonic: keyOffsetFromC(key) });
+    }
+  }
+  return out;
+}
+
+function bankOf(profile: MelodyProfile): Section[] {
+  let song = 0;
+  const titles = new Map<string, number>();
+  return (['verse', 'chorus'] as const).flatMap((type) =>
+    bankSections(profile, type).map((p) => {
+      const title = p.properties.source.title ?? p.properties.name ?? String(p.id);
+      if (!titles.has(title)) titles.set(title, song++);
+      const { notes, bars } = precedentNotes(p);
+      return { song: titles.get(title)!, type, bars, notes, chordAt: (b: number) => p.chords[`${(Math.floor(b + 1e-6) + p.properties.start * 4).toFixed(1)}`]?.chord, tonic: parseChord('C').root };
+    }),
+  );
+}
+
+const mean = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
+
+/** The table's measures of a set of sections. */
+function measures(secs: readonly Section[]): Record<string, number> {
+  const notes = secs.flatMap((s) => s.notes.filter((n) => n.start >= 0));
+  const share = (f: (n: MelodyNote) => boolean) => notes.filter(f).length / notes.length;
+  const lines = secs.flatMap((s) => Array.from({ length: Math.floor(s.bars / 2) - 1 }, (_, k) => {
+    const at = (k + 1) * 8;
+    const first = s.notes.find((n) => n.start >= at - 1);
+    return first && first.start < at + 8 ? first.start < at : undefined;
+  })).filter((x): x is boolean => x !== undefined);
+  const pitch = secs.map((s) => pitchMeasures(s.notes, s.chordAt));
+  const jumps = secs.map((s) => jumpMeasures(s.notes, s.bars));
+  const jumped = jumps.reduce((a, m) => a + m.jumps, 0);
+  const choruses = secs.filter((s) => s.type === 'chorus' && s.bars >= 8);
+  const cells = (s: Section) => new Set(Array.from({ length: s.bars }, (_, b) => s.notes.filter((n) => n.start >= b * 4 && n.start < b * 4 + 4).map((n) => `${n.start - b * 4}:${n.duration}`).join(' ')).filter(Boolean));
+  const pairs: number[] = [];
+  for (let i = 0; i < choruses.length; i++) for (let j = i + 1; j < choruses.length; j++) {
+    if (choruses[i]!.song === choruses[j]!.song) continue;
+    const a = cells(choruses[i]!);
+    const b = cells(choruses[j]!);
+    pairs.push([...a].filter((x) => b.has(x)).length / new Set([...a, ...b]).size);
+  }
+  const ends = secs.flatMap((s) => lineEndings(s.notes, s.bars).flatMap(({ note }) => {
+    const chord = s.chordAt(note.start);
+    return chord ? [{ fn: chordFunction(chord, s.tonic), role: endingRole(note.midi, chord) }] : [];
+  }));
+  return {
+    pickups: mean(lines.map(Number)),
+    sixteenths: share((n) => n.duration <= 0.25),
+    quarters: share((n) => n.duration === 1),
+    strongChordTones: mean(pitch.flatMap((m) => (m.strongChordTone === undefined ? [] : [m.strongChordTone]))),
+    steps: mean(pitch.flatMap((m) => (m.step === undefined ? [] : [m.step]))),
+    onwardAfterJump: jumps.reduce((a, m) => a + m.afters.onward, 0) / Math.max(1, jumped),
+    hugeMoves: jumps.reduce((a, m) => a + m.huge, 0) / jumps.reduce((a, m) => a + m.moves, 0),
+    chorusRepeats: mean(choruses.map((s) => Number(formOf(s.notes).some((x) => x !== undefined)))),
+    sharedChorusBars: mean(pairs),
+    endsOnTonicRoot: ends.filter((e) => e.fn === 'I' && e.role === 'root').length / ends.length,
+    endsOnDominant: ends.filter((e) => e.fn === 'V').length / ends.length,
+  };
+}
+
+/** Per genre with a profile: the largest gap each measure may have from the genre's real songs. */
+const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  schlager: {
+    pickups: 0.33,
+    sixteenths: 0.02,
+    quarters: 0.08,
+    strongChordTones: 0.1,
+    steps: 0.12,
+    onwardAfterJump: 0.08,
+    hugeMoves: 0.03,
+    chorusRepeats: 0.5,
+    sharedChorusBars: 0.08,
+    endsOnTonicRoot: 0.1,
+    endsOnDominant: 0.15,
+  },
+};
+
+const genres = readdirSync(PROFILES_DIR).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/u, ''));
+
+describe('the melody profiles\' standing table', () => {
+  it('every genre with a profile has its rows here', () => {
+    expect(genres.sort()).toEqual(Object.keys(ALLOWED).sort());
+  });
+
+  for (const genre of genres) {
+    it(`${genre}: fresh songs stay as close to the real songs as when the profile came in`, () => {
+      const profile = loadProfile(genre)!;
+      const theirs = measures(bankOf(profile));
+      const ours = measures(ourSections(genre));
+      const rows = Object.keys(theirs).map((k) => ({ measure: k, real: +theirs[k]!.toFixed(3), ours: +ours[k]!.toFixed(3), allowed: ALLOWED[genre]![k]! }));
+      console.table(rows);
+      for (const r of rows) expect(Math.abs(r.ours - r.real), `${genre} ${r.measure}: real ${r.real}, ours ${r.ours}`).toBeLessThanOrEqual(r.allowed);
+    }, 600_000);
+  }
+});
