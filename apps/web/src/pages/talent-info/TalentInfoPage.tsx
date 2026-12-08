@@ -1,9 +1,12 @@
 import '@fontsource-variable/archivo/wdth.css';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { SiteHeader } from '../../layout/SiteHeader';
 
-import { EXAMPLE_CASTINGS } from './castings';
+import { youtubeEmbed } from '../tv/youtube';
+
+import { EXAMPLE_CASTINGS, type ExampleCasting } from './castings';
 
 /** 1 in 360 Talent for visitors who are not signed in (/talent): what it is, how a casting works, and three example
  *  castings made in the app with Showcase's artists (docs/superpowers/specs/2026-12-07-app-details-pages-design.md). */
@@ -26,7 +29,29 @@ const STEPS: ReadonlyArray<{ title: string; body: string }> = [
   },
 ];
 
+/** One example casting: its poster until Play, then the YouTube player in its place. */
+export function ExampleCastingVideo({ casting, playing, onPlay }: { casting: ExampleCasting; playing: boolean; onPlay(): void }) {
+  const label = `${casting.artist} · ${casting.song}: casting`;
+  return playing ? (
+    <iframe
+      src={youtubeEmbed(casting.youtube)}
+      title={label}
+      className="aspect-video w-full rounded-xl bg-black"
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+      allowFullScreen
+    />
+  ) : (
+    <button type="button" onClick={onPlay} className="group relative block aspect-video w-full overflow-hidden rounded-xl bg-black" aria-label={`Play the casting: ${casting.artist}, ${casting.song}`}>
+      <img src={casting.poster} alt="" className="h-full w-full object-cover transition group-hover:opacity-80" />
+      <span className="landing-btn landing-btn-primary pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" aria-hidden="true">
+        ▶ Play
+      </span>
+    </button>
+  );
+}
+
 export function TalentInfoPage() {
+  const [playing, setPlaying] = useState<string | null>(null);
   return (
     <div className="landing start-page">
       <SiteHeader />
@@ -60,12 +85,12 @@ export function TalentInfoPage() {
             <Link to="/showcase" reloadDocument className="underline decoration-white/30 underline-offset-4 hover:decoration-white">
               Showcase
             </Link>
-            , exactly as the app exports them.
+            , exactly as the app exports them, then put on YouTube.
           </p>
           <ul className="mt-10 grid gap-10 lg:grid-cols-3">
             {EXAMPLE_CASTINGS.map((c) => (
-              <li key={c.video}>
-                <video src={c.video} poster={c.poster} controls preload="none" playsInline className="aspect-video w-full rounded-xl bg-black" />
+              <li key={c.youtube}>
+                <ExampleCastingVideo casting={c} playing={playing === c.youtube} onPlay={() => setPlaying(c.youtube)} />
                 <p className="mt-3 text-[17px] text-white">
                   {c.artist} <span className="text-white/60">· {c.song}</span>
                 </p>

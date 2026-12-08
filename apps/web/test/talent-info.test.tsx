@@ -1,5 +1,5 @@
 // 1 in 360 Talent's details page for visitors who are not signed in: what it is, how a casting works in four steps,
-// and three example castings as MP4s (the app's own export), served from the brain's Showcase folder.
+// and three example castings, on YouTube (owner 2026-12-08): the poster until Play, then the YouTube player.
 import { existsSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../src/auth/AuthContext', () => ({ useAuth: () => ({ user: null, signIn: () => undefined, signOut: async () => undefined }) }));
 
 import { EXAMPLE_CASTINGS } from '../src/pages/talent-info/castings';
-import { TalentInfoPage } from '../src/pages/talent-info/TalentInfoPage';
+import { ExampleCastingVideo, TalentInfoPage } from '../src/pages/talent-info/TalentInfoPage';
 
 const page = () => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TalentInfoPage)));
 
@@ -26,12 +26,23 @@ describe('the 1 in 360 Talent page', () => {
     expect(html).not.toContain('Pop deserves better');
   });
 
-  it('plays the three example castings: Cassie, Marbox and Deejay One', () => {
+  it('plays the three example castings from YouTube: Cassie, Marbox and Deejay One', () => {
     const html = page();
-    expect(EXAMPLE_CASTINGS.map((c) => `${c.artist} - ${c.song}`)).toEqual(['Cassie - Casper Pop', 'Marbox - Hold Me Now', 'Deejay One - Nobody Knows']);
-    const videos = [...html.matchAll(/<video [^>]*src="([^"]+)"/gu)].map((m) => m[1]);
-    expect(videos).toEqual(EXAMPLE_CASTINGS.map((c) => c.video));
-    for (const c of EXAMPLE_CASTINGS) expect(c.video).toMatch(/^\/api\/showcase\/files\/[a-z0-9-]+-casting\.mp4$/u);
+    expect(EXAMPLE_CASTINGS.map((c) => `${c.artist} - ${c.song} - ${c.youtube}`)).toEqual([
+      'Cassie - Casper Pop - https://youtu.be/_imFYZlTffo',
+      'Marbox - Hold Me Now - https://youtu.be/Rq6qiGWT_aw',
+      'Deejay One - Nobody Knows - https://youtu.be/ly1FW2XDnak',
+    ]);
+    expect(html).not.toContain('<video');
+    for (const c of EXAMPLE_CASTINGS) expect(html).toContain(`src="${c.poster}"`);
+    expect(html.match(/Play the casting/gu)).toHaveLength(3);
+  });
+
+  it('puts the YouTube player in the poster\'s place once played', () => {
+    const c = EXAMPLE_CASTINGS[1]!;
+    const html = renderToStaticMarkup(createElement(ExampleCastingVideo, { casting: c, playing: true, onPlay: () => undefined }));
+    expect(html).toContain('src="https://www.youtube-nocookie.com/embed/Rq6qiGWT_aw?autoplay=1&amp;rel=0&amp;playsinline=1"');
+    expect(html).not.toContain(`src="${c.poster}"`);
   });
 
   it('leads to the sign-in and to Showcase', () => {
