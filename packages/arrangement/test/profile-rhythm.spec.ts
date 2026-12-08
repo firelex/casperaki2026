@@ -152,28 +152,31 @@ describe('the Schlager pitch cost', () => {
 });
 
 describe('a fresh Schlager song with its words', () => {
+  // Three songs: which of the best few melodies a song sings is a draw, so one song's share swings widely.
   it('sings no sixteenths, and its lines start with pickups', () => {
-    const base = orchestrate(freshGenerateParams({ genre: 'schlager', key: 'D', bpm: 120, seed: 'schlager-feel-song' }));
-    const chorus = ['If I could be boss for a day', "I'd tell everyone what to say", 'But I keep my mouth shut and smile', 'If I could be boss in some way'];
-    const verse = ['I was at the coffee shop', 'You were in the corner spot', 'I was trying not to stare', 'You were looking pretty hot', 'Then you looked up and you smiled', 'I felt like a little child', 'I just turned and walked away', "But I'm feeling kinda wild"];
-    const sungTypes = new Map<string, number>();
-    for (const s of base.songStructure) {
-      const sung = (base.arrangement[s.name]?.overrides?.['Vocal']?.bars ?? []).some((b) => Object.keys(b.notes ?? {}).length > 0);
-      if (sung) sungTypes.set(s.name.replace(/\d+$/u, ''), s.bars.length);
-    }
-    const lyrics = Object.fromEntries([...sungTypes].map(([t, bars]) => [t, Array.from({ length: bars / 2 }, (_, k) => (t === 'chorus' ? chorus : verse)[k % (t === 'chorus' ? 4 : 8)]!)]));
-    const song = applyLyricsFirst(base, lyrics);
     let lines = 0;
     let pickups = 0;
-    for (const a of Object.values(song.arrangement)) {
-      const bars = a.overrides?.['Vocal']?.bars ?? [];
-      const notes = bars.flatMap((b, i) => Object.entries(b.notes ?? {}).flatMap(([k, evs]) => (evs ?? []).filter((e) => e.type === 'vocalNote').map((e) => ({ start: i * 4 + Number.parseFloat(k), duration: (e as { duration: number }).duration }))));
-      for (const n of notes) expect(n.duration).toBeGreaterThan(0.25);
-      for (let line = 1; line * 2 < bars.length; line++) {
-        const first = notes.filter((n) => n.start >= line * 8 - 1).sort((x, y) => x.start - y.start)[0];
-        if (!first || first.start >= line * 8 + 8) continue;
-        lines++;
-        if (first.start < line * 8) pickups++;
+    for (const seed of ['schlager-feel-song', 'pk-1', 'pk-2']) {
+      const base = orchestrate(freshGenerateParams({ genre: 'schlager', key: 'D', bpm: 120, seed }));
+      const chorus = ['If I could be boss for a day', "I'd tell everyone what to say", 'But I keep my mouth shut and smile', 'If I could be boss in some way'];
+      const verse = ['I was at the coffee shop', 'You were in the corner spot', 'I was trying not to stare', 'You were looking pretty hot', 'Then you looked up and you smiled', 'I felt like a little child', 'I just turned and walked away', "But I'm feeling kinda wild"];
+      const sungTypes = new Map<string, number>();
+      for (const s of base.songStructure) {
+        const sung = (base.arrangement[s.name]?.overrides?.['Vocal']?.bars ?? []).some((b) => Object.keys(b.notes ?? {}).length > 0);
+        if (sung) sungTypes.set(s.name.replace(/\d+$/u, ''), s.bars.length);
+      }
+      const lyrics = Object.fromEntries([...sungTypes].map(([t, bars]) => [t, Array.from({ length: bars / 2 }, (_, k) => (t === 'chorus' ? chorus : verse)[k % (t === 'chorus' ? 4 : 8)]!)]));
+      const song = applyLyricsFirst(base, lyrics);
+      for (const a of Object.values(song.arrangement)) {
+        const bars = a.overrides?.['Vocal']?.bars ?? [];
+        const notes = bars.flatMap((b, i) => Object.entries(b.notes ?? {}).flatMap(([k, evs]) => (evs ?? []).filter((e) => e.type === 'vocalNote').map((e) => ({ start: i * 4 + Number.parseFloat(k), duration: (e as { duration: number }).duration }))));
+        for (const n of notes) expect(n.duration).toBeGreaterThan(0.25);
+        for (let line = 1; line * 2 < bars.length; line++) {
+          const first = notes.filter((n) => n.start >= line * 8 - 1).sort((x, y) => x.start - y.start)[0];
+          if (!first || first.start >= line * 8 + 8) continue;
+          lines++;
+          if (first.start < line * 8) pickups++;
+        }
       }
     }
     expect(lines).toBeGreaterThan(0);

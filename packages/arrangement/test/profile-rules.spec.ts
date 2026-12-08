@@ -10,7 +10,7 @@ import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstPart
 import { recutRhythm } from '../src/vocals/recut.js';
 import { freshParamsOfGenre } from '../src/context.js';
 import { canonicalStringifySong } from '@casperaki/song-schema';
-import { repairMelody } from '../src/vocals/catchy/repair.js';
+import { repairMelody, tuneOnBeats } from '../src/vocals/catchy/repair.js';
 import { chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
 import {
   CHORUS_MEAN,
@@ -22,6 +22,7 @@ import {
   drawLineForm,
   drawRegister,
   drawShapeTargets,
+  formOnRhythm,
   endingRole,
   endingShares,
   firstLineDistance,
@@ -276,6 +277,33 @@ describe('8: line forms from the bank', () => {
     expect(whole).toEqual([64, 65, 67, 64, 60]);
   });
 
+  it('a repeated line on another rhythm sings the earlier tune on the same beats, not note by note (owner 2026-12-08: "off by a beat")', () => {
+    // "If I could be boss" (rules A): line 1 on 0.5 1 1.5 2.5 3.5 4.5 5.5 6, line 2 on 0.5 1 2 2.5 3 3.5 4.5 5.5.
+    const one = [[0.5, 57], [1, 61], [1.5, 64], [2.5, 69], [3.5, 69], [4.5, 67], [5.5, 66], [6, 64]].map(([start, midi]) => ({ start: start!, duration: 0.5, midi: midi! }));
+    const two = [0.5, 1, 2, 2.5, 3, 3.5, 4.5, 5.5].map((start) => ({ start: start + 8, duration: 0.5, midi: 62 }));
+    const scale = new Set([2, 4, 6, 7, 9, 11, 1]);
+    // Each note takes the earlier line's note nearest its beat: 2 → 1.5 (E), 3 → 2.5 (A), 3.5 → 3.5 (A), 4.5 → 4.5 (G).
+    expect(tuneOnBeats(one, two)).toEqual([57, 61, 64, 69, 69, 69, 67, 66]);
+    const out = repairMelody({ ...base, chordAt: () => 'D', scale, notes: [...one, ...two], repeats: [undefined, 0] })!.notes.slice(8, 13).map((n) => n.midi);
+    expect(out).toEqual([57, 61, 64, 69, 69]);
+  });
+
+  it('a tune repeats only on its line\'s rhythm: a form the rhythm does not fit is drawn again from the bank\'s forms that fit', () => {
+    // Lines 1 and 3 share a rhythm, and lines 2 and 4; line 2's rhythm is not line 1's.
+    const a = [0.5, 1, 1.5, 2.5, 3.5, 4.5, 5.5, 6];
+    const b = [0.5, 1, 2, 2.5, 3, 3.5, 4.5, 5.5];
+    const sung = [a, b, a, b].flatMap((l, i) => l.map((s) => ({ start: s + 8 * i, duration: 0.5, midi: 60 })));
+    const rng = createRng('fit');
+    for (let k = 0; k < 50; k++) {
+      const f = formOnRhythm(profile, 'chorus', [undefined, { from: 0, whole: false }, undefined, undefined], sung, 4, rng.fork(k));
+      expect(f.some((x) => x !== undefined)).toBe(true);
+      f.forEach((x, j) => x && expect([`${x.from}:${j}`]).toContainEqual(expect.stringMatching(/^(0:2|1:3)$/u)));
+    }
+    // A form the rhythm fits stays as drawn.
+    const fits = [undefined, undefined, { from: 0, whole: true }, undefined];
+    expect(formOnRhythm(profile, 'chorus', fits, sung, 4, rng)).toBe(fits);
+  });
+
   it('the recut sings a line its form repeats to that line\'s rhythm', () => {
     const r = { id: 'test', properties: { start: 0, end: 4, useOriginal: false, useRemix: true, source: { kind: 'casperaki' as const } }, melody: Object.fromEntries([[0, 2], [2, 1], [3, 1], [4, 2], [6, 1], [8, 0.5], [8.5, 0.5], [9, 0.5], [9.5, 0.5], [10, 0.5], [10.5, 0.5], [11, 1], [12, 2]].map(([b, d]) => [Number.isInteger(b) ? `${b}.0` : String(b), [{ note: 'c4', midi: 48, duration: d! }]])), chords: {} };
     const words = ['Hold me tight tonight', 'Talking to the moon and stars'];
@@ -301,11 +329,13 @@ describe('a fresh Schlager chorus with its words repeats something', () => {
       const parts = Object.fromEntries(lyricsFirstParts(generatorParams(base)).map((p) => [p.part, Array.from({ length: p.lines }, (_, k) => (p.type === 'chorus' ? chorus : verse)[k % 4]!)]));
       const song = applyLyricsFirst(base, parts);
       const m = chosenMelodiesOf(generatorParams(song).params).chorus!;
-      // A line's notes with its pickup (from a beat before its bar line).
-      const lines = [0, 1, 2, 3].map((l) => m.notes.filter((n) => n.start >= l * 8 - 1 && n.start < l * 8 + 7).map((n) => n.midi));
-      const same = (a: number[], b: number[]) => {
-        const k = Math.min(a.length, b.length) - 2;
-        return k >= 2 && a.slice(0, k).filter((x, i) => x === b[i]).length / k >= 0.8;
+      // A line's notes with its pickup (from a beat before its bar line), by their place in the line.
+      const lines = [0, 1, 2, 3].map((l) => m.notes.filter((n) => n.start >= l * 8 - 1 && n.start < l * 8 + 7).map((n) => ({ at: n.start - l * 8, midi: n.midi })));
+      // A repeat sings the earlier tune on the same beats (owner 2026-12-08: not "off by a beat"), its ending aside.
+      const same = (a: { at: number; midi: number }[], b: { at: number; midi: number }[]) => {
+        const body = b.slice(0, -2);
+        const hits = body.filter((x) => a.some((y) => Math.abs(y.at - x.at) < 1e-6 && y.midi === x.midi)).length;
+        return body.length >= 2 && hits / body.length >= 0.8;
       };
       if ([0, 1, 2].some((i) => [i + 1, i + 2, i + 3].some((j) => j < 4 && same(lines[i]!, lines[j]!)))) repeating++;
     }

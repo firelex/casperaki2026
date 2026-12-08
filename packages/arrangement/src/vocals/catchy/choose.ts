@@ -31,7 +31,7 @@ import { songGenre, songStrategy, type Strategy } from './strategy.js';
 import { loadMelodyStyles } from './styles.js';
 import { termOn } from './rule-audit.js';
 import { drawRuleWeights, profileOf, RuleWeightsSchema, type RuleWeights } from './melody-profile.js';
-import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCost, drawEndings, drawLiftUnder, drawLineForm, drawProfileRecut, drawRegister, drawShapeTargets, jumpCost, LIFT_WINDOW, type LineForm, MEAN_WINDOW, newEnough, pitchRuleCost, shapeTargetCost, songCells, songLiftUnder, songRegister, verseCeiling } from './profile-rules.js';
+import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCost, drawEndings, drawLiftUnder, drawLineForm, drawProfileRecut, drawRegister, drawShapeTargets, formOnRhythm, jumpCost, LIFT_WINDOW, type LineForm, MEAN_WINDOW, newEnough, pitchRuleCost, shapeTargetCost, songCells, songLiftUnder, songRegister, verseCeiling } from './profile-rules.js';
 
 export const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
 
@@ -448,7 +448,10 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       const melodies: Record<string, ChosenMelody & { recut?: RecutRhythm }> = {};
       const placed: Shape = r.keep?.shape ?? { ...shape, lines: shape.lines.map((l) => l.map((n) => ({ ...n, midi: moveInScale(n.midi + tonic, tonic, best!.steps) + 12 * best!.octaves }))) };
       for (const { part, recut, notes, counts, sameWords } of laid) {
-        const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: form ? form.map((f) => f?.from) : tiledRepeats, ...(form ? { wholeRepeats: form.map((f) => f?.whole === true) } : {}), hook: true, ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}), ...(phrased ? { phrasing: phrased } : {}), ...(profile ? { keepRange: weights!.register > 0, jumpCare: weights!.jumps } : {}) });
+        // A line repeats an earlier one's tune only on its rhythm: a kept rhythm (New melody keeps the words') may not fit the form drawn.
+        // A line past the shape's own sings its line again, beat for beat (as a near repeat), where the form repeats nothing.
+        const fitted = form && formOnRhythm(profile!, sungType(type), form, notes, Math.ceil(bars / 2), rng.fork(`schlager/form/${rhythm.id}/${part}`));
+        const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: fitted ? fitted.map((f, i) => f?.from ?? (i >= shape.lines.length ? tiledRepeats[i] : undefined)) : tiledRepeats, ...(fitted ? { wholeRepeats: fitted.map((f) => f?.whole === true) } : {}), hook: true, ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}), ...(phrased ? { phrasing: phrased } : {}), ...(profile ? { keepRange: weights!.register > 0, jumpCare: weights!.jumps } : {}) });
         if (!mended) {
           dropped.range++;
           break;

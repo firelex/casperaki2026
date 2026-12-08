@@ -389,6 +389,38 @@ export function drawLineForm(profile: MelodyProfile, type: SungType, lines: numb
   return out;
 }
 
+/** The share of two lines' note onsets they share (two-bar lines from the bar line). */
+function rhythmShare(notes: readonly MelodyNote[], a: number, b: number): number {
+  const at = (line: number) => new Set(notes.filter((n) => n.start >= line * LINE_BEATS - EPS && n.start < (line + 1) * LINE_BEATS - EPS).map((n) => Math.round((n.start - line * LINE_BEATS) * 4)));
+  const ra = at(a);
+  const rb = at(b);
+  if (ra.size === 0 || rb.size === 0) return 0;
+  return [...ra].filter((k) => rb.has(k)).length / new Set([...ra, ...rb]).size;
+}
+
+/** A form the melody's rhythm can sing: in the real songs a line repeats an earlier one's tune only on its rhythm (every
+ *  repeat in the Schlager bank shares SAME_RHYTHM of its onsets; owner 2026-12-08: a tune on another line's rhythm sat
+ *  "off by a beat"). A drawn form the rhythm fits stays; else one is drawn from the real songs' forms whose repeats all
+ *  fall on lines of one rhythm. When none fits (a chorus whose rhythm repeats no line), the drawn form stays and its
+ *  repeats are sung beat for beat on their own rhythm (repair.ts, tuneOnBeats). */
+export function formOnRhythm(profile: MelodyProfile, type: SungType, form: LineForm, notes: readonly MelodyNote[], lines: number, rng: Rng): LineForm {
+  const fits = (from: number, to: number) => rhythmShare(notes, from, to) >= SAME_RHYTHM;
+  if (form.every((r, j) => !r || fits(r.from, j))) return form;
+  const all = profile.types[type].forms.map((f) => f.map((x) => x ?? undefined));
+  const pool = type === 'chorus' && CHORUS_MUST_REPEAT ? all.filter((f) => f.some((x) => x !== undefined)) : all;
+  const out: (LineRepeat | undefined)[] = [];
+  for (let g = 0; g < lines; g += 4) {
+    const fitting = pool.filter((f) => f.every((r, k) => !r || g + k >= lines || fits(g + r.from, g + k)));
+    if (fitting.length === 0) return form;
+    const f = rng.pick(fitting);
+    for (let k = 0; k < 4 && g + k < lines; k++) {
+      const r = f[k];
+      out.push(r ? { from: g + r.from, whole: r.whole } : undefined);
+    }
+  }
+  return out;
+}
+
 // ---- 5. rhythm ----
 
 /** What the recut asks of a song's lines, drawn per line at the real songs' rates. */
