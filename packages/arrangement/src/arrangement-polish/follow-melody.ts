@@ -31,7 +31,7 @@ import { formatBarBeat, parseBarBeat, type Rng } from '@casperaki/music-theory';
 import type { GeneratorContext } from '../context.js';
 import type { BarPattern, PatternResult } from '../patterns/types.js';
 import type { SelectionResult } from '../selection/types.js';
-import type { SongStructure } from '@casperaki/song-schema';
+import type { Song, SongStructure } from '@casperaki/song-schema';
 
 import { isPlayfulNote } from '../patterns/synths.js';
 import { chorusStringAccentsOn } from '../selection/index.js';
@@ -183,6 +183,24 @@ export function followsMelody(family: string, bar: BarPattern): boolean {
   if (family === 'drums' || family === 'bass') return false;
   const evs = Object.values(bar.notes).flatMap((x) => x ?? []);
   return evs.length > 0 && evs.every(isPlayfulNote);
+}
+
+/** The selection family of a song's track, as followsMelody knows it (a track's instrumentGroup is its catalog family). */
+const familyOfGroup = (group: string): string => (group.endsWith('Guitars') ? 'guitar' : group === 'basses' ? 'bass' : group.endsWith('Drums') ? 'drums' : group);
+
+/**
+ * Whether a track of `song` (as the generator writes it) follows the melody: it is re-made from its original pattern
+ * whenever the melody changes (owner 2026-12-08: "We shouldn't incrementally adjust the pattern - always go back to the
+ * original pattern and adjust when the melody/rhythm changes"). Only in songs that carry the mark.
+ */
+export function followsMelodyTrack(song: Song, track: string): boolean {
+  const params = (song.generator?.params as { params?: Record<string, unknown> } | undefined)?.params;
+  if (params?.[FOLLOW_MELODY_PARAM] !== true) return false;
+  const def = song.instrumentDefinitions.find((d) => d.name === track);
+  // A track without a catalog family (an uploaded or recorded track) is not the generator's: it follows nothing.
+  if (!def || def.instrumentGroup === undefined || def.instrumentGroup === 'Vocal') return false;
+  const family = familyOfGroup(def.instrumentGroup);
+  return Object.values(song.arrangement).some((a) => (a.overrides[track]?.bars ?? []).some((bar) => followsMelody(family, { notes: bar.notes ?? {} } as BarPattern)));
 }
 
 export function followKeysBar(bar: BarPattern, shape: VocalShape): BarPattern {

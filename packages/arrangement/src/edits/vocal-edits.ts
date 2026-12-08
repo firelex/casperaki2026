@@ -29,6 +29,7 @@ import { chosenOfType, chosenOrder, isChosenType, withChosenAgain } from './catc
 import { hasMarks, splitMarks, SUB_PHRASES_PARAM, subPhrasesOf, type LineMarks } from '../vocals/sub-phrases.js';
 import { hasPhrasing } from '../vocals/catchy/params.js';
 import { generatorParams, spliceTrack, TrackEditError } from './track-edits.js';
+import { followsMelodyTrack } from '../arrangement-polish/follow-melody.js';
 
 export const LEAD_VOCAL_TRACK = 'Vocal';
 /** Tries for a melody that differs from the current one before giving up. */
@@ -125,6 +126,18 @@ function paramsShowingMelody(params: GenerateParams): GenerateParams {
   return withInner(params, inner);
 }
 
+/** The working song with the parts that follow the melody (guitar, keys, strings, brass, playful parts) taken from
+ *  `regenerated` in the sections `only` lets through: there the melody changed, and each is its original pattern
+ *  adjusted to the new melody, never the old adjustment adjusted again (owner 2026-12-08). */
+function refollow(working: Song, regenerated: Song, only?: (section: string) => boolean): Song {
+  let song = working;
+  for (const def of regenerated.instrumentDefinitions) {
+    if (!song.instrumentDefinitions.some((d) => d.name === def.name) || !followsMelodyTrack(regenerated, def.name)) continue;
+    song = spliceTrack(song, regenerated, def.name, undefined, only);
+  }
+  return song;
+}
+
 /** The working song with the regenerated vocal tracks in every section: each on where the generator has it on
  *  (by section name, else by a section of the same type). */
 function showVocals(working: Song, regenerated: Song): Song {
@@ -138,7 +151,7 @@ function showVocals(working: Song, regenerated: Song): Song {
     };
     song = spliceTrack(song, regenerated, track, new Set(song.songStructure.map((s) => s.name).filter(on)));
   }
-  return song;
+  return refollow(song, regenerated);
 }
 
 /** Write melody: the working song's vocal tracks show the melody the generator chose for the song (every section).
@@ -230,7 +243,7 @@ function applyVocalParams(working: Song, next: GenerateParams, types: ReadonlySe
     if (!song.instrumentDefinitions.some((d) => d.name === track)) continue;
     song = spliceTrack(song, regenerated, track, undefined, (name) => types.has(segmentType(name)));
   }
-  return recordParams(song, params);
+  return recordParams(refollow(song, regenerated, (name) => types.has(segmentType(name))), params);
 }
 
 const vocalSignature = (song: Song, type: string): string =>
@@ -401,6 +414,7 @@ export function applySungVocals(working: Song, sung: { melody: SungMelody; takes
       if (!song.instrumentDefinitions.some((d) => d.name === track)) continue;
       song = spliceTrack(song, regenerated, track, undefined, (name) => names.has(name));
     }
+    song = refollow(song, regenerated, (name) => names.has(name));
   }
   song = recordParams(song, params);
   const replaced = (a: AIArtifact) =>
