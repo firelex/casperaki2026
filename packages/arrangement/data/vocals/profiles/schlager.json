@@ -1,0 +1,3012 @@
+{
+ "$description": "Melody profile of schlager, measured from the precedent bank \"schlager\" and the \"schlager\" style's own hooks by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.",
+ "genre": "schlager",
+ "bank": "schlager",
+ "style": "schlager",
+ "sixteenths": false,
+ "lifts": {
+  "levelOrLower": 0.25,
+  "up": 0.55,
+  "high": 0.2
+ },
+ "rhythm": {
+  "pickups": 0.8290598290598291,
+  "midHolds": 0.43317972350230416,
+  "commonCellNotes": [
+   "0:12",
+   "0:4",
+   "0:6",
+   "0:8",
+   "12:2",
+   "12:4",
+   "14:2",
+   "14:4",
+   "4:2",
+   "4:4",
+   "6:6",
+   "6:8",
+   "8:4"
+  ],
+  "songCellPool": [
+   [
+    "0.5:0.5 1:0.5 1.5:0.5 2:1.5 3.5:0.5",
+    6
+   ],
+   [
+    "0.5:0.5 1:0.5 1.5:0.5 2:2",
+    3
+   ],
+   [
+    "0.5:0.5 1:0.5 1.5:1 2.5:0.5 3:1",
+    3
+   ],
+   [
+    "0.5:0.5 1:1 2:1 3:1",
+    3
+   ],
+   [
+    "0.5:0.5 3:0.5 3.5:0.5",
+    3
+   ],
+   [
+    "0.5:1 1.5:1 2.5:0.5 3:0.5 3.5:0.5",
+    3
+   ],
+   [
+    "0.5:1.5 3:0.5 3.5:0.5",
+    7
+   ],
+   [
+    "0:0.5 0.5:0.5 1:0.5 1.5:0.5 2:1 3.5:0.5",
+    3
+   ],
+   [
+    "0:0.5 0.5:0.5 1:0.5 1.5:1 2.5:0.5 3:0.5 3.5:0.5",
+    4
+   ],
+   [
+    "0:0.5 0.5:0.5 1:0.5 1.5:1 2.5:0.5 3:1",
+    3
+   ],
+   [
+    "0:0.5 0.5:1 1.5:0.5 2:1.5 3.5:0.5",
+    3
+   ],
+   [
+    "0:0.5 0.5:1 1.5:1 2.5:0.5 3:0.5 3.5:0.5",
+    5
+   ],
+   [
+    "0:0.5 0.5:1 1.5:1.5",
+    6
+   ],
+   [
+    "0:0.5 0.5:1 1.5:1.5 3.5:0.5",
+    3
+   ],
+   [
+    "0:0.5 0.5:1 1.5:1.5 3:0.5 3.5:0.5",
+    4
+   ],
+   [
+    "0:0.75 0.75:0.25 1:0.5 1.5:0.5 2:0.5 2.5:0.5 3.5:0.5",
+    4
+   ],
+   [
+    "0:0.75 0.75:0.75 1.5:0.5 2.5:0.5 3:0.5 3.5:0.5",
+    3
+   ],
+   [
+    "0:0.75 0.75:0.75 1.5:0.5 2:0.75 2.75:0.75 3.5:0.5",
+    4
+   ],
+   [
+    "0:1",
+    3
+   ],
+   [
+    "0:1 1:0.5 1.5:1 2.5:0.5 3:0.5 3.5:0.5",
+    8
+   ],
+   [
+    "0:1 1:0.5 1.5:1 2.5:0.5 3:1",
+    6
+   ],
+   [
+    "0:1 1:0.5 1.5:1 2.5:1 3.5:1",
+    3
+   ],
+   [
+    "0:1 1:0.5 1.5:1 2.5:1 3.5:1.5",
+    6
+   ],
+   [
+    "0:1 1:0.5 1.5:1 2.5:1.5",
+    7
+   ],
+   [
+    "0:1 1:0.5 1.5:1.5",
+    6
+   ],
+   [
+    "0:1 1:0.5 1.5:1.5 3.5:0.5",
+    9
+   ],
+   [
+    "0:1 1:0.5 1.5:1.5 3:0.5 3.5:0.5",
+    18
+   ],
+   [
+    "0:1 1:0.5 1.5:1.5 3:0.5 3.5:1.5",
+    8
+   ],
+   [
+    "0:1 1:0.5 1.5:1.5 3:0.5 3.5:2.5",
+    3
+   ],
+   [
+    "0:1 1:0.5 1.5:1.5 3:0.5 3.5:3.5",
+    4
+   ],
+   [
+    "0:1 1:0.5 1.5:1.5 3:1",
+    27
+   ],
+   [
+    "0:1 1:0.5 1.5:2 3.5:0.5",
+    14
+   ],
+   [
+    "0:1 1:0.5 1.5:2.5",
+    5
+   ],
+   [
+    "0:1 1:1",
+    3
+   ],
+   [
+    "0:1 1:1 2:1 3:0.5 3.5:1",
+    11
+   ],
+   [
+    "0:1 1:1 2:1 3:0.5 3.5:1.5",
+    5
+   ],
+   [
+    "0:1 1:1 2:1 3:1",
+    10
+   ],
+   [
+    "0:1 1:1 2:1.5 3.5:0.5",
+    8
+   ],
+   [
+    "0:1 1:1 3:0.5 3.5:0.5",
+    3
+   ],
+   [
+    "0:1.5 1.5:0.5 2:1 3:0.5 3.5:1",
+    6
+   ],
+   [
+    "0:1.5 1.5:0.5 2:1 3:0.5 3.5:1.5",
+    5
+   ],
+   [
+    "0:1.5 1.5:0.5 2:1 3:0.5 3.5:2.5",
+    6
+   ],
+   [
+    "0:1.5 1.5:0.5 2:1 3:1",
+    6
+   ],
+   [
+    "0:1.5 1.5:0.5 2:1.5 3.5:0.5",
+    3
+   ],
+   [
+    "0:1.5 1.5:1.5 3:1",
+    10
+   ],
+   [
+    "0:2",
+    35
+   ],
+   [
+    "0:2 2.5:0.5 3:0.5 3.5:0.5",
+    5
+   ],
+   [
+    "0:2 2:0.5 2.5:0.5 3:0.5 3.5:0.5",
+    3
+   ],
+   [
+    "0:2 2:1 3:0.5 3.5:1.5",
+    4
+   ],
+   [
+    "0:2 2:1 3:0.5 3.5:2.5",
+    4
+   ],
+   [
+    "0:2 2:2",
+    3
+   ],
+   [
+    "0:2 3.5:0.5",
+    3
+   ],
+   [
+    "0:2 3:0.5 3.5:0.5",
+    5
+   ],
+   [
+    "0:2 3:1",
+    5
+   ],
+   [
+    "0:3",
+    10
+   ],
+   [
+    "1.5:0.5 2:1 3:1",
+    9
+   ],
+   [
+    "1:0.5 1.5:0.5 2:0.5 2.5:1.5",
+    3
+   ],
+   [
+    "1:0.5 1.5:0.5 2:1.5 3.5:0.5",
+    3
+   ],
+   [
+    "1:0.5 1.5:1 2.5:1 3.5:1.5",
+    3
+   ],
+   [
+    "1:1 2:1 3:1",
+    4
+   ],
+   [
+    "2.5:0.5 3:0.5 3.5:0.5",
+    5
+   ],
+   [
+    "2:0.5 2.5:0.5 3:0.5 3.5:0.5",
+    3
+   ],
+   [
+    "2:1 3:1",
+    7
+   ],
+   [
+    "3.5:0.5",
+    14
+   ],
+   [
+    "3:0.5 3.5:0.5",
+    6
+   ],
+   [
+    "3:1",
+    5
+   ]
+  ]
+ },
+ "pitch": {
+  "strongChordTone": {
+   "mean": 0.7946632071632072,
+   "sd": 0.18665352781781566
+  },
+  "step": {
+   "mean": 0.43302626336198574,
+   "sd": 0.1581361306401228
+  },
+  "third": {
+   "mean": 0.14335442892110203,
+   "sd": 0.08713543134207112
+  }
+ },
+ "types": {
+  "verse": {
+   "targets": [
+    {
+     "largestLeap": 4,
+     "motif": 0.21052631578947367,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 12,
+     "motif": 0.05263157894736842,
+     "contours": {
+      "flat": 0.3333333333333333,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0.3333333333333333,
+      "ascending": 0,
+      "descending": 0.3333333333333333,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.1,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.3333333333333333,
+      "descending": 0.6666666666666666,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0.25
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.4,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.047619047619047616,
+     "contours": {
+      "flat": 0.3333333333333333,
+      "zigzag": 0.6666666666666666,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.36363636363636365,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0,
+     "contours": {
+      "flat": 0.6666666666666666,
+      "zigzag": 0.3333333333333333,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.08695652173913043,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0,
+      "level": 0.25
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.25,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0.25
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.4,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.25,
+      "arch": 0.25,
+      "valley": 0.5,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.20833333333333334,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.16666666666666666,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 8,
+     "motif": 0.4230769230769231,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.5,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.2413793103448276,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.23076923076923078,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.30303030303030304,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 8,
+     "motif": 0.18181818181818182,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0.5,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.23529411764705882,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0.5,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0.25
+     }
+    },
+    {
+     "largestLeap": 10,
+     "motif": 0.05714285714285714,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.5,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    }
+   ],
+   "jumps": {
+    "jumps": {
+     "mean": 2.6363636363636362,
+     "sd": 2.459590774267033
+    },
+    "huge": 0.025210084033613446,
+    "acrossBig": 0.140625,
+    "places": {
+     "start": 0.1724137931034483,
+     "mid": 0.7241379310344828,
+     "end": 0.10344827586206896
+    },
+    "afters": {
+     "stepBack": 0.27586206896551724,
+     "leapBack": 0.13793103448275862,
+     "same": 0.39655172413793105,
+     "onward": 0.034482758620689655,
+     "none": 0.15517241379310345
+    }
+   },
+   "forms": [
+    [
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     {
+      "from": 1,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     {
+      "from": 1,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     {
+      "from": 1,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     {
+      "from": 1,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ]
+   ],
+   "lineLengths": [
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    8,
+    8,
+    6,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    8,
+    7,
+    9,
+    9,
+    9,
+    10
+   ],
+   "endings": {
+    "last": {
+     "I": {
+      "third": 6,
+      "root": 1,
+      "fifth": 1
+     },
+     "V": {
+      "fifth": 5,
+      "sixth": 1,
+      "root": 2
+     },
+     "iii": {
+      "fourth": 1,
+      "root": 1
+     },
+     "vi": {
+      "root": 2
+     },
+     "IV": {
+      "fifth": 1
+     },
+     "ii": {
+      "fourth": 1
+     }
+    },
+    "other": {
+     "I": {
+      "fifth": 1,
+      "root": 6,
+      "seventh": 1,
+      "sixth": 1,
+      "third": 5,
+      "ninth": 1
+     },
+     "bVII": {
+      "ninth": 1
+     },
+     "vi": {
+      "root": 7,
+      "seventh": 1,
+      "third": 4,
+      "fourth": 1,
+      "fifth": 1
+     },
+     "ii": {
+      "root": 2,
+      "third": 2,
+      "fourth": 1,
+      "seventh": 1
+     },
+     "V": {
+      "fifth": 7,
+      "root": 4,
+      "sixth": 1,
+      "third": 1,
+      "fourth": 1
+     },
+     "IV": {
+      "chromatic": 2,
+      "seventh": 2,
+      "third": 5,
+      "root": 1
+     },
+     "iii": {
+      "third": 2,
+      "root": 1,
+      "fifth": 1
+     }
+    }
+   }
+  },
+  "preChorus": {
+   "targets": [
+    {
+     "largestLeap": 7,
+     "motif": 0,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.05263157894736842,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.25,
+     "contours": {
+      "flat": 0.3333333333333333,
+      "zigzag": 0,
+      "arch": 0.6666666666666666,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 12,
+     "motif": 0.15789473684210525,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.3333333333333333,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.3333333333333333,
+      "descending": 0.3333333333333333,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.2608695652173913,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 10,
+     "motif": 0.08695652173913043,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0.25,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.16666666666666666,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 10,
+     "motif": 0.24,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.13043478260869565,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0,
+      "level": 0.25
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.12,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.08,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.3333333333333333,
+      "arch": 0,
+      "valley": 0.6666666666666666,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.34615384615384615,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.037037037037037035,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.14814814814814814,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0.25,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    }
+   ],
+   "jumps": {
+    "jumps": {
+     "mean": 1.7142857142857142,
+     "sd": 1.097306535409801
+    },
+    "huge": 0.010344827586206896,
+    "acrossBig": 0.10256410256410256,
+    "places": {
+     "start": 0.16666666666666666,
+     "mid": 0.625,
+     "end": 0.20833333333333334
+    },
+    "afters": {
+     "stepBack": 0.125,
+     "leapBack": 0.08333333333333333,
+     "same": 0.2916666666666667,
+     "onward": 0.08333333333333333,
+     "none": 0.4166666666666667
+    }
+   },
+   "forms": [
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ],
+    [
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ]
+   ],
+   "lineLengths": [
+    5,
+    6,
+    8,
+    6,
+    7,
+    7,
+    7,
+    9,
+    7,
+    7,
+    9,
+    7,
+    8,
+    8
+   ],
+   "endings": {
+    "last": {
+     "I": {
+      "ninth": 1
+     },
+     "vii": {
+      "fifth": 1
+     },
+     "vi": {
+      "seventh": 1
+     },
+     "V": {
+      "fifth": 4,
+      "ninth": 1,
+      "fourth": 1
+     },
+     "iii": {
+      "root": 2,
+      "fourth": 1
+     },
+     "ii": {
+      "sixth": 1,
+      "ninth": 1
+     }
+    },
+    "other": {
+     "bVII": {
+      "fifth": 2
+     },
+     "I": {
+      "third": 2,
+      "root": 3
+     },
+     "IV": {
+      "sixth": 2,
+      "root": 4,
+      "seventh": 1,
+      "fifth": 2,
+      "ninth": 1
+     },
+     "V": {
+      "sixth": 3,
+      "third": 1,
+      "fifth": 3
+     },
+     "vi": {
+      "fifth": 4,
+      "third": 1,
+      "root": 3
+     },
+     "ii": {
+      "third": 3,
+      "root": 1
+     },
+     "iii": {
+      "fourth": 1,
+      "chromatic": 1,
+      "root": 1
+     }
+    }
+   }
+  },
+  "chorus": {
+   "targets": [
+    {
+     "largestLeap": 4,
+     "motif": 0.07692307692307693,
+     "contours": {
+      "flat": 0.6666666666666666,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.3333333333333333,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 12,
+     "motif": 0.07142857142857142,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0.3333333333333333,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.3333333333333333,
+      "level": 0.3333333333333333
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.1111111111111111,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0.25
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.25,
+      "level": 0.25
+     }
+    },
+    {
+     "largestLeap": 12,
+     "motif": 0.2222222222222222,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 1,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.19047619047619047,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 1,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 12,
+     "motif": 0,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.4,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.75,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 12,
+     "motif": 0.2857142857142857,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0.5,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.14285714285714285,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.2608695652173913,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.13636363636363635,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0.25,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 8,
+     "motif": 0.125,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.08333333333333333,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0.25,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 8,
+     "motif": 0.12,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0.25,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.041666666666666664,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0.25,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.043478260869565216,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0.6666666666666666,
+      "valley": 0.3333333333333333,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.041666666666666664,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 4,
+     "motif": 0.24,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 8,
+     "motif": 0.15384615384615385,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0.25,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 8,
+     "motif": 0.07692307692307693,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0.25,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 10,
+     "motif": 0.04,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 10,
+     "motif": 0.04,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0,
+      "arch": 0.5,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 6,
+     "motif": 0.1111111111111111,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 8,
+     "motif": 0.10344827586206896,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0.5,
+      "ascending": 0.25,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0.5,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0.25
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.07142857142857142,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.32142857142857145,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.13333333333333333,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0.25,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 8,
+     "motif": 0.12903225806451613,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0.5,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 12,
+     "motif": 0.5128205128205128,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.5,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.5,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.3333333333333333,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.5,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 7,
+     "motif": 0.3157894736842105,
+     "contours": {
+      "flat": 1,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 5,
+     "motif": 0.5,
+     "contours": {
+      "flat": 0,
+      "zigzag": 0.75,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    }
+   ],
+   "jumps": {
+    "jumps": {
+     "mean": 1.8918918918918919,
+     "sd": 1.6238723119783571
+    },
+    "huge": 0.01566265060240964,
+    "acrossBig": 0.1559633027522936,
+    "places": {
+     "start": 0.14285714285714285,
+     "mid": 0.7714285714285715,
+     "end": 0.08571428571428572
+    },
+    "afters": {
+     "stepBack": 0.11428571428571428,
+     "leapBack": 0.1,
+     "same": 0.4142857142857143,
+     "onward": 0.08571428571428572,
+     "none": 0.2857142857142857
+    }
+   },
+   "forms": [
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     {
+      "from": 1,
+      "whole": false
+     }
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 1,
+      "whole": false
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     {
+      "from": 1,
+      "whole": true
+     }
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": true
+     },
+     null
+    ]
+   ],
+   "lineLengths": [
+    6,
+    5,
+    6,
+    7,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    7,
+    6,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    9,
+    10,
+    10
+   ],
+   "endings": {
+    "last": {
+     "IV": {
+      "chromatic": 1,
+      "ninth": 6
+     },
+     "V": {
+      "sixth": 2,
+      "fourth": 3,
+      "root": 1,
+      "fifth": 1,
+      "third": 1
+     },
+     "I": {
+      "fifth": 4,
+      "root": 7,
+      "ninth": 1,
+      "third": 4
+     },
+     "ii": {
+      "fifth": 1,
+      "ninth": 1
+     },
+     "vi": {
+      "fifth": 1,
+      "third": 1
+     },
+     "iii": {
+      "third": 2
+     }
+    },
+    "other": {
+     "I": {
+      "third": 13,
+      "sixth": 2,
+      "fifth": 12,
+      "fourth": 3,
+      "root": 4,
+      "seventh": 1,
+      "ninth": 2
+     },
+     "V": {
+      "fifth": 10,
+      "seventh": 10,
+      "third": 1,
+      "root": 8,
+      "fourth": 2,
+      "ninth": 3,
+      "sixth": 1
+     },
+     "vi": {
+      "third": 4,
+      "fifth": 2,
+      "seventh": 1,
+      "fourth": 2,
+      "root": 4
+     },
+     "IV": {
+      "sixth": 3,
+      "fifth": 5,
+      "third": 4,
+      "root": 2,
+      "seventh": 2
+     },
+     "iii": {
+      "third": 1,
+      "fifth": 1,
+      "seventh": 1,
+      "chromatic": 1,
+      "root": 1
+     },
+     "ii": {
+      "fifth": 1,
+      "root": 2
+     }
+    }
+   }
+  },
+  "bridge": {
+   "targets": [
+    {
+     "largestLeap": 5,
+     "motif": 0.1111111111111111,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0.25,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 9,
+     "motif": 0.15,
+     "contours": {
+      "flat": 0.25,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0.25,
+      "descending": 0.5,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 8,
+     "motif": 0.041666666666666664,
+     "contours": {
+      "flat": 0.75,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.25,
+      "level": 0
+     }
+    },
+    {
+     "largestLeap": 12,
+     "motif": 0.22857142857142856,
+     "contours": {
+      "flat": 0.5,
+      "zigzag": 0,
+      "arch": 0,
+      "valley": 0,
+      "ascending": 0,
+      "descending": 0.5,
+      "level": 0
+     }
+    }
+   ],
+   "jumps": {
+    "jumps": {
+     "mean": 1.25,
+     "sd": 1
+    },
+    "huge": 0.023809523809523808,
+    "acrossBig": 0.16666666666666666,
+    "places": {
+     "start": 0.4,
+     "mid": 0.4,
+     "end": 0.2
+    },
+    "afters": {
+     "stepBack": 0.2,
+     "leapBack": 0,
+     "same": 0.6,
+     "onward": 0,
+     "none": 0.2
+    }
+   },
+   "forms": [
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     null,
+     null,
+     {
+      "from": 0,
+      "whole": false
+     },
+     null
+    ]
+   ],
+   "lineLengths": [
+    5,
+    6,
+    7,
+    10
+   ],
+   "endings": {
+    "last": {
+     "V": {
+      "fifth": 2,
+      "fourth": 1
+     },
+     "IV": {
+      "root": 1
+     }
+    },
+    "other": {
+     "vi": {
+      "root": 1
+     },
+     "I": {
+      "fifth": 3,
+      "sixth": 1,
+      "root": 1,
+      "third": 1
+     },
+     "bVII": {
+      "ninth": 1
+     },
+     "IV": {
+      "fifth": 1,
+      "root": 3
+     }
+    }
+   }
+  }
+ },
+ "cells": {
+  "library": [
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     0.5,
+     1.5,
+     0.5,
+     0.5
+    ],
+    "songs": 5
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     -2
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     1,
+     0.5
+    ],
+    "songs": 4
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     1.5
+    ],
+    "songs": 4
+   },
+   {
+    "intervals": [
+     -1,
+     1,
+     -1
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     1
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     0,
+     -2,
+     -1
+    ],
+    "durations": [
+     0.5,
+     1,
+     0.5,
+     1
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     -1
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     1,
+     0.5
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     -2
+    ],
+    "durations": [
+     1,
+     0.5,
+     1.5,
+     1
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     1
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     1,
+     0.5,
+     1,
+     0.5
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     1,
+     0.5,
+     1.5,
+     0.5
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     2,
+     1,
+     0
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     1,
+     0.5
+    ],
+    "songs": 3
+   },
+   {
+    "intervals": [
+     -1,
+     -2,
+     2
+    ],
+    "durations": [
+     0.5,
+     1,
+     1,
+     1.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     -1,
+     -4,
+     4
+    ],
+    "durations": [
+     1.5,
+     0.5,
+     1,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     -1,
+     1,
+     -1
+    ],
+    "durations": [
+     0.5,
+     1,
+     1,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     -2,
+     -2,
+     0
+    ],
+    "durations": [
+     1,
+     0.5,
+     1,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     -2,
+     -2,
+     0
+    ],
+    "durations": [
+     1,
+     1,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     -2,
+     0,
+     0
+    ],
+    "durations": [
+     1,
+     0.5,
+     1,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     -1,
+     -2
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     -1,
+     -2
+    ],
+    "durations": [
+     0.5,
+     1,
+     0.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     -1,
+     1
+    ],
+    "durations": [
+     1,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     -2,
+     -2
+    ],
+    "durations": [
+     0.5,
+     1,
+     0.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     -2,
+     0
+    ],
+    "durations": [
+     0.5,
+     1,
+     0.5,
+     1.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     -2,
+     2
+    ],
+    "durations": [
+     1,
+     0.5,
+     1,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     -3,
+     -4
+    ],
+    "durations": [
+     0.5,
+     1.5,
+     0.5,
+     1.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     -1
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     -1
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     -1
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     1.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     -1
+    ],
+    "durations": [
+     0.5,
+     1,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     -1
+    ],
+    "durations": [
+     1,
+     0.5,
+     1.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     -1
+    ],
+    "durations": [
+     1.5,
+     0.5,
+     1,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     -2
+    ],
+    "durations": [
+     0.5,
+     1,
+     0.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     -3
+    ],
+    "durations": [
+     1,
+     0.5,
+     1.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     0.5,
+     1,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     1,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     1,
+     0.5,
+     1,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     0
+    ],
+    "durations": [
+     1.5,
+     0.5,
+     1,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     2
+    ],
+    "durations": [
+     0.5,
+     1.5,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     2
+    ],
+    "durations": [
+     1,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     2
+    ],
+    "durations": [
+     1,
+     0.5,
+     1.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     3
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     0,
+     4
+    ],
+    "durations": [
+     1,
+     0.5,
+     1.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     10,
+     0
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     1.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     2,
+     -2
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     0,
+     2,
+     0
+    ],
+    "durations": [
+     1,
+     1,
+     1,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     1,
+     -1,
+     -2
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     1,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     1,
+     2,
+     2
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     2,
+     -2,
+     -1
+    ],
+    "durations": [
+     0.5,
+     1.5,
+     0.5,
+     1
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     3,
+     2,
+     -5
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     1,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     3,
+     2,
+     3
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     5,
+     0,
+     -5
+    ],
+    "durations": [
+     1,
+     0.5,
+     2,
+     0.5
+    ],
+    "songs": 2
+   },
+   {
+    "intervals": [
+     9,
+     0,
+     0
+    ],
+    "durations": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "songs": 2
+   }
+  ],
+  "libraryShare": {
+   "mean": 0.13815466829820902,
+   "sd": 0.12245417403581799
+  }
+ }
+}

@@ -1,0 +1,130 @@
+// A genre's melody profile (docs/superpowers/specs/2026-12-08-melody-rules-distilled-design.md): the numbers its real
+// songs sing, measured by one script (scripts/melody-profile/build-profile.ts, from profile-build.ts) into
+// data/vocals/profiles/<genre>.json, and read here by one code path. A genre with a profile gets its key rules (register
+// and lift, jumps, line endings, line form, rhythm, chord notes on the strong beats) and its cells; the rules' weights are
+// drawn per melody. No genre is named in code: a fresh song of a genre with a profile carries PROFILE_PARAM.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { baseGenre } from '@casperaki/song-schema';
+import type { Rng } from '@casperaki/music-theory';
+import { z } from 'zod';
+
+import type { GeneratorContext } from '../../context.js';
+import { hasPhrasing } from './params.js';
+
+/** The mark of a song made with its genre's melody profile. */
+export const PROFILE_PARAM = 'melodyProfile';
+/** The marks Schlager songs carried before the profile (2026-12-08): they read the profile too (their melodies are
+ *  stored, so they regenerate as made; a melody redone follows the profile). */
+const EARLIER_MARKS = ['schlagerFeel', 'schlagerVariety'] as const;
+
+const Stat = z.object({ mean: z.number(), sd: z.number().positive() }).strict();
+const Share = z.number().min(0).max(1);
+const Contours = z.object({ flat: Share, zigzag: Share, arch: Share, valley: Share, ascending: Share, descending: Share, level: Share }).strict();
+const ROLES = ['root', 'third', 'fifth', 'seventh', 'ninth', 'fourth', 'sixth', 'chromatic'] as const;
+export type EndingRole = (typeof ROLES)[number];
+export const ENDING_ROLES: readonly EndingRole[] = ROLES;
+export const CHORD_FUNCTIONS = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'bVII', 'vii', 'other'] as const;
+export type ChordFunction = (typeof CHORD_FUNCTIONS)[number];
+const RoleCounts = z.record(z.enum(ROLES), z.number().int().positive());
+const Endings = z.object({ last: z.record(z.enum(CHORD_FUNCTIONS), RoleCounts), other: z.record(z.enum(CHORD_FUNCTIONS), RoleCounts) }).strict();
+const LineRepeat = z.object({ from: z.number().int().nonnegative(), whole: z.boolean() }).strict();
+const TypeProfile = z
+  .object({
+    /** Each of the bank's sections of the type: its widest leap, motif reuse and contour mix (a section draws one). */
+    targets: z.array(z.object({ largestLeap: z.number().nonnegative(), motif: Share, contours: Contours }).strict()).min(1),
+    jumps: z
+      .object({
+        jumps: Stat,
+        huge: Share,
+        acrossBig: Share,
+        places: z.object({ start: Share, mid: Share, end: Share }).strict(),
+        afters: z.object({ stepBack: Share, leapBack: Share, same: Share, onward: Share, none: Share }).strict(),
+      })
+      .strict(),
+    /** Groups of four lines: per line, the earlier line it repeats (null: a new line). */
+    forms: z.array(z.array(LineRepeat.nullable()).length(4)).min(1),
+    /** Each section's notes per line, from 5 to 10. */
+    lineLengths: z.array(z.number().int().min(5).max(10)).min(1),
+    /** Line endings: per chord function under the ending note, how often each note of it (a section's last line apart). */
+    endings: Endings,
+  })
+  .strict();
+const Cell = z.object({ intervals: z.array(z.number().int()).length(3), durations: z.array(z.number().positive()).length(4), songs: z.number().int().min(2) }).strict();
+
+export const MelodyProfileSchema = z
+  .object({
+    $description: z.string(),
+    genre: z.string().min(1),
+    /** The precedent bank the profile is measured from (its sections are also shapes melodies are built on). */
+    bank: z.string().min(1),
+    /** The melody style that is the genre's own (its own hooks). */
+    style: z.string().min(1),
+    sixteenths: z.boolean(),
+    /** How far the chorus sits above the verse: the share of the real songs in each group of lifts. */
+    lifts: z.object({ levelOrLower: Share, up: Share, high: Share }).strict(),
+    rhythm: z
+      .object({
+        pickups: Share,
+        midHolds: Share,
+        /** The notes of the bank's common bar rhythms ("<sixteenth in bar>:<length in sixteenths>"). */
+        commonCellNotes: z.array(z.string()),
+        /** Bar rhythms the bank sings at least 3 times, with how often (a song draws two or three). */
+        songCellPool: z.array(z.tuple([z.string(), z.number().int().positive()])).min(2),
+      })
+      .strict(),
+    pitch: z.object({ strongChordTone: Stat, step: Stat, third: Stat }).strict(),
+    types: z.object({ verse: TypeProfile, preChorus: TypeProfile, chorus: TypeProfile, bridge: TypeProfile }).strict(),
+    /** Pitch-and-rhythm cells of four notes several of the real songs share. */
+    cells: z.object({ library: z.array(Cell).min(1), libraryShare: Stat }).strict(),
+  })
+  .strict();
+export type MelodyProfile = z.infer<typeof MelodyProfileSchema>;
+export type TypeProfileData = z.infer<typeof TypeProfile>;
+
+export const PROFILES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'data', 'vocals', 'profiles');
+const cache = new Map<string, MelodyProfile | null>();
+
+/** The profile of a genre (a derived genre reads its base genre's), or undefined when it has none. */
+export function loadProfile(genre: string): MelodyProfile | undefined {
+  const base = baseGenre(genre);
+  if (!cache.has(base)) {
+    const file = resolve(PROFILES_DIR, `${base}.json`);
+    if (!existsSync(file)) cache.set(base, null);
+    else {
+      const parsed = MelodyProfileSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
+      if (!parsed.success) throw new Error(`${file} is not a melody profile: ${parsed.error.message}`);
+      cache.set(base, parsed.data);
+    }
+  }
+  return cache.get(base) ?? undefined;
+}
+
+/** The profile a song's melodies follow: its genre's, when the song carries the mark (or an earlier Schlager mark). */
+export function profileOf(ctx: Pick<GeneratorContext, 'params' | 'recipeGenre'>): MelodyProfile | undefined {
+  if (!hasPhrasing(ctx)) return undefined;
+  const p = ctx.params.params;
+  if (p?.[PROFILE_PARAM] !== true && !EARLIER_MARKS.some((m) => p?.[m] === true)) return undefined;
+  const profile = loadProfile(ctx.params.genre);
+  if (!profile) throw new Error(`the song is marked to follow its genre's melody profile, but ${ctx.params.genre} has none (${PROFILES_DIR})`);
+  return profile;
+}
+
+// ---- rule weights, drawn per melody ----
+
+/** The key rules (and the cells) whose weights each melody draws (owner 2026-12-08: "We can also weight rules/cut rules
+ *  differently each time a melody is generated to create a variety"). */
+export const RULES = ['register', 'jumps', 'endings', 'form', 'rhythm', 'strongBeats', 'cells'] as const;
+export type Rule = (typeof RULES)[number];
+export type RuleWeights = Readonly<Record<Rule, number>>;
+export const RuleWeightsSchema = z.object(Object.fromEntries(RULES.map((r) => [r, z.number().min(0)])) as Record<Rule, z.ZodNumber>).strict();
+/** A rule sits out of a melody this often; otherwise its weight lies between WEIGHT.min and WEIGHT.max. */
+export const SIT_OUT = 0.1;
+export const WEIGHT = { min: 0.6, max: 1.4 } as const;
+
+export function drawRuleWeights(rng: Rng): RuleWeights {
+  return Object.fromEntries(RULES.map((r) => [r, rng.next() < SIT_OUT ? 0 : WEIGHT.min + (WEIGHT.max - WEIGHT.min) * rng.next()])) as Record<Rule, number>;
+}
