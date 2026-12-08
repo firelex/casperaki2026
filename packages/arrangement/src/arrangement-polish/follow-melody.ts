@@ -17,8 +17,11 @@
 // Guitar: a strum shorter than an eighth is a chop (fx1-fx4 of the virtual guitarist: muted strokes; owner: "fx 1 to
 // 4 are chops, 5 is a slide, 6 to 8 are the sound when you hit the body of the guitar"); the noises the pattern layers
 // on its strums go, and a knock on the body (fx6-fx8) marks the first bar of every four.
-// Strings and brass follow it as the keys do (owner 2026-12-07: "brass and strings should be included in the
-// instruments where we adjust the pattern after the melody is written").
+// Strings follow it as the keys do (owner 2026-12-07: "brass and strings should be included in the instruments where
+// we adjust the pattern after the melody is written"). Brass answers the vocal (owner 2026-12-08: "brass can play small
+// hits while the melody plays but its main function is to do the response bit"): while the vocal sings it keeps at
+// most two short hits a bar, on the vocal's accents or the downbeat; in the vocal's rests it plays its response, the
+// pattern's own notes there or, where it has none, its main phrase moved into the rest on the chords played there.
 // Only songs that carry the mark (FOLLOW_MELODY_PARAM, every fresh song). A track the user gave another sound or a new
 // pattern follows too: the generator still writes it (owner 2026-12-07, "If I could be boss": its strings and brass
 // had new sounds and patterns and were to follow the melody).
@@ -213,6 +216,71 @@ export function followKeysBar(bar: BarPattern, shape: VocalShape): BarPattern {
   return barOf(kept);
 }
 
+const SMALL_HIT = EIGHTH;
+const MAX_HITS_WHILE_SUNG = 2;
+
+/** A part's main phrase: the hits of its busiest bar (the first of the busiest), from its first hit on. */
+export function mainPhrase(bars: readonly BarPattern[]): { at: number; events: Record<string, unknown>[] }[] {
+  let best: Hit[] = [];
+  for (const bar of bars) {
+    const hits = hitsOf(bar).filter((h) => h.events.length > 0);
+    if (hits.length > best.length) best = hits;
+  }
+  const first = best[0]?.at ?? 0;
+  return best.map((h) => ({ at: h.at - first, events: h.events }));
+}
+
+/** The vocal's rests in a bar: runs of beats in which nothing is sung, as [start, end) in beats. */
+function restWindows(shape: VocalShape): [number, number][] {
+  const out: [number, number][] = [];
+  for (let beat = 0; beat < 4; beat++) {
+    if (!shape.rest.has(beat)) continue;
+    const last = out[out.length - 1];
+    if (last && last[1] === beat) last[1] = beat + 1;
+    else out.push([beat, beat + 1]);
+  }
+  return out;
+}
+
+const durationOf = (e: Record<string, unknown>) => (typeof e['duration'] === 'number' ? (e['duration'] as number) : 0);
+/** Events moved to beat `at` of a bar whose chords are `chords` (one per equal share of the bar): each plays the chord
+ *  of where it now sounds (brass patterns are chord tones, "noteRelative" of a chord). */
+const onChordAt = (events: readonly Record<string, unknown>[], at: number, chords: readonly string[]) => {
+  const chord = chords.length ? chords[Math.min(chords.length - 1, Math.floor((at / 4) * chords.length))] : undefined;
+  return events.map((e): Record<string, unknown> => (chord !== undefined && 'chord' in e ? { ...e, chord } : { ...e }));
+};
+
+export function followBrassBar(bar: BarPattern, shape: VocalShape, chords: readonly string[], phrase: ReturnType<typeof mainPhrase>): BarPattern {
+  const hits = hitsOf(bar).filter((h) => h.events.length > 0);
+  const windows = restWindows(shape);
+  const inRest = (at: number) => windows.find(([a, z]) => at >= a && at < z);
+  const out: Hit[] = [];
+  // The response: in each rest, the pattern's own notes there, else its main phrase from the rest's start.
+  for (const [a, z] of windows) {
+    const own = hits.filter((h) => h.at >= a && h.at < z);
+    const placed = own.length > 0 ? own : phrase.map((p) => ({ at: a + p.at, events: onChordAt(p.events, a + p.at, chords) })).filter((h) => h.at < z);
+    for (const h of placed) out.push({ at: h.at, events: h.events.map((e) => (typeof e['duration'] === 'number' ? { ...e, duration: Math.min(durationOf(e), z - h.at) } : e)) });
+  }
+  // While the vocal sings: small hits only, on its accents (a sixteenth away moves onto one) or the downbeat.
+  const taken = new Set<number>();
+  let small = 0;
+  for (const h of hits) {
+    if (inRest(h.at) || small >= MAX_HITS_WHILE_SUNG) continue;
+    const at = h.at === 0 || shape.accents.includes(h.at) ? h.at : accentFor(h.at, shape, taken);
+    if (at === undefined || inRest(at) || taken.has(at)) continue;
+    taken.add(at);
+    small++;
+    out.push({ at, events: h.events.map((e) => (typeof e['duration'] === 'number' ? { ...e, duration: Math.min(durationOf(e), SMALL_HIT) } : e)) });
+  }
+  out.sort((x, y) => x.at - y.at);
+  // A hit stops where the next one starts.
+  for (let i = 0; i + 1 < out.length; i++) {
+    const room = out[i + 1]!.at - out[i]!.at;
+    out[i]!.events = out[i]!.events.map((e) => (typeof e['duration'] === 'number' && (e['duration'] as number) > room ? { ...e, duration: room } : e));
+  }
+  return barOf(out);
+}
+
 /** Guitar, keys, strings, brass and playful-written parts of a song with the mark follow the lead vocal of each section. */
 export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructure, selection: SelectionResult, patterns: PatternResult, vocals: VocalResult | undefined): PatternResult {
   if (ctx.params.params?.[FOLLOW_MELODY_PARAM] !== true || !vocals) return patterns;
@@ -235,10 +303,12 @@ export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructur
         // chords, written after this: those strings are left as they are.
         if (family === 'popStrings' && accents && segmentType(seg.segmentName) === 'chorus') continue;
         const rng = ctx.rng.fork(`arrangement-polish/follow-melody/${seg.segmentName}/${lane}`);
+        const phrase = family === 'popBrass' ? mainPhrase(part.bars) : [];
         next[lane] = {
           bars: part.bars.map((bar, b) => {
             const shape = vocalShape(sung, b);
             if (!followsMelody(family, bar)) return bar;
+            if (family === 'popBrass') return followBrassBar(bar, shape, chords[b] ?? [], phrase);
             if (family !== 'guitar') return followKeysBar(bar, shape);
             // A guitar lane plays strum patterns (virtual guitarist) or notes; only strums are followed here.
             const strums = Object.values(bar.notes).some((evs) => (evs ?? []).some((e) => e.type === 'virtualGuitarist'));
