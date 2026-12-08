@@ -21,6 +21,7 @@ import { lyricLines } from './lyric-lines.js';
 import { lengthFits, syllableLength, type SyllableLength } from './syllable-length.js';
 import { HOLD_BEATS, pronounceLine, wordsOf } from './written-lyrics.js';
 import { PrecedentSchema, type Precedent } from './precedents.js';
+import type { SchlagerRecut } from './catchy/schlager-feel.js';
 
 /** A rhythm recut to a section's words: its notes (beats from the section start), over `bars` bars, and the pattern
  *  it was cut from (as shaped), so new words for the section are cut from the same pattern. */
@@ -78,6 +79,10 @@ export interface RecutPhrasing {
   /** Room for heavy words (owner 2026-12-06: "danced etc. with the too short vowels"): roomForHeavyWords after the
    *  search (the song's ROOMY_WORDS_PARAM). */
   readonly roomyWords?: boolean;
+  /** Schlager feel (catchy/schlager-feel.ts; fresh Schlager songs only): lines take the rhythm's pickups and want one
+   *  where the bank sings one, a short vowel may last a beat, a stressed word's end may be held 1.5 beats inside a
+   *  sub-phrase where drawn, and the bank's common bar rhythms are nearly free. */
+  readonly schlager?: SchlagerRecut;
 }
 /** The song's mark for RecutPhrasing.roomyWords. */
 export const ROOMY_WORDS_PARAM = 'roomyWords';
@@ -88,6 +93,15 @@ const RUN_COST = 4;
 const DOTTED_COST = 2;
 const RUN = 3;
 const HOLD = HOLD_BEATS * Q;
+/** Schlager feel: what a line drawn to want a pickup costs when its unstressed first syllable starts on or after the
+ *  downbeat (an added pickup costs COST.add, so the search adds one where it can). */
+const PICKUP_MISS = 8;
+/** Schlager feel: how many times a change to the rhythm costs in a line sung to an earlier line's rhythm. */
+const ECHO_STRICT = 3;
+/** Schlager feel: the longest a short vowel may last (a beat; owner 2026-12-08), and the hold a stressed word's end may
+ *  have inside a sub-phrase. */
+const SCHLAGER_SHORT_VOWEL = Q;
+const SCHLAGER_MID_HOLD = 1.5 * Q;
 
 const COST = { length: 1, movePerStep: 2, moveBeatPerStep: 3, drop: 3, split: 3, add: 4, heldSmallWord: 3, heldSmallWordLong: 9, shortLineEnd: 16 } as const;
 /** Small words that carry no meaning of their own: pronouns, articles, auxiliaries and modals (and their
@@ -202,6 +216,11 @@ function laidOut(rhythm: Precedent, bars: number): Note[] {
   return out;
 }
 
+/** The length rule (syllable-length.ts); with the Schlager feel a short vowel may also last up to a beat. */
+function fitsSung(kind: SyllableLength, steps: number, bpm: number, schlager: boolean): boolean {
+  return lengthFits(kind, steps / Q, bpm) || (schlager && kind === 'medium' && steps <= SCHLAGER_SHORT_VOWEL);
+}
+
 const barOf = (step: number) => Math.floor(step / (BEATS_PER_BAR * Q));
 const onBeatOneOrThree = (step: number) => step % (2 * Q) === 0;
 const grade = (n: Note, pd: number | undefined, nd: number | undefined): Stress =>
@@ -305,7 +324,7 @@ const notesOf = (st: State): Note[] => {
 };
 
 /** The cheapest layout of one line (grid steps from the section start), given the previous line's last note. */
-function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0, phrasing?: RecutPhrasing, line = 0): Note[] {
+function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart: number, prev: Tail | undefined, bpm: number, what: string, restSteps = 0, phrasing?: RecutPhrasing, line = 0, echoLine = false): Note[] {
   const sixteenths = phrasing?.sixteenths === true;
   const runCostOf = phrasing && !phrasing.runs[line % phrasing.runs.length] ? RUN_COST : 0;
   // A line may leave its last steps empty (a recipe's vocal space, recutRhythm): it ends there.
@@ -314,7 +333,14 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
   // sixteenth).
   const durs = [...new Set([...DURATIONS, ...(sixteenths ? [SIXTEENTH, DOTTED_EIGHTH] : []), ...source.map((n) => n.d).filter((d) => sixteenths || d % EIGHTH === 0)])].sort((a, b) => b - a);
   // A sixteenth carries only a light, unstressed syllable.
-  const fitsLength = (y: Syllable, d: number) => lengthFits(y.length, d / Q, bpm) && (d < HOLD || y.endsWord) && (d !== SIXTEENTH || (y.light && y.stress !== '+' && y.lean !== '+'));
+  const schlager = phrasing?.schlager;
+  const fitsLength = (y: Syllable, d: number) => fitsSung(y.length, d, bpm, schlager !== undefined) && (d < HOLD || y.endsWord) && (d !== SIXTEENTH || (y.light && y.stress !== '+' && y.lean !== '+'));
+  const wantsPickup = schlager !== undefined && schlager.pickups[line % schlager.pickups.length] === true;
+  const midHold = schlager !== undefined && schlager.midHolds[line % schlager.midHolds.length] === true;
+  // Schlager feel: a note of one of the bank's common bar rhythms (its place in the bar and its length).
+  // Schlager feel: a line sung to an earlier line's rhythm keeps it more strictly (its changes cost ECHO_STRICT times).
+  const strict = schlager !== undefined && echoLine ? ECHO_STRICT : 1;
+  const cell = (s: number, d: number) => schlager !== undefined && schlager.cellNotes.has(`${s % (BEATS_PER_BAR * Q)}:${d}`);
   // The cost of placing a note: matched to a pattern note after k (moved, re-lengthened, the ones between dropped)
   // or added.
   const newDotted = (d: number) => (phrasing && d === DOTTED_EIGHTH ? DOTTED_COST : 0);
@@ -325,10 +351,10 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
       if (o.s < s - MAX_MOVE) continue;
       const steps = Math.abs(o.s - s);
       const move = steps * (onBeatOneOrThree(o.s) || onBeatOneOrThree(s) ? COST.moveBeatPerStep : COST.movePerStep);
-      out.push({ cost: (m - k - 1) * COST.drop + move + (o.d === d ? 0 : COST.length + newDotted(d)), k: m });
+      out.push({ cost: (s < lineStart ? 1 : strict) * ((m - k - 1) * COST.drop + move + (o.d === d || (strict === 1 && cell(s, d)) ? 0 : COST.length + newDotted(d))), k: m });
     }
     const inside = source.some((o) => o.s < s && s < o.s + o.d);
-    out.push({ cost: (inside ? COST.split : COST.add) + newDotted(d), k });
+    out.push({ cost: (s < lineStart ? 1 : strict) * ((strict === 1 && cell(s, d) ? COST.length : inside ? COST.split : COST.add) + newDotted(d)), k });
     return out;
   };
   // The grade of a note reads the note before it only as an eighth, a sixteenth or anything else (stress.ts), so
@@ -361,7 +387,7 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
       // A line's last note shorter than a beat (owner 2026-11-28: line ends on eighths "too short"), laid where the
       // sing-on after the search cannot reach a beat: half a beat of room must stay before the line's end.
       const shortEnd = last.d < Q && last.s + Q > lineEnd - LEGATO_GAP ? COST.shortLineEnd : 0;
-      const extra = stressCost(last, st.pd, undefined, undefined, syl[st.j - 1]!) + (source.length - 1 - st.k) * COST.drop + shortEnd;
+      const extra = stressCost(last, st.pd, undefined, undefined, syl[st.j - 1]!) + strict * (source.length - 1 - st.k) * COST.drop + shortEnd;
       if (extra > 0) {
         heap.push(cost + extra, { ...st, j: syl.length + 1, k: source.length - 1, parent: st, g: cost + extra });
         continue;
@@ -410,6 +436,8 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
             if (!(prev.d > PICKUP_MAX || prev.s < lineStart - PICKUP_ZONE || s - (prev.s + prev.d) >= LEGATO_GAP)) continue;
             pd = prev.d;
           }
+          // Schlager feel: a line drawn to want a pickup, whose first syllable is unstressed, starts before its bar line.
+          if (wantsPickup && prev && !pickup && y.stress !== '+' && y.lean !== '+') stress += PICKUP_MISS;
         } else {
           const last = st.last!;
           // Inside a word, a secondary stress next to the stressed syllable is never the longer of the two ("flash"
@@ -433,7 +461,7 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
         // (Older songs keep 0, so their search is as before.)
         const run = !phrasing ? 0 : d === EIGHTH && !first && gap === 0 && st.last!.d === EIGHTH ? Math.min(RUN, st.run + 1) : d === EIGHTH ? 1 : 0;
         // Sub-phrases (phrasing): no long note or rest inside one.
-        if (phrasing && st.j < syl.length - 1 && !y.phraseEnd && d >= SUB_PHRASE_HOLD) continue;
+        if (phrasing && st.j < syl.length - 1 && !y.phraseEnd && d >= SUB_PHRASE_HOLD && !(midHold && d === SCHLAGER_MID_HOLD && y.endsWord && (y.stress === '+' || y.lean === '+'))) continue;
         if (phrasing && was && !was.phraseEnd && gap >= SUB_PHRASE_REST) continue;
         const runCost = d === EIGHTH && st.run >= RUN && !first && gap === 0 && st.last!.d === EIGHTH ? runCostOf : 0;
         for (const p of placements(s, d, st.k)) {
@@ -490,7 +518,7 @@ function echoed(laid: readonly Note[], text: string, limit: number): Note[] {
  * onset ("A Drink(1) And(1/2)"); every other note stays. Not when the length rule refuses the heavy syllable the longer
  * note, and never with the line's last note (the next line's pickup rules read it).
  */
-function roomForHeavyWords(laid: readonly Note[], syl: readonly Syllable[], lineStart: number, bpm: number): Note[] {
+function roomForHeavyWords(laid: readonly Note[], syl: readonly Syllable[], lineStart: number, bpm: number, schlager = false): Note[] {
   const out = [...laid];
   for (let i = 0; i + 2 < out.length; i++) {
     const n = out[i]!;
@@ -498,21 +526,21 @@ function roomForHeavyWords(laid: readonly Note[], syl: readonly Syllable[], line
     const y = syl[i]!;
     if (!y.heavy || n.s < lineStart || (n.d * 60000) / (Q * bpm) >= HEAVY_MIN_MS) continue;
     if (next.s !== n.s + n.d || next.d <= n.d || syl[i + 1]!.heavy) continue;
-    if (!lengthFits(y.length, next.d / Q, bpm) || (next.d >= HOLD && !y.endsWord)) continue;
+    if (!fitsSung(y.length, next.d, bpm, schlager) || (next.d >= HOLD && !y.endsWord)) continue;
     out[i] = { s: n.s, d: next.d };
     out[i + 1] = { s: n.s + next.d, d: n.d };
   }
   return out;
 }
 
-function singOn(laid: readonly Note[], syl: readonly Syllable[], lineStart: number, bpm: number): Note[] {
+function singOn(laid: readonly Note[], syl: readonly Syllable[], lineStart: number, bpm: number, schlager = false): Note[] {
   return laid.map((n, i) => {
     const next = laid[i + 1];
     // A small word is not held (it leads into the next word): it stays as laid.
     if (!next || n.s < lineStart || n.d >= Q || syl[i]!.small) return n;
     // A rest stays (an eighth at least): the words keep their breath.
     const d = Math.min(Q, next.s - n.s - EIGHTH);
-    return d > n.d && lengthFits(syl[i]!.length, d / Q, bpm) ? { s: n.s, d } : n;
+    return d > n.d && fitsSung(syl[i]!.length, d, bpm, schlager) ? { s: n.s, d } : n;
   });
 }
 
@@ -560,17 +588,27 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
     if (syl.length === 0) throw new Error(`recut: line ${i + 1} has no words`);
     // With echo (verses and choruses, free-lyrics.ts ECHO_TYPES), lines 3 and 4 of each group of 4 are recut from the
     // rhythm lines 1 and 2 got, pickups too: the same words come out on the same notes, other words on the nearest.
-    const own = same < i
+    const copied = same < i
       ? asLaid[same]!.map((n) => ({ s: n.s + (i - same) * LINE_STEPS, d: n.d }))
       : opts.echo && i % 4 >= 2
       ? asLaid[i - 2]!.map((n) => ({ s: n.s + 2 * LINE_STEPS, d: n.d }))
+      : opts.phrasing?.schlager
+      ? // Schlager feel: a pickup in the rhythm (up to a beat before the line) is the line's own, not the last line's end.
+        source.filter((n) => n.s >= lineStart - (i > 0 ? PICKUP_STEPS : 0) && n.s < (i + 1 < lines.length ? Math.min(lineLimits[i]!, (i + 1) * LINE_STEPS - PICKUP_STEPS) : lineLimits[i]!))
       : source.filter((n) => n.s >= lineStart && n.s < lineLimits[i]!);
+    // Schlager feel: a line sung to an earlier line's rhythm that had no pickup (a section's first line) takes the
+    // rhythm's own pickup.
+    const echoing = same < i || (opts.echo === true && i % 4 >= 2);
+    const own = opts.phrasing?.schlager && echoing && i > 0 && !copied.some((n) => n.s < lineStart)
+      ? [...source.filter((n) => n.s >= lineStart - PICKUP_STEPS && n.s < lineStart), ...copied]
+      : copied;
     // A line sung to an earlier line's rhythm takes that line's draw of eighth runs too, so it comes out the same.
     const drawn = same < i ? same : opts.echo && i % 4 >= 2 ? i - 2 : i;
-    const raw = recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn);
-    const roomy = opts.phrasing?.roomyWords === true ? roomForHeavyWords(raw, syl, lineStart, opts.bpm) : raw;
+    const raw = recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn, echoing);
+    const schlager = opts.phrasing?.schlager !== undefined;
+    const roomy = opts.phrasing?.roomyWords === true ? roomForHeavyWords(raw, syl, lineStart, opts.bpm, schlager) : raw;
     asLaid.push(roomy);
-    const laid = echoed(singOn(roomy, syl, lineStart, opts.bpm), text, lineLimits[i]!);
+    const laid = echoed(singOn(roomy, syl, lineStart, opts.bpm, schlager), text, lineLimits[i]!);
     notes.push(...laid);
     lineEnds.push(notes.length - 1);
     const last = laid.at(-1)!;

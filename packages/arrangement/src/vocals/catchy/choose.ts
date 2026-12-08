@@ -29,6 +29,7 @@ import { hookStrategy, loadCatchyHooks, loadStyleHooks } from './hooks.js';
 import { layShape, repeatedLines, shapeOf, type Shape } from './shape.js';
 import { songGenre, songStrategy, type Strategy } from './strategy.js';
 import { loadMelodyStyles } from './styles.js';
+import { drawSchlagerEcho, drawSchlagerRecut, hasSchlagerFeel, schlagerCost } from './schlager-feel.js';
 
 export const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
 
@@ -242,7 +243,9 @@ const echoes = (ctx: GeneratorContext, type: string, p: Precedent): boolean => {
   if (!ECHO_TYPES.has(type)) return false;
   if (!melodyStyleOf(ctx)) return true;
   const { notes, bars } = precedentNotes(p);
-  return measureMelody(notes, bars).rhythmRepeat >= ECHOES;
+  if (measureMelody(notes, bars).rhythmRepeat >= ECHOES) return true;
+  // Schlager feel: also at the bank's share of sections whose lines 3 and 4 take the rhythm of lines 1 and 2.
+  return hasSchlagerFeel(ctx) && drawSchlagerEcho(ctx.rng.fork(`schlager/echo/${type}/${p.id}`));
 };
 
 /** Songs with phrasing: the rhythm habits of the precedents near the song's tempo, from the style's songs or the
@@ -263,7 +266,12 @@ function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: numb
   const habits = phrasingRhythm(ctx, type);
   // Which lines may run eighths, at the precedents' share of such lines.
   const runsRng = ctx.rng.fork(`phrasing/runs/${type}/${p.id}`);
-  const phrasing = habits && { runs: Array.from({ length: bars / 2 }, () => runsRng.next() < habits.measures.eighthRuns!.mean), sixteenths: sixteenthsOf(ctx), ...(ctx.params.params?.[ROOMY_WORDS_PARAM] === true ? { roomyWords: true } : {}) };
+  const phrasing = habits && {
+    runs: Array.from({ length: bars / 2 }, () => runsRng.next() < habits.measures.eighthRuns!.mean),
+    sixteenths: sixteenthsOf(ctx),
+    ...(ctx.params.params?.[ROOMY_WORDS_PARAM] === true ? { roomyWords: true } : {}),
+    ...(hasSchlagerFeel(ctx) ? { schlager: drawSchlagerRecut(bars / 2, ctx.rng.fork(`schlager/recut/${type}/${p.id}`)) } : {}),
+  };
   let wordFit = 0;
   for (const { part, lines } of parts) {
     if (!lines) {
@@ -342,6 +350,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   const low = MIN_NOTE + LEGACY_INDEX_TO_MIDI;
   const high = ceiling(ctx, type, chorus);
   const dropped = { recut: 0, range: 0, copies: 0, same: 0 };
+  const schlager = hasSchlagerFeel(ctx);
 
   const all = type === 'chorus' && !r.keep?.shape ? chorusHooks(ctx) : undefined;
   const hooks = all && style ? styleChoruses(all, r.parts, rng.fork('style')) : all;
@@ -394,7 +403,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       const offFive = (notes: readonly MelodyNote[]) => style ? 0 : (OFF_FIVE_NOTES * notes.filter((n) => !FIVE_NOTES.has(pc(n.midi - tonic))).length) / notes.length;
       const clash = (notes: readonly MelodyNote[]) => (type === 'chorus' ? (HOOK_CLASHES * notes.filter((n) => clashes(n, r.chordAt, scale, LONG_BEATS)).length) / notes.length : 0);
       const costOf = (notes: readonly MelodyNote[], repairedShare: number) =>
-        other + offFive(notes) + offCost(notes) + (phrased ? endingCost(notes, bars, r.chordAt, phrased) : 0) + (rhythmHabit && !(style && whole) ? rhythmCost(notes, bars, rhythmHabit) : 0) + melodyCost({ notes, bars, type: sungType(type), habits: style && whole ? {} : rhythmHabit ? tempoFree(habits) : habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}) });
+        other + offFive(notes) + offCost(notes) + (schlager ? schlagerCost(notes, bars, r.chordAt) : 0) + (phrased ? endingCost(notes, bars, r.chordAt, phrased) : 0) + (rhythmHabit && !(style && whole) ? rhythmCost(notes, bars, rhythmHabit) : 0) + melodyCost({ notes, bars, type: sungType(type), habits: style && whole ? {} : rhythmHabit ? tempoFree(habits) : habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}) });
       const probe = laid[0]!.notes;
       const middle = Math.round((((chorus?.mean ?? CHORUS_MEAN.max) - register(probe).mean) / 12));
       let best: { cost: number; steps: number; octaves: number } | undefined;

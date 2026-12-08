@@ -81,7 +81,7 @@ export interface RepairPhrasing {
 const pc = (midi: number) => ((midi % 12) + 12) % 12;
 const CHORD_ENDING: ReadonlySet<NoteKind> = new Set(['root', 'third', 'fifth', 'otherChord']);
 const tones = new Map<string, ReadonlySet<number>>();
-function chordTones(symbol: string): ReadonlySet<number> {
+export function chordTones(symbol: string): ReadonlySet<number> {
   let t = tones.get(symbol);
   if (!t) {
     const chord = parseChord(symbol);
