@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, hasSchlagerVariety, isCatchy, lyricsFirstParts, schlagerLineSyllables, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
+import { AceLayerResultSchema, addedVocalFx, suggestedVocalFx, VocalFxResultSchema, applyAceLayer, applyLyricsFirst, applyRapLyrics, applySungVocals, applyWrittenLyrics, generatorContext, generatorParams, hasPhrasing, isCatchy, lyricsFirstParts, profileLineSyllables, profileOf, melodyStyleOf, sungSections, vocalMelodyShown, WrittenLyricsSchema } from '@casperaki/arrangement';
 import { canonicalStringifySong, parseSong, producedVocals, rapLineCount, userAudioTracks, type Song } from '@casperaki/song-schema';
 
 import { RAP_DENSITY, writeRapWords } from '../ace/rapWords.js';
@@ -1783,8 +1783,11 @@ export class BackgroundTasks {
         recentOpenings: recentOpenings(this.deps.store, task.ownerId, songId),
         inspiration: drawInspiration(Math.random),
         ...(hasPhrasing(generatorContext(params)) ? { subPhrases: true } : {}),
-        // Schlager variety: each song's lines have their own length, as the Schlager bank's songs do (owner 2026-12-08).
-        ...(hasSchlagerVariety(generatorContext(params)) ? { lineSyllables: schlagerLineSyllables(params.seed, types.map((t) => t.type)) } : {}),
+        // A genre with a melody profile: each song's lines have their own length, as its real songs do (owner 2026-12-08).
+        ...(() => {
+          const profile = profileOf(generatorContext(params));
+          return profile ? { lineSyllables: profileLineSyllables(profile, params.seed, types.map((t) => t.type)) } : {};
+        })(),
         ...(isCatchy(generatorContext(params)) ? { habits: lyricHabits(params.genre, melodyStyle), chorusForm: chorusFormOf(params.seed, melodyStyle), ...(melodyStyle ? { melodyStyle } : {}) } : {}),
       }).finally(draft.flush);
       return { lyricsFirst: lyrics };

@@ -20,8 +20,7 @@ import { BASE_GENRE_RECIPES, BASE_RECIPE_PARAM, GENRE_VARIANTS, generationRecipe
 
 import { STRUCTURE_PARAM } from './structure/genre-forms.js';
 import { CATCHY_PARAM, melodyStyleOf, PHRASING_PARAM } from './vocals/catchy/params.js';
-import { SCHLAGER_FEEL_PARAM, schlagerFeelFor } from './vocals/catchy/schlager-feel.js';
-import { SCHLAGER_VARIETY_PARAM } from './vocals/catchy/schlager-variety.js';
+import { loadProfile, PROFILE_PARAM } from './vocals/catchy/melody-profile.js';
 
 /** The generator param marking a song made with its recipe's lessons (GenreRecipe.lessons) and the fill vocabulary's
  *  figures learned from feedback (ghostPush): set on every fresh song; songs made before regenerate as they were made. */
@@ -97,9 +96,9 @@ export function freshGenerateParams(chosen: GenerateParams): GenerateParams {
 export function freshParamsOfGenre(params: GenerateParams): GenerateParams {
   // Every fresh song: genre-typical forms of a length that suits the genre (structure/genre-forms.ts).
   const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: true, [RECIPE_LESSONS_PARAM]: true, [CATCHY_PARAM]: true, [PHRASING_PARAM]: true, [SIXTEENTHS_PARAM]: SIXTEENTHS_ALLOWED, [FOLLOW_MELODY_PARAM]: true, [EDM_BUILDS_PARAM]: true, [MID_DROP_PARAM]: true, [STRESS_LENGTHS_PARAM]: true } };
-  // Schlager (and genres made from it): the Schlager feel and variety, and no sixteenths, as its bank sings almost none
-  // (owner 2026-12-08).
-  if (schlagerFeelFor(params.genre)) Object.assign(withForms.params, { [SCHLAGER_FEEL_PARAM]: true, [SCHLAGER_VARIETY_PARAM]: true, [SIXTEENTHS_PARAM]: false });
+  // A genre with a melody profile (data/vocals/profiles): its melodies follow it, sixteenths as its real songs sing them.
+  const profile = loadProfile(params.genre);
+  if (profile) Object.assign(withForms.params, { [PROFILE_PARAM]: true, [SIXTEENTHS_PARAM]: profile.sixteenths });
   melodyStyleOf({ params: withForms, recipeGenre: params.genre }); // an unknown style, or one for Casperaki Techno, is refused
   if (!Object.prototype.hasOwnProperty.call(BASE_GENRE_RECIPES, params.genre)) return withForms;
   return { ...withForms, params: { ...withForms.params, [BASE_RECIPE_PARAM]: true } };

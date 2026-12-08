@@ -21,7 +21,8 @@ import { lyricLines } from './lyric-lines.js';
 import { lengthFits, syllableLength, type SyllableLength } from './syllable-length.js';
 import { HOLD_BEATS, pronounceLine, wordsOf } from './written-lyrics.js';
 import { PrecedentSchema, type Precedent } from './precedents.js';
-import type { SchlagerRecut } from './catchy/schlager-feel.js';
+import type { ProfileRecut } from './catchy/profile-rules.js';
+import { termOn } from './catchy/rule-audit.js';
 
 /** A rhythm recut to a section's words: its notes (beats from the section start), over `bars` bars, and the pattern
  *  it was cut from (as shaped), so new words for the section are cut from the same pattern. */
@@ -79,10 +80,10 @@ export interface RecutPhrasing {
   /** Room for heavy words (owner 2026-12-06: "danced etc. with the too short vowels"): roomForHeavyWords after the
    *  search (the song's ROOMY_WORDS_PARAM). */
   readonly roomyWords?: boolean;
-  /** Schlager feel (catchy/schlager-feel.ts; fresh Schlager songs only): lines take the rhythm's pickups and want one
+  /** A genre with a melody profile (catchy/profile-rules.ts): lines take the rhythm's pickups and want one
    *  where the bank sings one, a short vowel may last a beat, a stressed word's end may be held 1.5 beats inside a
    *  sub-phrase where drawn, and the bank's common bar rhythms are nearly free. */
-  readonly schlager?: SchlagerRecut;
+  readonly schlager?: ProfileRecut;
 }
 /** The song's mark for RecutPhrasing.roomyWords. */
 export const ROOMY_WORDS_PARAM = 'roomyWords';
@@ -98,9 +99,7 @@ const HOLD = HOLD_BEATS * Q;
 const PICKUP_MISS = 8;
 /** Schlager feel: how many times a change to the rhythm costs in a line sung to an earlier line's rhythm. */
 const ECHO_STRICT = 3;
-/** Schlager feel: the longest a short vowel may last (a beat; owner 2026-12-08), and the hold a stressed word's end may
- *  have inside a sub-phrase. */
-const SCHLAGER_SHORT_VOWEL = Q;
+/** A melody profile: the hold a stressed word's end may have inside a sub-phrase. */
 const SCHLAGER_MID_HOLD = 1.5 * Q;
 
 const COST = { length: 1, movePerStep: 2, moveBeatPerStep: 3, drop: 3, split: 3, add: 4, heldSmallWord: 3, heldSmallWordLong: 9, shortLineEnd: 16 } as const;
@@ -216,9 +215,10 @@ function laidOut(rhythm: Precedent, bars: number): Note[] {
   return out;
 }
 
-/** The length rule (syllable-length.ts); with the Schlager feel a short vowel may also last up to a beat. */
-function fitsSung(kind: SyllableLength, steps: number, bpm: number, schlager: boolean): boolean {
-  return lengthFits(kind, steps / Q, bpm) || (schlager && kind === 'medium' && steps <= SCHLAGER_SHORT_VOWEL);
+/** The length rule (syllable-length.ts). (A short vowel up to a beat for Schlager, 2026-12-08, moved nothing the audit
+ *  could measure and was cut with the melody profile; `_profile` stays for the callers.) */
+function fitsSung(kind: SyllableLength, steps: number, bpm: number, _profile: boolean): boolean {
+  return lengthFits(kind, steps / Q, bpm);
 }
 
 const barOf = (step: number) => Math.floor(step / (BEATS_PER_BAR * Q));
@@ -336,11 +336,11 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
   const schlager = phrasing?.schlager;
   const fitsLength = (y: Syllable, d: number) => fitsSung(y.length, d, bpm, schlager !== undefined) && (d < HOLD || y.endsWord) && (d !== SIXTEENTH || (y.light && y.stress !== '+' && y.lean !== '+'));
   const wantsPickup = schlager !== undefined && schlager.pickups[line % schlager.pickups.length] === true;
-  const midHold = schlager !== undefined && schlager.midHolds[line % schlager.midHolds.length] === true;
+  const midHold = schlager !== undefined && termOn('midHolds') && schlager.midHolds[line % schlager.midHolds.length] === true;
   // Schlager feel: a note of one of the bank's common bar rhythms (its place in the bar and its length).
   // Schlager feel: a line sung to an earlier line's rhythm keeps it more strictly (its changes cost ECHO_STRICT times).
-  const strict = schlager !== undefined && echoLine ? ECHO_STRICT : 1;
-  const cell = (s: number, d: number) => schlager !== undefined && schlager.cellNotes.has(`${s % (BEATS_PER_BAR * Q)}:${d}`);
+  const strict = schlager !== undefined && echoLine && termOn('echoStrict') ? ECHO_STRICT : 1;
+  const cell = (s: number, d: number) => schlager !== undefined && termOn('songCells') && schlager.cellNotes.has(`${s % (BEATS_PER_BAR * Q)}:${d}`);
   // The cost of placing a note: matched to a pattern note after k (moved, re-lengthened, the ones between dropped)
   // or added.
   const newDotted = (d: number) => (phrasing && d === DOTTED_EIGHTH ? DOTTED_COST : 0);
@@ -437,7 +437,7 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
             pd = prev.d;
           }
           // Schlager feel: a line drawn to want a pickup, whose first syllable is unstressed, starts before its bar line.
-          if (wantsPickup && prev && !pickup && y.stress !== '+' && y.lean !== '+') stress += PICKUP_MISS;
+          if (wantsPickup && termOn('pickups') && prev && !pickup && y.stress !== '+' && y.lean !== '+') stress += (schlager!.pickupWeight ?? 1) * PICKUP_MISS;
         } else {
           const last = st.last!;
           // Inside a word, a secondary stress next to the stressed syllable is never the longer of the two ("flash"

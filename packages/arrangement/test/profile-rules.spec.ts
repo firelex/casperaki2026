@@ -1,7 +1,7 @@
 // Schlager variety (owner 2026-12-08: "Clearly each song sounds different - what do they do that allows them to keep
 // variety that we don't?"): the bank's own shapes, a register and lift drawn per song, leaps, motifs and contours drawn
 // per section, endings by scale degree, each song's own bar rhythms, and a new melody that is a new tune.
-// src/vocals/catchy/schlager-variety.ts
+// src/vocals/catchy/profile-rules.ts, melody-profile.ts
 
 import { describe, expect, it } from 'vitest';
 import { createRng } from '@casperaki/music-theory';
@@ -13,41 +13,44 @@ import { canonicalStringifySong } from '@casperaki/song-schema';
 import { repairMelody } from '../src/vocals/catchy/repair.js';
 import { chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
 import {
-  bankForms,
-  CHORUS_MUST_REPEAT,
-  drawLineForm,
-  jumpCost,
-  jumpHabits,
-  jumpMeasures,
-  lineRelation,
   CHORUS_MEAN,
+  CHORUS_MUST_REPEAT,
+  chordFunction,
   contourOf,
-  drawEndingDegrees,
+  drawEndings,
   drawLiftUnder,
+  drawLineForm,
   drawRegister,
   drawShapeTargets,
+  endingRole,
+  endingShares,
   firstLineDistance,
-  hasSchlagerVariety,
+  jumpCost,
+  jumpMeasures,
+  lineRelation,
   lineSyllables,
   MOVED_REGISTER,
   NEW_CONTOUR_DISTANCE,
-  SCHLAGER_VARIETY_PARAM,
   shapeMeasures,
-  shapeVarietyCost,
+  shapeTargetCost,
   songCells,
   VERSE_MEAN,
   verseCeiling,
-} from '../src/vocals/catchy/schlager-variety.js';
+} from '../src/vocals/catchy/profile-rules.js';
+import { drawRuleWeights, loadProfile, PROFILE_PARAM, profileOf, RULES, SIT_OUT } from '../src/vocals/catchy/melody-profile.js';
+import { buildProfile } from '../src/vocals/catchy/profile-build.js';
+
+const profile = loadProfile('schlager')!;
 
 const notes = (pitches: readonly number[], length = 1) => pitches.map((midi, i) => ({ start: i * length, duration: length, midi }));
 
 describe('which songs get the Schlager variety', () => {
   it('fresh Schlager songs carry the mark; other genres do not', () => {
-    expect(freshParamsOfGenre({ genre: 'schlager', key: 'C', bpm: 120, seed: 's' }).params?.[SCHLAGER_VARIETY_PARAM]).toBe(true);
-    for (const genre of ['brightPop', 'edm', 'latin', 'ballad', 'rock']) expect(freshParamsOfGenre({ genre, key: 'C', bpm: 120, seed: 's' }).params?.[SCHLAGER_VARIETY_PARAM], genre).toBeUndefined();
+    expect(freshParamsOfGenre({ genre: 'schlager', key: 'C', bpm: 120, seed: 's' }).params?.[PROFILE_PARAM]).toBe(true);
+    for (const genre of ['brightPop', 'edm', 'latin', 'ballad', 'rock']) expect(freshParamsOfGenre({ genre, key: 'C', bpm: 120, seed: 's' }).params?.[PROFILE_PARAM], genre).toBeUndefined();
     const fresh = freshParamsOfGenre({ genre: 'schlager', key: 'C', bpm: 120, seed: 's' });
-    const { [SCHLAGER_VARIETY_PARAM]: _, ...older } = fresh.params!;
-    expect(hasSchlagerVariety({ params: { ...fresh, params: older }, recipeGenre: 'schlager' })).toBe(false);
+    const { [PROFILE_PARAM]: _, ...older } = fresh.params!;
+    expect(profileOf({ params: { ...fresh, params: older }, recipeGenre: 'schlager' })).toBeUndefined();
   });
 
   it('a fresh Schlager song regenerates exactly as made (its chosen melodies are stored)', () => {
@@ -59,7 +62,7 @@ describe('which songs get the Schlager variety', () => {
 describe('2: register and lift, per song', () => {
   it('draws the lift at the bank\'s rates (a quarter level or lower, half +3 to +6, a quarter +7 or more), always singable', () => {
     const rng = createRng('lifts');
-    const draws = Array.from({ length: 4000 }, () => drawRegister(rng));
+    const draws = Array.from({ length: 4000 }, () => drawRegister(profile, rng));
     const share = (f: (l: number) => boolean) => draws.filter((d) => f(d.lift)).length / draws.length;
     expect(share((l) => l <= 1)).toBeCloseTo(0.25, 1);
     expect(share((l) => l >= 3 && l <= 6)).toBeCloseTo(0.5, 1);
@@ -75,11 +78,11 @@ describe('2: register and lift, per song', () => {
   it('a new verse under a sung chorus draws a lift that keeps the verse in range, and refuses when none can', () => {
     const rng = createRng('under');
     for (let i = 0; i < 300; i++) {
-      const lift = drawLiftUnder(66, rng);
+      const lift = drawLiftUnder(profile, 66, rng);
       expect(66 - lift).toBeGreaterThanOrEqual(VERSE_MEAN.min);
       expect(66 - lift).toBeLessThanOrEqual(VERSE_MEAN.max);
     }
-    expect(() => drawLiftUnder(90, rng)).toThrow(/no lift puts a verse/u);
+    expect(() => drawLiftUnder(profile, 90, rng)).toThrow(/no lift puts a verse/u);
   });
 
   it('the verse\'s ceiling follows the lift, and a lift that would sing over the top is an error, not a clamp', () => {
@@ -104,21 +107,39 @@ describe('3: leaps, motifs and contours, per section', () => {
   });
 
   it('draws targets from the bank\'s sections, and a melody that meets them costs less', () => {
-    const t = drawShapeTargets('verse', createRng('targets'));
+    const t = drawShapeTargets(profile, 'verse', createRng('targets'));
     expect(t.largestLeap).toBeGreaterThan(0);
     const flat = notes([64, 64, 64, 64, 64, 64, 64, 64]);
     const leaping = notes([60, 64, 67, 72, 67, 64, 60, 62]);
     const wide = { largestLeap: 5, motif: 0, contours: { flat: 0, zigzag: 0, arch: 1, valley: 0, ascending: 0, descending: 0, level: 0 } };
-    expect(shapeVarietyCost(leaping, 2, wide)).toBeLessThan(shapeVarietyCost(flat, 2, wide));
+    expect(shapeTargetCost(leaping, 2, wide)).toBeLessThan(shapeTargetCost(flat, 2, wide));
+    // The drawn widest leap is the jumps rule's.
+    expect(jumpCost(profile, leaping, 2, 'verse', 5)).toBeLessThan(jumpCost(profile, leaping, 2, 'verse', 12));
   });
 });
 
-describe('4: line endings by degree, and a repair that keeps the range', () => {
-  it('draws each line\'s ending degree at the bank\'s shares (a Schlager verse\'s last line ends on the 3rd most often)', () => {
-    const rng = createRng('degrees');
-    const lasts = Array.from({ length: 3000 }, () => drawEndingDegrees('verse', 4, rng).last);
-    expect(lasts.filter((d) => d === '3').length / lasts.length).toBeCloseTo(0.36, 1);
-    expect(lasts.filter((d) => d === '4').length).toBe(0);
+describe('4: line endings by the chord under them, and a repair that keeps the range', () => {
+  // Owner 2026-12-08: "I would also measure on what notes in which chords we typically end."
+  it('reads a chord\'s function and which of its notes a line ends on', () => {
+    expect(chordFunction('G7', 0)).toBe('V');
+    expect(chordFunction('Am', 0)).toBe('vi');
+    expect(endingRole(64, 'C')).toBe('third');
+    expect(endingRole(65, 'G7')).toBe('seventh');
+    expect(endingRole(62, 'C')).toBe('ninth');
+  });
+
+  it('ends a Schlager chorus\'s last line on the root of the tonic most often, its other lines on V\'s fifth or seventh as often as its root', () => {
+    const last = endingShares(profile, 'chorus', true, 'I');
+    expect(last.root).toBeGreaterThan(last.third);
+    const v = endingShares(profile, 'chorus', false, 'V');
+    expect(v.fifth + v.seventh).toBeGreaterThan(v.root);
+  });
+
+  it('draws each line\'s ending from the endings on the chord it sits on', () => {
+    const rng = createRng('endings');
+    const kinds = Array.from({ length: 2000 }, () => drawEndings(profile, 'chorus', 4, () => 'C', 0, rng).last);
+    const root = kinds.filter((k) => k === 'root').length / kinds.length;
+    expect(root).toBeCloseTo(endingShares(profile, 'chorus', true, 'I').root, 1);
   });
 
   const base = { bars: 2, chordAt: () => 'C', scale: new Set([0, 2, 4, 5, 7, 9, 11]), low: 48, high: 84, repeats: [undefined] };
@@ -128,27 +149,21 @@ describe('4: line endings by degree, and a repair that keeps the range', () => {
     expect(repairMelody({ ...base, notes: line, keepRange: true })!.notes.map((n) => n.midi)).toEqual([60, 64, 67, 72]);
   });
 
-  it('the repair ends a line on its drawn degree', () => {
-    const phrasing = { tonic: 0, heldOff: [false], leaps: { offBeat: 0.5, turnBack: 0.5, jumpBack: 0.2 } };
-    const line = notes([64, 65, 67, 64]);
-    expect(repairMelody({ ...base, notes: line, phrasing })!.notes.at(-1)!.midi).toBe(64);
-    expect(repairMelody({ ...base, notes: line, phrasing: { ...phrasing, endingDegrees: { last: '5' as const, lines: ['5' as const] } } })!.notes.at(-1)!.midi).toBe(67);
-  });
 });
 
 describe('5: each song\'s own bar rhythms and line lengths', () => {
   it('draws two or three of the bank\'s bar rhythms per song, the same for the same song', () => {
-    const a = songCells('song-a');
-    expect(songCells('song-a')).toEqual(a);
+    const a = songCells(profile, 'song-a');
+    expect(songCells(profile, 'song-a')).toEqual(a);
     expect(a.size).toBeGreaterThan(0);
-    const all = Array.from({ length: 40 }, (_, i) => [...songCells(`song-${i}`)].sort().join(' '));
+    const all = Array.from({ length: 40 }, (_, i) => [...songCells(profile, `song-${i}`)].sort().join(' '));
     expect(new Set(all).size).toBeGreaterThan(15);
   });
 
   it('gives each part a line length from 5 to 10, verses of one song alike, spread across songs as the bank\'s', () => {
-    const one = lineSyllables('seed-1', ['verse1', 'verse2', 'chorus']);
+    const one = lineSyllables(profile, 'seed-1', ['verse1', 'verse2', 'chorus']);
     expect(one['verse1']).toBe(one['verse2']);
-    const verses = Array.from({ length: 300 }, (_, i) => lineSyllables(`seed-${i}`, ['verse'])['verse']!);
+    const verses = Array.from({ length: 300 }, (_, i) => lineSyllables(profile, `seed-${i}`, ['verse'])['verse']!);
     for (const n of verses) {
       expect(n).toBeGreaterThanOrEqual(5);
       expect(n).toBeLessThanOrEqual(10);
@@ -156,7 +171,7 @@ describe('5: each song\'s own bar rhythms and line lengths', () => {
     const mean = verses.reduce((a, n) => a + n, 0) / verses.length;
     const sd = Math.sqrt(verses.reduce((a, n) => a + (n - mean) ** 2, 0) / verses.length);
     expect(sd).toBeGreaterThan(0.8);
-    expect(() => lineSyllables('s', ['outro'])).toThrow(/no Schlager section type/u);
+    expect(() => lineSyllables(profile, 's', ['outro'])).toThrow(/no section type/u);
   });
 });
 
@@ -195,7 +210,7 @@ describe('7: jumps as the bank leaps', () => {
 
   it('the bank turns back or repeats after a jump, seldom lands one on a line\'s last note, and seldom leaps 9 or more', () => {
     for (const type of ['verse', 'chorus'] as const) {
-      const h = jumpHabits(type);
+      const h = profile.types[type].jumps;
       expect(h.afters.onward, type).toBeLessThan(0.1);
       expect(h.places.end, type).toBeLessThan(0.25);
       expect(h.huge, type).toBeLessThan(0.05);
@@ -206,7 +221,7 @@ describe('7: jumps as the bank leaps', () => {
     const line = (ps: readonly number[], at: number) => ps.map((midi, i) => ({ start: at + i, duration: 1, midi }));
     const bad = [...line([60, 62, 64, 65, 72, 76], 0), ...line([64, 65, 67, 60, 64, 69], 8)];
     const good = [...line([60, 62, 67, 66, 65, 64], 0), ...line([64, 65, 69, 67, 67, 65], 8)];
-    expect(jumpCost(bad, 4, 'chorus')).toBeGreaterThan(jumpCost(good, 4, 'chorus'));
+    expect(jumpCost(profile, bad, 4, 'chorus')).toBeGreaterThan(jumpCost(profile, good, 4, 'chorus'));
   });
 
   const base = { bars: 4, chordAt: () => 'C', scale: new Set([0, 2, 4, 5, 7, 9, 11]), low: 48, high: 84, repeats: [undefined, undefined] };
@@ -241,12 +256,13 @@ describe('8: line forms from the bank', () => {
     expect(CHORUS_MUST_REPEAT).toBe(true);
     const rng = createRng('forms');
     for (let i = 0; i < 200; i++) {
-      const f = drawLineForm('chorus', 4, rng);
+      const f = drawLineForm(profile, 'chorus', 4, rng);
       expect(f.some((x) => x !== undefined)).toBe(true);
     }
-    const verses = Array.from({ length: 400 }, () => drawLineForm('verse', 8, rng));
+    const verses = Array.from({ length: 400 }, () => drawLineForm(profile, 'verse', 8, rng));
     const repeating = verses.flatMap((f) => [f.slice(0, 4), f.slice(4)]).filter((g) => g.some((x) => x !== undefined)).length / 800;
-    const bank = bankForms('verse').filter((g) => g.some((x) => x !== undefined)).length / bankForms('verse').length;
+    const forms = profile.types.verse.forms;
+    const bank = forms.filter((g) => g.some((x) => x !== null)).length / forms.length;
     expect(repeating).toBeCloseTo(bank, 1);
     for (const f of verses) f.forEach((x, k) => x && expect(Math.floor(x.from / 4)).toBe(Math.floor(k / 4)));
   });
@@ -294,5 +310,23 @@ describe('a fresh Schlager chorus with its words repeats something', () => {
       if ([0, 1, 2].some((i) => [i + 1, i + 2, i + 3].some((j) => j < 4 && same(lines[i]!, lines[j]!)))) repeating++;
     }
     expect(repeating).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('rule weights, drawn per melody', () => {
+  it('weighs every rule afresh, a rule sitting out now and then, and records them with the melody', () => {
+    const rng = createRng('weights');
+    const draws = Array.from({ length: 2000 }, () => drawRuleWeights(rng));
+    for (const r of RULES) expect(draws.filter((w) => w[r] === 0).length / draws.length, r).toBeCloseTo(SIT_OUT, 1);
+    const song = orchestrate(freshGenerateParams({ genre: 'schlager', key: 'D', bpm: 120, seed: 'weights-song' }));
+    const chosen = chosenMelodiesOf(generatorParams(song).params);
+    for (const m of Object.values(chosen)) expect(Object.keys(m.rules ?? {}).sort()).toEqual([...RULES].sort());
+    expect(canonicalStringifySong(orchestrate(generatorParams(song)), 2)).toBe(canonicalStringifySong(song, 2));
+  });
+});
+
+describe('the profile file', () => {
+  it('is what the measuring script makes from the bank (re-run scripts/melody-profile/build-profile.ts after a bank change)', () => {
+    expect(JSON.parse(JSON.stringify(buildProfile('schlager', 'schlager', 'schlager')))).toEqual(profile);
   });
 });

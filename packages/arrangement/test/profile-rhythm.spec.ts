@@ -1,6 +1,7 @@
-// Schlager feel (owner 2026-12-08: "Schlager needs to be uber catchy and we are not right now. It sounds like regular
-// pop."): fresh Schlager songs take pickups, sing quarters where the bank does, hold a stressed word inside a line, keep
-// the bank's bar rhythms and put chord notes on beats 1 and 3. src/vocals/catchy/schlager-feel.ts
+// A genre's melody profile, the rhythm side and the strong beats (owner 2026-12-08: "Schlager needs to be uber catchy and
+// we are not right now. It sounds like regular pop."): songs of a genre with a profile (Schlager) take pickups, sing
+// quarters where its real songs do, hold a stressed word inside a line, keep their own bar rhythms and put chord notes on
+// beats 1 and 3. src/vocals/catchy/profile-rules.ts, melody-profile.ts
 
 import { describe, expect, it } from 'vitest';
 
@@ -8,7 +9,11 @@ import { applyLyricsFirst, freshGenerateParams, orchestrate } from '../src/index
 import { freshParamsOfGenre } from '../src/context.js';
 import { loadPrecedentBank, type Precedent } from '../src/vocals/precedents.js';
 import { recutRhythm, SIXTEENTHS_ALLOWED, SIXTEENTHS_PARAM, type RecutPhrasing } from '../src/vocals/recut.js';
-import { hasSchlagerFeel, overusedCell, SCHLAGER_FEEL_PARAM, schlagerCost, schlagerFeelFor, schlagerHabits } from '../src/vocals/catchy/schlager-feel.js';
+import { loadProfile, PROFILE_PARAM, profileOf } from '../src/vocals/catchy/melody-profile.js';
+import { pitchRuleCost } from '../src/vocals/catchy/profile-rules.js';
+
+const profile = loadProfile('schlager')!;
+const schlagerCost = (notes: Parameters<typeof pitchRuleCost>[1], _bars: number, chordAt: (b: number) => string) => pitchRuleCost(profile, notes, chordAt, 1);
 import { pronounce, wordsOf } from '../src/vocals/written-lyrics.js';
 
 /** A rhythm precedent from [beat, duration] notes over `bars` bars. */
@@ -29,22 +34,24 @@ const schlager = (lines: number, o: { pickups?: boolean; midHolds?: boolean; cel
 describe('the Schlager feel: which songs', () => {
   it('fresh Schlager songs carry the mark and sing no sixteenths (the bank has almost none); other genres are as before', () => {
     const schl = freshParamsOfGenre({ genre: 'schlager', key: 'C', bpm: 120, seed: 's' });
-    expect(schl.params?.[SCHLAGER_FEEL_PARAM]).toBe(true);
+    expect(schl.params?.[PROFILE_PARAM]).toBe(true);
     expect(schl.params?.[SIXTEENTHS_PARAM]).toBe(false);
     for (const genre of ['brightPop', 'edm', 'latin', 'ballad']) {
       const p = freshParamsOfGenre({ genre, key: 'C', bpm: 120, seed: 's' });
-      expect(p.params?.[SCHLAGER_FEEL_PARAM], genre).toBeUndefined();
+      expect(p.params?.[PROFILE_PARAM], genre).toBeUndefined();
       expect(p.params?.[SIXTEENTHS_PARAM], genre).toBe(SIXTEENTHS_ALLOWED);
     }
-    expect(schlagerFeelFor('schlager')).toBe(true);
-    expect(schlagerFeelFor('brightPop')).toBe(false);
+    expect(loadProfile('schlager')).toBeDefined();
+    expect(loadProfile('brightPop')).toBeUndefined();
   });
 
   it('a Schlager song made before the mark keeps its old melodies', () => {
     const fresh = freshParamsOfGenre({ genre: 'schlager', key: 'C', bpm: 120, seed: 's' });
-    const { [SCHLAGER_FEEL_PARAM]: _, ...older } = fresh.params!;
-    expect(hasSchlagerFeel({ params: { ...fresh, params: older }, recipeGenre: 'schlager' })).toBe(false);
-    expect(hasSchlagerFeel({ params: fresh, recipeGenre: 'schlager' })).toBe(true);
+    const { [PROFILE_PARAM]: _, ...older } = fresh.params!;
+    expect(profileOf({ params: { ...fresh, params: older }, recipeGenre: 'schlager' })).toBeUndefined();
+    expect(profileOf({ params: fresh, recipeGenre: 'schlager' })).toBe(profile);
+    // Songs made under the earlier Schlager marks follow the profile too.
+    expect(profileOf({ params: { ...fresh, params: { ...older, schlagerFeel: true } }, recipeGenre: 'schlager' })).toBe(profile);
   });
 });
 
@@ -53,20 +60,18 @@ describe('the Schlager bank, measured', () => {
     const bank = loadPrecedentBank('schlager');
     const lengths = bank.flatMap((p) => Object.values(p.melody).map(([n]) => n!.duration));
     expect(lengths.filter((d) => d <= 0.25).length / lengths.length).toBeLessThan(0.01);
-    const h = schlagerHabits();
+    const h = profile.rhythm;
     expect(h.pickups).toBeGreaterThan(0.7);
     expect(h.midHolds).toBeGreaterThan(0.35);
     expect(h.midHolds).toBeLessThan(0.6);
-    expect(h.strongChordTone.mean).toBeGreaterThan(0.7);
-    expect(h.step.mean).toBeGreaterThan(0.38);
-    expect(h.third.mean).toBeLessThan(0.2);
+    expect(profile.pitch.strongChordTone.mean).toBeGreaterThan(0.7);
+    expect(profile.pitch.step.mean).toBeGreaterThan(0.38);
+    expect(profile.pitch.third.mean).toBeLessThan(0.2);
+    expect(profile.sixteenths).toBe(false);
     // The bank's signature bar (quarter, eighth, dotted quarter, quarter) is one of its cells.
-    for (const n of ['0:4', '4:2', '6:6', '12:4']) expect(h.cellNotes.has(n), n).toBe(true);
+    for (const n of ['0:4', '4:2', '6:6', '12:4']) expect(h.commonCellNotes.includes(n), n).toBe(true);
   });
 
-  it('finds the bar rhythm our Schlager melodies wear out (22% of their bars, about 1% of the bank\'s)', () => {
-    expect(overusedCell()?.cell).toBe('0:1 1:0.5 1.5:1 2.5:1.5');
-  });
 });
 
 describe('the recut with the Schlager feel', () => {
@@ -88,14 +93,6 @@ describe('the recut with the Schlager feel', () => {
     expect(not.notes[syllables(lines[0]!)]!.start).toBeGreaterThanOrEqual(8);
   });
 
-  it('a short vowel may last a beat at 120 bpm (500 ms), where other songs give it an eighth', () => {
-    // "back" (a short vowel ending its word) falls on the rhythm's quarter.
-    const line = 'Take it back and keep it now';
-    const r = rhythm([[0, 1], [1, 0.5], [1.5, 0.5], [2, 1], [3, 1], [4, 1], [5, 1], [6, 2]], 2);
-    const back = 2;
-    expect(recutRhythm(r, [line], { bpm: 120, bars: 2, phrasing: schlager(1) }).notes[back]!.duration).toBe(1);
-    expect(recutRhythm(r, [line], { bpm: 120, bars: 2, phrasing: phrasing(1) }).notes[back]!.duration).toBeLessThan(1);
-  });
 
   it('a stressed word\'s end may be held 1.5 beats inside a sub-phrase where drawn, never where not', () => {
     const line = 'I can see you in the night';
@@ -106,7 +103,7 @@ describe('the recut with the Schlager feel', () => {
   });
 
   it('the bank\'s bar rhythms are nearly free: over the bank\'s rhythms, more notes fall on them', () => {
-    const cells = schlagerHabits().cellNotes;
+    const cells = new Set(profile.rhythm.commonCellNotes);
     const words = ['I was at the coffee shop', 'You were in the corner spot', 'Then you looked up and you smiled', 'I felt like a little child'];
     const onCells = (with_: boolean) => {
       let on = 0;
@@ -152,13 +149,6 @@ describe('the Schlager pitch cost', () => {
     expect(schlagerCost(on, 2, chordAt)).toBeGreaterThanOrEqual(0);
   });
 
-  it('costs bars sung to the worn-out rhythm', () => {
-    const bar = [[0, 1], [1, 0.5], [1.5, 1], [2.5, 1.5]] as const;
-    const worn = [0, 1].flatMap((b) => bar.map(([s, d]) => ({ start: b * 4 + s, duration: d, midi: 64 })));
-    const other = [0, 1].flatMap((b) => [[0, 1], [1, 0.5], [1.5, 1.5], [3, 1]].map(([s, d]) => ({ start: b * 4 + s!, duration: d!, midi: 64 })));
-    const chordAtC = () => 'C';
-    expect(schlagerCost(worn, 2, chordAtC)).toBeGreaterThan(schlagerCost(other, 2, chordAtC));
-  });
 });
 
 describe('a fresh Schlager song with its words', () => {

@@ -414,7 +414,8 @@ export { generatorContext } from './context.js';
 export { loadMelodyStyles, type StyleHabits } from './vocals/catchy/styles.js';
 export { LINE_FORMS, type LineForm } from './vocals/catchy/measure.js';
 export { hasPhrasing, isCatchy, melodyStyleOf } from './vocals/catchy/params.js';
-export { hasSchlagerVariety, lineSyllables as schlagerLineSyllables } from './vocals/catchy/schlager-variety.js';
+export { loadProfile, profileOf, PROFILE_PARAM, RULES, type MelodyProfile, type RuleWeights } from './vocals/catchy/melody-profile.js';
+export { lineSyllables as profileLineSyllables } from './vocals/catchy/profile-rules.js';
 export { splitMarks, SUB_PHRASES_PARAM } from './vocals/sub-phrases.js';
 export { VOCAL_MELODY_PARAM } from './vocals/vocal-melody.js';
 export { HOLD_BEATS } from './vocals/written-lyrics.js';
@@ -437,3 +438,4 @@ export { coverUserAudio, EMPTY_SECTION_BARS, emptySong } from './edits/empty-son
 export { applyRapLyrics, muteUnderRap, RAP_LYRICS_PARAM, rapLyricsOf, rapSections, setTakesMuted } from './edits/rap.js';
 export { LEAD_VOCAL_TRACK } from './edits/vocal-edits.js';
 export { STRESS_LENGTHS_PARAM, stressGetsTheLength, type WordNote } from './vocals/stress-lengths.js';
+export { AUDIT_TERMS, setTermsOffForAudit, type AuditTerm } from './vocals/catchy/rule-audit.js';

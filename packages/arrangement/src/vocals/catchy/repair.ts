@@ -8,7 +8,8 @@ import { parseChord } from '@casperaki/music-theory';
 import { heardStress } from '../stress.js';
 import { notesByCount, notesByLine, type ChordShape, type MelodyNote, type NoteKind } from './measure.js';
 import { fitToCount } from './shape.js';
-import { ACROSS_BIG, degreeOf, type Degree } from './schlager-variety.js';
+import { ACROSS_BIG } from './profile-rules.js';
+import { termOn } from './rule-audit.js';
 
 const HELD_BEATS = 1;
 /** Semitones: the widest step in a line, the widest that needs no care (a fourth), the widest between lines. */
@@ -75,6 +76,9 @@ export interface RepairInput {
   /** Schlager variety: per line, whether its repeat (`repeats`) is the whole line, its ending too (a near repeat keeps
    *  its last OWN_ENDING notes its own). */
   readonly wholeRepeats?: readonly boolean[];
+  /** A melody profile's jumps rule: the weight drawn for this melody (scales the costs of going on after a jump and of a
+   *  big move between lines). */
+  readonly jumpCare?: number;
 }
 
 export interface RepairPhrasing {
@@ -88,8 +92,6 @@ export interface RepairPhrasing {
   readonly heldOff: readonly boolean[];
   /** Of the precedents' leaps (steps over a fourth): shares landing off the beat, turning back by step, jumping back. */
   readonly leaps: { readonly offBeat: number; readonly turnBack: number; readonly jumpBack: number };
-  /** Schlager variety: the degree of the key each line should end on (the last line's, then by line). */
-  readonly endingDegrees?: { readonly last: Degree; readonly lines: readonly Degree[] };
 }
 
 const pc = (midi: number) => ((midi % 12) + 12) % 12;
@@ -121,7 +123,7 @@ interface Path {
 }
 
 /** The cheapest pitches for one line; undefined when no choice keeps the rules. */
-function repairLine(line: readonly MelodyNote[], wanted: readonly number[], sameWords: boolean, r: RepairInput, before: number | undefined, nextDuration: number | undefined, prevDuration: number | undefined, phrased?: { readonly ending: NoteKind | undefined; readonly heldOff: readonly boolean[]; readonly degree?: Degree }): number[] | undefined {
+function repairLine(line: readonly MelodyNote[], wanted: readonly number[], sameWords: boolean, r: RepairInput, before: number | undefined, nextDuration: number | undefined, prevDuration: number | undefined, phrased?: { readonly ending: NoteKind | undefined; readonly heldOff: readonly boolean[] }): number[] | undefined {
   const choices = line.map((n, i) => {
     const chord = chordTones(r.chordAt(n.start));
     const out: number[] = [];
@@ -142,15 +144,13 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], same
   });
   const strong = line.map((n, i) => heardStress(n.start % 4, n.duration, line[i - 1]?.duration ?? prevDuration, line[i + 1]?.duration ?? nextDuration) !== '-');
   const ending = (i: number, m: number) => (phrased?.ending && i === line.length - 1 && endingKind(m, line[i]!, r.chordAt) !== (phrased.ending === 'leaning' ? 'colour' : phrased.ending) ? ENDING_CHANGE : 0);
-  // Schlager variety: the line's last note of another degree than drawn costs as another kind does; its top and bottom
-  // notes moved inward cost RANGE_KEPT more.
-  const degreeEnding = (i: number, m: number) => (phrased?.degree !== undefined && r.phrasing && i === line.length - 1 && degreeOf(m, r.phrasing.tonic) !== phrased.degree ? ENDING_CHANGE : 0);
+  // A melody profile: a line's top and bottom notes moved inward cost RANGE_KEPT more.
   const top = Math.max(...wanted);
   const bottom = Math.min(...wanted);
-  const inward = (i: number, m: number) => (r.keepRange === true && ((wanted[i] === top && m < top) || (wanted[i] === bottom && m > bottom)) ? RANGE_KEPT : 0);
+  const inward = (i: number, m: number) => (r.keepRange === true && termOn('keepRange') && ((wanted[i] === top && m < top) || (wanted[i] === bottom && m > bottom)) ? RANGE_KEPT : 0);
   // Schlager variety: a line that starts a big move away from the last line's end costs a leap's price.
-  const across = (i: number, m: number) => (r.keepRange === true && i === 0 && before !== undefined && Math.abs(m - before) >= ACROSS_BIG ? LEAP + LEAP_HABIT : 0);
-  const price = (i: number, m: number) => (m === wanted[i] ? 0 : CHANGE + PER_SEMITONE * Math.abs(m - wanted[i]!)) + ending(i, m) + degreeEnding(i, m) + inward(i, m) + across(i, m);
+  const across = (i: number, m: number) => (r.keepRange === true && termOn('repairAcross') && i === 0 && before !== undefined && Math.abs(m - before) >= ACROSS_BIG ? (r.jumpCare ?? 1) * (LEAP + LEAP_HABIT) : 0);
+  const price = (i: number, m: number) => (m === wanted[i] ? 0 : CHANGE + PER_SEMITONE * Math.abs(m - wanted[i]!)) + ending(i, m) + inward(i, m) + across(i, m);
   const habits = r.phrasing?.leaps;
 
   // The cheapest path to each pair of last two pitches: a wide step decides what may follow it.
@@ -170,7 +170,7 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], same
       for (const m of choices[i]!) {
         const step = m - b;
         // Schlager variety: after a jump the bank repeats the note or turns back; going on the same way costs.
-        const onward = r.keepRange === true && a !== undefined && Math.abs(b - a) >= JUMP_BEATS_SEMITONES && step !== 0 && Math.sign(step) === Math.sign(b - a) ? ONWARD : 0;
+        const onward = r.keepRange === true && termOn('repairOnward') && a !== undefined && Math.abs(b - a) >= JUMP_BEATS_SEMITONES && step !== 0 && Math.sign(step) === Math.sign(b - a) ? (r.jumpCare ?? 1) * ONWARD : 0;
         if (habits) {
           // The precedents' habits: leaps are rare, and land and go on as often as theirs do.
           if (Math.abs(step) > PHRASED_WIDEST) continue;
@@ -201,7 +201,7 @@ export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; re
   const done: MelodyNote[][] = [];
   const lastLine = lines.map((l) => l.length > 0).lastIndexOf(true);
   let held = 0;
-  const draws: ({ readonly ending: NoteKind | undefined; readonly heldOff: readonly boolean[]; readonly degree?: Degree } | undefined)[] = [];
+  const draws: ({ readonly ending: NoteKind | undefined; readonly heldOff: readonly boolean[] } | undefined)[] = [];
   let changed = 0;
   let last: MelodyNote | undefined;
   for (const [i, line] of lines.entries()) {
@@ -223,7 +223,6 @@ export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; re
     const phrased = ph && (drawnBefore?.heldOff.length === line.length ? drawnBefore : {
       ending: ph.endings && (i === lastLine ? ph.endings.last : ph.endings.lines[i % ph.endings.lines.length]!),
       heldOff: line.map((n, k) => n.duration >= HELD_BEATS && k < line.length - 1 && ph.heldOff[held++ % ph.heldOff.length] === true),
-      ...(ph.endingDegrees ? { degree: i === lastLine ? ph.endingDegrees.last : ph.endingDegrees.lines[i % ph.endingDegrees.lines.length]! } : {}),
     });
     draws[i] = phrased;
     const pitches = repairLine(line, wanted, same !== undefined, r, last?.midi, next?.duration, last?.duration, phrased);

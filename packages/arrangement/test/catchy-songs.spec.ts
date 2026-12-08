@@ -15,7 +15,7 @@ import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf } from '../src/vocals/catchy/ch
 import { notesByLine, type MelodyNote } from '../src/vocals/catchy/measure.js';
 import { CATCHY_PARAM } from '../src/vocals/catchy/params.js';
 import { loadBankIndex, setPrecedentDataForTests } from '../src/vocals/precedents.js';
-import { SCHLAGER_VARIETY_PARAM } from '../src/vocals/catchy/schlager-variety.js';
+import { PROFILE_PARAM } from '../src/vocals/catchy/melody-profile.js';
 
 const GENRES = ['casperakiPop', 'brightPop', 'edm', 'organicVibes', 'ballad', 'schlager', 'latin', 'rock', 'urban', 'casperakiPopBubblegum'];
 const BPM: Readonly<Record<string, number>> = { ballad: 76, organicVibes: 100, urban: 92, latin: 100 };
@@ -31,8 +31,8 @@ function sung(song: Song, name: string): MelodyNote[] {
 const first = (song: Song, type: string) => song.songStructure.find((s) => s.name.startsWith(type) && sung(song, s.name).length > 0)!.name;
 const mean = (notes: readonly MelodyNote[]) => notes.reduce((a, n) => a + n.midi, 0) / notes.length;
 const peak = (notes: readonly MelodyNote[]) => Math.max(...notes.map((n) => n.midi));
-/** Schlager songs with the Schlager variety draw their lift and leaps from the Schlager bank's songs (schlager-variety.ts). */
-const varied = (song: Song) => (generatorParams(song).params as Record<string, unknown> | undefined)?.[SCHLAGER_VARIETY_PARAM] === true;
+/** Songs of a genre with a melody profile (Schlager) draw their lift and leaps from its real songs (profile-rules.ts). */
+const varied = (song: Song) => (generatorParams(song).params as Record<string, unknown> | undefined)?.[PROFILE_PARAM] === true;
 
 let songs: Song[] | undefined;
 const forty = () => (songs ??= Array.from({ length: 40 }, (_, i) => orchestrate(fresh(GENRES[i % GENRES.length]!, `song${i}`, KEYS[i % KEYS.length]))));
