@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createRng } from '@casperaki/music-theory';
 
-import { followBrassBar, followGuitarBar, followKeysBar, mainPhrase, followsMelody, vocalShape, CHOPS, KNOCKS, SLIDE } from '../src/arrangement-polish/follow-melody.js';
+import { followBrassBar, followGuitarBar, followKeysBar, followsMelody, vocalShape, CHOPS, KNOCKS, SLIDE } from '../src/arrangement-polish/follow-melody.js';
 import type { BarPattern } from '../src/patterns/types.js';
 import type { VocalBar } from '../src/vocals/types.js';
 
@@ -143,28 +143,25 @@ describe('the keys follow the melody', () => {
   });
 });
 
-// Owner 2026-12-08: "brass can play small hits while the melody plays but its main function is to do the response bit".
-describe('the brass answers the vocal', () => {
+// Owner 2026-12-08: "brass can play small hits while the melody plays"; in the pauses "accents based on the original
+// pattern, not a whole phrase".
+describe('the brass around the vocal', () => {
   const tone = (chord: string, duration: number) => ({ type: 'noteRelative', chord, distanceFromMiddleC: 4, duration });
   const hits = (b: BarPattern) => Object.entries(b.notes).map(([k, evs]) => [Number(k), (evs as { chord: string; duration: number }[]).map((e) => `${e.chord}/${e.duration}`).join('+')]).sort((x, y) => (x[0] as number) - (y[0] as number));
-  const fanfare = bar([[0, [tone('C', 0.5)]], [0.5, [tone('C', 0.25)]], [0.75, [tone('C', 0.25)]], [1, [tone('C', 1)]]]);
 
-  it('a bar the vocal rests in plays the main phrase, on the chords there', () => {
-    const out = followBrassBar(bar([]), vocalShape([sung([])], 0), ['F', 'F', 'G', 'G'], mainPhrase([bar([]), fanfare]));
-    expect(hits(out)).toEqual([[0, 'F/0.5'], [0.5, 'F/0.25'], [0.75, 'F/0.25'], [1, 'F/1']]);
+  it('a bar the vocal rests in plays nothing the pattern does not have there', () => {
+    expect(hits(followBrassBar(bar([]), vocalShape([sung([])], 0)))).toEqual([]);
   });
 
-  it('while the vocal sings: at most two short hits, on its accents or the downbeat; the rest answers in its rest', () => {
+  it('while the vocal sings: at most two short hits, on its accents or the downbeat; in its rest the own hits, short', () => {
     // sung beats 0-2 (accents 0, 1, 2), rest on beat 3
     const shape = vocalShape([sung([[0, 1], [1, 1], [2, 1]])], 0);
-    const busy = bar([[0, [tone('C', 2)]], [0.5, [tone('C', 0.25)]], [1, [tone('C', 0.5)]], [2, [tone('C', 0.5)]]]);
-    const out = followBrassBar(busy, shape, ['C'], mainPhrase([fanfare]));
-    expect(hits(out)).toEqual([[0, 'C/0.5'], [1, 'C/0.5'], [3, 'C/0.5'], [3.5, 'C/0.25'], [3.75, 'C/0.25']]);
+    const busy = bar([[0, [tone('C', 2)]], [0.5, [tone('C', 0.25)]], [1, [tone('C', 0.5)]], [2, [tone('C', 0.5)]], [3, [tone('G', 1)]], [3.5, [tone('G', 0.5)]]]);
+    expect(hits(followBrassBar(busy, shape))).toEqual([[0, 'C/0.5'], [1, 'C/0.5'], [3, 'G/0.5'], [3.5, 'G/0.5']]);
   });
 
-  it("the pattern's own notes in a rest are its answer", () => {
-    const own = bar([[2.5, [tone('C', 0.5)]]]);
-    const out = followBrassBar(own, vocalShape([sung([[0, 2]])], 0), ['C'], mainPhrase([fanfare]));
-    expect(hits(out)).toEqual([[2.5, 'C/0.5']]);
+  it('a long rest keeps at most two of its own hits', () => {
+    const own = bar([[0, [tone('C', 1)]], [1, [tone('C', 1)]], [2, [tone('C', 1)]], [3, [tone('C', 1)]]]);
+    expect(hits(followBrassBar(own, vocalShape([sung([])], 0)))).toEqual([[0, 'C/0.5'], [1, 'C/0.5']]);
   });
 });
