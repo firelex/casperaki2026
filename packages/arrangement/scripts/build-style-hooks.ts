@@ -16,6 +16,7 @@ import { parseHookText, type HookEntry } from '../src/vocals/hook-text.js';
 import { loadPrecedentBank, type Precedent } from '../src/vocals/precedents.js';
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'vocals');
+// The fewest hooks each type needs in every style; a style may have more (Schlager has 40 verses, 2026-12-08).
 const COUNTS: Readonly<Record<string, readonly [SungType, number]>> = { Verse: ['verse', 10], 'Pre-chorus': ['preChorus', 10], Chorus: ['chorus', 30], Bridge: ['bridge', 10] };
 const only = process.argv[2] === '--check' ? (process.argv[3] as MelodyStyle) : undefined;
 if (process.argv[2] === '--check' && !MELODY_STYLES.includes(only!)) throw new Error(`--check needs a style: ${MELODY_STYLES.join(', ')}`);
@@ -30,7 +31,7 @@ for (const style of only ? [only] : MELODY_STYLES) {
   errors.push(...wrong);
   for (const [type, [, count]] of Object.entries(COUNTS)) {
     const have = hooks.filter((h) => h.properties.type === type).length;
-    if (have !== count) errors.push(`${style}: ${have} correct hooks of type ${type}, not ${count}`);
+    if (have < count) errors.push(`${style}: ${have} correct hooks of type ${type}, fewer than the ${count} needed`);
   }
   for (const h of hooks) {
     const err = (m: string) => errors.push(`${style} "${h.properties.name}": ${m}`);

@@ -61,10 +61,10 @@ describe("a song's melody style", () => {
 describe("the styles' own melodies", () => {
   const own = MELODY_STYLES.flatMap((s) => loadStyleHooks(s));
 
-  it('60 for each style: 30 choruses and 10 each of the others', () => {
+  it('60 for each style: 30 choruses and 10 each of the others; Schlager has 40 verses (owner 2026-12-08)', () => {
     for (const style of MELODY_STYLES) {
       const count = (type: string) => loadStyleHooks(style).filter((h) => h.properties.type === type).length;
-      expect(['Chorus', 'Verse', 'Pre-chorus', 'Bridge'].map(count), style).toEqual([30, 10, 10, 10]);
+      expect(['Chorus', 'Verse', 'Pre-chorus', 'Bridge'].map(count), style).toEqual([30, style === 'schlager' ? 40 : 10, 10, 10]);
       expect(loadStyleHooks(style).every((h) => String(h.id).startsWith(`style-${style}-`))).toBe(true);
     }
   });

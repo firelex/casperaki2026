@@ -113,6 +113,336 @@ melody: r:0.5 e4:0.5 e4:0.5 e4:1 g4:1.5 | g4:2 r:1 e4:0.5 e4:0.5 |
         e4:1 e4:0.5 e4:0.5 g4:0.5 c5:1.5 | b4:2 r:1 g4:0.5 e4:0.5 |
         f4:1 f4:0.5 e4:1 d4:1.5 | d4:2.5 r:1.5 |
 
+hook: Accordion On The Ferry
+type: Verse
+tempo: 100-130
+feel: swaying
+strategy: between
+chords: C | G | G7 | C | C | G | F | C
+melody: g3:1 c4:0.5 c4:1 e4:1.5 | d4:2 r:1 d4:0.5 e4:0.5 |
+        d4:1 d4:0.5 d4:1 b3:1.5 | c4:2.5 r:1.5 |
+        g3:1 c4:0.5 c4:1 e4:1.5 | d4:2 r:1 d4:0.5 e4:0.5 |
+        f4:1 f4:0.5 a4:1 g4:1.5 | e4:0.5 d4:0.5 c4:1.5 r:1.5 |
+
+hook: Window Box Geraniums
+type: Verse
+tempo: 92-122
+feel: cosy
+strategy: between
+chords: F | C | Dm | G | F | C | G | C
+melody: r:0.5 c4:0.5 f4:1 f4:0.5 f4:1.5 | g4:1 e4:1 c4:1 r:0.5 c4:0.5 |
+        d4:1 f4:0.5 f4:0.5 f4:0.5 a4:1.5 | g4:1 d4:1 b3:2 |
+        a4:1.5 f4:0.5 f4:0.5 g4:1.5 | e4:1 g4:1 e4:1 r:0.5 d4:0.5 |
+        d4:1.5 d4:0.5 d4:0.5 f4:1.5 | e4:1.5 d4:0.5 c4:1 r:1 |
+
+hook: Lighthouse Keeper's Daughter
+type: Verse
+tempo: 84-112
+feel: yearning
+strategy: between
+chords: Am | G | F | E | Am | G | F | E
+melody: a3:1.5 c4:0.5 e4:1 e4:0.5 e4:0.5 | d4:1.5 b3:0.5 d4:1 r:1 |
+        c4:1.5 a3:0.5 c4:2 | e4:2.5 r:1 b3:0.5 |
+        a3:1 c4:1 e4:1.5 g4:0.5 | g4:1.5 d4:0.5 g4:1 r:0.5 g4:0.5 |
+        f4:1.5 e4:0.5 c4:2 | e4:2 r:2 |
+
+hook: Bicycle Bell Romance
+type: Verse
+tempo: 116-148
+feel: playful
+strategy: between
+chords: C | F | G7 | C | C | F | G7 | C
+melody: r:0.5 g3:0.5 c4:0.5 c4:0.5 e4:1 g4:1 | f4:1.5 a4:0.5 f4:1 r:0.5 d4:0.5 |
+        d4:1 d4:0.5 d4:0.5 f4:1 d4:1 | e4:2 r:1.5 g3:0.5 |
+        c4:0.5 c4:0.5 c4:0.5 e4:0.5 g4:1 g4:1 | f4:1.5 a4:0.5 f4:1 r:0.5 d4:0.5 |
+        d4:1 d4:0.5 d4:0.5 f4:1.5 d4:0.5 | c4:2 r:2 |
+
+hook: Second Glass Of Rose
+type: Verse
+tempo: 104-134
+feel: flirty
+strategy: between
+chords: Dm | G | C | Am | Dm | G | C | C
+melody: d4:1 f4:0.5 f4:1 f4:1.5 | g4:1.5 d4:0.5 b3:1 r:0.5 d4:0.5 |
+        e4:1 e4:0.5 e4:1 c4:1.5 | c4:2 r:1.5 d4:0.5 |
+        d4:0.5 f4:0.5 a4:1 a4:2 | g4:1.5 f4:0.5 d4:1 r:0.5 e4:0.5 |
+        e4:1 d4:0.5 d4:1 d4:1.5 | c4:2 r:2 |
+
+hook: Fisherman's Sunday Coat
+type: Verse
+tempo: 88-116
+feel: nostalgic
+strategy: between
+chords: C | Am | F | G | Em | Am | Dm | G
+melody: c4:1.5 e4:0.5 e4:1.5 g4:0.5 | a4:1.5 g4:0.5 e4:1 r:0.5 e4:0.5 |
+        f4:1.5 a4:0.5 a4:1.5 f4:0.5 | d4:2 r:1 d4:0.5 d4:0.5 |
+        e4:1.5 g4:0.5 g4:1 e4:0.5 e4:0.5 | c4:1.5 d4:0.5 e4:1 r:0.5 e4:0.5 |
+        f4:1.5 e4:0.5 d4:1.5 e4:0.5 | d4:2 r:2 |
+
+hook: Last Bus Home Tonight
+type: Verse
+tempo: 120-150
+feel: restless
+strategy: between
+chords: Am | F | C | G | Am | F | G | Am
+melody: r:1 e4:0.5 e4:0.5 e4:0.5 e4:0.5 c4:1 | f4:1 e4:1 c4:1 r:0.5 e4:0.5 |
+        e4:1.5 e4:0.5 g4:1 g4:1 | g4:1 f4:1 d4:1 r:0.5 a4:0.5 |
+        a4:1.5 g4:0.5 e4:1 e4:1 | f4:1 e4:1 c4:1 r:0.5 d4:0.5 |
+        d4:1.5 e4:0.5 d4:1 b3:1 | c4:1 a3:1.5 r:1.5 |
+
+hook: Raincoat In July
+type: Verse
+tempo: 96-128
+feel: wry
+strategy: between
+chords: C | E7 | Am | Am | F | G | C | C
+melody: g4:1 e4:0.5 e4:1 c4:1.5 | d4:1.5 b3:0.5 g#3:1 r:0.5 b3:0.5 |
+        c4:1 c4:0.5 c4:0.5 e4:0.5 a4:1.5 | a4:2.5 r:1 g4:0.5 |
+        a4:1 f4:0.5 f4:0.5 f4:0.5 c4:1.5 | d4:1.5 b3:0.5 g3:1 r:0.5 b3:0.5 |
+        c4:1 c4:0.5 c4:1 e4:1.5 | e4:2.5 r:1.5 |
+
+hook: Sailing Club Regatta
+type: Verse
+tempo: 108-140
+feel: breezy
+strategy: between
+chords: F | F | C | C | G | G7 | C | C
+melody: r:0.5 c4:0.5 f4:0.5 f4:0.5 f4:1 g4:1 | a4:1.5 g4:0.5 f4:1 r:0.5 c4:0.5 |
+        e4:1.5 e4:0.5 e4:1 f4:1 | g4:1.5 f4:0.5 e4:1 r:0.5 b3:0.5 |
+        d4:1.5 d4:0.5 d4:1 e4:1 | f4:1.5 e4:0.5 d4:1 r:0.5 e4:0.5 |
+        e4:1 e4:0.5 d4:0.5 c4:1 d4:1 | e4:1.5 d4:0.5 c4:1 r:1 |
+
+hook: Stars Above The Alm
+type: Verse
+tempo: 80-108
+feel: dreamy
+strategy: between
+chords: C | Am | Dm | G | C | Am | F | G
+melody: r:1 g3:0.5 c4:0.5 e4:2 | e4:1 d4:0.5 c4:0.5 c4:1 r:0.5 a3:0.5 |
+        d4:1 d4:0.5 d4:0.5 f4:2 | g4:1 f4:0.5 e4:0.5 d4:1 r:1 |
+        r:1 c4:0.5 c4:0.5 g4:2 | a4:1 g4:0.5 e4:0.5 e4:1 r:0.5 c4:0.5 |
+        c4:1 c4:0.5 c4:0.5 a4:2 | g4:1 f4:0.5 e4:0.5 d4:1.5 r:0.5 |
+
+hook: Holiday Snapshot
+type: Verse
+tempo: 112-144
+feel: sunny
+strategy: between
+chords: C | G | Am | Em | F | C | Dm | G
+melody: e4:0.5 g4:1 e4:0.5 e4:1 c4:1 | d4:1 d4:0.5 b3:1.5 r:0.5 e4:0.5 |
+        e4:0.5 e4:1 e4:0.5 c4:1 a3:1 | b3:1 b3:0.5 g3:1.5 r:1 |
+        a4:1.5 g4:0.5 f4:1 c4:1 | e4:1 e4:0.5 g4:1.5 r:0.5 f4:0.5 |
+        f4:0.5 f4:1 e4:0.5 d4:1 a3:1 | b3:0.5 c4:0.5 d4:1.5 r:1.5 |
+
+hook: Ticket For Two
+type: Verse
+tempo: 100-132
+feel: hopeful
+strategy: between
+chords: C | F | C | G | C | F | G | C
+melody: r:0.5 g3:0.5 c4:1 c4:0.5 e4:1.5 | f4:1 e4:0.5 c4:1 a3:1.5 |
+        g3:1 c4:0.5 e4:1 g4:1.5 | g4:2 r:1.5 g3:0.5 |
+        c4:1 c4:0.5 c4:0.5 e4:0.5 e4:1.5 | f4:1 e4:0.5 c4:1 a3:0.5 r:0.5 b3:0.5 |
+        d4:1 d4:0.5 f4:1 d4:1.5 | c4:2 r:2 |
+
+hook: Neon Disco Fox
+type: Verse
+tempo: 120-140
+feel: lively
+strategy: between
+chords: Am | Em | F | C | Dm | Am | E | E
+melody: a3:0.5 c4:0.5 e4:1 e4:1 e4:0.5 c4:0.5 | b3:1.5 g3:0.5 b3:1 r:1 |
+        c4:0.5 c4:0.5 f4:1 f4:1 e4:0.5 c4:0.5 | e4:1.5 c4:0.5 g3:1 r:0.5 d4:0.5 |
+        d4:0.5 f4:0.5 a4:1 a4:1 g4:0.5 f4:0.5 | e4:1.5 c4:0.5 e4:1 r:1 |
+        b3:1 e4:1 e4:1 d4:0.5 b3:0.5 | e4:2.5 r:1.5 |
+
+hook: Promise On The Pier
+type: Verse
+tempo: 92-120
+feel: earnest
+strategy: between
+chords: Em | Am | F | C | Dm | G | C | G
+melody: r:0.5 b3:0.5 b3:0.5 b3:0.5 e4:1 g4:1 | e4:1 c4:0.5 a3:1 r:1 c4:0.5 |
+        c4:0.5 c4:1 c4:0.5 f4:1 a4:1 | g4:1 e4:0.5 c4:1 r:1 d4:0.5 |
+        d4:0.5 d4:1 d4:0.5 f4:1.5 a4:0.5 | g4:1 d4:0.5 d4:1 r:1 d4:0.5 |
+        e4:1.5 d4:0.5 e4:1 c4:1 | d4:2.5 r:1.5 |
+
+hook: Snowflakes On The Window
+type: Verse
+tempo: 76-104
+feel: hushed
+strategy: between
+chords: F | Em | Dm | C | F | Em | Dm | G
+melody: a4:1.5 a4:0.5 f4:1 f4:0.5 g4:0.5 | g4:2 r:1 e4:0.5 e4:0.5 |
+        f4:1.5 f4:0.5 d4:1 d4:0.5 e4:0.5 | e4:2 r:1 f4:0.5 g4:0.5 |
+        a4:1.5 a4:0.5 f4:1 f4:0.5 g4:0.5 | g4:2 r:1 e4:0.5 e4:0.5 |
+        f4:1.5 f4:0.5 d4:1 a3:1 | d4:2 r:2 |
+
+hook: Cable Car Kiss
+type: Verse
+tempo: 116-146
+feel: giddy
+strategy: between
+chords: C | C | Dm | G | C | C | Dm | G7
+melody: c4:0.5 e4:1 e4:0.5 g4:1 e4:1 | e4:0.5 e4:0.5 c4:1 r:1.5 c4:0.5 |
+        d4:0.5 f4:1 f4:0.5 a4:1 f4:1 | g4:1.5 f4:0.5 d4:1 r:1 |
+        c4:0.5 e4:1 e4:0.5 g4:1 e4:1 | e4:0.5 g4:0.5 g4:1 r:1.5 g4:0.5 |
+        a4:0.5 a4:1 f4:0.5 f4:1 d4:1 | d4:0.5 e4:0.5 d4:1.5 r:1.5 |
+
+hook: Market Square Accordion
+type: Verse
+tempo: 112-140
+feel: bouncy
+strategy: between
+chords: C | G7 | G7 | C | C | G7 | G7 | C
+melody: e4:1 e4:0.5 f4:0.5 g4:1.5 e4:0.5 | f4:1 d4:1 b3:1 r:0.5 c4:0.5 |
+        d4:1.5 e4:0.5 f4:1 d4:1 | e4:1.5 c4:0.5 c4:1 r:0.5 e4:0.5 |
+        g4:1 g4:0.5 f4:0.5 e4:1.5 c4:0.5 | d4:1.5 f4:0.5 g4:1 r:0.5 g4:0.5 |
+        f4:1.5 e4:0.5 d4:1 b3:1 | c4:2 r:2 |
+
+hook: Faded Photo In My Wallet
+type: Verse
+tempo: 88-116
+feel: bittersweet
+strategy: between
+chords: Am | Em | F | G | Am | Em | Dm | E
+melody: r:1 c4:1 c4:0.5 b3:1 a3:0.5 | b3:2 r:1 c4:0.5 c4:0.5 |
+        c4:1 c4:0.5 d4:0.5 f4:1.5 c4:0.5 | d4:2.5 r:1 e4:0.5 |
+        e4:1 e4:0.5 d4:0.5 c4:1.5 a3:0.5 | b3:2.5 r:1 b3:0.5 |
+        d4:1 d4:0.5 e4:0.5 f4:1.5 d4:0.5 | e4:2.5 r:1.5 |
+
+hook: Mirrorball Saturday
+type: Verse
+tempo: 120-150
+feel: sassy
+strategy: between
+chords: Dm | G | Em | Am | Dm | G | C | C
+melody: r:0.5 f4:0.5 f4:0.5 f4:0.5 a4:0.5 f4:0.5 d4:1 | g4:1.5 d4:0.5 d4:1 r:0.5 e4:0.5 |
+        e4:1 e4:0.5 e4:0.5 g4:0.5 e4:0.5 b3:1 | c4:1.5 a3:0.5 a3:1 r:1 |
+        r:0.5 f4:0.5 f4:0.5 f4:0.5 a4:0.5 f4:0.5 d4:1 | g4:1.5 d4:0.5 d4:1 r:0.5 e4:0.5 |
+        e4:1 e4:0.5 e4:0.5 c4:0.5 d4:0.5 e4:1 | c4:2 r:2 |
+
+hook: Letters I Never Sent
+type: Verse
+tempo: 84-110
+feel: confiding
+strategy: between
+chords: C | Am | Em | F | C | Am | Dm | G
+melody: e4:1.5 e4:0.5 e4:1.5 d4:0.5 | c4:2 r:1 e4:0.5 e4:0.5 |
+        g4:1.5 g4:0.5 e4:1.5 d4:0.5 | c4:2 r:2 |
+        e4:1.5 e4:0.5 e4:0.5 d4:0.5 c4:1 | e4:2 r:1 g4:0.5 a4:0.5 |
+        a4:1.5 a4:0.5 f4:1.5 e4:0.5 | d4:2 r:2 |
+
+hook: Fireworks Over The River
+type: Verse
+tempo: 104-136
+feel: proud
+strategy: between
+chords: C | F | G | Em | Am | Dm | G | C
+melody: c4:0.5 c4:0.5 d4:0.5 e4:0.5 g4:2 | a4:1 g4:0.5 f4:1 r:1 e4:0.5 |
+        d4:0.5 d4:0.5 e4:0.5 f4:0.5 g4:2 | g4:1 e4:0.5 b3:1 r:1.5 |
+        c4:1 d4:0.5 e4:0.5 a4:2 | a4:1 d4:0.5 d4:1 r:1 d4:0.5 |
+        d4:0.5 d4:0.5 e4:0.5 f4:0.5 g4:1 b3:1 | c4:2 r:2 |
+
+hook: Coffee At The Corner Table
+type: Verse
+tempo: 96-124
+feel: easygoing
+strategy: between
+chords: F | C | Dm | Am | F | C | G | G
+melody: r:1 a4:0.5 a4:1 a4:1 c4:0.5 | e4:1.5 c4:0.5 e4:1 r:0.5 a4:0.5 |
+        a4:0.5 a4:0.5 a4:0.5 g4:0.5 f4:1 d4:1 | e4:1.5 c4:0.5 a3:1 r:1 |
+        r:0.5 c4:0.5 c4:1 f4:1 a4:1 | g4:1.5 e4:0.5 c4:1 r:0.5 d4:0.5 |
+        d4:0.5 d4:0.5 d4:0.5 e4:0.5 d4:1 b3:1 | d4:2 r:2 |
+
+hook: Hayloft Dance Tonight
+type: Verse
+tempo: 124-156
+feel: rowdy
+strategy: between
+chords: G | C | G | C | F | C | G | C
+melody: d4:0.5 d4:1 b3:0.5 d4:1 g4:1 | e4:1.5 c4:0.5 c4:1 r:0.5 d4:0.5 |
+        d4:0.5 d4:1 f4:0.5 g4:1 d4:1 | e4:1.5 c4:0.5 c4:1 r:0.5 c4:0.5 |
+        c4:1 c4:0.5 a3:0.5 c4:1 f4:1 | e4:1.5 g4:0.5 e4:1 r:0.5 d4:0.5 |
+        d4:0.5 d4:1 b3:0.5 g4:1 f4:1 | e4:1 c4:1.5 r:1.5 |
+
+hook: Wedding Bells In May
+type: Verse
+tempo: 88-118
+feel: sentimental
+strategy: between
+chords: C | E7 | Am | C7 | F | G | C | G
+melody: g4:1.5 g4:0.5 g4:1.5 e4:0.5 | g#4:1.5 e4:0.5 d4:1 r:0.5 e4:0.5 |
+        a4:1.5 a4:0.5 a4:1.5 e4:0.5 | g4:1.5 e4:0.5 c4:1 r:0.5 g4:0.5 |
+        a4:1 a4:0.5 a4:1 a4:0.5 f4:1 | g4:1.5 d4:0.5 b3:1 r:0.5 b3:0.5 |
+        c4:1.5 d4:0.5 e4:1.5 g4:0.5 | g4:2 r:2 |
+
+hook: Night Train To The Sea
+type: Verse
+tempo: 92-120
+feel: drifting
+strategy: between
+chords: Am | Am | F | G | Am | Am | F | E
+melody: e4:0.75 e4:0.75 e4:0.5 c4:1 a3:1 | c4:1 b3:1 a3:1 r:0.5 e4:0.5 |
+        f4:0.75 f4:0.75 e4:0.5 c4:1 a3:1 | b3:1 d4:2 r:1 |
+        e4:0.75 e4:0.75 e4:0.5 c4:1 a3:1 | c4:1 b3:1 a3:1 r:1 |
+        a4:0.75 a4:0.75 g4:0.5 f4:1 c4:1 | b3:1.5 g#3:0.5 b3:1 r:1 |
+
+hook: Sunburn And Lemonade
+type: Verse
+tempo: 112-144
+feel: carefree
+strategy: between
+chords: C | Dm | G7 | C | Am | Dm | G7 | C
+melody: r:0.5 c4:0.5 e4:0.5 e4:1 e4:1 g4:0.5 | f4:1.5 e4:0.5 d4:1 r:0.5 b3:0.5 |
+        d4:1 f4:0.5 f4:1 f4:1 f4:0.5 | e4:1.5 d4:0.5 c4:1 r:0.5 a3:0.5 |
+        c4:1 e4:0.5 e4:1 e4:1 e4:0.5 | f4:1.5 g4:0.5 a4:1 r:0.5 g4:0.5 |
+        g4:1 g4:0.5 f4:1 d4:1 b3:0.5 | c4:2 r:2 |
+
+hook: Mountain Hut Romance
+type: Verse
+tempo: 100-128
+feel: rustic
+strategy: between
+chords: C | C | F | F | G | G | C | C
+melody: e4:1.5 e4:0.5 e4:1.5 c4:0.5 | c4:0.5 d4:0.5 e4:1 e4:1 r:0.5 c4:0.5 |
+        f4:1.5 f4:0.5 f4:1.5 c4:0.5 | c4:0.5 c4:0.5 c4:1 a3:1 r:0.5 d4:0.5 |
+        g4:1.5 f4:0.5 d4:1.5 b3:0.5 | d4:0.5 e4:0.5 d4:1 b3:1 r:1 |
+        e4:1.5 g4:0.5 e4:1 c4:1 | c4:2 r:2 |
+
+hook: Jukebox In The Corner
+type: Verse
+tempo: 108-136
+feel: teasing
+strategy: between
+chords: C | A7 | Dm | G | C | A7 | Dm | G
+melody: r:0.5 g4:0.5 g4:0.5 e4:0.5 e4:1 e4:1 | c#4:1.5 e4:0.5 g4:1 r:0.5 a4:0.5 |
+        a4:1 f4:0.5 f4:0.5 d4:1 f4:1 | d4:2 b3:1 r:1 |
+        r:0.5 g4:0.5 g4:0.5 e4:0.5 e4:1 e4:1 | c#4:1.5 e4:0.5 g4:1 r:0.5 f4:0.5 |
+        f4:1 e4:0.5 d4:0.5 d4:1 a3:1 | b3:1.5 c4:0.5 d4:1 r:1 |
+
+hook: Carnival Confetti
+type: Verse
+tempo: 120-150
+feel: exuberant
+strategy: between
+chords: F | C | G | C | F | C | Dm | G
+melody: c4:0.5 f4:0.5 f4:1 f4:0.5 e4:0.5 f4:1 | g4:1 e4:1 r:1.5 c4:0.5 |
+        d4:0.5 g4:0.5 g4:1 g4:0.5 f4:0.5 g4:1 | e4:2.5 r:1 c4:0.5 |
+        c4:0.5 f4:0.5 f4:1 f4:0.5 e4:0.5 f4:1 | g4:1 e4:1 r:2 |
+        f4:1 f4:0.5 e4:0.5 d4:1.5 f4:0.5 | d4:2 r:2 |
+
+hook: Window Seat Daydream
+type: Verse
+tempo: 84-112
+feel: shy
+strategy: between
+chords: F | Am | Dm | G | F | Am | G | C
+melody: r:1.5 a3:0.5 c4:0.5 c4:0.5 f4:1 | e4:1.5 c4:0.5 c4:1 r:0.5 a3:0.5 |
+        d4:0.5 d4:0.5 d4:1 f4:1 f4:1 | d4:1.5 b3:0.5 b3:1 r:1 |
+        r:1 c4:0.5 f4:1 f4:0.5 a4:1 | a4:1.5 e4:0.5 e4:1 r:0.5 d4:0.5 |
+        d4:0.5 d4:0.5 d4:1 g4:1 f4:1 | e4:1.5 d4:0.5 c4:1 r:1 |
+
 # ---- Pre-chorus ----
 
 hook: Rising Over Rooftops
