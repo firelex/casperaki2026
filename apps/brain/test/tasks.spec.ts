@@ -188,6 +188,20 @@ describe('background tasks', () => {
     expect((await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: done, song: after, types: ['solo'] })).status).toBe(400);
   });
 
+  // Owner 2026-12-08: "It should be about a small child that dreams of running his dad's company."
+  it('writes about what the user said the song is about, instead of a drawn situation', async () => {
+    const model = fakeLyricModel();
+    h = await boot(model);
+    const { id, working } = await songWithMelody(h);
+    const about = "a small child who dreams of running their dad's company";
+    const started = await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: id, song: working, about });
+    expect(started.status).toBe(201);
+    await h.tasks.idle();
+    const brief = model.calls.at(-1)!.messages.find((m) => m.role === 'user')!.content;
+    expect(brief).toContain(`The song is about: ${about}.`);
+    expect((await send('POST', `${h.url}/api/tasks`, { kind: 'writeLyrics', songId: id, song: working, about: '  ' })).status).toBe(400);
+  });
+
   it('follows the project when it is saved while the task runs', async () => {
     const model = gatedModel();
     h = await boot(model);

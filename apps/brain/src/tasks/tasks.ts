@@ -160,7 +160,7 @@ export class TaskError extends Error {
 /** A job the editor's buttons and the Studio assistant start on a song: the POST /api/tasks body without songId and
  *  song (Transcribe from a recording, which carries the user's audio, is started on its own). */
 export type JobRequest =
-  | { readonly kind: 'writeLyrics'; readonly types?: readonly string[] }
+  | { readonly kind: 'writeLyrics'; readonly types?: readonly string[]; readonly about?: string }
   | { readonly kind: 'sing'; readonly singerId: string; readonly sections?: readonly string[] }
   | { readonly kind: 'writeRapLyrics'; readonly style: string; readonly sections: readonly string[] }
   | { readonly kind: 'transcribeTrack'; readonly track: string }
@@ -446,8 +446,14 @@ export const WriteRapLyricsOptionsSchema = z
   .strict()
   .refine((o) => new Set(o.sections).size === o.sections.length, 'each section once');
 export type WriteRapLyricsOptions = z.infer<typeof WriteRapLyricsOptionsSchema>;
-/** Write lyrics of some section kinds only (owner 2026-11-28: "All of these functions should ask"); none: all. */
-export const WriteLyricsOptionsSchema = z.object({ types: z.array(z.string().min(1)).min(1) }).strict();
+/** Write lyrics of some section kinds only (owner 2026-11-28: "All of these functions should ask"); none: all.
+ *  `about`: what the song is about, in the user's words (owner 2026-12-08: "a small child that dreams of running his
+ *  dad's company"), instead of a drawn situation. */
+export const LYRICS_ABOUT_MAX = 300;
+export const WriteLyricsOptionsSchema = z
+  .object({ types: z.array(z.string().min(1)).min(1).optional(), about: z.string().trim().min(1).max(LYRICS_ABOUT_MAX).optional() })
+  .strict()
+  .refine((o) => o.types !== undefined || o.about !== undefined, 'section kinds or what the song is about');
 export type WriteLyricsOptions = z.infer<typeof WriteLyricsOptionsSchema>;
 export const WriteRapLyricsResultSchema = z.object({ rapLyrics: z.record(z.string(), z.array(z.string().min(1)).min(1)) }).strict();
 
@@ -522,8 +528,8 @@ export class BackgroundTasks {
   }
 
   /** Starts Write lyrics for these section kinds only (the others keep their words). */
-  startWriteLyrics(ownerId: string, songId: string, song: Song, types: readonly string[]): TaskRow {
-    return this.startJob(ownerId, songId, song, { kind: 'writeLyrics', types });
+  startWriteLyrics(ownerId: string, songId: string, song: Song, types: readonly string[] | undefined, about?: string): TaskRow {
+    return this.startJob(ownerId, songId, song, { kind: 'writeLyrics', ...(types ? { types } : {}), ...(about !== undefined ? { about } : {}) });
   }
 
   /** Starts Sing on the owner's project `songId` from the posted working song, with the chosen singer. */
@@ -567,11 +573,11 @@ export class BackgroundTasks {
     };
     switch (job.kind) {
       case 'writeLyrics': {
-        if (job.types === undefined) {
+        if (job.types === undefined && job.about === undefined) {
           this.checkCanStart(ownerId, songId, 'writeLyrics', song, {});
           return { kind: 'writeLyrics' };
         }
-        const options: WriteLyricsOptions = { types: [...job.types] };
+        const options: WriteLyricsOptions = parse(WriteLyricsOptionsSchema, { ...(job.types ? { types: [...job.types] } : {}), ...(job.about !== undefined ? { about: job.about } : {}) });
         this.checkCanStart(ownerId, songId, 'writeLyrics', song, { lyrics: options });
         return { kind: 'writeLyrics', options };
       }
@@ -1361,7 +1367,7 @@ export class BackgroundTasks {
       if (!vocalMelodyShown(song)) throw new TaskError(422, 'no_melody', 'Write a melody first.');
       if (o.lyrics) {
         const sung = new Set(lyricsFirstParts(generatorParams(song)).map((p) => p.type));
-        const unknown = o.lyrics.types.filter((t) => !sung.has(t));
+        const unknown = (o.lyrics.types ?? []).filter((t) => !sung.has(t));
         if (unknown.length) throw new TaskError(400, 'unknown_section', `The song has no sung ${unknown.join(', ')} section.`);
       }
     }
@@ -1427,7 +1433,7 @@ export class BackgroundTasks {
       if (!vocalMelodyShown(song)) throw new TaskError(422, 'no_melody', 'Write a melody first.');
       if (o.lyrics) {
         const sung = new Set(lyricsFirstParts(generatorParams(song)).map((p) => p.type));
-        const unknown = o.lyrics.types.filter((t) => !sung.has(t));
+        const unknown = (o.lyrics.types ?? []).filter((t) => !sung.has(t));
         if (unknown.length) throw new TaskError(400, 'unknown_section', `The song has no sung ${unknown.join(', ')} section.`);
       }
       if (!sungSections(song).some((s) => s.name === options.segment)) {
@@ -1746,7 +1752,8 @@ export class BackgroundTasks {
       // notes; applying them bends a rhythm to them (applyLyricsFirst). Per part (each verse, every other sung
       // type once: lyricsFirstParts), one line per two bars of the melody the generator chose, in song order.
       const params = generatorParams(input);
-      const chosen = task.options ? WriteLyricsOptionsSchema.parse(task.options).types : undefined;
+      const lyricOptions = task.options ? WriteLyricsOptionsSchema.parse(task.options) : undefined;
+      const chosen = lyricOptions?.types;
       const all = lyricsFirstParts(params);
       // Some kinds only: the others keep their words, which the writer is shown (kept).
       const parts = chosen ? all.filter((p) => chosen.includes(p.type)) : all;
@@ -1781,7 +1788,8 @@ export class BackgroundTasks {
         title: project.title,
         genre: params.genre,
         recentOpenings: recentOpenings(this.deps.store, task.ownerId, songId),
-        inspiration: drawInspiration(Math.random),
+        // What the user said the song is about replaces the drawn situation; the artist is still drawn.
+        inspiration: lyricOptions?.about ? { ...drawInspiration(Math.random), situation: lyricOptions.about } : drawInspiration(Math.random),
         ...(hasPhrasing(generatorContext(params)) ? { subPhrases: true } : {}),
         // A genre with a melody profile: each song's lines have their own length, as its real songs do (owner 2026-12-08).
         ...(() => {

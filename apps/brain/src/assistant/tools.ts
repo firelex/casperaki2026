@@ -19,7 +19,7 @@ import { guideTopics } from './guide.js';
 import { busDetail, busSettingAction, MixToolError, mixOverview, SetBusSettingParams, SetTrackMixParams, trackMixAction, type MixSnapshot } from './mixTools.js';
 import { songSummary } from './summary.js';
 import { cancelJob, checkJob, JOB_LABELS, JobRefused, jobsText, requireSinger, singersText, type JobsContext } from './jobTools.js';
-import type { JobRequest } from '../tasks/tasks.js';
+import { LYRICS_ABOUT_MAX, type JobRequest } from '../tasks/tasks.js';
 import { CHECK_GROUPS, checkText, MAX_CHECK_GROUPS, type CheckGroup, type CheckResult } from '../render/loudnessCheck.js';
 
 /** What the page does for a tool that is not a song edit. */
@@ -539,10 +539,10 @@ export const TOOLS = [
   }),
   tool({
     name: 'write_lyrics',
-    description: `Write the lyrics of the sung sections of these kinds (${Object.keys(LYRIC_KINDS).join(', ')}), the others keeping their words; none: every kind. Needs a written melody.`,
-    params: z.object({ sectionKinds: z.array(z.enum(Object.keys(LYRIC_KINDS) as [string, ...string[]])).min(1).optional() }).strict(),
+    description: `Write the lyrics of the sung sections of these kinds (${Object.keys(LYRIC_KINDS).join(', ')}), the others keeping their words; none: every kind. "about": what the song is about, in the user's own words, when they say (otherwise the writer picks a situation). Needs a written melody.`,
+    params: z.object({ sectionKinds: z.array(z.enum(Object.keys(LYRIC_KINDS) as [string, ...string[]])).min(1).optional(), about: z.string().trim().min(1).max(LYRICS_ABOUT_MAX).optional() }).strict(),
     run: (a, ctx) =>
-      startJob(ctx, { kind: 'writeLyrics', ...(a.sectionKinds ? { types: a.sectionKinds } : {}) }, a.sectionKinds ? `the ${a.sectionKinds.join(', ')} lyrics` : 'all the lyrics'),
+      startJob(ctx, { kind: 'writeLyrics', ...(a.sectionKinds ? { types: a.sectionKinds } : {}), ...(a.about ? { about: a.about } : {}) }, a.sectionKinds ? `the ${a.sectionKinds.join(', ')} lyrics` : 'all the lyrics'),
   }),
   tool({
     name: 'write_rap_lyrics',
