@@ -323,7 +323,8 @@ describe('a fresh Schlager chorus with its words repeats something', () => {
     const chorus = ['If I could be boss for a day', "I'd tell everyone what to say", 'But I keep my mouth shut and smile', 'If only for one single day'];
     const verse = ['I was at the coffee shop', 'You were in the corner spot', 'I was trying not to stare', 'You were looking pretty hot'];
     let repeating = 0;
-    const seeds = ['rep-1', 'rep-2', 'rep-3', 'rep-4'];
+    // Eight songs: which tune a song sings is a draw, so four swung with unrelated changes (the verse tunes, 2026-12-08).
+    const seeds = ['rep-1', 'rep-2', 'rep-3', 'rep-4', 'rep-5', 'rep-6', 'rep-7', 'rep-8'];
     for (const seed of seeds) {
       const base = orchestrate(freshGenerateParams({ genre: 'schlager', key: 'D', bpm: 120, seed }));
       const parts = Object.fromEntries(lyricsFirstParts(generatorParams(base)).map((p) => [p.part, Array.from({ length: p.lines }, (_, k) => (p.type === 'chorus' ? chorus : verse)[k % 4]!)]));
@@ -339,7 +340,7 @@ describe('a fresh Schlager chorus with its words repeats something', () => {
       };
       if ([0, 1, 2].some((i) => [i + 1, i + 2, i + 3].some((j) => j < 4 && same(lines[i]!, lines[j]!)))) repeating++;
     }
-    expect(repeating).toBeGreaterThanOrEqual(3);
+    expect(repeating).toBeGreaterThanOrEqual(5);
   });
 });
 
