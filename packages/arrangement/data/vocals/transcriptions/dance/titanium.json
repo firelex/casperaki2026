@@ -1,0 +1,499 @@
+{
+  "title": "Titanium",
+  "artist": "David Guetta feat. Sia",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "92812",
+  "key": "Eb",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 127,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Bb3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "You"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "shout"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "out"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb(add2)",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "but"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb(add2)/D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "can't"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "hear"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "word"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Csus",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "say"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Bb3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "talk"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "loud"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 2,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb(add2)",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Bb3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "not"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "say"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "G3",
+              "start": 3,
+              "length": 3,
+              "syllable": "much"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb(add2)/G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Csus",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": []
+        }
+      ],
+      "notes": "Bar 1 is the bar after the repeat sign where the voice enters (\"You shout it out\"), with no pickup. Bar 2 shows a quarter rest and an eighth rest stacked at beat 2; read as a quarter rest before \"but I\". Bars 7 and 8 hold the tied \"much\" and rest. Tied notes are written once, in the bar where they start, with the tied length added."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "bul"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "let"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 2.5,
+              "syllable": "proof"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "noth"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 3,
+              "syllable": "lose"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "fi"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "re"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 2,
+              "syllable": "way"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "fire"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "way"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Ab4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "Ri"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "co"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 2.5,
+              "syllable": "chet"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "take"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 3,
+              "syllable": "aim"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "fi"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "re"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 2,
+              "syllable": "way"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "fire"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 2,
+              "syllable": "way"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "No section label is printed; bar 1 is the Ab bar where \"I'm bulletproof\" is sung and the four-chord chorus loop (Ab, Bb, Gm, Cm) starts. \"I'm\" falls on beat 1.5 of that bar, so there is no pickup. The last \"way\" is tied into the following bar (dotted quarter there)."
+    }
+  ],
+  "notes": "No Lead Sheet / Fake Book of this song is on the site; this is the first-choice vocal arrangement that exists. The verse is printed once with two verses of lyrics under it; the first line of lyrics (first verse) is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+}
