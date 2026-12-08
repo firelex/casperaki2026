@@ -6,12 +6,20 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '@casperaki/music-theory';
 
-import { freshGenerateParams, generatorParams, newMelody, orchestrate } from '../src/index.js';
+import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, newMelody, orchestrate } from '../src/index.js';
+import { recutRhythm } from '../src/vocals/recut.js';
 import { freshParamsOfGenre } from '../src/context.js';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 import { repairMelody } from '../src/vocals/catchy/repair.js';
 import { chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
 import {
+  bankForms,
+  CHORUS_MUST_REPEAT,
+  drawLineForm,
+  jumpCost,
+  jumpHabits,
+  jumpMeasures,
+  lineRelation,
   CHORUS_MEAN,
   contourOf,
   drawEndingDegrees,
@@ -168,5 +176,123 @@ describe('6: a new melody is a new tune', () => {
       const mean = (ns: readonly { midi: number }[]) => ns.reduce((a, n) => a + n.midi, 0) / ns.length;
       expect(firstLineDistance(after.notes, before.notes, before.bars) >= NEW_CONTOUR_DISTANCE || Math.abs(mean(after.notes) - mean(before.notes)) >= MOVED_REGISTER).toBe(true);
     }
+  });
+});
+
+// Owner 2026-12-08 ("If I could be boss"): "There are still some large jumps in the melody"; "No two lines are exactly
+// the same. In the 8-bar chorus, in particular, we never get to repeating anything."
+describe('7: jumps as the bank leaps', () => {
+  it('reads where a jump lands, what follows it, and big moves between lines', () => {
+    // Line 1: a jump mid-line answered by a step back, then one into its last note; line 2 starts 9 below line 1's end.
+    const m = jumpMeasures([...notes([60, 67, 65, 64, 72], 1), ...notes([63, 64, 65], 1).map((n) => ({ ...n, start: n.start + 8 }))], 4);
+    expect(m.jumps).toBe(2);
+    expect(m.places).toEqual({ start: 1, mid: 0, end: 1 });
+    expect(m.afters.stepBack).toBe(1);
+    expect(m.afters.none).toBe(1);
+    expect(m.across).toBe(1);
+    expect(m.acrossBig).toBe(1);
+  });
+
+  it('the bank turns back or repeats after a jump, seldom lands one on a line\'s last note, and seldom leaps 9 or more', () => {
+    for (const type of ['verse', 'chorus'] as const) {
+      const h = jumpHabits(type);
+      expect(h.afters.onward, type).toBeLessThan(0.1);
+      expect(h.places.end, type).toBeLessThan(0.25);
+      expect(h.huge, type).toBeLessThan(0.05);
+    }
+  });
+
+  it('a melody jumping into its line ends and on the same way costs more than one that jumps mid-line and turns back', () => {
+    const line = (ps: readonly number[], at: number) => ps.map((midi, i) => ({ start: at + i, duration: 1, midi }));
+    const bad = [...line([60, 62, 64, 65, 72, 76], 0), ...line([64, 65, 67, 60, 64, 69], 8)];
+    const good = [...line([60, 62, 67, 66, 65, 64], 0), ...line([64, 65, 69, 67, 67, 65], 8)];
+    expect(jumpCost(bad, 4, 'chorus')).toBeGreaterThan(jumpCost(good, 4, 'chorus'));
+  });
+
+  const base = { bars: 4, chordAt: () => 'C', scale: new Set([0, 2, 4, 5, 7, 9, 11]), low: 48, high: 84, repeats: [undefined, undefined] };
+  it('the repair does not go on the same way after a jump', () => {
+    // Short notes (any note of the key): 60 -> 65 is a jump, and the wanted 67 goes on upward.
+    const phrasing = { tonic: 0, heldOff: [false], leaps: { offBeat: 0.5, turnBack: 0.5, jumpBack: 0.2 } };
+    const line = [60, 65, 67, 64, 72].map((midi, i) => ({ start: i * 0.5, duration: 0.5, midi }));
+    const onward = (ps: readonly number[]) => ps.some((b, i) => i >= 1 && i + 1 < ps.length && Math.abs(b - ps[i - 1]!) >= 5 && Math.sign(ps[i + 1]! - b) === Math.sign(b - ps[i - 1]!) && ps[i + 1] !== b);
+    expect(onward(repairMelody({ ...base, bars: 2, repeats: [undefined], notes: line, phrasing })!.notes.map((n) => n.midi))).toBe(true);
+    expect(onward(repairMelody({ ...base, bars: 2, repeats: [undefined], notes: line, phrasing, keepRange: true })!.notes.map((n) => n.midi))).toBe(false);
+  });
+});
+
+describe('8: line forms from the bank', () => {
+  const line = (ps: readonly number[], at: number, lengths?: readonly number[]) => {
+    let t = at;
+    return ps.map((midi, i) => {
+      const n = { start: t, duration: lengths?.[i] ?? 1, midi };
+      t += n.duration;
+      return n;
+    });
+  };
+  it('tells an exact repeat, a near one (its ending changed), a sequence and a new line apart', () => {
+    const one = line([64, 64, 65, 67, 65, 64], 0);
+    expect(lineRelation([...one, ...line([64, 64, 65, 67, 65, 64], 8)], 0, 1)).toBe('exact');
+    expect(lineRelation([...one, ...line([64, 64, 65, 67, 62, 60], 8)], 0, 1)).toBe('near');
+    expect(lineRelation([...one, ...line([66, 66, 67, 69, 67, 66], 8)], 0, 1)).toBe('sequence');
+    expect(lineRelation([...one, ...line([60, 67, 60, 67], 8, [2, 2, 2, 2])], 0, 1)).toBeUndefined();
+  });
+
+  it('draws a chorus form that repeats a line (CHORUS_MUST_REPEAT), a verse form at the bank\'s rates, pointing into its own group', () => {
+    expect(CHORUS_MUST_REPEAT).toBe(true);
+    const rng = createRng('forms');
+    for (let i = 0; i < 200; i++) {
+      const f = drawLineForm('chorus', 4, rng);
+      expect(f.some((x) => x !== undefined)).toBe(true);
+    }
+    const verses = Array.from({ length: 400 }, () => drawLineForm('verse', 8, rng));
+    const repeating = verses.flatMap((f) => [f.slice(0, 4), f.slice(4)]).filter((g) => g.some((x) => x !== undefined)).length / 800;
+    const bank = bankForms('verse').filter((g) => g.some((x) => x !== undefined)).length / bankForms('verse').length;
+    expect(repeating).toBeCloseTo(bank, 1);
+    for (const f of verses) f.forEach((x, k) => x && expect(Math.floor(x.from / 4)).toBe(Math.floor(k / 4)));
+  });
+
+  const base = { bars: 4, chordAt: () => 'C', scale: new Set([0, 2, 4, 5, 7, 9, 11]), low: 48, high: 84 };
+  it('the repair sings a repeated line to its source: the whole line, or all but its last two notes', () => {
+    const notes8 = [...line([64, 65, 67, 64, 60], 0), ...line([62, 62, 60, 62, 64], 8)].map((n) => ({ ...n, duration: 0.5 }));
+    const near = repairMelody({ ...base, notes: notes8, repeats: [undefined, 0] })!.notes.slice(5).map((n) => n.midi);
+    expect(near.slice(0, 3)).toEqual([64, 65, 67]);
+    const whole = repairMelody({ ...base, notes: notes8, repeats: [undefined, 0], wholeRepeats: [false, true] })!.notes.slice(5).map((n) => n.midi);
+    expect(whole).toEqual([64, 65, 67, 64, 60]);
+  });
+
+  it('the recut sings a line its form repeats to that line\'s rhythm', () => {
+    const r = { id: 'test', properties: { start: 0, end: 4, useOriginal: false, useRemix: true, source: { kind: 'casperaki' as const } }, melody: Object.fromEntries([[0, 2], [2, 1], [3, 1], [4, 2], [6, 1], [8, 0.5], [8.5, 0.5], [9, 0.5], [9.5, 0.5], [10, 0.5], [10.5, 0.5], [11, 1], [12, 2]].map(([b, d]) => [Number.isInteger(b) ? `${b}.0` : String(b), [{ note: 'c4', midi: 48, duration: d! }]])), chords: {} };
+    const words = ['Hold me tight tonight', 'Talking to the moon and stars'];
+    const schlager = { pickups: [false, false], midHolds: [false, false], cellNotes: new Set<string>() };
+    const plain = recutRhythm(r, words, { bpm: 120, bars: 4, phrasing: { runs: [true, true], sixteenths: false, schlager } });
+    const echoed = recutRhythm(r, words, { bpm: 120, bars: 4, phrasing: { runs: [true, true], sixteenths: false, schlager: { ...schlager, echoFrom: [undefined, 0] } } });
+    const onsets = (x: typeof plain, from: number, to: number, shift: number) => x.notes.filter((n) => n.start >= from && n.start < to).map((n) => n.start - shift);
+    // Line 1 (5 syllables) starts on beat 3; line 2 (7) starts there too when its form repeats line 1, not otherwise.
+    const one = onsets(echoed, 0, 8, 0);
+    expect(onsets(echoed, 8, 16, 8).slice(0, one.length)).toEqual(one);
+    expect(onsets(plain, 8, 16, 8).slice(0, one.length)).not.toEqual(one);
+  });
+});
+
+describe('a fresh Schlager chorus with its words repeats something', () => {
+  it('in most songs, a later chorus line sings an earlier one\'s tune (its ending aside)', () => {
+    const chorus = ['If I could be boss for a day', "I'd tell everyone what to say", 'But I keep my mouth shut and smile', 'If only for one single day'];
+    const verse = ['I was at the coffee shop', 'You were in the corner spot', 'I was trying not to stare', 'You were looking pretty hot'];
+    let repeating = 0;
+    const seeds = ['rep-1', 'rep-2', 'rep-3', 'rep-4'];
+    for (const seed of seeds) {
+      const base = orchestrate(freshGenerateParams({ genre: 'schlager', key: 'D', bpm: 120, seed }));
+      const parts = Object.fromEntries(lyricsFirstParts(generatorParams(base)).map((p) => [p.part, Array.from({ length: p.lines }, (_, k) => (p.type === 'chorus' ? chorus : verse)[k % 4]!)]));
+      const song = applyLyricsFirst(base, parts);
+      const m = chosenMelodiesOf(generatorParams(song).params).chorus!;
+      // A line's notes with its pickup (from a beat before its bar line).
+      const lines = [0, 1, 2, 3].map((l) => m.notes.filter((n) => n.start >= l * 8 - 1 && n.start < l * 8 + 7).map((n) => n.midi));
+      const same = (a: number[], b: number[]) => {
+        const k = Math.min(a.length, b.length) - 2;
+        return k >= 2 && a.slice(0, k).filter((x, i) => x === b[i]).length / k >= 0.8;
+      };
+      if ([0, 1, 2].some((i) => [i + 1, i + 2, i + 3].some((j) => j < 4 && same(lines[i]!, lines[j]!)))) repeating++;
+    }
+    expect(repeating).toBeGreaterThanOrEqual(3);
   });
 });

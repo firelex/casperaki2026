@@ -8,7 +8,7 @@ import { parseChord } from '@casperaki/music-theory';
 import { heardStress } from '../stress.js';
 import { notesByCount, notesByLine, type ChordShape, type MelodyNote, type NoteKind } from './measure.js';
 import { fitToCount } from './shape.js';
-import { degreeOf, type Degree } from './schlager-variety.js';
+import { ACROSS_BIG, degreeOf, type Degree } from './schlager-variety.js';
 
 const HELD_BEATS = 1;
 /** Semitones: the widest step in a line, the widest that needs no care (a fourth), the widest between lines. */
@@ -30,6 +30,9 @@ const LEAP_HABIT = 2;
 const ENDING_CHANGE = 2;
 /** Schlager variety: what moving a line's top or bottom note inward costs on top of any change. */
 const RANGE_KEPT = 1.5;
+/** Schlager variety: a jump is a move of this many semitones or more; going on the same way after one costs ONWARD. */
+const JUMP_BEATS_SEMITONES = 5;
+const ONWARD = 2;
 
 /** A pitch's kind on its chord as a line's last note: a chord note, `early` (it belongs to a chord that starts while it
  *  sounds or within a beat), otherwise `colour` (what follows a line's end is not known here, so `leaning` counts as
@@ -69,6 +72,9 @@ export interface RepairInput {
   /** Schlager variety: a line's highest and lowest wanted notes cost more to move inward, so the repair moves inner notes
    *  before it narrows the line. */
   readonly keepRange?: boolean;
+  /** Schlager variety: per line, whether its repeat (`repeats`) is the whole line, its ending too (a near repeat keeps
+   *  its last OWN_ENDING notes its own). */
+  readonly wholeRepeats?: readonly boolean[];
 }
 
 export interface RepairPhrasing {
@@ -142,7 +148,9 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], same
   const top = Math.max(...wanted);
   const bottom = Math.min(...wanted);
   const inward = (i: number, m: number) => (r.keepRange === true && ((wanted[i] === top && m < top) || (wanted[i] === bottom && m > bottom)) ? RANGE_KEPT : 0);
-  const price = (i: number, m: number) => (m === wanted[i] ? 0 : CHANGE + PER_SEMITONE * Math.abs(m - wanted[i]!)) + ending(i, m) + degreeEnding(i, m) + inward(i, m);
+  // Schlager variety: a line that starts a big move away from the last line's end costs a leap's price.
+  const across = (i: number, m: number) => (r.keepRange === true && i === 0 && before !== undefined && Math.abs(m - before) >= ACROSS_BIG ? LEAP + LEAP_HABIT : 0);
+  const price = (i: number, m: number) => (m === wanted[i] ? 0 : CHANGE + PER_SEMITONE * Math.abs(m - wanted[i]!)) + ending(i, m) + degreeEnding(i, m) + inward(i, m) + across(i, m);
   const habits = r.phrasing?.leaps;
 
   // The cheapest path to each pair of last two pitches: a wide step decides what may follow it.
@@ -161,6 +169,8 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], same
       const leapt = a === undefined || Math.abs(b - a) <= EASY ? 0 : Math.sign(b - a);
       for (const m of choices[i]!) {
         const step = m - b;
+        // Schlager variety: after a jump the bank repeats the note or turns back; going on the same way costs.
+        const onward = r.keepRange === true && a !== undefined && Math.abs(b - a) >= JUMP_BEATS_SEMITONES && step !== 0 && Math.sign(step) === Math.sign(b - a) ? ONWARD : 0;
         if (habits) {
           // The precedents' habits: leaps are rare, and land and go on as often as theirs do.
           if (Math.abs(step) > PHRASED_WIDEST) continue;
@@ -170,12 +180,12 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], same
             const back = Math.sign(step) === -leapt;
             habit += LEAP_HABIT * (1 - (back && Math.abs(step) <= 2 ? habits.turnBack : back && Math.abs(step) > EASY ? habits.jumpBack : 1 - habits.turnBack - habits.jumpBack));
           }
-          keep(next, { cost: p.cost + price(i, m) + habit, pitches: [...p.pitches, m] });
+          keep(next, { cost: p.cost + price(i, m) + habit + onward, pitches: [...p.pitches, m] });
           continue;
         }
         if (Math.abs(step) > WIDEST || (Math.abs(step) > EASY && !strong[i])) continue;
         if (leapt !== 0 && (Math.sign(step) !== -leapt || Math.abs(step) > 2)) continue;
-        keep(next, { cost: p.cost + price(i, m), pitches: [...p.pitches, m] });
+        keep(next, { cost: p.cost + price(i, m) + onward, pitches: [...p.pitches, m] });
       }
     }
     paths = next;
@@ -204,7 +214,7 @@ export function repairMelody(r: RepairInput): { readonly notes: MelodyNote[]; re
     const source = from === undefined ? undefined : done[from];
     const wanted = line.map((n) => n.midi);
     if (source && source.length > 0) {
-      fitToCount(source, line.length).slice(0, same === undefined ? Math.max(0, line.length - OWN_ENDING) : line.length).forEach((m, k) => (wanted[k] = m));
+      fitToCount(source, line.length).slice(0, same === undefined && r.wholeRepeats?.[i] !== true ? Math.max(0, line.length - OWN_ENDING) : line.length).forEach((m, k) => (wanted[k] = m));
     }
     const next = lines.slice(i + 1).find((l) => l.length > 0)?.[0];
     const ph = r.phrasing;

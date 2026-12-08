@@ -228,6 +228,8 @@ export interface SchlagerRecut {
   readonly midHolds: readonly boolean[];
   /** The bank's common bar rhythms' notes ("<step in bar>:<length>", sixteenths), nearly free in the search. */
   readonly cellNotes: ReadonlySet<string>;
+  /** Schlager variety: per line, the earlier line whose rhythm it is sung to (its line form), if any. */
+  readonly echoFrom?: readonly (number | undefined)[];
 }
 
 /** `cellNotes`: the song's own bar rhythms (Schlager variety, schlager-variety.ts songCells); without, the bank's common

@@ -588,8 +588,12 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
     if (syl.length === 0) throw new Error(`recut: line ${i + 1} has no words`);
     // With echo (verses and choruses, free-lyrics.ts ECHO_TYPES), lines 3 and 4 of each group of 4 are recut from the
     // rhythm lines 1 and 2 got, pickups too: the same words come out on the same notes, other words on the nearest.
+    // Schlager variety: a line its form repeats an earlier line in takes that line's rhythm.
+    const formFrom = opts.phrasing?.schlager?.echoFrom?.[i];
     const copied = same < i
       ? asLaid[same]!.map((n) => ({ s: n.s + (i - same) * LINE_STEPS, d: n.d }))
+      : formFrom !== undefined
+      ? asLaid[formFrom]!.map((n) => ({ s: n.s + (i - formFrom) * LINE_STEPS, d: n.d }))
       : opts.echo && i % 4 >= 2
       ? asLaid[i - 2]!.map((n) => ({ s: n.s + 2 * LINE_STEPS, d: n.d }))
       : opts.phrasing?.schlager
@@ -598,12 +602,12 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
       : source.filter((n) => n.s >= lineStart && n.s < lineLimits[i]!);
     // Schlager feel: a line sung to an earlier line's rhythm that had no pickup (a section's first line) takes the
     // rhythm's own pickup.
-    const echoing = same < i || (opts.echo === true && i % 4 >= 2);
+    const echoing = same < i || formFrom !== undefined || (opts.echo === true && i % 4 >= 2);
     const own = opts.phrasing?.schlager && echoing && i > 0 && !copied.some((n) => n.s < lineStart)
       ? [...source.filter((n) => n.s >= lineStart - PICKUP_STEPS && n.s < lineStart), ...copied]
       : copied;
     // A line sung to an earlier line's rhythm takes that line's draw of eighth runs too, so it comes out the same.
-    const drawn = same < i ? same : opts.echo && i % 4 >= 2 ? i - 2 : i;
+    const drawn = same < i ? same : formFrom !== undefined ? formFrom : opts.echo && i % 4 >= 2 ? i - 2 : i;
     const raw = recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn, echoing);
     const schlager = opts.phrasing?.schlager !== undefined;
     const roomy = opts.phrasing?.roomyWords === true ? roomForHeavyWords(raw, syl, lineStart, opts.bpm, schlager) : raw;
