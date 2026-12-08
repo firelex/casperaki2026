@@ -1,0 +1,263 @@
+{
+  "title": "Believe",
+  "artist": "Cher",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "77400",
+  "key": "F",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 132,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "No"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "mat"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ter"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "how"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "hard"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "try"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "keep"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "push"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ing"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "me"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "side"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "can't"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "break"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "through"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "there's"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "no"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "talk"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "It's"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "so"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Bar 1 is the bar after the repeat sign, where \"No matter how\" is sung (from beat 1.5), so there is no pickup. \"can't\" is tied from bar 4 into bar 5. Bar 8 holds the start of the next line (\"It's so sad\")."
+    }
+  ],
+  "notes": "The site's Lead Sheet / Fake Book versions are user-made arrangements (arr. Mischa Podstransky, arr. Bernardo Bernal Hidalgo); the publisher's Piano, Vocal & Guitar (Right-Hand Melody) score was used, whose vocal staff is at sung pitch. The sheet music gives no metronome number, only \"Moderate Disco beat\", so tempo is the 132 bpm we recorded. The verse is printed once with two verses of lyrics; the first line (first verse) is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+}
