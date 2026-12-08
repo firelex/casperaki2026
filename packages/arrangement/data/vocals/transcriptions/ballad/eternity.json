@@ -1,0 +1,331 @@
+{
+  "title": "Eternity",
+  "artist": "Robbie Williams",
+  "arrangement": "Piano, Vocal & Guitar Chords",
+  "productId": "29941",
+  "key": "Bb",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 76,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "You"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "were"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0,
+              "length": 1,
+              "syllable": "there"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "for"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "sum"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "mer"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "dream"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ebmaj9",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0,
+              "length": 1,
+              "syllable": "gave"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "me"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "what"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "need"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "And"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.25,
+              "length": 0.75,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0,
+              "length": 1,
+              "syllable": "hope"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "you'll"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "find"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "your"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "free"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "dom"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "for"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "e"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ter"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "ni"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "ty"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 2.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "For"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "e"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "ter"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ni"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Bar 1 is the first bar of page 3 (\"there for summer dreaming\"); \"You were\" is the pickup at the end of page 2 (bar 0). Bar 8 ends with \"For eterni-\", whose last syllable (\"-ty\") falls on the first-ending bar after it."
+    }
+  ],
+  "notes": "No Lead Sheet / Fake Book or Right-Hand Melody version of this song is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+}
