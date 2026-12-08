@@ -351,7 +351,7 @@ export {
 } from './edits/track-edits.js';
 export { addSection, nextSectionName } from './edits/add-section.js';
 export { drumExerciseSong, MAX_DRUM_EXERCISE_BARS, SCHOOL_DRUM_SOUNDS, type DrumExerciseHit } from './edits/drum-exercise.js';
-export { LEARN_PIANO_ID, notesAsPiano, MAX_EXERCISE_BEATS, pianoExerciseSong, SCHOOL_VELOCITY, type PianoExerciseNote, previewPiano, vocalAsPiano, wordlessMelodyAsPiano } from './edits/vocal-piano.js';
+export { LEARN_PIANO_ID, notesAsPiano, MAX_EXERCISE_BEATS, pianoExerciseSong, SCHOOL_VELOCITY, type PianoExerciseNote, previewPiano, vocalAsPiano, wordlessMelodyAsPiano, STAND_IN_VELOCITY } from './edits/vocal-piano.js';
 export {
   finalChordRootForSegment,
   isSwappableTransition,

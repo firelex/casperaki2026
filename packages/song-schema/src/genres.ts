@@ -263,13 +263,20 @@ const HARDER_KICK: { readonly buses: Record<string, Record<string, number[]>> } 
 export const BUILD_ROLL_LANE_PREFIX = 'edmSnareDrumRoll__';
 export const BUILD_ROLL_VOLUME_DB = 4;
 
+/** The track the melody plays on, on a piano, until it is sung (arrangement wordlessMelodyAsPiano; owner 2026-12-08:
+ *  "Maybe the stand-in vocals should get their own lane"), and its starting level: it stands in for the lead, so it
+ *  starts 6 dB up (the piano's own level left it about 10 dB under the mix: "audible now, but barely so"). */
+export const STAND_IN_PIANO_TRACK = 'Stand-in piano';
+export const STAND_IN_PIANO_VOLUME_DB = 6;
+
 /** The mix a new song of a genre starts with, on the lanes it has: its recipe's mix, and in the EDM family every build
  *  roll 4 dB up. Undefined: the standard mix. */
 export function startingMix(genre: string, laneNames: readonly string[]): MixOverrides | undefined {
   const recipe = genreRecipe(genre)?.mix;
   const own = recipe ? pruneMixOverrides(recipe, laneNames) : EMPTY_MIX_OVERRIDES;
   const rolls = baseGenre(genre) === 'edm' ? laneNames.filter((n) => n.startsWith(BUILD_ROLL_LANE_PREFIX)) : [];
-  const mix: MixOverrides = { ...own, lanes: { ...own.lanes, ...Object.fromEntries(rolls.map((n) => [n, { volumeDb: BUILD_ROLL_VOLUME_DB }])) } };
+  const standIn: MixOverrides['lanes'] = laneNames.includes(STAND_IN_PIANO_TRACK) ? { [STAND_IN_PIANO_TRACK]: { volumeDb: STAND_IN_PIANO_VOLUME_DB } } : {};
+  const mix: MixOverrides = { ...own, lanes: { ...own.lanes, ...Object.fromEntries(rolls.map((n) => [n, { volumeDb: BUILD_ROLL_VOLUME_DB }])), ...standIn } };
   return isEmptyMixOverrides(mix) ? undefined : mix;
 }
 

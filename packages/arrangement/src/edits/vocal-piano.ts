@@ -2,7 +2,7 @@
 // sing yet, so the preview window plays the melody (one note per syllable,
 // same pitch and length) on an acoustic piano instead.
 
-import { aceInstrumentOfTrack, isTakeFresh, parseSong, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
+import { aceInstrumentOfTrack, isTakeFresh, parseSong, STAND_IN_PIANO_TRACK, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
 
 import { loadValidatedCatalog, type ValidatedCatalogEntry } from '../catalog/validated-catalog.js';
 import { instrumentDefinitionFromCatalog } from '../orchestrate/index.js';
@@ -81,15 +81,25 @@ function leadVoiced(song: Song, segment: string): boolean {
   });
 }
 
+// The stand-in piano plays on its own track, STAND_IN_PIANO_TRACK (song-schema: its own mixer strip and fader,
+// starting 6 dB up), so the lead's mute, solo and level stay the sung take's.
+/** The stand-in's notes play this firmly (MIDI velocity): a lead is not softer between the beats, as the engine plays
+ *  other parts' notes by their position in the bar (0.5-0.8 of full, up to 9 dB down; owner 2026-12-08: "audible now,
+ *  but barely so"). */
+export const STAND_IN_VELOCITY = 115;
+
 /**
  * The song as playback plays it before its melody is sung (owner 2026-11-28: the piano the detail view plays the vocal
  * on, "over the song with the rest of the instruments"; 2026-12-07: also once the lyrics are written, until it is sung):
- * the lead track, keeping its name (its mixer strip, mute and solo), plays its notes on `previewPiano` in every section
- * whose lead is not voiced (no sung take that still fits, no rap), without the vocal effects; the voiced sections and
- * everything else as they are. `song` itself when no section's lead needs the piano.
+ * a track `STAND_IN_PIANO_TRACK` on `previewPiano` plays the lead's notes in every section whose lead is not voiced (no
+ * sung take that still fits, no rap), at `STAND_IN_VELOCITY`; everything else as it is. `song` itself when no
+ * section's lead needs the piano.
  */
 export function wordlessMelodyAsPiano(song: Song): Song {
   if (!song.instrumentDefinitions.some((d) => d.name === LEAD_VOCAL_TRACK)) return song;
+  if (song.instrumentDefinitions.some((d) => d.name === STAND_IN_PIANO_TRACK)) {
+    throw new Error(`wordlessMelodyAsPiano: the song already has a track named "${STAND_IN_PIANO_TRACK}"`);
+  }
   const hasNotes = (bars: readonly { notes?: Record<string, readonly unknown[] | undefined> }[]) =>
     bars.some((bar) => Object.values(bar.notes ?? {}).some((evs) => (evs ?? []).some((e) => (e as { type: string }).type === 'vocalNote')));
   const unsung = new Set(
@@ -102,30 +112,29 @@ export function wordlessMelodyAsPiano(song: Song): Song {
   const arrangement: Song['arrangement'] = {};
   for (const [name, payload] of Object.entries(song.arrangement)) {
     const part = payload.overrides?.[LEAD_VOCAL_TRACK];
-    if (!part) {
-      arrangement[name] = payload;
+    if (!part || !unsung.has(name)) {
+      arrangement[name] = { ...payload, instruments: { ...payload.instruments, [STAND_IN_PIANO_TRACK]: false } } as typeof payload;
       continue;
     }
-    // A voiced section: its takes sing, the lead's notes stay silent on the piano.
     const bars = (part.bars ?? []).map((bar) => ({
-      ...bar,
-      notes: unsung.has(name)
-        ? Object.fromEntries(
-            Object.entries(bar.notes ?? {}).map(([beat, events]) => [
-              beat,
-              (events ?? []).map((e) => {
-                const ev = e as { type: string; note: unknown; duration: number };
-                if (ev.type !== 'vocalNote' || typeof ev.note !== 'number') return e;
-                return { type: 'note', note: ev.note, duration: ev.duration };
-              }),
-            ]),
-          )
-        : {},
+      notes: Object.fromEntries(
+        Object.entries(bar.notes ?? {}).map(([beat, events]) => [
+          beat,
+          (events ?? []).flatMap((e) => {
+            const ev = e as { type: string; note: unknown; duration: number };
+            if (ev.type !== 'vocalNote' || typeof ev.note !== 'number') return [];
+            return [{ type: 'note' as const, note: ev.note, duration: ev.duration, velocity: STAND_IN_VELOCITY }];
+          }),
+        ]),
+      ),
     }));
-    const { [LEAD_VOCAL_TRACK]: _fx, ...signalProcessors } = payload.signalProcessors ?? {};
-    arrangement[name] = { ...payload, overrides: { ...payload.overrides, [LEAD_VOCAL_TRACK]: { ...part, bars } }, signalProcessors } as typeof payload;
+    arrangement[name] = {
+      ...payload,
+      instruments: { ...payload.instruments, [STAND_IN_PIANO_TRACK]: true },
+      overrides: { ...payload.overrides, [STAND_IN_PIANO_TRACK]: { bars } },
+    } as unknown as typeof payload; // parseSong below checks it
   }
-  const instrumentDefinitions = song.instrumentDefinitions.map((d) => (d.name === LEAD_VOCAL_TRACK ? instrumentDefinitionFromCatalog(LEAD_VOCAL_TRACK, piano) : d));
+  const instrumentDefinitions = [...song.instrumentDefinitions, instrumentDefinitionFromCatalog(STAND_IN_PIANO_TRACK, piano)];
   return parseSong({ ...song, arrangement, instrumentDefinitions });
 }
 

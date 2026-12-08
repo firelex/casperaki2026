@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { formatGenreTempoRange, GenreSchema, isBpmInGenreTempoRange } from '../src/schemas/common.js';
-import { startingMix, baseGenre, GENRE_BLURBS, GENRE_LABELS, GENRE_RECIPES, genreLabel, genreRecipe, genreTempoRange, SongGenreSchema } from '../src/genres.js';
+import { STAND_IN_PIANO_TRACK, startingMix, baseGenre, GENRE_BLURBS, GENRE_LABELS, GENRE_RECIPES, genreLabel, genreRecipe, genreTempoRange, SongGenreSchema } from '../src/genres.js';
 
 describe('genre recipes', () => {
   it('song genres are the base genres and the recipes', () => {
@@ -61,6 +61,10 @@ describe('harder drums', () => {
     const mix = startingMix(genre, ['Drums', 'edmSnareDrumRoll__preChorus1', 'edmSnareDrumRoll__chorus1', 'edmSnareDrumRoll__bridge2'])!;
     for (const lane of ['edmSnareDrumRoll__preChorus1', 'edmSnareDrumRoll__chorus1', 'edmSnareDrumRoll__bridge2']) expect(mix.lanes[lane]).toEqual({ volumeDb: 4 });
     expect(mix.lanes['Drums']).toBeUndefined();
+  });
+  // Owner 2026-12-08: the stand-in piano (the melody before it is sung) was "audible now, but barely so".
+  it.each(['schlager', 'edm', 'latin'])('%s starts the stand-in piano 6 dB up', (genre) => {
+    expect(startingMix(genre, ['Drums', STAND_IN_PIANO_TRACK])!.lanes[STAND_IN_PIANO_TRACK]).toEqual({ volumeDb: 6 });
   });
   it('keeps the legacy roll of the other genres at its level', () => {
     expect(startingMix('brightPop', ['edmSnareDrumRoll__preChorus1'])?.lanes['edmSnareDrumRoll__preChorus1']).toBeUndefined();

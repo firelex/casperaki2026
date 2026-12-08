@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { vocalTakeFingerprint } from '@casperaki/song-schema';
-import { applyLyricsFirst, LEARN_PIANO_ID, notesAsPiano, orchestrate, previewPiano, vocalAsPiano, wordlessMelodyAsPiano } from '../src/index.js';
+import { vocalTakeFingerprint, STAND_IN_PIANO_TRACK } from '@casperaki/song-schema';
+import { applyLyricsFirst, LEARN_PIANO_ID, notesAsPiano, orchestrate, previewPiano, STAND_IN_VELOCITY, vocalAsPiano, wordlessMelodyAsPiano } from '../src/index.js';
 
 describe('vocalAsPiano', () => {
   it('plays a sung part on an acoustic piano: same pitches and lengths', () => {
@@ -33,17 +33,22 @@ describe('wordlessMelodyAsPiano (playback of a melody without lyrics)', () => {
   const events = (song: typeof full, track: string) =>
     Object.values(song.arrangement).flatMap((a) => (a.overrides[track]?.bars ?? []).flatMap((b) => Object.values(b.notes ?? {}).flat())) as { type: string; note: number; duration: number }[];
 
-  it('the lead track keeps its name and plays its notes on the preview piano, with the rest of the song', () => {
+  const asPiano = (song: typeof full) => events(song, 'Vocal').map((e) => ['note', e.note, e.duration, STAND_IN_VELOCITY]);
+  const standIn = (song: typeof full) => events(song, STAND_IN_PIANO_TRACK).map((e) => [e.type, e.note, e.duration, (e as { velocity?: number }).velocity]);
+
+  // Owner 2026-12-08: "Maybe the stand-in vocals should get their own lane."
+  it('a track of its own plays the lead notes firmly on the preview piano; the lead and every other track stay as they were', () => {
     const out = wordlessMelodyAsPiano(full);
-    const def = out.instrumentDefinitions.find((d) => d.name === 'Vocal')!;
-    const pianoDef = vocalAsPiano({ ...full, instrumentDefinitions: [full.instrumentDefinitions.find((d) => d.name === 'Vocal')!] }, 'Vocal');
+    const def = out.instrumentDefinitions.find((d) => d.name === STAND_IN_PIANO_TRACK)!;
+    expect(def.id).toBe(LEARN_PIANO_ID);
     expect(def.lowLevelType).toBe('keysAcousticPiano');
-    expect(def.shortName).toBe(pianoDef.song.instrumentDefinitions[0]!.shortName);
-    expect(events(out, 'Vocal').map((e) => [e.type, e.note, e.duration])).toEqual(events(full, 'Vocal').map((e) => ['note', e.note, e.duration]));
-    // every other track is as it was
-    for (const d of full.instrumentDefinitions.filter((x) => x.name !== 'Vocal')) {
+    expect(standIn(out)).toEqual(asPiano(full));
+    for (const d of full.instrumentDefinitions) {
       expect(out.instrumentDefinitions.find((x) => x.name === d.name)).toEqual(d);
       expect(events(out, d.name)).toEqual(events(full, d.name));
+    }
+    for (const [name, a] of Object.entries(out.arrangement)) {
+      expect(a.instruments[STAND_IN_PIANO_TRACK]).toBe((full.arrangement[name]!.overrides['Vocal']?.bars ?? []).some((b) => Object.keys(b.notes ?? {}).length > 0));
     }
   });
 
@@ -63,14 +68,13 @@ describe('wordlessMelodyAsPiano (playback of a melody without lyrics)', () => {
     ...(o.muted ? { muted: true } : {}),
   });
   const pianoSections = (song: typeof full) =>
-    Object.entries(song.arrangement).filter(([, a]) => (a.overrides['Vocal']?.bars ?? []).some((b) => Object.values(b.notes ?? {}).flat().some((e) => (e as { type: string }).type === 'note'))).map(([n]) => n);
+    Object.entries(song.arrangement).filter(([, a]) => a.instruments[STAND_IN_PIANO_TRACK] === true).map(([n]) => n);
 
   // Owner 2026-12-07 ("If I could be boss": lyrics written, nothing sung, "I can't hear the piano lead").
   it('a melody with lyrics but not yet sung plays on the piano too', () => {
     const withWords = applyLyricsFirst(full, lyrics);
     const out = wordlessMelodyAsPiano(withWords);
-    expect(out.instrumentDefinitions.find((d) => d.name === 'Vocal')!.lowLevelType).toBe('keysAcousticPiano');
-    expect(events(out, 'Vocal').map((e) => [e.type, e.note, e.duration])).toEqual(events(withWords, 'Vocal').map((e) => ['note', e.note, e.duration]));
+    expect(standIn(out)).toEqual(asPiano(withWords));
   });
 
   it('a section with a sung take that still fits (muted too) has no piano; a stale take does not count', () => {

@@ -10,7 +10,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { applyLyricsFirst, orchestrate, wordlessMelodyAsPiano } from '@casperaki/arrangement';
-import { canonicalStringifySong, dryVocals, parseSong, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
+import { canonicalStringifySong, dryVocals, parseSong, vocalTakeFingerprint, type Song, STAND_IN_PIANO_TRACK } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
@@ -160,7 +160,7 @@ describe('in-browser playback', () => {
 
   // Owner 2026-11-28: a melody without lyrics plays on the detail view's piano with the rest of the song.
   // Owner 2026-12-07: lyrics written but not sung yet ("I can't hear the piano lead") play on the piano too.
-  it('plays a melody not yet sung (with or without lyrics) on the preview piano, on the Vocal track', async () => {
+  it('plays a melody not yet sung (with or without lyrics) on the preview piano, on a stand-in piano track of its own', async () => {
     await h.stop();
     const service = fakePlayback();
     const lowered: string[] = [];
@@ -178,7 +178,7 @@ describe('in-browser playback', () => {
     };
     const piano = await play(song);
     const asPiano = wordlessMelodyAsPiano(parseSong(song));
-    expect(asPiano.instrumentDefinitions.find((d) => d.name === 'Vocal')!.lowLevelType).toBe('keysAcousticPiano');
+    expect(asPiano.instrumentDefinitions.find((d) => d.name === STAND_IN_PIANO_TRACK)!.lowLevelType).toBe('keysAcousticPiano');
     expect(lowered.at(-1)).toBe(canonicalStringifySong(asPiano, 2));
     // the version is the song's own (the video checks levels against the saved song)
     expect(piano.versionKey).toBe(songVersionKey(canonicalStringifySong(parseSong(song), 2), piano.mixConfig));
@@ -188,7 +188,7 @@ describe('in-browser playback', () => {
     });
     await play(withWords);
     const wordsAsPiano = wordlessMelodyAsPiano(parseSong(withWords));
-    expect(wordsAsPiano.instrumentDefinitions.find((d) => d.name === 'Vocal')!.lowLevelType).toBe('keysAcousticPiano');
+    expect(wordsAsPiano.instrumentDefinitions.find((d) => d.name === STAND_IN_PIANO_TRACK)!.lowLevelType).toBe('keysAcousticPiano');
     expect(lowered.at(-1)).toBe(canonicalStringifySong(wordsAsPiano, 2));
   });
 
