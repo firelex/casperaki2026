@@ -61,8 +61,8 @@ export const MelodyProfileSchema = z
     genre: z.string().min(1),
     /** The precedent bank the profile is measured from (its sections are also shapes melodies are built on). */
     bank: z.string().min(1),
-    /** The melody style that is the genre's own (its own hooks). */
-    style: z.string().min(1),
+    /** The melody style that is the genre's own (its own hooks); null: the standard Catchy hook, no style. */
+    style: z.string().min(1).nullable(),
     sixteenths: z.boolean(),
     /** How far the chorus sits above the verse: the share of the real songs in each group of lifts. */
     lifts: z.object({ levelOrLower: Share, up: Share, high: Share }).strict(),
@@ -112,6 +112,9 @@ export function profileOf(ctx: Pick<GeneratorContext, 'params' | 'recipeGenre'>)
   if (!profile) throw new Error(`the song is marked to follow its genre's melody profile, but ${ctx.params.genre} has none (${PROFILES_DIR})`);
   return profile;
 }
+
+/** Whether the song sings in its genre's own melody style (the profile's; a style the user picked keeps its own tunes). */
+export const inOwnStyle = (profile: MelodyProfile, style: string | undefined): boolean => (style ?? null) === profile.style;
 
 // ---- rule weights, drawn per melody ----
 

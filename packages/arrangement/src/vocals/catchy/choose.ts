@@ -30,7 +30,7 @@ import { layShape, repeatedLines, shapeOf, type Shape } from './shape.js';
 import { songGenre, songStrategy, type Strategy } from './strategy.js';
 import { loadMelodyStyles } from './styles.js';
 import { termOn } from './rule-audit.js';
-import { drawRuleWeights, profileOf, RuleWeightsSchema, type RuleWeights } from './melody-profile.js';
+import { drawRuleWeights, inOwnStyle, profileOf, RuleWeightsSchema, type RuleWeights } from './melody-profile.js';
 import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCost, drawEndings, drawLiftUnder, drawLineForm, drawProfileRecut, drawRegister, drawShapeTargets, formOnRhythm, jumpCost, LIFT_WINDOW, type LineForm, MEAN_WINDOW, newEnough, pitchRuleCost, shapeTargetCost, songCells, songLiftUnder, songRegister, verseCeiling } from './profile-rules.js';
 
 export const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
@@ -147,7 +147,7 @@ function shapesFor(ctx: GeneratorContext, type: string, rng: Rng): Shape[] {
   banks.push({ weight: (others * FORMULA_SHARE) / (1 - FORMULA_SHARE), shapes: mainHooks(ctx, own) });
   // A genre with a melody profile, in its own style: BANK_SHAPE_SHARE of the shapes from its real songs' sections.
   const profile = profileOf(ctx);
-  if (profile && melodyStyleOf(ctx) === profile.style && termOn('bankShapes')) {
+  if (profile && inOwnStyle(profile, melodyStyleOf(ctx)) && termOn('bankShapes')) {
     const all = banks.reduce((a, b) => a + b.weight, 0);
     banks.push({ weight: (all * BANK_SHAPE_SHARE) / (1 - BANK_SHAPE_SHARE), shapes: bankSections(profile, own) });
   }
@@ -374,15 +374,15 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   const dropped = { recut: 0, range: 0, copies: 0, same: 0 };
 
   const all = type === 'chorus' && !r.keep?.shape ? chorusHooks(ctx) : undefined;
-  // Schlager variety (in the Schlager style; a style the user picked keeps its own tunes): BANK_CHORUSES of the choruses
-  // tried are the Schlager bank's own, each sung on its own rhythm.
+  // A genre with a melody profile, in its own style (a style the user picked keeps its own tunes): BANK_CHORUSES of the
+  // choruses tried are its real songs' own, each sung on its own rhythm. In a style, they take the place of style
+  // choruses; in the standard Catchy hook, they join the hooks and are all tried.
   const bankChoruses = () => bankSections(profile!, 'chorus').filter((p) => (notesPerBar(p) * ctx.params.bpm) / 240 <= loadBankIndex().tempoFit.maxNotesPerSecond);
-  const hooks = all && style
-    ? profile && style === profile.style && termOn('bankShapes')
-      ? [...styleChoruses(all, r.parts, rng.fork('style'), STYLE_HOOKS - BANK_CHORUSES), ...styleChoruses(bankChoruses(), r.parts, rng.fork('schlager/bank-choruses'), BANK_CHORUSES)]
-      : styleChoruses(all, r.parts, rng.fork('style'))
-    : all;
-  const formula = hooks?.filter((p) => style !== undefined || isFormulaHook(String(p.id)));
+  const ownBank = profile !== undefined && inOwnStyle(profile, style) && termOn('bankShapes');
+  const fromBank = all && ownBank ? styleChoruses(bankChoruses(), r.parts, rng.fork('schlager/bank-choruses'), BANK_CHORUSES) : [];
+  const hooks = all && (style ? (ownBank ? [...styleChoruses(all, r.parts, rng.fork('style'), STYLE_HOOKS - BANK_CHORUSES), ...fromBank] : styleChoruses(all, r.parts, rng.fork('style'))) : [...all, ...fromBank]);
+  const formula = hooks?.filter((p) => style !== undefined || isFormulaHook(String(p.id)) || fromBank.includes(p));
+  const bankIds = new Set(fromBank.map((p) => String(p.id)));
   const whole = hooks && (r.parts.some((p) => p.lines) ? [...formula!, ...drawSome(rng.fork('hooks'), hooks.filter((p) => !formula!.includes(p)), OTHER_HOOKS)] : drawSome(rng.fork('hooks'), hooks, HOOKS_WITHOUT_WORDS));
   let rhythms: Laid[];
   if (r.keep?.laid) rhythms = [{ id: r.keep.rhythmId ?? 'kept', parts: r.keep.laid, wordFit: 0 }];
@@ -427,7 +427,8 @@ export function chooseMelody(r: ChooseRequest): Chosen {
         const mean = type === 'chorus' ? (reg ? weights!.register : 1) * PER_SEMITONE_OFF_MEAN * Math.max(0, chorusWindow.min - at.mean, at.mean - chorusWindow.max) : 0;
         return mean + MISPLACED * off;
       };
-      const other = type === 'chorus' && whole && !style ? (hookStrategy(shape.id) === strategy ? 0 : OTHER_STRATEGY) + (isFormulaHook(shape.id) ? 0 : NOT_FORMULA * rhythmCloseness(songGenre(ctx))) : 0;
+      // Our own hooks pay for another strategy or for not being a formula hook; a real song's chorus has neither.
+      const other = type === 'chorus' && whole && !style && !bankIds.has(shape.id) ? (hookStrategy(shape.id) === strategy ? 0 : OTHER_STRATEGY) + (isFormulaHook(shape.id) ? 0 : NOT_FORMULA * rhythmCloseness(songGenre(ctx))) : 0;
       const offFive = (notes: readonly MelodyNote[]) => style ? 0 : (OFF_FIVE_NOTES * notes.filter((n) => !FIVE_NOTES.has(pc(n.midi - tonic))).length) / notes.length;
       const clash = (notes: readonly MelodyNote[]) => (type === 'chorus' ? (HOOK_CLASHES * notes.filter((n) => clashes(n, r.chordAt, scale, LONG_BEATS)).length) / notes.length : 0);
       // A genre with a melody profile: chord notes on the strong beats, jumps, the section's drawn targets and the cells, each by its weight.

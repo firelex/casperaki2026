@@ -1,5 +1,5 @@
 {
- "$description": "Melody profile of schlager, measured from the precedent bank \"schlager\" and the \"schlager\" style's own hooks by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.",
+ "$description": "Melody profile of schlager, measured from the precedent bank \"schlager\" (its own melody style: schlager) by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.",
  "genre": "schlager",
  "bank": "schlager",
  "style": "schlager",

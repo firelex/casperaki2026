@@ -128,6 +128,21 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     endsOnTonicRoot: 0.1,
     endsOnDominant: 0.15,
   },
+  // Bright pop from the Dr. Luke sections (2026-12-08, 48 songs; the old rules' gap in brackets): pickups 0.52 (0.70),
+  // strong-beat chord notes 0.07 (0.18), steps 0.06 (0.17), chorus repeats 0.00 (0.34), onward after a jump 0.08 (0.02).
+  brightPop: {
+    pickups: 0.6,
+    sixteenths: 0.03,
+    quarters: 0.08,
+    strongChordTones: 0.15,
+    steps: 0.15,
+    onwardAfterJump: 0.15,
+    hugeMoves: 0.03,
+    chorusRepeats: 0.25,
+    sharedChorusBars: 0.08,
+    endsOnTonicRoot: 0.1,
+    endsOnDominant: 0.25,
+  },
 };
 
 const genres = readdirSync(PROFILES_DIR).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/u, ''));

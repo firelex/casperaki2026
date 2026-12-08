@@ -99,9 +99,10 @@ function measureType(bank: readonly Precedent[], type: SungType, tonic: number):
   };
 }
 
-/** A genre's profile, measured from its bank (`bank`, in C: every entry's key) and its own melody style's hooks. */
-export function buildProfile(genre: string, bankId: string, style: string): MelodyProfile {
-  if (!style) throw new Error('profile: no melody style named');
+/** A genre's profile, measured from its bank (`bank`, in C: every entry's key); `style` is the genre's own melody style
+ *  (null: the standard Catchy hook). */
+export function buildProfile(genre: string, bankId: string, style: string | null): MelodyProfile {
+  if (style === '') throw new Error('profile: no melody style named');
   const bank = loadPrecedentBank(bankId);
   if (bank.some((p) => p.properties.key !== undefined && p.properties.key !== 'C')) throw new Error(`profile: the bank ${bankId} is not all in C`);
   const tonic = parseChord('C').root;
@@ -178,7 +179,7 @@ export function buildProfile(genre: string, bankId: string, style: string): Melo
   const libraryShares = windowsOf.filter((x) => x.windows.length > 0).map(({ song, windows }) => windows.filter((w) => { const s = songsOf.get(w)!; return s.size - (s.has(song) ? 1 : 0) >= CELL_SONGS - 1 && [...s].some((x) => x !== song); }).length / windows.length);
 
   const profile = {
-    $description: `Melody profile of ${genre}, measured from the precedent bank "${bankId}" and the "${style}" style's own hooks by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.`,
+    $description: `Melody profile of ${genre}, measured from the precedent bank "${bankId}" (its own melody style: ${style ?? 'the standard Catchy hook'}) by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.`,
     genre,
     bank: bankId,
     style,
