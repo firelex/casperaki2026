@@ -48,7 +48,11 @@ describe('the voices', () => {
     expect(ice.description).toMatch(/camp and flamboyant/);
     expect(reqs[2]).not.toHaveProperty('tempo');
     // Every line is copied from its voice's reference, its delivery note steering the copy (the description stays the voice's).
-    expect(reqs.every((r) => r.direction === 'zzz-delivery' && !r.instruction.includes('zzz-delivery'))).toBe(true);
+    expect(reqs.every((r) => r.direction!.startsWith('zzz-delivery') && !r.instruction.includes('zzz-delivery'))).toBe(true);
+    // Ice's style rides on every one of his lines' notes (owner 2026-12-08: the "warm" sample); the others get the note alone.
+    expect(reqs[4]!.direction).toBe('zzz-delivery; spoken warmly and fondly, overly affectionate, a gay British man doting on everyone, never sing-song');
+    expect(reqs[8]!.direction).toBe(reqs[4]!.direction);
+    expect(reqs.filter((_, i) => i !== 4 && i !== 8).every((r) => r.direction === 'zzz-delivery')).toBe(true);
   });
 });
 

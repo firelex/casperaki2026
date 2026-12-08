@@ -24,6 +24,8 @@ export interface Voice {
   readonly referenceAudio?: string;
   /** Faster than the others by this factor (pitch kept); absent: the usual pace. */
   readonly tempo?: number;
+  /** How this voice always speaks, added to every line's delivery note (the voice itself stays as approved). */
+  readonly style?: string;
 }
 export interface LineRequest {
   /** "<scene>-<n>" (lineId), n from 1 in the scene: "backstage-2", "meeting-1", "verdicts-3". */
@@ -58,7 +60,8 @@ export function lineVoices(script: CastingScript, singer: Voice | null, voicesDi
   return scriptScenes(script).flatMap(({ scene, lines }) =>
     lines.map((l, i) => {
       const v = voiceOf(l.speaker, singer);
-      return { id: lineId(scene, i), text: l.text, instruction: v.description, seed: v.seed, reference_text: v.referenceText, ...(v.referenceAudio !== undefined ? { reference_audio: join(voicesDir, v.referenceAudio) } : {}), ...(l.delivery.trim() ? { direction: l.delivery.trim() } : {}), ...(v.tempo !== undefined ? { tempo: v.tempo } : {}) };
+      const direction = [l.delivery.trim(), v.style ?? ''].filter((x) => x !== '').join('; ');
+      return { id: lineId(scene, i), text: l.text, instruction: v.description, seed: v.seed, reference_text: v.referenceText, ...(v.referenceAudio !== undefined ? { reference_audio: join(voicesDir, v.referenceAudio) } : {}), ...(direction ? { direction } : {}), ...(v.tempo !== undefined ? { tempo: v.tempo } : {}) };
     }),
   );
 }

@@ -14,7 +14,7 @@ export interface Judge {
   /** The approved speaking voice: a description for the speech model and its seed. */
   /** The approved voice: a description, its seed, the words of its approved take (the reference), and, optionally, how
    *  much faster it speaks than the others (Ice: the owner chose ice-gravel-7, "but faster"). */
-  readonly voice: { readonly description: string; readonly seed: number; readonly referenceText: string; readonly referenceAudio?: string; readonly tempo?: number };
+  readonly voice: { readonly description: string; readonly seed: number; readonly referenceText: string; readonly referenceAudio?: string; readonly tempo?: number; readonly style?: string };
 }
 
 /** What each judge's reference says: the words of the take the owner approved (~/casperaki-data/voicetest: nicky,
@@ -37,7 +37,9 @@ export const JUDGES: readonly Judge[] = [
     name: 'Ice',
     profile:
       'Ice, the dry one. 58, British, head judge. Bone-dry, deadpan, unhurried; decades in the industry and nothing impresses him on sight. He never gushes, never shouts, never uses an exclamation mark: his humour is the quiet understatement, the pause, the devastating observation delivered as if reading a shopping list. Even his praise is grudging or backhanded (the highest compliment he pays is that he would listen to it again, or that he did not look at his watch). Specific about music: he names the bar where a song lost him, the hook that came too late, the bridge that went nowhere. Genuinely loves a great song, and when one gets him he admits it in three flat words, which from Ice means everything. Signature: slowly takes off his sunglasses before a verdict. Sample lines: "Well. That happened." "The chorus arrived eventually. I\'d started to worry about it." "I\'ve heard worse today. Not much worse." "Annoyingly, that was good." "Bob, it\'s a song, not a christening." With the others: Bob\'s sentimentality is his favourite target; Nicky\'s swagger amuses him more than he lets on; Love is the only one who can make him change his mind.',
-    voice: { description: 'A British man in his fifties, camp and flamboyant, theatrical and witty, with a playful, expressive, sing-song delivery, arch and a little catty, speaking at a brisk pace', seed: 42, referenceText: APPROVED_TAKE_TEXT.ice },
+    voice: { description: 'A British man in his fifties, camp and flamboyant, theatrical and witty, with a playful, expressive, sing-song delivery, arch and a little catty, speaking at a brisk pace', seed: 42, referenceText: APPROVED_TAKE_TEXT.ice,
+      // owner 2026-12-08 chose the "warm" sample (~/casperaki-data/voicetest/ice-style): the voice as approved, this added to every line's note.
+      style: 'spoken warmly and fondly, overly affectionate, a gay British man doting on everyone, never sing-song' },
   },
   {
     id: 'nicky',
