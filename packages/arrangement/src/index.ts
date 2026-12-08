@@ -414,6 +414,7 @@ export { generatorContext } from './context.js';
 export { loadMelodyStyles, type StyleHabits } from './vocals/catchy/styles.js';
 export { LINE_FORMS, type LineForm } from './vocals/catchy/measure.js';
 export { hasPhrasing, isCatchy, melodyStyleOf } from './vocals/catchy/params.js';
+export { hasSchlagerVariety, lineSyllables as schlagerLineSyllables } from './vocals/catchy/schlager-variety.js';
 export { splitMarks, SUB_PHRASES_PARAM } from './vocals/sub-phrases.js';
 export { VOCAL_MELODY_PARAM } from './vocals/vocal-melody.js';
 export { HOLD_BEATS } from './vocals/written-lyrics.js';

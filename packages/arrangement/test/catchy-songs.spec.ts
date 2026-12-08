@@ -15,6 +15,7 @@ import { CHOSEN_MELODIES_PARAM, chosenMelodiesOf } from '../src/vocals/catchy/ch
 import { notesByLine, type MelodyNote } from '../src/vocals/catchy/measure.js';
 import { CATCHY_PARAM } from '../src/vocals/catchy/params.js';
 import { loadBankIndex, setPrecedentDataForTests } from '../src/vocals/precedents.js';
+import { SCHLAGER_VARIETY_PARAM } from '../src/vocals/catchy/schlager-variety.js';
 
 const GENRES = ['casperakiPop', 'brightPop', 'edm', 'organicVibes', 'ballad', 'schlager', 'latin', 'rock', 'urban', 'casperakiPopBubblegum'];
 const BPM: Readonly<Record<string, number>> = { ballad: 76, organicVibes: 100, urban: 92, latin: 100 };
@@ -30,6 +31,8 @@ function sung(song: Song, name: string): MelodyNote[] {
 const first = (song: Song, type: string) => song.songStructure.find((s) => s.name.startsWith(type) && sung(song, s.name).length > 0)!.name;
 const mean = (notes: readonly MelodyNote[]) => notes.reduce((a, n) => a + n.midi, 0) / notes.length;
 const peak = (notes: readonly MelodyNote[]) => Math.max(...notes.map((n) => n.midi));
+/** Schlager songs with the Schlager variety draw their lift and leaps from the Schlager bank's songs (schlager-variety.ts). */
+const varied = (song: Song) => (generatorParams(song).params as Record<string, unknown> | undefined)?.[SCHLAGER_VARIETY_PARAM] === true;
 
 let songs: Song[] | undefined;
 const forty = () => (songs ??= Array.from({ length: 40 }, (_, i) => orchestrate(fresh(GENRES[i % GENRES.length]!, `song${i}`, KEYS[i % KEYS.length]))));
@@ -37,20 +40,27 @@ const forty = () => (songs ??= Array.from({ length: 40 }, (_, i) => orchestrate(
 describe('catchy songs', () => {
   afterEach(() => setPrecedentDataForTests(undefined));
 
-  it('the chorus sits 2 to 6 semitones above the verse, with the song\'s top note, in at least 80% of 40 songs across genres', () => {
-    const lifts = forty().map((song) => {
+  it('the chorus sits 2 to 6 semitones above the verse, with the song\'s top note, in at least 80% of 40 songs across genres (Schlager: as its bank)', () => {
+    const lift = (song: Song) => mean(sung(song, first(song, 'chorus'))) - mean(sung(song, first(song, 'verse')));
+    // The Schlager bank's songs lift their chorus anywhere from 5 under to 12 over the verse; ours, as far as our singers'
+    // range allows (-4 to +10, and a chorus drifting from its drawn pitch a little).
+    for (const song of forty().filter(varied)) {
+      expect(lift(song)).toBeGreaterThanOrEqual(-6);
+      expect(lift(song)).toBeLessThanOrEqual(12);
+    }
+    const lifts = forty().filter((song) => !varied(song)).map((song) => {
       const chorus = sung(song, first(song, 'chorus'));
       const others = song.songStructure.filter((s) => !s.name.startsWith('chorus')).flatMap((s) => sung(song, s.name));
       return { genre: song.genre, lift: mean(chorus) - mean(sung(song, first(song, 'verse'))), top: peak(chorus) >= peak(others) };
     });
     const good = lifts.filter((l) => l.lift >= 2 && l.lift <= 6 && l.top);
-    expect(good.length, JSON.stringify(lifts.filter((l) => !good.includes(l)))).toBeGreaterThanOrEqual(32);
+    expect(good.length, JSON.stringify(lifts.filter((l) => !good.includes(l)))).toBeGreaterThanOrEqual(Math.ceil(0.8 * lifts.length));
   });
 
-  it('no step over 9 semitones inside a line, over 40 songs', () => {
+  it('no step over 9 semitones inside a line, over 40 songs (Schlager: an octave, as its bank leaps)', () => {
     for (const song of forty()) for (const s of song.songStructure) {
       for (const line of notesByLine(sung(song, s.name), s.bars.length)) {
-        for (let i = 1; i < line.length; i++) expect(Math.abs(line[i]!.midi - line[i - 1]!.midi), `${song.genre} ${s.name}`).toBeLessThanOrEqual(9);
+        for (let i = 1; i < line.length; i++) expect(Math.abs(line[i]!.midi - line[i - 1]!.midi), `${song.genre} ${s.name}`).toBeLessThanOrEqual(varied(song) ? 12 : 9);
       }
     }
   });

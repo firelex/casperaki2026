@@ -10,6 +10,7 @@ import { LINE_BEATS, lineEndings, measureMelody, measureRhythm, NOTE_KINDS, note
 import type { KindShares, PitchHabits, RhythmHabits } from './phrasing-habits.js';
 import type { RepairPhrasing } from './repair.js';
 import { STRATEGY_SHIFT, type Strategy } from './strategy.js';
+import { degreeOf } from './schlager-variety.js';
 
 /** Semitones the chorus's average pitch lies above each other section's. */
 export const LIFT = { verse: { min: 3, max: 5 }, preChorus: { min: 0, max: 4 }, bridge: { min: 0, max: 4 } } as const;
@@ -32,6 +33,10 @@ export interface CostInput {
   /** The share of notes the repair changed (0..1). */
   readonly repairedShare: number;
   readonly chorus?: { readonly mean: number; readonly peak: number };
+  /** Schlager variety (schlager-variety.ts): the lift drawn for this song, in place of LIFT[type], and whether the
+   *  section may go over the chorus's top note (a verse level with its chorus or above it). */
+  readonly lift?: { readonly min: number; readonly max: number };
+  readonly overPeak?: boolean;
 }
 
 /** The average pitch, weighing every note the same, and the top note. */
@@ -83,6 +88,9 @@ export function endingCost(notes: readonly MelodyNote[], bars: number, chordAt: 
     const last = i === ends.length - 1;
     const kind = noteKind(sorted, index, (b) => shapeOf(chordAt(b)), drawn.tonic).kind;
     sum += (last ? LAST_LINE : 1) * Number(!same(kind, last ? wanted.last : wanted.lines[line % wanted.lines.length]!));
+    // Schlager variety: the degree of the key each line was drawn to end on counts as much as its kind.
+    const degrees = drawn.endingDegrees;
+    if (degrees) sum += (last ? LAST_LINE : 1) * Number(degreeOf(sorted[index]!.midi, drawn.tonic) !== (last ? degrees.last : degrees.lines[line % degrees.lines.length]!));
     weight += last ? LAST_LINE : 1;
   });
   return (ENDING_WEIGHT * sum) / weight;
@@ -112,10 +120,10 @@ export function melodyCost(c: CostInput): number {
     const own = register(c.notes);
     if (c.type !== 'chorus') {
       const lift = c.chorus.mean - own.mean;
-      const wanted = LIFT[c.type];
+      const wanted = c.lift ?? LIFT[c.type];
       cost += PER_SEMITONE_OFF_LIFT * Math.max(0, wanted.min - lift, lift - wanted.max);
     }
-    cost += PER_SEMITONE_OVER_PEAK * Math.max(0, own.peak - c.chorus.peak);
+    if (c.overPeak !== true) cost += PER_SEMITONE_OVER_PEAK * Math.max(0, own.peak - c.chorus.peak);
   }
   return cost;
 }

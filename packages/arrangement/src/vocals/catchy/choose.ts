@@ -30,6 +30,7 @@ import { layShape, repeatedLines, shapeOf, type Shape } from './shape.js';
 import { songGenre, songStrategy, type Strategy } from './strategy.js';
 import { loadMelodyStyles } from './styles.js';
 import { drawSchlagerEcho, drawSchlagerRecut, hasSchlagerFeel, schlagerCost } from './schlager-feel.js';
+import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, drawEndingDegrees, drawLiftUnder, drawRegister, drawShapeTargets, hasSchlagerVariety, LIFT_WINDOW, MEAN_WINDOW, newEnough, shapeVarietyCost, songCells, songLiftUnder, songRegister, verseCeiling } from './schlager-variety.js';
 
 export const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
 
@@ -142,6 +143,11 @@ function shapesFor(ctx: GeneratorContext, type: string, rng: Rng): Shape[] {
   // His pitches for every genre: the formula's hooks are FORMULA_SHARE of the shapes drawn.
   const others = banks.reduce((a, b) => a + b.weight, 0);
   banks.push({ weight: (others * FORMULA_SHARE) / (1 - FORMULA_SHARE), shapes: mainHooks(ctx, own) });
+  // Schlager variety (in the Schlager style): BANK_SHAPE_SHARE of the shapes from the Schlager bank's own sections of the type.
+  if (hasSchlagerVariety(ctx) && melodyStyleOf(ctx) === 'schlager') {
+    const all = banks.reduce((a, b) => a + b.weight, 0);
+    banks.push({ weight: (all * BANK_SHAPE_SHARE) / (1 - BANK_SHAPE_SHARE), shapes: bankSections(own) });
+  }
   const usable = banks.filter((b) => b.weight > 0 && b.shapes.length > 0);
   if (usable.length === 0) throw new Error(`catchy: no melody shape for a ${songGenre(ctx)} ${type}`);
   const drawn = new Map<string, Precedent>();
@@ -175,12 +181,12 @@ function chorusHooks(ctx: GeneratorContext): Precedent[] {
 
 /** A song's choice of its melody style's choruses: line 3's tune comes back where its words do; without words, as often
  *  as in the style. Where the style has too few of the wanted kind, all its choruses are tried. */
-function styleChoruses(all: readonly Precedent[], parts: readonly Part[], rng: Rng): Precedent[] {
+function styleChoruses(all: readonly Precedent[], parts: readonly Part[], rng: Rng, count = STYLE_HOOKS): Precedent[] {
   const comesBack = (p: Precedent) => lineForm(precedentNotes(p).notes)[2] === 'A';
   const words = parts.find((p) => p.lines)?.lines;
   const wanted = words ? words.length > 2 && bareLine(words[2]!) === bareLine(words[0]!) : comesBack(rng.pick(all));
   const fitting = all.filter((p) => comesBack(p) === wanted);
-  return drawSome(rng, fitting.length >= BEST ? fitting : all, STYLE_HOOKS);
+  return drawSome(rng, fitting.length >= BEST ? fitting : all, count);
 }
 
 /** The habits without notes per bar, which songs with phrasing take from precedents near their tempo (rhythmCost). */
@@ -270,7 +276,7 @@ function layRhythm(ctx: GeneratorContext, type: string, p: Precedent, bars: numb
     runs: Array.from({ length: bars / 2 }, () => runsRng.next() < habits.measures.eighthRuns!.mean),
     sixteenths: sixteenthsOf(ctx),
     ...(ctx.params.params?.[ROOMY_WORDS_PARAM] === true ? { roomyWords: true } : {}),
-    ...(hasSchlagerFeel(ctx) ? { schlager: drawSchlagerRecut(bars / 2, ctx.rng.fork(`schlager/recut/${type}/${p.id}`)) } : {}),
+    ...(hasSchlagerFeel(ctx) ? { schlager: drawSchlagerRecut(bars / 2, ctx.rng.fork(`schlager/recut/${type}/${p.id}`), hasSchlagerVariety(ctx) ? songCells(ctx.params.seed) : undefined) } : {}),
   };
   let wordFit = 0;
   for (const { part, lines } of parts) {
@@ -346,14 +352,29 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   // Songs with phrasing: notes sit on their chords, leap and end their lines as the precedents do (Catchy hook: Dr. Luke's).
   // Their rhythms come close to the precedents' near the song's tempo: the style's songs, or the genre's rhythm bank.
   const rhythmHabit = phrasingRhythm(ctx, type);
-  const phrasing = hasPhrasing(ctx) ? drawPhrasing(loadPhrasing().pitch[style ?? 'catchyHook'], sungType(type), Math.ceil(r.bars / 2), tonic, rng.fork('phrasing')) : undefined;
+  const variety = hasSchlagerVariety(ctx);
+  const drawn = hasPhrasing(ctx) ? drawPhrasing(loadPhrasing().pitch[style ?? 'catchyHook'], sungType(type), Math.ceil(r.bars / 2), tonic, rng.fork('phrasing')) : undefined;
+  // Schlager variety: each line's ending degree drawn too; the song's register (a new melody draws again); the
+  // section's widest leap, motif reuse and contour mix drawn from one of the bank's sections of its type.
+  const phrasing = drawn && variety ? { ...drawn, endingDegrees: drawEndingDegrees(sungType(type), Math.ceil(r.bars / 2), rng.fork('schlager/degrees')) } : drawn;
+  const reg = variety ? (r.not ? drawRegister(rng.fork('schlager/register')) : songRegister(ctx.params.seed)) : undefined;
+  const chorusWindow = reg && type === 'chorus' ? { min: reg.chorusMean - MEAN_WINDOW, max: reg.chorusMean + MEAN_WINDOW } : CHORUS_MEAN;
+  const lift = reg && type === 'verse' && chorus ? (r.not ? drawLiftUnder(chorus.mean, rng.fork('schlager/lift')) : songLiftUnder(ctx.params.seed, reg.lift, chorus.mean)) : undefined;
+  const targets = variety ? drawShapeTargets(sungType(type), rng.fork('schlager/targets')) : undefined;
   const low = MIN_NOTE + LEGACY_INDEX_TO_MIDI;
-  const high = ceiling(ctx, type, chorus);
+  const high = lift !== undefined ? verseCeiling(chorus!.mean, lift, ceiling(ctx, 'chorus', undefined)) : ceiling(ctx, type, chorus);
   const dropped = { recut: 0, range: 0, copies: 0, same: 0 };
   const schlager = hasSchlagerFeel(ctx);
 
   const all = type === 'chorus' && !r.keep?.shape ? chorusHooks(ctx) : undefined;
-  const hooks = all && style ? styleChoruses(all, r.parts, rng.fork('style')) : all;
+  // Schlager variety (in the Schlager style; a style the user picked keeps its own tunes): BANK_CHORUSES of the choruses
+  // tried are the Schlager bank's own, each sung on its own rhythm.
+  const bankChoruses = () => bankSections('chorus').filter((p) => (notesPerBar(p) * ctx.params.bpm) / 240 <= loadBankIndex().tempoFit.maxNotesPerSecond);
+  const hooks = all && style
+    ? variety && style === 'schlager'
+      ? [...styleChoruses(all, r.parts, rng.fork('style'), STYLE_HOOKS - BANK_CHORUSES), ...styleChoruses(bankChoruses(), r.parts, rng.fork('schlager/bank-choruses'), BANK_CHORUSES)]
+      : styleChoruses(all, r.parts, rng.fork('style'))
+    : all;
   const formula = hooks?.filter((p) => style !== undefined || isFormulaHook(String(p.id)));
   const whole = hooks && (r.parts.some((p) => p.lines) ? [...formula!, ...drawSome(rng.fork('hooks'), hooks.filter((p) => !formula!.includes(p)), OTHER_HOOKS)] : drawSome(rng.fork('hooks'), hooks, HOOKS_WITHOUT_WORDS));
   let rhythms: Laid[];
@@ -373,7 +394,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   const shapes = r.keep?.shape ? [r.keep.shape] : whole ? whole.map(shapeOf) : shapesFor(ctx, type, rng.fork('shapes'));
 
   // A style's own chorus, sung whole, keeps the line endings it was written with.
-  const phrased = phrasing && style && whole ? { ...phrasing, endings: undefined } : phrasing;
+  const phrased = phrasing && style && whole ? { ...phrasing, endings: undefined, ...(variety ? { endingDegrees: undefined } : {}) } : phrasing;
   const made: { cost: number; melodies: Chosen }[] = [];
   for (const shape of shapes) {
     const repeats = repeatedLines(shape);
@@ -396,16 +417,16 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       const offCost = (notes: readonly MelodyNote[]) => {
         const at = register(notes);
         const off = notes.filter((n) => n.midi < low || n.midi > high).length / notes.length;
-        const mean = type === 'chorus' ? PER_SEMITONE_OFF_MEAN * Math.max(0, CHORUS_MEAN.min - at.mean, at.mean - CHORUS_MEAN.max) : 0;
+        const mean = type === 'chorus' ? PER_SEMITONE_OFF_MEAN * Math.max(0, chorusWindow.min - at.mean, at.mean - chorusWindow.max) : 0;
         return mean + MISPLACED * off;
       };
       const other = type === 'chorus' && whole && !style ? (hookStrategy(shape.id) === strategy ? 0 : OTHER_STRATEGY) + (isFormulaHook(shape.id) ? 0 : NOT_FORMULA * rhythmCloseness(songGenre(ctx))) : 0;
       const offFive = (notes: readonly MelodyNote[]) => style ? 0 : (OFF_FIVE_NOTES * notes.filter((n) => !FIVE_NOTES.has(pc(n.midi - tonic))).length) / notes.length;
       const clash = (notes: readonly MelodyNote[]) => (type === 'chorus' ? (HOOK_CLASHES * notes.filter((n) => clashes(n, r.chordAt, scale, LONG_BEATS)).length) / notes.length : 0);
       const costOf = (notes: readonly MelodyNote[], repairedShare: number) =>
-        other + offFive(notes) + offCost(notes) + (schlager ? schlagerCost(notes, bars, r.chordAt) : 0) + (phrased ? endingCost(notes, bars, r.chordAt, phrased) : 0) + (rhythmHabit && !(style && whole) ? rhythmCost(notes, bars, rhythmHabit) : 0) + melodyCost({ notes, bars, type: sungType(type), habits: style && whole ? {} : rhythmHabit ? tempoFree(habits) : habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}) });
+        other + offFive(notes) + offCost(notes) + (schlager ? schlagerCost(notes, bars, r.chordAt) : 0) + (targets ? shapeVarietyCost(notes, bars, targets) : 0) + (phrased ? endingCost(notes, bars, r.chordAt, phrased) : 0) + (rhythmHabit && !(style && whole) ? rhythmCost(notes, bars, rhythmHabit) : 0) + melodyCost({ notes, bars, type: sungType(type), habits: style && whole ? {} : rhythmHabit ? tempoFree(habits) : habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}), ...(lift !== undefined ? { lift: { min: lift - LIFT_WINDOW, max: lift + LIFT_WINDOW }, overPeak: lift <= 2 } : {}) });
       const probe = laid[0]!.notes;
-      const middle = Math.round((((chorus?.mean ?? CHORUS_MEAN.max) - register(probe).mean) / 12));
+      const middle = Math.round((((chorus?.mean ?? chorusWindow.max) - register(probe).mean) / 12));
       let best: { cost: number; steps: number; octaves: number } | undefined;
       if (r.keep?.shape) best = { cost: 0, steps: 0, octaves: 0 };
       else for (const octaves of [middle - 1, middle, middle + 1]) for (let steps = -SCALE_STEPS; steps <= SCALE_STEPS; steps++) {
@@ -417,7 +438,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       const melodies: Record<string, ChosenMelody & { recut?: RecutRhythm }> = {};
       const placed: Shape = r.keep?.shape ?? { ...shape, lines: shape.lines.map((l) => l.map((n) => ({ ...n, midi: moveInScale(n.midi + tonic, tonic, best!.steps) + 12 * best!.octaves }))) };
       for (const { part, recut, notes, counts, sameWords } of laid) {
-        const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: tiledRepeats, hook: true, ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}), ...(phrased ? { phrasing: phrased } : {}) });
+        const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: tiledRepeats, hook: true, ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}), ...(phrased ? { phrasing: phrased } : {}), ...(variety ? { keepRange: true } : {}) });
         if (!mended) {
           dropped.range++;
           break;
@@ -432,6 +453,12 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       if (Object.keys(melodies).length < laid.length) continue;
       const pitches = (m: ChosenMelody) => JSON.stringify(m.notes.map((n) => [n.start, n.midi]));
       if (r.not && Object.entries(melodies).every(([part, m]) => r.not![part] && pitches(r.not![part]!) === pitches(m))) {
+        dropped.same++;
+        continue;
+      }
+      // Schlager variety: a new melody is another tune, not the old one's shape again, nor its first line's shape in its
+      // register.
+      if (variety && r.not && Object.entries(melodies).some(([part, m]) => r.not![part] && (r.not![part]!.shape.id === m.shape.id || !newEnough(m.notes, r.not![part]!.notes, bars)))) {
         dropped.same++;
         continue;
       }

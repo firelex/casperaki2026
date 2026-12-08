@@ -71,6 +71,8 @@ export interface LyricsFirstRequest {
   /** Songs made with phrasing: the writer marks each line's sub-phrases with " / " (the arrangement stores them apart
    *  from the words and holds notes only at their ends). */
   readonly subPhrases?: boolean;
+  /** Schlager variety: about how many syllables each part's lines have in this song (by part type), so songs differ. */
+  readonly lineSyllables?: Readonly<Record<string, number>>;
   /** Called as the words are written (owner 2026-12-05: the Lyrics window shows them coming in): each answer's parts
    *  as far as they have arrived, by the model's part names. Needs a model that streams (ChatModel.stream). */
   readonly onDraft?: (draft: LyricsDraft) => void;
@@ -167,6 +169,17 @@ function shortLines(r: LyricsFirstRequest): string[] {
   return [`- Leave space: every second line (lines 2, 4, 6 and so on) is short, at most ${max} syllables, because the singer stops after it and the music answers. A short line that lands hard (a phrase, a tag, a twist) is best.`];
 }
 
+/** Schlager variety: each part's line length in this song (the Schlager bank's songs differ in it). */
+function lineLengths(r: LyricsFirstRequest): string[] {
+  if (!r.lineSyllables) return [];
+  const parts = r.types.map((t) => {
+    const n = r.lineSyllables![t.type];
+    if (n === undefined) throw new Error(`lyrics first: no line length for the part "${t.type}"`);
+    return `${t.label} about ${n}`;
+  });
+  return [`- In this song, the lines of each part have about this many syllables: ${parts.join(', ')}. A line may have one or two more or fewer.`];
+}
+
 function brief(r: LyricsFirstRequest): string {
   // A genre recipe (Casperaki Pop) is written for as its base genre.
   const genre = GENRE_LABELS[baseGenre(r.genre)];
@@ -181,6 +194,7 @@ function brief(r: LyricsFirstRequest): string {
       ? `- Short, punchy lines: every line has ${MIN_LINE_SYLLABLES} to ${MAX_LINE_SYLLABLES} syllables${r.habits ? '' : ', most of them 5 to 9'}.`
       : `- Very short lines, because the melody is simple, with few long notes: every line has ${MIN_LINE_SYLLABLES} to ${lineMax(r)} syllables, most of them ${MIN_LINE_SYLLABLES} or ${MIN_LINE_SYLLABLES + 1}.`,
     ...shortLines(r),
+    ...lineLengths(r),
     ...(recipeRules(r)?.lyricBrief ?? []).map((line) => `- ${line}`),
     ...(r.habits ?? []).map((line) => `- ${line}`),
     ...(r.chorusForm ? [`- ${chorusFormText(r.chorusForm, r.melodyStyle)}`] : []),

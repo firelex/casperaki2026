@@ -12,6 +12,7 @@ import { loadHabits } from '../src/vocals/catchy/habits.js';
 import { loadStyleHooks } from '../src/vocals/catchy/hooks.js';
 import { lineForm, measureMelody, precedentNotes, type Measure, type MelodyNote } from '../src/vocals/catchy/measure.js';
 import { loadMelodyStyles } from '../src/vocals/catchy/styles.js';
+import { bankSections } from '../src/vocals/catchy/schlager-variety.js';
 
 const GENRES: readonly SongGenre[] = ['casperakiPop', 'brightPop', 'edm', 'organicVibes', 'ballad', 'schlager', 'latin', 'rock', 'urban', 'casperakiPopBubblegum', 'casperakiPopCandidate', 'casperakiDanceExtended'];
 const make = (genre: SongGenre, melodyStyle: MelodyStyle, seed: string, bpm = genreTempoRange(genre).defaultBpm) =>
@@ -68,7 +69,9 @@ describe.each(MELODY_STYLES)('songs in %s', (style) => {
       return Array.from({ length: 12 }, (_, i) => {
         const song = make(GENRES[i % GENRES.length]!, style, `words${i}`);
         const parts = Object.fromEntries(lyricsFirstParts(generatorParams(song)).map((p) => [p.part, Array.from({ length: p.lines }, (_l, k) => (p.type === 'chorus' ? lines : WORDS)[k % 4]!)]));
-        return shapeIds(applyLyricsFirst(song, parts), 'chorus').filter((id) => ['AAAB', 'ABAB', 'ABAC'].includes(lineForm(precedentNotes(loadStyleHooks(style).find((h) => h.id === id)!).notes))).length > 0;
+        // Schlager variety: a Schlager song in the Schlager style also tries the Schlager bank's own choruses.
+        const tunes = [...loadStyleHooks(style), ...(style === 'schlager' ? bankSections('chorus') : [])];
+        return shapeIds(applyLyricsFirst(song, parts), 'chorus').filter((id) => ['AAAB', 'ABAB', 'ABAC'].includes(lineForm(precedentNotes(tunes.find((h) => String(h.id) === id)!).notes))).length > 0;
       }).filter(Boolean).length;
     };
     expect(lineThree(true)).toBeGreaterThanOrEqual(10);

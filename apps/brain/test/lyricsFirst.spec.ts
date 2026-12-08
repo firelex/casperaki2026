@@ -87,6 +87,18 @@ describe('the lyrics-first lyricist', () => {
     expect(() => lyricHabits('casperakiTechno')).toThrow(/casperakiTechno/u);
   });
 
+  // Owner 2026-12-08: Schlager songs differ in their line lengths, as the Schlager bank's do.
+  it('tells the writer each part\'s line length when the song has one (Schlager variety), and nothing otherwise', async () => {
+    const ask = async (lineSyllables?: Readonly<Record<string, number>>) => {
+      const model = scripted([answer(GOOD)]);
+      await writeLyricsFirst(model, { ...REQUEST, ...(lineSyllables ? { lineSyllables } : {}) });
+      return model.calls[0]!.messages.map((m) => m.content).join('\n');
+    };
+    expect(await ask({ verse: 9, chorus: 6 })).toContain('In this song, the lines of each part have about this many syllables: Verse about 9, Chorus about 6. A line may have one or two more or fewer.');
+    expect(await ask()).not.toContain('In this song, the lines of each part');
+    await expect(ask({ verse: 9 })).rejects.toThrow(/no line length for the part "chorus"/u);
+  });
+
   it('a chorus form: the title line comes back word for word, and no phrase is repeated inside a line', async () => {
     const hook = ['Walk down Cinnamon Boulevard', 'Walk down Cinnamon Boulevard', 'Walk down Cinnamon Boulevard', 'You and me, we got so far'];
     expect(chorusProblems(hook, 'AAAB', 'Cinnamon Boulevard')).toEqual([]);

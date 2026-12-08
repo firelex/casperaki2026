@@ -230,12 +230,14 @@ export interface SchlagerRecut {
   readonly cellNotes: ReadonlySet<string>;
 }
 
-export function drawSchlagerRecut(lines: number, rng: Rng): SchlagerRecut {
+/** `cellNotes`: the song's own bar rhythms (Schlager variety, schlager-variety.ts songCells); without, the bank's common
+ *  ones. */
+export function drawSchlagerRecut(lines: number, rng: Rng, cellNotes?: ReadonlySet<string>): SchlagerRecut {
   const h = schlagerHabits();
   return {
     pickups: Array.from({ length: lines }, () => rng.next() < h.pickups),
     midHolds: Array.from({ length: lines }, () => rng.next() < h.midHolds),
-    cellNotes: h.cellNotes,
+    cellNotes: cellNotes ?? h.cellNotes,
   };
 }
 
