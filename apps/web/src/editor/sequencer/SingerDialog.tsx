@@ -6,7 +6,8 @@ import { singerSample, singersApi, singersQueryKey } from '../../api/singers';
 import { rapSectionLabel } from './RapDialog';
 import { AllNone } from './AllNone';
 
-const CONTENT = 'w-[min(480px,calc(100vw-2rem))] max-w-none gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
+// Owner 2026-12-08: with many singers the dialog ran off the screen without scrolling; two columns save room.
+const CONTENT = 'flex max-h-[calc(100dvh-2rem)] w-[min(760px,calc(100vw-2rem))] max-w-none flex-col gap-0 rounded-[12px] border border-line bg-panel p-0 text-white sm:max-w-none';
 
 /** Sing: choose the singer (each with its test line to listen to, a built-in singer its voice reference; `preselected` is the song's last singer) and
  *  the sections to sing (every section with a melody at first; docs/superpowers/specs/2026-11-28-rap-like-singing-design.md). */
@@ -30,11 +31,11 @@ export function SingerDialog({
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent className={CONTENT}>
-        <div className="border-b border-line/60 px-5 py-4 pr-12">
+        <div className="shrink-0 border-b border-line/60 px-5 py-4 pr-12">
           <DialogTitle className="text-[17px] font-semibold text-white">Sing</DialogTitle>
           <DialogDescription className="mt-1 text-[13px] text-white/55">Who sings the vocals?</DialogDescription>
         </div>
-        <div className="flex flex-col gap-3 px-5 py-5 text-[14px]">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-5 text-[14px]">
           {singers.isPending ? <p className="text-white/55">Loading the singers…</p> : null}
           {singers.isError ? (
             <p className="text-err" role="alert">
@@ -42,6 +43,7 @@ export function SingerDialog({
             </p>
           ) : null}
           {singers.isSuccess && list.length === 0 ? <p className="text-white/70">You have no singers: add one on the Singers page.</p> : null}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {list.map((s) => (
             <label key={s.id} className={`flex flex-col gap-2 rounded-[10px] border p-3 ${selected === s.id ? 'border-white/50 bg-white/5' : 'border-line'}`}>
               <span className="flex items-center gap-3">
@@ -52,6 +54,7 @@ export function SingerDialog({
               <audio controls preload="none" src={singerSample(s).url} className="h-8 w-full" aria-label={`${s.name}: ${singerSample(s).what}`} />
             </label>
           ))}
+          </div>
           <fieldset className="mt-2 flex flex-col gap-2">
             <span className="flex items-center justify-between gap-3 text-[13px] text-white/60">
               Sections to sing (the others keep what they have)
@@ -71,7 +74,7 @@ export function SingerDialog({
             </div>
           </fieldset>
         </div>
-        <div className="flex justify-end gap-2 border-t border-line/60 px-5 py-4">
+        <div className="flex shrink-0 justify-end gap-2 border-t border-line/60 px-5 py-4">
           <button type="button" onClick={onClose} className="h-10 rounded-full px-4 text-[14px] text-white/70 hover:text-white">
             Cancel
           </button>
