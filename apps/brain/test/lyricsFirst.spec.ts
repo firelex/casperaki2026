@@ -273,7 +273,7 @@ describe("a melody style's lyrics", () => {
 });
 
 describe('sub-phrases (songs made with phrasing)', () => {
-  const SENTENCE = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
+  const SENTENCE = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. The singer pauses at each ' / ', so put it only where a speaker would pause too: between whole phrases, never inside one. Never between a word and the noun it describes ('the big / stuff' is wrong), and never after a word that leads into the next, such as 'the', 'a', 'my', 'to', 'for', 'in' or 'and'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
   const MARKED = {
     verse: ['Saw your phone / light up again', 'A name I do not know', 'You said / it was nothing', 'But I could see it show'],
     chorus: ['Cinnamon Boulevard / that is where we are', 'Dancing in the summer heat', 'Cinnamon Boulevard / that is where we are', 'Moving to the summer beat'],

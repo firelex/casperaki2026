@@ -117,7 +117,8 @@ export function draftSections(text: string): LyricsDraft['sections'] {
   return out;
 }
 
-const SUB_PHRASES_ASK = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
+// Owner 2026-12-08: the writer marked "We'd get the big / stuff done", and the singer rested between "big" and "stuff".
+const SUB_PHRASES_ASK = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. The singer pauses at each ' / ', so put it only where a speaker would pause too: between whole phrases, never inside one. Never between a word and the noun it describes ('the big / stuff' is wrong), and never after a word that leads into the next, such as 'the', 'a', 'my', 'to', 'for', 'in' or 'and'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
 const SUB_PHRASES_REPAIR = "Do not start or end a line with ' / ', and never put two in a row.";
 /** A line without its sub-phrase marks, as the checks read it. */
 const unmarked = (line: string) => line.replace(/\s*\/\s*/gu, ' ').trim();
