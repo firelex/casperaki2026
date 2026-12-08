@@ -33,6 +33,11 @@ ones - and I can listen and tell you what's best."
 - **A standing test per genre:** a table of real songs against many fresh songs (spread between songs, not only
   averages), so a change that helps one genre cannot quietly hurt another.
 
+- **Rule weights drawn per melody:** each time a melody is chosen, every key rule's weight is drawn afresh (and a rule
+  may sit out now and then), so songs lean on different rules and differ for that reason too (owner 2026-12-08: "We can
+  also weight rules/cut rules differently each time a melody is generated to create a variety"). The draws are
+  recorded with the melody, so a song regenerates as it was.
+
 ## Non-goals
 
 - New genres' banks: growing the real-song libraries (the transcription pilot) is separate.
