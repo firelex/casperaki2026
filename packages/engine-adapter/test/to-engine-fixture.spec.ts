@@ -619,6 +619,18 @@ describe('toEngineFixture (Keys + Pad)', () => {
     expect(pad.samples.length).toBe(17);
   });
 
+  it('mixes a piano lane not named Keys (the stand-in piano on "Vocal") as its own sound, not the wrapper synth pad', () => {
+    const song = makeBrainSongWithKeysAndPad();
+    const chorus = song.arrangement.chorus1 as unknown as { instruments: Record<string, boolean>; overrides: Record<string, unknown> };
+    chorus.instruments = { Drums: true, Vocal: true, Pad: true };
+    chorus.overrides = { Drums: chorus.overrides.Drums, Vocal: chorus.overrides.Keys, Pad: chorus.overrides.Pad };
+    (song.instrumentDefinitions[0] as { name: string }).name = 'Vocal';
+    const fixture = toEngineFixture(song, { brainHash: HASH, generatorParams: PARAMS });
+    const vocal = fixture.instruments.find((i) => (i.json as { name?: string }).name === 'Vocal')!.json as EmittedTonalInst & { lowLevelType: string; catalogId?: string };
+    expect(vocal.lowLevelType).toBe('keysAcousticPiano');
+    expect(vocal.catalogId).toBe('7f7952be598f9294');
+  });
+
   it('lowers brain Keys chord events with the default chordType voicing the engine requires', () => {
     const fixture = toEngineFixture(makeBrainSongWithKeysAndPad(), {
       brainHash: HASH,

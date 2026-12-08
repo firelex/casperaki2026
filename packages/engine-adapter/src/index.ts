@@ -956,6 +956,9 @@ function fixtureResolutionFor(
   }
 }
 
+/** The lane names the render path resolves a fixture family's sound by (emit-brain-roundtrip resolveFamily). */
+const FIXTURE_FAMILY_NAME = { bass: 'Bass', keys: 'Keys', pad: 'Pad' } as const;
+
 /** Clone a Phase-2 fixture wrapper (base-{bass,keys,pad}-inst.json) for one
  *  fixture-kind lane: repoint the wrapper id, remap the sample ids onto the
  *  lane's range, set the lane name. For the primary lane the lowLevelType +
@@ -983,10 +986,12 @@ function buildFixtureLaneInst(
     s.id = nextId++;
     s.vst = lane.vstId;
   }
-  if (lane.occurrence === 0) {
-    // Primary lane: keep the fixture default lowLevelType unless the resolver
-    // resolved a row; octave tracks the resolver entry id. Byte-identical to
-    // the pre-lane-model emission.
+  // Primary lane named after its family (Bass/Keys/Pad, the names the resolver looks up): lowLevelType + octave
+  // track the resolver verdict (byte-identical to the pre-lane-model emission). Any other lane, including a primary
+  // one with another name (the stand-in piano keeps the name "Vocal"), tracks its own def: the resolver never sees
+  // it, so it kept the wrapper's hardcoded type, and the Keys wrapper's synthsBrightPad mixed the piano 13 dB too
+  // quietly (2026-12-08).
+  if (lane.occurrence === 0 && lane.name === FIXTURE_FAMILY_NAME[lane.kind as 'bass' | 'keys' | 'pad']) {
     setResolvedLowLevelType(json, resolution);
     setOctaveAdjustment(json, resolution?.entryId);
   } else {
