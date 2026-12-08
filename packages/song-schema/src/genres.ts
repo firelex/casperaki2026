@@ -265,9 +265,10 @@ export const BUILD_ROLL_VOLUME_DB = 4;
 
 /** The track the melody plays on, on a piano, until it is sung (arrangement wordlessMelodyAsPiano; owner 2026-12-08:
  *  "Maybe the stand-in vocals should get their own lane"), and its starting level: it stands in for the lead, so it
- *  starts 6 dB up (the piano's own level left it about 10 dB under the mix: "audible now, but barely so"). */
+ *  starts 10 dB up (the piano's own level left it about 10 dB under the mix: "audible now, but barely so"; at +6 dB
+ *  "Can we do the piano louder?"). */
 export const STAND_IN_PIANO_TRACK = 'Stand-in piano';
-export const STAND_IN_PIANO_VOLUME_DB = 6;
+export const STAND_IN_PIANO_VOLUME_DB = 10;
 
 /** The mix a new song of a genre starts with, on the lanes it has: its recipe's mix, and in the EDM family every build
  *  roll 4 dB up. Undefined: the standard mix. */
