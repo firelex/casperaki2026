@@ -77,3 +77,17 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | Genre | Song | Section | Source limitation |
 |---|---|---|---|
 | dance | Sweet Nothing | All requested sections | Interactive edition 96000 is a semitone above the original recording. The other PASS edition, 114978, is listed as PDF-only and its score was not verified. |
+
+## Round 3 latin
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| latin | Bésame mucho | All requested sections | The matching Luis Miguel edition 1236710 renders as a raster PDF. The vocal line was not fully verified. |
+| latin | Calma | All requested sections | The PASS catalogue did not return a matching Pedro Capó vocal or lead-sheet edition. |
+| latin | Duele el corazón | All requested sections | The PASS catalogue did not return a matching vocal or lead-sheet edition under the title or artist. |
+| latin | El mismo sol | All requested sections | The PASS catalogue did not return a matching vocal or lead-sheet edition under the title or artist. |
+| latin | La Bicicleta | All requested sections | PASS lead sheet 1154293 is a raster view. A full bar-by-bar vocal reading was not verified. |
+| latin | La gozadera | All requested sections | The PASS catalogue did not return a matching vocal or lead-sheet edition under the title or artist. |
+| latin | Loca | All requested sections | The 106605 edition is the Dizzee Rascal recording and is raster-only. The interactive Loca Por Ti score is a different song. |
+| latin | Sofia | All requested sections | The matching PASS results are piano-only arrangements (1756922 and 1756919) without a verified sung staff. |
+| latin | Tusa | All requested sections | PASS edition 1042346 is a piano-only arrangement with no vocal lyric line. |
