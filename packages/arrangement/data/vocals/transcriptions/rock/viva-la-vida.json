@@ -623,6 +623,242 @@
         }
       ],
       "notes": "Bar 1 is the Db5 bar at the segno sign on page 4 (\"hear Jerusalem bells a-ringing\"); bar 0 is the bar before it (\"of sand. I\"), whose last eighth holds the pickup \"I\". Notes tied over a bar line (\"bells\", \"choirs\", \"sword\", \"for-\") are counted in the bar where they start."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "Oh,"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Ab5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 4,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Db5",
+              "start": 0
+            },
+            {
+              "chord": "Eb7sus",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "oh,"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Ab5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.5,
+              "length": 4,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            },
+            {
+              "chord": "Fm",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "oh,"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Ab5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 4,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Db5",
+              "start": 0
+            },
+            {
+              "chord": "Eb7sus",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "oh,"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Ab5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.5,
+              "length": 4,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            },
+            {
+              "chord": "Fm",
+              "start": 3.5
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 70–77. The wordless vocal bridge follows the instrumental buildup."
     }
   ],
   "notes": "No viewable Lead Sheet / Fake Book by the publisher is on the site (only a PDF-only Real Book edition). Marked \"Moderately\", quarter note = 133. The score is in Ab (four flats), not the recorded key (our earlier record said G at 138 bpm); the song is written here as the sheet gives it. Pitches are as written in treble clef; the singer is a man and sounds an octave lower. The chord changes are anticipated by an eighth note (written on beat 3.5 of the bar before). Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's flats were applied by hand."
