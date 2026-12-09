@@ -19,3 +19,15 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | Dark Horse (Katy Perry) | Bridge | Juicy J’s rap bridge is scored with unpitched noteheads. |
 | Die Young (Kesha) | Verse, partial | The source uses unpitched noteheads for most of the verse. Two short pitched phrases are included. |
 | We R Who We R (Kesha) | Verse | The score directs the singer to additional rap lyrics and provides no pitched verse melody. |
+
+## Round 2 latin sections
+
+| Song | Section | Source limitation |
+|---|---|---|
+| Danza Kuduro (Don Omar) | Song | The score labeled Piano Chords/Lyrics (2041845) is an instrumental arrangement with chord clusters and no printed lyrics or separate sung line. |
+| Bailamos (Enrique Iglesias) | Song | The matching Kirby Shaw score (89907) is a SATB adaptation. The separate lead sheet listing is a different composition by Miho Wada. |
+| Suavemente (Elvis Crespo) | Song | Sheet Music Direct marks the vocal edition 415623 unavailable in the account’s country and only displays a preview. |
+| Chantaje (Shakira) | Song | No matching edition appeared in the catalogue search. |
+| Taki Taki (DJ Snake) | Song | The catalogue search returned unrelated titles and no matching vocal edition. |
+| Mi Gente (J Balvin & Willy William) | Chorus | The score labels the instrumental hook Chorus. No pitched lead vocal appears in that section. |
+| Maria Maria (Santana) | Pre-chorus transition | The transition into the first chorus reprise is shown as a spoken chant. |
