@@ -1,0 +1,469 @@
+{
+  "title": "Jingle Bells",
+  "artist": "James Pierpont",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "16561",
+  "key": "A",
+  "mode": "major",
+  "timeSignature": "2/2",
+  "tempo": 120,
+  "noBridge": true,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1,
+              "syllable": "Dash"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 1,
+              "syllable": "through"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 2,
+              "syllable": "snow"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1,
+              "syllable": "one"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "horse"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 1,
+              "syllable": "o"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "pen"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 2,
+              "syllable": "sleigh,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1,
+              "syllable": "o’er"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "the"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1,
+              "syllable": "fields"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 1,
+              "syllable": "we"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 2,
+              "syllable": "go,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "laugh"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "all"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 1,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 2,
+              "syllable": "way."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 1–8."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 1,
+              "syllable": "Jin"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "gle"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 2,
+              "syllable": "bells,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 1,
+              "syllable": "jin"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "gle"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 2,
+              "syllable": "bells,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 1,
+              "syllable": "jin"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "gle"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "all"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 4,
+              "syllable": "way."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1,
+              "syllable": "Oh,"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "what"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "fun"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "it"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1,
+              "syllable": "is"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "to"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1,
+              "syllable": "ride"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 1,
+              "syllable": "one"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 1,
+              "syllable": "horse"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 1,
+              "syllable": "o"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 1,
+              "syllable": "pen"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 2,
+              "syllable": "sleigh!"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 2,
+              "syllable": "Hey!"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 17–24."
+    }
+  ],
+  "notes": "The dashing section is Verse and the recurring title is Chorus."
+}
