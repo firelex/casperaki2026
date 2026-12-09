@@ -472,8 +472,8 @@ export function chooseMelody(r: ChooseRequest): Chosen {
         continue;
       }
       // Schlager variety: a new melody is another tune, not the old one's shape again, nor its first line's shape in its
-      // register.
-      if (profile && r.not && Object.entries(melodies).some(([part, m]) => r.not![part] && (r.not![part]!.shape.id === m.shape.id || !newEnough(m.notes, r.not![part]!.notes, bars)))) {
+      // register. A new rhythm keeps its tune (r.keep.shape): only its rhythm is new.
+      if (profile && r.not && !r.keep?.shape && Object.entries(melodies).some(([part, m]) => r.not![part] && (r.not![part]!.shape.id === m.shape.id || !newEnough(m.notes, r.not![part]!.notes, bars)))) {
         dropped.same++;
         continue;
       }
