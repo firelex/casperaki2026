@@ -1,0 +1,749 @@
+{
+  "title": "Beyond the Sea",
+  "artist": "Bobby Darin",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "182347",
+  "key": "F",
+  "mode": "major",
+  "timeSignature": "2/2",
+  "tempo": 96,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 3,
+              "length": 1,
+              "syllable": "Some"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 6,
+              "syllable": "where"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "be"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "yond"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "C",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 3,
+              "syllable": "sea"
+            },
+            {
+              "pitch": "F4",
+              "start": 3,
+              "length": 1,
+              "syllable": "some"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "Dm",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 2,
+              "syllable": "-where"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "wait"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "for"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "C",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 6,
+              "syllable": "me,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "A7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "my"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "lov"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "er"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            },
+            {
+              "chord": "C7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "stands"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "F4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "gold"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "en"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "Dm",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 5,
+              "syllable": "sands"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 2–9. Bar 0 contains the vocal pickup."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "It’s"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 6,
+              "syllable": "far"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            },
+            {
+              "chord": "F#m7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "be"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "yond"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            },
+            {
+              "chord": "E7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 3,
+              "syllable": "star"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 1,
+              "syllable": "it’s"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            },
+            {
+              "chord": "F#m7",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 2,
+              "syllable": "near"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "be"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "yond"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            },
+            {
+              "chord": "E7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 6,
+              "syllable": "moon,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 6,
+              "syllable": "know"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            },
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "be"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "yond"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "G7",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 26–33. Bar 0 contains the vocal pickup."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 3,
+              "length": 1,
+              "syllable": "We’ll"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 6,
+              "syllable": "meet"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "be"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "yond"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "C7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 3,
+              "syllable": "shore,"
+            },
+            {
+              "pitch": "F4",
+              "start": 3,
+              "length": 1,
+              "syllable": "we’ll"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "Dm",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 2,
+              "syllable": "kiss"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "just"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "as"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "be"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "C7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 6,
+              "syllable": "fore,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "A7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "hap"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "py"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "we’ll"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            },
+            {
+              "chord": "C7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "F4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "yond"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "Dm",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 5,
+              "syllable": "sea"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 38–45. Bar 0 contains the vocal pickup."
+    }
+  ],
+  "notes": "The first A is Verse, the contrasting midsection is Bridge, and the returning A is Chorus."
+}
