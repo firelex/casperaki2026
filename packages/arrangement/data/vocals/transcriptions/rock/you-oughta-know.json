@@ -1,0 +1,633 @@
+{
+  "title": "You oughta know",
+  "artist": "Alanis Morissette",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "183493",
+  "key": "F#",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 100,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B3",
+              "start": 2,
+              "length": 1,
+              "syllable": "want"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m7(4)",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "F#3",
+              "start": 1,
+              "length": 1,
+              "syllable": "know"
+            },
+            {
+              "pitch": "F#3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "that"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "B3",
+              "start": 2,
+              "length": 1,
+              "syllable": "hap"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "py"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B/F#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "for"
+            },
+            {
+              "pitch": "F#3",
+              "start": 1,
+              "length": 1,
+              "syllable": "you"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B3",
+              "start": 2,
+              "length": 1,
+              "syllable": "wish"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "noth"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F#3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "F#3",
+              "start": 1,
+              "length": 1,
+              "syllable": "but"
+            },
+            {
+              "pitch": "F#3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "best"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "for"
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "F#3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "both"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B/F#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "An"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "old"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "er"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "The verse is the start of the song: bar 1 is the first bar (F#m7(4), \"I want you to know\"), on the downbeat; no pickup. Notes tied over a bar line (\"you\", \"py\", \"noth-\", \"best\") are counted in the bar where they start. Bar 8 ends with \"An older\", the pickup into the pre-chorus."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "An"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "old"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "er"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "ver"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "sion"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "she"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "per"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "vert"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ed"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "Would"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "she"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "go"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "down"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B/F#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "ter"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "Does"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "she"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "speak"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "el"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "o"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "quent"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "would"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "she"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "have"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "by"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "sure"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "she'd"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "make"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "real"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ex"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "cel"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "lent"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B/F#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "moth"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "er"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "'Cause"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Taken to be the part after the first verse (\"An older version of me, is she perverted like me?\"), which leads into the chorus (\"'Cause the love that you gave\"); the score does not label sections. Bar 0 is the last bar of the verse, holding the pickup \"An older\"; bar 1 is the F#m7 bar (\"version of me\"). Bar 8 ends with \"'Cause the\", the pickup into the chorus at the segno."
+    }
+  ],
+  "notes": "Publisher lead sheet (Hal Leonard). Marked \"Moderate Rock\", quarter note = 100 (our earlier record said 106). The key signature is three sharps (A major / F# minor); the song alternates F#m7 and B/F# and centres on F# minor, so it is written as F# minor (our earlier record said A, the same key signature). The verse and pre-chorus have two verses of lyrics; the first is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F#, C#, G# were applied by hand."
+}
