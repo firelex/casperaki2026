@@ -1,0 +1,404 @@
+{
+  "title": "There goes my baby",
+  "artist": "Usher",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "76213",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 78,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "There"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "goes"
+            },
+            {
+              "pitch": "E5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "B5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "A5",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "by"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            },
+            {
+              "chord": "Fmaj7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 1,
+              "syllable": "Ooh"
+            },
+            {
+              "pitch": "E5",
+              "start": 1,
+              "length": 1,
+              "syllable": "girl"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "look"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "at"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "you",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "Hey"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "don't"
+            },
+            {
+              "pitch": "E5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "know"
+            },
+            {
+              "pitch": "B5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "how"
+            },
+            {
+              "pitch": "A5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "good"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "it"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            },
+            {
+              "chord": "Fmaj7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "feels"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "call"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 1,
+              "syllable": "girl"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "There"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "goes"
+            },
+            {
+              "pitch": "E5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "B5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "C6",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "by"
+            },
+            {
+              "pitch": "A5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            },
+            {
+              "chord": "Fmaj7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.25,
+              "length": 0.75,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Lov"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "in'"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "'ry"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 1,
+              "syllable": "do"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fmaj9",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "ooh"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "girl"
+            },
+            {
+              "pitch": "G5",
+              "start": 2,
+              "length": 1,
+              "syllable": "look"
+            },
+            {
+              "pitch": "G5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "at"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the bar at the segno sign on page 2 (\"There goes my baby\"), on the downbeat; no pickup. Bar 2 has two voices: the upper one sings the echo \"(Ooh, girl, look at you)\" and the lower one has rests and then \"Hey\" on the last sixteenth; both are written here, the upper \"you\" (C#5, tied into bar 3 as a half note in the score) is shortened to make room for \"Hey\" and marked unsure. Notes tied over a bar line (\"it\", the end of \"by\" in bar 5, \"you\" in bar 8) are counted in the bar where they start. Bar 6 is a melisma on \"by\" (A5 tied in, then G5 F5 D5 E5) followed by a half rest; the G chord symbol sits over the middle of the bar."
+    }
+  ],
+  "notes": "Taken to be Usher's \"There Goes My Baby\" (2010, urban, 78 bpm); The Drifters' song of the same name is a different song. No Lead Sheet / Fake Book of Usher's song is on the site. Marked \"Moderate groove\", quarter note = 78. No sharps or flats in the key signature; the chords loop A - Fmaj7 - G, with C#5 printed as an accidental. Pitches are as written in treble clef; the high notes (up to C6) are Usher's falsetto, written at this octave in the score. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+}
