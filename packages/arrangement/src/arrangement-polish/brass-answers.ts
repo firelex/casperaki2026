@@ -9,10 +9,12 @@
 //   - while the vocal sings, the brass is silent;
 //   - a gap of a beat or more after a line: a stab on the first beat after the line ends (on the line's end when it
 //     ends on a beat), a beat long at most, ending before the next line starts;
-//   - a break of a bar or more: a second stab two beats after the first (accents, not a phrase: owner 2026-12-08, "it
-//     should also be accents based on the original pattern, not a whole phrase");
-//   - each stab is the pattern's own voicing (its notes in that bar, the hit nearest the stab's beat), on the chord at
-//     the stab's beat: the pattern decides how the brass sounds, the vocal when it plays;
+//   - every other answer in a section, where it has a beat and a half of room, and every answer in a break of a bar or
+//     more, is a bit more (owner 2026-12-09: "We always have a single stab now - maybe every other time, space
+//     permitting, we can have a bit more"): the pattern's first hits (three at most) with their spacing, from the
+//     answer's beat, as many as fit before the next line (accents from the pattern, not a phrase: owner 2026-12-08);
+//   - a stab is the pattern's own voicing (its notes in that bar, the hit nearest the stab's beat), a bigger answer the
+//     voicings of its hits, each on the chord at its beat: the pattern decides how the brass sounds, the vocal when;
 //   - a section nobody sings in keeps its pattern as written.
 // The brass also plays in every chorus (Schlager's legacy roster brought brass in only as a verse's extra part).
 // Only songs with the mark (BRASS_ANSWERS_PARAM: fresh Schlager songs); others keep the rule they were made with.
@@ -35,15 +37,20 @@ const MIN_GAP = 1;
 /** A stab's longest length, and its shortest (beats). */
 const STAB = 1;
 const MIN_STAB = 0.5;
-/** A break this long (beats) gets a second stab, this many beats after the first. */
+/** A break this long (beats) always gets the bigger answer. */
 const LONG_BREAK = 4;
-const SECOND_STAB_AFTER = 2;
+/** The room (beats) a bigger answer needs, and its most hits. */
+const BIG_ROOM = 1.5;
+const BIG_HITS = 3;
 const EPS = 1e-9;
 
 export interface Answer {
   /** Beats from the section's start (a whole beat). */
   readonly at: number;
-  readonly length: number;
+  /** Beats until the next line starts (or the section ends). */
+  readonly room: number;
+  /** A bit more than one stab: the pattern's first hits. */
+  readonly big: boolean;
 }
 
 /** The lead's sounding stretches in a section, merged where they touch or overlap, in beats from its start. */
@@ -67,8 +74,8 @@ function sungSpans(lead: readonly VocalBar[]): [number, number][] {
   return spans;
 }
 
-/** Where the brass answers a section's lead (`bars` bars long): one stab per breath of a beat or more, two in a break
- *  of a bar or more. Empty when nothing is sung. */
+/** Where the brass answers a section's lead (`bars` bars long): once per breath of a beat or more, every other answer
+ *  (with room) and every break of a bar or more a bigger one. Empty when nothing is sung. */
 export function brassAnswers(lead: readonly VocalBar[], bars: number): Answer[] {
   const spans = sungSpans(lead);
   const end = bars * BEATS_PER_BAR;
@@ -76,13 +83,11 @@ export function brassAnswers(lead: readonly VocalBar[], bars: number): Answer[] 
   spans.forEach(([, lineEnd], i) => {
     const next = Math.min(spans[i + 1]?.[0] ?? end, end);
     if (next - lineEnd < MIN_GAP - EPS) return;
-    const stab = (at: number) => {
-      const room = next - at;
-      if (room >= MIN_STAB - EPS) out.push({ at, length: Math.min(STAB, room) });
-    };
-    const first = Math.ceil(lineEnd - EPS);
-    stab(first);
-    if (next - lineEnd >= LONG_BREAK - EPS) stab(first + SECOND_STAB_AFTER);
+    const at = Math.ceil(lineEnd - EPS);
+    const room = next - at;
+    if (room < MIN_STAB - EPS) return;
+    const turn = out.length % 2 === 1 || next - lineEnd >= LONG_BREAK - EPS;
+    out.push({ at, room, big: turn && room >= BIG_ROOM - EPS });
   });
   return out;
 }
@@ -96,17 +101,30 @@ const hitsOf = (bar: BarPattern | undefined): [number, Event[]][] =>
     .filter(([, evs]) => evs.length > 0)
     .sort((x, y) => x[0] - y[0]);
 
-/** The voicing a stab in bar `b` at `beat` takes: the pattern's hit nearest it in that bar, else in the nearest bar
- *  that has one (undefined when the pattern is empty). */
-function voicingFor(pattern: readonly BarPattern[], b: number, beat: number): Event[] | undefined {
+/** The pattern's hits an answer in bar `b` draws on: that bar's, else the nearest bar's that has some (empty when the
+ *  pattern is). */
+function hitsNear(pattern: readonly BarPattern[], b: number): [number, Event[]][] {
   for (let d = 0; d < pattern.length; d++) {
     for (const k of d === 0 ? [b] : [b - d, b + d]) {
       const hits = hitsOf(pattern[k]);
-      if (hits.length === 0) continue;
-      return hits.reduce((best, h) => (Math.abs(h[0] - beat) < Math.abs(best[0] - beat) ? h : best))[1];
+      if (hits.length > 0) return hits;
     }
   }
-  return undefined;
+  return [];
+}
+
+/** An answer's hits as [beat from the section's start, the pattern's events, length]: one stab (the pattern's hit
+ *  nearest the beat), or for a bigger one the pattern's first hits with their spacing, as many as fit. */
+function answerHits(answer: Answer, hits: readonly [number, Event[]][]): [number, Event[], number][] {
+  const beat = answer.at % BEATS_PER_BAR;
+  if (answer.big) {
+    const fit = hits.map(([at, evs]) => [at - hits[0]![0], evs] as const).filter(([o]) => o + MIN_STAB <= answer.room + EPS).slice(0, BIG_HITS);
+    if (fit.length >= 2) {
+      return fit.map(([o, evs], i) => [answer.at + o, evs, Math.min(STAB, (fit[i + 1]?.[0] ?? answer.room) - o)]);
+    }
+  }
+  const nearest = hits.reduce((best, h) => (Math.abs(h[0] - beat) < Math.abs(best[0] - beat) ? h : best));
+  return [[answer.at, nearest[1], Math.min(STAB, answer.room)]];
 }
 
 /** A section's brass: the answers to its lead in the pattern's voicing (`chords`: each bar's chord per beat). A section
@@ -115,19 +133,21 @@ export function brassAnswerBars(pattern: readonly BarPattern[], lead: readonly V
   const answers = brassAnswers(lead, pattern.length);
   if (sungSpans(lead).length === 0) return pattern as BarPattern[];
   const out: BarPattern[] = pattern.map(() => ({ notes: {} }) as BarPattern);
-  for (const { at, length } of answers) {
-    const b = Math.floor(at / BEATS_PER_BAR);
-    const beat = at - b * BEATS_PER_BAR;
-    const voicing = voicingFor(pattern, b, beat);
-    if (!voicing) continue;
-    const barChords = chords[b];
-    const chord = barChords?.[Math.min(barChords.length - 1, Math.floor(beat))];
-    if (!chord) throw new Error(`brass answers: bar ${b + 1} has no chord at beat ${beat + 1}`);
-    const events = voicing.map((e) => {
-      if (e['type'] !== 'noteRelative') throw new Error(`brass answers: the brass pattern has a "${String(e['type'])}" note; answers re-chord noteRelative notes only`);
-      return { ...e, chord, duration: length };
-    });
-    (out[b]!.notes as Record<string, unknown[]>)[formatBarBeat(beat)] = events;
+  for (const answer of answers) {
+    const hits = hitsNear(pattern, Math.floor(answer.at / BEATS_PER_BAR));
+    if (hits.length === 0) continue;
+    for (const [at, voicing, length] of answerHits(answer, hits)) {
+      const b = Math.floor(at / BEATS_PER_BAR);
+      const beat = at - b * BEATS_PER_BAR;
+      const barChords = chords[b];
+      const chord = barChords?.[Math.min(barChords.length - 1, Math.floor(beat))];
+      if (!chord) throw new Error(`brass answers: bar ${b + 1} has no chord at beat ${beat + 1}`);
+      const events = voicing.map((e) => {
+        if (e['type'] !== 'noteRelative') throw new Error(`brass answers: the brass pattern has a "${String(e['type'])}" note; answers re-chord noteRelative notes only`);
+        return { ...e, chord, duration: length };
+      });
+      (out[b]!.notes as Record<string, unknown[]>)[formatBarBeat(beat)] = events;
+    }
   }
   return out;
 }
