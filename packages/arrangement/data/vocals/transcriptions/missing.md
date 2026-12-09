@@ -136,3 +136,12 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 |---|---|---|---|
 | bigBand | Hit the Road Jack | All requested sections | Easy Piano 110882 is transposed and mixes melody with accompaniment on the upper staff. The alternative vocal editions are PDF-only and have not been verified. |
 | bigBand | Mack the Knife | All requested sections | The interactive Bobby Darin editions 377291, 31958 and 94750 start in C. The recording begins in B-flat and modulates upward. |
+
+## Round 3 children
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| children | Do-Re-Mi | All requested sections | The stage vocal edition 16758 uses 2/4. |
+| children | If You're Happy and You Know It | All requested sections | Right-hand melody edition 76560 uses 6/8. The 4/4 lead sheet 39574 displays as a raster and its full note reading was not verified. |
+| children | The Ants Go Marching | All requested sections | Interactive edition 525232 uses 6/8. The alternate lead sheet 2325164 failed to load. |
+| children | Twinkle, Twinkle, Little Star | All requested sections | The vocal editions 69245 and 1258073 use 2/4. The 4/4 classical piano variation does not supply a sung line. |
