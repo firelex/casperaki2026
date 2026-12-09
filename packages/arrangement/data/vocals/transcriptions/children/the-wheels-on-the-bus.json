@@ -1,0 +1,244 @@
+{
+  "title": "The Wheels on the Bus",
+  "artist": "Traditional",
+  "arrangement": "Easy Piano",
+  "productId": "444984",
+  "key": "Bb",
+  "mode": "major",
+  "timeSignature": "2/2",
+  "tempo": 176,
+  "noBridge": true,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "Bb3",
+              "start": 3,
+              "length": 1,
+              "syllable": "The"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "wheels"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "bus"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "go"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0,
+              "length": 1,
+              "syllable": "round"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "and"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 2,
+              "syllable": "round,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "round"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "and"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 2,
+              "length": 2,
+              "syllable": "round,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1,
+              "syllable": "round"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 1,
+              "syllable": "and"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "round."
+            },
+            {
+              "pitch": "Bb3",
+              "start": 3,
+              "length": 1,
+              "syllable": "The"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "wheels"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "bus"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "go"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0,
+              "length": 1,
+              "syllable": "round"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "and"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 2,
+              "syllable": "round,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 2,
+              "syllable": "All"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 2,
+              "length": 1,
+              "syllable": "through"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 3,
+              "length": 1,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 3,
+              "syllable": "town."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 2–9. Bar 0 contains the vocal pickup."
+    }
+  ],
+  "notes": "Easy Piano with lyrics. The last printed partial bar completes the opening quarter-note pickup."
+}
