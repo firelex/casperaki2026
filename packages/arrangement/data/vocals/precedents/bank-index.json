@@ -18,6 +18,7 @@
     "rhythmic-urban":       { "file": "mlDataRaw-rhythmic-urban.json" },
     "rhythmic-rock":        { "file": "mlDataRaw-rhythmic-rock.json" },
     "real-ballad":          { "file": "mlDataRaw-real-ballad.json" },
+    "real-brightPop":       { "file": "mlDataRaw-real-brightPop.json" },
     "real-dance":           { "file": "mlDataRaw-real-dance.json" },
     "real-latin":           { "file": "mlDataRaw-real-latin.json" },
     "real-organicVibes":    { "file": "mlDataRaw-real-organicVibes.json" },
