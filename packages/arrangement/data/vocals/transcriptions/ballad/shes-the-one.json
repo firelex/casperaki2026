@@ -292,6 +292,401 @@
         }
       ],
       "notes": "The chorus (\"And if there's somebody calling me on, she's the one\", sung twice) starts at the Cm7 bar; \"And if there's some-\" is the pickup in bar 0, after the end of the verse's \"free\" melisma, which is left out. Bars 3 to 7 are inside the first ending (\"1.\" and \"1. cont.\"), which continues onto page 2. Bar 8 ends with \"We were young\", the pickup back into the next verse."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "When"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "get"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "where"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 0.25,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "na"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "go"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "and"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "know"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "things"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "na"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "know"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "you're"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 1.0,
+              "length": 1.5,
+              "syllable": "smil"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.75,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.25,
+              "length": 0.75,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb11",
+              "start": 0
+            },
+            {
+              "chord": "Bb7",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "When"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "you've"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "said"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "what"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 0.25,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "na"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "say"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "and"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "know"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "way"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "na"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "play"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "it"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm/D",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "you'll"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "so"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "high"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you'll"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "be"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "fly"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F11",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "The bridge is the contrasting passage after the second chorus. The first appearance starts at E-flat on page 3 of the Piano, Vocal & Guitar Chords edition (product 111295), which was used to measure the SVG noteheads and beams. The lead sheet also contains this passage. Chord positions in bars 4 and 6 are estimated from their alignment. The bridge returns later through the coda. No distinct pre-chorus separates the verse from the chorus."
     }
   ],
   "notes": "Publisher lead sheet (Music Sales). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
