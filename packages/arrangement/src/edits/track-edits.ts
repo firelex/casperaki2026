@@ -159,7 +159,7 @@ export function editTrack(working: Song, op: TrackEditRequest): { song: Song; tr
   if (op.kind === 'setDrumSound') return setDrumSound(working, op.role, op.soundId);
   const params = generatorParams(working);
   const existing = recordedTrackEdits(params.params);
-  if (isBrassPairEdit(working, params, op)) return editBrassPair(working, params, existing, op);
+  if (isBrassPairEdit(working, params, existing, op)) return editBrassPair(working, params, existing, op);
   const names = new Set(namesTaken(working));
   const sectionNames = working.songStructure.map((s) => s.name);
 
@@ -243,7 +243,7 @@ export function editTrack(working: Song, op: TrackEditRequest): { song: Song; tr
 /** Whether an edit acts on a brass pair (arrangement-polish/brass-writer): brass on a song with the brass writer mark,
  *  or brass added to a song of a genre without a brass style that has no brass yet (it gets the mark), unless the song
  *  opts out (the mark set to false). */
-function isBrassPairEdit(working: Song, params: GenerateParams, op: Exclude<TrackEditRequest, { kind: 'setDrumSound' }>): boolean {
+function isBrassPairEdit(working: Song, params: GenerateParams, existing: readonly RecordedTrackEdit[], op: Exclude<TrackEditRequest, { kind: 'setDrumSound' }>): boolean {
   const family = op.kind === 'addTrack' ? op.family : laneFamilyOf(op.track);
   if (family !== 'popBrass') return false;
   const mark = params.params?.[BRASS_WRITER_PARAM];
@@ -253,7 +253,9 @@ function isBrassPairEdit(working: Song, params: GenerateParams, op: Exclude<Trac
   return (
     op.kind === 'addTrack' &&
     !BRASS_WRITER_GENRES.has(baseGenre(params.genre)) &&
-    !working.instrumentDefinitions.some((d) => laneFamilyOf(d.name) === 'popBrass')
+    !working.instrumentDefinitions.some((d) => laneFamilyOf(d.name) === 'popBrass') &&
+    // an older single brass track the user added (and perhaps removed) stays recorded: such a song keeps pattern brass
+    !existing.some((e) => e.kind === 'addTrack' && e.family === 'popBrass')
   );
 }
 

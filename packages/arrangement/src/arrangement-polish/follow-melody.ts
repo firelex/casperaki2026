@@ -28,7 +28,7 @@
 // pattern follows too: the generator still writes it (owner 2026-12-07, "If I could be boss": its strings and brass
 // had new sounds and patterns and were to follow the melody).
 
-import { brassWriterOn } from './brass-writer/index.js';
+import { BRASS_WRITER_PARAM, brassWriterOn } from './brass-writer/index.js';
 import { formatBarBeat, parseBarBeat, type Rng } from '@casperaki/music-theory';
 
 import type { GeneratorContext } from '../context.js';
@@ -200,8 +200,10 @@ const familyOfGroup = (group: string): string => (group.endsWith('Guitars') ? 'g
  */
 export function followsMelodyTrack(song: Song, track: string): boolean {
   const params = (song.generator?.params as { params?: Record<string, unknown> } | undefined)?.params;
-  if (params?.[FOLLOW_MELODY_PARAM] !== true) return false;
   const def = song.instrumentDefinitions.find((d) => d.name === track);
+  // The brass writer's brass is written from the melody, so it follows it in every song that has the writer's mark.
+  if (params?.[BRASS_WRITER_PARAM] === true && def?.instrumentGroup === 'popBrass') return true;
+  if (params?.[FOLLOW_MELODY_PARAM] !== true) return false;
   // A track without a catalog family (an uploaded or recorded track) is not the generator's: it follows nothing.
   if (!def || def.instrumentGroup === undefined || def.instrumentGroup === 'Vocal') return false;
   const family = familyOfGroup(def.instrumentGroup);

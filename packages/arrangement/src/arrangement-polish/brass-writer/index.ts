@@ -17,7 +17,7 @@ import { BRASS_LONG_LANE, BRASS_STABS_LANE, brassRoleOf, isSoloBrass } from '../
 import type { SelectionResult } from '../../selection/types.js';
 import type { VocalResult } from '../../vocals/types.js';
 import { segmentType, type SegmentType } from '../segment-type.js';
-import { latinAccentsOf } from './latin-accents.js';
+import { accentsIn } from './latin-accents.js';
 import { brassStyleFor, pickVariant, type BrassStyle, type BrassVariant } from './styles.js';
 import { writeBrassSection } from './write.js';
 
@@ -106,13 +106,19 @@ export function brassSections(ctx: GeneratorContext, selection: SelectionResult)
   return { ...selection, instruments: anywhere ? selection.instruments : selection.instruments.filter((i) => !brass.includes(i.lane)), segments };
 }
 
-/** The Latin drums' accents in the song's first chorus (or its first section, in a song without a chorus). */
+/** The Latin drums' accents of the song's main accented groove: its first chorus's, or where the chorus groove has
+ *  no accent drum (kick, hats and ride only), the first section's in song order whose groove has. Throws when no
+ *  section's drums have an accent. */
 function songAccents(selection: SelectionResult, patterns: PatternResult): number[] {
   const drumLane = selection.instruments.find((i) => i.family === 'drums')?.lane;
   if (!drumLane) throw new Error('brass writer: Latin brass needs the drums, and the song has none');
-  const groove = patterns.segments.find((s) => segmentType(s.segmentName) === 'chorus' && s.lanes[drumLane]) ?? patterns.segments.find((s) => s.lanes[drumLane]);
-  if (!groove) throw new Error('brass writer: Latin brass needs the drums, which play in no section');
-  return latinAccentsOf(groove.lanes[drumLane]!.bars);
+  const order = [...patterns.segments.filter((s) => segmentType(s.segmentName) === 'chorus'), ...patterns.segments.filter((s) => segmentType(s.segmentName) !== 'chorus')];
+  for (const seg of order) {
+    const drums = seg.lanes[drumLane];
+    const accents = drums ? accentsIn(drums.bars) : [];
+    if (accents.length > 0) return accents;
+  }
+  throw new Error('brass writer: Latin brass needs drum accents (snare, rim, clap or snap), and no section of the song has any');
 }
 
 /** The brass lanes' bars in every section they play in, from the written lead melody (`vocals`), the chords and (Latin)

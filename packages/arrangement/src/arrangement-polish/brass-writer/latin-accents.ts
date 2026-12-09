@@ -11,8 +11,16 @@ import { BEATS_PER_BAR } from './breaths.js';
 const ACCENT_NOTES: ReadonlySet<number> = new Set([38, 40, 37, 39, 31]);
 export const CYCLE_BEATS = 2 * BEATS_PER_BAR;
 
-/** The beats (0–8, a two-bar cycle) where the drum part's first two bars hit an accent drum; a one-bar part repeats. */
+/** The beats (0–8, a two-bar cycle) where the drum part's first two bars hit an accent drum; a one-bar part repeats.
+ *  Throws when there are none. */
 export function latinAccentsOf(drumBars: readonly BarPattern[]): number[] {
+  const out = accentsIn(drumBars);
+  if (out.length === 0) throw new Error(`brass writer: the Latin drums have no accents (no snare, rim, clap or snap in their first two bars): ${JSON.stringify(drumBars.slice(0, 2))}`);
+  return out;
+}
+
+/** The accent beats of a drum part, as latinAccentsOf, empty when it has none (a groove of kick, hats and ride). */
+export function accentsIn(drumBars: readonly BarPattern[]): number[] {
   const first = drumBars[0];
   if (!first) throw new Error('brass writer: the Latin drum part has no bars');
   const two = [first, drumBars[1] ?? first];
@@ -22,6 +30,5 @@ export function latinAccentsOf(drumBars: readonly BarPattern[]): number[] {
       if ((evs ?? []).some((e) => e.type === 'note' && ACCENT_NOTES.has(Number((e as { note: unknown }).note)))) out.add(b * BEATS_PER_BAR + parseBarBeat(key));
     }
   });
-  if (out.size === 0) throw new Error(`brass writer: the Latin drums have no accents (no snare, rim, clap or snap in their first two bars): ${JSON.stringify(two)}`);
   return [...out].sort((a, b) => a - b);
 }
