@@ -1,0 +1,256 @@
+{
+  "title": "Baby Shark",
+  "artist": "Pinkfong",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "473952",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 116,
+  "noBridge": true,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "Ba"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "by"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "shark,"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "do."
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "Ba"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "by"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "shark,"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "do."
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "Ba"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "by"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "shark,"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "do"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "do."
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "Ba"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "by"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "shark."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            },
+            {
+              "chord": "N.C.",
+              "start": 1
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 2–5. Bar 0 contains the vocal pickup."
+    }
+  ],
+  "notes": "The recurring title tune is Chorus. Where shown, the contrasting melody is Verse."
+}
