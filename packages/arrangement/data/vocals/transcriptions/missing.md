@@ -91,3 +91,12 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | latin | Loca | All requested sections | The 106605 edition is the Dizzee Rascal recording and is raster-only. The interactive Loca Por Ti score is a different song. |
 | latin | Sofia | All requested sections | The matching PASS results are piano-only arrangements (1756922 and 1756919) without a verified sung staff. |
 | latin | Tusa | All requested sections | PASS edition 1042346 is a piano-only arrangement with no vocal lyric line. |
+
+## Round 3 rock
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| rock | I'm just a kid | All requested sections | PASS results 1777194 and 2030193 are piano arrangements with no verified vocal line. |
+| rock | Livin' on a Prayer | Bridge | The printed bridge crosses from 4/4 into a 3/4 measure before the final chorus. |
+| rock | Numb | All requested sections | The Linkin Park lead sheet 1941601 and piano/vocal 1161342 are listed as PDF editions. The rendered vocal notation has not been verified. |
+| rock | Welcome to my life | All requested sections | The title-only search returned a piano arrangement credited to Pierre Bouvier. A Simple Plan vocal score was not found. |
