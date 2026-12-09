@@ -54,7 +54,7 @@ export interface Answer {
 }
 
 /** The lead's sounding stretches in a section, merged where they touch or overlap, in beats from its start. */
-function sungSpans(lead: readonly VocalBar[]): [number, number][] {
+export function sungSpans(lead: readonly VocalBar[]): [number, number][] {
   const notes: [number, number][] = [];
   lead.forEach((bar, b) => {
     for (const [key, evs] of Object.entries(bar.notes)) {
