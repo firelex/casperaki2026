@@ -1,0 +1,497 @@
+{
+  "title": "La tortura",
+  "artist": "Shakira feat. Alejandro Sanz",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "53006",
+  "key": "A",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 120,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "No"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "pi"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "que"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "dos"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "los"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "dí"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "se"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "an"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "de"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 2,
+              "syllable": "sol"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "no"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "pi"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "do"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "que"
+            },
+            {
+              "pitch": "C4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "dos"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "los"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "vier"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "nes"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "se"
+            },
+            {
+              "pitch": "B3",
+              "start": 2,
+              "length": 1,
+              "syllable": "an"
+            },
+            {
+              "pitch": "C4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "de"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "fies"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.5,
+              "length": 3.5,
+              "syllable": "ta"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "Y"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "tan"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the bar after the repeat sign where the female voice starts (\"No pido que todos los días sean de sol\"); \"No\" is the pickup on beat 3.5 of bar 0. Bar 8 ends with \"Y tan-\", leading into \"Y tampoco te pido\"."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 2,
+              "syllable": "Ay"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 2,
+              "syllable": "mor"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "due"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "le"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "tan"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.5,
+              "length": 3.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Me"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "due"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "le"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "tan"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 3.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "que"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "te"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "fue"
+            },
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "ras"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "sin"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "de"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "cir"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E7sus/B",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "don"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "de"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am/C",
+              "start": 0
+            },
+            {
+              "chord": "A/C#",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the Dm bar on page 3 where both singers start \"Ay amor, me duele tanto\" on the downbeat; no pickup. Bars 4 and 5 (\"Me duele tanto\") are the man's answer, written E5 D5 C5 D5 C5 and given here an octave lower. Bars 6 to 8 (\"que te fueras sin decir a donde\") are again written in octaves; the lower notes are used."
+    }
+  ],
+  "notes": "No Lead Sheet / Fake Book of this song is on the site. No key signature; the harmony is in A minor (Am - Dm - E7 - F). The tempo mark is \"Moderado\", half note = 60, i.e. quarter note = 120 (our 60 bpm counts half notes). The verse has two lines of lyrics; the first line (first verse) is used. In the chorus the two singers are written in octaves (the man's part in treble clef sounds an octave lower than written); the pitches here are the sounding melody: the lower note of each octave pair, and the man's solo line (\"Me duele tanto\") an octave below where it is written. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+}
