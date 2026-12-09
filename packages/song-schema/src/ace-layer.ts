@@ -7,11 +7,12 @@ export const ACE_LAYER_KIND = 'ace-step-conditioned';
 
 /** The parts ACE lego can add (its track names; percussion and drums copy the song's own drums, bass and vocals
  *  are the song's own lanes). */
-export const ACE_INSTRUMENTS = ['guitar', 'strings', 'brass', 'woodwinds', 'keyboard', 'synth', 'fx', 'backing_vocals', 'adlibs', 'rap'] as const;
+export const ACE_INSTRUMENTS = ['guitar', 'electricGuitar', 'strings', 'brass', 'woodwinds', 'keyboard', 'synth', 'fx', 'backing_vocals', 'adlibs', 'rap'] as const;
 export type AceInstrument = (typeof ACE_INSTRUMENTS)[number];
 
 export const ACE_INSTRUMENT_LABELS: Readonly<Record<AceInstrument, string>> = {
-  guitar: 'Guitar',
+  guitar: 'Acoustic Guitar',
+  electricGuitar: 'Electric Guitar',
   strings: 'Strings',
   brass: 'Brass',
   woodwinds: 'Woodwinds',
@@ -26,6 +27,7 @@ export const ACE_INSTRUMENT_LABELS: Readonly<Record<AceInstrument, string>> = {
 /** The plain description ACE is given for each part (the user's style words are added to it). */
 export const ACE_INSTRUMENT_CAPTIONS: Readonly<Record<AceInstrument, string>> = {
   guitar: 'acoustic guitar',
+  electricGuitar: 'electric guitar',
   strings: 'warm string section',
   brass: 'brass section',
   woodwinds: 'woodwinds',
@@ -38,9 +40,12 @@ export const ACE_INSTRUMENT_CAPTIONS: Readonly<Record<AceInstrument, string>> = 
   rap: 'rap vocals, a cappella, dry studio vocal only, no instruments, no beat, no reverb, close-miked',
 };
 
-/** The engine instrument type an ACE layer's clips are mixed as (its level and effect sends in mix-config.json). */
+/** The engine instrument type an ACE layer's clips are mixed as (its level and effect sends in mix-config.json): the
+ *  type of the ACE track chosen decides the mixer group the layer is routed to (owner 2026-12-09: an electric guitar
+ *  layer goes to the electric guitars group, like the song's own electric guitars). */
 export const ACE_MIX_TYPES: Readonly<Record<AceInstrument, string>> = {
   guitar: 'acousticGuitarsSteelStereo',
+  electricGuitar: 'electricGuitarsStratDriveStereo',
   strings: 'popHighStringsLegato',
   brass: 'popBrassBrightBrassSectionLegato',
   woodwinds: 'orchestralWoodwindsLegato',
@@ -70,8 +75,8 @@ export function rapLineCount(bars: number): number {
   return Math.max(1, Math.round(bars / RAP_BARS_PER_LINE));
 }
 
-/** The ACE track that plays a part: the instrument's own, except ad-libs (sung on the chosen voice's track) and rap
- *  (ACE's lead vocals track). */
+/** The ACE track that plays a part: the instrument's own, except electric guitar (ACE's guitar track), ad-libs (sung on
+ *  the chosen voice's track) and rap (ACE's lead vocals track). */
 export function aceTrackOf(instrument: AceInstrument, voice: AceAdlibVoice | undefined): string {
   if (instrument === 'rap') {
     if (voice) throw new Error('aceTrackOf: rap takes no voice (it is rapped on the vocals track)');
@@ -82,6 +87,8 @@ export function aceTrackOf(instrument: AceInstrument, voice: AceAdlibVoice | und
     return voice;
   }
   if (voice) throw new Error(`aceTrackOf: only ad-libs take a voice, not ${instrument}`);
+  // ACE has one guitar track; acoustic or electric is in the caption (ACE_INSTRUMENT_CAPTIONS).
+  if (instrument === 'electricGuitar') return 'guitar';
   return instrument;
 }
 
@@ -116,5 +123,7 @@ export function aceInstrumentOfTrack(track: string): AceInstrument | undefined {
   if (track === RAP_TRACK) return 'rap';
   const m = /^(?:AI|ACE) (.+?)(?: \d+)?$/u.exec(track);
   if (!m) return undefined;
+  // Guitar tracks made before 2026-12-09, when guitar became acoustic and electric, are "AI Guitar": acoustic.
+  if (m[1] === 'Guitar') return 'guitar';
   return ACE_INSTRUMENTS.find((i) => ACE_INSTRUMENT_LABELS[i] === m[1]);
 }

@@ -555,7 +555,7 @@ export const TOOLS = [
   }),
   tool({
     name: 'add_ai_track',
-    description: `Make a new AI-played track with ACE over the song: instrument one of ${LAYER_INSTRUMENTS.join(', ')}; words: its style in a few words (e.g. "warm airy pad, soft attack"); startBar/endBar: only that stretch, in bars from the song's start (end not included), or sectionKinds: only sections of these kinds (verse, chorus …); hears: "song" (plays along to the song as it is) or "chordsAndDrums" (only its chords and drums).`,
+    description: `Make a new AI-played track with ACE over the song: instrument one of ${LAYER_INSTRUMENTS.join(', ')} (guitar is an acoustic guitar, electricGuitar an electric one); words: its style in a few words (e.g. "warm airy pad, soft attack"); startBar/endBar: only that stretch, in bars from the song's start (end not included), or sectionKinds: only sections of these kinds (verse, chorus …); hears: "song" (plays along to the song as it is) or "chordsAndDrums" (only its chords and drums).`,
     params: z
       .object({
         instrument: z.enum(LAYER_INSTRUMENTS),
