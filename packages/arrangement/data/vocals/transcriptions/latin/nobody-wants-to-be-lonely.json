@@ -614,6 +614,529 @@
         }
       ],
       "notes": "Bar 1 is the first bar of page 2 (\"There you are in a darkened room\", N.C.), on the downbeat; no pickup. \"like\" in bar 7 was hard to make out (its note head is close to the next one)."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "Here"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "stand"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "shad"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 2,
+              "syllable": "ows."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.75,
+              "syllable": "Come"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.25,
+              "length": 0.75,
+              "syllable": "to"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "me,"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.75,
+              "syllable": "come"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.25,
+              "length": 0.75,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "me."
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "Can’t"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1,
+              "syllable": "see"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 3
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 17–20. The quiet approach to the chorus is followed later by the contrasting duet passage."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "na"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 1,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "near"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 3.5,
+              "syllable": "me"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "just"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C/E",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 0,
+              "length": 1,
+              "syllable": "air"
+            },
+            {
+              "pitch": "E5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "breath"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 0.75,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 3.5,
+              "syllable": "ing."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "need"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.75,
+              "syllable": "here"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "in"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.166666667,
+              "syllable": "my"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.666666667,
+              "length": 0.166666667,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.833333333,
+              "length": 0.166666667,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "life."
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Don’t"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "walk"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "way."
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "Don’t"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "walk"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "way."
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Don’t"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gsus",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "walk"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.583333333,
+              "syllable": "way,"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.333333333,
+              "length": 0.333333333,
+              "syllable": "walk"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.666666667,
+              "length": 0.333333333,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 1,
+              "syllable": "way"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 1,
+              "syllable": "no,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 56–62. Pickup in measure 55. The quiet approach to the chorus is followed later by the contrasting duet passage."
     }
   ],
   "notes": "No Lead Sheet / Fake Book of this song is on the site. No key signature; the chorus harmony is Am - G - Dm9 - F (A minor / C major). Marked \"Moderate Dance beat\", quarter note = 100. Pitches are as written (treble clef). The chorus is sung by both singers in parallel thirds (\"Both:\"); the upper line is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
