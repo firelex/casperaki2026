@@ -39,6 +39,12 @@ describe('the guitar follows the melody', () => {
     for (const evs of Object.values(out.notes)) for (const e of evs as { chord?: string }[]) expect(e.chord).toBe('C');
   });
 
+  it('a bar with no strum gets no slide or knock: they join a strum and take its chord', () => {
+    const b = bar([[1, [fx('fx4')]]]);
+    const out = followGuitarBar(b, vocalShape([sung([[0, 4]])], 0), createRng('t'), 0, true);
+    expect(Object.values(out.notes).flat()).toEqual([]);
+  });
+
   it('a strum shorter than an eighth becomes a chop (fx1-4); the noises layered on every strum go', () => {
     const b = bar([[0, [strum('chordLongStrumDown', 0.5), fx('fx4')]], [1.5, [strum('chordShortStrumDown', 0.25), fx('fx6')]]]);
     const out = followGuitarBar(b, vocalShape([sung([[0, 4]])], 0), createRng('t'), 1, false);

@@ -162,15 +162,16 @@ export function followGuitarBar(bar: BarPattern, shape: VocalShape, rng: Rng, ba
     const like = strums.find((s) => s.e['chordPosition'] !== undefined)?.e;
     first.events = [{ type: 'virtualGuitarist', event: 'chordShortStrumDown', chord: first.events[0]!['chord'], duration: Math.min(SIXTEENTH, (next?.at ?? 4) - first.at), ...(like ? { chordPosition: like['chordPosition'] } : {}) }];
   }
-  if (slideIntoNext) {
+  // A slide or knock joins a strum and takes its chord: a bar with no strum gets neither.
+  if (slideIntoNext && strums.length > 0) {
     // On the last eighth before the new chord, joining whatever is played there.
-    const slide = { type: 'virtualGuitarist', event: SLIDE, chord: strums[strums.length - 1]?.e['chord'] };
+    const slide = { type: 'virtualGuitarist', event: SLIDE, chord: strums[strums.length - 1]!.e['chord'] };
     const last = out.find((h) => h.at === 4 - EIGHTH);
     if (last) last.events.push(slide);
     else out.push({ at: 4 - EIGHTH, events: [slide] });
   }
-  if (barIndex % KNOCK_EVERY_BARS === 0) {
-    const knock = { type: 'virtualGuitarist', event: KNOCKS[Math.floor(rng.next() * KNOCKS.length)]!, chord: strums[0]?.e['chord'] };
+  if (barIndex % KNOCK_EVERY_BARS === 0 && strums.length > 0) {
+    const knock = { type: 'virtualGuitarist', event: KNOCKS[Math.floor(rng.next() * KNOCKS.length)]!, chord: strums[0]!.e['chord'] };
     const down = out.find((h) => h.at === 0);
     if (down) down.events.push(knock);
     else out.unshift({ at: 0, events: [knock] });
