@@ -1,0 +1,706 @@
+{
+  "title": "Bad habits",
+  "artist": "Ed Sheeran",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "492216",
+  "key": "B",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 125,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Ev"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "'ry"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "time"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "come"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1.5,
+              "syllable": "round"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "know"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "can't"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 2,
+              "syllable": "say"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 1,
+              "syllable": "no"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Ev"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "'ry"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "time"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "sun"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "goes"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1.5,
+              "syllable": "down"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "let"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "take"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 2,
+              "syllable": "con"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "trol"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "The song opens with the verse on the downbeat of bar 1 (\"Every time you come around\"); no pickup. Bars 4 and 8 are silent in the first verse."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "My"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 1,
+              "syllable": "bad"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "hab"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "its"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "lead"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 1,
+              "syllable": "late"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "nights"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "end"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "lone"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "Con"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ver"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "sa"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "tions"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "with"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            },
+            {
+              "chord": "D/F#",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 1,
+              "syllable": "stran"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "ger"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "bare"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "know"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "Swear"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "will"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 1,
+              "syllable": "last"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "but"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "prob"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "bly"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "won't"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "noth"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "left"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            },
+            {
+              "chord": "D/F#",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 1,
+              "syllable": "lose"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "or"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 1,
+              "syllable": "use"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "or"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "My"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 1,
+              "syllable": "bad"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "hab"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "its"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "lead"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            },
+            {
+              "chord": "A",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the Bm bar \"late nights, ending alone\"; \"My bad habits lead to\" fills the N.C. bar before it (bar 0, from beat 0.5). Bar 3, \"know\": read as E5 on beat 3.5. The segno sign is at bar 8."
+    }
+  ],
+  "notes": "Publisher lead sheet (Hal Leonard), \"Upbeat Pop\", quarter note = 125. Key signature two sharps; the song is in B minor (we recorded F at 120). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions."
+}
