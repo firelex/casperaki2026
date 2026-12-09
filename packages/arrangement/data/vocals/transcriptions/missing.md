@@ -109,3 +109,12 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | urban | Earned It | All requested sections | The Weeknd edition 158553 is in 6/8. |
 | urban | If I Ain't Got You | All requested sections | The Alicia Keys edition 27257 uses 3/4. |
 | urban | Kiss Me More | All requested sections | PASS lead sheet 922428 and alternate lead sheets are raster editions. Their vocal notation has not been verified. |
+
+## Round 3 Bright Pop
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| brightPop | Confident | All requested sections | The matching PASS result 2276920 is a piano arrangement with no verified sung line. |
+| brightPop | E.T. | Bridge | The two interactive editions follow the Kanye West single. The contrasting feature is a rap without a transcribable sung melody. |
+| brightPop | Last Friday Night | All requested sections | Interactive editions 84920 and 88656 use transposed keys; alternate 110676 renders as raster and its vocal notation was not verified. |
+| brightPop | Womanizer | All requested sections | Interactive Britney Spears edition 45006 uses 12/8. |
