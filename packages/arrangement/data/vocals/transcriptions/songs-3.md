@@ -9,7 +9,8 @@ ambiguous, take the best-known recording by the artist named.
 Only sections in 4/4 or 2/2 (cut time) can be used. If a section is in 3/4, 6/8, 12/8 or changes meter inside its 8
 bars, do not transcribe it: log it in `missing.md` and go on.
 
-Part A grows the genres we have; part B starts two new ones (new folders `musical` and `bigBand`).
+Part A grows the genres we have; part B starts two new ones (new folders `musical` and `bigBand`); part C three
+more (`children`, `christmas`, `country`).
 
 ## Part A: more songs for the genres we have
 
@@ -169,3 +170,80 @@ Chorus. Say in `notes` how you mapped them. Where the song has a real verse and 
 - Feeling good (Michael Bublé)
 - Candyman (Christina Aguilera)
 - Hit the road Jack (Ray Charles)
+
+## Part C: three more new genres
+
+Same rules as part B (only 4/4 or 2/2 sections; say in `notes` how you mapped the parts).
+
+### children (new folder `children`)
+
+Many nursery songs are one short tune, sung again with new words: take the tune as the Chorus (with `"short": true`
+when it has fewer than 8 bars) and, if the song has a second, different tune, that one as the Verse. Write
+`"noBridge": true` when there is no bridge. Prefer a simple lead sheet or easy-piano edition with lyrics.
+
+- Twinkle, twinkle, little star (traditional)
+- Old MacDonald had a farm (traditional)
+- The wheels on the bus (traditional)
+- If you're happy and you know it (traditional)
+- Head, shoulders, knees and toes (traditional)
+- Mary had a little lamb (traditional)
+- Bingo (traditional)
+- Five little ducks (traditional)
+- The ants go marching (traditional)
+- Baby shark (Pinkfong)
+- You've got a friend in me (Toy Story)
+- Hakuna matata (The Lion King)
+- I just can't wait to be king (The Lion King)
+- Under the sea (The Little Mermaid)
+- The bare necessities (The Jungle Book)
+- I wan'na be like you (The Jungle Book)
+- Do-re-mi (The Sound of Music)
+- A spoonful of sugar (Mary Poppins)
+- Try everything (Shakira, Zootopia)
+- Surface pressure (Encanto)
+
+### christmas (new folder `christmas`)
+
+- All I want for Christmas is you (Mariah Carey)
+- Last Christmas (Wham!)
+- Jingle bell rock (Bobby Helms)
+- Rockin' around the Christmas tree (Brenda Lee)
+- Santa Claus is comin' to town (traditional pop standard)
+- It's beginning to look a lot like Christmas (Michael Bublé)
+- Let it snow! Let it snow! Let it snow! (Dean Martin)
+- Feliz Navidad (José Feliciano)
+- Wonderful Christmastime (Paul McCartney)
+- Mistletoe (Justin Bieber)
+- Underneath the tree (Kelly Clarkson)
+- Santa tell me (Ariana Grande)
+- Do they know it's Christmas? (Band Aid)
+- Step into Christmas (Elton John)
+- Merry Christmas everyone (Shakin' Stevens)
+- Driving home for Christmas (Chris Rea)
+- Jingle bells (traditional)
+- Rudolph the red-nosed reindeer (Gene Autry)
+- Frosty the snowman (Gene Autry)
+- A holly jolly Christmas (Burl Ives)
+
+### country (new folder `country`)
+
+- Jolene (Dolly Parton)
+- 9 to 5 (Dolly Parton)
+- Islands in the stream (Kenny Rogers and Dolly Parton)
+- Take me home, country roads (John Denver)
+- Friends in low places (Garth Brooks)
+- Man! I feel like a woman! (Shania Twain)
+- Any man of mine (Shania Twain)
+- Before he cheats (Carrie Underwood)
+- Need you now (Lady A)
+- Wagon wheel (Darius Rucker)
+- Cruise (Florida Georgia Line)
+- Body like a back road (Sam Hunt)
+- Die a happy man (Thomas Rhett)
+- Should've been a cowboy (Toby Keith)
+- Chicken fried (Zac Brown Band)
+- The house that built me (Miranda Lambert)
+- Love story (Taylor Swift)
+- You belong with me (Taylor Swift)
+- Fast car (Luke Combs)
+- Beautiful crazy (Luke Combs)
