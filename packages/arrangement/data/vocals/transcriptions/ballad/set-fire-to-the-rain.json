@@ -1038,6 +1038,366 @@
         }
       ],
       "notes": "Pre-chorus \"But there's a side to you that I never knew\": from the Bb bar on page 2 to the segno on page 3, 7 bars, so short is true. \"But there's a\" is the pickup in bar 0. Bar 7 holds \"But I set\", the pickup into the chorus."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "Some"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "times"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "wake"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "up"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "by"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "door"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "heart"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F/A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "caught"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "must"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "wait"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "for"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "ya"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "E"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "ven"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "now"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "when"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "we're"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "al"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "read"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "y"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "o"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ver"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "can't"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "help"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F/A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "self"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "from"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "look"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "for"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "ya"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "The pickup is in the last bar on page 4. The first eight bars are the top two systems on page 5. The final bar contains the pickup into the returning chorus, which is excluded from the bridge notes. Follow D.S. al Coda at the end of that bar."
     }
   ],
   "notes": "No publisher Lead Sheet / Fake Book of this song is on the site. Key signature one flat; the harmony centres on D minor (Dm - F - C - Gm). The second half of the verse is printed once with two lines of lyrics (page 2); only the first verse is used, from page 1. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
