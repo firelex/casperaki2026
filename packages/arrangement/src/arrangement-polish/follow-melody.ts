@@ -28,6 +28,7 @@
 // pattern follows too: the generator still writes it (owner 2026-12-07, "If I could be boss": its strings and brass
 // had new sounds and patterns and were to follow the melody).
 
+import { brassWriterOn } from './brass-writer/index.js';
 import { formatBarBeat, parseBarBeat, type Rng } from '@casperaki/music-theory';
 
 import type { GeneratorContext } from '../context.js';
@@ -307,6 +308,8 @@ export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructur
         if (family === 'popStrings' && accents && segmentType(seg.segmentName) === 'chorus') continue;
         // Schlager brass with the mark answers the vocal (brass-answers.ts): where it plays comes from the whole
         // section's lead, not from each bar.
+        // The brass writer writes its brass after this (brass-writer/), from the whole section's lead.
+        if (family === 'popBrass' && brassWriterOn(ctx)) continue;
         if (family === 'popBrass' && brassAnswersOn(ctx)) {
           next[lane] = { ...part, bars: brassAnswerBars(part.bars, sung, chords) };
           continue;

@@ -28,13 +28,17 @@ describe('Organic Vibes brass', () => {
 
   it('a song with brass plays it in its choruses or its bridges, not both, and sometimes the outro', () => {
     expect(organic.odds).toBe(0.2);
-    const picks = Array.from({ length: 40 }, (_, i) => organic.sections(createRng(`p${i}`)));
+    const picks = Array.from({ length: 40 }, (_, i) => organic.sections(createRng(`p${i}`), new Set(['verse', 'chorus', 'bridge'] as const)));
     for (const s of picks) {
       expect(s.chorus + s.bridge).toBe(1);
       expect(s.verse + s.intro + s.preChorus + s.break).toBe(0);
       expect(s.outro).toBe(0.3);
     }
     expect(new Set(picks.map((s) => s.chorus)).size).toBe(2);
+  });
+
+  it('a song without a bridge plays its brass in its choruses', () => {
+    for (let i = 0; i < 20; i++) expect(organic.sections(createRng(`n${i}`), new Set(['intro', 'verse', 'chorus'] as const)).chorus).toBe(1);
   });
 
   it('three variants; the reeds one plays a solo reed', () => {

@@ -1,9 +1,10 @@
 // Songs made before the brass writer keep their brass (docs/superpowers/specs/2026-12-09-brass-writer-design.md: "Old
 // songs changing on their own" is an anti-goal). Their generator params lack the `brassWriter` mark; regenerating them
-// must give exactly the song they were. The fixture holds the hashes of such songs, made before the writer existed.
+// must give exactly the song they were (hashed with sorted keys, as song ids are). The fixture holds the hashes of such songs, made before the writer existed.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
+import { canonicalStringifySong } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
 import { freshParamsOfGenre } from '../../src/context.js';
@@ -21,7 +22,7 @@ const songHash = (c: (typeof CASES)[number]) => {
   delete inner['brassWriter'];
   if (c.brassAnswers) inner['brassAnswers'] = true;
   else delete inner['brassAnswers'];
-  return createHash('sha256').update(JSON.stringify(orchestrate({ ...params, params: inner }))).digest('hex').slice(0, 16);
+  return createHash('sha256').update(canonicalStringifySong(orchestrate({ ...params, params: inner }))).digest('hex').slice(0, 16);
 };
 
 describe('songs without the brass writer mark', () => {

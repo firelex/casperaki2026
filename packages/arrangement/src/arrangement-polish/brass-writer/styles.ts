@@ -39,8 +39,9 @@ export interface BrassStyle {
   readonly genre: string;
   /** The chance a fresh song of the genre has brass. */
   readonly odds: number;
-  /** Per section type, the chance it plays brass (drawn once per type per song); `rng` is the song's. */
-  readonly sections: (rng: Rng) => Readonly<Record<SegmentType, number>>;
+  /** Per section type, the chance it plays brass (drawn once per type per song); `rng` is the song's, `present` the
+   *  section types the song has. */
+  readonly sections: (rng: Rng, present: ReadonlySet<SegmentType>) => Readonly<Record<SegmentType, number>>;
   readonly variants: readonly BrassVariant[];
 }
 
@@ -195,8 +196,9 @@ const phraseEnds = (bars: number) => Array.from({ length: bars }, (_, b) => b).f
 const ORGANIC: BrassStyle = {
   genre: 'organicVibes',
   odds: 0.2,
-  sections: (rng) => {
-    const chorus = rng.next() < 0.5;
+  sections: (rng, present) => {
+    // its choruses or its bridges, by chance where the song has both
+    const chorus = !present.has('bridge') || (present.has('chorus') && rng.next() < 0.5);
     return { chorus: chorus ? 1 : 0, bridge: chorus ? 0 : 1, outro: 0.3, verse: 0, preChorus: 0, intro: 0, break: 0 };
   },
   variants: [

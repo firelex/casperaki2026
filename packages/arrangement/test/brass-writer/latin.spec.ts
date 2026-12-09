@@ -31,9 +31,11 @@ const latin = BRASS_STYLES['latin']!;
 const chords = (bars: number) => Array.from({ length: bars }, () => ['C', 'C', 'G', 'G']);
 
 describe("the drums' accents", () => {
-  it('are where the snare, clap and snap hit in the first two bars, whatever rhythm the drums play', () => {
+  it('are where the snare, rim, clap and snap hit in the first two bars, whatever rhythm the drums play', () => {
     for (const r of RHYTHMS) expect(latinAccentsOf(drums(r))).toEqual(r);
     expect(latinAccentsOf(drums([1, 3, 5, 7], 39))).toEqual([1, 3, 5, 7]);
+    // a rim shot (a library groove's accent)
+    expect(latinAccentsOf(drums([1.5, 3.5, 5.5, 7.5], 37))).toEqual([1.5, 3.5, 5.5, 7.5]);
   });
   it('a one-bar drum part repeats', () => {
     expect(latinAccentsOf(drums([1, 3]).slice(0, 1))).toEqual([1, 3, 5, 7]);
@@ -80,7 +82,7 @@ describe('Latin brass', () => {
 
   it('every song and most sections have brass; a run into every chorus', () => {
     expect(latin.odds).toBe(1);
-    expect(latin.sections(createRng('x'))).toMatchObject({ chorus: 1, intro: 1, outro: 1, verse: 0.5 });
+    expect(latin.sections(createRng('x'), new Set(['chorus'] as const))).toMatchObject({ chorus: 1, intro: 1, outro: 1, verse: 0.5 });
     expect(latin.variants.map((v) => v.name).sort()).toEqual(['mambo', 'punches', 'riff']);
     expect(latin.variants.every((v) => v.runIntoChorus)).toBe(true);
   });

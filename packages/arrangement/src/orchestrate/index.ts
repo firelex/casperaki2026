@@ -15,6 +15,7 @@
 //   - lowerToSong(...): the pure projection step; testable in isolation
 //     so we can assert non-mutation of intermediates explicitly.
 
+import { applyBrassWriter, brassSections, brassWriterOn } from '../arrangement-polish/brass-writer/index.js';
 import { applyQuieterParts, applySidechainPump, applySimmerFilter } from '../arrangement-polish/sidechain-pump.js';
 import { applyClubLines } from '../arrangement-polish/club-lines.js';
 import { applyStringAccents } from '../arrangement-polish/string-accents.js';
@@ -226,9 +227,10 @@ export function arrangeParts(
   thinPartners: AddedPartner[];
 } {
   const params = ctx.params;
-  // Schlager brass that answers the vocal also plays in every chorus (brass-answers.ts).
+  // The brass writer's brass plays where its genre's style says (arrangement-polish/brass-writer); Schlager brass that
+  // answers the vocal (an older mark) also plays in every chorus (brass-answers.ts).
   const selected = selectInstruments(ctx, structureWithChords);
-  const baseSelection = brassAnswersOn(ctx) ? brassInChoruses(selected) : selected;
+  const baseSelection = brassWriterOn(ctx) ? brassSections(ctx, selected) : brassAnswersOn(ctx) ? brassInChoruses(selected) : selected;
   const trackEdits = recordedTrackEdits(params.params);
   // to-do #1 Phase B — bake the per-segment drum + bass override system into
   // the freshly-generated patterns (the engine reset path bypasses its own
@@ -274,7 +276,7 @@ export function arrangeParts(
       ? partners.patterns
       : withEditedTracks(partners.patterns, written(selection, edited.laneVariants, partners.laneForks), editedTracks);
   // A recipe's stop bar before each chorus, last: no later step brings the kick or the bass back.
-  return { selection, patterns: applyDropBreath(ctx, structureWithChords, applyChorusStops(ctx, structureWithChords, selection, applyBassRegister(ctx, selection, applyTechnoLines(ctx, structureWithChords, selection, applyClubLines(ctx, structureWithChords, selection, applyStringAccents(ctx, selection, applyFollowMelody(ctx, structureWithChords, selection, patterns, vocals)), vocals))))), drumDecisions, thinPartners: partners.added };
+  return { selection, patterns: applyDropBreath(ctx, structureWithChords, applyChorusStops(ctx, structureWithChords, selection, applyBassRegister(ctx, selection, applyTechnoLines(ctx, structureWithChords, selection, applyClubLines(ctx, structureWithChords, selection, applyStringAccents(ctx, selection, applyBrassWriter(ctx, structureWithChords, selection, applyFollowMelody(ctx, structureWithChords, selection, patterns, vocals), vocals, edited.laneVariants)), vocals))))), drumDecisions, thinPartners: partners.added };
 }
 
 /** The song's patterns: the edited tracks as written with their edits, every other lane as resolved without them. */

@@ -64,7 +64,7 @@ describe('styles', () => {
     expect(brassStyleFor('schlager')).toBe(schlager);
   });
   it('Schlager brass plays in every chorus', () => {
-    expect(schlager.sections(createRng('x')).chorus).toBe(1);
+    expect(schlager.sections(createRng('x'), new Set(['chorus'] as const)).chorus).toBe(1);
     expect(schlager.odds).toBe(0.75);
   });
 });
