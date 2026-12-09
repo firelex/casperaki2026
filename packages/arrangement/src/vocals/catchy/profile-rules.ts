@@ -68,22 +68,30 @@ export function drawRegister(profile: MelodyProfile, rng: Rng): SongRegister {
 
 export const songRegister = (profile: MelodyProfile, seed: string | number): SongRegister => drawRegister(profile, createRng(`${String(seed)}:schlager-register`));
 
-/** A lift for a verse under a chorus already sung: drawn among the lifts that keep the verse in VERSE_MEAN. */
-export function drawLiftUnder(profile: MelodyProfile, chorusMean: number, rng: Rng): number {
+/** Whether a verse `lift` under a chorus at `chorusMean` keeps its average in VERSE_MEAN and its highest note (verseCeiling)
+ *  at `top` at most. */
+const verseFits = (chorusMean: number, lift: number, top: number) =>
+  chorusMean - lift >= VERSE_MEAN.min && chorusMean - lift <= VERSE_MEAN.max && Math.round(chorusMean - lift + ABOVE_MEAN) <= top;
+
+/** A lift for a verse under a chorus already sung: drawn among the lifts that keep the verse in VERSE_MEAN and its
+ *  highest note at the chorus's ceiling `top` at most (verseCeiling). */
+export function drawLiftUnder(profile: MelodyProfile, chorusMean: number, top: number, rng: Rng): number {
   const fits = liftGroups(profile)
-    .map((l) => ({ weight: l.weight, min: Math.max(l.min, Math.ceil(chorusMean - VERSE_MEAN.max)), max: Math.min(l.max, Math.floor(chorusMean - VERSE_MEAN.min)) }))
+    .map((l) => {
+      const ok = Array.from({ length: l.max - l.min + 1 }, (_, k) => l.min + k).filter((x) => verseFits(chorusMean, x, top));
+      return { weight: l.weight, min: ok[0] ?? 0, max: ok[ok.length - 1] ?? -1 };
+    })
     .filter((l) => l.min <= l.max && l.weight > 0);
-  if (fits.length === 0) throw new Error(`melody register: no lift puts a verse between ${VERSE_MEAN.min} and ${VERSE_MEAN.max} under a chorus at ${chorusMean.toFixed(1)}`);
+  if (fits.length === 0) throw new Error(`melody register: no lift puts a verse between ${VERSE_MEAN.min} and ${VERSE_MEAN.max}, its top at ${top} at most, under a chorus at ${chorusMean.toFixed(1)}`);
   const group = rng.pickWeighted(fits, fits.map((l) => l.weight));
   return rng.int(group.min, group.max);
 }
 
-/** The verse's lift under its chorus as sung: the song's drawn lift where it keeps the verse in range, else one drawn
- *  among those that do, on the song's own stream. */
-export function songLiftUnder(profile: MelodyProfile, seed: string | number, drawn: number, chorusMean: number): number {
-  const verse = chorusMean - drawn;
-  if (verse >= VERSE_MEAN.min && verse <= VERSE_MEAN.max) return drawn;
-  return drawLiftUnder(profile, chorusMean, createRng(`${String(seed)}:schlager-lift`));
+/** The verse's lift under its chorus as sung: the song's drawn lift where it keeps the verse in range (its highest note
+ *  at `top` at most), else one drawn among those that do, on the song's own stream. */
+export function songLiftUnder(profile: MelodyProfile, seed: string | number, drawn: number, chorusMean: number, top: number): number {
+  if (verseFits(chorusMean, drawn, top)) return drawn;
+  return drawLiftUnder(profile, chorusMean, top, createRng(`${String(seed)}:schlager-lift`));
 }
 
 /** The verse's highest note for a lift under the chorus; over `top` (the chorus's ceiling) is an error, not a clamp. */

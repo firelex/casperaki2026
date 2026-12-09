@@ -365,12 +365,13 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   const phrasing = drawn && profile ? { ...drawn, endings: weights!.endings > 0 && termOn('endings') ? drawEndings(profile, sungType(type), Math.ceil(r.bars / 2), r.chordAt, tonic, rng.fork('schlager/endings')) : undefined } : drawn;
   const reg = profile && weights!.register > 0 ? (r.not ? drawRegister(profile, rng.fork('schlager/register')) : songRegister(profile, ctx.params.seed)) : undefined;
   const chorusWindow = reg && type === 'chorus' && termOn('chorusMean') ? { min: reg.chorusMean - MEAN_WINDOW, max: reg.chorusMean + MEAN_WINDOW } : CHORUS_MEAN;
-  const lift = profile && reg && type === 'verse' && chorus ? (r.not ? drawLiftUnder(profile, chorus.mean, rng.fork('schlager/lift')) : songLiftUnder(profile, ctx.params.seed, reg.lift, chorus.mean)) : undefined;
+  const top = ceiling(ctx, 'chorus', undefined);
+  const lift = profile && reg && type === 'verse' && chorus ? (r.not ? drawLiftUnder(profile, chorus.mean, top, rng.fork('schlager/lift')) : songLiftUnder(profile, ctx.params.seed, reg.lift, chorus.mean, top)) : undefined;
   const targets = profile ? drawShapeTargets(profile, sungType(type), rng.fork('schlager/targets')) : undefined;
   // Schlager variety: which lines repeat an earlier one's tune (and rhythm, with words), drawn from the bank's forms.
   const form = profile && weights!.form > 0 && termOn('form') ? drawLineForm(profile, sungType(type), Math.ceil(r.bars / 2), rng.fork('schlager/form')) : undefined;
   const low = MIN_NOTE + LEGACY_INDEX_TO_MIDI;
-  const high = lift !== undefined ? verseCeiling(chorus!.mean, lift, ceiling(ctx, 'chorus', undefined)) : ceiling(ctx, type, chorus);
+  const high = lift !== undefined ? verseCeiling(chorus!.mean, lift, top) : ceiling(ctx, type, chorus);
   const dropped = { recut: 0, range: 0, copies: 0, same: 0 };
 
   const all = type === 'chorus' && !r.keep?.shape ? chorusHooks(ctx) : undefined;
