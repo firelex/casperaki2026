@@ -929,5 +929,7 @@
       "notes": "The pre-chorus (\"We keep this love in a photograph\") starts on page 4 at the C#m bar after an eighth rest; no pickup. Bar 8 holds \"So you can\", the pickup into the chorus."
     }
   ],
-  "notes": "No Lead Sheet / Fake Book of this song is on the site. Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+  "notes": "No Lead Sheet / Fake Book of this song is on the site. Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions.",
+  "noBridge": true,
+  "bridgeReview": "The necklace passage uses the chorus melody with different lyrics. The ending adds an outro over the same figure."
 }
