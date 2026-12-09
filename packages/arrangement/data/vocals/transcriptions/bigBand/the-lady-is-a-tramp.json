@@ -1,0 +1,640 @@
+{
+  "title": "The Lady Is a Tramp",
+  "artist": "Frank Sinatra",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "25680",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "2/2",
+  "tempo": 129,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "get"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "too"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 1,
+              "syllable": "hun"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 2,
+              "syllable": "gry"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "for"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "din"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ner"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 1,
+              "syllable": "at"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 5,
+              "syllable": "eight,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm7",
+              "start": 0
+            },
+            {
+              "chord": "G7",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 1,
+              "syllable": "thea"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 2,
+              "syllable": "tre"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "but"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "nev"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 1,
+              "syllable": "come"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 5,
+              "syllable": "late."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm7",
+              "start": 0
+            },
+            {
+              "chord": "G7",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 6–13."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C4",
+              "start": 1,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1,
+              "syllable": "like"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 1
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 4,
+              "syllable": "free"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 4,
+              "syllable": "fresh"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "wind"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1,
+              "syllable": "my"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 5,
+              "syllable": "hair,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "life"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "with"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "out"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 5,
+              "syllable": "care."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "G7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "broke,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            },
+            {
+              "chord": "A7",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 37–44."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "Hate"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "Cal"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "i"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 1,
+              "syllable": "for"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 2,
+              "syllable": "nia,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "it’s"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "cold"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 1,
+              "syllable": "it’s"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 5,
+              "syllable": "damp,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            },
+            {
+              "chord": "E7",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "that’s"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "why"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            },
+            {
+              "chord": "C+",
+              "start": 2
+            },
+            {
+              "chord": "Am7",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "la"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "dy"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "is"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 1,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            },
+            {
+              "chord": "G7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 5,
+              "syllable": "tramp."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            },
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Dm7",
+              "start": 0
+            },
+            {
+              "chord": "G7",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 46–53."
+    }
+  ],
+  "notes": "The first A is Verse, the contrasting midsection is Bridge, and the returning A is Chorus."
+}
