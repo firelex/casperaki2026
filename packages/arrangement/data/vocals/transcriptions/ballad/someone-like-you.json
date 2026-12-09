@@ -85,6 +85,626 @@
         ], "chords": [ { "chord": "F#m", "start": 0 }, { "chord": "D", "start": 2 } ] }
       ],
       "notes": "First chorus (\"Never mind, I'll find someone like you\"), the 4/4 bar right after the segno and the 2/4 bar; it starts with a sixteenth rest, so there is no pickup. Notes tied over a bar line are written once, in the bar where they start, with the tied length added (bar 1 beat 3.75, bar 3 beat 3.75, bar 7 beat 3.75). Bar 6: 'said' is two thirty-second notes (B4, A4) slurred into a quarter F#4. Bar 8 ends with an eighth-note triplet (lengths 0.333)."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "hate"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "turn"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "up"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "out"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "of"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "blue"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "un"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "in"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "vit"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "ed"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "but"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E",
+              "start": 0
+            },
+            {
+              "chord": "F#m",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "could"
+            },
+            {
+              "pitch": "A3",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "n't"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "stay"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.75,
+              "syllable": "way"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "could"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "n't"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "fight"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "it"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "had"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "hoped"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "you'd"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "see"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.0,
+              "length": 0.75,
+              "syllable": "face"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "and"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 0.25,
+              "syllable": "that"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "you'd"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "be"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "re"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "mind"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "ed"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "that"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "for"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E",
+              "start": 0
+            },
+            {
+              "chord": "F#m",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#3",
+              "start": 0.0,
+              "length": 1.25,
+              "syllable": "me"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "it"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "is"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "n't"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "o"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.0,
+              "length": 2.0,
+              "syllable": "ver"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            },
+            {
+              "chord": "E/D",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ],
+          "beats": 2
+        }
+      ],
+      "notes": "The pickup is the final sixteenth on page 2. The pre-chorus starts on E at the top of page 3. Bar 5 is printed in 2/4 and holds the final tie followed by a quarter rest. The chorus starts after the return to 4/4 at the segno."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "Noth"
+            },
+            {
+              "pitch": "A3",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "com"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "pares"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "no"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.0,
+              "length": 0.25,
+              "syllable": "wor"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "ries"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "or"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.0,
+              "length": 0.75,
+              "syllable": "cares"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "re"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E/B",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1,
+              "syllable": "grets"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 0.3333333333333333,
+              "syllable": "and"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.3333333333333333,
+              "length": 0.3333333333333333,
+              "syllable": "mis"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.6666666666666667,
+              "length": 0.3333333333333333,
+              "syllable": "takes"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "they're"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "mem"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.3333333333333333,
+              "syllable": "o"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.3333333333333335,
+              "length": 0.3333333333333333,
+              "syllable": "ries"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.6666666666666665,
+              "length": 0.3333333333333333,
+              "syllable": "made"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m/C#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0,
+              "length": 0.3333333333333333,
+              "syllable": "Who"
+            },
+            {
+              "pitch": "A3",
+              "start": 0.3333333333333333,
+              "length": 0.3333333333333333,
+              "syllable": "would"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.6666666666666666,
+              "length": 0.3333333333333333,
+              "syllable": "have"
+            },
+            {
+              "pitch": "B3",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "known"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "how"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "bit"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.25,
+              "length": 0.75,
+              "syllable": "ter"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "sweet"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "this"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "would"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm7",
+              "start": 0
+            },
+            {
+              "chord": "A/C#",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F#3",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "taste"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            },
+            {
+              "chord": "E/D",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "After D.S. al Coda, the bridge starts at the E/B downbeat near the bottom of page 6 and ends immediately before the final chorus on page 7. The score uses eighth-note triplets in bars 2 and 3."
     }
   ],
   "notes": "Chose the Piano, Vocal & Guitar Chords (Right-Hand Melody) arrangement over the only Lead Sheet / Fake Book on the site (arr. Luke Mendoza, product 951724) on purpose: that lead sheet is written in cut time at half note = 70 and its melody sits an octave above the sung pitch (the chorus starts on A5), so its 8 bars would cover only half of this chorus and at the wrong octave. This arrangement is in A major, 4/4, quarter note = 67, with a separate vocal staff at sung pitch. Pitches were read from screenshots of the viewer, with note heads located against the measured staff-line positions."
