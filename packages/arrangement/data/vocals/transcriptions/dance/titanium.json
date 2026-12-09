@@ -493,6 +493,363 @@
         }
       ],
       "notes": "No section label is printed; bar 1 is the Ab bar where \"I'm bulletproof\" is sung and the four-chord chorus loop (Ab, Bb, Gm, Cm) starts. \"I'm\" falls on beat 1.5 of that bar, so there is no pickup. The last \"way\" is tied into the following bar (dotted quarter there)."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Bb3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "You"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "shoot"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "down"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 2,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb(add2)",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "but"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "get"
+            },
+            {
+              "pitch": "G3",
+              "start": 3,
+              "length": 3,
+              "syllable": "up"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb(add2)/G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Csus",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": []
+        }
+      ],
+      "notes": "The arrangement has no pre-chorus label. This entry uses the first lyric line in the bottom system of page 2, starting after a quarter rest and an eighth rest. The passage from that bar to the chorus on page 3 takes four bars. Pitches were checked against the rendered SVG notehead and staff-line coordinates. The E-flat to D melisma crosses into bar 2 as a tied dotted quarter, and the G3 at the end of bar 2 ties to a half note in bar 3. The remainder of bar 3 and all of bar 4 are vocal rests."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "Stone"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 2,
+              "syllable": "hard"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ma"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "chine"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 3,
+              "syllable": "gun"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "fir"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "at"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 1,
+              "syllable": "ones"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 1,
+              "length": 1,
+              "syllable": "who"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 2,
+              "syllable": "run"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "Stone"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 2,
+              "syllable": "hard"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Bb3",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "was"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "bul"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "let"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "proof"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1,
+              "syllable": "glass"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 2,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C5",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "The bridge starts in the last system on page 5, after taking the second ending. The opening bar begins with a quarter-note tie from the preceding chorus, followed by a quarter rest. The repeated notes in bars 7–8 are under a phrase slur. The final Bb4 is tied into the next bar."
     }
   ],
   "notes": "No Lead Sheet / Fake Book of this song is on the site; this is the first-choice vocal arrangement that exists. The verse is printed once with two verses of lyrics under it; the first line of lyrics (first verse) is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
