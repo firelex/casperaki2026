@@ -398,6 +398,745 @@
         }
       ],
       "notes": "Bar 1 is the bar at the segno sign on page 2 (\"There goes my baby\"), on the downbeat; no pickup. Bar 2 has two voices: the upper one sings the echo \"(Ooh, girl, look at you)\" and the lower one has rests and then \"Hey\" on the last sixteenth; both are written here, the upper \"you\" (C#5, tied into bar 3 as a half note in the score) is shortened to make room for \"Hey\" and marked unsure. Notes tied over a bar line (\"it\", the end of \"by\" in bar 5, \"you\" in bar 8) are counted in the bar where they start. Bar 6 is a melisma on \"by\" (A5 tied in, then G5 F5 D5 E5) followed by a half rest; the G chord symbol sits over the middle of the bar."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "I’ll"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "sit"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "here"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "long"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "as"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "A5",
+              "start": 3,
+              "length": 0.75,
+              "syllable": "takes"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            },
+            {
+              "chord": "Fmaj7",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "get"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "all"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "lone."
+            },
+            {
+              "pitch": "C5",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "But"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "as"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "soon"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "as"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "come"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "walk"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "in’"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "way,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "gon’"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "hear"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "say:"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 29–32. The first buildup ends at the D.S. return. The contrasting coda melody begins with a pickup."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "And,"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "girl,"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.75,
+              "syllable": "it’s"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "our"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "first"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "time"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 0.75,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "’ry"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "time"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "get"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "geth"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "er."
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "Ba"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "by,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "lov"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "in’"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "feels"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "bet"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "ter"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "than"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.75,
+              "length": 1.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "thing,"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "an"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "y"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 1.25,
+              "syllable": "thing."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "Put"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "on"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "heart;"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "don’t"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "need"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ring."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "If"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "prom"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ise,"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "our"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "time"
+            },
+            {
+              "pitch": "F5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "way"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "won’t"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "change"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "B5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "love."
+            },
+            {
+              "pitch": "A5",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 36–43. Pickup in measure 35. The first buildup ends at the D.S. return. The contrasting coda melody begins with a pickup."
     }
   ],
   "notes": "Taken to be Usher's \"There Goes My Baby\" (2010, urban, 78 bpm); The Drifters' song of the same name is a different song. No Lead Sheet / Fake Book of Usher's song is on the site. Marked \"Moderate groove\", quarter note = 78. No sharps or flats in the key signature; the chords loop A - Fmaj7 - G, with C#5 printed as an accidental. Pitches are as written in treble clef; the high notes (up to C6) are Usher's falsetto, written at this octave in the score. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
