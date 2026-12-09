@@ -40,6 +40,10 @@
 
 import type { AlwaysPlayingLane, SongStructure } from '@casperaki/song-schema';
 
+import { brassSongRng, brassVariantOf, BRASS_WRITER_GENRES, BRASS_WRITER_PARAM } from '../arrangement-polish/brass-writer/index.js';
+import { brassStyleFor } from '../arrangement-polish/brass-writer/styles.js';
+import { BRASS_LONG_LANE, brassPairOf, pairedBrass } from './brass-pair.js';
+
 import { parseKey, type Rng } from '@casperaki/music-theory';
 import { recipeLessons, type GeneratorContext } from '../context.js';
 import { clubParts, type ClubLanes } from './club-parts.js';
@@ -666,6 +670,23 @@ class RosterBuilder {
     return this.add(spec, false, true);
   }
 
+  /** The brass writer's two brass lanes: a Staccato sound of `lowLevels` (one with a Legato recording) as "PopBrass",
+   *  its Legato recording as "PopBrass Long". Throws when the catalog has none. */
+  addBrassPair(lowLevels: readonly string[], rng: Rng): void {
+    const cfg = { family: 'popBrass' as const, lowLevels, fallbackToAnyGenre: true };
+    const pool = candidatesFor(this.entries, cfg, soundGenre('popBrass', this.genre), this.soundStyle);
+    const paired = new Set(pairedBrass(this.entries).map((e) => e.id));
+    const candidates = pool.candidates.filter((e) => paired.has(e.id));
+    if (candidates.length === 0) throw new Error(`selectInstruments: no brass sound of ${lowLevels.join(', ')} with a Legato recording (genre "${this.genre}")`);
+    const stabs = rng.pick(candidates);
+    const long = brassPairOf(stabs, this.entries);
+    for (const [entry, lane] of [[stabs, this.assignName('popBrass')], [long, BRASS_LONG_LANE]] as const) {
+      this.usedIds.add(entry.id);
+      this.lanes.push({ lane, family: 'popBrass', lowLevel: entry.lowLevel, entry, essential: false, perSegment: false, pickSource: pool.pickSource });
+      this.laneByKey.set(`popBrass:${entry.lowLevel}`, lane);
+    }
+  }
+
   private pickDistinct(candidates: readonly ValidatedCatalogEntry[]): ValidatedCatalogEntry {
     const fresh = candidates.filter((e) => !this.usedIds.has(e.id));
     const entry = this.rng.pick(fresh.length > 0 ? fresh : candidates);
@@ -795,7 +816,11 @@ export function selectInstruments(
   const refuses = (spec: LaneSpec) =>
     (ctx.recipe?.refuseFamilies ?? []).includes(spec.familyClass) ||
     (spec.familyClass === 'guitar' && (ctx.recipe?.noGuitars === true || (alwaysGuitars.length > 0 && !alwaysGuitars.includes(spec))));
-  const builder = new RosterBuilder(catalog.entries, genre, rng.fork('resolve'), refuses, ctx.recipe?.soundStyle);
+  // A song with the brass writer mark (arrangement-polish/brass-writer) takes its brass from the writer's style below,
+  // never from the genre's roster rolls or a section's "add one".
+  const brassWriter = ctx.params.params?.[BRASS_WRITER_PARAM] === true;
+  const refusesHere = (spec: LaneSpec) => refuses(spec) || (brassWriter && spec.familyClass === 'popBrass');
+  const builder = new RosterBuilder(catalog.entries, genre, rng.fork('resolve'), refusesHere, ctx.recipe?.soundStyle);
 
   // Essentials first (stable lane names): Drums, Bass, the mandatory pad.
   const essentialLaneNames: string[] = [];
@@ -835,6 +860,17 @@ export function selectInstruments(
   if (extra) {
     const name = builder.add(extra, false);
     if (name) baseNonEssential.push(name);
+  }
+
+  // The brass writer's brass: with the style's odds, a Staccato and a Legato track of one sound (brass-pair.ts), from
+  // their own draws. They play where the writer's style says (brassSections), so they join no section here.
+  if (brassWriter && BRASS_WRITER_GENRES.has(genre)) {
+    const brassRng = rng.fork('roster/brass');
+    const style = brassStyleFor(genre);
+    if (brassRng.next() < style.odds) {
+      const sounds = brassVariantOf(style, brassSongRng(ctx, 0)).sounds ?? ['popBrassBrightBrassSectionStaccato'];
+      builder.addBrassPair(sounds.filter((l) => l.endsWith('Staccato')), brassRng.fork('pick'));
+    }
   }
 
   // --- Loop pick (orthogonal sample lane) ---
@@ -1228,7 +1264,9 @@ export const LANE_BASE_NAMES: Readonly<Record<InstrumentFamily, string>> = LANE_
 /** The family of a lane by its display name (`Keys 2` → keys), or undefined
  *  for lanes that are not generator families (Vocal, Loop, transitions). */
 export function laneFamilyOf(lane: string): InstrumentFamily | undefined {
-  const base = lane.replace(/\s+\d+$/u, '');
+  const numbered = lane.replace(/\s+\d+$/u, '');
+  // The long brass lane ("PopBrass Long", brass-pair.ts) is a brass lane too.
+  const base = numbered === BRASS_LONG_LANE ? LANE_BASE_NAME.popBrass : numbered;
   const hit = (Object.entries(LANE_BASE_NAME) as [InstrumentFamily, string][]).find(([, b]) => b === base);
   return hit?.[0];
 }

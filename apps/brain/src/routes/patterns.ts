@@ -151,6 +151,9 @@ function labSong(req: Request): { proposal: PatternProposal; genre: SongGenre; s
   } catch (err) {
     throw new LabError(400, 'invalid_take', err instanceof Error ? err.message : String(err));
   }
+  // A brass preview plays the brass pattern under review: the song opts out of the brass writer, which writes brass
+  // from the vocal and ignores patterns (arrangement-polish/brass-writer).
+  if (proposal.family === 'popBrass') params = { ...(params ?? {}), brassWriter: false };
   let song = withProposalLane(orchestrate({ genre, key: 'C', bpm: genreTempoRange(genre).defaultBpm, seed, ...(params ? { params } : {}) }), proposal, body.data.take);
   if (soundId) {
     if (proposal.family === 'drums') throw new LabError(400, 'drum_kit_fixed', 'The drum kit is fixed per genre; drum proposals cannot change sound.');

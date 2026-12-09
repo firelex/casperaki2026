@@ -36,6 +36,7 @@ import {
   shapeTargetCost,
   songCells,
   VERSE_MEAN,
+  songLiftUnder,
   verseCeiling,
 } from '../src/vocals/catchy/profile-rules.js';
 import { drawRuleWeights, loadProfile, PROFILE_PARAM, profileOf, RULES, SIT_OUT } from '../src/vocals/catchy/melody-profile.js';
@@ -79,11 +80,18 @@ describe('2: register and lift, per song', () => {
   it('a new verse under a sung chorus draws a lift that keeps the verse in range, and refuses when none can', () => {
     const rng = createRng('under');
     for (let i = 0; i < 300; i++) {
-      const lift = drawLiftUnder(profile, 66, rng);
+      const lift = drawLiftUnder(profile, 66, 76, rng);
       expect(66 - lift).toBeGreaterThanOrEqual(VERSE_MEAN.min);
       expect(66 - lift).toBeLessThanOrEqual(VERSE_MEAN.max);
     }
-    expect(() => drawLiftUnder(profile, 90, rng)).toThrow(/no lift puts a verse/u);
+    expect(() => drawLiftUnder(profile, 90, 96, rng)).toThrow(/no lift puts a verse/u);
+  });
+
+  it('a verse\'s lift keeps its highest note under the chorus\'s ceiling, not only its average in range', () => {
+    // A chorus at 69.4 under a ceiling of 71: a lift of 3 keeps the verse's average in range (66.4) but its top at 72.
+    const rng = createRng('ceiling');
+    for (let i = 0; i < 300; i++) expect(verseCeiling(69.4, drawLiftUnder(profile, 69.4, 71, rng), 71)).toBeLessThanOrEqual(71);
+    for (let i = 0; i < 50; i++) expect(verseCeiling(69.4, songLiftUnder(profile, `s${i}`, 3, 69.4, 71), 71)).toBeLessThanOrEqual(71);
   });
 
   it('the verse\'s ceiling follows the lift, and a lift that would sing over the top is an error, not a clamp', () => {

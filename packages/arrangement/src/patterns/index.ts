@@ -11,6 +11,7 @@
 // family generator forks its own `patterns/<family>` stream, so reordering or
 // adding a lane never shifts another lane's draws.
 
+import { brassWriterOn } from '../arrangement-polish/brass-writer/index.js';
 import { parseChord } from '@casperaki/music-theory';
 import type { GeneratorContext } from '../context.js';
 import type { Segment, SongStructure } from '@casperaki/song-schema';
@@ -121,6 +122,9 @@ export function generatePatterns(
     for (const laneName of activity.activeLanes) {
       const family = familyByLane.get(laneName);
       if (!family || family === 'bass') continue;
+      // The brass writer writes a marked song's brass later, from the vocal (arrangement-polish/brass-writer): until then
+      // it has no pattern, so the steps before (clashes, thin sections) neither measure nor pick it.
+      if (family === 'popBrass' && brassWriterOn(ctx)) continue;
       const laneCtx: GeneratorContext = { ...ctx, rng: ctx.rng.fork(laneFork(laneName)) };
       // Pattern lab: a previewed or approved Casperaki-written style.
       const authored = authoredPattern(laneCtx, segment, family, lanePreview, slowAttackLanes.has(laneName));

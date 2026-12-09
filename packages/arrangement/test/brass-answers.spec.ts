@@ -128,15 +128,15 @@ describe('Schlager brass in the choruses', () => {
     expect(brassInChoruses(none)).toBe(none);
   });
 
-  it('fresh Schlager songs carry the mark; other genres do not', () => {
-    expect(freshParamsOfGenre({ genre: 'schlager', key: 'C', bpm: 120, seed: 's' }).params?.[BRASS_ANSWERS_PARAM]).toBe(true);
-    expect(freshParamsOfGenre({ genre: 'latin', key: 'C', bpm: 100, seed: 's' }).params?.[BRASS_ANSWERS_PARAM]).toBeUndefined();
-  });
-
-  it('in a fresh Schlager song with brass, the brass plays only where the vocal breathes', () => {
+  // Songs made with the mark (fresh Schlager songs before the brass writer, brass-writer/): params with the brass
+  // answers mark and without the writer's.
+  it('in a Schlager song with the mark and brass, the brass plays only where the vocal breathes', () => {
     let checked = 0;
     for (let i = 0; i < 40 && checked < 3; i++) {
-      const song = orchestrate(freshParamsOfGenre({ genre: 'schlager', key: 'C', bpm: 120, seed: `brass-${i}` }));
+      const fresh = freshParamsOfGenre({ genre: 'schlager', key: 'C', bpm: 120, seed: `brass-${i}` });
+      const inner = { ...(fresh.params ?? {}), [BRASS_ANSWERS_PARAM]: true } as Record<string, unknown>;
+      delete inner['brassWriter'];
+      const song = orchestrate({ ...fresh, params: inner });
       const brass = song.instrumentDefinitions.find((d) => d.instrumentGroup === 'popBrass');
       if (!brass) continue;
       checked++;

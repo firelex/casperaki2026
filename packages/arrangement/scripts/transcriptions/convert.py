@@ -55,9 +55,15 @@ def transpose_chord(chord: str, shift: int) -> str:
     return '/'.join(one(p) for p in chord.split('/'))
 
 
+# Genres with no older rhythm bank of their own: their songs keep the bars the sheet prints (nothing to compare against).
+NOT_RECORDED = {'brightPop'}
+
+
 def recorded(genre: str) -> dict:
     """Our older rhythm bank's sections of the genre, by song title: their tempo (to find half-speed notation)."""
     norm = lambda s: re.sub(r'[^a-z0-9]', '', s.lower())
+    if genre in NOT_RECORDED:
+        return {'norm': norm, 'tempo': {}}
     bank = json.loads((OUT / f'mlDataRaw-rhythmic-{genre}.json').read_text())
     out = {}
     for e in bank:

@@ -28,6 +28,7 @@
 // pattern follows too: the generator still writes it (owner 2026-12-07, "If I could be boss": its strings and brass
 // had new sounds and patterns and were to follow the melody).
 
+import { BRASS_WRITER_PARAM, brassWriterOn } from './brass-writer/index.js';
 import { formatBarBeat, parseBarBeat, type Rng } from '@casperaki/music-theory';
 
 import type { GeneratorContext } from '../context.js';
@@ -162,15 +163,16 @@ export function followGuitarBar(bar: BarPattern, shape: VocalShape, rng: Rng, ba
     const like = strums.find((s) => s.e['chordPosition'] !== undefined)?.e;
     first.events = [{ type: 'virtualGuitarist', event: 'chordShortStrumDown', chord: first.events[0]!['chord'], duration: Math.min(SIXTEENTH, (next?.at ?? 4) - first.at), ...(like ? { chordPosition: like['chordPosition'] } : {}) }];
   }
-  if (slideIntoNext) {
+  // A slide or knock joins a strum and takes its chord: a bar with no strum gets neither.
+  if (slideIntoNext && strums.length > 0) {
     // On the last eighth before the new chord, joining whatever is played there.
-    const slide = { type: 'virtualGuitarist', event: SLIDE, chord: strums[strums.length - 1]?.e['chord'] };
+    const slide = { type: 'virtualGuitarist', event: SLIDE, chord: strums[strums.length - 1]!.e['chord'] };
     const last = out.find((h) => h.at === 4 - EIGHTH);
     if (last) last.events.push(slide);
     else out.push({ at: 4 - EIGHTH, events: [slide] });
   }
-  if (barIndex % KNOCK_EVERY_BARS === 0) {
-    const knock = { type: 'virtualGuitarist', event: KNOCKS[Math.floor(rng.next() * KNOCKS.length)]!, chord: strums[0]?.e['chord'] };
+  if (barIndex % KNOCK_EVERY_BARS === 0 && strums.length > 0) {
+    const knock = { type: 'virtualGuitarist', event: KNOCKS[Math.floor(rng.next() * KNOCKS.length)]!, chord: strums[0]!.e['chord'] };
     const down = out.find((h) => h.at === 0);
     if (down) down.events.push(knock);
     else out.unshift({ at: 0, events: [knock] });
@@ -198,8 +200,10 @@ const familyOfGroup = (group: string): string => (group.endsWith('Guitars') ? 'g
  */
 export function followsMelodyTrack(song: Song, track: string): boolean {
   const params = (song.generator?.params as { params?: Record<string, unknown> } | undefined)?.params;
-  if (params?.[FOLLOW_MELODY_PARAM] !== true) return false;
   const def = song.instrumentDefinitions.find((d) => d.name === track);
+  // The brass writer's brass is written from the melody, so it follows it in every song that has the writer's mark.
+  if (params?.[BRASS_WRITER_PARAM] === true && def?.instrumentGroup === 'popBrass') return true;
+  if (params?.[FOLLOW_MELODY_PARAM] !== true) return false;
   // A track without a catalog family (an uploaded or recorded track) is not the generator's: it follows nothing.
   if (!def || def.instrumentGroup === undefined || def.instrumentGroup === 'Vocal') return false;
   const family = familyOfGroup(def.instrumentGroup);
@@ -306,6 +310,8 @@ export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructur
         if (family === 'popStrings' && accents && segmentType(seg.segmentName) === 'chorus') continue;
         // Schlager brass with the mark answers the vocal (brass-answers.ts): where it plays comes from the whole
         // section's lead, not from each bar.
+        // The brass writer writes its brass after this (brass-writer/), from the whole section's lead.
+        if (family === 'popBrass' && brassWriterOn(ctx)) continue;
         if (family === 'popBrass' && brassAnswersOn(ctx)) {
           next[lane] = { ...part, bars: brassAnswerBars(part.bars, sung, chords) };
           continue;
