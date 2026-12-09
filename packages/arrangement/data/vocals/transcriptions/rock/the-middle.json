@@ -1,0 +1,560 @@
+{
+  "title": "The Middle",
+  "artist": "Jimmy Eat World",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "1393508",
+  "key": "D",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 160,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 2,
+              "syllable": "Hey,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "don’t"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "write"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "self"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "off"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "yet."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "It’s"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "head"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "A3",
+              "start": 1,
+              "length": 1,
+              "syllable": "left"
+            },
+            {
+              "pitch": "A3",
+              "start": 2,
+              "length": 1,
+              "syllable": "out"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "or"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "looked"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "down."
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "on."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Just"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "try"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "your"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "best,"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Score measures 9–16. The first lyric row is used at the D.S. repeat."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "It"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "just"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "takes"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 1,
+              "syllable": "some"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "time."
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "Lit"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "tle"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "girl,"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "mid"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "dle"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1,
+              "syllable": "of"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2,
+              "length": 1,
+              "syllable": "ride."
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "Ev"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "Ev"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "will"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1,
+              "syllable": "be"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 1,
+              "syllable": "just"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "fine."
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "Ev"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "Ev"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "will"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1,
+              "syllable": "be",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 1,
+              "syllable": "all",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "right,",
+              "unsure": true
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "all",
+              "unsure": true
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1,
+              "syllable": "right.",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Score measures 25–32. The pickup is in measure 24. The written first ending is used for this first chorus. The final line of the first ending is printed small. Its attacks are marked unsure where the spacing is difficult to read."
+    }
+  ],
+  "noBridge": true,
+  "notes": "The score’s contrasting break is a guitar solo."
+}
