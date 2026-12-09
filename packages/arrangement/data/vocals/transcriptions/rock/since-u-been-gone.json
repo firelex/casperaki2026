@@ -249,6 +249,512 @@
         }
       ],
       "notes": "Bar 1 is the G bar after the repeat sign on page 1; the first verse's line starts on beat 2 (\"Here's the thing\"), so there is no pickup (an eighth note on beat 1.5 in the lower voice belongs to the second verse, \"You dedicated\"). Bar 7 holds only the tied end of \"gone\" and a rest, and bar 8 is the first-ending bar, where the voice rests before the repeat. \"F#4\" is the printed chord symbol (F# with a suspended fourth), not a note."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "And"
+            },
+            {
+              "pitch": "B3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "all"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you’d"
+            },
+            {
+              "pitch": "A3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "G3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "er"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#4",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "hear"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 2,
+              "syllable": "say"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "how"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "pic"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ture"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 2
+            },
+            {
+              "chord": "Em",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "me"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "with"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "you."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "That’s"
+            },
+            {
+              "pitch": "B3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "all"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you’d"
+            },
+            {
+              "pitch": "A3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "G3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "er"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#4",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "hear"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 2,
+              "syllable": "say."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 10–15. The changing verse-end melody prepares the chorus. The bridge begins after the printed coda jump."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "You"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "had"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "chance;"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G5/C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "blew"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "it."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "Out"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "sight,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G5/C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "out"
+            },
+            {
+              "pitch": "E5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "mind."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "Shut"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "mouth;"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "just"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "can’t"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "take"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "it"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "gain"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "gain"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "gain"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.5,
+              "length": 4.5,
+              "syllable": "gain."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 36–43. The changing verse-end melody prepares the chorus. The bridge begins after the printed coda jump."
     }
   ],
   "notes": "No viewable Lead Sheet / Fake Book by the publisher is on the site. Marked \"Moderately fast\", quarter note = 130. Key G (one sharp). The verse is printed once inside repeat signs with two verses of lyrics and two voices for the different rhythms; the first verse's line (\"Here's the thing, we started out friends\") is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F# was applied by hand."
