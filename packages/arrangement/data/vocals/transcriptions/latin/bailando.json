@@ -1,12 +1,12 @@
 {
   "title": "Bailando",
   "artist": "Enrique Iglesias feat. Descemer Bueno & Gente de Zona",
-  "arrangement": "Lead Sheet / Fake Book (arr. Paulo Henrique)",
-  "productId": "1708354",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "155372",
   "key": "G",
   "mode": "major",
   "timeSignature": "4/4",
-  "tempo": 90,
+  "tempo": 180,
   "sections": [
     {
       "type": "Verse",
@@ -19,68 +19,38 @@
             {
               "pitch": "B4",
               "start": 0.5,
-              "length": 0.25,
-              "syllable": ""
+              "length": 1,
+              "syllable": "Yo"
             },
             {
-              "pitch": "B4",
-              "start": 0.75,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1,
-              "length": 0.5,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
+              "pitch": "A4",
               "start": 1.5,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1.75,
-              "length": 0.25,
-              "syllable": ""
+              "length": 0.5,
+              "syllable": "te"
             },
             {
               "pitch": "B4",
               "start": 2,
-              "length": 0.25,
-              "syllable": ""
+              "length": 0.5,
+              "syllable": "mi"
             },
             {
-              "pitch": "B4",
-              "start": 2.25,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
+              "pitch": "A4",
               "start": 2.5,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 2.75,
-              "length": 0.25,
-              "syllable": ""
+              "length": 0.5,
+              "syllable": "ro"
             },
             {
               "pitch": "B4",
               "start": 3,
               "length": 0.5,
-              "syllable": ""
+              "syllable": "se"
             },
             {
-              "pitch": "C5",
+              "pitch": "A4",
               "start": 3.5,
               "length": 0.5,
-              "syllable": ""
+              "syllable": "me"
             }
           ],
           "chords": [
@@ -94,10 +64,52 @@
           "bar": 2,
           "notes": [
             {
+              "pitch": "B4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "cor"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ta"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "la"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "res"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1,
+              "syllable": "pi"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "ra"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
               "pitch": "C5",
               "start": 0,
-              "length": 3,
-              "syllable": ""
+              "length": 2,
+              "syllable": "ción"
             }
           ],
           "chords": [
@@ -108,92 +120,9 @@
           ]
         },
         {
-          "bar": 3,
-          "notes": [
-            {
-              "pitch": "B4",
-              "start": 0.5,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 0.75,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1,
-              "length": 0.5,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1.5,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1.75,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 2,
-              "length": 0.5,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 2.5,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 2.75,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 3,
-              "length": 0.5,
-              "syllable": ""
-            },
-            {
-              "pitch": "A4",
-              "start": 3.5,
-              "length": 0.5,
-              "syllable": ""
-            }
-          ],
-          "chords": [
-            {
-              "chord": "G",
-              "start": 0
-            }
-          ]
-        },
-        {
           "bar": 4,
-          "notes": [
-            {
-              "pitch": "A4",
-              "start": 0,
-              "length": 3,
-              "syllable": ""
-            }
-          ],
-          "chords": [
-            {
-              "chord": "D",
-              "start": 0
-            }
-          ]
+          "notes": [],
+          "chords": []
         },
         {
           "bar": 5,
@@ -201,67 +130,43 @@
             {
               "pitch": "B4",
               "start": 0.5,
-              "length": 0.25,
-              "syllable": ""
+              "length": 1,
+              "syllable": "Cuan"
             },
             {
-              "pitch": "B4",
-              "start": 0.75,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1.25,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
+              "pitch": "A4",
               "start": 1.5,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1.75,
-              "length": 0.25,
-              "syllable": ""
+              "length": 0.5,
+              "syllable": "to"
             },
             {
               "pitch": "B4",
               "start": 2,
-              "length": 1,
-              "syllable": ""
+              "length": 0.5,
+              "syllable": "tú"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "me"
             },
             {
               "pitch": "B4",
               "start": 3,
               "length": 0.5,
-              "syllable": ""
+              "syllable": "mi"
             },
             {
-              "pitch": "D5",
+              "pitch": "A4",
               "start": 3.5,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "D5",
-              "start": 3.75,
               "length": 0.5,
-              "syllable": ""
+              "syllable": "ras"
             }
           ],
           "chords": [
             {
-              "chord": "Em",
+              "chord": "G",
               "start": 0
             }
           ]
@@ -270,128 +175,52 @@
           "bar": 6,
           "notes": [
             {
-              "pitch": "C5",
-              "start": 0.25,
-              "length": 0.25,
-              "syllable": ""
+              "pitch": "B4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "se"
             },
             {
-              "pitch": "C5",
+              "pitch": "A4",
               "start": 0.5,
-              "length": 2.5,
-              "syllable": ""
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "su"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "be_el"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1,
+              "syllable": "co"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 1,
+              "syllable": "ra"
             }
           ],
-          "chords": [
-            {
-              "chord": "C",
-              "start": 0
-            }
-          ]
+          "chords": []
         },
         {
           "bar": 7,
           "notes": [
             {
-              "pitch": "B4",
-              "start": 0.5,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 0.75,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1.0,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1.25,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1.5,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 1.75,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 2.0,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 2.25,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 2.5,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 2.75,
-              "length": 0.25,
-              "syllable": ""
-            },
-            {
-              "pitch": "B4",
-              "start": 3,
-              "length": 0.5,
-              "syllable": ""
-            },
-            {
-              "pitch": "A4",
-              "start": 3.5,
-              "length": 0.5,
-              "syllable": ""
-            }
-          ],
-          "chords": [
-            {
-              "chord": "G",
-              "start": 0
-            }
-          ]
-        },
-        {
-          "bar": 8,
-          "notes": [
-            {
               "pitch": "A4",
               "start": 0,
-              "length": 3,
-              "syllable": ""
-            },
-            {
-              "pitch": "D5",
-              "start": 3.25,
-              "length": 0.5,
-              "syllable": ""
-            },
-            {
-              "pitch": "D5",
-              "start": 3.75,
-              "length": 0.25,
-              "syllable": ""
+              "length": 2,
+              "syllable": "zón"
             }
           ],
           "chords": [
@@ -400,10 +229,15 @@
               "start": 0
             }
           ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": []
         }
       ],
-      "notes": "Bar 1 is rehearsal mark 10, the first bar after the repeat sign (Em - C - G - D), where the sung verse begins after an eighth rest. This lead sheet prints no lyrics, so every syllable is left empty (\"\"); the melody is the vocal line as the arranger notated it. Bar 6 starts with the end of a tied D5 from bar 5 (D5, then C5 sixteenth and a C5 tied into a half note). Bar 8 ends with a pickup (D5, D5 tied over) into the next line."
+      "notes": "Bar 1 is the Em bar after the double bar line at the bottom of page 1 (\"Yo te miro\"), starting after an eighth rest; no pickup. \"be_el\" is one note sung over two words (sube el). Bars 4 and 8 have no singing."
     }
   ],
-  "notes": "No publisher vocal score of this song is on the site; the only arrangement with a melody is this user-made lead sheet (ArrangeMe), in the original key G at quarter note = 90, without lyrics. The verse has no first/second-line choice here because no lyrics are printed. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions."
+  "notes": "No Lead Sheet / Fake Book by the publisher; this Right-Hand Melody score has the vocal staff with lyrics (a user-made lead sheet, product 1708354, has no lyrics and was not used). Key signature one sharp; the verse runs over Em - C - G - D. Marked \"Latin Dance groove\", half note = 90, i.e. quarter note = 180 (our 90 bpm counts half notes). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
 }
