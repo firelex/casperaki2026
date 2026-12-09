@@ -1,0 +1,820 @@
+{
+  "title": "How Deep Is Your Love",
+  "artist": "Calvin Harris and Disciples",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "254888",
+  "key": "E",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 120,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "breathe"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "me."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "Let"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.75,
+              "length": 1.25,
+              "syllable": "air."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 6–9."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "Let"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "roam"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "bod"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "y"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.75,
+              "syllable": "free"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "ly."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "No"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "in"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "hi"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "bi"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.75,
+              "syllable": "tion,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "no"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 1,
+              "syllable": "fear."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 10–13."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "How"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "deep"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "is"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "your"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1,
+              "syllable": "love?"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "Is"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "it"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "o"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "cean?"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "What"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "de"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "vo"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "tion"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "are"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "you?"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em/A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "How"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "deep"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "is"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "your"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1,
+              "syllable": "love?"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "Is"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "it"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "nir"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "va"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "na?"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "Hit"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "me"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "hard"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cmaj9",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "gain."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em/A",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 14–21."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "Can"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "go"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "deep"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "er?"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em/A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "So,"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "tell"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "me:"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "how"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "deep"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "love?"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "Can"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "D#4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "go"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 1.25,
+              "syllable": "deep?"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "So,"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "tell"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "me:"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "how"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "deep"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "love?"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cmaj9",
+              "start": 3.75
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "Can"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "go"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "deep"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "er?"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em/A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "So"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "tell"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "me,"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "how"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "deep"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "love?"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 49–54."
+    }
+  ],
+  "notes": ""
+}
