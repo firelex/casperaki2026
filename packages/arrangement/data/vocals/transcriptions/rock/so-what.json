@@ -1,0 +1,754 @@
+{
+  "title": "So what",
+  "artist": "P!nk",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "67160",
+  "key": "A",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 120,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 1,
+              "syllable": "So"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "so"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 1,
+              "syllable": "what"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "still"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "rock"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "star"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "my"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "rock"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "moves"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "don't"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 2,
+              "syllable": "need"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "And"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "guess"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 1,
+              "syllable": "what"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "hav"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "in'"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "more"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "fun"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "And"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "now"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "that"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "we're"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "done"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "gon"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "na"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 2,
+              "syllable": "show"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "night"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the A5 bar at the segno sign on page 2 (\"so what? I'm still a rock star\"); bar 0 is the bar before it, whose last beat holds the pickup \"So\". Bars 4-8 are on page 3. \"night\" is tied over the bar line and counted in bar 8. Chord names such as \"A5\" are power-chord symbols, not notes."
+    },
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.333,
+              "syllable": "guess"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.333,
+              "length": 0.333,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.667,
+              "length": 0.333,
+              "syllable": "just"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "lost"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1,
+              "syllable": "hus"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "band"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 0.333,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.333,
+              "length": 0.333,
+              "syllable": "don't"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.667,
+              "length": 0.333,
+              "syllable": "know"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "where"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "he"
+            },
+            {
+              "pitch": "F#3",
+              "start": 2,
+              "length": 1,
+              "syllable": "went"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "So",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.333,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.333,
+              "length": 0.333,
+              "syllable": "gon"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.667,
+              "length": 0.333,
+              "syllable": "na"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "drink"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1,
+              "syllable": "mon"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ey"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I'm"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 0.333,
+              "syllable": "not"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.333,
+              "length": 0.333,
+              "syllable": "gon"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.667,
+              "length": 0.333,
+              "syllable": "na"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "pay"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "his"
+            },
+            {
+              "pitch": "F#3",
+              "start": 2,
+              "length": 1,
+              "syllable": "rent"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.333,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.333,
+              "length": 0.333,
+              "syllable": "got"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.667,
+              "length": 0.333,
+              "syllable": "a"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.333,
+              "syllable": "brand"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.333,
+              "length": 0.667,
+              "syllable": "new"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "at"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ti"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "tude"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "and"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 0.333,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.333,
+              "length": 0.333,
+              "syllable": "gon"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.667,
+              "length": 0.333,
+              "syllable": "na"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 0.333,
+              "syllable": "wear"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.333,
+              "length": 0.333,
+              "syllable": "it"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.667,
+              "length": 0.333,
+              "syllable": "to"
+            },
+            {
+              "pitch": "F#3",
+              "start": 2,
+              "length": 1,
+              "syllable": "night"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.333,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.333,
+              "length": 0.333,
+              "syllable": "gon"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.667,
+              "length": 0.333,
+              "syllable": "na"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "get"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1,
+              "syllable": "trou"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ble"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 0.333,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.333,
+              "length": 0.333,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.667,
+              "length": 0.333,
+              "syllable": "na"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "start"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F#3",
+              "start": 2,
+              "length": 1,
+              "syllable": "fight"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Bar 1 is the bar after the repeat sign on page 1 (\"guess I just lost my husband\"); bar 0 is the bar before it, whose last eighth holds the pickup \"I\". The verse has no chord symbols (N.C. riff). In bar 2, \"So\" is printed between an x-note (spoken) and an E4 eighth; it is placed on the E4 and marked unsure. In bar 5 \"brand new\" is printed under a triplet whose third note is a cue note for the second verse; \"new\" is given the rest of the beat. Bar 4 ends with the spoken \"nope\" (x note head), left out."
+    }
+  ],
+  "notes": "No Lead Sheet / Fake Book by the publisher is on the site (a search for \"so what pink\" shows only user-made arrangements; \"so what p!nk\" finds the publisher's scores). Marked \"Moderate Swing\", quarter note = 120 (our earlier record said 126): pairs of eighth notes are written straight here, as printed, but are sung swung; the printed eighth-note triplets are written as thirds of a beat. Key A (three sharps). The verse is printed once inside repeat signs with two verses of lyrics; the first verse is used, and small cue notes that belong only to the second verse are left out. Spoken words written with x note heads (\"nope\") have no pitch and are left out. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F#, C#, G# were applied by hand."
+}
