@@ -1,0 +1,358 @@
+{
+  "title": "Happy",
+  "artist": "Pharrell Williams",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "184539",
+  "key": "F",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 160,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "Huh"
+            },
+            {
+              "pitch": "C4",
+              "start": 2,
+              "length": 1,
+              "syllable": "cause"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "I'm"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "hap"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "py"
+            },
+            {
+              "pitch": "F5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "Clap"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "long"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "if"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dbmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0,
+              "length": 1,
+              "syllable": "room"
+            },
+            {
+              "pitch": "F5",
+              "start": 1,
+              "length": 1,
+              "syllable": "with"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "out"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "roof"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Be"
+            },
+            {
+              "pitch": "C4",
+              "start": 2,
+              "length": 1,
+              "syllable": "cause"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "I'm"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F7",
+              "start": 0
+            },
+            {
+              "chord": "N.C.",
+              "start": 1
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "hap"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "py"
+            },
+            {
+              "pitch": "F5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "Clap"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "long"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "if"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dbmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "like"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "hap"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "pi"
+            },
+            {
+              "pitch": "F5",
+              "start": 1,
+              "length": 1,
+              "syllable": "ness"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "is"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "truth"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Be"
+            },
+            {
+              "pitch": "C4",
+              "start": 2,
+              "length": 1,
+              "syllable": "cause"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "I'm"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F7",
+              "start": 0
+            },
+            {
+              "chord": "N.C.",
+              "start": 1
+            }
+          ]
+        }
+      ],
+      "notes": "The chorus is printed in two voices that the singer sings one after the other: the lower voice \"(Be)cause I'm happy\" and the upper voice \"Clap along if you feel like a room without a roof\". Both are written here as one line. Where they overlap (the lower \"py\" is held as a long C5 under \"Clap along\"), \"py\" is cut to an eighth note. Bar 0 is the Bb bar at the end of the first verse (\"Huh! 'cause I'm\"); bar 1 is the Dbmaj7 bar. Notes tied over a bar line (\"if\", \"roof\", \"truth\") are counted in the bar where they start."
+    }
+  ],
+  "notes": "Publisher lead sheet (Hal Leonard). Marked \"Moderately fast\", quarter note = 160. The sheet is in F (one flat), not the recorded key; the song is written here as the sheet gives it (our earlier record said Ab at 156 bpm). The many Eb and Db notes are printed accidentals (blues notes); an accidental also applies to later notes of the same pitch in its bar. Pitches are as written in treble clef; the singer is a man and sounds an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+}
