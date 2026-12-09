@@ -1,0 +1,1127 @@
+{
+  "title": "Un, dos, tres",
+  "artist": "Ricky Martin (\"(Un, Dos, Tres) María\")",
+  "arrangement": "Piano, Vocal & Guitar Chords",
+  "productId": "17964",
+  "key": "G",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 132,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "She's"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 1.25,
+              "syllable": "one"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "al"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ways"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 1,
+              "syllable": "turns"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "me"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "on"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "sex"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "y"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "an"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "gel"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "fall"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "from"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "hea"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "ven"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "She's"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 1.25,
+              "syllable": "one"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "al"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ways"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 1,
+              "syllable": "drives"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "me"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "wild"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "her"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "arms"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "en"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "trapped"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "for"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "A"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "si"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "es"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Ma"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the first bar after the repeat sign (\"She's the one that always turns me on\"), on the downbeat; no pickup. Bar 8 ends with \"Así es Ma-\", the pickup into the pre-chorus at the segno."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "Un"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "dos"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "tres"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "un"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "pa"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "si"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "pa'de"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "lan"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "te"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "Ma"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ri"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "Un"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "dos"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "tres"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "un"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "pa"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "si"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "pa'"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.75,
+              "length": 1.25,
+              "syllable": "tras"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "Un"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "dos"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "tres"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "un"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "pa"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "si"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "pa'de"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "lan"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "te"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "Ma"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ri"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "Un"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "dos"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "tres"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "un"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "pa"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "si"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "pa'"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.75,
+              "length": 1.25,
+              "syllable": "tras"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the bar labelled \"CHORUS\" (D7, \"Un, dos, tres\"); no pickup. Bar 8 is the first ending. The song also opens with this hook sung without accompaniment (N.C.) before the first verse; the labelled chorus is used here."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "A"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "si"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "es"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Ma"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "ri"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "blan"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "ca"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "co"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "mo_el"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "dí"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "pe"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "ro"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "es"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ve"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "ne"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "no"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "si"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "te"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "quie"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "res"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "en"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "mor"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 2,
+              "syllable": "ar"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "A"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "si"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "es"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Ma"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "ri"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "tan"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "ca"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "lien"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "te_y"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "frí"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "que"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "si"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "te"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "la"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "bes"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "de"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "se"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "gu"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "ro"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "te"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "va_a"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "ma"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.75,
+              "length": 1.25,
+              "syllable": "tar"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the bar at the segno sign (\"(Ma)ría, blanca como el día\"); \"Así es Ma-\" is the pickup at the end of the verse (bar 0). Bars 1 and 5 have a printed sharp on F#4. Bar 8 holds the tied end of \"matar\" and rests; the chorus follows."
+    }
+  ],
+  "notes": "The song in our list is taken to be Ricky Martin's \"María\", listed on the site as \"(Un, Dos, Tres) Maria\". No Lead Sheet / Fake Book or Right-Hand Melody version is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. Key signature two flats; the harmony alternates D7 and Gm (G minor). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+}
