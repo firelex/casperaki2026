@@ -56,7 +56,7 @@ def transpose_chord(chord: str, shift: int) -> str:
 
 
 # Genres with no older rhythm bank of their own: their songs keep the bars the sheet prints (nothing to compare against).
-NOT_RECORDED = {'brightPop'}
+NOT_RECORDED = {'brightPop', 'musical', 'bigBand'}
 
 
 def recorded(genre: str) -> dict:
