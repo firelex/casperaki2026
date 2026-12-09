@@ -1229,6 +1229,115 @@
         }
       ],
       "notes": "Bar 0 is the last bar of the verse (page 2), whose last beat holds the pickup \"I don't wanna\"; bar 1 is the Abm7 bar (\"stop just because people walkin'\"). Bars 4-8 are on page 3. Bar 8 (\"want you. All I wanna say is\") leads into the Bb7sus bar with the chorus pickup \"Any time\"."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "(Ba"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "by,"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "by,)"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ebmaj9",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.75,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "don’t"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "care"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm9",
+              "start": 0
+            },
+            {
+              "chord": "C/E",
+              "start": 2
+            },
+            {
+              "chord": "Csus",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "who’s"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "round."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm9",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 37–38. Pickup in measure 36. The brief contrasting vocal comes before the instrumental break and ending ad-libs."
     }
   ],
   "notes": "No Lead Sheet / Fake Book is on the site. Marked \"Slowly\", quarter note = 65. The key signature is three flats (Eb major / C minor); the verse loops G7#5 - Cm9 - Fm and the chorus ends on Cm, so it is written as C minor (our earlier record said Eb, the same key signature). The pre-chorus moves to chords outside the key (Abm7, Cbmaj7, Db7sus), so its notes carry printed flats (Gb4, Db5, Cb4). The verse is printed once with two verses of lyrics; the first line is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions. Chord symbols are written only where the sheet shows them."
