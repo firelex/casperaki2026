@@ -1,0 +1,408 @@
+{
+  "title": "Five Little Ducks",
+  "artist": "Traditional",
+  "arrangement": "Piano, Vocal & Guitar Chords",
+  "productId": "32794",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 100,
+  "noBridge": true,
+  "notes": "The score marks Moderately without a numerical tempo. 100 BPM is an estimate. The outbound tune is Verse and the contrasting returning-ducks tune is Chorus.",
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "Five"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "lit"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "tle"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "ducks"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 1,
+              "syllable": "went"
+            }
+          ],
+          "chords": [
+            {
+              "start": 0,
+              "chord": "G"
+            },
+            {
+              "start": 1,
+              "chord": "C"
+            },
+            {
+              "start": 2,
+              "chord": "G/B"
+            },
+            {
+              "start": 3,
+              "chord": "G"
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "swim"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ming"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "one"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 2,
+              "syllable": "day,"
+            }
+          ],
+          "chords": [
+            {
+              "start": 0,
+              "chord": "D/F#"
+            },
+            {
+              "start": 1,
+              "chord": "Bm"
+            },
+            {
+              "start": 2,
+              "chord": "Em"
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "ov"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 1,
+              "syllable": "hills"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "start": 0,
+              "chord": "Am/C"
+            },
+            {
+              "start": 1,
+              "chord": "Am"
+            },
+            {
+              "start": 2,
+              "chord": "A/C#"
+            },
+            {
+              "start": 3,
+              "chord": "A7"
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "far"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "way."
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "The"
+            }
+          ],
+          "chords": [
+            {
+              "start": 0,
+              "chord": "D"
+            },
+            {
+              "start": 1,
+              "chord": "A7"
+            },
+            {
+              "start": 2,
+              "chord": "D"
+            },
+            {
+              "start": 3,
+              "chord": "D7"
+            }
+          ]
+        }
+      ],
+      "notes": "Printed bars 1–4."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "mo"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ther"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 1,
+              "syllable": "duck"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "said,"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 1,
+              "syllable": "“Quack,"
+            }
+          ],
+          "chords": [
+            {
+              "start": 0,
+              "chord": "G"
+            },
+            {
+              "start": 1,
+              "chord": "C"
+            },
+            {
+              "start": 2,
+              "chord": "G/B"
+            },
+            {
+              "start": 3,
+              "chord": "G"
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "quack,"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "quack,"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "quack”"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "start": 0,
+              "chord": "D/F#"
+            },
+            {
+              "start": 1,
+              "chord": "Bm"
+            },
+            {
+              "start": 2,
+              "chord": "Em"
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "on"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 1,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "four"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "lit"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "tle"
+            }
+          ],
+          "chords": [
+            {
+              "start": 0,
+              "chord": "Am/C"
+            },
+            {
+              "start": 1,
+              "chord": "Am"
+            },
+            {
+              "start": 2,
+              "chord": "D7"
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "ducks"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 1,
+              "syllable": "came"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 2,
+              "syllable": "back."
+            }
+          ],
+          "chords": [
+            {
+              "start": 0,
+              "chord": "G"
+            },
+            {
+              "start": 1,
+              "chord": "C"
+            },
+            {
+              "start": 2,
+              "chord": "G"
+            }
+          ]
+        }
+      ],
+      "notes": "Printed bars 5–8."
+    }
+  ]
+}
