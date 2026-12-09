@@ -1,0 +1,409 @@
+{
+  "title": "Bailando",
+  "artist": "Enrique Iglesias feat. Descemer Bueno & Gente de Zona",
+  "arrangement": "Lead Sheet / Fake Book (arr. Paulo Henrique)",
+  "productId": "1708354",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 90,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": ""
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": ""
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 3,
+              "syllable": ""
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": ""
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": ""
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 3,
+              "syllable": ""
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": ""
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "D5",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": ""
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 2.5,
+              "syllable": ""
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": ""
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": ""
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": ""
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 3,
+              "syllable": ""
+            },
+            {
+              "pitch": "D5",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": ""
+            },
+            {
+              "pitch": "D5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": ""
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is rehearsal mark 10, the first bar after the repeat sign (Em - C - G - D), where the sung verse begins after an eighth rest. This lead sheet prints no lyrics, so every syllable is left empty (\"\"); the melody is the vocal line as the arranger notated it. Bar 6 starts with the end of a tied D5 from bar 5 (D5, then C5 sixteenth and a C5 tied into a half note). Bar 8 ends with a pickup (D5, D5 tied over) into the next line."
+    }
+  ],
+  "notes": "No publisher vocal score of this song is on the site; the only arrangement with a melody is this user-made lead sheet (ArrangeMe), in the original key G at quarter note = 90, without lyrics. The verse has no first/second-line choice here because no lyrics are printed. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions."
+}
