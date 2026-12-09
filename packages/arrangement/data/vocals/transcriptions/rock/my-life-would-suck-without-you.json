@@ -1,0 +1,498 @@
+{
+  "title": "My life would suck without you",
+  "artist": "Kelly Clarkson",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "49834",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 138,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "'Cause"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 3.5,
+              "syllable": "long"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 3.5,
+              "syllable": "geth"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 3.5,
+              "syllable": "now"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 2,
+              "syllable": "yeah"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "For"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "u"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 3.5,
+              "syllable": "nit"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ed"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 3.5,
+              "syllable": "here"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "some"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 3.5,
+              "syllable": "how"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "yeah"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "You"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 3.5,
+              "syllable": "piece"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the C bar after the double bar line on page 2 (\"together now\"); bar 0 is the G bar before it, holding the pickup \"'Cause we belong\". Almost every phrase ends on an eighth note tied over the bar line into a long note; those notes are counted in the bar where they start (so \"long\", \"geth-\", \"now\", \"-nit-\", \"here\", \"how\", \"piece\" each last 3.5 beats)."
+    },
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1,
+              "syllable": "Guess"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "means"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "you're"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "sor"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "ry"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "you're"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "stand"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "at"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "my"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "door"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "Guess"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "means"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "take"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "back"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 1,
+              "syllable": "all"
+            },
+            {
+              "pitch": "F4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "said"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "fore"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 2,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "The verse is the start of the song: bar 1 is the first bar (C, \"Guess this means you're sorry\"), on the downbeat; no pickup. Bar 4 holds only the end of \"door\" (tied from bar 3) and a rest. \"take\" and \"-fore\" are slurred to a new pitch on the next downbeat (written with syllable \"-\")."
+    }
+  ],
+  "notes": "Publisher lead sheet (Music Sales keyboard edition; a PDF-only product shown in the site's scrolling viewer). It is written in C at quarter note = 138, not in the recorded key (our earlier record said A at 144 bpm); the song is written here as the sheet gives it. The rhythm is simplified compared with the recording (mostly eighths and long tied notes). Pitches were read from screenshots of the viewer, with note heads located against the staff lines."
+}
