@@ -38,6 +38,7 @@
 //
 // The input structure is read-only; we project from it rather than mutate.
 
+import { BRASS_LONG_LANE } from './brass-pair.js';
 import type { AlwaysPlayingLane, SongStructure } from '@casperaki/song-schema';
 
 import { parseKey, type Rng } from '@casperaki/music-theory';
@@ -1228,7 +1229,9 @@ export const LANE_BASE_NAMES: Readonly<Record<InstrumentFamily, string>> = LANE_
 /** The family of a lane by its display name (`Keys 2` → keys), or undefined
  *  for lanes that are not generator families (Vocal, Loop, transitions). */
 export function laneFamilyOf(lane: string): InstrumentFamily | undefined {
-  const base = lane.replace(/\s+\d+$/u, '');
+  const numbered = lane.replace(/\s+\d+$/u, '');
+  // The long brass lane ("PopBrass Long", brass-pair.ts) is a brass lane too.
+  const base = numbered === BRASS_LONG_LANE ? LANE_BASE_NAME.popBrass : numbered;
   const hit = (Object.entries(LANE_BASE_NAME) as [InstrumentFamily, string][]).find(([, b]) => b === base);
   return hit?.[0];
 }
