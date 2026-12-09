@@ -46,3 +46,11 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | Doo Wop (That Thing) (Lauryn Hill) | Verse and Bridge | The verses are marked Rap with no pitches. The contrasting “come again” bridge uses cross-shaped unpitched noteheads. |
 | Uptown Funk (Mark Ronson feat. Bruno Mars) | Bridge | The title chant and dance instructions are engraved with unpitched noteheads. The preceding first chorus includes its pitched refrain. |
 | Yeah! (Usher) | Bridge | The Ludacris rap does not supply a pitched melody in this edition. |
+
+## Round 2 Ballad and Dance additions
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| dance | Cheap Thrills (Sia feat. Sean Paul) | Bridge | The bridge of the featured version is a rap. The pitched Sia sections are included. |
+| dance | I Gotta Feeling (The Black Eyed Peas) | Verse and Bridge | The first verse and later contrasting chant use unpitched noteheads. The sung chorus and its buildup are included. |
+| dance | Starships (Nicki Minaj) | Song | The Nicki Minaj Piano & Vocal arrangement 1995355 is an abridged two-page 3/4 adaptation. The other vocal edition 153529 follows the Pentatonix cover. Neither gives a reliable transcription of the requested 4/4 recording. |
