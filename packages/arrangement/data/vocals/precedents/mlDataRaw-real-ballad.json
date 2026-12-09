@@ -1,0 +1,9594 @@
+[
+ {
+  "id": "1",
+  "properties": {
+   "name": "Advertising space",
+   "originalKey": "C",
+   "key": "C",
+   "tempo": "112",
+   "busyness": 3.625,
+   "type": "Verse",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 48,
+   "highestNote": 62,
+   "medianNote": 57,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Advertising space",
+    "artist": "Robbie Williams"
+   }
+  },
+  "melody": {
+   "0.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "0.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1
+    }
+   ],
+   "1.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "2.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1
+    }
+   ],
+   "3.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "4.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "5.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "6.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "8.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "9.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "12.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "13.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1
+    }
+   ],
+   "14.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1
+    }
+   ],
+   "15.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "16.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "17.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "19.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "20.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "20.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "21.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "22.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "23.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "24.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C"
+   },
+   "1.0": {
+    "chord": "C"
+   },
+   "2.0": {
+    "chord": "C"
+   },
+   "3.0": {
+    "chord": "C"
+   },
+   "4.0": {
+    "chord": "C"
+   },
+   "5.0": {
+    "chord": "C"
+   },
+   "6.0": {
+    "chord": "C"
+   },
+   "7.0": {
+    "chord": "C"
+   },
+   "8.0": {
+    "chord": "G"
+   },
+   "9.0": {
+    "chord": "G"
+   },
+   "10.0": {
+    "chord": "G"
+   },
+   "11.0": {
+    "chord": "G"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "F"
+   },
+   "17.0": {
+    "chord": "F"
+   },
+   "18.0": {
+    "chord": "F"
+   },
+   "19.0": {
+    "chord": "F"
+   },
+   "20.0": {
+    "chord": "F"
+   },
+   "21.0": {
+    "chord": "F"
+   },
+   "22.0": {
+    "chord": "F"
+   },
+   "23.0": {
+    "chord": "F"
+   },
+   "24.0": {
+    "chord": "C"
+   },
+   "25.0": {
+    "chord": "C"
+   },
+   "26.0": {
+    "chord": "C"
+   },
+   "27.0": {
+    "chord": "C"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   }
+  }
+ },
+ {
+  "id": "2",
+  "properties": {
+   "name": "Advertising space",
+   "originalKey": "C",
+   "key": "C",
+   "tempo": "112",
+   "busyness": 3.75,
+   "type": "Chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 55,
+   "highestNote": 67,
+   "medianNote": 59,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Advertising space",
+    "artist": "Robbie Williams"
+   }
+  },
+  "melody": {
+   "1.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 1
+    }
+   ],
+   "3.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "4.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "5.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1
+    }
+   ],
+   "11.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1
+    }
+   ],
+   "12.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1
+    }
+   ],
+   "13.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.5
+    }
+   ],
+   "15.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.5
+    }
+   ],
+   "17.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "19.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.5
+    }
+   ],
+   "21.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "22.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "23.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "27.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "28.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1
+    }
+   ],
+   "29.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "30.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C"
+   },
+   "1.0": {
+    "chord": "C"
+   },
+   "2.0": {
+    "chord": "C"
+   },
+   "3.0": {
+    "chord": "C"
+   },
+   "4.0": {
+    "chord": "C"
+   },
+   "5.0": {
+    "chord": "C"
+   },
+   "6.0": {
+    "chord": "C"
+   },
+   "7.0": {
+    "chord": "C"
+   },
+   "8.0": {
+    "chord": "Em"
+   },
+   "9.0": {
+    "chord": "Em"
+   },
+   "10.0": {
+    "chord": "Em"
+   },
+   "11.0": {
+    "chord": "Em"
+   },
+   "12.0": {
+    "chord": "Em"
+   },
+   "13.0": {
+    "chord": "Em"
+   },
+   "14.0": {
+    "chord": "Em"
+   },
+   "15.0": {
+    "chord": "Em"
+   },
+   "16.0": {
+    "chord": "Am"
+   },
+   "17.0": {
+    "chord": "Am"
+   },
+   "18.0": {
+    "chord": "Am"
+   },
+   "19.0": {
+    "chord": "Am"
+   },
+   "20.0": {
+    "chord": "G"
+   },
+   "21.0": {
+    "chord": "G"
+   },
+   "22.0": {
+    "chord": "G"
+   },
+   "23.0": {
+    "chord": "G"
+   },
+   "24.0": {
+    "chord": "F"
+   },
+   "25.0": {
+    "chord": "F"
+   },
+   "26.0": {
+    "chord": "F"
+   },
+   "27.0": {
+    "chord": "F"
+   },
+   "28.0": {
+    "chord": "F"
+   },
+   "29.0": {
+    "chord": "F"
+   },
+   "30.0": {
+    "chord": "F"
+   },
+   "31.0": {
+    "chord": "F"
+   }
+  }
+ },
+ {
+  "id": "3",
+  "properties": {
+   "name": "Angels",
+   "originalKey": "E",
+   "key": "C",
+   "tempo": "76",
+   "busyness": 4.0,
+   "type": "Verse",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 43,
+   "highestNote": 57,
+   "medianNote": 52,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Angels",
+    "artist": "Robbie Williams"
+   }
+  },
+  "melody": {
+   "2.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "3.25": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.25
+    }
+   ],
+   "3.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "8.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "12.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "13.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.5
+    }
+   ],
+   "18.75": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "19.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "19.25": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.25
+    }
+   ],
+   "19.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "21.75": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "22.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "22.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.25
+    }
+   ],
+   "22.75": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "23.25": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.25
+    }
+   ],
+   "23.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "25.75": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.25
+    }
+   ],
+   "26.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "27.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 3.5
+    }
+   ],
+   "33.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "34.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "34.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "35.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ]
+  },
+  "chords": {
+   "12.0": {
+    "chord": "Fsus2"
+   },
+   "13.0": {
+    "chord": "Fsus2"
+   },
+   "14.0": {
+    "chord": "F"
+   },
+   "15.0": {
+    "chord": "Am/F"
+   },
+   "16.0": {
+    "chord": "G"
+   },
+   "17.0": {
+    "chord": "G"
+   },
+   "18.0": {
+    "chord": "G"
+   },
+   "19.0": {
+    "chord": "G"
+   },
+   "20.0": {
+    "chord": "C"
+   },
+   "21.0": {
+    "chord": "C"
+   },
+   "22.0": {
+    "chord": "C"
+   },
+   "23.0": {
+    "chord": "C"
+   },
+   "24.0": {
+    "chord": "C"
+   },
+   "25.0": {
+    "chord": "C"
+   },
+   "26.0": {
+    "chord": "C"
+   },
+   "27.0": {
+    "chord": "C"
+   },
+   "28.0": {
+    "chord": "Fsus2"
+   },
+   "29.0": {
+    "chord": "Fsus2"
+   },
+   "30.0": {
+    "chord": "F"
+   },
+   "31.0": {
+    "chord": "Am/F"
+   },
+   "32.0": {
+    "chord": "G"
+   },
+   "33.0": {
+    "chord": "G"
+   },
+   "34.0": {
+    "chord": "G"
+   },
+   "35.0": {
+    "chord": "G"
+   }
+  }
+ },
+ {
+  "id": "4",
+  "properties": {
+   "name": "Angels",
+   "originalKey": "E",
+   "key": "C",
+   "tempo": "76",
+   "busyness": 6.75,
+   "type": "Chorus",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 48,
+   "highestNote": 64,
+   "medianNote": 57,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Angels",
+    "artist": "Robbie Williams"
+   }
+  },
+  "melody": {
+   "1.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 2.25
+    }
+   ],
+   "5.75": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "6.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "6.75": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "7.25": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "7.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1
+    }
+   ],
+   "9.75": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "10.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "10.25": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "10.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "11.75": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.75
+    }
+   ],
+   "12.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "14.25": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "14.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "15.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "17.75": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.25
+    }
+   ],
+   "18.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "18.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "19.25": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "19.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.5
+    }
+   ],
+   "21.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.75
+    }
+   ],
+   "21.75": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "22.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.25
+    }
+   ],
+   "22.25": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "23.25": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "23.75": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "24.25": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.75
+    }
+   ],
+   "25.75": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "26.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "26.75": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "27.25": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "27.75": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.75
+    }
+   ],
+   "28.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "30.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "30.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "30.75": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "31.25": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "31.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "34.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "35.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "35.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.25
+    }
+   ],
+   "35.75": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C"
+   },
+   "1.0": {
+    "chord": "C"
+   },
+   "2.0": {
+    "chord": "C"
+   },
+   "3.0": {
+    "chord": "C"
+   },
+   "4.0": {
+    "chord": "G"
+   },
+   "5.0": {
+    "chord": "G"
+   },
+   "6.0": {
+    "chord": "G"
+   },
+   "7.0": {
+    "chord": "G"
+   },
+   "8.0": {
+    "chord": "Am"
+   },
+   "9.0": {
+    "chord": "Am"
+   },
+   "10.0": {
+    "chord": "Am"
+   },
+   "11.0": {
+    "chord": "Am"
+   },
+   "12.0": {
+    "chord": "F"
+   },
+   "13.0": {
+    "chord": "F"
+   },
+   "14.0": {
+    "chord": "Fsus2"
+   },
+   "15.0": {
+    "chord": "Fsus2"
+   },
+   "16.0": {
+    "chord": "C"
+   },
+   "17.0": {
+    "chord": "C"
+   },
+   "18.0": {
+    "chord": "C"
+   },
+   "19.0": {
+    "chord": "C"
+   },
+   "20.0": {
+    "chord": "G"
+   },
+   "21.0": {
+    "chord": "G"
+   },
+   "22.0": {
+    "chord": "G"
+   },
+   "23.0": {
+    "chord": "G"
+   },
+   "24.0": {
+    "chord": "Am"
+   },
+   "25.0": {
+    "chord": "Am"
+   },
+   "26.0": {
+    "chord": "Am"
+   },
+   "27.0": {
+    "chord": "Am"
+   },
+   "28.0": {
+    "chord": "F"
+   },
+   "29.0": {
+    "chord": "F"
+   },
+   "30.0": {
+    "chord": "Fsus2"
+   },
+   "31.0": {
+    "chord": "Fsus2"
+   },
+   "32.0": {
+    "chord": "C/E"
+   },
+   "33.0": {
+    "chord": "C/E"
+   },
+   "34.0": {
+    "chord": "C/E"
+   },
+   "35.0": {
+    "chord": "C/E"
+   }
+  }
+ },
+ {
+  "id": "5",
+  "properties": {
+   "name": "Eternity",
+   "originalKey": "Bb",
+   "key": "C",
+   "tempo": "76",
+   "busyness": 4.0,
+   "type": "Chorus",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 55,
+   "highestNote": 67,
+   "medianNote": 62,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Eternity",
+    "artist": "Robbie Williams"
+   }
+  },
+  "melody": {
+   "3.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 0.5
+    }
+   ],
+   "4.0": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 1
+    }
+   ],
+   "5.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1
+    }
+   ],
+   "6.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "7.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1
+    }
+   ],
+   "8.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 0.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 1
+    }
+   ],
+   "13.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1
+    }
+   ],
+   "14.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "14.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "15.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.25
+    }
+   ],
+   "19.25": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 0.75
+    }
+   ],
+   "20.0": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 1
+    }
+   ],
+   "21.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1
+    }
+   ],
+   "22.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "22.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "23.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1
+    }
+   ],
+   "24.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.0
+    }
+   ],
+   "26.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "26.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "27.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "27.75": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 3.25
+    }
+   ],
+   "34.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "34.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "35.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "35.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "G"
+   },
+   "1.0": {
+    "chord": "G"
+   },
+   "2.0": {
+    "chord": "G"
+   },
+   "3.0": {
+    "chord": "G"
+   },
+   "4.0": {
+    "chord": "C"
+   },
+   "5.0": {
+    "chord": "C"
+   },
+   "6.0": {
+    "chord": "C"
+   },
+   "7.0": {
+    "chord": "C"
+   },
+   "8.0": {
+    "chord": "Fmaj9"
+   },
+   "9.0": {
+    "chord": "Fmaj9"
+   },
+   "10.0": {
+    "chord": "Fmaj9"
+   },
+   "11.0": {
+    "chord": "Fmaj9"
+   },
+   "12.0": {
+    "chord": "Am7"
+   },
+   "13.0": {
+    "chord": "Am7"
+   },
+   "14.0": {
+    "chord": "Am7"
+   },
+   "15.0": {
+    "chord": "Am7"
+   },
+   "16.0": {
+    "chord": "F"
+   },
+   "17.0": {
+    "chord": "F"
+   },
+   "18.0": {
+    "chord": "F"
+   },
+   "19.0": {
+    "chord": "F"
+   },
+   "20.0": {
+    "chord": "C"
+   },
+   "21.0": {
+    "chord": "C"
+   },
+   "22.0": {
+    "chord": "C"
+   },
+   "23.0": {
+    "chord": "C"
+   },
+   "24.0": {
+    "chord": "G"
+   },
+   "25.0": {
+    "chord": "G"
+   },
+   "26.0": {
+    "chord": "G"
+   },
+   "27.0": {
+    "chord": "G"
+   },
+   "28.0": {
+    "chord": "Dm7"
+   },
+   "29.0": {
+    "chord": "Dm7"
+   },
+   "30.0": {
+    "chord": "Dm7"
+   },
+   "31.0": {
+    "chord": "Dm7"
+   },
+   "32.0": {
+    "chord": "Dm7"
+   },
+   "33.0": {
+    "chord": "Dm7"
+   },
+   "34.0": {
+    "chord": "Dm7"
+   },
+   "35.0": {
+    "chord": "Dm7"
+   }
+  }
+ },
+ {
+  "id": "6",
+  "properties": {
+   "name": "Feel",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "96",
+   "busyness": 3.75,
+   "type": "Verse",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 40,
+   "highestNote": 57,
+   "medianNote": 48,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Feel",
+    "artist": "Robbie Williams"
+   }
+  },
+  "melody": {
+   "2.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.25
+    }
+   ],
+   "2.25": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "2.75": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "3.25": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.25
+    }
+   ],
+   "4.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 2.5
+    }
+   ],
+   "8.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "9.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.75
+    }
+   ],
+   "10.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.75
+    }
+   ],
+   "11.5": [
+    {
+     "note": "eb4",
+     "midi": 51,
+     "duration": 0.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1
+    }
+   ],
+   "13.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "17.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.25
+    }
+   ],
+   "18.25": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "18.75": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "19.25": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "19.75": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 2.25
+    }
+   ],
+   "25.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1
+    }
+   ],
+   "28.5": [
+    {
+     "note": "e3",
+     "midi": 40,
+     "duration": 1.5
+    }
+   ],
+   "33.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "34.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.25
+    }
+   ],
+   "34.25": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "34.75": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.75
+    }
+   ],
+   "35.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {
+   "2.0": {
+    "chord": "D/A"
+   },
+   "3.0": {
+    "chord": "D/A"
+   },
+   "4.0": {
+    "chord": "Am"
+   },
+   "5.0": {
+    "chord": "Am"
+   },
+   "6.0": {
+    "chord": "Am"
+   },
+   "7.0": {
+    "chord": "Am"
+   },
+   "8.0": {
+    "chord": "Em/G"
+   },
+   "9.0": {
+    "chord": "Em/G"
+   },
+   "10.0": {
+    "chord": "Em/G"
+   },
+   "11.0": {
+    "chord": "Em/G"
+   },
+   "12.0": {
+    "chord": "E/Ab"
+   },
+   "13.0": {
+    "chord": "E/Ab"
+   },
+   "14.0": {
+    "chord": "E/Ab"
+   },
+   "15.0": {
+    "chord": "E/Ab"
+   },
+   "16.0": {
+    "chord": "E7"
+   },
+   "17.0": {
+    "chord": "E7"
+   },
+   "18.0": {
+    "chord": "E7"
+   },
+   "19.0": {
+    "chord": "E7"
+   },
+   "20.0": {
+    "chord": "Dm"
+   },
+   "21.0": {
+    "chord": "Dm"
+   },
+   "22.0": {
+    "chord": "Dm"
+   },
+   "23.0": {
+    "chord": "Dm"
+   },
+   "24.0": {
+    "chord": "Am/C"
+   },
+   "25.0": {
+    "chord": "Am/C"
+   },
+   "26.0": {
+    "chord": "Am/C"
+   },
+   "27.0": {
+    "chord": "Am/C"
+   },
+   "28.0": {
+    "chord": "E/B"
+   },
+   "29.0": {
+    "chord": "E/B"
+   },
+   "30.0": {
+    "chord": "E/B"
+   },
+   "31.0": {
+    "chord": "E/B"
+   },
+   "32.0": {
+    "chord": "E7"
+   },
+   "33.0": {
+    "chord": "E7"
+   },
+   "34.0": {
+    "chord": "E7"
+   },
+   "35.0": {
+    "chord": "E7"
+   }
+  }
+ },
+ {
+  "id": "7",
+  "properties": {
+   "name": "Feel",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "96",
+   "busyness": 4.125,
+   "type": "Chorus",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 48,
+   "highestNote": 62,
+   "medianNote": 53,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Feel",
+    "artist": "Robbie Williams"
+   }
+  },
+  "melody": {
+   "2.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "4.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ],
+   "7.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.5
+    }
+   ],
+   "9.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "12.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ],
+   "17.75": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.25
+    }
+   ],
+   "18.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "18.25": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "18.75": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "19.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.5
+    }
+   ],
+   "22.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "22.25": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "22.75": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "23.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "26.25": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "26.75": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.75
+    }
+   ],
+   "27.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ],
+   "34.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "34.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "35.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "35.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "E7"
+   },
+   "1.0": {
+    "chord": "E7"
+   },
+   "2.0": {
+    "chord": "E7"
+   },
+   "3.0": {
+    "chord": "E7"
+   },
+   "4.0": {
+    "chord": "F"
+   },
+   "5.0": {
+    "chord": "F"
+   },
+   "6.0": {
+    "chord": "F"
+   },
+   "7.0": {
+    "chord": "F"
+   },
+   "8.0": {
+    "chord": "C"
+   },
+   "9.0": {
+    "chord": "C"
+   },
+   "10.0": {
+    "chord": "C"
+   },
+   "11.0": {
+    "chord": "C"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "G"
+   },
+   "17.0": {
+    "chord": "G"
+   },
+   "18.0": {
+    "chord": "G"
+   },
+   "19.0": {
+    "chord": "G"
+   },
+   "20.0": {
+    "chord": "F"
+   },
+   "21.0": {
+    "chord": "F"
+   },
+   "22.0": {
+    "chord": "F"
+   },
+   "23.0": {
+    "chord": "F"
+   },
+   "24.0": {
+    "chord": "C"
+   },
+   "25.0": {
+    "chord": "C"
+   },
+   "26.0": {
+    "chord": "C"
+   },
+   "27.0": {
+    "chord": "C"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   },
+   "32.0": {
+    "chord": "G"
+   },
+   "33.0": {
+    "chord": "G"
+   },
+   "34.0": {
+    "chord": "E/Ab"
+   },
+   "35.0": {
+    "chord": "E/Ab"
+   }
+  }
+ },
+ {
+  "id": "8",
+  "properties": {
+   "name": "Flowers",
+   "originalKey": "C",
+   "key": "C",
+   "tempo": "122",
+   "busyness": 3.5,
+   "type": "Verse",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 40,
+   "highestNote": 50,
+   "medianNote": 47,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Flowers",
+    "artist": "Miley Cyrus"
+   }
+  },
+  "melody": {
+   "2.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.5
+    }
+   ],
+   "13.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1
+    }
+   ],
+   "14.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 1
+    }
+   ],
+   "15.5": [
+    {
+     "note": "e3",
+     "midi": 40,
+     "duration": 2.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.5
+    }
+   ],
+   "22.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "23.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.5
+    }
+   ],
+   "29.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "29.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1
+    }
+   ],
+   "30.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 1
+    }
+   ],
+   "31.5": [
+    {
+     "note": "e3",
+     "midi": 40,
+     "duration": 2.5
+    }
+   ],
+   "34.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1
+    }
+   ],
+   "35.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {
+   "4.0": {
+    "chord": "Am"
+   },
+   "5.0": {
+    "chord": "Am"
+   },
+   "6.0": {
+    "chord": "Am"
+   },
+   "7.0": {
+    "chord": "Am"
+   },
+   "8.0": {
+    "chord": "Dm"
+   },
+   "9.0": {
+    "chord": "Dm"
+   },
+   "10.0": {
+    "chord": "Dm"
+   },
+   "11.0": {
+    "chord": "Dm"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "C"
+   },
+   "17.0": {
+    "chord": "C"
+   },
+   "18.0": {
+    "chord": "C"
+   },
+   "19.0": {
+    "chord": "C"
+   },
+   "20.0": {
+    "chord": "Am"
+   },
+   "21.0": {
+    "chord": "Am"
+   },
+   "22.0": {
+    "chord": "Am"
+   },
+   "23.0": {
+    "chord": "Am"
+   },
+   "24.0": {
+    "chord": "Dm"
+   },
+   "25.0": {
+    "chord": "Dm"
+   },
+   "26.0": {
+    "chord": "Dm"
+   },
+   "27.0": {
+    "chord": "Dm"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   },
+   "32.0": {
+    "chord": "C"
+   },
+   "33.0": {
+    "chord": "C"
+   },
+   "34.0": {
+    "chord": "C"
+   },
+   "35.0": {
+    "chord": "C"
+   }
+  }
+ },
+ {
+  "id": "9",
+  "properties": {
+   "name": "Flowers",
+   "originalKey": "C",
+   "key": "C",
+   "tempo": "122",
+   "busyness": 3.375,
+   "type": "Chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 45,
+   "highestNote": 53,
+   "medianNote": 50,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Flowers",
+    "artist": "Miley Cyrus"
+   }
+  },
+  "melody": {
+   "1.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "1.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "4.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 2
+    }
+   ],
+   "9.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 2.5
+    }
+   ],
+   "16.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "17.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "17.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "19.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "20.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 2
+    }
+   ],
+   "24.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "25.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "27.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.25
+    }
+   ],
+   "27.25": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "27.75": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 2.25
+    }
+   ]
+  },
+  "chords": {
+   "1.0": {
+    "chord": "Am"
+   },
+   "2.0": {
+    "chord": "Am"
+   },
+   "3.0": {
+    "chord": "Am"
+   },
+   "4.0": {
+    "chord": "Dm"
+   },
+   "5.0": {
+    "chord": "Dm"
+   },
+   "6.0": {
+    "chord": "Dm"
+   },
+   "7.0": {
+    "chord": "Dm"
+   },
+   "8.0": {
+    "chord": "G"
+   },
+   "9.0": {
+    "chord": "G"
+   },
+   "10.0": {
+    "chord": "G"
+   },
+   "11.0": {
+    "chord": "G"
+   },
+   "12.0": {
+    "chord": "C"
+   },
+   "13.0": {
+    "chord": "C"
+   },
+   "14.0": {
+    "chord": "C"
+   },
+   "15.0": {
+    "chord": "G/B"
+   },
+   "16.0": {
+    "chord": "Am"
+   },
+   "17.0": {
+    "chord": "Am"
+   },
+   "18.0": {
+    "chord": "Am"
+   },
+   "19.0": {
+    "chord": "Am"
+   },
+   "20.0": {
+    "chord": "Dm"
+   },
+   "21.0": {
+    "chord": "Dm"
+   },
+   "22.0": {
+    "chord": "Dm"
+   },
+   "23.0": {
+    "chord": "Dm"
+   },
+   "24.0": {
+    "chord": "G"
+   },
+   "25.0": {
+    "chord": "G"
+   },
+   "26.0": {
+    "chord": "G"
+   },
+   "27.0": {
+    "chord": "G"
+   },
+   "28.0": {
+    "chord": "C"
+   },
+   "29.0": {
+    "chord": "C"
+   },
+   "30.0": {
+    "chord": "C"
+   },
+   "31.0": {
+    "chord": "C"
+   }
+  }
+ },
+ {
+  "id": "10",
+  "properties": {
+   "name": "It's all coming back to me now",
+   "originalKey": "C",
+   "key": "C",
+   "tempo": "100",
+   "busyness": 5.0,
+   "type": "Verse",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 45,
+   "highestNote": 60,
+   "medianNote": 52,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "It's all coming back to me now",
+    "artist": "Celine Dion"
+   }
+  },
+  "melody": {
+   "3.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "3.75": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.25
+    }
+   ],
+   "4.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "4.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "5.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "6.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "8.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 2.0
+    }
+   ],
+   "11.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.25
+    }
+   ],
+   "11.75": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.25
+    }
+   ],
+   "12.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "12.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "13.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "14.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "15.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "16.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "17.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "17.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.75
+    }
+   ],
+   "19.75": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.25
+    }
+   ],
+   "20.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "20.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "25.75": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.25
+    }
+   ],
+   "26.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "28.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "29.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "30.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 2.0
+    }
+   ],
+   "33.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.25
+    }
+   ],
+   "33.75": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C"
+   },
+   "1.0": {
+    "chord": "C"
+   },
+   "2.0": {
+    "chord": "C"
+   },
+   "3.0": {
+    "chord": "C"
+   },
+   "4.0": {
+    "chord": "C"
+   },
+   "5.0": {
+    "chord": "C"
+   },
+   "6.0": {
+    "chord": "C/E"
+   },
+   "7.0": {
+    "chord": "C/E"
+   },
+   "8.0": {
+    "chord": "F"
+   },
+   "9.0": {
+    "chord": "F"
+   },
+   "10.0": {
+    "chord": "F"
+   },
+   "11.0": {
+    "chord": "F"
+   },
+   "12.0": {
+    "chord": "Dm"
+   },
+   "13.0": {
+    "chord": "Dm"
+   },
+   "14.0": {
+    "chord": "Em"
+   },
+   "15.0": {
+    "chord": "Em"
+   },
+   "16.0": {
+    "chord": "Am"
+   },
+   "17.0": {
+    "chord": "Am"
+   },
+   "18.0": {
+    "chord": "Dm"
+   },
+   "19.0": {
+    "chord": "Dm"
+   },
+   "20.0": {
+    "chord": "F"
+   },
+   "21.0": {
+    "chord": "F"
+   },
+   "22.0": {
+    "chord": "Gsus"
+   },
+   "23.0": {
+    "chord": "Gsus"
+   },
+   "24.0": {
+    "chord": "G"
+   },
+   "25.0": {
+    "chord": "G"
+   },
+   "26.0": {
+    "chord": "C"
+   },
+   "27.0": {
+    "chord": "C"
+   },
+   "28.0": {
+    "chord": "C/E"
+   },
+   "29.0": {
+    "chord": "C/E"
+   },
+   "30.0": {
+    "chord": "F"
+   },
+   "31.0": {
+    "chord": "F"
+   },
+   "32.0": {
+    "chord": "F"
+   },
+   "33.0": {
+    "chord": "F"
+   },
+   "34.0": {
+    "chord": "F"
+   },
+   "35.0": {
+    "chord": "F"
+   }
+  }
+ },
+ {
+  "id": "11",
+  "properties": {
+   "name": "It's all coming back to me now",
+   "originalKey": "C",
+   "key": "C",
+   "tempo": "100",
+   "busyness": 5.125,
+   "type": "Pre-chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 43,
+   "highestNote": 60,
+   "medianNote": 55,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "It's all coming back to me now",
+    "artist": "Celine Dion"
+   }
+  },
+  "melody": {
+   "0.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "1.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "1.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "3.75": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.75
+    }
+   ],
+   "4.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "5.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "5.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.75
+    }
+   ],
+   "7.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "7.75": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.25
+    }
+   ],
+   "8.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "8.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "9.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 2.0
+    }
+   ],
+   "15.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "15.75": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.25
+    }
+   ],
+   "16.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "16.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "17.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "17.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "19.75": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.75
+    }
+   ],
+   "20.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "21.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "22.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 2
+    }
+   ],
+   "29.25": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "29.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "29.75": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "Em"
+   },
+   "1.0": {
+    "chord": "Em"
+   },
+   "2.0": {
+    "chord": "Am"
+   },
+   "3.0": {
+    "chord": "Am"
+   },
+   "4.0": {
+    "chord": "F"
+   },
+   "5.0": {
+    "chord": "G7"
+   },
+   "6.0": {
+    "chord": "C"
+   },
+   "7.0": {
+    "chord": "C"
+   },
+   "8.0": {
+    "chord": "Em7"
+   },
+   "9.0": {
+    "chord": "Em7"
+   },
+   "10.0": {
+    "chord": "Am"
+   },
+   "11.0": {
+    "chord": "Am"
+   },
+   "12.0": {
+    "chord": "F"
+   },
+   "13.0": {
+    "chord": "F"
+   },
+   "14.0": {
+    "chord": "Gsus"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "Em7"
+   },
+   "17.0": {
+    "chord": "Em7"
+   },
+   "18.0": {
+    "chord": "Am"
+   },
+   "19.0": {
+    "chord": "Am"
+   },
+   "20.0": {
+    "chord": "F"
+   },
+   "21.0": {
+    "chord": "G"
+   },
+   "22.0": {
+    "chord": "F"
+   },
+   "23.0": {
+    "chord": "F"
+   },
+   "24.0": {
+    "chord": "F"
+   },
+   "25.0": {
+    "chord": "F"
+   },
+   "26.0": {
+    "chord": "F/G"
+   },
+   "27.0": {
+    "chord": "F/G"
+   },
+   "28.0": {
+    "chord": "F/G"
+   },
+   "29.0": {
+    "chord": "F/G"
+   },
+   "30.0": {
+    "chord": "F/G"
+   },
+   "31.0": {
+    "chord": "F/G"
+   }
+  }
+ },
+ {
+  "id": "12",
+  "properties": {
+   "name": "Rolling in the deep",
+   "originalKey": "Eb",
+   "key": "C",
+   "tempo": "104",
+   "busyness": 2.875,
+   "type": "Chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 52,
+   "highestNote": 57,
+   "medianNote": 53,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Rolling in the deep",
+    "artist": "Adele"
+   }
+  },
+  "melody": {
+   "0.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 5.0
+    }
+   ],
+   "6.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 5.0
+    }
+   ],
+   "13.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "14.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "15.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 2
+    }
+   ],
+   "18.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.5
+    }
+   ],
+   "22.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "23.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1
+    }
+   ],
+   "24.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 3.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "Am"
+   },
+   "1.0": {
+    "chord": "Am"
+   },
+   "2.0": {
+    "chord": "Am"
+   },
+   "3.0": {
+    "chord": "Am"
+   },
+   "4.0": {
+    "chord": "G"
+   },
+   "5.0": {
+    "chord": "G"
+   },
+   "6.0": {
+    "chord": "G"
+   },
+   "7.0": {
+    "chord": "G"
+   },
+   "8.0": {
+    "chord": "Fmaj7"
+   },
+   "9.0": {
+    "chord": "Fmaj7"
+   },
+   "10.0": {
+    "chord": "Fmaj7"
+   },
+   "11.0": {
+    "chord": "Fmaj7"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "Am"
+   },
+   "17.0": {
+    "chord": "Am"
+   },
+   "18.0": {
+    "chord": "Am"
+   },
+   "19.0": {
+    "chord": "Am"
+   },
+   "20.0": {
+    "chord": "G"
+   },
+   "21.0": {
+    "chord": "G"
+   },
+   "22.0": {
+    "chord": "G"
+   },
+   "23.0": {
+    "chord": "G"
+   },
+   "24.0": {
+    "chord": "Fmaj7"
+   },
+   "25.0": {
+    "chord": "Fmaj7"
+   },
+   "26.0": {
+    "chord": "Fmaj7"
+   },
+   "27.0": {
+    "chord": "Fmaj7"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   }
+  }
+ },
+ {
+  "id": "13",
+  "properties": {
+   "name": "Rolling in the deep",
+   "originalKey": "Eb",
+   "key": "C",
+   "tempo": "104",
+   "busyness": 5.25,
+   "type": "Pre-chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 45,
+   "highestNote": 55,
+   "medianNote": 50,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Rolling in the deep",
+    "artist": "Adele"
+   }
+  },
+  "melody": {
+   "1.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "3.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "4.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "5.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "6.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "7.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "8.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "9.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "11.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "12.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "12.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "13.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "14.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "15.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "17.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "19.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "20.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "21.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "22.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "23.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "24.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "25.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "27.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "28.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "28.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "29.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "30.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "30.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "31.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "31.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "F"
+   },
+   "1.0": {
+    "chord": "F"
+   },
+   "2.0": {
+    "chord": "F"
+   },
+   "3.0": {
+    "chord": "F"
+   },
+   "4.0": {
+    "chord": "G"
+   },
+   "5.0": {
+    "chord": "G"
+   },
+   "6.0": {
+    "chord": "G"
+   },
+   "7.0": {
+    "chord": "G"
+   },
+   "8.0": {
+    "chord": "Em7"
+   },
+   "9.0": {
+    "chord": "Em7"
+   },
+   "10.0": {
+    "chord": "Em7"
+   },
+   "11.0": {
+    "chord": "Em7"
+   },
+   "12.0": {
+    "chord": "F"
+   },
+   "13.0": {
+    "chord": "F"
+   },
+   "14.0": {
+    "chord": "F"
+   },
+   "15.0": {
+    "chord": "F"
+   },
+   "16.0": {
+    "chord": "F"
+   },
+   "17.0": {
+    "chord": "F"
+   },
+   "18.0": {
+    "chord": "F"
+   },
+   "19.0": {
+    "chord": "F"
+   },
+   "20.0": {
+    "chord": "G"
+   },
+   "21.0": {
+    "chord": "G"
+   },
+   "22.0": {
+    "chord": "G"
+   },
+   "23.0": {
+    "chord": "G"
+   },
+   "24.0": {
+    "chord": "Em"
+   },
+   "25.0": {
+    "chord": "Em"
+   },
+   "26.0": {
+    "chord": "Em"
+   },
+   "27.0": {
+    "chord": "Em"
+   },
+   "28.0": {
+    "chord": "E"
+   },
+   "29.0": {
+    "chord": "E"
+   },
+   "30.0": {
+    "chord": "E"
+   },
+   "31.0": {
+    "chord": "E"
+   }
+  }
+ },
+ {
+  "id": "14",
+  "properties": {
+   "name": "Rolling in the deep",
+   "originalKey": "Eb",
+   "key": "C",
+   "tempo": "104",
+   "busyness": 5.625,
+   "type": "Verse",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 45,
+   "highestNote": 55,
+   "medianNote": 48,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Rolling in the deep",
+    "artist": "Adele"
+   }
+  },
+  "melody": {
+   "0.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.75
+    }
+   ],
+   "0.75": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.25
+    }
+   ],
+   "2.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 2.0
+    }
+   ],
+   "4.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "4.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "5.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "6.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.75
+    }
+   ],
+   "8.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.75
+    }
+   ],
+   "9.5": [
+    {
+     "note": "eb4",
+     "midi": 51,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.25
+    }
+   ],
+   "11.75": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.25
+    }
+   ],
+   "12.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.25
+    }
+   ],
+   "12.25": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "12.75": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.25
+    }
+   ],
+   "13.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.25
+    }
+   ],
+   "13.75": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.25
+    }
+   ],
+   "16.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.75
+    }
+   ],
+   "16.75": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.25
+    }
+   ],
+   "18.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "19.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "20.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "20.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "21.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "22.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ],
+   "24.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "24.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "24.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.75
+    }
+   ],
+   "25.5": [
+    {
+     "note": "eb4",
+     "midi": 51,
+     "duration": 0.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "28.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "28.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "29.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "29.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "30.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "A5"
+   },
+   "1.0": {
+    "chord": "A5"
+   },
+   "2.0": {
+    "chord": "A5"
+   },
+   "3.0": {
+    "chord": "A5"
+   },
+   "4.0": {
+    "chord": "E5"
+   },
+   "5.0": {
+    "chord": "E5"
+   },
+   "6.0": {
+    "chord": "E5"
+   },
+   "7.0": {
+    "chord": "E5"
+   },
+   "8.0": {
+    "chord": "G5"
+   },
+   "9.0": {
+    "chord": "G5"
+   },
+   "10.0": {
+    "chord": "G5"
+   },
+   "11.0": {
+    "chord": "G5"
+   },
+   "12.0": {
+    "chord": "E5"
+   },
+   "13.0": {
+    "chord": "E5"
+   },
+   "14.0": {
+    "chord": "G5"
+   },
+   "15.0": {
+    "chord": "G5"
+   },
+   "16.0": {
+    "chord": "A5"
+   },
+   "17.0": {
+    "chord": "A5"
+   },
+   "18.0": {
+    "chord": "A5"
+   },
+   "19.0": {
+    "chord": "A5"
+   },
+   "20.0": {
+    "chord": "E5"
+   },
+   "21.0": {
+    "chord": "E5"
+   },
+   "22.0": {
+    "chord": "E5"
+   },
+   "23.0": {
+    "chord": "E5"
+   },
+   "24.0": {
+    "chord": "G5"
+   },
+   "25.0": {
+    "chord": "G5"
+   },
+   "26.0": {
+    "chord": "G5"
+   },
+   "27.0": {
+    "chord": "G5"
+   },
+   "28.0": {
+    "chord": "E5"
+   },
+   "29.0": {
+    "chord": "E5"
+   },
+   "30.0": {
+    "chord": "G5"
+   },
+   "31.0": {
+    "chord": "G5"
+   }
+  }
+ },
+ {
+  "id": "15",
+  "properties": {
+   "name": "Set fire to the rain",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "108",
+   "busyness": 4.25,
+   "type": "Verse",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 43,
+   "highestNote": 50,
+   "medianNote": 47,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Set fire to the rain",
+    "artist": "Adele"
+   }
+  },
+  "melody": {
+   "3.25": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "3.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "3.75": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "4.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 2
+    }
+   ],
+   "7.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 2
+    }
+   ],
+   "10.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "14.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "15.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.5
+    }
+   ],
+   "16.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "19.75": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "20.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 2
+    }
+   ],
+   "22.75": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "23.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "23.25": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "23.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "24.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 2.0
+    }
+   ],
+   "26.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "28.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "28.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "29.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.5
+    }
+   ],
+   "30.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "31.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "31.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 1
+    }
+   ],
+   "32.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.5
+    }
+   ],
+   "35.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "Dm"
+   },
+   "1.0": {
+    "chord": "Dm"
+   },
+   "2.0": {
+    "chord": "Dm"
+   },
+   "3.0": {
+    "chord": "Dm"
+   },
+   "4.0": {
+    "chord": "Am"
+   },
+   "5.0": {
+    "chord": "Am"
+   },
+   "6.0": {
+    "chord": "Am"
+   },
+   "7.0": {
+    "chord": "Am"
+   },
+   "8.0": {
+    "chord": "C"
+   },
+   "9.0": {
+    "chord": "C"
+   },
+   "10.0": {
+    "chord": "C"
+   },
+   "11.0": {
+    "chord": "C"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "Dm"
+   },
+   "17.0": {
+    "chord": "Dm"
+   },
+   "18.0": {
+    "chord": "Dm"
+   },
+   "19.0": {
+    "chord": "Dm"
+   },
+   "20.0": {
+    "chord": "Am"
+   },
+   "21.0": {
+    "chord": "Am"
+   },
+   "22.0": {
+    "chord": "Am"
+   },
+   "23.0": {
+    "chord": "Am"
+   },
+   "24.0": {
+    "chord": "C"
+   },
+   "25.0": {
+    "chord": "C"
+   },
+   "26.0": {
+    "chord": "C"
+   },
+   "27.0": {
+    "chord": "C"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   },
+   "32.0": {
+    "chord": "Dm"
+   },
+   "33.0": {
+    "chord": "Dm"
+   },
+   "34.0": {
+    "chord": "Dm"
+   },
+   "35.0": {
+    "chord": "Dm"
+   }
+  }
+ },
+ {
+  "id": "16",
+  "properties": {
+   "name": "Set fire to the rain",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "108",
+   "busyness": 4.375,
+   "type": "Chorus",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 43,
+   "highestNote": 55,
+   "medianNote": 48,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Set fire to the rain",
+    "artist": "Adele"
+   }
+  },
+  "melody": {
+   "1.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "3.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1
+    }
+   ],
+   "4.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "4.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 2.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.25
+    }
+   ],
+   "7.75": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.25
+    }
+   ],
+   "8.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 2
+    }
+   ],
+   "10.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ],
+   "13.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "14.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "15.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "20.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "21.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "22.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "23.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "24.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ],
+   "25.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "26.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "28.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 2
+    }
+   ],
+   "31.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "31.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 2.5
+    }
+   ],
+   "35.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ],
+   "35.75": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.25
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "G"
+   },
+   "1.0": {
+    "chord": "G"
+   },
+   "2.0": {
+    "chord": "G"
+   },
+   "3.0": {
+    "chord": "G"
+   },
+   "4.0": {
+    "chord": "Am"
+   },
+   "5.0": {
+    "chord": "Am"
+   },
+   "6.0": {
+    "chord": "Am"
+   },
+   "7.0": {
+    "chord": "Am"
+   },
+   "8.0": {
+    "chord": "Am"
+   },
+   "9.0": {
+    "chord": "Am"
+   },
+   "10.0": {
+    "chord": "Am"
+   },
+   "11.0": {
+    "chord": "Am"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "G"
+   },
+   "17.0": {
+    "chord": "G"
+   },
+   "18.0": {
+    "chord": "G"
+   },
+   "19.0": {
+    "chord": "G"
+   },
+   "20.0": {
+    "chord": "Dm7"
+   },
+   "21.0": {
+    "chord": "Dm7"
+   },
+   "22.0": {
+    "chord": "Dm7"
+   },
+   "23.0": {
+    "chord": "Dm7"
+   },
+   "24.0": {
+    "chord": "Dm7"
+   },
+   "25.0": {
+    "chord": "Dm7"
+   },
+   "26.0": {
+    "chord": "Dm7"
+   },
+   "27.0": {
+    "chord": "Dm7"
+   },
+   "28.0": {
+    "chord": "Am"
+   },
+   "29.0": {
+    "chord": "Am"
+   },
+   "30.0": {
+    "chord": "Am"
+   },
+   "31.0": {
+    "chord": "Am"
+   },
+   "32.0": {
+    "chord": "G"
+   },
+   "33.0": {
+    "chord": "G"
+   },
+   "34.0": {
+    "chord": "G"
+   },
+   "35.0": {
+    "chord": "G"
+   }
+  }
+ },
+ {
+  "id": "17",
+  "properties": {
+   "name": "Set fire to the rain",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "108",
+   "busyness": 6.142857142857143,
+   "type": "Pre-chorus",
+   "start": 1,
+   "end": 8,
+   "lowestNote": 45,
+   "highestNote": 50,
+   "medianNote": 47,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Set fire to the rain",
+    "artist": "Adele"
+   }
+  },
+  "melody": {
+   "2.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "4.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "6.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ],
+   "7.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "8.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "9.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ],
+   "15.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "16.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "17.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "17.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "20.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "22.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ],
+   "23.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "24.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "24.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "25.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 2.5
+    }
+   ],
+   "29.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "30.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "31.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "Gsus(add2)"
+   },
+   "1.0": {
+    "chord": "Gsus(add2)"
+   },
+   "2.0": {
+    "chord": "Gsus(add2)"
+   },
+   "3.0": {
+    "chord": "Gsus(add2)"
+   },
+   "4.0": {
+    "chord": "F"
+   },
+   "5.0": {
+    "chord": "F"
+   },
+   "6.0": {
+    "chord": "F"
+   },
+   "7.0": {
+    "chord": "Dm"
+   },
+   "8.0": {
+    "chord": "Dm"
+   },
+   "9.0": {
+    "chord": "Dm"
+   },
+   "10.0": {
+    "chord": "Dm"
+   },
+   "11.0": {
+    "chord": "Dm"
+   },
+   "12.0": {
+    "chord": "Am"
+   },
+   "13.0": {
+    "chord": "Am"
+   },
+   "14.0": {
+    "chord": "Am"
+   },
+   "15.0": {
+    "chord": "Am"
+   },
+   "16.0": {
+    "chord": "Am"
+   },
+   "17.0": {
+    "chord": "Am"
+   },
+   "18.0": {
+    "chord": "Am"
+   },
+   "19.0": {
+    "chord": "Am"
+   },
+   "20.0": {
+    "chord": "F"
+   },
+   "21.0": {
+    "chord": "F"
+   },
+   "22.0": {
+    "chord": "F"
+   },
+   "23.0": {
+    "chord": "F"
+   },
+   "24.0": {
+    "chord": "G"
+   },
+   "25.0": {
+    "chord": "G"
+   },
+   "26.0": {
+    "chord": "G"
+   },
+   "27.0": {
+    "chord": "G"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   }
+  }
+ },
+ {
+  "id": "18",
+  "properties": {
+   "name": "Shame",
+   "originalKey": "Bb",
+   "key": "C",
+   "tempo": "96",
+   "busyness": 5.0,
+   "type": "Chorus",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 55,
+   "highestNote": 69,
+   "medianNote": 62,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Shame",
+    "artist": "Robbie Williams & Gary Barlow"
+   }
+  },
+  "melody": {
+   "2.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "4.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1
+    }
+   ],
+   "5.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1
+    }
+   ],
+   "6.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "9.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.75
+    }
+   ],
+   "10.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1
+    }
+   ],
+   "13.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1
+    }
+   ],
+   "14.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "14.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.5
+    }
+   ],
+   "17.5": [
+    {
+     "note": "a5",
+     "midi": 69,
+     "duration": 0.25
+    }
+   ],
+   "17.75": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 0.75
+    }
+   ],
+   "18.5": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 0.5
+    }
+   ],
+   "20.0": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 1
+    }
+   ],
+   "21.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "22.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1
+    }
+   ],
+   "23.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.25
+    }
+   ],
+   "26.25": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "26.75": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.75
+    }
+   ],
+   "27.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "28.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1.5
+    }
+   ],
+   "29.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1
+    }
+   ],
+   "30.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1
+    }
+   ],
+   "31.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.5
+    }
+   ],
+   "34.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "34.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "35.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "35.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {
+   "4.0": {
+    "chord": "C"
+   },
+   "5.0": {
+    "chord": "C"
+   },
+   "6.0": {
+    "chord": "Dm7"
+   },
+   "7.0": {
+    "chord": "Dm7"
+   },
+   "8.0": {
+    "chord": "F"
+   },
+   "9.0": {
+    "chord": "F"
+   },
+   "10.0": {
+    "chord": "G"
+   },
+   "11.0": {
+    "chord": "G"
+   },
+   "12.0": {
+    "chord": "C"
+   },
+   "13.0": {
+    "chord": "C"
+   },
+   "14.0": {
+    "chord": "Dm7"
+   },
+   "15.0": {
+    "chord": "Dm7"
+   },
+   "16.0": {
+    "chord": "F"
+   },
+   "17.0": {
+    "chord": "F"
+   },
+   "18.0": {
+    "chord": "G"
+   },
+   "19.0": {
+    "chord": "G"
+   },
+   "20.0": {
+    "chord": "C"
+   },
+   "21.0": {
+    "chord": "C"
+   },
+   "22.0": {
+    "chord": "Dm7"
+   },
+   "23.0": {
+    "chord": "Dm7"
+   },
+   "24.0": {
+    "chord": "F"
+   },
+   "25.0": {
+    "chord": "F"
+   },
+   "26.0": {
+    "chord": "G"
+   },
+   "27.0": {
+    "chord": "G"
+   },
+   "28.0": {
+    "chord": "Am"
+   },
+   "29.0": {
+    "chord": "Am"
+   },
+   "30.0": {
+    "chord": "Am"
+   },
+   "31.0": {
+    "chord": "Am"
+   },
+   "32.0": {
+    "chord": "D"
+   },
+   "33.0": {
+    "chord": "D"
+   },
+   "34.0": {
+    "chord": "D"
+   },
+   "35.0": {
+    "chord": "D"
+   }
+  }
+ },
+ {
+  "id": "19",
+  "properties": {
+   "name": "Shame",
+   "originalKey": "Bb",
+   "key": "C",
+   "tempo": "96",
+   "busyness": 6.0,
+   "type": "Verse",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 53,
+   "highestNote": 65,
+   "medianNote": 60,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Shame",
+    "artist": "Robbie Williams & Gary Barlow"
+   }
+  },
+  "melody": {
+   "0.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "1.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "1.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "2.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "3.25": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.75
+    }
+   ],
+   "4.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "4.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "4.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.75
+    }
+   ],
+   "5.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "6.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.75
+    }
+   ],
+   "6.75": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "7.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.25
+    }
+   ],
+   "8.75": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.75
+    }
+   ],
+   "12.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "13.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "14.25": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "14.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.75
+    }
+   ],
+   "15.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "15.75": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "16.25": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "16.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.75
+    }
+   ],
+   "17.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "18.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.75
+    }
+   ],
+   "20.25": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "20.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.25
+    }
+   ],
+   "24.5": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 0.5
+    }
+   ],
+   "25.0": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 0.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 0.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 0.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 0.25
+    }
+   ],
+   "26.75": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "27.25": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "27.75": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.75
+    }
+   ],
+   "28.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "29.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.25
+    }
+   ],
+   "29.25": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "29.75": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.75
+    }
+   ],
+   "30.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.25
+    }
+   ],
+   "30.75": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "31.25": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "31.75": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C"
+   },
+   "1.0": {
+    "chord": "Dm7"
+   },
+   "2.0": {
+    "chord": "C/E"
+   },
+   "3.0": {
+    "chord": "C/E"
+   },
+   "4.0": {
+    "chord": "C/E"
+   },
+   "5.0": {
+    "chord": "C/E"
+   },
+   "6.0": {
+    "chord": "F"
+   },
+   "7.0": {
+    "chord": "C/E"
+   },
+   "8.0": {
+    "chord": "Dm7"
+   },
+   "9.0": {
+    "chord": "Dm7"
+   },
+   "10.0": {
+    "chord": "Dm7"
+   },
+   "11.0": {
+    "chord": "Dm7"
+   },
+   "12.0": {
+    "chord": "C"
+   },
+   "13.0": {
+    "chord": "Dm7"
+   },
+   "14.0": {
+    "chord": "C/E"
+   },
+   "15.0": {
+    "chord": "C/E"
+   },
+   "16.0": {
+    "chord": "C/E"
+   },
+   "17.0": {
+    "chord": "C/E"
+   },
+   "18.0": {
+    "chord": "F"
+   },
+   "19.0": {
+    "chord": "C/E"
+   },
+   "20.0": {
+    "chord": "D7"
+   },
+   "21.0": {
+    "chord": "D7"
+   },
+   "22.0": {
+    "chord": "D7"
+   },
+   "23.0": {
+    "chord": "D7"
+   },
+   "24.0": {
+    "chord": "G7"
+   },
+   "25.0": {
+    "chord": "G7"
+   },
+   "26.0": {
+    "chord": "G7"
+   },
+   "27.0": {
+    "chord": "G7"
+   },
+   "28.0": {
+    "chord": "Am"
+   },
+   "29.0": {
+    "chord": "Am"
+   },
+   "30.0": {
+    "chord": "Am"
+   },
+   "31.0": {
+    "chord": "Am"
+   }
+  }
+ },
+ {
+  "id": "20",
+  "properties": {
+   "name": "She's the one",
+   "originalKey": "Bb",
+   "key": "C",
+   "tempo": "78",
+   "busyness": 3.5,
+   "type": "Chorus",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 55,
+   "highestNote": 69,
+   "medianNote": 62,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "She's the one",
+    "artist": "Robbie Williams"
+   }
+  },
+  "melody": {
+   "1.75": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "2.0": [
+    {
+     "note": "a5",
+     "midi": 69,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1
+    }
+   ],
+   "4.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "6.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "a5",
+     "midi": 69,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1
+    }
+   ],
+   "20.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "22.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "22.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "23.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.5
+    }
+   ],
+   "34.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "35.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "35.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "Fmaj7"
+   },
+   "1.0": {
+    "chord": "Fmaj7"
+   },
+   "2.0": {
+    "chord": "Fmaj7"
+   },
+   "3.0": {
+    "chord": "Fmaj7"
+   },
+   "4.0": {
+    "chord": "Dm7"
+   },
+   "5.0": {
+    "chord": "Dm7"
+   },
+   "6.0": {
+    "chord": "Dm7"
+   },
+   "7.0": {
+    "chord": "Dm7"
+   },
+   "8.0": {
+    "chord": "G"
+   },
+   "9.0": {
+    "chord": "G"
+   },
+   "10.0": {
+    "chord": "G"
+   },
+   "11.0": {
+    "chord": "G"
+   },
+   "12.0": {
+    "chord": "C"
+   },
+   "13.0": {
+    "chord": "C"
+   },
+   "14.0": {
+    "chord": "C"
+   },
+   "15.0": {
+    "chord": "C"
+   },
+   "16.0": {
+    "chord": "Fmaj7"
+   },
+   "17.0": {
+    "chord": "Fmaj7"
+   },
+   "18.0": {
+    "chord": "Fmaj7"
+   },
+   "19.0": {
+    "chord": "Fmaj7"
+   },
+   "20.0": {
+    "chord": "Dm7"
+   },
+   "21.0": {
+    "chord": "Dm7"
+   },
+   "22.0": {
+    "chord": "Dm7"
+   },
+   "23.0": {
+    "chord": "Dm7"
+   },
+   "24.0": {
+    "chord": "G"
+   },
+   "25.0": {
+    "chord": "G"
+   },
+   "26.0": {
+    "chord": "G"
+   },
+   "27.0": {
+    "chord": "G"
+   },
+   "28.0": {
+    "chord": "C"
+   },
+   "29.0": {
+    "chord": "C"
+   },
+   "30.0": {
+    "chord": "C"
+   },
+   "31.0": {
+    "chord": "C"
+   },
+   "32.0": {
+    "chord": "Fmaj7"
+   },
+   "33.0": {
+    "chord": "Fmaj7"
+   },
+   "34.0": {
+    "chord": "Fmaj7"
+   },
+   "35.0": {
+    "chord": "Fmaj7"
+   }
+  }
+ },
+ {
+  "id": "21",
+  "properties": {
+   "name": "Someone like you",
+   "originalKey": "A",
+   "key": "C",
+   "tempo": "67",
+   "busyness": 5.875,
+   "type": "Chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 55,
+   "highestNote": 67,
+   "medianNote": 60,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Someone like you",
+    "artist": "Adele"
+   }
+  },
+  "melody": {
+   "0.25": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "0.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "0.75": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "1.25": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "1.75": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.25
+    }
+   ],
+   "3.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.25
+    }
+   ],
+   "3.25": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.25
+    }
+   ],
+   "3.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.75
+    }
+   ],
+   "4.25": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 2.75
+    }
+   ],
+   "7.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "8.25": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "8.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "9.25": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "9.75": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.25
+    }
+   ],
+   "11.25": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 0.5
+    }
+   ],
+   "11.75": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 2.25
+    }
+   ],
+   "14.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1
+    }
+   ],
+   "15.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.25
+    }
+   ],
+   "16.25": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.75
+    }
+   ],
+   "17.25": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 0.5
+    }
+   ],
+   "17.75": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1.25
+    }
+   ],
+   "19.0": [
+    {
+     "note": "f5",
+     "midi": 65,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "20.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.25
+    }
+   ],
+   "20.25": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 1
+    }
+   ],
+   "21.25": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "21.75": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.25
+    }
+   ],
+   "23.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "23.25": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "23.75": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.25
+    }
+   ],
+   "24.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.75
+    }
+   ],
+   "24.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "25.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.75
+    }
+   ],
+   "25.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "26.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.25
+    }
+   ],
+   "26.25": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "26.75": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.25
+    }
+   ],
+   "27.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.75
+    }
+   ],
+   "27.75": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "28.25": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.75
+    }
+   ],
+   "31.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.333
+    }
+   ],
+   "31.333": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.333
+    }
+   ],
+   "31.667": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.333
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C"
+   },
+   "1.0": {
+    "chord": "C"
+   },
+   "2.0": {
+    "chord": "G"
+   },
+   "3.0": {
+    "chord": "G"
+   },
+   "4.0": {
+    "chord": "Am"
+   },
+   "5.0": {
+    "chord": "Am"
+   },
+   "6.0": {
+    "chord": "F"
+   },
+   "7.0": {
+    "chord": "F"
+   },
+   "8.0": {
+    "chord": "C"
+   },
+   "9.0": {
+    "chord": "C"
+   },
+   "10.0": {
+    "chord": "G"
+   },
+   "11.0": {
+    "chord": "G"
+   },
+   "12.0": {
+    "chord": "Am"
+   },
+   "13.0": {
+    "chord": "Am"
+   },
+   "14.0": {
+    "chord": "F"
+   },
+   "15.0": {
+    "chord": "F"
+   },
+   "16.0": {
+    "chord": "C"
+   },
+   "17.0": {
+    "chord": "C"
+   },
+   "18.0": {
+    "chord": "G"
+   },
+   "19.0": {
+    "chord": "G"
+   },
+   "20.0": {
+    "chord": "Am"
+   },
+   "21.0": {
+    "chord": "Am"
+   },
+   "22.0": {
+    "chord": "F"
+   },
+   "23.0": {
+    "chord": "F"
+   },
+   "24.0": {
+    "chord": "C"
+   },
+   "25.0": {
+    "chord": "C"
+   },
+   "26.0": {
+    "chord": "G"
+   },
+   "27.0": {
+    "chord": "G"
+   },
+   "28.0": {
+    "chord": "Am"
+   },
+   "29.0": {
+    "chord": "Am"
+   },
+   "30.0": {
+    "chord": "F"
+   },
+   "31.0": {
+    "chord": "F"
+   }
+  }
+ },
+ {
+  "id": "22",
+  "properties": {
+   "name": "Wrecking ball",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "120",
+   "busyness": 3.75,
+   "type": "Verse",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 43,
+   "highestNote": 52,
+   "medianNote": 47,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Wrecking ball",
+    "artist": "Miley Cyrus"
+   }
+  },
+  "melody": {
+   "3.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "4.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ],
+   "5.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "6.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ],
+   "7.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "8.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 1
+    }
+   ],
+   "9.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "10.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 1
+    }
+   ],
+   "11.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "14.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "15.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "16.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "20.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ],
+   "21.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "22.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1
+    }
+   ],
+   "23.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "24.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 1
+    }
+   ],
+   "25.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "26.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 1
+    }
+   ],
+   "27.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.5
+    }
+   ],
+   "30.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "30.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "31.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 0.5
+    }
+   ],
+   "31.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1
+    }
+   ],
+   "32.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "Dm/F"
+   },
+   "1.0": {
+    "chord": "Dm/F"
+   },
+   "2.0": {
+    "chord": "Dm/F"
+   },
+   "3.0": {
+    "chord": "Dm/F"
+   },
+   "4.0": {
+    "chord": "Am"
+   },
+   "5.0": {
+    "chord": "Am"
+   },
+   "6.0": {
+    "chord": "Am"
+   },
+   "7.0": {
+    "chord": "Am"
+   },
+   "8.0": {
+    "chord": "C/E"
+   },
+   "9.0": {
+    "chord": "C/E"
+   },
+   "10.0": {
+    "chord": "C/E"
+   },
+   "11.0": {
+    "chord": "C/E"
+   },
+   "12.0": {
+    "chord": "G/B"
+   },
+   "13.0": {
+    "chord": "G/B"
+   },
+   "14.0": {
+    "chord": "G/B"
+   },
+   "15.0": {
+    "chord": "G/B"
+   },
+   "16.0": {
+    "chord": "Dm/F"
+   },
+   "17.0": {
+    "chord": "Dm/F"
+   },
+   "18.0": {
+    "chord": "Dm/F"
+   },
+   "19.0": {
+    "chord": "Dm/F"
+   },
+   "20.0": {
+    "chord": "Am"
+   },
+   "21.0": {
+    "chord": "Am"
+   },
+   "22.0": {
+    "chord": "Am"
+   },
+   "23.0": {
+    "chord": "Am"
+   },
+   "24.0": {
+    "chord": "C/E"
+   },
+   "25.0": {
+    "chord": "C/E"
+   },
+   "26.0": {
+    "chord": "C/E"
+   },
+   "27.0": {
+    "chord": "C/E"
+   },
+   "28.0": {
+    "chord": "G/B"
+   },
+   "29.0": {
+    "chord": "G/B"
+   },
+   "30.0": {
+    "chord": "G/B"
+   },
+   "31.0": {
+    "chord": "G/B"
+   },
+   "32.0": {
+    "chord": "Dm/F"
+   },
+   "33.0": {
+    "chord": "Dm/F"
+   },
+   "34.0": {
+    "chord": "Dm/F"
+   },
+   "35.0": {
+    "chord": "Dm/F"
+   }
+  }
+ },
+ {
+  "id": "23",
+  "properties": {
+   "name": "Wrecking ball",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "120",
+   "busyness": 4.0,
+   "type": "Pre-chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 48,
+   "highestNote": 57,
+   "medianNote": 55,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Wrecking ball",
+    "artist": "Miley Cyrus"
+   }
+  },
+  "melody": {
+   "0.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "1.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "2.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "4.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "5.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "6.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "8.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "9.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "10.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1
+    }
+   ],
+   "11.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "12.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "17.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "18.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "20.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "21.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1
+    }
+   ],
+   "22.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "22.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "23.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "24.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "25.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1
+    }
+   ],
+   "26.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "26.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1
+    }
+   ],
+   "27.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1
+    }
+   ],
+   "28.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "F"
+   },
+   "1.0": {
+    "chord": "F"
+   },
+   "2.0": {
+    "chord": "F"
+   },
+   "3.0": {
+    "chord": "F"
+   },
+   "4.0": {
+    "chord": "Am"
+   },
+   "5.0": {
+    "chord": "Am"
+   },
+   "6.0": {
+    "chord": "Am"
+   },
+   "7.0": {
+    "chord": "Am"
+   },
+   "8.0": {
+    "chord": "C"
+   },
+   "9.0": {
+    "chord": "C"
+   },
+   "10.0": {
+    "chord": "C"
+   },
+   "11.0": {
+    "chord": "C"
+   },
+   "12.0": {
+    "chord": "F"
+   },
+   "13.0": {
+    "chord": "F"
+   },
+   "14.0": {
+    "chord": "F"
+   },
+   "15.0": {
+    "chord": "F"
+   },
+   "16.0": {
+    "chord": "F"
+   },
+   "17.0": {
+    "chord": "F"
+   },
+   "18.0": {
+    "chord": "F"
+   },
+   "19.0": {
+    "chord": "F"
+   },
+   "20.0": {
+    "chord": "Am"
+   },
+   "21.0": {
+    "chord": "Am"
+   },
+   "22.0": {
+    "chord": "Am"
+   },
+   "23.0": {
+    "chord": "Am"
+   },
+   "24.0": {
+    "chord": "C"
+   },
+   "25.0": {
+    "chord": "C"
+   },
+   "26.0": {
+    "chord": "C"
+   },
+   "27.0": {
+    "chord": "C"
+   },
+   "28.0": {
+    "chord": "F"
+   },
+   "29.0": {
+    "chord": "F"
+   },
+   "30.0": {
+    "chord": "F"
+   },
+   "31.0": {
+    "chord": "F"
+   }
+  }
+ },
+ {
+  "id": "24",
+  "properties": {
+   "name": "You're still the one",
+   "originalKey": "Eb",
+   "key": "C",
+   "tempo": "160",
+   "busyness": 3.75,
+   "type": "Chorus",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 43,
+   "highestNote": 53,
+   "medianNote": 50,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "You're still the one",
+    "artist": "Shania Twain"
+   }
+  },
+  "melody": {
+   "1.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "2.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "3.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "4.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "5.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "6.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.0
+    }
+   ],
+   "7.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 2.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 2.0
+    }
+   ],
+   "12.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "13.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "14.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "15.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 2.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 2.0
+    }
+   ],
+   "20.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "21.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "22.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "22.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.0
+    }
+   ],
+   "23.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 2.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 2
+    }
+   ],
+   "28.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 4
+    }
+   ],
+   "33.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "34.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "35.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "35.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "F"
+   },
+   "1.0": {
+    "chord": "F"
+   },
+   "2.0": {
+    "chord": "F"
+   },
+   "3.0": {
+    "chord": "F"
+   },
+   "4.0": {
+    "chord": "C"
+   },
+   "5.0": {
+    "chord": "C"
+   },
+   "6.0": {
+    "chord": "C"
+   },
+   "7.0": {
+    "chord": "C"
+   },
+   "8.0": {
+    "chord": "F"
+   },
+   "9.0": {
+    "chord": "F"
+   },
+   "10.0": {
+    "chord": "F"
+   },
+   "11.0": {
+    "chord": "F"
+   },
+   "12.0": {
+    "chord": "Dm"
+   },
+   "13.0": {
+    "chord": "Dm"
+   },
+   "14.0": {
+    "chord": "Dm"
+   },
+   "15.0": {
+    "chord": "Dm"
+   },
+   "16.0": {
+    "chord": "G"
+   },
+   "17.0": {
+    "chord": "G"
+   },
+   "18.0": {
+    "chord": "G"
+   },
+   "19.0": {
+    "chord": "G"
+   },
+   "20.0": {
+    "chord": "C"
+   },
+   "21.0": {
+    "chord": "C"
+   },
+   "22.0": {
+    "chord": "C"
+   },
+   "23.0": {
+    "chord": "C"
+   },
+   "24.0": {
+    "chord": "F"
+   },
+   "25.0": {
+    "chord": "F"
+   },
+   "26.0": {
+    "chord": "F"
+   },
+   "27.0": {
+    "chord": "F"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   },
+   "32.0": {
+    "chord": "F"
+   },
+   "33.0": {
+    "chord": "F"
+   },
+   "34.0": {
+    "chord": "F"
+   },
+   "35.0": {
+    "chord": "F"
+   }
+  }
+ },
+ {
+  "id": "25",
+  "properties": {
+   "name": "You're still the one",
+   "originalKey": "Eb",
+   "key": "C",
+   "tempo": "160",
+   "busyness": 2.625,
+   "type": "Pre-chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 40,
+   "highestNote": 55,
+   "medianNote": 47,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "You're still the one",
+    "artist": "Shania Twain"
+   }
+  },
+  "melody": {
+   "1.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ],
+   "2.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 2
+    }
+   ],
+   "4.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ],
+   "5.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 2.5
+    }
+   ],
+   "9.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.0
+    }
+   ],
+   "10.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "11.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "12.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "14.5": [
+    {
+     "note": "f3",
+     "midi": 41,
+     "duration": 1.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "e3",
+     "midi": 40,
+     "duration": 1.5
+    }
+   ],
+   "17.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "e3",
+     "midi": 40,
+     "duration": 1.0
+    }
+   ],
+   "20.0": [
+    {
+     "note": "f3",
+     "midi": 41,
+     "duration": 1.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ],
+   "23.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 3.0
+    }
+   ],
+   "29.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "30.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 1.0
+    }
+   ],
+   "31.0": [
+    {
+     "note": "f3",
+     "midi": 41,
+     "duration": 0.5
+    }
+   ],
+   "31.5": [
+    {
+     "note": "e3",
+     "midi": 40,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C"
+   },
+   "1.0": {
+    "chord": "C"
+   },
+   "2.0": {
+    "chord": "C"
+   },
+   "3.0": {
+    "chord": "C"
+   },
+   "4.0": {
+    "chord": "C/E"
+   },
+   "5.0": {
+    "chord": "C/E"
+   },
+   "6.0": {
+    "chord": "C/E"
+   },
+   "7.0": {
+    "chord": "C/E"
+   },
+   "8.0": {
+    "chord": "F"
+   },
+   "9.0": {
+    "chord": "F"
+   },
+   "10.0": {
+    "chord": "F"
+   },
+   "11.0": {
+    "chord": "F"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "C"
+   },
+   "17.0": {
+    "chord": "C"
+   },
+   "18.0": {
+    "chord": "C"
+   },
+   "19.0": {
+    "chord": "C"
+   },
+   "20.0": {
+    "chord": "F"
+   },
+   "21.0": {
+    "chord": "F"
+   },
+   "22.0": {
+    "chord": "F"
+   },
+   "23.0": {
+    "chord": "F"
+   },
+   "24.0": {
+    "chord": "G"
+   },
+   "25.0": {
+    "chord": "G"
+   },
+   "26.0": {
+    "chord": "G"
+   },
+   "27.0": {
+    "chord": "G"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   }
+  }
+ },
+ {
+  "id": "26",
+  "properties": {
+   "name": "You're still the one",
+   "originalKey": "Eb",
+   "key": "C",
+   "tempo": "160",
+   "busyness": 3.375,
+   "type": "Verse",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 43,
+   "highestNote": 52,
+   "medianNote": 48,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "You're still the one",
+    "artist": "Shania Twain"
+   }
+  },
+  "melody": {
+   "1.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "2.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "3.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ],
+   "5.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 3.0
+    }
+   ],
+   "8.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "8.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "9.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.5
+    }
+   ],
+   "13.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "14.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "16.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "17.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "17.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "19.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ],
+   "21.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 3.0
+    }
+   ],
+   "25.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.5
+    }
+   ],
+   "29.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "29.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "30.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C"
+   },
+   "1.0": {
+    "chord": "C"
+   },
+   "2.0": {
+    "chord": "C"
+   },
+   "3.0": {
+    "chord": "C"
+   },
+   "4.0": {
+    "chord": "C/E"
+   },
+   "5.0": {
+    "chord": "C/E"
+   },
+   "6.0": {
+    "chord": "C/E"
+   },
+   "7.0": {
+    "chord": "C/E"
+   },
+   "8.0": {
+    "chord": "F"
+   },
+   "9.0": {
+    "chord": "F"
+   },
+   "10.0": {
+    "chord": "F"
+   },
+   "11.0": {
+    "chord": "F"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "C"
+   },
+   "17.0": {
+    "chord": "C"
+   },
+   "18.0": {
+    "chord": "C"
+   },
+   "19.0": {
+    "chord": "C"
+   },
+   "20.0": {
+    "chord": "C/E"
+   },
+   "21.0": {
+    "chord": "C/E"
+   },
+   "22.0": {
+    "chord": "C/E"
+   },
+   "23.0": {
+    "chord": "C/E"
+   },
+   "24.0": {
+    "chord": "F"
+   },
+   "25.0": {
+    "chord": "F"
+   },
+   "26.0": {
+    "chord": "F"
+   },
+   "27.0": {
+    "chord": "F"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   }
+  }
+ }
+]

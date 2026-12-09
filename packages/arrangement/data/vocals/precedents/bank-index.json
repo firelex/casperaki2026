@@ -17,6 +17,12 @@
     "rhythmic-organicVibes":{ "file": "mlDataRaw-rhythmic-organicVibes.json" },
     "rhythmic-urban":       { "file": "mlDataRaw-rhythmic-urban.json" },
     "rhythmic-rock":        { "file": "mlDataRaw-rhythmic-rock.json" },
+    "real-ballad":          { "file": "mlDataRaw-real-ballad.json" },
+    "real-dance":           { "file": "mlDataRaw-real-dance.json" },
+    "real-latin":           { "file": "mlDataRaw-real-latin.json" },
+    "real-organicVibes":    { "file": "mlDataRaw-real-organicVibes.json" },
+    "real-rock":            { "file": "mlDataRaw-real-rock.json" },
+    "real-urban":           { "file": "mlDataRaw-real-urban.json" },
     "hooks":                { "file": "mlDataRaw-hooks.json" }
   },
   "wholeShare": 0.5,
