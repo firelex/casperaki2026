@@ -295,7 +295,417 @@
         }
       ],
       "notes": "Bar 1 is the A5 bar after the repeat sign on page 1 (\"I'm lying here\"); the voice enters on the last sixteenth of beat 2, so there is no pickup. Notes tied over a beat or bar line (\"here\", \"too\", \"you\", \"be\") are counted where they start. In bar 5 the score splits into two voices: the lower voice carries the first verse (\"I'm crying here\", used here) and the upper voice the second (\"All of the other pills\"); \"here\" is slurred down to A3 and held into bar 6. The pickup \"I\" in bar 3 was measured as F#3 (it could be E3; the head sits just below the staff's ledger lines)."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "can’t"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "stay"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.75,
+              "syllable": "life"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "sup"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "port,"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "there’s"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.333333333,
+              "syllable": "short"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.333333333,
+              "length": 0.333333333,
+              "syllable": "age"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.666666667,
+              "length": 0.333333333,
+              "syllable": "in"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "switch."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "can’t"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "stay"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "mor"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "phine,"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "’cause"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "it’s"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "mak"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "itch."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "said"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "tried"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "call"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.75,
+              "syllable": "nurse"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "gain,"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "but"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "she’s"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "being"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "lit"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "tle"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "bitch."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "think"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I’ll"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "get"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.75,
+              "syllable": "out"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "of"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "here,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E5",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 13–20. The D.S. returns to the existing pre-chorus, followed by the repeated chorus."
     }
   ],
-  "notes": "No viewable Lead Sheet / Fake Book by the publisher is on the site. Marked \"Moderate Pop-Rock\", quarter note = 100. Key A (three sharps). The verse is printed once inside repeat signs with two verses of lyrics; where the two verses' rhythms differ the score splits into two voices, and the first verse's line (\"I'm lying here on the floor where you left me\") is used. The melody is written low (down to E3), as printed. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F#, C#, G# were applied by hand."
+  "notes": "No viewable Lead Sheet / Fake Book by the publisher is on the site. Marked \"Moderate Pop-Rock\", quarter note = 100. Key A (three sharps). The verse is printed once inside repeat signs with two verses of lyrics; where the two verses' rhythms differ the score splits into two voices, and the first verse's line (\"I'm lying here on the floor where you left me\") is used. The melody is written low (down to E3), as printed. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F#, C#, G# were applied by hand.",
+  "noBridge": true,
+  "bridgeReview": "The D.S. returns to the existing pre-chorus, followed by the repeated chorus."
 }
