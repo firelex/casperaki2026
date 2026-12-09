@@ -97,14 +97,14 @@ describe('the ACE layer task', () => {
       ['lego', 'done'],
       ['clips', 'done'],
     ]);
-    expect(result.track).toBe('AI Guitar');
+    expect(result.track).toBe('AI Acoustic Guitar');
     expect(result.takes.map((t) => t.segment)).toEqual(SONG.songStructure.map((s) => s.name));
     for (const [i, t] of result.takes.entries()) {
       const path = join(dir, 'takes', `${t.sha256}.ogg`);
       expect(existsSync(path)).toBe(true);
       expect(t.durationSeconds).toBe(SONG.songStructure[i]!.bars.length * SEC_PER_BAR);
       expect(seconds(path)).toBeCloseTo(t.durationSeconds, 1);
-      expect(t.fingerprint).toBe(vocalTakeFingerprint(SONG, t.segment, 'AI Guitar'));
+      expect(t.fingerprint).toBe(vocalTakeFingerprint(SONG, t.segment, 'AI Acoustic Guitar'));
     }
     expect(existsSync(join(dir, 'files', 't1', 'ace', 'layer.wav'))).toBe(true);
     // Levelled to the library's -24 LUFS (the fake part is a tone at about -23 LUFS, the same in every section).

@@ -22,7 +22,8 @@
 // hits while the melody plays"): while the vocal sings it keeps at most two short hits a bar, on the vocal's accents
 // or the downbeat; in the vocal's rests only its own hits there, as short accents (owner 2026-12-08, on reflection:
 // "I don't like the echo bit of the brass ... it should also be accents based on the original pattern, not a whole
-// phrase").
+// phrase"). Schlager songs with the brassAnswers mark (fresh ones since 2026-12-09) use brass-answers.ts instead: the
+// brass is silent while the vocal sings and answers in its breaths.
 // Only songs that carry the mark (FOLLOW_MELODY_PARAM, every fresh song). A track the user gave another sound or a new
 // pattern follows too: the generator still writes it (owner 2026-12-07, "If I could be boss": its strings and brass
 // had new sounds and patterns and were to follow the melody).
@@ -37,6 +38,7 @@ import type { Song, SongStructure } from '@casperaki/song-schema';
 import { isPlayfulNote } from '../patterns/synths.js';
 import { chorusStringAccentsOn } from '../selection/index.js';
 import { segmentType } from './segment-type.js';
+import { brassAnswerBars, brassAnswersOn } from './brass-answers.js';
 import type { VocalBar, VocalResult } from '../vocals/types.js';
 
 /** Songs that carry this mark have guitar and keys follow the melody; songs made before it regenerate as they were. */
@@ -302,6 +304,12 @@ export function applyFollowMelody(ctx: GeneratorContext, structure: SongStructur
         // A recipe's chorus string accents (string-accents.ts) play the owner's approved stab rhythm over the strings'
         // chords, written after this: those strings are left as they are.
         if (family === 'popStrings' && accents && segmentType(seg.segmentName) === 'chorus') continue;
+        // Schlager brass with the mark answers the vocal (brass-answers.ts): where it plays comes from the whole
+        // section's lead, not from each bar.
+        if (family === 'popBrass' && brassAnswersOn(ctx)) {
+          next[lane] = { ...part, bars: brassAnswerBars(part.bars, sung, chords) };
+          continue;
+        }
         const rng = ctx.rng.fork(`arrangement-polish/follow-melody/${seg.segmentName}/${lane}`);
         next[lane] = {
           bars: part.bars.map((bar, b) => {

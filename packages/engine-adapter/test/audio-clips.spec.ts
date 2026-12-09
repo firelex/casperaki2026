@@ -95,6 +95,12 @@ describe('ACE layers lowered to an audioClips instrument', () => {
     expect(insts[0]!.fxSends).toBeUndefined();
   });
 
+  it('an electric guitar layer is routed to the electric guitars group, an acoustic one to the acoustic guitars group', () => {
+    const on = { ...base(), aiArtifacts: [take('chorus1', 'AI Electric Guitar', 'ace-step-conditioned'), take('chorus1', 'AI Acoustic Guitar', 'ace-step-conditioned')] } as Song;
+    const insts = clipsInsts(lower(on, '/t'));
+    expect(Object.fromEntries(insts.map((j) => [j.name, j.lowLevelType]))).toEqual({ 'AI Electric Guitar': 'electricGuitarsStratDriveStereo', 'AI Acoustic Guitar': 'acousticGuitarsSteelStereo' });
+  });
+
   it('ACE clips on a track that is not named as an ACE layer: an error', () => {
     const on = { ...base(), aiArtifacts: [take('chorus1', 'Guitar layer', 'ace-step-conditioned')] } as Song;
     expect(() => lower(on, '/t')).toThrow(/not an ACE layer track name/u);
