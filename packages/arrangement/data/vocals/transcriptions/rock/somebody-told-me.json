@@ -1,0 +1,1110 @@
+{
+  "title": "Somebody Told Me",
+  "artist": "The Killers",
+  "arrangement": "Piano, Vocal & Guitar Chords",
+  "productId": "110831",
+  "key": "Bb",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 138,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Break"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 1,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "back"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "just"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "know"
+            },
+            {
+              "pitch": "Ab5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "your"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "name."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Se"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ven"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 1,
+              "syllable": "teen"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "tracks,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I’ve"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "had"
+            },
+            {
+              "pitch": "Ab5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "it"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "with"
+            },
+            {
+              "pitch": "Ab5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "this"
+            },
+            {
+              "pitch": "Gb5",
+              "start": 3.5,
+              "length": 4.5,
+              "syllable": "game."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Ebm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I’m"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "break"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 1,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "back"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "just"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "know"
+            },
+            {
+              "pitch": "Db5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "your"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 2,
+              "syllable": "name;"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "but"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 13–20."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "’Cos"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Hea"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ven"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 1,
+              "syllable": "ain’t"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "close"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "place"
+            },
+            {
+              "pitch": "Db5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "like"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "this;"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "said"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Hea"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ven"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 1,
+              "syllable": "ain’t"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "close"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "place"
+            },
+            {
+              "pitch": "Db5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "like"
+            },
+            {
+              "pitch": "Db5",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "this."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "Bring"
+            },
+            {
+              "pitch": "Db5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "back"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 1,
+              "syllable": "down,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "bring"
+            },
+            {
+              "pitch": "Db5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "F5",
+              "start": 1,
+              "length": 1,
+              "syllable": "back"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "down"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "night."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Bbm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Nev"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 1,
+              "syllable": "thought"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "I’d"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "let"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gb",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 27–34. Bar 0 contains the vocal pickup."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Ab4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Well,"
+            },
+            {
+              "pitch": "Db5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "some"
+            },
+            {
+              "pitch": "Db5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "bo"
+            },
+            {
+              "pitch": "Db5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "dy"
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "told"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "Db5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "had"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "boy"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bbm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "friend"
+            },
+            {
+              "pitch": "Gb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "who"
+            },
+            {
+              "pitch": "Db5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "looked"
+            },
+            {
+              "pitch": "Db5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "Db5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "girl"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "friend"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "had"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Feb"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "ru"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ry"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "last"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "year."
+            },
+            {
+              "pitch": "Db5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "It’s"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "not"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "con"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "fi"
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "den"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bbm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "tial."
+            },
+            {
+              "pitch": "Db5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "I’ve"
+            },
+            {
+              "pitch": "Db5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "Db5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "po"
+            },
+            {
+              "pitch": "Db5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "ten"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "tial."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 37–44."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Gb5",
+              "start": 0,
+              "length": 2,
+              "syllable": "Pace"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 2,
+              "syllable": "your"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gb5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0,
+              "length": 2,
+              "syllable": "-self"
+            },
+            {
+              "pitch": "Db5",
+              "start": 2,
+              "length": 1,
+              "syllable": "for"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 6,
+              "syllable": "me."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Eb5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "Gb5",
+              "start": 3,
+              "length": 1,
+              "syllable": "said"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Gb5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "may"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "be"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Db5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "Db5",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "by,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Db5",
+              "start": 0,
+              "length": 3,
+              "syllable": "please;"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gb5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Gb5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "but"
+            },
+            {
+              "pitch": "Gb5",
+              "start": 1,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "Gb5",
+              "start": 2,
+              "length": 1,
+              "syllable": "just"
+            },
+            {
+              "pitch": "Gb5",
+              "start": 3,
+              "length": 1,
+              "syllable": "don’t"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab5",
+              "start": 3
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 54–61."
+    }
+  ],
+  "notes": ""
+}
