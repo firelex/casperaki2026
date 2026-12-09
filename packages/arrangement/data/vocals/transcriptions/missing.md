@@ -38,3 +38,11 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 |---|---|---|
 | Misery Business (Paramore) | Song | The guitar edition 180493 includes a sung staff, but it is displayed as a static page image. The dense vocal durations and ties could not be verified at the available resolution. Catalogue searches found no separate interactive vocal edition. |
 | Girlfriend (Avril Lavigne) | Bridge | The central rap bridge is printed with unpitched noteheads. |
+
+## Round 2 urban sections
+
+| Song | Section | Source limitation |
+|---|---|---|
+| Doo Wop (That Thing) (Lauryn Hill) | Verse and Bridge | The verses are marked Rap with no pitches. The contrasting “come again” bridge uses cross-shaped unpitched noteheads. |
+| Uptown Funk (Mark Ronson feat. Bruno Mars) | Bridge | The title chant and dance instructions are engraved with unpitched noteheads. The preceding first chorus includes its pitched refrain. |
+| Yeah! (Usher) | Bridge | The Ludacris rap does not supply a pitched melody in this edition. |
