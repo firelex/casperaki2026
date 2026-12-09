@@ -1,0 +1,769 @@
+{
+  "title": "It Don't Mean a Thing",
+  "artist": "Duke Ellington",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "251480",
+  "key": "G",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 132,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 1,
+              "syllable": "It"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 2,
+              "syllable": "don’t"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "mean"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            },
+            {
+              "chord": "Gm/F#",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 2,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "if"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "it"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm/F",
+              "start": 0
+            },
+            {
+              "chord": "Gm/E",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Db5",
+              "start": 0,
+              "length": 2,
+              "syllable": "ain’t"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "that"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 4.5,
+              "syllable": "swing,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb7",
+              "start": 0
+            },
+            {
+              "chord": "D7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Gm6",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "wah,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "wah,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "wah,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "wah,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "wah,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 1,
+              "syllable": "wah,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "wah,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "doo"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb6",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 1,
+              "syllable": "wah."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7#5",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 2–9. Bar 0 contains the vocal pickup."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "It"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1,
+              "syllable": "makes"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "no"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "dif"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "f’rence"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "if"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 1,
+              "syllable": "it’s"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "sweet"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "or"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 7,
+              "syllable": "hot;"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ebmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "Just"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1,
+              "syllable": "give"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "that"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "rhy"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "thm"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 1,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 4,
+              "syllable": "got."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F7",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 18–24. Bar 0 contains the vocal pickup."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "It"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 2,
+              "syllable": "don’t"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "mean"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            },
+            {
+              "chord": "Gm/F#",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 2,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "if"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "it"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm/F",
+              "start": 0
+            },
+            {
+              "chord": "Gm/E",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Db5",
+              "start": 0,
+              "length": 2,
+              "syllable": "ain’t"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "that"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 4.5,
+              "syllable": "swing,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb7",
+              "start": 0
+            },
+            {
+              "chord": "D7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Gm6",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "wah,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 1,
+              "syllable": "wah,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "wah,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "wah,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "wah,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 1,
+              "syllable": "wah,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "wah,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "doo"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb6",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 1,
+              "syllable": "wah."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb6",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 26–33. Bar 0 contains the vocal pickup."
+    }
+  ],
+  "notes": "Swing. First A is Verse, the contrasting middle phrase is Bridge, and the last A is Chorus."
+}
