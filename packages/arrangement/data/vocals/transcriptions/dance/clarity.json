@@ -608,7 +608,301 @@
         }
       ],
       "notes": "Bar 1 is the bar at the segno sign (\"High dive into frozen waves\"), starting after a quarter rest; no pickup. \"life\" and \"time\" are slurred down into the next bar (C4 and Ab3). In bar 5 an extra Ab3 eighth note at beat 0.5 belongs to the second verse (\"It cuts deep\") and is left out."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 1,
+              "length": 1,
+              "syllable": "Hold"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "still"
+            },
+            {
+              "pitch": "C4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "right"
+            },
+            {
+              "pitch": "Db4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "be"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bbm11",
+              "start": 0
+            },
+            {
+              "chord": "Db/Eb",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 0,
+              "length": 1,
+              "syllable": "fore"
+            },
+            {
+              "pitch": "F4",
+              "start": 1,
+              "length": 1,
+              "syllable": "we"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "crash"
+            },
+            {
+              "pitch": "C4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "'cause"
+            },
+            {
+              "pitch": "Db4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "we"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 0,
+              "length": 1,
+              "syllable": "both"
+            },
+            {
+              "pitch": "Db4",
+              "start": 1,
+              "length": 1,
+              "syllable": "know"
+            },
+            {
+              "pitch": "C4",
+              "start": 2,
+              "length": 1,
+              "syllable": "how"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ends"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 1.5
+            },
+            {
+              "chord": "Db",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Ab3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "A"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 1,
+              "length": 1,
+              "syllable": "clock"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "ticks"
+            },
+            {
+              "pitch": "C4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "'til"
+            },
+            {
+              "pitch": "Db4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "it"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bbm11",
+              "start": 0
+            },
+            {
+              "chord": "Db/Eb",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 0,
+              "length": 1,
+              "syllable": "breaks"
+            },
+            {
+              "pitch": "F4",
+              "start": 1,
+              "length": 1,
+              "syllable": "your"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "glass"
+            },
+            {
+              "pitch": "C4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "Db4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fm",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 0,
+              "length": 1,
+              "syllable": "drown"
+            },
+            {
+              "pitch": "Db4",
+              "start": 1,
+              "length": 1,
+              "syllable": "in"
+            },
+            {
+              "pitch": "C4",
+              "start": 2,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Bb3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "gain"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 1.5
+            },
+            {
+              "chord": "Db",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Ab3",
+              "start": 0,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 1.5
+            }
+          ]
+        }
+      ],
+      "notes": "The pre-chorus begins in the second system of page 2, after a quarter rest. The first lyric line is used. Pitches were measured against the rendered SVG staff lines. The two phrase-ending arcs cross to different pitches in bars 4 and 8 and are slurs. The coda reprises the chorus and the repeated post-chorus vocal hook, with no distinct bridge in this arrangement."
     }
   ],
-  "notes": "No Lead Sheet / Fake Book of this song is on the site. The verse is printed once with two verses of lyrics; the first line (first verse) is used. Chord symbols in this arrangement are placed on the off-beat before the bar line (an eighth-note push); their beat positions (3.5, 1.5) are read from where the symbols sit and are approximate. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+  "notes": "No Lead Sheet / Fake Book of this song is on the site. The verse is printed once with two verses of lyrics; the first line (first verse) is used. Chord symbols in this arrangement are placed on the off-beat before the bar line (an eighth-note push); their beat positions (3.5, 1.5) are read from where the symbols sit and are approximate. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions.",
+  "noBridge": true
 }
