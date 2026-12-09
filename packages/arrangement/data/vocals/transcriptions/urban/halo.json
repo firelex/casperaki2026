@@ -1,0 +1,554 @@
+{
+  "title": "Halo",
+  "artist": "Beyoncé",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "69772",
+  "key": "A",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 80,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "Re"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "mem"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "ber"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "those"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "walls"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.75,
+              "length": 1.25,
+              "syllable": "built"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "Well"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "by"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "they're"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "tum"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "bl"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "down"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "And"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "they"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.25,
+              "length": 0.125,
+              "syllable": "did"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.375,
+              "length": 0.125,
+              "syllable": "n't"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "e"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "ven"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "put"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "up"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "fight"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.25,
+              "length": 0.75,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "they"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "did"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "n't"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "e"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "ven"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "make"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "sound"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.25,
+              "length": 0.75,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "found"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "way"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "let"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "in"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "but"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "real"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "nev"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "er"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "had"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "doubt"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "Stand"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "in'"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "in"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "light"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "of"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "your"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "ha"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "lo"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "ooh"
+            },
+            {
+              "pitch": "C#5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "I've"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "got"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "-",
+              "unsure": true
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "an"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "gel"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "now"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the A bar after the double bar line at the end of page 1, where the verse begins after a quarter rest and a dotted-eighth rest (\"Remember those walls I built?\"), so there is no pickup. Notes tied over a bar line (\"built\", \"down\", \"fight\", \"sound\", \"in\", \"doubt\", \"ha-\") are counted in the bar where they start; the slurred notes that follow them are written with syllable \"-\". In bar 3, \"didn't\" is two thirty-second notes. Bar 4 has an \"N.C.\" over its end. Bar 8 is the first bar of page 3; the second A4 under \"got\" is marked unsure."
+    }
+  ],
+  "notes": "The site's two \"Lead Sheet / Fake Book\" entries are a keyboard arrangement in Bb (not the original key) and an alto-sax part without lyrics, so the Piano, Vocal & Guitar (Right-Hand Melody) score in the original key A was used. Marked \"Moderately\", quarter note = 80. The score says \"Verse one is written an octave higher than sung\": pitches here are as written, so Beyoncé sings this verse an octave lower. The verse is printed with two verses of lyrics; the first is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F#, C#, G# were applied by hand."
+}
