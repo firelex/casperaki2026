@@ -885,6 +885,416 @@
         }
       ],
       "notes": "Verse 1 (\"Well there's three versions of this story\") starts at the first-ending repeat at the bottom of page 1, after an eighth rest; no pickup. Bars 1 to 4 are 6/4 bars, bars 5 to 8 are 4/4 (\"Out of some sentimental gain ... return to sender\"). Bar 4, \"youth\": slurred down to E4 with a printed natural sign (E4, not Eb4). The many sixteenth-note syncopations were read from the beaming; ties over beats are added into the earlier note."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "read"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "your"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "mind"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "tried"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "call"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "tears"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "could"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "fill"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "Al"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": "bert"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "Hall"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "Is"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "sound"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "sweet"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "sur"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "ren"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 3.0,
+              "syllable": "der"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.75,
+              "length": 1.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "The four-bar pre-chorus starts at the last system on page 2, after the eight bars already covered in the Verse. It ends just before the first chorus pickup. The final melisma carries into the pickup bar. The score uses the 4/4 meter established two systems earlier."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "Words"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "come"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "G7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "eas"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "y"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "when"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "they're"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            },
+            {
+              "chord": "F7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "true"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "Words"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "come"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "G7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "eas"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "y"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "when"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 2.0,
+              "syllable": "they're"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            },
+            {
+              "chord": "Fsus2add4",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "true"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "The bridge starts at the double bar on page 6. The second phrase varies the melody and chord in bar 7. The rests in bars 4 and 8 take up the last two beats. The lead sheet’s combined suspended second and fourth is written as Fsus2add4 so the transcription converter can read it."
     }
   ],
   "notes": "No Lead Sheet / Fake Book or Right-Hand Melody version of this song is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. Pitches are as written (treble clef); the singers are men, who sing it an octave lower. The meter changes: the first four bars of the verse are in 6/4 and carry \"beats\": 6 (beats counted in quarter notes, 0 to 5); every other bar is 4/4. Chord positions inside bars are read from where the symbols sit and are approximate. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
