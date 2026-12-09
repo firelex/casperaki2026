@@ -866,7 +866,231 @@
         }
       ],
       "notes": "Bar 0 is the second-ending bar at the top of page 2 (\"want it? Say so. It's\"), whose last eighth holds the pickup \"It's\"; bar 1 is the Em7 bar (\"been a long time since you\"). Bar 8 ends with \"And\", which leads into the next part of the verse (\"we can dance all day around it\")."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "If"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1,
+              "syllable": "front"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "ing,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "I’ll"
+            },
+            {
+              "pitch": "B3",
+              "start": 1,
+              "length": 1,
+              "syllable": "be"
+            },
+            {
+              "pitch": "A3",
+              "start": 2,
+              "length": 1,
+              "syllable": "bounc"
+            },
+            {
+              "pitch": "F#3",
+              "start": 3,
+              "length": 1,
+              "syllable": "ing."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 1,
+              "syllable": "If"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 1,
+              "syllable": "want"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "it,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1,
+              "syllable": "scream"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "it,"
+            },
+            {
+              "pitch": "B3",
+              "start": 2,
+              "length": 1,
+              "syllable": "shout"
+            },
+            {
+              "pitch": "A3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "it,"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "babe,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7sus",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "be"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "fore"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "leave"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "dry."
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B7sus",
+              "start": 0
+            },
+            {
+              "chord": "B7",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 24–29."
     }
   ],
-  "notes": "No Lead Sheet / Fake Book by the publisher is on the site (only user-made arrangements). Marked \"Moderately fast\", quarter note = 112. Key D (two sharps). The words in parentheses in the verse (\"fell in love\", \"Do tell, my love\") are printed on the vocal line and are included. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F# and C# were applied by hand."
+  "notes": "No Lead Sheet / Fake Book by the publisher is on the site (only user-made arrangements). Marked \"Moderately fast\", quarter note = 112. Key D (two sharps). The words in parentheses in the verse (\"fell in love\", \"Do tell, my love\") are printed on the vocal line and are included. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F# and C# were applied by hand.",
+  "bridgeReview": "The score directs the singer to additional rap lyrics. Sparse sung responses are printed, but the rap line has no pitched melody."
 }
