@@ -1,0 +1,858 @@
+{
+  "title": "New York, New York",
+  "artist": "Frank Sinatra",
+  "arrangement": "Piano, Vocal & Guitar Chords",
+  "productId": "112370",
+  "key": "D",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 110,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 1,
+              "syllable": "Start"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "spread"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7sus4",
+              "start": 0
+            },
+            {
+              "chord": "N.C.",
+              "start": 1
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0,
+              "length": 4,
+              "syllable": "news,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            },
+            {
+              "chord": "Dmaj7",
+              "start": 0
+            },
+            {
+              "chord": "D6",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "leav"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            },
+            {
+              "chord": "Dmaj7",
+              "start": 2
+            },
+            {
+              "chord": "D6",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0,
+              "length": 4,
+              "syllable": "day;"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7sus4",
+              "start": 0
+            },
+            {
+              "chord": "A7",
+              "start": 0
+            },
+            {
+              "chord": "A9",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "want"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7sus4",
+              "start": 0
+            },
+            {
+              "chord": "A7",
+              "start": 1
+            },
+            {
+              "chord": "A7sus4",
+              "start": 2
+            },
+            {
+              "chord": "A7",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "part"
+            },
+            {
+              "pitch": "E#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "it,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            },
+            {
+              "chord": "Dmaj7",
+              "start": 2
+            },
+            {
+              "chord": "D6",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "New"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "York,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "New"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            },
+            {
+              "chord": "Dmaj7",
+              "start": 2
+            },
+            {
+              "chord": "D6",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "York."
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 3,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7sus4",
+              "start": 0
+            },
+            {
+              "chord": "A7",
+              "start": 0
+            },
+            {
+              "chord": "A9",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 8–15."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 2,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "na"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D11",
+              "start": 0
+            },
+            {
+              "chord": "D7",
+              "start": 1.5
+            },
+            {
+              "chord": "Am7/E",
+              "start": 3
+            },
+            {
+              "chord": "D7/F#",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "wake"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 2.5,
+              "syllable": "up"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            },
+            {
+              "chord": "Gmaj7",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "ci"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "ty"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "does"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "n’t"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "sleep,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm6",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "D(add9)",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 1,
+              "syllable": "and"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1,
+              "syllable": "find"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "I’m"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "king"
+            },
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "hill,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 0.6666666666666666,
+              "syllable": "top"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.6666666666666665,
+              "length": 0.6666666666666666,
+              "syllable": "of"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.3333333333333335,
+              "length": 0.6666666666666666,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B13",
+              "start": 0
+            },
+            {
+              "chord": "B7#5",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 4,
+              "syllable": "heap."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em9",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 24–31."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 1,
+              "syllable": "These"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "lit"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.25,
+              "length": 0.75,
+              "syllable": "tle"
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 1,
+              "syllable": "town"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A9",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0,
+              "length": 4,
+              "syllable": "blues"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            },
+            {
+              "chord": "Dmaj9",
+              "start": 0
+            },
+            {
+              "chord": "D6",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "are"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "melt"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 1,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            },
+            {
+              "chord": "Dmaj9",
+              "start": 2
+            },
+            {
+              "chord": "D6",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0,
+              "length": 4,
+              "syllable": "way."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            },
+            {
+              "chord": "Em69",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "I’ll"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "make"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            },
+            {
+              "chord": "A7",
+              "start": 2
+            },
+            {
+              "chord": "G/B",
+              "start": 2
+            },
+            {
+              "chord": "A7/C#",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "brand"
+            },
+            {
+              "pitch": "E#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "new"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "start"
+            },
+            {
+              "pitch": "E#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "it"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0
+            },
+            {
+              "chord": "D6",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "old"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "New"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D(add9)",
+              "start": 0
+            },
+            {
+              "chord": "F#m7/C#",
+              "start": 1.5
+            },
+            {
+              "chord": "Bm7",
+              "start": 2
+            },
+            {
+              "chord": "Bb7(b9)",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 3.5,
+              "syllable": "York."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am7",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 32–39."
+    }
+  ],
+  "notes": "Swing. The first A is Verse, the city-that-never-sleeps passage is B/Bridge, and the final A of the form is Chorus. The transcriptions precede the coda."
+}
