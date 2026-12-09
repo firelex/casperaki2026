@@ -1,0 +1,891 @@
+{
+  "title": "Shame",
+  "artist": "Robbie Williams & Gary Barlow",
+  "arrangement": "Piano, Vocal & Guitar Chords",
+  "productId": "104592",
+  "key": "Bb",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 96,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "What"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "shame"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "we"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "nev"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "er"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "list"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "ened"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "Cm7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "told"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "through"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            },
+            {
+              "chord": "F",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "tel"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "e"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "vi"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "sion"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "Cm7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "And"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "all"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "went"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            },
+            {
+              "chord": "F",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0,
+              "length": 1,
+              "syllable": "way"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "was"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "price"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "paid"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "Cm7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "Peo"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "ple"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "spend"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            },
+            {
+              "chord": "F",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "life"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "time"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "this"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "way"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.75,
+              "length": 1.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "Oh"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "what"
+            },
+            {
+              "pitch": "F4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "shame"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the first bar after the double bar line on page 3 (\"never listened\"); \"What a shame we\" is the pickup in bar 0. \"shame\" in bar 8 is tied into a half note in the next bar."
+    },
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "beats": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "Well"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "there's"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "three"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ver"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "sions"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.25,
+              "length": 0.75,
+              "syllable": "this"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 4,
+              "length": 0.5,
+              "syllable": "sto"
+            },
+            {
+              "pitch": "F4",
+              "start": 4.5,
+              "length": 0.25,
+              "syllable": "ry"
+            },
+            {
+              "pitch": "F4",
+              "start": 4.75,
+              "length": 0.75,
+              "syllable": "mine"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 5.5,
+              "length": 0.5,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "Cm7",
+              "start": 1
+            },
+            {
+              "chord": "Bb/D",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "beats": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "yours"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "and"
+            },
+            {
+              "pitch": "F4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "then"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2.75,
+              "length": 1.75,
+              "syllable": "truth"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            },
+            {
+              "chord": "Bb/D",
+              "start": 1
+            },
+            {
+              "chord": "Cm7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "beats": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "And"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "can"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "put"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "down"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "cir"
+            },
+            {
+              "pitch": "F4",
+              "start": 4.25,
+              "length": 0.5,
+              "syllable": "cum"
+            },
+            {
+              "pitch": "F4",
+              "start": 4.75,
+              "length": 0.75,
+              "syllable": "stance"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 5.5,
+              "length": 1,
+              "syllable": "our"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "Cm7",
+              "start": 1
+            },
+            {
+              "chord": "Bb/D",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "beats": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "child"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "hood"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.75,
+              "syllable": "then"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "our"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "youth"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            },
+            {
+              "chord": "Bb/D",
+              "start": 1
+            },
+            {
+              "chord": "C7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "Out"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "some"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "sen"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "ti"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "men"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": "tal"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "gain"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "want"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "ed"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.75,
+              "length": 1,
+              "syllable": "pain"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "but"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "it"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "came"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "back"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "re"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "turn"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.75,
+              "length": 0.75,
+              "syllable": "send"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 2.5,
+              "syllable": "er"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "Cm7",
+              "start": 1
+            },
+            {
+              "chord": "Bb/D",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "Verse 1 (\"Well there's three versions of this story\") starts at the first-ending repeat at the bottom of page 1, after an eighth rest; no pickup. Bars 1 to 4 are 6/4 bars, bars 5 to 8 are 4/4 (\"Out of some sentimental gain ... return to sender\"). Bar 4, \"youth\": slurred down to E4 with a printed natural sign (E4, not Eb4). The many sixteenth-note syncopations were read from the beaming; ties over beats are added into the earlier note."
+    }
+  ],
+  "notes": "No Lead Sheet / Fake Book or Right-Hand Melody version of this song is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. Pitches are as written (treble clef); the singers are men, who sing it an octave lower. The meter changes: the first four bars of the verse are in 6/4 and carry \"beats\": 6 (beats counted in quarter notes, 0 to 5); every other bar is 4/4. Chord positions inside bars are read from where the symbols sit and are approximate. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+}
