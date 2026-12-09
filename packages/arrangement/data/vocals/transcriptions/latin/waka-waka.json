@@ -767,6 +767,711 @@
         }
       ],
       "notes": "Bar 1 is the bar after the repeat sign (\"You're a good soldier\"); the voice enters after a dotted eighth rest, so there is no pickup. Bars 6 to 8 are at the top of page 2."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "The"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "pres"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "sure’s"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3,
+              "length": 2,
+              "syllable": "on,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "it."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "But"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you’ve"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "got"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3,
+              "length": 2,
+              "syllable": "all,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "A5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "lieve"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "it."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "When"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "fall,"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "get"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "up."
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 1,
+              "syllable": "Oh,"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.75,
+              "syllable": "oh."
+            },
+            {
+              "pitch": "D5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "And"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "if"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "fall,"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "get"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "up."
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "Eh,"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 1,
+              "syllable": "eh."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 10–15. The Freshlyground feature has pitched lead-staff notation. The excerpt uses ? where the printed music supplies a note attack without a syllable."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "?"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "A5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "A5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "?"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A5",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "?"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "?"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 1,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 1,
+              "syllable": "?"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 1,
+              "syllable": "?"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A5",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "?"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "?"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "G5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "?"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "?"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "’Cause"
+            },
+            {
+              "pitch": "A5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "A5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "A5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "A"
+            },
+            {
+              "pitch": "A5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "fri"
+            },
+            {
+              "pitch": "A5",
+              "start": 3,
+              "length": 1,
+              "syllable": "ca."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 34–41. The Freshlyground feature has pitched lead-staff notation. The excerpt uses ? where the printed music supplies a note attack without a syllable."
     }
   ],
   "notes": "No Lead Sheet / Fake Book or Right-Hand Melody version is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. The verse has two numbered lines of lyrics; line 1 (first verse) is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
