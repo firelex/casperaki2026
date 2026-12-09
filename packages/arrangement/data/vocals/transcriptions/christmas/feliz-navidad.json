@@ -1,0 +1,587 @@
+{
+  "title": "Feliz Navidad",
+  "artist": "Jose Feliciano",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "196585",
+  "key": "D",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 140,
+  "noBridge": true,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Fe"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "liz"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "Na"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "vi"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 5,
+              "syllable": "dad."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Fe"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 1,
+              "syllable": "liz"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "Na"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "vi"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 5,
+              "syllable": "-dad."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Fe"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "liz"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "Na"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "vi"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "dad."
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Pros"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 1,
+              "syllable": "pe"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 1,
+              "syllable": "ro"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em6",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ño"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "y"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "fe"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "li"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ci"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 5.5,
+              "syllable": "dad."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 2–8. Bar 0 contains the vocal pickup."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "wish"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "Mer"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "ry"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "Christ"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "mas,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "with"
+            },
+            {
+              "pitch": "E5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "lots"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 1,
+              "syllable": "pres"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ents"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 1,
+              "syllable": "make"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "hap"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "py."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "wish"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "Mer"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 1,
+              "syllable": "ry"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "Christ"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "mas"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "from"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "bot"
+            },
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "tom"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "of"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 1,
+              "syllable": "my"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A7",
+              "start": 0
+            },
+            {
+              "chord": "Em7",
+              "start": 2
+            },
+            {
+              "chord": "A7",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 0.3333333333333333,
+              "syllable": "heart."
+            },
+            {
+              "pitch": "F#5",
+              "start": 0.3333333333333333,
+              "length": 0.3333333333333333,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.6666666666666666,
+              "length": 0.3333333333333333,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 3.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            },
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 11–18."
+    }
+  ],
+  "notes": ""
+}
