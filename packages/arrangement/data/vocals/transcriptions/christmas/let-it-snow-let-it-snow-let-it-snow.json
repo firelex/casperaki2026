@@ -645,6 +645,7 @@
     },
     {
       "type": "Chorus",
+      "key": "D",
       "appearance": 1,
       "short": false,
       "bars": [

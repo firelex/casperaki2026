@@ -45,6 +45,15 @@ def key_root(key: str) -> int:
     return PC[m.group(1)] + ACC[m.group(2) or '']
 
 
+def tonic_shift(key: str, mode: str | None) -> tuple[int, int]:
+    """The key's tonic (a minor key's relative major) and the shift that takes it to the nearest C."""
+    tonic = key_root(key) + (3 if mode == 'minor' else 0)
+    shift = (-tonic) % 12
+    if shift > 6:
+        shift -= 12  # the nearest C: the register moves at most a tritone
+    return tonic, shift
+
+
 def transpose_chord(chord: str, shift: int) -> str:
     def one(part: str) -> str:
         m = re.match(r'([A-G])(#|b)?', part)
@@ -110,13 +119,12 @@ def convert(genre: str, start_id: int):
         beats_per_bar = num * 4 / den
         if beats_per_bar != BEATS:
             fail(f'{f.name}: {song["timeSignature"]} is not 4 beats a bar')
-        tonic = key_root(song['key']) + (3 if song.get('mode') == 'minor' else 0)
-        shift = (-tonic) % 12
-        if shift > 6:
-            shift -= 12  # the nearest C: the register moves at most a tritone
+        song_tonic, song_shift = tonic_shift(song['key'], song.get('mode'))
         ours = rec['tempo'].get(rec['norm'](song['title']))
         scale = 2 if ours and 1.7 <= ours / song['tempo'] <= 2.3 else 1
         for section in song['sections']:
+            # A section after a key change names its own key (and mode, when that changes too).
+            tonic, shift = tonic_shift(section['key'], section.get('mode', song.get('mode'))) if 'key' in section else (song_tonic, song_shift)
             stype = TYPES.get(re.sub(r'[^a-z]', '', section['type'].lower()))
             if not stype:
                 fail(f'{f.name}: section type {section["type"]!r}')

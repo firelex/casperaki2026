@@ -92,6 +92,8 @@ One file per song: `<genre>/<song-title-in-lowercase-with-dashes>.json`, for exa
 
 - `bars` holds bar 0 (only when there is a pickup) and bars 1 to 8. A bar with only rests has `"notes": []`.
 - `type` is one of `Verse`, `Pre-chorus`, `Chorus`, `Bridge`, as in `songs.md`.
+- A section that comes after a key change (the key signature or the chords move to a new key) gets its own `"key"` (and
+  `"mode"` if that changes too), next to its `type`, for example `"key": "D"`.
 - `productId` is the number in the page address (`.../ID_No/<number>/Product.aspx`).
 
 ## When a song is done
