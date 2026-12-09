@@ -118,3 +118,14 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | brightPop | E.T. | Bridge | The two interactive editions follow the Kanye West single. The contrasting feature is a rap without a transcribable sung melody. |
 | brightPop | Last Friday Night | All requested sections | Interactive editions 84920 and 88656 use transposed keys; alternate 110676 renders as raster and its vocal notation was not verified. |
 | brightPop | Womanizer | All requested sections | Interactive Britney Spears edition 45006 uses 12/8. |
+
+## Round 3 Musical
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| musical | Don't Rain on My Parade | All requested sections | Vocal editions 1324607 and 2024709 and the Real Book edition 471093 are PDF-only. The available Very Easy Piano edition did not provide a reliably verified sung line. |
+| musical | Into the Unknown | All requested sections | The Frozen 2 score 432054 uses 12/8 with a 6/8 measure. |
+| musical | Never Enough | Chorus | The first eight bars of the chorus include a printed 2/4 bar (measure 24) in both vocal editions. |
+| musical | On My Own | Chorus | The first title refrain changes from 4/4 into 2/4 and then 3/4 in the full vocal edition 420533. |
+| musical | She Used to Be Mine | All requested sections | The Waitress right-hand melody and lead sheet editions 161634 and 446779 both use 3/4. |
+| musical | The Greatest Show | All requested sections | No matching Pasek and Paul vocal score appeared in the PASS catalogue. |
