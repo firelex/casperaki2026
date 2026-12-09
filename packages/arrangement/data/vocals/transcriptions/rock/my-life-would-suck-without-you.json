@@ -492,6 +492,259 @@
         }
       ],
       "notes": "The verse is the start of the song: bar 1 is the first bar (C, \"Guess this means you're sorry\"), on the downbeat; no pickup. Bar 4 holds only the end of \"door\" (tied from bar 3) and a rest. \"take\" and \"-fore\" are slurred to a new pitch on the next downbeat (written with syllable \"-\")."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "Be"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "with"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "is"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "so"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "dys"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "func"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "tion"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "al."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "real"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "should"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "n’t"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 2,
+              "syllable": "miss"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "you,"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "but"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "can’t"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "let"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "go,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 2,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "oh"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "yeah."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 42–49. The interactive Kelly Clarkson edition 69113 is in A. The added bridge is shifted up a minor third to match the existing C-major transcription."
     }
   ],
   "notes": "Publisher lead sheet (Music Sales keyboard edition; a PDF-only product shown in the site's scrolling viewer). It is written in C at quarter note = 138, not in the recorded key (our earlier record said A at 144 bpm); the song is written here as the sheet gives it. The rhythm is simplified compared with the recording (mostly eighths and long tied notes). Pitches were read from screenshots of the viewer, with note heads located against the staff lines."
