@@ -548,7 +548,264 @@
         }
       ],
       "notes": "Bar 1 is the A bar after the double bar line at the end of page 1, where the verse begins after a quarter rest and a dotted-eighth rest (\"Remember those walls I built?\"), so there is no pickup. Notes tied over a bar line (\"built\", \"down\", \"fight\", \"sound\", \"in\", \"doubt\", \"ha-\") are counted in the bar where they start; the slurred notes that follow them are written with syllable \"-\". In bar 3, \"didn't\" is two thirty-second notes. Bar 4 has an \"N.C.\" over its end. Bar 8 is the first bar of page 3; the second A4 under \"got\" is marked unsure."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "It’s"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "rule"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "had"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "break"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "in’."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "It’s"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "risk"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "that"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "tak"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "in’,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#3",
+              "start": 0,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "ain’t"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "nev"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "er"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "gon"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "na"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "shut"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "out."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 18–20. Pickup in measure 17."
     }
   ],
-  "notes": "The site's two \"Lead Sheet / Fake Book\" entries are a keyboard arrangement in Bb (not the original key) and an alto-sax part without lyrics, so the Piano, Vocal & Guitar (Right-Hand Melody) score in the original key A was used. Marked \"Moderately\", quarter note = 80. The score says \"Verse one is written an octave higher than sung\": pitches here are as written, so Beyoncé sings this verse an octave lower. The verse is printed with two verses of lyrics; the first is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F#, C#, G# were applied by hand."
+  "notes": "The site's two \"Lead Sheet / Fake Book\" entries are a keyboard arrangement in Bb (not the original key) and an alto-sax part without lyrics, so the Piano, Vocal & Guitar (Right-Hand Melody) score in the original key A was used. Marked \"Moderately\", quarter note = 80. The score says \"Verse one is written an octave higher than sung\": pitches here are as written, so Beyoncé sings this verse an octave lower. The verse is printed with two verses of lyrics; the first is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F#, C#, G# were applied by hand.",
+  "bridgeReview": "The section before the last chorus is marked vocal ad lib. over the accompaniment. The lead staff supplies no pitched melody there."
 }
