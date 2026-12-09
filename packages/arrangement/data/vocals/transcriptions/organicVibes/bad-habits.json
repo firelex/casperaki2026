@@ -700,6 +700,286 @@
         }
       ],
       "notes": "Bar 1 is the Bm bar \"late nights, ending alone\"; \"My bad habits lead to\" fills the N.C. bar before it (bar 0, from beat 0.5). Bar 3, \"know\": read as E5 on beat 3.5. The segno sign is at bar 8."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "And"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "night"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "had"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3,
+              "length": 1.5,
+              "syllable": "some"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A5",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "A5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "won"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3,
+              "length": 1,
+              "syllable": "der"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dmaj7",
+              "start": 0
+            },
+            {
+              "chord": "Dmaj7/F#",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B5",
+              "start": 0,
+              "length": 4,
+              "syllable": "ful."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 13–15. Pickup in measure 12. The score gives a short buildup and a distinct later bridge."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "We"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "took"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3.5,
+              "length": 2,
+              "syllable": "long"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 2,
+              "syllable": "way"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "’round"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            },
+            {
+              "chord": "D/F#",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A(add4)",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 2.5,
+              "syllable": "burned"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "’til"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3.5,
+              "length": 2,
+              "syllable": "fun"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 2,
+              "syllable": "ran"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "out."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            },
+            {
+              "chord": "D/F#",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 43–49. The score gives a short buildup and a distinct later bridge."
     }
   ],
   "notes": "Publisher lead sheet (Hal Leonard), \"Upbeat Pop\", quarter note = 125. Key signature two sharps; the song is in B minor (we recorded F at 120). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions."
