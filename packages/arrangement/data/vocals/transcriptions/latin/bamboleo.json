@@ -1,0 +1,621 @@
+{
+  "title": "Bamboleo",
+  "artist": "Gipsy Kings",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "181941",
+  "key": "F#",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 120,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "E"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "se_a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "mor"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "lle"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "ga_a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "si"
+            },
+            {
+              "pitch": "G#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "de_es"
+            },
+            {
+              "pitch": "B4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ta"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "ma"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "ne"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "ra,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "no"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "tie"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ne"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "la"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "cul"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "pa."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#7/G#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E#5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Ca"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm7/G#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "bal"
+            },
+            {
+              "pitch": "G#5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "lo"
+            },
+            {
+              "pitch": "G#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "de"
+            },
+            {
+              "pitch": "G#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "dan"
+            },
+            {
+              "pitch": "E#5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "za"
+            },
+            {
+              "pitch": "E#5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "va"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#7/G#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "por"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Score measures 16–23 in displayed order. Pickup in measure 15."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "Bem,"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "bem,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "bem,"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "bem,"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "bem,"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1.5,
+              "syllable": "bem,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#7/G#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "bem,"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "bem,"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "bem,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "bem,"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "bem,"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "bem,"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1.5,
+              "syllable": "bem,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "bem,"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "bem,"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "bem."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Score measures 41–44 in displayed order. Pickup in measure 40."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "Bam"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3,
+              "length": 1,
+              "syllable": "bo"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "-le"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 4.5,
+              "syllable": "o,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 1,
+              "syllable": "bam"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 1,
+              "syllable": "bo"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "le"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "a."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "Por"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "que"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "mi"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "vi"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "da"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "yo"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "la"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "pre"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "fiero"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "vi"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 1,
+              "syllable": "vir"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 1,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 1,
+              "syllable": "si."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "Bam"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3,
+              "length": 1,
+              "syllable": "bo"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Score measures 46–53 in displayed order. Pickup in measure 45."
+    }
+  ],
+  "noBridge": true,
+  "notes": "The first buildup is the sung Bem chant. The later guitar break leads back to the chorus."
+}
