@@ -589,6 +589,310 @@
         }
       ],
       "notes": "The pre-chorus (top of page 2) is written in octaves on the vocal staff (for example D5 over D4); the upper line, which the piano's right hand also plays, is used here. The next bar (\"I came in like a\", N.C.) is the pickup into the chorus."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "nev"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "meant"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "start"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "war"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "just"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ed"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "let"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "in"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "stead"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "us"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "force"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "guess"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "should"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "'ve"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "let"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "win"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "The bridge pickup is at the end of the second system on page 6. The first full bar is in the third system. The last eighth of bar 8 is the pickup to the next bridge phrase. Pitches were checked against the rendered SVG staff lines."
     }
   ],
   "notes": "No Lead Sheet / Fake Book of this song is on the site. Key signature one flat; the harmony centres on D minor (Dm - F - C - Gm/Bb). The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
