@@ -1117,6 +1117,298 @@
         }
       ],
       "notes": "The verse is the opening of the song: bar 1 is the first bar after the N.C. bar with the fermata on page 1 (\"Easy come, easy go\"), on the downbeat; no pickup. Bar 8 (\"Why were they open?\") leads to the segno, where the pre-chorus begins."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "If"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "my"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "bod"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "y"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "was"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "fi"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "re,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "ooh,"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "you’d"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "watch"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 1,
+              "syllable": "burn"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "down"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "flames."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "You"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "said"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "loved"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "me;"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "li"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ar,"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "’cause"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "nev"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "er,"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "er,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.75,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.75,
+              "length": 1.25,
+              "syllable": "er"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 1,
+              "syllable": "did,"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "by."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 45–51. Pickup in measure 44. The first bridge entrance occurs with the pickup at the coda."
     }
   ],
   "notes": "No Lead Sheet / Fake Book is on the site (only an easy lead sheet). Marked \"Moderately fast\", quarter note = 112. The key signature is one flat (F major / D minor); the song centres on D minor, written here as D minor (our earlier record said F, the same key signature). Pitches are as written in treble clef; the singer is a man and sounds an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's Bb was applied by hand."
