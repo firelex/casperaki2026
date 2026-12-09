@@ -129,3 +129,10 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | musical | On My Own | Chorus | The first title refrain changes from 4/4 into 2/4 and then 3/4 in the full vocal edition 420533. |
 | musical | She Used to Be Mine | All requested sections | The Waitress right-hand melody and lead sheet editions 161634 and 446779 both use 3/4. |
 | musical | The Greatest Show | All requested sections | No matching Pasek and Paul vocal score appeared in the PASS catalogue. |
+
+## Round 3 Big Band
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| bigBand | Hit the Road Jack | All requested sections | Easy Piano 110882 is transposed and mixes melody with accompaniment on the upper staff. The alternative vocal editions are PDF-only and have not been verified. |
+| bigBand | Mack the Knife | All requested sections | The interactive Bobby Darin editions 377291, 31958 and 94750 start in C. The recording begins in B-flat and modulates upward. |
