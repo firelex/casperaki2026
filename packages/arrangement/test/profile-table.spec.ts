@@ -116,14 +116,17 @@ function measures(secs: readonly Section[]): Record<string, number> {
 /** Per genre with a profile: the largest gap each measure may have from the genre's real songs. */
 const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   schlager: {
-    pickups: 0.33,
+    // 0.35 since 2026-12-09: half the repair's charge for going on after a jump (every genre now carries on as often
+    // as its real songs) costs Schlager 0.02 of pickups, measured over 48 songs.
+    pickups: 0.35,
     sixteenths: 0.02,
     quarters: 0.08,
     strongChordTones: 0.1,
     steps: 0.12,
     onwardAfterJump: 0.08,
     hugeMoves: 0.03,
-    chorusRepeats: 0.5,
+    // Over the real songs by the owner's rule (CHORUS_MUST_REPEAT); 0.52 since 2026-12-09 (16 songs' spread).
+    chorusRepeats: 0.52,
     sharedChorusBars: 0.08,
     endsOnTonicRoot: 0.1,
     endsOnDominant: 0.15,

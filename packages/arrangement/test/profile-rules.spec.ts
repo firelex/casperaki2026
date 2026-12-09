@@ -233,10 +233,11 @@ describe('7: jumps as the bank leaps', () => {
   });
 
   const base = { bars: 4, chordAt: () => 'C', scale: new Set([0, 2, 4, 5, 7, 9, 11]), low: 48, high: 84, repeats: [undefined, undefined] };
-  it('the repair does not go on the same way after a jump', () => {
-    // Short notes (any note of the key): 60 -> 65 is a jump, and the wanted 67 goes on upward.
-    const phrasing = { tonic: 0, heldOff: [false], leaps: { offBeat: 0.5, turnBack: 0.5, jumpBack: 0.2 } };
-    const line = [60, 65, 67, 64, 72].map((midi, i) => ({ start: i * 0.5, duration: 0.5, midi }));
+  it('the repair, mending a note after a jump, would rather not go on the same way', () => {
+    // Short notes (any note of the key): 60 -> 65 is a jump, and the wanted G# (out of the key) must move: to 67, nearest,
+    // it goes on; to 65 it stays. Precedents that seldom turn back after a leap make going on cheapest without the charge.
+    const phrasing = { tonic: 0, heldOff: [false], leaps: { offBeat: 0.5, turnBack: 0.1, jumpBack: 0.05 } };
+    const line = [60, 65, 68, 64, 72].map((midi, i) => ({ start: i * 0.5, duration: 0.5, midi }));
     const onward = (ps: readonly number[]) => ps.some((b, i) => i >= 1 && i + 1 < ps.length && Math.abs(b - ps[i - 1]!) >= 5 && Math.sign(ps[i + 1]! - b) === Math.sign(b - ps[i - 1]!) && ps[i + 1] !== b);
     expect(onward(repairMelody({ ...base, bars: 2, repeats: [undefined], notes: line, phrasing })!.notes.map((n) => n.midi))).toBe(true);
     expect(onward(repairMelody({ ...base, bars: 2, repeats: [undefined], notes: line, phrasing, keepRange: true })!.notes.map((n) => n.midi))).toBe(false);

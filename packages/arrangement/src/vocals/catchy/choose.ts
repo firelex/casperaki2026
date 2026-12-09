@@ -31,7 +31,7 @@ import { songGenre, songStrategy, type Strategy } from './strategy.js';
 import { loadMelodyStyles } from './styles.js';
 import { termOn } from './rule-audit.js';
 import { drawRuleWeights, inOwnStyle, profileOf, RuleWeightsSchema, type RuleWeights } from './melody-profile.js';
-import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCost, drawEndings, drawLiftUnder, drawLineForm, drawProfileRecut, drawRegister, drawShapeTargets, formOnRhythm, jumpCost, LIFT_WINDOW, type LineForm, MEAN_WINDOW, newEnough, pitchRuleCost, shapeTargetCost, songCells, songLiftUnder, songRegister, verseCeiling } from './profile-rules.js';
+import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCost, drawEndings, drawLiftUnder, drawLineForm, drawProfileRecut, drawRegister, drawShapeTargets, formOnRhythm, jumpCost, LIFT_WINDOW, type LineForm, MEAN_WINDOW, newEnough, pitchRuleCost, shapeTargetCost, songCells, songLiftUnder, songRegister, VERSE_MEAN, verseCeiling } from './profile-rules.js';
 
 export const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
 
@@ -425,7 +425,10 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       const offCost = (notes: readonly MelodyNote[]) => {
         const at = register(notes);
         const off = notes.filter((n) => n.midi < low || n.midi > high).length / notes.length;
-        const mean = type === 'chorus' ? (reg ? weights!.register : 1) * PER_SEMITONE_OFF_MEAN * Math.max(0, chorusWindow.min - at.mean, at.mean - chorusWindow.max) : 0;
+        // A verse under a drawn lift keeps its average in VERSE_MEAN, as a chorus keeps its window (2026-12-09: the lift's
+        // own cost alone let a Bright pop verse sit 4 semitones under it).
+        const mean = type === 'chorus' ? (reg ? weights!.register : 1) * PER_SEMITONE_OFF_MEAN * Math.max(0, chorusWindow.min - at.mean, at.mean - chorusWindow.max)
+          : lift !== undefined && termOn('lift') ? weights!.register * PER_SEMITONE_OFF_MEAN * Math.max(0, VERSE_MEAN.min - at.mean, at.mean - VERSE_MEAN.max) : 0;
         return mean + MISPLACED * off;
       };
       // Our own hooks pay for another strategy or for not being a formula hook; a real song's chorus has neither.

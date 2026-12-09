@@ -46,9 +46,10 @@ const LEAP_HABIT = 2;
 const ENDING_CHANGE = 2;
 /** Schlager variety: what moving a line's top or bottom note inward costs on top of any change. */
 const RANGE_KEPT = 1.5;
-/** Schlager variety: a jump is a move of this many semitones or more; going on the same way after one costs ONWARD. */
+/** A jump is a move of this many semitones or more; going on the same way after one costs ONWARD (2026-12-09: 1, not 2:
+ *  at 2 every genre carried on after a jump a third as often as its real songs, 48 songs per genre measured). */
 const JUMP_BEATS_SEMITONES = 5;
-const ONWARD = 2;
+const ONWARD = 1;
 
 /** A pitch's kind on its chord as a line's last note: a chord note, `early` (it belongs to a chord that starts while it
  *  sounds or within a beat), otherwise `colour` (what follows a line's end is not known here, so `leaning` counts as
