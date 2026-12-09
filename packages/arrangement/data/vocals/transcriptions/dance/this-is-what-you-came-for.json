@@ -1,0 +1,484 @@
+{
+  "title": "This Is What You Came For",
+  "artist": "Calvin Harris",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "171360",
+  "key": "A",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 124,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "Ba"
+            },
+            {
+              "pitch": "A3",
+              "start": 2,
+              "length": 1,
+              "syllable": "by,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G3",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "A3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "A3",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "what"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "came"
+            },
+            {
+              "pitch": "G3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G3",
+              "start": 3,
+              "length": 1,
+              "syllable": "for."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "Light"
+            },
+            {
+              "pitch": "A3",
+              "start": 2,
+              "length": 1,
+              "syllable": "ning"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0,
+              "length": 1,
+              "syllable": "strikes"
+            },
+            {
+              "pitch": "A3",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "A3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "time"
+            },
+            {
+              "pitch": "G3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "she"
+            },
+            {
+              "pitch": "G3",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "moves."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "And"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "bod"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "y’s"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "watch"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "her,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "but"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "she’s"
+            },
+            {
+              "pitch": "C4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "look"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "at"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 1–8."
+    },
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "We"
+            },
+            {
+              "pitch": "A3",
+              "start": 2,
+              "length": 1,
+              "syllable": "go"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0,
+              "length": 1,
+              "syllable": "fast"
+            },
+            {
+              "pitch": "A3",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "at"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "A3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "game"
+            },
+            {
+              "pitch": "G3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "G3",
+              "start": 3,
+              "length": 1,
+              "syllable": "play."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F/A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "G/A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "Who"
+            },
+            {
+              "pitch": "A3",
+              "start": 2,
+              "length": 1,
+              "syllable": "knows"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G3",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "why"
+            },
+            {
+              "pitch": "A3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "it’s"
+            },
+            {
+              "pitch": "A3",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ta"
+            },
+            {
+              "pitch": "A3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "G3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "G3",
+              "start": 3,
+              "length": 1,
+              "syllable": "way?"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F/A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "G/A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 41–48."
+    }
+  ],
+  "notes": "The title chorus opens the score. The mostly wordless vocal drop follows it and the first contrasting verse appears later.",
+  "noBridge": true
+}
