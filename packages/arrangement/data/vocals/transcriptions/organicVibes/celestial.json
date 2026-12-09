@@ -1423,6 +1423,354 @@
         }
       ],
       "notes": "The voice starts in bar 1 of the song (\"You see tonight\") after an eighth rest; no pickup. Bars 3, 4 and 5 carry a second rhythm for the second verse's words (stems down); the first verse's rhythm was chosen from the lyric alignment and is approximate there."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.75,
+              "syllable": "We"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.25,
+              "length": 0.75,
+              "syllable": "were"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "made"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "be"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D/G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.75,
+              "syllable": "noth"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.25,
+              "length": 0.75,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "more"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "than"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "this."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.75,
+              "syllable": "Find"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.25,
+              "length": 0.75,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "mag"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ic"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "in"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.75,
+              "syllable": "all"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.25,
+              "length": 0.75,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 0.75,
+              "syllable": "small"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "est"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "things."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "The"
+            },
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.75,
+              "syllable": "way"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.25,
+              "length": 0.75,
+              "syllable": "we"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "no"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "tice,"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "that’s"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D/G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "what"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "real"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.75,
+              "syllable": "mat"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "ters."
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Let’s"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.75,
+              "syllable": "make"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.25,
+              "length": 0.75,
+              "syllable": "to"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "night"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 1,
+              "syllable": "go"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 0.75,
+              "syllable": "on"
+            },
+            {
+              "pitch": "F#5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "and"
+            },
+            {
+              "pitch": "E5",
+              "start": 1,
+              "length": 0.75,
+              "syllable": "on"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "and"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "on."
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 35–42. The new melody follows the instrumental break, before it is repeated."
     }
   ],
   "notes": "The only Lead Sheet / Fake Book versions on the site are user-made (ArrangeMe); the publisher's Right-Hand Melody score was used. Marked \"Up-beat Pop\", quarter note = 124. Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. The verse and pre-chorus are printed once for two verses, sometimes with two rhythms on the staff (stems up and down); the first verse's notes are used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
