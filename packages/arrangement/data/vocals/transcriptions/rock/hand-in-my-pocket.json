@@ -688,5 +688,7 @@
       "notes": "Bar 1 is the G5 bar at the segno sign on page 1 (\"broke but I'm happy\"); bar 0 is the bar before it with the pickup \"I'm\". Only one chord symbol (G5) is printed for the verse. Notes tied over a beat or bar line (\"I'm\", \"py\", \"health-\", \"yeah\", \"ba-\", \"down\") are counted where they start. In bar 2 \"poor\" has a grace note (D4) before it, left out. Bar 8 ends with \"What it all comes down\", the pickup into the chorus."
     }
   ],
-  "notes": "No viewable Lead Sheet / Fake Book by the publisher is on the site (only user-made ones). Marked \"Moderate Rock\", quarter note = 94. Key G (one sharp). The verse is printed once with three verses of lyrics; the first is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F# was applied by hand."
+  "notes": "No viewable Lead Sheet / Fake Book by the publisher is on the site (only user-made ones). Marked \"Moderate Rock\", quarter note = 94. Key G (one sharp). The verse is printed once with three verses of lyrics; the first is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F# was applied by hand.",
+  "noBridge": true,
+  "bridgeReview": "The contrasting break is instrumental. The later lyric reuses the verse and chorus music."
 }
