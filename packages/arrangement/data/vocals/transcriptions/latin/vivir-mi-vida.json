@@ -1,0 +1,1370 @@
+{
+  "title": "Vivir Mi Vida",
+  "artist": "Marc Anthony",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "403195",
+  "key": "C",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 112,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "A"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ve"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ces"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "lle"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ga"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "la"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "llu"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "via"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "pa"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ra"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "lim"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "piar"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "las"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "he"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "ri"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "das."
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "A"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ve"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ces"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "so"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "lo_un"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "go"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.75,
+              "syllable": "ta"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "pue"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "de"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ven"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "cer"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "la"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "se"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "quí"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "a."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Score measures 18–24 in displayed order. Pickup in measure 17."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "¿Y"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "pa"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ra"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0,
+              "length": 1,
+              "syllable": "que"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "llo"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2,
+              "length": 1,
+              "syllable": "rar,"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "pa’"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0,
+              "length": 1,
+              "syllable": "qué?"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Si"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "due"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "le_u"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "na"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "pe"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 0,
+              "length": 1,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "F5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "se_ol"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "vi"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "-da."
+            },
+            {
+              "pitch": "Eb5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "¿Y"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "pa"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ra"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0,
+              "length": 1,
+              "syllable": "qué"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "su"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2,
+              "length": 1,
+              "syllable": "frir,"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "pa’"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0,
+              "length": 1,
+              "syllable": "qué?"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Si"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "sí_es"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "la"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "vi"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 0,
+              "length": 1,
+              "syllable": "-da,_hay"
+            },
+            {
+              "pitch": "F5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "que"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "vi"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "vir"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.5,
+              "length": 2.166666667,
+              "syllable": "la,"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.666666667,
+              "length": 0.666666667,
+              "syllable": "la"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.333333333,
+              "length": 0.666666667,
+              "syllable": "la"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Score measures 25–32 in displayed order. Pickup in measure 24."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Voy"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "re"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Ab4",
+              "start": 0,
+              "length": 1,
+              "syllable": "ír,"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "voy"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3,
+              "length": 1,
+              "syllable": "bai"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "lar,"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "vi"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "vir"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "mi"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "vi"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "da,"
+            },
+            {
+              "pitch": "F4",
+              "start": 2,
+              "length": 0.666666667,
+              "syllable": "la"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2.666666667,
+              "length": 0.666666667,
+              "syllable": "la"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.333333333,
+              "length": 0.666666667,
+              "syllable": "la"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 1,
+              "syllable": "la."
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Voy"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "re"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Ab4",
+              "start": 0,
+              "length": 1,
+              "syllable": "ír,"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "voy"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3,
+              "length": 1,
+              "syllable": "go"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "zar,"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "vi"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "vir"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "mi"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "vi"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "da,"
+            },
+            {
+              "pitch": "F4",
+              "start": 2,
+              "length": 0.666666667,
+              "syllable": "la"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2.666666667,
+              "length": 0.666666667,
+              "syllable": "la"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.333333333,
+              "length": 0.666666667,
+              "syllable": "la"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 1,
+              "syllable": "la."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Score measures 2–9 in displayed order. Pickup in measure 1."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Voy"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "re"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Ab4",
+              "start": 0,
+              "length": 1,
+              "syllable": "ír,"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "voy"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3,
+              "length": 1,
+              "syllable": "bai"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "-lar,"
+            },
+            {
+              "pitch": "G5",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "pa’"
+            },
+            {
+              "pitch": "F5",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "qué"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "llo"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.5,
+              "length": 0.75,
+              "syllable": "rar,"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "pa’"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "que"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "su"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 1.25,
+              "syllable": "frir."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "Em"
+            },
+            {
+              "pitch": "F5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "pie"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "za_a"
+            },
+            {
+              "pitch": "G5",
+              "start": 2,
+              "length": 0.333333333,
+              "syllable": "so"
+            },
+            {
+              "pitch": "Ab5",
+              "start": 2.333333333,
+              "length": 0.333333333,
+              "syllable": "ñar,"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.666666667,
+              "length": 0.333333333,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F5",
+              "start": 3,
+              "length": 0.333333333,
+              "syllable": "re"
+            },
+            {
+              "pitch": "Ab5",
+              "start": 3.333333333,
+              "length": 0.333333333,
+              "syllable": "ír."
+            },
+            {
+              "pitch": "G5",
+              "start": 3.666666667,
+              "length": 1.333333333,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "Voy"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "re"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Ab4",
+              "start": 0,
+              "length": 1,
+              "syllable": "ír,"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "voy"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 2,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3,
+              "length": 1,
+              "syllable": "bai"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ab",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "lar,"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "sien"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.75,
+              "length": 1,
+              "syllable": "te_y"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "bai"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "la_y"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "go"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.25,
+              "length": 0.75,
+              "syllable": "za."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "que"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "la"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "vi"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "da_es"
+            },
+            {
+              "pitch": "Ab5",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "u"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.75,
+              "length": 0.5,
+              "syllable": "na"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": "so"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.75,
+              "length": 1.25,
+              "syllable": "la."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Score measures 50–57 in displayed order."
+    }
+  ],
+  "notes": "The first chorus opens the score. The first distinct sung call-and-response begins after the instrumental passage."
+}
