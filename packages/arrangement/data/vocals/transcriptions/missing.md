@@ -100,3 +100,12 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | rock | Livin' on a Prayer | Bridge | The printed bridge crosses from 4/4 into a 3/4 measure before the final chorus. |
 | rock | Numb | All requested sections | The Linkin Park lead sheet 1941601 and piano/vocal 1161342 are listed as PDF editions. The rendered vocal notation has not been verified. |
 | rock | Welcome to my life | All requested sections | The title-only search returned a piano arrangement credited to Pierre Bouvier. A Simple Plan vocal score was not found. |
+
+## Round 3 urban
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| urban | Adorn | All requested sections | No matching Miguel vocal or lead-sheet edition appeared in the PASS catalogue. |
+| urban | Earned It | All requested sections | The Weeknd edition 158553 is in 6/8. |
+| urban | If I Ain't Got You | All requested sections | The Alicia Keys edition 27257 uses 3/4. |
+| urban | Kiss Me More | All requested sections | PASS lead sheet 922428 and alternate lead sheets are raster editions. Their vocal notation has not been verified. |
