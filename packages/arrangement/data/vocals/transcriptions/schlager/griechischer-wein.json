@@ -631,5 +631,6 @@
       "notes": "First eight printed bars of the refrain."
     }
   ],
-  "notes": "Default E-flat key of the Sheet Music Direct edition. The verse begins over C minor."
+  "noBridge": true,
+  "notes": "Default E-flat key of the Sheet Music Direct edition. The verse begins over C minor. The second verse returns via D.S. al Coda. The coda closes the refrain with a variant of its ending, and the score contains no separate vocal bridge."
 }

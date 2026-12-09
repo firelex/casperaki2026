@@ -708,5 +708,6 @@
       "notes": "First printed ending. The slide from F4 to F5 keeps the same syllable. The last note ties into the next bar."
     }
   ],
-  "notes": "Default F-major edition. The score marks a triplet swing. Eighth notes are stored at their printed durations and positions. Tempo is 131 BPM from the recording listing."
+  "noBridge": true,
+  "notes": "Default F-major edition. The score marks a triplet swing. Eighth notes are stored at their printed durations and positions. Tempo is 131 BPM from the recording listing. The later verses and repeated closing refrain use the established melodies. The score contains no separate vocal bridge."
 }

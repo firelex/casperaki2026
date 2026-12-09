@@ -44,10 +44,12 @@ BLOW is hard rock. Curtains and Tides are pop-rock candidates.
 
 ## schlager
 
+Include the first eight bars of the first distinct sung bridge, with any vocal pickup. If the bridge is shorter, record its actual length. After checking the complete form, use `noBridge: true` when the score has no separate bridge.
+
 | Song | Artist | Sheet Music Direct edition | Status |
 | --- | --- | --- | --- |
-| Griechischer Wein | Udo Jürgens | [125348](https://www.sheetmusicdirect.com/se/ID_No/125348/Product.aspx) | Verse and chorus transcribed |
-| Mit 66 Jahren | Udo Jürgens | [125378](https://www.sheetmusicdirect.com/se/ID_No/125378/Product.aspx) | Verse and chorus transcribed |
+| Griechischer Wein | Udo Jürgens | [125348](https://www.sheetmusicdirect.com/se/ID_No/125348/Product.aspx) | Verse and chorus transcribed. No bridge in the score. |
+| Mit 66 Jahren | Udo Jürgens | [125378](https://www.sheetmusicdirect.com/se/ID_No/125378/Product.aspx) | Verse and chorus transcribed. No bridge in the score. |
 | Ich war noch niemals in New York | Udo Jürgens | [125360](https://www.sheetmusicdirect.com/se/ID_No/125360/Product.aspx) | Pending |
 | Aber bitte mit Sahne | Udo Jürgens | [125350](https://www.sheetmusicdirect.com/se/ID_No/125350/Product.aspx) | Pending |
 | Immer wieder geht die Sonne auf | Udo Jürgens | [125397](https://www.sheetmusicdirect.com/se/ID_No/125397/Product.aspx) | Pending |
