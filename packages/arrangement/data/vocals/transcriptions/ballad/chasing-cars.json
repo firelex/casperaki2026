@@ -1,0 +1,562 @@
+{
+  "title": "Chasing Cars",
+  "artist": "Snow Patrol",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "121754",
+  "key": "A",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 104,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "We’ll"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G#4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "all,"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "E/G#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G#4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "D(add9)",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "G#4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "our"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "own."
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "A5",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 3–9."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "If"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1,
+              "syllable": "lay"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 2,
+              "syllable": "here,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "if"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1,
+              "syllable": "just"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "lay"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "here,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E/G#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "would"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1,
+              "syllable": "lie"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "with"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "me"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D(add9)",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "just"
+            },
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "for"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "get"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "world?"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "A5",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 16–23."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "All"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 2,
+              "syllable": "am,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "all"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 1,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "was"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E/G#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "here"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1,
+              "syllable": "your"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "per"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "fect"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "eyes,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D(add9)",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "they’re"
+            },
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "all"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "can"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "see."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 65–72."
+    }
+  ],
+  "notes": "No tempo is printed in this edition. Quarter-note tempo of 104 BPM is taken from the published Snow Patrol score (OKTAV)."
+}
