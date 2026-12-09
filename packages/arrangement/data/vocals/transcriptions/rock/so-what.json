@@ -748,6 +748,459 @@
         }
       ],
       "notes": "Bar 1 is the bar after the repeat sign on page 1 (\"guess I just lost my husband\"); bar 0 is the bar before it, whose last eighth holds the pickup \"I\". The verse has no chord symbols (N.C. riff). In bar 2, \"So\" is printed between an x-note (spoken) and an E4 eighth; it is placed on the E4 and marked unsure. In bar 5 \"brand new\" is printed under a triplet whose third note is a cue note for the second verse; \"new\" is given the rest of the beat. Bar 4 ends with the spoken \"nope\" (x note head), left out."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.333333333,
+              "syllable": "Na,"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.333333333,
+              "length": 0.333333333,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.666666667,
+              "length": 0.333333333,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "na,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 0.333333333,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.333333333,
+              "length": 0.333333333,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.666666667,
+              "length": 0.333333333,
+              "syllable": "na"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "start"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F#3",
+              "start": 2,
+              "length": 1,
+              "syllable": "fight."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.333333333,
+              "syllable": "Na,"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.333333333,
+              "length": 0.333333333,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.666666667,
+              "length": 0.333333333,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1,
+              "syllable": "na,"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "na,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 0.333333333,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.333333333,
+              "length": 0.333333333,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.666666667,
+              "length": 0.333333333,
+              "syllable": "na"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "start"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F#3",
+              "start": 2,
+              "length": 1,
+              "syllable": "fight."
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 1,
+              "syllable": "So,"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 14–17. The first pre-chorus is the repeated wordless build. The later bridge is a different sung melody."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "You"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "were"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "n’t"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "there,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "nev"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "er"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "were."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "You"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "want"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "it"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "all"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "but"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "that’s"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "not"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "fair."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "gave"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "life,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "gave"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "my"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "all."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "You"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "were"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "n’t"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "there,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "let"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "fall."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 37–44. The first pre-chorus is the repeated wordless build. The later bridge is a different sung melody."
     }
   ],
   "notes": "No Lead Sheet / Fake Book by the publisher is on the site (a search for \"so what pink\" shows only user-made arrangements; \"so what p!nk\" finds the publisher's scores). Marked \"Moderate Swing\", quarter note = 120 (our earlier record said 126): pairs of eighth notes are written straight here, as printed, but are sung swung; the printed eighth-note triplets are written as thirds of a beat. Key A (three sharps). The verse is printed once inside repeat signs with two verses of lyrics; the first verse is used, and small cue notes that belong only to the second verse are left out. Spoken words written with x note heads (\"nope\") have no pitch and are left out. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F#, C#, G# were applied by hand."
