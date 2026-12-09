@@ -1,0 +1,357 @@
+{
+  "title": "Asereje",
+  "artist": "Las Ketchup (\"The Ketchup Song (Asereje)\")",
+  "arrangement": "Piano Chords/Lyrics",
+  "productId": "357234",
+  "key": "E",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 100,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Fri"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "day"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "night"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "it's"
+            },
+            {
+              "pitch": "D#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "par"
+            },
+            {
+              "pitch": "D#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ty"
+            },
+            {
+              "pitch": "D#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "time"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "rea"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "dy"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "look"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "fine"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Vie"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ne"
+            },
+            {
+              "pitch": "B3",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "die"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "go"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "rum"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "be"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "an"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "do",
+              "unsure": true
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "With"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ma"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "gic"
+            },
+            {
+              "pitch": "D#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "D#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "his"
+            },
+            {
+              "pitch": "D#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "eyes"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "check"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "'ry"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "girl"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "sight"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "groov"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "B3",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "he"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "does"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "mam"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "bo"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "And"
+            },
+            {
+              "pitch": "C4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "he's"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "The sheet starts directly with the verse (\"Friday night, it's party time\"); bar 1 is its first bar, no pickup. Only Em is printed over the verse. Bar 4, \"do\": the eighth note after the dotted quarter is read as C#4 by its position, though it may be D4; marked unsure. Bar 8 ends with \"And he's the\", leading into the next section."
+    }
+  ],
+  "notes": "Listed on the site as \"The Ketchup Song (Asereje)\". No Lead Sheet / Fake Book exists; the Piano, Vocal & Guitar score (product 21963) is in Db, while this \"Piano Chords/Lyrics\" sheet (melody with lyrics and keyboard chord boxes) is in the key we recorded (one sharp, E minor harmony), so it was used. Its lyrics are the English/Spanish (\"Spanglish\") version. No tempo is printed; tempo is the 100 bpm we recorded. Accidentals hold to the end of the bar (D#4 in bars 1 and 5, C#4 in bars 2, 4 and 6, C natural in bar 8). Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions."
+}
