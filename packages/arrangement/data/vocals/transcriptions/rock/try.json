@@ -716,5 +716,7 @@
       "notes": "Bar 0 is the D bar on page 2 with the pickup \"Where there is de-\"; bar 1 is the G bar (\"sire, there is gonna be a\"). \"up\" is tied over the bar line into an eighth note and counted in the bar where it starts. Bars 5-8 are on page 3."
     }
   ],
-  "notes": "No Lead Sheet / Fake Book by the publisher is on the site (only user-made arrangements). Marked \"Moderately\", quarter note = 104. Key D (two sharps). Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F# and C# were applied by hand."
+  "notes": "No Lead Sheet / Fake Book by the publisher is on the site (only user-made arrangements). Marked \"Moderately\", quarter note = 104. Key D (two sharps). Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F# and C# were applied by hand.",
+  "noBridge": true,
+  "bridgeReview": "The late sung build is the end of the second verse. The score continues with repeated chorus music."
 }
