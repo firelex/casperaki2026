@@ -432,6 +432,383 @@
         }
       ],
       "notes": "The song opens with the chorus: bar 0 is the second bar of the song, holding the pickup \"Oh, don't you\"; bar 1 is the bar after the repeat sign (\"dare look back, just keep your\"). Bar 8 is the first bar of page 2. \"A5\" in bar 8's chords is a power-chord symbol, not a note. Notes tied over a beat (\"look\", \"on\", \"in'\", \"wom-\", \"ti-\", \"hoo\") are counted where they start."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "She"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "took"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 1,
+              "syllable": "arm,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D/F#",
+              "start": 0.5
+            },
+            {
+              "chord": "G5",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "don’t"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "know"
+            },
+            {
+              "pitch": "G5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "how"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "hap"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "pened."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0.5
+            },
+            {
+              "chord": "A/C#",
+              "start": 1.5
+            },
+            {
+              "chord": "A5",
+              "start": 2.5
+            },
+            {
+              "chord": "G5",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "We"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "took"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "floor"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "she"
+            },
+            {
+              "pitch": "A5",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "said,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D/F#",
+              "start": 0.5
+            },
+            {
+              "chord": "G5",
+              "start": 1.5
+            },
+            {
+              "chord": "A5",
+              "start": 3.5
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 23–25. The short new melody follows the instrumental break. The arm-and-dance pre-chorus then returns."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "Deep"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "her"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 1,
+              "syllable": "eyes,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D/F#",
+              "start": 0.5
+            },
+            {
+              "chord": "G5",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "think"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "G5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "see"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "fu"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ture."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D5",
+              "start": 0.5
+            },
+            {
+              "chord": "A/C#",
+              "start": 1.5
+            },
+            {
+              "chord": "A5",
+              "start": 2.5
+            },
+            {
+              "chord": "G5",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "re"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "al"
+            },
+            {
+              "pitch": "E5",
+              "start": 2,
+              "length": 1,
+              "syllable": "ize"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D/F#",
+              "start": 0.5
+            },
+            {
+              "chord": "G5",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "A5",
+              "start": 2,
+              "length": 1,
+              "syllable": "last"
+            },
+            {
+              "pitch": "A5",
+              "start": 3,
+              "length": 1,
+              "syllable": "chance."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G5",
+              "start": 0
+            },
+            {
+              "chord": "D5",
+              "start": 0.5
+            },
+            {
+              "chord": "A/C#",
+              "start": 1.5
+            },
+            {
+              "chord": "A5",
+              "start": 3
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 42–45. The short new melody follows the instrumental break. The arm-and-dance pre-chorus then returns."
     }
   ],
   "notes": "No viewable Lead Sheet / Fake Book by the publisher is on the site. Marked \"Moderate Rock\", quarter note = 120. Key D (two sharps). Pitches are as written in treble clef; the singer is a man and sounds an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F# and C# were applied by hand."
