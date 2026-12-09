@@ -761,5 +761,7 @@
       "notes": "The pre-chorus (\"She'll make you take your clothes off and go dancing in the rain\") starts at the segno sign; \"She'll\" is the pickup on beat 3.5 of the bar before. It runs 9 bars before the chorus; bars 1 to 8 are taken (the ninth holds \"-let to your brain\"). \"bul\" is tied into that ninth bar."
     }
   ],
-  "notes": "Publisher lead sheet (Hal Leonard), \"Fast, with a steady beat\". Key signature four sharps; the song is in C# minor (we recorded C). The metronome mark reads 120; its note value is hard to make out at this size (it may be a half note, which would be 240 quarter notes per minute; we recorded 180). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+  "notes": "Publisher lead sheet (Hal Leonard), \"Fast, with a steady beat\". Key signature four sharps; the song is in C# minor (we recorded C). The metronome mark reads 120; its note value is hard to make out at this size (it may be a half note, which would be 240 quarter notes per minute; we recorded 180). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions.",
+  "noBridge": true,
+  "bridgeReview": "After the chorus the score gives an instrumental break and returns directly to the sung chorus."
 }
