@@ -47,6 +47,7 @@ import {
 } from '../arrangement-polish/index.js';
 import { resolveArrangementClashes } from '../arrangement-polish/clashes.js';
 import { applyFollowMelody } from '../arrangement-polish/follow-melody.js';
+import { brassAnswersOn, brassInChoruses } from '../arrangement-polish/brass-answers.js';
 import { applyEdmBuilds } from '../arrangement-polish/edm-builds.js';
 import { PROGRESSIONS_PARAM, songProgressions } from '../chords/progressions.js';
 import { CHOSEN_MELODIES_PARAM } from '../vocals/catchy/choose.js';
@@ -225,7 +226,9 @@ export function arrangeParts(
   thinPartners: AddedPartner[];
 } {
   const params = ctx.params;
-  const baseSelection = selectInstruments(ctx, structureWithChords);
+  // Schlager brass that answers the vocal also plays in every chorus (brass-answers.ts).
+  const selected = selectInstruments(ctx, structureWithChords);
+  const baseSelection = brassAnswersOn(ctx) ? brassInChoruses(selected) : selected;
   const trackEdits = recordedTrackEdits(params.params);
   // to-do #1 Phase B — bake the per-segment drum + bass override system into
   // the freshly-generated patterns (the engine reset path bypasses its own

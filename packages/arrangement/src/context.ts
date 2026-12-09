@@ -12,6 +12,7 @@
 
 import { SIXTEENTHS_ALLOWED, SIXTEENTHS_PARAM } from './vocals/recut.js';
 import { FOLLOW_MELODY_PARAM } from './arrangement-polish/follow-melody.js';
+import { BRASS_ANSWERS_PARAM } from './arrangement-polish/brass-answers.js';
 import { EDM_BUILDS_PARAM } from './arrangement-polish/edm-builds.js';
 import { MID_DROP_PARAM } from './arrangement-polish/transitions.js';
 import { STRESS_LENGTHS_PARAM } from './vocals/stress-lengths.js';
@@ -96,6 +97,8 @@ export function freshGenerateParams(chosen: GenerateParams): GenerateParams {
 export function freshParamsOfGenre(params: GenerateParams): GenerateParams {
   // Every fresh song: genre-typical forms of a length that suits the genre (structure/genre-forms.ts).
   const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: true, [RECIPE_LESSONS_PARAM]: true, [CATCHY_PARAM]: true, [PHRASING_PARAM]: true, [SIXTEENTHS_PARAM]: SIXTEENTHS_ALLOWED, [FOLLOW_MELODY_PARAM]: true, [EDM_BUILDS_PARAM]: true, [MID_DROP_PARAM]: true, [STRESS_LENGTHS_PARAM]: true } };
+  // Schlager's brass answers the vocal in its breaths (arrangement-polish/brass-answers.ts; owner 2026-12-09).
+  if (params.genre === 'schlager') Object.assign(withForms.params, { [BRASS_ANSWERS_PARAM]: true });
   // A genre with a melody profile (data/vocals/profiles): its melodies follow it, sixteenths as its real songs sing them.
   const profile = loadProfile(params.genre);
   if (profile) Object.assign(withForms.params, { [PROFILE_PARAM]: true, [SIXTEENTHS_PARAM]: profile.sixteenths });
