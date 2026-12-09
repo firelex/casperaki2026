@@ -13,7 +13,7 @@ import type { SongStructure } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../../context.js';
 import type { PatternResult } from '../../patterns/types.js';
-import { brassRoleOf, isSoloBrass } from '../../selection/brass-pair.js';
+import { BRASS_LONG_LANE, BRASS_STABS_LANE, brassRoleOf, isSoloBrass } from '../../selection/brass-pair.js';
 import type { SelectionResult } from '../../selection/types.js';
 import type { VocalResult } from '../../vocals/types.js';
 import { segmentType, type SegmentType } from '../segment-type.js';
@@ -27,28 +27,66 @@ export const BRASS_WRITER_GENRES: ReadonlySet<string> = new Set(['schlager', 'la
 
 export const brassWriterOn = (ctx: GeneratorContext): boolean => ctx.params.params?.[BRASS_WRITER_PARAM] === true;
 
-/** The song's draws for its brass; `variant` is the brass tracks' "new pattern" count (0 for the song as made). */
-export const brassSongRng = (ctx: GeneratorContext, variant: number): Rng => ctx.rng.fork(`brass-writer/song/v${variant}`);
+/** The song's draws for a brass pair (the roster's "PopBrass", or a pair a user added); `variant` is the pair's "new
+ *  pattern" count (0 for the brass as made). */
+export const brassSongRng = (ctx: GeneratorContext, variant: number, stabsLane = BRASS_STABS_LANE): Rng =>
+  ctx.rng.fork(stabsLane === BRASS_STABS_LANE ? `brass-writer/song/v${variant}` : `brass-writer/song/${stabsLane}/v${variant}`);
+
+/** The long lane that goes with a stabs lane: "PopBrass" → "PopBrass Long", "PopBrass 2" → "PopBrass Long 2". */
+export function longLaneOf(stabsLane: string): string {
+  const m = /^PopBrass(?: (\d+))?$/u.exec(stabsLane);
+  if (!m) throw new Error(`brass writer: "${stabsLane}" is not a brass stabs track`);
+  return m[1] ? `${BRASS_LONG_LANE} ${m[1]}` : BRASS_LONG_LANE;
+}
+
+/** The stabs lane that goes with a long lane (the inverse of longLaneOf). */
+export function stabsLaneOf(longLane: string): string {
+  const m = /^PopBrass Long(?: (\d+))?$/u.exec(longLane);
+  if (!m) throw new Error(`brass writer: "${longLane}" is not a long brass track`);
+  return m[1] ? `${BRASS_STABS_LANE} ${m[1]}` : BRASS_STABS_LANE;
+}
+
+/** The other track of a brass pair. */
+export const brassPartnerOf = (lane: string): string => (/^PopBrass Long( \d+)?$/u.test(lane) ? stabsLaneOf(lane) : longLaneOf(lane));
 
 /** The song's brass variant (one per song; a "new pattern" redraws it). */
 export const brassVariantOf = (style: BrassStyle, songRng: Rng): BrassVariant => pickVariant(style, songRng.fork('variant'));
 
-/** The song's two brass lanes, stabs first; undefined when it has none. Throws on a song with one without the other. */
-export function brassLanesOf(selection: SelectionResult): { stabs: string; long: string } | undefined {
+export interface BrassPair {
+  readonly stabs: string;
+  readonly long: string;
+}
+
+/** The song's brass pairs (each a Staccato stabs track and its Legato long track). Throws on a brass track without its
+ *  partner, or on the wrong recording on either. */
+export function brassPairsOf(selection: SelectionResult): BrassPair[] {
   const lanes = selection.instruments.filter((i) => i.family === 'popBrass');
-  if (lanes.length === 0) return undefined;
-  const stabs = lanes.filter((l) => brassRoleOf(l.lowLevel) === 'stabs');
-  const long = lanes.filter((l) => brassRoleOf(l.lowLevel) === 'long');
-  if (stabs.length !== 1 || long.length !== 1) {
-    throw new Error(`brass writer: a song's brass is one Staccato and one Legato track; it has ${lanes.map((l) => `${l.lane} (${l.lowLevel})`).join(', ')}`);
+  const byName = new Map(lanes.map((l) => [l.lane, l]));
+  const pairs: BrassPair[] = [];
+  for (const l of lanes) {
+    if (/^PopBrass Long( \d+)?$/u.test(l.lane)) continue;
+    const long = byName.get(longLaneOf(l.lane));
+    if (!long) throw new Error(`brass writer: brass track "${l.lane}" has no "${longLaneOf(l.lane)}"`);
+    if (brassRoleOf(l.lowLevel) !== 'stabs' || brassRoleOf(long.lowLevel) !== 'long') {
+      throw new Error(`brass writer: "${l.lane}" must play a Staccato sound and "${long.lane}" a Legato one (they play ${l.lowLevel}, ${long.lowLevel})`);
+    }
+    pairs.push({ stabs: l.lane, long: long.lane });
   }
-  return { stabs: stabs[0]!.lane, long: long[0]!.lane };
+  const paired = new Set(pairs.flatMap((p) => [p.stabs, p.long]));
+  const lone = lanes.filter((l) => !paired.has(l.lane));
+  if (lone.length > 0) throw new Error(`brass writer: brass track "${lone[0]!.lane}" has no partner`);
+  return pairs;
+}
+
+/** The roster's brass pair ("PopBrass" and "PopBrass Long"), if the song has one. */
+function rosterPairOf(selection: SelectionResult): BrassPair | undefined {
+  return brassPairsOf(selection).find((p) => p.stabs === BRASS_STABS_LANE);
 }
 
 /** The brass lanes' sections: the style's chance per section type, drawn once per type for the song. The other lanes
  *  are left as the selection had them. Brass that plays in no section leaves the song (it has no brass). */
 export function brassSections(ctx: GeneratorContext, selection: SelectionResult): SelectionResult {
-  const lanes = brassLanesOf(selection);
+  const lanes = rosterPairOf(selection);
   if (!lanes) return selection;
   const style = brassStyleFor(ctx.params.genre);
   const rng = brassSongRng(ctx, 0).fork('sections');
@@ -88,21 +126,20 @@ export function applyBrassWriter(
   variants: ReadonlyMap<string, number>,
 ): PatternResult {
   if (!brassWriterOn(ctx)) return patterns;
-  const lanes = brassLanesOf(selection);
-  if (!lanes) return patterns;
-  const variant = Math.max(variants.get(lanes.stabs) ?? 0, variants.get(lanes.long) ?? 0);
+  const pairs = brassPairsOf(selection);
+  if (pairs.length === 0) return patterns;
   const style = brassStyleFor(ctx.params.genre);
-  const songRng = brassSongRng(ctx, variant);
-  const chosen = brassVariantOf(style, songRng);
-  const lowLevel = selection.instruments.find((i) => i.lane === lanes.stabs)!.lowLevel;
-  const solo = isSoloBrass(lowLevel);
-  const lead = new Map((vocals?.segments ?? []).map((s) => [s.segmentName, s.bars]));
   // Latin: the drums' accents of the song's main groove, its first chorus (an intro's drums may be kick only).
   const accents = style.genre === 'latin' ? songAccents(selection, patterns) : undefined;
-  return {
-    segments: patterns.segments.map((seg, i) => {
-      const active = selection.segments[i]!.activeLanes;
-      if (!active.includes(lanes.stabs)) return seg;
+  const lead = new Map((vocals?.segments ?? []).map((s) => [s.segmentName, s.bars]));
+  let segments = patterns.segments;
+  for (const pair of pairs) {
+    const variant = Math.max(variants.get(pair.stabs) ?? 0, variants.get(pair.long) ?? 0);
+    const songRng = brassSongRng(ctx, variant, pair.stabs);
+    const chosen = brassVariantOf(style, songRng);
+    const solo = isSoloBrass(selection.instruments.find((i) => i.lane === pair.stabs)!.lowLevel);
+    segments = segments.map((seg, i) => {
+      if (!selection.segments[i]!.activeLanes.includes(pair.stabs)) return seg;
       const section = structure[i];
       if (!section || section.name !== seg.segmentName) throw new Error(`brass writer: no structure for section "${seg.segmentName}"`);
       const next = structure[i + 1];
@@ -119,7 +156,8 @@ export function applyBrassWriter(
         rng: songRng.fork(`section/${seg.segmentName}`),
         songRng,
       });
-      return { ...seg, lanes: { ...seg.lanes, [lanes.stabs]: { bars: out.stabs }, [lanes.long]: { bars: out.long } } };
-    }),
-  };
+      return { ...seg, lanes: { ...seg.lanes, [pair.stabs]: { bars: out.stabs }, [pair.long]: { bars: out.long } } };
+    });
+  }
+  return { segments };
 }

@@ -40,7 +40,7 @@
 
 import type { AlwaysPlayingLane, SongStructure } from '@casperaki/song-schema';
 
-import { brassSongRng, brassVariantOf, BRASS_WRITER_PARAM } from '../arrangement-polish/brass-writer/index.js';
+import { brassSongRng, brassVariantOf, BRASS_WRITER_GENRES, BRASS_WRITER_PARAM } from '../arrangement-polish/brass-writer/index.js';
 import { brassStyleFor } from '../arrangement-polish/brass-writer/styles.js';
 import { BRASS_LONG_LANE, brassPairOf, pairedBrass } from './brass-pair.js';
 
@@ -864,7 +864,7 @@ export function selectInstruments(
 
   // The brass writer's brass: with the style's odds, a Staccato and a Legato track of one sound (brass-pair.ts), from
   // their own draws. They play where the writer's style says (brassSections), so they join no section here.
-  if (brassWriter) {
+  if (brassWriter && BRASS_WRITER_GENRES.has(genre)) {
     const brassRng = rng.fork('roster/brass');
     const style = brassStyleFor(genre);
     if (brassRng.next() < style.odds) {

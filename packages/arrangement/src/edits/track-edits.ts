@@ -22,6 +22,9 @@ import { segmentType } from '../arrangement-polish/segment-type.js';
 import { publicNameOf } from '../catalog/public-names.js';
 import type { GenerateParams } from '../context.js';
 import { orchestrate } from '../orchestrate/index.js';
+import { brassPartnerOf, BRASS_WRITER_GENRES, BRASS_WRITER_PARAM } from '../arrangement-polish/brass-writer/index.js';
+import { loadValidatedCatalog } from '../catalog/validated-catalog.js';
+import { brassPairOf, brassRoleOf, pairedBrass } from '../selection/brass-pair.js';
 import { familySoundPool, LANE_BASE_NAMES, laneFamilyOf, userSoundFor } from '../selection/index.js';
 import { InstrumentFamilySchema, type InstrumentFamily } from '../selection/types.js';
 import { recordedTrackEdits, TRACK_EDITS_PARAM, type RecordedTrackEdit } from './recorded.js';
@@ -156,6 +159,7 @@ export function editTrack(working: Song, op: TrackEditRequest): { song: Song; tr
   if (op.kind === 'setDrumSound') return setDrumSound(working, op.role, op.soundId);
   const params = generatorParams(working);
   const existing = recordedTrackEdits(params.params);
+  if (isBrassPairEdit(working, params, op)) return editBrassPair(working, params, existing, op);
   const names = new Set(namesTaken(working));
   const sectionNames = working.songStructure.map((s) => s.name);
 
@@ -234,6 +238,99 @@ export function editTrack(working: Song, op: TrackEditRequest): { song: Song; tr
     },
   });
   return { song, track };
+}
+
+/** Whether an edit acts on a brass pair (arrangement-polish/brass-writer): brass on a song with the brass writer mark,
+ *  or brass added to a song of a genre without a brass style that has no brass yet (it gets the mark). */
+function isBrassPairEdit(working: Song, params: GenerateParams, op: Exclude<TrackEditRequest, { kind: 'setDrumSound' }>): boolean {
+  const family = op.kind === 'addTrack' ? op.family : laneFamilyOf(op.track);
+  if (family !== 'popBrass') return false;
+  if (params.params?.[BRASS_WRITER_PARAM] === true) return true;
+  return (
+    op.kind === 'addTrack' &&
+    !BRASS_WRITER_GENRES.has(baseGenre(params.genre)) &&
+    !working.instrumentDefinitions.some((d) => laneFamilyOf(d.name) === 'popBrass')
+  );
+}
+
+/**
+ * A brass edit on the brass writer's two tracks (docs/superpowers/specs/2026-12-09-brass-writer-design.md, "User track
+ * edits"): adding brass adds both "PopBrass" (Staccato) and "PopBrass Long" (the same sound's Legato); a sound change on
+ * either moves both; a new pattern redraws both. Both are regenerated and spliced. Returns the stabs track's name.
+ */
+function editBrassPair(working: Song, params: GenerateParams, existing: readonly RecordedTrackEdit[], op: Exclude<TrackEditRequest, { kind: 'setDrumSound' }>): { song: Song; track: string } {
+  const genre = baseGenre(params.genre);
+  const entries = loadValidatedCatalog().entries;
+  const entryOf = (id: string) => {
+    const e = entries.find((x) => x.id === id);
+    if (!e) throw new TrackEditError(400, 'sound_not_in_family', `Sound ${id} is not a brass sound.`);
+    return e;
+  };
+  /** The pair of a sound, as [Staccato, Legato]; 400 when it has no other recording. */
+  const pairOf = (id: string): [string, string] => {
+    const e = entryOf(soundIn('popBrass', genre, id));
+    if (!pairedBrass(entries).some((p) => p.id === e.id)) {
+      throw new TrackEditError(400, 'brass_unpaired', `Brass "${publicNameOf(e)}" has no ${brassRoleOf(e.lowLevel) === 'stabs' ? 'Legato' : 'Staccato'} recording, which brass needs for its long notes.`);
+    }
+    const other = brassPairOf(e, entries);
+    return brassRoleOf(e.lowLevel) === 'stabs' ? [e.id, other.id] : [other.id, e.id];
+  };
+  const names = new Set(namesTaken(working));
+  const marked = { ...(params.params ?? {}), [BRASS_WRITER_PARAM]: true };
+  let recorded: RecordedTrackEdit[];
+  let stabs: string;
+  let activation: Set<string> | undefined;
+  if (op.kind === 'changeSound' || op.kind === 'newPattern') {
+    if (!names.has(op.track)) throw new TrackEditError(400, 'unknown_track', `The song has no track "${op.track}".`);
+    stabs = /^PopBrass Long( \d+)?$/u.test(op.track) ? brassPartnerOf(op.track) : op.track;
+    const long = brassPartnerOf(stabs);
+    for (const t of [stabs, long]) if (!working.instrumentDefinitions.some((d) => d.name === t)) throw new TrackEditError(400, 'not_editable', `The song's brass has no "${t}" track.`);
+    if (op.kind === 'changeSound') {
+      const [s, l] = pairOf(op.soundId);
+      recorded = [{ kind: 'changeSound', track: stabs, soundId: s }, { kind: 'changeSound', track: long, soundId: l }];
+    } else {
+      const variant = (t: string) => 1 + existing.filter((e) => e.kind === 'newPattern' && e.track === t).length;
+      recorded = [{ kind: 'newPattern', track: stabs, variant: variant(stabs) }, { kind: 'newPattern', track: long, variant: variant(long) }];
+    }
+  } else {
+    const sectionNames = working.songStructure.map((s) => s.name);
+    for (const s of op.segments) if (!sectionNames.includes(s)) throw new TrackEditError(400, 'unknown_section', `The song has no section "${s}".`);
+    activation = new Set(op.segments);
+    const base = orchestrate(withEdits({ ...params, params: marked }, existing));
+    const taken = new Set([...names, ...base.instrumentDefinitions.map((d) => d.name)]);
+    stabs = freeLaneName('popBrass', taken);
+    while (taken.has(brassPartnerOf(stabs))) stabs = freeLaneName('popBrass', new Set([...taken, stabs]));
+    const long = brassPartnerOf(stabs);
+    const pool = familySoundPool('popBrass', genre).filter((e) => brassRoleOf(e.lowLevel) === 'stabs' && pairedBrass(entries).some((p) => p.id === e.id));
+    if (pool.length === 0) throw new TrackEditError(400, 'no_sounds', 'There are no brass sounds with both a Staccato and a Legato recording.');
+    const [s, l] = op.soundId ? pairOf(op.soundId) : pairOf(createRng(params.seed).fork(`trackEdit/add/${stabs}`).pick(pool).id);
+    const baseSections = base.songStructure.map((x) => x.name);
+    const segments = [
+      ...new Set(
+        op.segments.map((name) => {
+          if (baseSections.includes(name)) return name;
+          const sameType = baseSections.find((b) => segmentType(b) === segmentType(name));
+          if (!sameType) throw new TrackEditError(400, 'unknown_section_type', `Cannot generate a pattern for section "${name}": the song's generator has no section of that kind.`);
+          return sameType;
+        }),
+      ),
+    ];
+    recorded = [
+      { kind: 'addTrack', track: stabs, family: 'popBrass', soundId: s, segments },
+      { kind: 'addTrack', track: long, family: 'popBrass', soundId: l, segments },
+    ];
+  }
+  const edits = [...existing, ...recorded];
+  const regenerated = orchestrate(withEdits({ ...params, params: marked }, edits));
+  const spliced = [stabs, brassPartnerOf(stabs)].reduce((song, t) => spliceTrack(song, regenerated, t, activation), working);
+  const song = parseSong({
+    ...spliced,
+    generator: {
+      ...working.generator,
+      params: { ...(working.generator!.params as Record<string, unknown>), params: { ...marked, [TRACK_EDITS_PARAM]: edits } },
+    },
+  });
+  return { song, track: stabs };
 }
 
 /**

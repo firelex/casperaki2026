@@ -6,7 +6,9 @@ import type { ValidatedCatalogEntry } from '../catalog/validated-catalog.js';
 
 export type BrassRole = 'stabs' | 'long';
 
-/** The long brass lane's name (the stabs lane keeps the family's base name, "PopBrass"). */
+/** The stabs lane's name: the brass family's lane base name (selection/index.ts LANE_BASE_NAME.popBrass). */
+export const BRASS_STABS_LANE = 'PopBrass';
+/** The long brass lane's name. */
 export const BRASS_LONG_LANE = 'PopBrass Long';
 
 /** Which track a brass recording belongs on. */
