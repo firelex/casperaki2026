@@ -31,3 +31,10 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | Taki Taki (DJ Snake) | Song | The catalogue search returned unrelated titles and no matching vocal edition. |
 | Mi Gente (J Balvin & Willy William) | Chorus | The score labels the instrumental hook Chorus. No pitched lead vocal appears in that section. |
 | Maria Maria (Santana) | Pre-chorus transition | The transition into the first chorus reprise is shown as a spoken chant. |
+
+## Round 2 rock sections
+
+| Song | Section | Source limitation |
+|---|---|---|
+| Misery Business (Paramore) | Song | The guitar edition 180493 includes a sung staff, but it is displayed as a static page image. The dense vocal durations and ties could not be verified at the available resolution. Catalogue searches found no separate interactive vocal edition. |
+| Girlfriend (Avril Lavigne) | Bridge | The central rap bridge is printed with unpitched noteheads. |
