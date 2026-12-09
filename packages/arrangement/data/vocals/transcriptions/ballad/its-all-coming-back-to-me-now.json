@@ -778,5 +778,6 @@
       "notes": "Bar 1 is the bar at the segno sign (\"I finished crying in the instant that you left\"), starting after an eighth rest; no pickup. Bar 6 is a 2/4 bar. Bar 8 ends with \"But when you\", the pickup into the chorus on page 3."
     }
   ],
-  "notes": "No publisher Lead Sheet / Fake Book of this song is on the site (only an \"Easy Lead Sheet\" and user arrangements). Marked \"Moderately, with feeling\", quarter note = 100; we recorded 90. The score has occasional 2/4 bars; such bars carry \"beats\": 2. The pre-chorus has two lines of lyrics; the first line is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+  "notes": "No publisher Lead Sheet / Fake Book of this song is on the site (only an \"Easy Lead Sheet\" and user arrangements). Marked \"Moderately, with feeling\", quarter note = 100; we recorded 90. The score has occasional 2/4 bars; such bars carry \"beats\": 2. The pre-chorus has two lines of lyrics; the first line is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions. Round 2: The longer build-ups before the two choruses share melodic material. The closing coda reuses chorus material with new words, and the score has no distinct sung bridge.",
+  "noBridge": true
 }
