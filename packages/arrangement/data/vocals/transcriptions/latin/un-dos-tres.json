@@ -1123,5 +1123,7 @@
       "notes": "Bar 1 is the bar at the segno sign (\"(Ma)ría, blanca como el día\"); \"Así es Ma-\" is the pickup at the end of the verse (bar 0). Bars 1 and 5 have a printed sharp on F#4. Bar 8 holds the tied end of \"matar\" and rests; the chorus follows."
     }
   ],
-  "notes": "The song in our list is taken to be Ricky Martin's \"María\", listed on the site as \"(Un, Dos, Tres) Maria\". No Lead Sheet / Fake Book or Right-Hand Melody version is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. Key signature two flats; the harmony alternates D7 and Gm (G minor). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+  "notes": "The song in our list is taken to be Ricky Martin's \"María\", listed on the site as \"(Un, Dos, Tres) Maria\". No Lead Sheet / Fake Book or Right-Hand Melody version is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. Key signature two flats; the harmony alternates D7 and Gm (G minor). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions.",
+  "noBridge": true,
+  "bridgeReview": "The printed breakdown repeats the chorus chant and contains ad-lib vocal calls. The score returns to the sung chorus."
 }
