@@ -1804,6 +1804,483 @@
         }
       ],
       "notes": "The second chorus is the same printed chorus, sung again after the second verse (the score jumps back to the segno with \"D.S. al Coda\" and plays the pre-chorus and chorus again before the coda), so the notes and words are the same as Chorus 1."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "Come"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "on,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "by,"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "come"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "on."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "Come"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "on,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "by,"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "come"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "on."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "Come"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "on,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "by,"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "come"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "on."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "Come"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "on,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "by,"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "come"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "on."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "Come"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "on,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "by,"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "come"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "on."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#m",
+              "start": 0
+            },
+            {
+              "chord": "F#m9",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "Come"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "on,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "by,"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "come"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "on."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Amaj7",
+              "start": 0
+            },
+            {
+              "chord": "B",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "Come"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "on,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "by,"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "come"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "on."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#m",
+              "start": 0
+            },
+            {
+              "chord": "F#m9",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "Come"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "on,"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "by,"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "come"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "on."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Amaj7",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 46–52. Pickup in measure 45. The repeated contrasting lead melody starts over the bar after the printed D.S. return."
     }
   ],
   "notes": "Publisher lead sheet (Hal Leonard). Marked \"Moderately\", quarter note = 92. The key signature is four sharps (E major / C# minor); the song loops C#m - F#m - A - B and centres on C# minor, written here as C# minor (our earlier record said E, the same key signature). Pitches are as written in treble clef; the singer is a man and sounds an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's sharps (F#, C#, G#, D#) were applied by hand."
