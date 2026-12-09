@@ -528,7 +528,246 @@
         }
       ],
       "notes": "The chorus is the section with the title line, starting at the segno sign on page 4 (\"I saw you standing at the gates when Marlon Brando passed away ... advertising space\"); its first bar begins with the tied end of the previous \"oh\", and \"I\" comes on beat 1.5, so there is no pickup. Bars 5 to 8 are at the top of page 5."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "There's"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "no"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "dig"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "ni"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "ty"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "in"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "death"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "sell"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "world"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "your"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "last"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "breath"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "We're"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "still"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "fight"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "ov"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "er"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "'ry"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "thing"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "left"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "oh"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "The pre-chorus starts on Am at the bottom of page 3. The last melisma ties into the chorus at the segno on page 4. The later lyric variation uses the same chorus melody, and the middle instrumental reprise includes wordless ad libs. No distinct sung bridge appears in this arrangement."
     }
   ],
-  "notes": "No Lead Sheet / Fake Book or Right-Hand Melody version of this song is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+  "notes": "No Lead Sheet / Fake Book or Right-Hand Melody version of this song is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions.",
+  "noBridge": true
 }
