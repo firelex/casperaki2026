@@ -71,3 +71,9 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | Genre | Song | Section | Source limitation |
 |---|---|---|---|
 | ballad | Before you go | All requested sections | The PASS right-hand melody and Easy Piano editions (431696 and 466335) both use 12/8. |
+
+## Round 3 dance
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| dance | Sweet Nothing | All requested sections | Interactive edition 96000 is a semitone above the original recording. The other PASS edition, 114978, is listed as PDF-only and its score was not verified. |
