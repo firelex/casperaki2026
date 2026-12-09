@@ -988,6 +988,358 @@
         }
       ],
       "notes": "Bar 1 is the Gm bar where \"I only wanna die alive\" starts (beat 1, after a quarter rest); no pickup. Bar 8, \"am\": a dotted half note just below \"ly\" (Bb3) over a D chord, read as A3; the ledger lines are hard to make out at this size, so it is marked unsure."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.75,
+              "syllable": "Thought"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "on"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "bod"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "y"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 3,
+              "syllable": "came"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "live"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "was"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "le"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 0
+            },
+            {
+              "chord": "Bb/D",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "thal"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "was"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "fa"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            },
+            {
+              "chord": "F",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "tal"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "In"
+            },
+            {
+              "pitch": "F4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "dreams"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "it"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "felt"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "so"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "right"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "but"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "woke"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 0
+            },
+            {
+              "chord": "Bb/D",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "up"
+            },
+            {
+              "pitch": "G4",
+              "start": 1,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ry"
+            },
+            {
+              "pitch": "Eb5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "time"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            },
+            {
+              "chord": "F",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "The bridge begins on the Gm bar on page 4 with new vocal material on beat 0 and has no pickup. The final syllable continues on a new pitch in bar 9. The source shows a quarter-note tempo of 125 while the existing song metadata reads 128."
     }
   ],
   "notes": "No Lead Sheet / Fake Book of this song is on the site. The verse is printed once with two verses of lyrics; the first line (first verse) is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
