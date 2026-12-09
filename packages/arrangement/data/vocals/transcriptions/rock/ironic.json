@@ -1,0 +1,842 @@
+{
+  "title": "Ironic",
+  "artist": "Alanis Morissette",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "115467",
+  "key": "B",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 86,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F#3",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "An"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "old"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "man"
+            },
+            {
+              "pitch": "D#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D#4",
+              "start": 2,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#/A#",
+              "start": 0
+            },
+            {
+              "chord": "Bsus2",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "turned"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "nine"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "ty"
+            },
+            {
+              "pitch": "D#4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "eight"
+            },
+            {
+              "pitch": "F#3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "He"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#/A#",
+              "start": 0
+            },
+            {
+              "chord": "G#m7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#3",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "won"
+            },
+            {
+              "pitch": "F#3",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "lot"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "ter"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "y"
+            },
+            {
+              "pitch": "G#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#/A#",
+              "start": 0
+            },
+            {
+              "chord": "Bsus2",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "died"
+            },
+            {
+              "pitch": "G#3",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "next"
+            },
+            {
+              "pitch": "G#3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "day"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#/A#",
+              "start": 0
+            },
+            {
+              "chord": "G#m7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "black"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "fly"
+            },
+            {
+              "pitch": "D#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D#4",
+              "start": 2,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "in"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "your"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#/A#",
+              "start": 0
+            },
+            {
+              "chord": "Bsus2",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Char"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "don"
+            },
+            {
+              "pitch": "D#4",
+              "start": 0.75,
+              "length": 1.25,
+              "syllable": "nay"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#/A#",
+              "start": 0
+            },
+            {
+              "chord": "G#m7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "death"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "row"
+            },
+            {
+              "pitch": "G#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "par"
+            },
+            {
+              "pitch": "D#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "don"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.25,
+              "length": 0.75,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "two"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#/A#",
+              "start": 0
+            },
+            {
+              "chord": "Bsus2",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "min"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "utes"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "too"
+            },
+            {
+              "pitch": "G#3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "late"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "And"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "is"
+            },
+            {
+              "pitch": "D#4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "n't"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "it"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "ir"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#/A#",
+              "start": 0
+            },
+            {
+              "chord": "G#m7",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the bar after the repeat sign on page 1 (\"old man\"); bar 0 is the bar before it, whose last sixteenth holds the pickup \"An\". The first verse's words are used (the second verse is printed separately as a block lyric). The spoken \"It's a\" at the end of bars 4 and 6 (x note heads, the first tied into bar 5) is left out. Bar 8 ends with \"And isn't it ir-\", the pickup into the chorus."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "And"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "is"
+            },
+            {
+              "pitch": "D#4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "n't"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "it"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "ir"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#/A#",
+              "start": 0
+            },
+            {
+              "chord": "G#m7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "on"
+            },
+            {
+              "pitch": "B3",
+              "start": 0.75,
+              "length": 1.25,
+              "syllable": "ic"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#/A#",
+              "start": 0
+            },
+            {
+              "chord": "Bsus2",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "It's"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "rain"
+            },
+            {
+              "pitch": "A#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.75,
+              "length": 3.75,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#/A#",
+              "start": 0
+            },
+            {
+              "chord": "G#m7",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "on"
+            },
+            {
+              "pitch": "D#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "your"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#",
+              "start": 0
+            },
+            {
+              "chord": "B",
+              "start": 1
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "wed"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.25,
+              "length": 1.25,
+              "syllable": "ding"
+            },
+            {
+              "pitch": "G#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "day"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "It's"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "free"
+            },
+            {
+              "pitch": "A#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "ride"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#",
+              "start": 0
+            },
+            {
+              "chord": "G#m",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A#4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1,
+              "length": 2,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "when"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "you've"
+            },
+            {
+              "pitch": "D#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "al"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#",
+              "start": 0
+            },
+            {
+              "chord": "B",
+              "start": 1
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "read"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "y"
+            },
+            {
+              "pitch": "G#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "paid"
+            },
+            {
+              "pitch": "D#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "It's"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "good"
+            },
+            {
+              "pitch": "A#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "ad"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.75,
+              "length": 3.75,
+              "syllable": "vice"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#",
+              "start": 0
+            },
+            {
+              "chord": "G#m",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "that"
+            },
+            {
+              "pitch": "D#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#",
+              "start": 0
+            },
+            {
+              "chord": "B",
+              "start": 1
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "just"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "did"
+            },
+            {
+              "pitch": "D#4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "n't"
+            },
+            {
+              "pitch": "G#4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "take"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "And"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#",
+              "start": 0
+            },
+            {
+              "chord": "G#m",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "Taken to start at \"And isn't it ironic, don't you think?\" (bar 0 is the last bar of the verse with that pickup; bar 1 is the first bar of page 2). The segno sign is at bar 3 (\"on your wedding day\"), where the score jumps back for later choruses. Notes tied over a bar line are counted in the bar where they start: \"rain\" ends on an F#4 held from bar 2 through bar 3, and \"advice\" on an F#4 held from bar 6 through bar 7. In bar 3 the \"on\" F#4 could also be part of that tie (the slur and the lyric placement are ambiguous)."
+    }
+  ],
+  "notes": "Publisher lead sheet (Music Sales; a PDF-only product shown in the site's scrolling viewer). Quarter note = 86. The sheet is in five sharps (B major; the guitar chords are also given for a capo on the 4th fret), not in the key of our earlier record (C at 82 bpm); the song is written here as the sheet gives it. The melody is written low (down to F#3), as printed. Spoken words written with x note heads (\"It's a\", \"Don't you think?\") have no pitch and are left out. The staff is printed small, so pitches were measured carefully from note-head positions against the staff lines; the key signature's sharps were applied by hand. Chord beat positions are approximate (two chords per bar, the second around beat 2)."
+}
