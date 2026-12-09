@@ -325,7 +325,327 @@
         }
       ],
       "notes": "Bar 1 is the first bar of page 3 (\"there for summer dreaming\"); \"You were\" is the pickup at the end of page 2 (bar 0). Bar 8 ends with \"For eterni-\", whose last syllable (\"-ty\") falls on the first-ending bar after it."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "sing"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "this"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "sum"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "mer"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "se"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "re"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "nade"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            },
+            {
+              "chord": "Cm(maj7)",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "past"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "done"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "we've"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "been"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "be"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "trayed"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "it's"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "true"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Some"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "one"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "said"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "truth"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "will"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "out"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm",
+              "start": 0
+            },
+            {
+              "chord": "Cm(maj7)",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "be"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "lieve"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "with"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "out"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "doubt"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Cm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "in"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F7sus4",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "The pre-chorus starts at Cm on page 2. The first lyric line is used. The chorus pickup at the end of bar 8 is omitted here. The passage after the second chorus is a harmonised title tag and wordless interlude before the pre-chorus returns. It is treated as an interlude, with no separate sung bridge."
     }
   ],
-  "notes": "No Lead Sheet / Fake Book or Right-Hand Melody version of this song is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+  "notes": "No Lead Sheet / Fake Book or Right-Hand Melody version of this song is on the site; the Piano, Vocal & Guitar Chords score (separate vocal staff) was used. Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions.",
+  "noBridge": true
 }
