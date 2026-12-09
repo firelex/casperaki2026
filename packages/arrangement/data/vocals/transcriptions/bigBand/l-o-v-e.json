@@ -1,0 +1,372 @@
+{
+  "title": "L-O-V-E",
+  "artist": "Nat \"King\" Cole",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "409450",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 126,
+  "noBridge": true,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 3,
+              "syllable": "L"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "is"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "for"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "the"
+            },
+            {
+              "pitch": "D#4",
+              "start": 2,
+              "length": 1,
+              "syllable": "way"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "you"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 3,
+              "syllable": "look"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "at"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 4,
+              "syllable": "me."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 3,
+              "syllable": "O"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "is"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1,
+              "syllable": "for"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 1,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2,
+              "length": 1,
+              "syllable": "on"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "ly"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 3,
+              "syllable": "one"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 4,
+              "syllable": "see."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 1–8."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 3,
+              "syllable": "Love"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "is"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "all"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "that"
+            },
+            {
+              "pitch": "D#4",
+              "start": 2,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "can"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 3,
+              "syllable": "give"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 4,
+              "syllable": "you,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 3,
+              "syllable": "love"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "is"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1,
+              "syllable": "more"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 1,
+              "syllable": "than"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2,
+              "length": 1,
+              "syllable": "just"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 3,
+              "syllable": "game"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "for"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 4,
+              "syllable": "two."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 17–24."
+    }
+  ],
+  "notes": "Swing. The letter-by-letter section is Verse and the recurring love refrain is Chorus."
+}
