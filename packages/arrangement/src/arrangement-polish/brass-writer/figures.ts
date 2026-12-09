@@ -27,6 +27,8 @@ export interface Figure {
   readonly room: number;
   /** A riff's onsets, in beats from `at`. */
   readonly rhythm?: readonly number[];
+  /** Semitones added to the voicing (Latin mambo's second, lower voicing). */
+  readonly transpose?: number;
 }
 
 /** One note of a figure: a `distance` from middle C (snapped to the chord), or a scale `step` from the slide/run
@@ -67,7 +69,8 @@ const chordOf = (voicing: readonly number[], role: BrassRole, at: number, durati
   voicing.map((distance) => ({ role, at, duration, distance }));
 
 /** A figure's notes. Every note ends within the figure's room. */
-export function placeFigure(f: Figure, voicing: readonly number[], rng: Rng): Placed[] {
+export function placeFigure(f: Figure, given: readonly number[], rng: Rng): Placed[] {
+  const voicing = f.transpose ? given.map((d) => d + f.transpose!) : given;
   switch (f.kind) {
     case 'shortStab':
       return chordOf(voicing, 'stabs', f.at, Math.min(SHORT, f.room));

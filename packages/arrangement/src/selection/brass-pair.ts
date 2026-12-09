@@ -24,6 +24,7 @@ const swap = (s: string, from: string, to: string) => s.replace(new RegExp(`${fr
 /** The other recording of the same brass sound: Staccato ⇄ Legato in both the low level and the preset name ("Alto
  *  Sax Staccato" ⇄ "Alto Sax Legato"; several sounds share a low level). Undefined when there is none. */
 function findBrassPair(entry: ValidatedCatalogEntry, entries: readonly ValidatedCatalogEntry[]): ValidatedCatalogEntry | undefined {
+  if (entry.preset === null) return undefined;
   const [from, to] = brassRoleOf(entry.lowLevel) === 'stabs' ? ['Staccato', 'Legato'] : ['Legato', 'Staccato'];
   const lowLevel = swap(entry.lowLevel, from, to);
   const preset = swap(entry.preset, from, to);

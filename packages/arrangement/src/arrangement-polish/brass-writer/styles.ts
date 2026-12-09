@@ -7,13 +7,17 @@ import type { Rng } from '@casperaki/music-theory';
 import type { SegmentType } from '../segment-type.js';
 import { BEATS_PER_BAR, phrasePlace, type Breath } from './breaths.js';
 import type { Figure } from './figures.js';
+import { CYCLE_BEATS } from './latin-accents.js';
 
 export interface FigureContext {
   readonly bars: number;
   readonly sectionType: SegmentType;
   /** Latin: the drums' accents, beats in a two-bar cycle. */
   readonly accents?: readonly number[];
+  /** This section's draws. */
   readonly rng: Rng;
+  /** The song's draws (the same in every section: a riff stays the same riff). */
+  readonly songRng: Rng;
 }
 
 export interface BrassVariant {
@@ -74,7 +78,104 @@ const SCHLAGER: BrassStyle = {
   variants: [schlagerVariant('long', 3, 0.25), schlagerVariant('slides', 1, 0.75)],
 };
 
-export const BRASS_STYLES: Readonly<Record<string, BrassStyle>> = { schlager: SCHLAGER };
+// ---- Latin (no reference; common Latin-pop and salsa horn practice, owner to judge by ear) ----
+
+/** The song's accents (FigureContext.accents); the Latin style needs them. */
+const accentsOf = (ctx: FigureContext): readonly number[] => {
+  if (!ctx.accents || ctx.accents.length === 0) throw new Error('brass writer: Latin brass needs the drums\' accents');
+  return ctx.accents;
+};
+
+/** Every beat in [from, to) whose place in the two-bar cycle is in `rhythm`. */
+function onsetsIn(rhythm: readonly number[], from: number, to: number): number[] {
+  const out: number[] = [];
+  for (let cycle = Math.floor(from / CYCLE_BEATS) * CYCLE_BEATS; cycle < to; cycle += CYCLE_BEATS) {
+    for (const r of rhythm) if (cycle + r >= from - 1e-9 && cycle + r < to - 1e-9) out.push(cycle + r);
+  }
+  return out.sort((a, b) => a - b);
+}
+
+/** Stabs on the onsets of `rhythm` in [from, to); in a phrase's last bar its last onset is a long stab. */
+function rhythmFigures(rhythm: readonly number[], from: number, to: number, bars: number, transpose?: number): Figure[] {
+  const onsets = onsetsIn(rhythm, from, to);
+  return onsets.map((at, i) => {
+    const room = Math.min(onsets[i + 1] ?? to, to) - at;
+    const bar = Math.floor(at / BEATS_PER_BAR);
+    const lastInBar = Math.floor((onsets[i + 1] ?? Infinity) / BEATS_PER_BAR) !== bar;
+    const long = transpose === undefined && phrasePlace(bar, bars) === 'end' && lastInBar && fits(room, 0.5);
+    return { kind: long ? 'longStab' : 'shortStab', at, room, ...(transpose !== undefined ? { transpose } : {}) };
+  });
+}
+
+/** A two-bar riff of 4–6 stabs on the accents and their anticipations (an accent half a beat early), for the song. */
+function riffOf(ctx: FigureContext): number[] {
+  const accents = accentsOf(ctx);
+  const rng = ctx.songRng.fork('riff');
+  const candidates = [...new Set([...accents, ...accents.map((a) => a - 0.5).filter((a) => a >= 0)])].sort((a, b) => a - b);
+  const first = accents[0]!;
+  const rest = candidates.filter((c) => c !== first);
+  const count = Math.min(candidates.length, rng.int(4, 6));
+  const picked = [first];
+  while (picked.length < count) {
+    const c = rng.pick(rest.filter((x) => !picked.includes(x)));
+    // an accent and its own anticipation are one hit, not two
+    if (!picked.some((p) => Math.abs(p - c) === 0.5 && (accents.includes(p) || accents.includes(c)))) picked.push(c);
+    else rest.splice(rest.indexOf(c), 1);
+    if (rest.every((x) => picked.includes(x))) break;
+  }
+  return picked.sort((a, b) => a - b);
+}
+
+/** Sparse tutti hits: 2–3 of the accents per two bars, for the song. */
+function punchesOf(ctx: FigureContext): number[] {
+  const accents = [...accentsOf(ctx)];
+  const rng = ctx.songRng.fork('punches');
+  const count = Math.min(accents.length, rng.int(2, 3));
+  const picked: number[] = [];
+  while (picked.length < count) picked.push(accents.splice(rng.int(0, accents.length - 1), 1)[0]!);
+  return picked.sort((a, b) => a - b);
+}
+
+/** Mambo's second voice: up to 3 off-beats the riff leaves free, a fourth lower. */
+function mamboAnswerOf(riff: readonly number[], ctx: FigureContext): number[] {
+  const rng = ctx.songRng.fork('mambo');
+  const free = Array.from({ length: CYCLE_BEATS }, (_, i) => i + 0.5).filter((o) => !riff.some((r) => Math.abs(r - o) < 1));
+  const picked: number[] = [];
+  while (picked.length < 3 && free.length > 0) picked.push(free.splice(rng.int(0, free.length - 1), 1)[0]!);
+  return picked.sort((a, b) => a - b);
+}
+
+const MAMBO_LOWER = -5;
+
+const latinVariant = (name: 'riff' | 'punches' | 'mambo'): BrassVariant => {
+  const rhythmOf = (ctx: FigureContext) => (name === 'punches' ? punchesOf(ctx) : riffOf(ctx));
+  const extra = (ctx: FigureContext, from: number, to: number): Figure[] =>
+    name === 'mambo' && ctx.sectionType === 'chorus' ? rhythmFigures(mamboAnswerOf(riffOf(ctx), ctx), from, to, ctx.bars, MAMBO_LOWER) : [];
+  return {
+    name,
+    weight: 1,
+    runIntoChorus: true,
+    // The riff (or the punches) in breaths of two beats or more; a shorter breath a single stab on an accent.
+    sung: (b, ctx) => {
+      if (fits(b.room, 2)) return [...rhythmFigures(rhythmOf(ctx), b.at, b.at + b.room, ctx.bars), ...extra(ctx, b.at, b.at + b.room)];
+      const at = onsetsIn(accentsOf(ctx), b.at, b.at + b.room - 0.5 + 1e-6)[0];
+      return at === undefined ? [] : [{ kind: 'shortStab', at, room: b.at + b.room - at }];
+    },
+    unsung: (ctx) => {
+      const end = ctx.bars * BEATS_PER_BAR;
+      return [...rhythmFigures(rhythmOf(ctx), 0, end, ctx.bars), ...extra(ctx, 0, end)];
+    },
+  };
+};
+
+const LATIN: BrassStyle = {
+  genre: 'latin',
+  odds: 1,
+  sections: { chorus: 1, intro: 1, outro: 1, break: 1, bridge: 1, verse: 0.5, preChorus: 0.5 },
+  variants: [latinVariant('riff'), latinVariant('punches'), latinVariant('mambo')],
+};
+
+export const BRASS_STYLES: Readonly<Record<string, BrassStyle>> = { schlager: SCHLAGER, latin: LATIN };
 
 /** A genre's brass style; a genre without one (brass a user added, e.g. to Bright Pop) writes Schlager brass. */
 export function brassStyleFor(genre: string): BrassStyle {
