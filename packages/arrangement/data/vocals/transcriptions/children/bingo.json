@@ -1,0 +1,330 @@
+{
+  "title": "Bingo",
+  "artist": "Traditional",
+  "arrangement": "Easy Piano",
+  "productId": "445022",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "2/2",
+  "tempo": 208,
+  "noBridge": true,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "There"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "was"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "far"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "mer"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1,
+              "syllable": "had"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "a"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1,
+              "syllable": "dog"
+            },
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "and"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 1,
+              "syllable": "Bin"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 1,
+              "syllable": "go"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "was"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "his"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 2,
+              "syllable": "name,"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 2,
+              "syllable": "o."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 2–5. Bar 0 contains the vocal pickup."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 2,
+              "syllable": "B"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 2,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0,
+              "length": 1,
+              "syllable": "N"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 1,
+              "syllable": "G"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 2,
+              "syllable": "O,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 2,
+              "syllable": "B"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 2,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "N"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "G"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 2,
+              "syllable": "O,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 2,
+              "syllable": "B"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 2,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 1,
+              "syllable": "N"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "G"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "O,"
+            },
+            {
+              "pitch": "A4",
+              "start": 3,
+              "length": 1,
+              "syllable": "and"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "Bin"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 1,
+              "syllable": "go"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1,
+              "syllable": "was"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "his"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 2,
+              "syllable": "name,"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 2,
+              "syllable": "o."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 6–13."
+    }
+  ],
+  "notes": "Easy Piano with lyrics. The title spelling section is Chorus, and the contrasting farmer line is Verse."
+}
