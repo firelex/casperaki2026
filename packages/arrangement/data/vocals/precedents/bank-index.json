@@ -28,6 +28,7 @@
     "real-musical":         { "file": "mlDataRaw-real-musical.json" },
     "real-organicVibes":    { "file": "mlDataRaw-real-organicVibes.json" },
     "real-rock":            { "file": "mlDataRaw-real-rock.json" },
+    "real-schlager":        { "file": "mlDataRaw-real-schlager.json" },
     "real-urban":           { "file": "mlDataRaw-real-urban.json" },
     "hooks":                { "file": "mlDataRaw-hooks.json" }
   },

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { parseChord } from '@casperaki/music-theory';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -20,6 +21,8 @@ import { setPrecedentDataForTests } from '../src/vocals/precedents.js';
 // Selection tests here are not about tempo fit (vocals-tempo-fit.spec.ts is): no cap, no half time.
 const NO_TEMPO_FIT = { maxNotesPerSecond: 1e9, halfTimeFromBpm: 1e9 };
 
+/** The banks made from songs transcribed off Sheet Music Direct (one per genre). */
+const REAL = 'real-';
 const PRECEDENTS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'vocals', 'precedents');
 
 afterEach(() => {
@@ -29,7 +32,7 @@ afterEach(() => {
 
 describe('flags and source on every bank entry', () => {
   it('are written into every bank: hooks both flags (casperaki), legacy remix only (song)', () => {
-    for (const bankId of Object.keys(loadBankIndex().banks)) {
+    for (const bankId of Object.keys(loadBankIndex().banks).filter((b) => !b.startsWith(REAL))) {
       for (const e of loadPrecedentBank(bankId)) {
         const p = e.properties;
         if (bankId === 'hooks') {
@@ -125,9 +128,25 @@ function loadPrecedentBankFresh(bankId: string): Precedent[] {
 
 describe('checkPrecedentEntry', () => {
   it('every bank entry as written passes its own checks (hooks: full, legacy: mechanical)', () => {
-    for (const bankId of Object.keys(loadBankIndex().banks)) {
+    for (const bankId of Object.keys(loadBankIndex().banks).filter((b) => !b.startsWith(REAL))) {
       const kind = bankId === 'hooks' ? 'hook' : 'legacy';
       for (const e of loadPrecedentBank(bankId)) expect(checkPrecedentEntry(e, kind), `${bankId}/${e.id}`).toEqual([]);
+    }
+  });
+
+  // The real songs' banks (scripts/transcriptions/convert.py) keep what the sheet prints: triplets (off the 16th grid, at
+  // four decimals), a last note held into the next section, slash chords, and the song's title and artist.
+  it('every real song\'s bank entry names its song and artist, reads its chords, and sings one note at a time', () => {
+    for (const bankId of Object.keys(loadBankIndex().banks).filter((b) => b.startsWith(REAL))) {
+      for (const e of loadPrecedentBank(bankId)) {
+        const where = `${bankId}/${e.id} (${e.properties.source.title ?? ''})`;
+        expect(e.properties.source.title, where).toBeTruthy();
+        expect(e.properties.source.artist, where).toBeTruthy();
+        for (const c of Object.values(e.chords)) expect(() => parseChord(c.chord), `${where}: ${c.chord}`).not.toThrow();
+        const notes = Object.entries(e.melody).map(([at, [n]]) => ({ at: Number(at), duration: n!.duration })).sort((a, b) => a.at - b.at);
+        for (let i = 1; i < notes.length; i++) expect(notes[i - 1]!.at + notes[i - 1]!.duration, `${where} at ${notes[i - 1]!.at}`).toBeLessThanOrEqual(notes[i]!.at + 0.001);
+        for (const list of Object.values(e.melody)) expect(list.length, where).toBe(1);
+      }
     }
   });
 

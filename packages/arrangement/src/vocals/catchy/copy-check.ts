@@ -7,7 +7,7 @@ import { precedentNotes, type MelodyNote } from './measure.js';
 
 const COPY_NOTES = 8;
 const MIN_PITCHES = 3;
-const BANKS = ['drLuke', 'schlager', 'limitedRange', 'real-ballad', 'real-bigBand', 'real-brightPop', 'real-children', 'real-christmas', 'real-country', 'real-dance', 'real-latin', 'real-musical', 'real-organicVibes', 'real-rock', 'real-urban'] as const;
+const BANKS = ['drLuke', 'schlager', 'limitedRange', 'real-ballad', 'real-bigBand', 'real-brightPop', 'real-children', 'real-christmas', 'real-country', 'real-dance', 'real-latin', 'real-musical', 'real-organicVibes', 'real-rock', 'real-schlager', 'real-urban'] as const;
 
 function stretches(notes: readonly MelodyNote[]): string[] {
   const out: string[] = [];
