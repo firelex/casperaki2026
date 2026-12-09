@@ -836,6 +836,456 @@
         }
       ],
       "notes": "Taken to start at \"And isn't it ironic, don't you think?\" (bar 0 is the last bar of the verse with that pickup; bar 1 is the first bar of page 2). The segno sign is at bar 3 (\"on your wedding day\"), where the score jumps back for later choruses. Notes tied over a bar line are counted in the bar where they start: \"rain\" ends on an F#4 held from bar 2 through bar 3, and \"advice\" on an F#4 held from bar 6 through bar 7. In bar 3 the \"on\" F#4 could also be part of that tie (the slur and the lyric placement are ambiguous)."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Well,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D#4",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "life"
+            },
+            {
+              "pitch": "D#4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "has"
+            },
+            {
+              "pitch": "D#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "fun"
+            },
+            {
+              "pitch": "D#4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "ny"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "way"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "sneak"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "up"
+            },
+            {
+              "pitch": "A#3",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "on"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Emaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A#3",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A#3",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "when"
+            },
+            {
+              "pitch": "A#3",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A#3",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "think"
+            },
+            {
+              "pitch": "A#3",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "C#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "thing’s"
+            },
+            {
+              "pitch": "D#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "O."
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "K."
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#6",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A#3",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "A#3",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "A#3",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "thing’s"
+            },
+            {
+              "pitch": "A#3",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "go"
+            },
+            {
+              "pitch": "G#3",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "G#3",
+              "start": 1.5,
+              "length": 2,
+              "syllable": "right."
+            },
+            {
+              "pitch": "F#3",
+              "start": 3.5,
+              "length": 3.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Emaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "And"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#6",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "life"
+            },
+            {
+              "pitch": "C#4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "has"
+            },
+            {
+              "pitch": "D#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "fun"
+            },
+            {
+              "pitch": "D#4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "ny"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "way"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "help"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A#3",
+              "start": 3.75,
+              "length": 0.5,
+              "syllable": "out"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Emaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A#3",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "when"
+            },
+            {
+              "pitch": "A#3",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A#3",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "think"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "thing’s"
+            },
+            {
+              "pitch": "D#4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "gone"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "wrong"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "and"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#6",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A#3",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "A#3",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "A#3",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "A#3",
+              "start": 0.75,
+              "length": 0.5,
+              "syllable": "blows"
+            },
+            {
+              "pitch": "A#3",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "up"
+            },
+            {
+              "pitch": "A#3",
+              "start": 1.75,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.25,
+              "length": 0.25,
+              "syllable": "your"
+            },
+            {
+              "pitch": "G#3",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "face."
+            },
+            {
+              "pitch": "F#3",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Emaj7",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 24–30. Pickup in measure 23. The interactive Alanis Morissette edition 33529 is in C. These added bridge notes and chords are moved down a semitone to match the existing B-major transcription."
     }
   ],
   "notes": "Publisher lead sheet (Music Sales; a PDF-only product shown in the site's scrolling viewer). Quarter note = 86. The sheet is in five sharps (B major; the guitar chords are also given for a capo on the 4th fret), not in the key of our earlier record (C at 82 bpm); the song is written here as the sheet gives it. The melody is written low (down to F#3), as printed. Spoken words written with x note heads (\"It's a\", \"Don't you think?\") have no pitch and are left out. The staff is printed small, so pitches were measured carefully from note-head positions against the staff lines; the key signature's sharps were applied by hand. Chord beat positions are approximate (two chords per bar, the second around beat 2)."
