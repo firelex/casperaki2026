@@ -5,7 +5,11 @@ import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstPart
 import { measureRhythm } from '../src/vocals/catchy/measure.js';
 import { rhythmHabits } from '../src/vocals/catchy/phrasing-habits.js';
 import { rhythmBankFor } from '../src/vocals/precedents.js';
-import { SIXTEENTHS_ALLOWED } from '../src/vocals/recut.js';
+import { PROFILE_PARAM } from '../src/vocals/catchy/melody-profile.js';
+import { SIXTEENTHS_ALLOWED, SIXTEENTHS_PARAM } from '../src/vocals/recut.js';
+
+// Songs made before the melody profiles (2026-12-09 every genre has one): the older phrasing these tests measure.
+const beforeProfiles = (p: ReturnType<typeof freshGenerateParams>) => ({ ...p, params: { ...p.params, [PROFILE_PARAM]: false, [SIXTEENTHS_PARAM]: SIXTEENTHS_ALLOWED } });
 
 const LINES = ['I left the porch light on for you', 'The city sleeps but I am wide awake', 'Your name is on my lips again', 'We danced until the morning came'];
 const worded = (song: Song) => applyLyricsFirst(song, Object.fromEntries(lyricsFirstParts(generatorParams(song)).map((p) => [p.part, Array.from({ length: p.lines }, (_, i) => LINES[i % 4]!)])));
@@ -34,7 +38,7 @@ describe('songs made with phrasing', () => {
   for (const genre of ['organicVibes', 'brightPop'] as const) {
     it(`${genre}: eighths, runs of eighths and dotted notes come within the rhythm bank's range at the song's tempo`, () => {
       const bpm = 112;
-      const songs = Array.from({ length: 12 }, (_, i) => worded(orchestrate(freshGenerateParams({ genre, key: 'E', bpm, seed: `rh${i}` }))));
+      const songs = Array.from({ length: 12 }, (_, i) => worded(orchestrate(beforeProfiles(freshGenerateParams({ genre, key: 'E', bpm, seed: `rh${i}` })))));
       const ours = measured(songs);
       const want = rhythmHabits(rhythmBankFor(genre, 'chorus'), bpm).measures;
       for (const k of ['eighths', 'eighthRuns', 'dotted'] as const) {

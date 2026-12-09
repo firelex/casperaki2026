@@ -47,9 +47,8 @@ const profile = loadProfile('schlager')!;
 const notes = (pitches: readonly number[], length = 1) => pitches.map((midi, i) => ({ start: i * length, duration: length, midi }));
 
 describe('which songs get the Schlager variety', () => {
-  it('fresh songs of a genre with a profile carry the mark (a derived genre too); other genres do not', () => {
-    for (const genre of ['schlager', 'brightPop', 'casperakiPop']) expect(freshParamsOfGenre({ genre, key: 'C', bpm: 120, seed: 's' }).params?.[PROFILE_PARAM], genre).toBe(true);
-    for (const genre of ['edm', 'latin', 'ballad', 'rock']) expect(freshParamsOfGenre({ genre, key: 'C', bpm: 120, seed: 's' }).params?.[PROFILE_PARAM], genre).toBeUndefined();
+  it('fresh songs of a genre with a profile carry the mark (a derived genre too); every genre has one since 2026-12-09', () => {
+    for (const genre of ['schlager', 'brightPop', 'casperakiPop', 'ballad', 'edm', 'latin', 'organicVibes', 'rock', 'urban']) expect(freshParamsOfGenre({ genre, key: 'C', bpm: 120, seed: 's' }).params?.[PROFILE_PARAM], genre).toBe(true);
     const fresh = freshParamsOfGenre({ genre: 'schlager', key: 'C', bpm: 120, seed: 's' });
     const { [PROFILE_PARAM]: _, ...older } = fresh.params!;
     expect(profileOf({ params: { ...fresh, params: older }, recipeGenre: 'schlager' })).toBeUndefined();

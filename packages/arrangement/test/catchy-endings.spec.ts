@@ -11,6 +11,11 @@ import { keyOffsetFromC } from '../src/vocals/fit.js';
 import { SUNG_TYPES } from '../src/vocals/catchy/habits.js';
 import { lineEndings, NOTE_KINDS, noteKind, type ChordShape } from '../src/vocals/catchy/measure.js';
 import { loadPhrasing, PITCH_SOURCES, rhythmHabits } from '../src/vocals/catchy/phrasing-habits.js';
+import { PROFILE_PARAM } from '../src/vocals/catchy/melody-profile.js';
+import { SIXTEENTHS_ALLOWED, SIXTEENTHS_PARAM } from '../src/vocals/recut.js';
+
+// Songs made before the melody profiles (2026-12-09 every genre has one): the older phrasing these tests measure.
+const beforeProfiles = (p: ReturnType<typeof freshGenerateParams>) => ({ ...p, params: { ...p.params, [PROFILE_PARAM]: false, [SIXTEENTHS_PARAM]: SIXTEENTHS_ALLOWED } });
 
 const C: ChordShape = { root: 0, intervals: [4, 7] };
 const G: ChordShape = { root: 7, intervals: [4, 7] };
@@ -85,7 +90,7 @@ describe('the measured habits', () => {
 
 describe('songs made with phrasing', () => {
   it('end their choruses and hold their notes as the precedents do', () => {
-    const songs = Array.from({ length: 40 }, (_, i) => worded(orchestrate(freshGenerateParams({ genre: i % 2 ? 'brightPop' : 'organicVibes', key: 'E', bpm: 112, seed: `ph${i}` }))));
+    const songs = Array.from({ length: 40 }, (_, i) => worded(orchestrate(beforeProfiles(freshGenerateParams({ genre: i % 2 ? 'brightPop' : 'organicVibes', key: 'E', bpm: 112, seed: `ph${i}` })))));
     const ends: string[] = [];
     let held = 0;
     let off = 0;

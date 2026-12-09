@@ -83,11 +83,16 @@ describe('lyrics on a catchy song', () => {
     expect(whole / of).toBeGreaterThanOrEqual(0.9);
   }, 60000);
 
-  it('after lyrics the chorus still sits above every verse', () => {
+  // Every genre has a melody profile since 2026-12-09: its lift (chorus over verse) is drawn from its real songs, a
+  // quarter or so level or lower, so the chorus need not sit above the verse, but never far under it (the lowest lift
+  // is -4, its window 1).
+  it('after lyrics no verse sits far over its chorus', () => {
     for (const genre of ['casperakiPop', 'brightPop', 'edm', 'organicVibes']) for (let i = 0; i < 4; i++) {
       const s = make(genre, `lift${i}`);
       const w = applyLyricsFirst(s, words(s));
-      for (const v of sungSections(w).filter((x) => x.type === 'verse')) expect(mean(w, first(w, 'chorus')) - mean(w, v.name), `${genre} ${i} ${v.name}`).toBeGreaterThan(1);
+      for (const v of sungSections(w).filter((x) => x.type === 'verse')) {
+        expect(mean(w, first(w, 'chorus')) - mean(w, v.name), `${genre} ${i} ${v.name}`).toBeGreaterThanOrEqual(-5);
+      }
     }
   });
 

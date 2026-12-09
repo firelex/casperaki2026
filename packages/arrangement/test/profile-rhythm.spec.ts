@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { applyLyricsFirst, freshGenerateParams, orchestrate } from '../src/index.js';
 import { freshParamsOfGenre } from '../src/context.js';
 import { loadPrecedentBank, type Precedent } from '../src/vocals/precedents.js';
-import { recutRhythm, SIXTEENTHS_ALLOWED, SIXTEENTHS_PARAM, type RecutPhrasing } from '../src/vocals/recut.js';
+import { recutRhythm, SIXTEENTHS_PARAM, type RecutPhrasing } from '../src/vocals/recut.js';
 import { loadProfile, PROFILE_PARAM, profileOf } from '../src/vocals/catchy/melody-profile.js';
 import { pitchRuleCost } from '../src/vocals/catchy/profile-rules.js';
 
@@ -32,7 +32,7 @@ const schlager = (lines: number, o: { pickups?: boolean; midHolds?: boolean; cel
 });
 
 describe('the Schlager feel: which songs', () => {
-  it('fresh Schlager songs carry the mark and sing no sixteenths (the bank has almost none); other genres are as before', () => {
+  it('fresh Schlager songs carry the mark and sing no sixteenths (the bank has almost none); every genre with a profile carries it', () => {
     const schl = freshParamsOfGenre({ genre: 'schlager', key: 'C', bpm: 120, seed: 's' });
     expect(schl.params?.[PROFILE_PARAM]).toBe(true);
     expect(schl.params?.[SIXTEENTHS_PARAM]).toBe(false);
@@ -40,13 +40,14 @@ describe('the Schlager feel: which songs', () => {
     const pop = freshParamsOfGenre({ genre: 'brightPop', key: 'C', bpm: 120, seed: 's' });
     expect(pop.params?.[PROFILE_PARAM]).toBe(true);
     expect(pop.params?.[SIXTEENTHS_PARAM]).toBe(false);
-    for (const genre of ['edm', 'latin', 'ballad']) {
+    // The other genres from their transcribed real songs (2026-12-09), which sing sixteenths.
+    for (const genre of ['ballad', 'edm', 'latin', 'organicVibes', 'rock', 'urban']) {
       const p = freshParamsOfGenre({ genre, key: 'C', bpm: 120, seed: 's' });
-      expect(p.params?.[PROFILE_PARAM], genre).toBeUndefined();
-      expect(p.params?.[SIXTEENTHS_PARAM], genre).toBe(SIXTEENTHS_ALLOWED);
+      expect(p.params?.[PROFILE_PARAM], genre).toBe(true);
+      expect(p.params?.[SIXTEENTHS_PARAM], genre).toBe(true);
     }
     expect(loadProfile('schlager')).toBeDefined();
-    expect(loadProfile('brightPop')).toBeUndefined();
+    expect(loadProfile('brightPop')).toBeDefined();
   });
 
   it('a Schlager song made before the mark keeps its old melodies', () => {
