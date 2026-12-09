@@ -1,0 +1,620 @@
+{
+  "title": "Nobody wants to be lonely",
+  "artist": "Ricky Martin with Christina Aguilera",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "69354",
+  "key": "C",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 100,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "no"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "bod"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "y"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "wants"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "lone"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "ly"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "No"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "bod"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "y"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "wants"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm9",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "to"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "cry"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "My"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "bod"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "y's"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "long"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "B4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "hold"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 1,
+              "syllable": "so"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "bad"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "hurts"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm9",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "in"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "side"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the bar at the segno sign on page 3 (\"(Can't you see that) nobody wants to be lonely\"); \"no-\" falls on beat 1, so the end of the previous line (\"Can't you see that\") is not counted as a pickup. Bar 4, \"cry\": the tied E5 runs into a sixteenth-note turn E5 D5 C5; the exact split of the tie is hard to read."
+    },
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.75,
+              "syllable": "There"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "are"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "in"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.75,
+              "syllable": "dark"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "ened"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "room"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "And"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "you're"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.75,
+              "syllable": "all"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "lone"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "look"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "ing"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1,
+              "syllable": "out"
+            },
+            {
+              "pitch": "F4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "win"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "dow"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "Your"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "heart"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "is"
+            },
+            {
+              "pitch": "F4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "cold"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "lost"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "the"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "will"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "to"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "love"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.75,
+              "length": 1.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "like"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm9",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.75,
+              "syllable": "bro"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "ken"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.75,
+              "syllable": "ar"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.25,
+              "length": 1.75,
+              "syllable": "row"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "E",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the first bar of page 2 (\"There you are in a darkened room\", N.C.), on the downbeat; no pickup. \"like\" in bar 7 was hard to make out (its note head is close to the next one)."
+    }
+  ],
+  "notes": "No Lead Sheet / Fake Book of this song is on the site. No key signature; the chorus harmony is Am - G - Dm9 - F (A minor / C major). Marked \"Moderate Dance beat\", quarter note = 100. Pitches are as written (treble clef). The chorus is sung by both singers in parallel thirds (\"Both:\"); the upper line is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+}
