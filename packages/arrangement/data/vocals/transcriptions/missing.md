@@ -145,3 +145,13 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | children | If You're Happy and You Know It | All requested sections | Right-hand melody edition 76560 uses 6/8. The 4/4 lead sheet 39574 displays as a raster and its full note reading was not verified. |
 | children | The Ants Go Marching | All requested sections | Interactive edition 525232 uses 6/8. The alternate lead sheet 2325164 failed to load. |
 | children | Twinkle, Twinkle, Little Star | All requested sections | The vocal editions 69245 and 1258073 use 2/4. The 4/4 classical piano variation does not supply a sung line. |
+
+## Round 3 Christmas
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| christmas | All I Want for Christmas Is You | Pre-chorus | The initial rubato buildup contains irregular unverified grace and tuplet timing. |
+| christmas | Jingle Bell Rock | All requested sections | The Bobby Helms viewer editions 16502 and 421963 are in C. The original recording is in D. |
+| christmas | Last Christmas | All requested sections | Wham editions 95706 and 421956 start in C and 33468 starts in D-flat. The original recording is in D. |
+| christmas | Step Into Christmas | Verse | The first sung verse changes from 4/4 into 2/4 at measure 9. |
+| christmas | Wonderful Christmastime | All requested sections | The interactive McCartney editions 94155, 52116 and 421970 are transposed from the recording’s B-major key. |
