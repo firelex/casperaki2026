@@ -80,7 +80,7 @@ describe('Latin brass', () => {
 
   it('every song and most sections have brass; a run into every chorus', () => {
     expect(latin.odds).toBe(1);
-    expect(latin.sections).toMatchObject({ chorus: 1, intro: 1, outro: 1, verse: 0.5 });
+    expect(latin.sections(createRng('x'))).toMatchObject({ chorus: 1, intro: 1, outro: 1, verse: 0.5 });
     expect(latin.variants.map((v) => v.name).sort()).toEqual(['mambo', 'punches', 'riff']);
     expect(latin.variants.every((v) => v.runIntoChorus)).toBe(true);
   });

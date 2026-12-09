@@ -39,8 +39,8 @@ export interface BrassStyle {
   readonly genre: string;
   /** The chance a fresh song of the genre has brass. */
   readonly odds: number;
-  /** Per section type, the chance it plays brass (drawn once per type per song). */
-  readonly sections: Readonly<Record<SegmentType, number>>;
+  /** Per section type, the chance it plays brass (drawn once per type per song); `rng` is the song's. */
+  readonly sections: (rng: Rng) => Readonly<Record<SegmentType, number>>;
   readonly variants: readonly BrassVariant[];
 }
 
@@ -74,7 +74,7 @@ const schlagerVariant = (name: string, weight: number, slideChance: number): Bra
 const SCHLAGER: BrassStyle = {
   genre: 'schlager',
   odds: 0.75,
-  sections: { chorus: 1, verse: 0.5, preChorus: 0.5, intro: 0.5, outro: 0.5, bridge: 0.5, break: 0 },
+  sections: () => ({ chorus: 1, verse: 0.5, preChorus: 0.5, intro: 0.5, outro: 0.5, bridge: 0.5, break: 0 }),
   variants: [schlagerVariant('long', 3, 0.25), schlagerVariant('slides', 1, 0.75)],
 };
 
@@ -171,11 +171,59 @@ const latinVariant = (name: 'riff' | 'punches' | 'mambo'): BrassVariant => {
 const LATIN: BrassStyle = {
   genre: 'latin',
   odds: 1,
-  sections: { chorus: 1, intro: 1, outro: 1, break: 1, bridge: 1, verse: 0.5, preChorus: 0.5 },
+  sections: () => ({ chorus: 1, intro: 1, outro: 1, break: 1, bridge: 1, verse: 0.5, preChorus: 0.5 }),
   variants: [latinVariant('riff'), latinVariant('punches'), latinVariant('mambo')],
 };
 
-export const BRASS_STYLES: Readonly<Record<string, BrassStyle>> = { schlager: SCHLAGER, latin: LATIN };
+// ---- Organic Vibes (owner: "with caution … the genre where we can be a bit more experimental") ----
+
+/** At most one brass event per two bars. */
+const ORGANIC_DENSITY = 0.5;
+
+const organicVariant = (name: string, sung: BrassVariant['sung'], unsung: BrassVariant['unsung'], sounds?: readonly string[]): BrassVariant => ({
+  name,
+  weight: 1,
+  maxPerTwoBars: ORGANIC_DENSITY,
+  sung,
+  unsung,
+  ...(sounds ? { sounds } : {}),
+});
+
+/** Beat 1 of each phrase-end bar, where nobody sings. */
+const phraseEnds = (bars: number) => Array.from({ length: bars }, (_, b) => b).filter((b) => phrasePlace(b, bars) === 'end').map((b) => b * BEATS_PER_BAR);
+
+const ORGANIC: BrassStyle = {
+  genre: 'organicVibes',
+  odds: 0.2,
+  sections: (rng) => {
+    const chorus = rng.next() < 0.5;
+    return { chorus: chorus ? 1 : 0, bridge: chorus ? 0 : 1, outro: 0.3, verse: 0, preChorus: 0, intro: 0, break: 0 };
+  },
+  variants: [
+    // A low Legato swell under a phrase's end, nothing else.
+    organicVariant(
+      'swells',
+      (b) => (b.place === 'end' && fits(b.room, 2) ? [{ kind: 'swell', at: b.at, room: b.room }] : []),
+      ({ bars }) => phraseEnds(bars).map((at) => ({ kind: 'swell', at, room: BEATS_PER_BAR }) as Figure),
+    ),
+    // The odd low short stab at a phrase's end.
+    organicVariant(
+      'muted',
+      (b, { rng }) => (b.place === 'end' && rng.next() < 0.6 ? [{ kind: 'shortStab', at: b.at, room: b.room }] : []),
+      ({ bars, rng }) => phraseEnds(bars).filter(() => rng.next() < 0.6).map((at) => ({ kind: 'shortStab', at, room: BEATS_PER_BAR }) as Figure),
+    ),
+    // A solo reed answering a phrase's end: a short rising figure on the chord's scale into a held note (never the
+    // vocal's notes: no echo, owner 2026-12-08).
+    organicVariant(
+      'reeds',
+      (b) => (b.place === 'end' && fits(b.room, 1.5) ? [{ kind: 'slide', at: b.at, room: b.room }] : []),
+      ({ bars }) => phraseEnds(bars).map((at) => ({ kind: 'slide', at, room: BEATS_PER_BAR }) as Figure),
+      ['popBrassReedsSoloStaccato', 'popBrassReedsSoloLegato'],
+    ),
+  ],
+};
+
+export const BRASS_STYLES: Readonly<Record<string, BrassStyle>> = { schlager: SCHLAGER, latin: LATIN, organicVibes: ORGANIC };
 
 /** A genre's brass style; a genre without one (brass a user added, e.g. to Bright Pop) writes Schlager brass. */
 export function brassStyleFor(genre: string): BrassStyle {
