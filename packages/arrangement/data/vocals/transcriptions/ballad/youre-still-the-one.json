@@ -1036,5 +1036,6 @@
       "notes": "The verse (\"Looks like we made it ... we knew we'd get there someday\") is 4 bars in this notation and starts in the first bar of the song (after an eighth rest); short is true."
     }
   ],
-  "notes": "Publisher lead sheet (Hal Leonard), one page, marked \"Slowly\", quarter note = 80. We recorded 138 bpm, which counts in eighth notes: one bar here lasts about as long as two bars of our recording, so the 8-bar sections we have are 4 bars here. The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions."
+  "notes": "Publisher lead sheet (Hal Leonard), one page, marked \"Slowly\", quarter note = 80. We recorded 138 bpm, which counts in eighth notes: one bar here lasts about as long as two bars of our recording, so the 8-bar sections we have are 4 bars here. The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions. Round 2: The lead sheet has an instrumental passage before the return to the chorus, then an ending that reprises the opening melody. It has no separate sung bridge.",
+  "noBridge": true
 }
