@@ -753,7 +753,242 @@
         }
       ],
       "notes": "Bar 1 is the bar at the segno sign; \"And through it all\" is the pickup in bar 0. Bars 3 to 8 are at the top of page 2. Bar 5: the F#5 at beat 1 may be tied to the quarter note before it (the arc is hard to read); it is read as a new note carrying \"wher\", marked unsure. \"sake\" is tied into the next bar."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "So"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "when"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "I'm"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "ly"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "in"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 2,
+              "syllable": "bed"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "thoughts"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "run"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "ning"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "through"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "my"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "head"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "and"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A/C#",
+              "start": 0
+            },
+            {
+              "chord": "A",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0,
+              "length": 0.25,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "that"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "love"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "is"
+            },
+            {
+              "pitch": "G#4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "dead"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I'm"
+            },
+            {
+              "pitch": "A4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "lov"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "an"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "gels"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "stead"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            },
+            {
+              "chord": "A/C#",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "The four-bar pre-chorus begins at D on page 1. The preceding A bar contains the pickup. On the return from D.S. al Coda, the middle section is explicitly a guitar solo before the final chorus. No distinct sung bridge appears."
     }
   ],
-  "notes": "Publisher lead sheet (Music Sales). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Chord positions inside bars (Asus2, A, C#m/A) are read from where the symbols sit and are approximate. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+  "notes": "Publisher lead sheet (Music Sales). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Chord positions inside bars (Asus2, A, C#m/A) are read from where the symbols sit and are approximate. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions.",
+  "noBridge": true
 }
