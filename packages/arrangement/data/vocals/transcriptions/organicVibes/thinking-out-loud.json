@@ -399,7 +399,443 @@
         }
       ],
       "notes": "The voice starts in the first bar of the song (\"When your legs don't work like they used to before\") at beat 1.5; no pickup. Bar 8 ends with \"And darling, I\", leading into the pre-chorus."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "And"
+            },
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "E5",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "think"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "’bout"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "how"
+            },
+            {
+              "pitch": "B4",
+              "start": 3,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.75,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            },
+            {
+              "chord": "A",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "peo"
+            },
+            {
+              "pitch": "G5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ple"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "fall"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "love"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "mys"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 1.25,
+              "syllable": "te"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "ri"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ous"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "ways,"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            },
+            {
+              "chord": "D",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "may"
+            },
+            {
+              "pitch": "G5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "just"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "touch"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "hand."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em7",
+              "start": 0
+            },
+            {
+              "chord": "G",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "Well,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "G5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "fall"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "love"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "with"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ev"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em7",
+              "start": 0
+            },
+            {
+              "chord": "G",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "-’ry"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "sin"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "gle"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "day."
+            },
+            {
+              "pitch": "E5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "And"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            },
+            {
+              "chord": "Bm",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "G5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "just"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "na"
+            },
+            {
+              "pitch": "D5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "tell"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "am."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em7",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 16–23. A guitar solo fills the bridge position. The small vocal ad-libs accompany the solo, and the score returns to the chorus."
     }
   ],
-  "notes": "Publisher lead sheet (Hal Leonard), \"Moderately\", quarter note = 80 (we recorded 82). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. The verse has two lines of lyrics; the first line (first verse) is used. Chord positions inside bars (D/F#, A) are approximate. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions."
+  "notes": "Publisher lead sheet (Hal Leonard), \"Moderately\", quarter note = 80 (we recorded 82). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. The verse has two lines of lyrics; the first line (first verse) is used. Chord positions inside bars (D/F#, A) are approximate. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions.",
+  "noBridge": true,
+  "bridgeReview": "A guitar solo fills the bridge position. The small vocal ad-libs accompany the solo, and the score returns to the chorus."
 }
