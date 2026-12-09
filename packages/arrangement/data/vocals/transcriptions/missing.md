@@ -155,3 +155,12 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | christmas | Last Christmas | All requested sections | Wham editions 95706 and 421956 start in C and 33468 starts in D-flat. The original recording is in D. |
 | christmas | Step Into Christmas | Verse | The first sung verse changes from 4/4 into 2/4 at measure 9. |
 | christmas | Wonderful Christmastime | All requested sections | The interactive McCartney editions 94155, 52116 and 421970 are transposed from the recording’s B-major key. |
+
+## Round 3 Country
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| country | 9 to 5 | All requested sections | The standard vocal editions start in G. Edition 32068 explicitly gives F-sharp as the recording key. The stage score begins in E. |
+| country | Beautiful Crazy | All requested sections | The Luke Combs vocal edition 410277 is in 6/8. |
+| country | Chicken Fried | All requested sections | Both PASS editions 81629 and 156707 use G. Edition 156707 says the song was recorded a half step lower. |
+| country | Fast Car | All requested sections | The PASS title search returned Tracy Chapman charts. No Luke Combs vocal edition was found. |
