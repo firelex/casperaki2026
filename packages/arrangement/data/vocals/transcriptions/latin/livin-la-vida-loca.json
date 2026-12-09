@@ -1,0 +1,765 @@
+{
+  "title": "Livin' la vida loca",
+  "artist": "Ricky Martin",
+  "arrangement": "Lead Sheet / Fake Book",
+  "productId": "183518",
+  "key": "C#",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 120,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "She's"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "su"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "per"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "sti"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "tions"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "black"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2,
+              "length": 1,
+              "syllable": "cats"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 1,
+              "syllable": "and"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D#4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "voo"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "doo"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "dolls"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "I"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2,
+              "length": 1.5,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "prem"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "o"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "ni"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "tion"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 1,
+              "length": 1,
+              "syllable": "That"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2,
+              "length": 1,
+              "syllable": "girl's"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "gon"
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "na"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D#4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "make"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "me"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "fall"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "The voice starts in the first bar of the song (\"She's into superstitions\") after a quarter rest; no pickup. Only C#m is printed above the verse."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G#5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "Up"
+            },
+            {
+              "pitch": "G#5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "side"
+            },
+            {
+              "pitch": "G#5",
+              "start": 3,
+              "length": 1.5,
+              "syllable": "in"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G#5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "side"
+            },
+            {
+              "pitch": "G#5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "out"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "she's"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "liv"
+            },
+            {
+              "pitch": "D#5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "in'"
+            },
+            {
+              "pitch": "D#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "la"
+            },
+            {
+              "pitch": "D#5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "vi"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "da"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "lo"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "ca"
+            },
+            {
+              "pitch": "D#5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1,
+              "syllable": "She'll"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G#5",
+              "start": 0,
+              "length": 1.5,
+              "syllable": "push"
+            },
+            {
+              "pitch": "G#5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "G#5",
+              "start": 3,
+              "length": 1.5,
+              "syllable": "pull"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G#5",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "G#5",
+              "start": 2,
+              "length": 2,
+              "syllable": "down"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D#5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "liv"
+            },
+            {
+              "pitch": "D#5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "in'"
+            },
+            {
+              "pitch": "D#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "la"
+            },
+            {
+              "pitch": "D#5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "vi"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "da"
+            },
+            {
+              "pitch": "D#5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "lo"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "ca"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3,
+              "length": 1,
+              "syllable": "Her"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#m",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the C#m bar where \"Upside inside out\" starts on the downbeat; no pickup. Bar 8 is the first bar of page 2; it ends with \"Her\", the start of the next verse."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "She'll"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0,
+              "length": 1,
+              "syllable": "make"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "take"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "your"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "clothes"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "off"
+            },
+            {
+              "pitch": "D#5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "and"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "go"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "danc"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "D#5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "in"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "D#5",
+              "start": 3,
+              "length": 3,
+              "syllable": "rain"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G#m",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "She'll"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "make"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C#5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "live"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "her"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.5,
+              "length": 1,
+              "syllable": "cra"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.5,
+              "length": 1,
+              "syllable": "zy"
+            },
+            {
+              "pitch": "D#5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "life"
+            },
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "but"
+            },
+            {
+              "pitch": "E5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "she'll"
+            },
+            {
+              "pitch": "G#5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "take"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "way"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "your"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "pain"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "F#5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G#5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "bul"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "The pre-chorus (\"She'll make you take your clothes off and go dancing in the rain\") starts at the segno sign; \"She'll\" is the pickup on beat 3.5 of the bar before. It runs 9 bars before the chorus; bars 1 to 8 are taken (the ninth holds \"-let to your brain\"). \"bul\" is tied into that ninth bar."
+    }
+  ],
+  "notes": "Publisher lead sheet (Hal Leonard), \"Fast, with a steady beat\". Key signature four sharps; the song is in C# minor (we recorded C). The metronome mark reads 120; its note value is hard to make out at this size (it may be a half note, which would be 240 quarter notes per minute; we recorded 180). Pitches are as written (treble clef); the singer is a man, who sings it an octave lower. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
+}
