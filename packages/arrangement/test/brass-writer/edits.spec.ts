@@ -62,6 +62,14 @@ describe('brass track edits', () => {
     for (const t of ['PopBrass', 'PopBrass Long']) expect(barsOf(again, t)).toEqual(barsOf(out, t));
   });
 
+  it('a song that opts out of the brass writer (the pattern lab) adds one brass track from the patterns', () => {
+    const fresh = freshParamsOfGenre({ genre: 'brightPop', key: 'C', bpm: 118, seed: 'bw-add' });
+    const song = orchestrate({ ...fresh, params: { ...(fresh.params ?? {}), [BRASS_WRITER_PARAM]: false } });
+    const { song: out } = editTrack(song, { kind: 'addTrack', family: 'popBrass', segments: ['chorus1'], soundId: TRUMPET_LEGATO });
+    expect(out.instrumentDefinitions.filter((d) => d.instrumentGroup === 'popBrass').map((d) => [d.name, String(d.id)])).toEqual([['PopBrass', TRUMPET_LEGATO]]);
+    expect(generatorParams(out).params?.[BRASS_WRITER_PARAM]).toBe(false);
+  });
+
   it('a brass sound with no Legato recording cannot be added', () => {
     const song = orchestrate(freshParamsOfGenre({ genre: 'brightPop', key: 'C', bpm: 118, seed: 'bw-add' }));
     expect(() => editTrack(song, { kind: 'addTrack', family: 'popBrass', segments: ['chorus1'], soundId: '81bf60e2eb4f16fa' })).toThrow(/Legato/u);

@@ -241,11 +241,15 @@ export function editTrack(working: Song, op: TrackEditRequest): { song: Song; tr
 }
 
 /** Whether an edit acts on a brass pair (arrangement-polish/brass-writer): brass on a song with the brass writer mark,
- *  or brass added to a song of a genre without a brass style that has no brass yet (it gets the mark). */
+ *  or brass added to a song of a genre without a brass style that has no brass yet (it gets the mark), unless the song
+ *  opts out (the mark set to false). */
 function isBrassPairEdit(working: Song, params: GenerateParams, op: Exclude<TrackEditRequest, { kind: 'setDrumSound' }>): boolean {
   const family = op.kind === 'addTrack' ? op.family : laneFamilyOf(op.track);
   if (family !== 'popBrass') return false;
-  if (params.params?.[BRASS_WRITER_PARAM] === true) return true;
+  const mark = params.params?.[BRASS_WRITER_PARAM];
+  if (mark === true) return true;
+  // A song may opt out (the pattern lab's previews play a brass pattern, apps/brain routes/patterns.ts).
+  if (mark === false) return false;
   return (
     op.kind === 'addTrack' &&
     !BRASS_WRITER_GENRES.has(baseGenre(params.genre)) &&
