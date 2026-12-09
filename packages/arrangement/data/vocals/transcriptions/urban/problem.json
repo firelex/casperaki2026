@@ -1,0 +1,575 @@
+{
+  "title": "Problem",
+  "artist": "Ariana Grande feat. Iggy Azalea",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "154577",
+  "key": "G",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 100,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "Hey"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "by"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "e"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "ven"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "though"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "hate"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ya"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "na"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb5",
+              "start": 0
+            },
+            {
+              "chord": "F5",
+              "start": 2.5
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "love"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ya"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.75,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "And"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "e"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "ven"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "though"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "can't"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "for"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "give"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ya"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "real"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "ly"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb5",
+              "start": 0
+            },
+            {
+              "chord": "F5",
+              "start": 2.5
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ta"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.75,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "Tell"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "tell"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "by"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb5",
+              "start": 0
+            },
+            {
+              "chord": "F5",
+              "start": 2.5
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "why"
+            },
+            {
+              "pitch": "C5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "can't"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "leave"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb5",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "'Cause"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "e"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "ven"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "though"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "should"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "n't"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "got"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "ta"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb5",
+              "start": 0
+            },
+            {
+              "chord": "F5",
+              "start": 2.5
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "have"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "G4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.75,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G5",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the Eb5 bar after the repeat sign on page 1 (\"Hey, baby, even though I hate ya\"); the voice enters after a sixteenth rest, so there is no pickup. \"you\" in bars 2, 4 and 8 is a melisma G4 - Bb4 - D5 - C5 under one slur. The F5 chord symbol sits over the \"and\" of beat 3 in each Eb5 bar."
+    }
+  ],
+  "notes": "No Lead Sheet / Fake Book by the publisher is on the site (only user-made arrangements). Marked \"Moderate Hip-Hop groove\", quarter note = 100. The key signature is two flats (Bb major / G minor); the chords are power chords Eb5 - F5 - Bb5 - G5 and the song centres on G minor, written here as G minor (our earlier record said B; the sheet is not in the recorded key). The verse is printed with two verses of lyrics; the first is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's Bb and Eb were applied by hand."
+}
