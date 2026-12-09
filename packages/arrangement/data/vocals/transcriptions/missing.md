@@ -54,3 +54,14 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | dance | Cheap Thrills (Sia feat. Sean Paul) | Bridge | The bridge of the featured version is a rap. The pitched Sia sections are included. |
 | dance | I Gotta Feeling (The Black Eyed Peas) | Verse and Bridge | The first verse and later contrasting chant use unpitched noteheads. The sung chorus and its buildup are included. |
 | dance | Starships (Nicki Minaj) | Song | The Nicki Minaj Piano & Vocal arrangement 1995355 is an abridged two-page 3/4 adaptation. The other vocal edition 153529 follows the Pentatonix cover. Neither gives a reliable transcription of the requested 4/4 recording. |
+
+## Round 2 original-song bridge reviews
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| latin | Asereje (Las Ketchup) | Pre-chorus | The two-page scan 357234 shows the vocal buildup before the chorus. The raster notation lacks a text layer and its densely spaced pitches and syllable timing could not be verified. The alternate score 21963 also uses a static view, in a different key. |
+| rock | You Oughta Know | Bridge | The score gives an instrumental interlude, then only a pickup for the alternate verse on the D.S. return. There is no separate fully notated pitched bridge. |
+| urban | Bang Bang | Bridge | The contrasting Nicki Minaj bridge is rapped with unpitched noteheads. |
+| urban | Halo | Bridge | The section before the last chorus is marked vocal ad lib. over the accompaniment. The lead staff supplies no pitched melody there. |
+| urban | Problem | Bridge | The Iggy Azalea rap bridge is unpitched in this voice arrangement. |
+| urban | Say So | Bridge | The score directs the singer to additional rap lyrics. Sparse sung responses are printed, but the rap line has no pitched melody. |
