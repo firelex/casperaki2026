@@ -1,0 +1,423 @@
+{
+  "title": "BLOW",
+  "artist": "Ed Sheeran, Chris Stapleton & Bruno Mars",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "418194",
+  "key": "E",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 92,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "like"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "bul"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "let"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "jump"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "out"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "gun."
+            },
+            {
+              "pitch": "D5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "G5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "G5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "like"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "win"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "ner,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "I"
+            },
+            {
+              "pitch": "B5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "A5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "like"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "A5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "one."
+            },
+            {
+              "pitch": "G5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "You’re"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "do"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "some"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "me,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "do"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "some"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "strange."
+            },
+            {
+              "pitch": "D5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "Well,"
+            },
+            {
+              "pitch": "B5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "jump"
+            },
+            {
+              "pitch": "A5",
+              "start": 1.0,
+              "length": 1,
+              "syllable": "back,"
+            },
+            {
+              "pitch": "A5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "talk"
+            },
+            {
+              "pitch": "A5",
+              "start": 2.5,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.75,
+              "length": 0.25,
+              "syllable": "me,"
+            },
+            {
+              "pitch": "A5",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "wom"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.25,
+              "length": 0.75,
+              "syllable": "an."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "You"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "make"
+            },
+            {
+              "pitch": "G5",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "me"
+            },
+            {
+              "pitch": "A5",
+              "start": 1.0,
+              "length": 0.25,
+              "syllable": "want"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "A5",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "make"
+            },
+            {
+              "pitch": "G5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "a"
+            },
+            {
+              "pitch": "B5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "B5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "by,"
+            },
+            {
+              "pitch": "B5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "B5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "by."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "First eight bars of the lyric verse after the guitar intro. No chord symbols are printed in these bars."
+    }
+  ],
+  "notes": "Pitches are as printed in the published E-minor edition without viewer transposition. The recording sounds a semitone lower. The edition marks Hard Rock. The recording tempo is 92 BPM. Chorus pending."
+}
