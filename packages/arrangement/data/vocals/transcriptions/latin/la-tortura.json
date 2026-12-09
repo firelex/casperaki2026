@@ -491,6 +491,210 @@
         }
       ],
       "notes": "Bar 1 is the Dm bar on page 3 where both singers start \"Ay amor, me duele tanto\" on the downbeat; no pickup. Bars 4 and 5 (\"Me duele tanto\") are the man's answer, written E5 D5 C5 D5 C5 and given here an octave lower. Bars 6 to 8 (\"que te fueras sin decir a donde\") are again written in octaves; the lower notes are used."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 3,
+              "syllable": "Ay!"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0,
+              "length": 3,
+              "syllable": "Ay!"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0,
+              "length": 1,
+              "syllable": "Ay,"
+            },
+            {
+              "pitch": "E5",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "ay,"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 1,
+              "syllable": "ay!"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 4,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 2.5,
+              "syllable": "Ay!"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "To"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "do"
+            },
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "lo"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "Eb5",
+              "start": 0,
+              "length": 1,
+              "syllable": "que_he_he"
+            },
+            {
+              "pitch": "D5",
+              "start": 1,
+              "length": 1,
+              "syllable": "cho"
+            },
+            {
+              "pitch": "C5",
+              "start": 2,
+              "length": 1,
+              "syllable": "por"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 2.5,
+              "syllable": "tí"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "Fué_u"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "na"
+            },
+            {
+              "pitch": "G4",
+              "start": 3,
+              "length": 1,
+              "syllable": "tor"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 100–107. The contrasting final sung exchange starts after the second return of the chorus. The sung call-and-response between verses follows the recurring chorus form."
     }
   ],
   "notes": "No Lead Sheet / Fake Book of this song is on the site. No key signature; the harmony is in A minor (Am - Dm - E7 - F). The tempo mark is \"Moderado\", half note = 60, i.e. quarter note = 120 (our 60 bpm counts half notes). The verse has two lines of lyrics; the first line (first verse) is used. In the chorus the two singers are written in octaves (the man's part in treble clef sounds an octave lower than written); the pitches here are the sounding melody: the lower note of each octave pair, and the man's solo line (\"Me duele tanto\") an octave below where it is written. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
