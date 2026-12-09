@@ -65,3 +65,9 @@ Songs from `songs.md` that could not be transcribed from Sheet Music Direct, wit
 | urban | Halo | Bridge | The section before the last chorus is marked vocal ad lib. over the accompaniment. The lead staff supplies no pitched melody there. |
 | urban | Problem | Bridge | The Iggy Azalea rap bridge is unpitched in this voice arrangement. |
 | urban | Say So | Bridge | The score directs the singer to additional rap lyrics. Sparse sung responses are printed, but the rap line has no pitched melody. |
+
+## Round 3 ballad
+
+| Genre | Song | Section | Source limitation |
+|---|---|---|---|
+| ballad | Before you go | All requested sections | The PASS right-hand melody and Easy Piano editions (431696 and 466335) both use 12/8. |
