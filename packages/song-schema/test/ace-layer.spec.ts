@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ACE_INSTRUMENT_CAPTIONS, ACE_MIX_TYPES, aceInstrumentOfTrack, aceTrackName, aceTrackOf, rapLineCount } from '../src/ace-layer.js';
+import { ACE_INSTRUMENT_CAPTIONS, ACE_INSTRUMENT_LABELS, ACE_MIX_TYPES, aceInstrumentOfTrack, aceTrackName, aceTrackOf, rapLineCount } from '../src/ace-layer.js';
 import { USER_AUDIO_GROUP_TYPES } from '../src/user-audio.js';
 
 describe('rap (ACE layer)', () => {
@@ -49,5 +49,38 @@ describe('guitar (ACE layer)', () => {
   it('guitar tracks made before 2026-12-09 ("AI Guitar", "ACE Guitar 2") are acoustic', () => {
     expect(aceInstrumentOfTrack('AI Guitar')).toBe('guitar');
     expect(aceInstrumentOfTrack('ACE Guitar 2')).toBe('guitar');
+  });
+});
+
+describe('synths and keys (ACE layer)', () => {
+  it('each kind of synth is its own track type on ACE\'s synth track, routed to its own group', () => {
+    for (const i of ['synth', 'synthPad', 'synthArp', 'synthPluck'] as const) expect(aceTrackOf(i, undefined)).toBe('synth');
+    expect(ACE_MIX_TYPES.synth).toBe('leadSynthsSoft');
+    expect(ACE_MIX_TYPES.synthPad).toBe('synthsSoftPad');
+    expect(ACE_MIX_TYPES.synthArp).toBe('synthsArpeggiated');
+    expect(ACE_MIX_TYPES.synthPluck).toBe('synthsPlucked');
+    expect(aceTrackName('synthPad', [])).toBe('AI Synth Pad');
+    expect(aceInstrumentOfTrack('AI Synth Pad 2')).toBe('synthPad');
+    expect(aceInstrumentOfTrack('AI Lead Synth')).toBe('synth');
+  });
+
+  it('each kind of keys is its own track type on ACE\'s keyboard track, mixed as itself', () => {
+    for (const i of ['keyboard', 'electricPiano', 'organ'] as const) expect(aceTrackOf(i, undefined)).toBe('keyboard');
+    expect(ACE_MIX_TYPES.keyboard).toBe('keysAcousticPiano');
+    expect(ACE_MIX_TYPES.electricPiano).toBe('keysElectronicPiano');
+    expect(ACE_MIX_TYPES.organ).toBe('keysOrgan');
+    expect(aceInstrumentOfTrack('AI Electric Piano')).toBe('electricPiano');
+    expect(aceInstrumentOfTrack('AI Piano')).toBe('keyboard');
+  });
+
+  it('synth and keys tracks made before 2026-12-09 ("AI Synth", "AI Keys 2") are a lead synth and a piano', () => {
+    expect(aceInstrumentOfTrack('AI Synth')).toBe('synth');
+    expect(aceInstrumentOfTrack('AI Keys 2')).toBe('keyboard');
+  });
+
+  it('every track type has a label no other type or old track name shares', () => {
+    const labels = Object.values(ACE_INSTRUMENT_LABELS);
+    expect(new Set(labels).size).toBe(labels.length);
+    for (const old of ['Guitar', 'Synth', 'Keys']) expect(labels).not.toContain(old);
   });
 });

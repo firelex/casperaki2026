@@ -7,7 +7,7 @@ export const ACE_LAYER_KIND = 'ace-step-conditioned';
 
 /** The parts ACE lego can add (its track names; percussion and drums copy the song's own drums, bass and vocals
  *  are the song's own lanes). */
-export const ACE_INSTRUMENTS = ['guitar', 'electricGuitar', 'strings', 'brass', 'woodwinds', 'keyboard', 'synth', 'fx', 'backing_vocals', 'adlibs', 'rap'] as const;
+export const ACE_INSTRUMENTS = ['guitar', 'electricGuitar', 'strings', 'brass', 'woodwinds', 'keyboard', 'electricPiano', 'organ', 'synth', 'synthPad', 'synthArp', 'synthPluck', 'fx', 'backing_vocals', 'adlibs', 'rap'] as const;
 export type AceInstrument = (typeof ACE_INSTRUMENTS)[number];
 
 export const ACE_INSTRUMENT_LABELS: Readonly<Record<AceInstrument, string>> = {
@@ -16,8 +16,13 @@ export const ACE_INSTRUMENT_LABELS: Readonly<Record<AceInstrument, string>> = {
   strings: 'Strings',
   brass: 'Brass',
   woodwinds: 'Woodwinds',
-  keyboard: 'Keys',
-  synth: 'Synth',
+  keyboard: 'Piano',
+  electricPiano: 'Electric Piano',
+  organ: 'Organ',
+  synth: 'Lead Synth',
+  synthPad: 'Synth Pad',
+  synthArp: 'Arp Synth',
+  synthPluck: 'Plucked Synth',
   fx: 'Effects',
   backing_vocals: 'Backing Vocals',
   adlibs: 'Ad-libs',
@@ -31,8 +36,13 @@ export const ACE_INSTRUMENT_CAPTIONS: Readonly<Record<AceInstrument, string>> = 
   strings: 'warm string section',
   brass: 'brass section',
   woodwinds: 'woodwinds',
-  keyboard: 'piano and keys',
-  synth: 'synthesizer',
+  keyboard: 'piano',
+  electricPiano: 'electric piano',
+  organ: 'organ',
+  synth: 'lead synthesizer',
+  synthPad: 'synthesizer pad, sustained chords',
+  synthArp: 'arpeggiated synthesizer',
+  synthPluck: 'plucked synthesizer',
   fx: 'atmospheric sound effects',
   backing_vocals: 'backing vocals',
   adlibs: 'vocal ad-libs and runs answering the lead singer',
@@ -50,7 +60,12 @@ export const ACE_MIX_TYPES: Readonly<Record<AceInstrument, string>> = {
   brass: 'popBrassBrightBrassSectionLegato',
   woodwinds: 'orchestralWoodwindsLegato',
   keyboard: 'keysAcousticPiano',
+  electricPiano: 'keysElectronicPiano',
+  organ: 'keysOrgan',
   synth: 'leadSynthsSoft',
+  synthPad: 'synthsSoftPad',
+  synthArp: 'synthsArpeggiated',
+  synthPluck: 'synthsPlucked',
   fx: 'fxAtmosphere',
   backing_vocals: 'vocalsLaSinger',
   adlibs: 'vocalsLaSinger',
@@ -75,8 +90,19 @@ export function rapLineCount(bars: number): number {
   return Math.max(1, Math.round(bars / RAP_BARS_PER_LINE));
 }
 
-/** The ACE track that plays a part: the instrument's own, except electric guitar (ACE's guitar track), ad-libs (sung on
- *  the chosen voice's track) and rap (ACE's lead vocals track). */
+/** ACE's own track for the track types that share one (ACE has one guitar, one keyboard and one synth track; which kind
+ *  is in the caption, ACE_INSTRUMENT_CAPTIONS). Any other type is played on the ACE track of its own name. */
+const ACE_STEMS: Partial<Readonly<Record<AceInstrument, string>>> = {
+  electricGuitar: 'guitar',
+  electricPiano: 'keyboard',
+  organ: 'keyboard',
+  synthPad: 'synth',
+  synthArp: 'synth',
+  synthPluck: 'synth',
+};
+
+/** The ACE track that plays a part: the instrument's own or the one it shares (ACE_STEMS), except ad-libs (sung on the
+ *  chosen voice's track) and rap (ACE's lead vocals track). */
 export function aceTrackOf(instrument: AceInstrument, voice: AceAdlibVoice | undefined): string {
   if (instrument === 'rap') {
     if (voice) throw new Error('aceTrackOf: rap takes no voice (it is rapped on the vocals track)');
@@ -87,9 +113,7 @@ export function aceTrackOf(instrument: AceInstrument, voice: AceAdlibVoice | und
     return voice;
   }
   if (voice) throw new Error(`aceTrackOf: only ad-libs take a voice, not ${instrument}`);
-  // ACE has one guitar track; acoustic or electric is in the caption (ACE_INSTRUMENT_CAPTIONS).
-  if (instrument === 'electricGuitar') return 'guitar';
-  return instrument;
+  return ACE_STEMS[instrument] ?? instrument;
 }
 
 /** The song's final chorus(es): the run of chorus sections at the end of the song (after the last section of another
@@ -118,12 +142,14 @@ export function aceTrackName(instrument: AceInstrument, taken: readonly string[]
  *  2026-11-28 have theirs on "ACE Rap". */
 export const RAP_TRACK = 'Rap';
 
+/** Track names from before 2026-12-09, when guitar, keys and synth were split into kinds: "AI Guitar" is an acoustic
+ *  guitar, "AI Keys" a piano, "AI Synth" a lead synth (what they were mixed as). */
+const OLD_TRACK_LABELS: Readonly<Record<string, AceInstrument>> = { Guitar: 'guitar', Keys: 'keyboard', Synth: 'synth' };
+
 /** The instrument of an ACE layer track ("ACE Guitar 2" → guitar; "Rap" → rap), or undefined for any other track. */
 export function aceInstrumentOfTrack(track: string): AceInstrument | undefined {
   if (track === RAP_TRACK) return 'rap';
   const m = /^(?:AI|ACE) (.+?)(?: \d+)?$/u.exec(track);
   if (!m) return undefined;
-  // Guitar tracks made before 2026-12-09, when guitar became acoustic and electric, are "AI Guitar": acoustic.
-  if (m[1] === 'Guitar') return 'guitar';
-  return ACE_INSTRUMENTS.find((i) => ACE_INSTRUMENT_LABELS[i] === m[1]);
+  return OLD_TRACK_LABELS[m[1]!] ?? ACE_INSTRUMENTS.find((i) => ACE_INSTRUMENT_LABELS[i] === m[1]);
 }
