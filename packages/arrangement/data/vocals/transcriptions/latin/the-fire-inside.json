@@ -362,7 +362,364 @@
         }
       ],
       "notes": "Bar 1 is the A bar on page 2 where \"They can't put out what you got inside you\" starts on beat 1; no pickup. Bars 4 and 5 use eighth-note triplets (lengths 0.333). Bar 8 ends with \"And\", leading into the next line (\"oh, you're gonna own this\")."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "They"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 1,
+              "syllable": "can’t"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 1,
+              "syllable": "put"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "out"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "what"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 0.25,
+              "syllable": "in"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "side"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "you."
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "No"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 0,
+              "length": 3,
+              "syllable": "way"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 0.333333333,
+              "syllable": "put"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.333333333,
+              "length": 0.333333333,
+              "syllable": "out"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.666666667,
+              "length": 0.333333333,
+              "syllable": "that"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "flame."
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.333333333,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.333333333,
+              "length": 0.333333333,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.666666667,
+              "length": 0.333333333,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1,
+              "syllable": "back."
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.333333333,
+              "syllable": "No"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.333333333,
+              "length": 0.333333333,
+              "syllable": "one"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.666666667,
+              "length": 0.333333333,
+              "syllable": "can"
+            },
+            {
+              "pitch": "E4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "kill"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "your"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 1,
+              "syllable": "vibe"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gmaj7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "when"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "fire"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 1,
+              "syllable": "side,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "when"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 0.25,
+              "syllable": "you"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.25,
+              "length": 0.5,
+              "syllable": "got"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E4",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "fire"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "B3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "side."
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "And"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 12–19. The later contrasting verse takes the song back through the same build into the final chorus."
     }
   ],
-  "notes": "Taken to be Becky G's song from the film Flamin' Hot (the site also has an older, unrelated \"The Fire Inside\", product 22731). No Lead Sheet / Fake Book is on the site. Marked \"Moderately\", quarter note = 96. The chorus has two lines of lyrics in places; the first line is used. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions."
+  "notes": "Taken to be Becky G's song from the film Flamin' Hot (the site also has an older, unrelated \"The Fire Inside\", product 22731). No Lead Sheet / Fake Book is on the site. Marked \"Moderately\", quarter note = 96. The chorus has two lines of lyrics in places; the first line is used. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions.",
+  "noBridge": true,
+  "bridgeReview": "The later contrasting verse takes the song back through the same build into the final chorus."
 }
