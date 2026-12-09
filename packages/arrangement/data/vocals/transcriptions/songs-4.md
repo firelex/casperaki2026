@@ -33,7 +33,7 @@ BLOW is hard rock. Curtains and Tides are pop-rock candidates.
 | Song | Artist | Sheet Music Direct edition | Status |
 | --- | --- | --- | --- |
 | I Kissed a Girl | Katy Perry | [65178](https://www.sheetmusicdirect.com/se/ID_No/65178/Product.aspx) | Pending |
-| Hot N Cold | Katy Perry | [45003](https://www.sheetmusicdirect.com/se/ID_No/45003/Product.aspx) | Pending |
+| Hot N Cold | Katy Perry | [45003](https://www.sheetmusicdirect.com/se/ID_No/45003/Product.aspx) | Verse and chorus transcribed |
 | California Gurls | Katy Perry feat. Snoop Dogg | [75325](https://www.sheetmusicdirect.com/se/ID_No/75325/Product.aspx) | Pending |
 
 ## urban
@@ -47,7 +47,7 @@ BLOW is hard rock. Curtains and Tides are pop-rock candidates.
 | Song | Artist | Sheet Music Direct edition | Status |
 | --- | --- | --- | --- |
 | Griechischer Wein | Udo Jürgens | [125348](https://www.sheetmusicdirect.com/se/ID_No/125348/Product.aspx) | Verse and chorus transcribed |
-| Mit 66 Jahren | Udo Jürgens | [125378](https://www.sheetmusicdirect.com/se/ID_No/125378/Product.aspx) | Pending |
+| Mit 66 Jahren | Udo Jürgens | [125378](https://www.sheetmusicdirect.com/se/ID_No/125378/Product.aspx) | Verse and chorus transcribed |
 | Ich war noch niemals in New York | Udo Jürgens | [125360](https://www.sheetmusicdirect.com/se/ID_No/125360/Product.aspx) | Pending |
 | Aber bitte mit Sahne | Udo Jürgens | [125350](https://www.sheetmusicdirect.com/se/ID_No/125350/Product.aspx) | Pending |
 | Immer wieder geht die Sonne auf | Udo Jürgens | [125397](https://www.sheetmusicdirect.com/se/ID_No/125397/Product.aspx) | Pending |

@@ -1,0 +1,712 @@
+{
+  "title": "Mit 66 Jahren",
+  "artist": "Udo Jürgens",
+  "arrangement": "Piano, Vocal & Guitar Chords",
+  "productId": "125378",
+  "key": "F",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 131,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Ihr"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "Ab4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "wer"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "det"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "euch"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "noch"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "wun"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "dern,"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "wenn"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Ab4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "ich"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "erst"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Rent"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ner"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1,
+              "syllable": "bin,"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "so"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "bald"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "der"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Stress"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "vor"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "bei"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "ist,"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "dann"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "lang"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ich"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "näm"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "lich"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1,
+              "syllable": "hin,"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "o"
+            },
+            {
+              "pitch": "Eb4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "ho,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "Eb4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "o"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "ho,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "o"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "ho."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": []
+        }
+      ],
+      "notes": "First printed lyric line. The pickup to the next stanza at the end of bar 8 is outside the excerpt."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 3,
+              "length": 1,
+              "syllable": "Mit"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "sechs"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "und"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "sech"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "zig"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "Jah"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "ren,"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "da"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "C",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "fängt"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "das"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Le"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ben"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1,
+              "syllable": "an,"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "mit"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "F",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "sechs"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "und"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "sech"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "zig"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "Jah"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "ren,"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "da"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "F",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "hat"
+            },
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "man"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Spaß"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "da"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "ran,"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "mit"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            },
+            {
+              "chord": "C",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "sechs"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "und"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "sech"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "zig"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "Jah"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.5,
+              "length": 1,
+              "syllable": "ren,"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "da"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F",
+              "start": 0
+            },
+            {
+              "chord": "C",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "kommt"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "man"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "erst"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1,
+              "syllable": "Schuss,"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "mit"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            },
+            {
+              "chord": "F",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "sechs"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "und"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "sech"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 2.5,
+              "syllable": "zig"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "ist"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "noch"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "lang"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "noch"
+            },
+            {
+              "pitch": "Ab4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "nicht"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "Schluss."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "First printed ending. The slide from F4 to F5 keeps the same syllable. The last note ties into the next bar."
+    }
+  ],
+  "notes": "Default F-major edition. The score marks a triplet swing. Eighth notes are stored at their printed durations and positions. Tempo is 131 BPM from the recording listing."
+}

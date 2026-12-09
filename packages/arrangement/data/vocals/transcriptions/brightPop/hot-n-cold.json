@@ -1,0 +1,594 @@
+{
+  "title": "Hot N Cold",
+  "artist": "Katy Perry",
+  "arrangement": "Piano, Vocal & Guitar Chords",
+  "productId": "45003",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 132,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 1,
+              "syllable": "You"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "change"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "mind"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "girl"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "chang"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "es"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "clothes."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 3,
+              "length": 1,
+              "syllable": "Yeah,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0,
+              "length": 1,
+              "syllable": "you"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "P."
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "M."
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "S."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "like"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "bitch,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "would"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "know."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "First lyric line in the repeated verse. The pre-chorus pickup at the end of bar 8 belongs to the following section."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "’Cause"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "hot"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "then"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1,
+              "syllable": "cold;"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "yes"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "then"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1,
+              "syllable": "no;"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "in"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "then"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1,
+              "syllable": "out;"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "up"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "then"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1,
+              "syllable": "you’re"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "down."
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "You’re"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "wrong"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "when"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1,
+              "syllable": "it’s"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1,
+              "syllable": "right;"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "it’s"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "black"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "and"
+            },
+            {
+              "pitch": "G4",
+              "start": 1.0,
+              "length": 1,
+              "syllable": "it’s"
+            },
+            {
+              "pitch": "G4",
+              "start": 2.0,
+              "length": 1,
+              "syllable": "white;"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "fight,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1,
+              "syllable": "break"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 1,
+              "syllable": "up;"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "kiss,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "we"
+            },
+            {
+              "pitch": "B4",
+              "start": 1.0,
+              "length": 1,
+              "syllable": "make"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "up."
+            },
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 0 contains the three-eighth-note pickup. The last syllable of each bar through bar 7 is tied into the next bar."
+    }
+  ],
+  "notes": "Default G-major edition. Tempo from the Capitol Records original mix listing."
+}
