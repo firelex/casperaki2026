@@ -1,0 +1,255 @@
+{
+  "title": "Since u been gone",
+  "artist": "Kelly Clarkson",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "51858",
+  "key": "G",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 130,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "Here's"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "B3",
+              "start": 2,
+              "length": 1,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "we"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "start"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ed"
+            },
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 1,
+              "syllable": "out"
+            },
+            {
+              "pitch": "B3",
+              "start": 2,
+              "length": 2,
+              "syllable": "friends"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            },
+            {
+              "chord": "Em",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "It"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "was"
+            },
+            {
+              "pitch": "B3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "cool"
+            },
+            {
+              "pitch": "G3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "but"
+            },
+            {
+              "pitch": "G3",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "G3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "was"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1,
+              "syllable": "all"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "pre"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 1,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "tend"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#4",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1,
+              "length": 0.5,
+              "syllable": "Yeah"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B3",
+              "start": 2,
+              "length": 2,
+              "syllable": "yeah"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "A3",
+              "start": 2,
+              "length": 0.5,
+              "syllable": "since"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C4",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "been"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "gone"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            },
+            {
+              "chord": "Em",
+              "start": 2
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "F#4",
+              "start": 2
+            }
+          ]
+        }
+      ],
+      "notes": "Bar 1 is the G bar after the repeat sign on page 1; the first verse's line starts on beat 2 (\"Here's the thing\"), so there is no pickup (an eighth note on beat 1.5 in the lower voice belongs to the second verse, \"You dedicated\"). Bar 7 holds only the tied end of \"gone\" and a rest, and bar 8 is the first-ending bar, where the voice rests before the repeat. \"F#4\" is the printed chord symbol (F# with a suspended fourth), not a note."
+    }
+  ],
+  "notes": "No viewable Lead Sheet / Fake Book by the publisher is on the site. Marked \"Moderately fast\", quarter note = 130. Key G (one sharp). The verse is printed once inside repeat signs with two verses of lyrics and two voices for the different rhythms; the first verse's line (\"Here's the thing, we started out friends\") is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's F# was applied by hand."
+}
