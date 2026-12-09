@@ -1,0 +1,32 @@
+[
+  {
+    "genre": "schlager",
+    "seed": "brass-old-0",
+    "bpm": 120,
+    "brassAnswers": true
+  },
+  {
+    "genre": "schlager",
+    "seed": "brass-old-2",
+    "bpm": 120,
+    "brassAnswers": true
+  },
+  {
+    "genre": "latin",
+    "seed": "brass-old-0",
+    "bpm": 100,
+    "brassAnswers": false
+  },
+  {
+    "genre": "latin",
+    "seed": "brass-old-1",
+    "bpm": 100,
+    "brassAnswers": false
+  },
+  {
+    "genre": "organicVibes",
+    "seed": "brass-old-1",
+    "bpm": 96,
+    "brassAnswers": false
+  }
+]
