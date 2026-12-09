@@ -569,7 +569,230 @@
         }
       ],
       "notes": "Bar 1 is the Eb5 bar after the repeat sign on page 1 (\"Hey, baby, even though I hate ya\"); the voice enters after a sixteenth rest, so there is no pickup. \"you\" in bars 2, 4 and 8 is a melisma G4 - Bb4 - D5 - C5 under one slur. The F5 chord symbol sits over the \"and\" of beat 3 in each Eb5 bar."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.75,
+              "syllable": "Head"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "in"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "the"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.75,
+              "length": 1,
+              "syllable": "clouds,"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "got"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "no"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            },
+            {
+              "chord": "F",
+              "start": 2.75
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.75,
+              "syllable": "weight"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "on"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "shoul"
+            },
+            {
+              "pitch": "D5",
+              "start": 3,
+              "length": 0.5,
+              "syllable": "ders."
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0,
+              "length": 0.75,
+              "syllable": "I"
+            },
+            {
+              "pitch": "A4",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "should"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "be"
+            },
+            {
+              "pitch": "A4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 2,
+              "length": 0.75,
+              "syllable": "wis"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "er"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "and"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0
+            },
+            {
+              "chord": "F",
+              "start": 2.75
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 0,
+              "length": 0.5,
+              "syllable": "re"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "al"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "ize"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "F5",
+              "start": 2,
+              "length": 1,
+              "syllable": "I’ve"
+            },
+            {
+              "pitch": "G5",
+              "start": 3,
+              "length": 1,
+              "syllable": "got"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 13–16."
     }
   ],
-  "notes": "No Lead Sheet / Fake Book by the publisher is on the site (only user-made arrangements). Marked \"Moderate Hip-Hop groove\", quarter note = 100. The key signature is two flats (Bb major / G minor); the chords are power chords Eb5 - F5 - Bb5 - G5 and the song centres on G minor, written here as G minor (our earlier record said B; the sheet is not in the recorded key). The verse is printed with two verses of lyrics; the first is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's Bb and Eb were applied by hand."
+  "notes": "No Lead Sheet / Fake Book by the publisher is on the site (only user-made arrangements). Marked \"Moderate Hip-Hop groove\", quarter note = 100. The key signature is two flats (Bb major / G minor); the chords are power chords Eb5 - F5 - Bb5 - G5 and the song centres on G minor, written here as G minor (our earlier record said B; the sheet is not in the recorded key). The verse is printed with two verses of lyrics; the first is used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions; the key signature's Bb and Eb were applied by hand.",
+  "bridgeReview": "The Iggy Azalea rap bridge is unpitched in this voice arrangement."
 }
