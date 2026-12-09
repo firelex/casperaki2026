@@ -1,0 +1,559 @@
+{
+  "title": "Say Something",
+  "artist": "A Great Big World",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "151262",
+  "key": "D",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 186.666666667,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1.333333333,
+              "syllable": "Say"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.333333333,
+              "length": 1.333333333,
+              "syllable": "some"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.666666667,
+              "length": 1.333333333,
+              "syllable": "thing,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1.333333333,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.333333333,
+              "length": 1.333333333,
+              "syllable": "giv"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.666666667,
+              "length": 1.333333333,
+              "syllable": "ing"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 1.333333333,
+              "syllable": "up"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.333333333,
+              "length": 1.333333333,
+              "syllable": "on"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.666666667,
+              "length": 1.333333333,
+              "syllable": "you."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "A(add4)",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 1.333333333,
+              "syllable": "I’ll"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.333333333,
+              "length": 1,
+              "syllable": "be"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.333333333,
+              "length": 1,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.333333333,
+              "length": 0.666666667,
+              "syllable": "one"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 1.333333333,
+              "length": 1.333333333,
+              "syllable": "if"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.666666667,
+              "length": 1.333333333,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 13–20."
+    },
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 3.333333333,
+              "length": 0.666666667,
+              "syllable": "And"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 4,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 3.333333333,
+              "length": 0.666666667,
+              "syllable": "am"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0,
+              "length": 0.666666667,
+              "syllable": "feel"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.666666667,
+              "length": 1.333333333,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 2,
+              "syllable": "so"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0,
+              "length": 4,
+              "syllable": "small."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D/C#",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1.333333333,
+              "length": 0.666666667,
+              "syllable": "It"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 1.333333334,
+              "syllable": "was"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.333333333,
+              "length": 2,
+              "syllable": "o"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 1.333333333,
+              "length": 1,
+              "syllable": "ver"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.333333333,
+              "length": 1,
+              "syllable": "my"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.333333333,
+              "length": 0.666666667,
+              "syllable": "head;"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G(add2)",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 3.111111111,
+              "length": 0.444444444,
+              "syllable": "I"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.555555556,
+              "length": 0.444444444,
+              "syllable": "know"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1.333333333,
+              "syllable": "noth"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.333333333,
+              "length": 0.666666667,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "D4",
+              "start": 2,
+              "length": 1.333333334,
+              "syllable": "at"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.333333333,
+              "length": 0.666666667,
+              "syllable": "all."
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "Printed measures 39–46. Pickup in measure 38."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 3.333333333,
+              "length": 0.666666667,
+              "syllable": "I’m"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#5",
+              "start": 0,
+              "length": 1.333333333,
+              "syllable": "sor"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.333333333,
+              "length": 1.333333333,
+              "syllable": "ry"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.666666667,
+              "length": 0.666666667,
+              "syllable": "that"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.333333333,
+              "length": 2,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 1.333333333,
+              "length": 0.666666667,
+              "syllable": "could"
+            },
+            {
+              "pitch": "F#5",
+              "start": 2,
+              "length": 1.333333334,
+              "syllable": "n’t"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.333333333,
+              "length": 1.333333334,
+              "syllable": "get"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gsus2",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.666666667,
+              "length": 1.333333333,
+              "syllable": "to"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 2,
+              "syllable": "you."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 4,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "A(add4)",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "Bm7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 1,
+              "syllable": "An"
+            },
+            {
+              "pitch": "E4",
+              "start": 1,
+              "length": 1,
+              "syllable": "y"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2,
+              "length": 2,
+              "syllable": "where"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0,
+              "length": 2.666666667,
+              "syllable": "I"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.333333333,
+              "length": 0.333333333,
+              "syllable": "would"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.666666667,
+              "length": 0.333333333,
+              "syllable": "have"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gsus2",
+              "start": 0
+            }
+          ]
+        }
+      ],
+      "notes": "Printed measures 67–74. Pickup in measure 66."
+    }
+  ],
+  "notes": "The duet prints three quarter-note beats per bar at quarter note = 140. Each bar is mapped to four beats and tempo is adjusted proportionally. The first title refrain opens the song. The later contrasting apology line begins the bridge.",
+  "sourceTimeSignature": "3/4",
+  "sourceTempo": 140
+}
