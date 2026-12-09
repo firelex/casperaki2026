@@ -572,7 +572,205 @@
         }
       ],
       "notes": "Bar 1 is the bar at the segno sign (\"I can buy myself flowers\"), starting after a quarter rest; no pickup. \"sand\" is tied over all of bar 4's first half. \"stand\" ends with a sixteenth-note turn (C4, A3) into a dotted quarter C4 in bar 8."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "Mmm"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "did"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "n't"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.75,
+              "length": 0.75,
+              "syllable": "leave"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "I"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Am",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.5,
+              "length": 0.25,
+              "syllable": "did"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.75,
+              "length": 0.25,
+              "syllable": "n't"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "want"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.75,
+              "length": 1.25,
+              "syllable": "lie"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 1.0,
+              "syllable": "Start"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ed"
+            },
+            {
+              "pitch": "A3",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "B3",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "cry"
+            },
+            {
+              "pitch": "A3",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "but"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "then"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "re"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E7",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 1.0,
+              "syllable": "bered"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "I"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "The first lyric line is used. The Am downbeat is bar 1. The pickup overlaps the end of the round-one Verse and ties into bar 1. The segno at the following bar marks the chorus. The late breakdown reprises this pre-chorus, and the coda uses chorus and post-chorus material. No separate bridge is written in this lead sheet."
     }
   ],
-  "notes": "Publisher lead sheet (Hal Leonard), \"Disco Pop\", quarter note = 122. No key signature; the harmony is Am - Dm - G - C (A minor / C major). The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions."
+  "notes": "Publisher lead sheet (Hal Leonard), \"Disco Pop\", quarter note = 122. No key signature; the harmony is Am - Dm - G - C (A minor / C major). The verse has two lines of lyrics; the first line (first verse) is used. Pitches were read from a screenshot of the viewer, with note heads located against measured staff-line positions.",
+  "noBridge": true
 }
