@@ -837,6 +837,402 @@
         }
       ],
       "notes": "Bar 1 is the Em bar where \"Over the hills\" starts at beat 0.5 (after an eighth rest); no pickup. Bars 2 to 8 are the top four systems of page 3. \"you\" and \"new\" are slurred down to B3 at the start of the next bar."
+    },
+    {
+      "type": "Pre-chorus",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "F#3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "You're"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "paint"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "ing"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "me"
+            },
+            {
+              "pitch": "B3",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "dream"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "want"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "be"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "long"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 3
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.25,
+              "syllable": "want"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.25,
+              "length": 0.25,
+              "syllable": "to"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.25,
+              "syllable": "be"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "long"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "in"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "The pre-chorus begins on the Bm bar on page 2. The pickup is also present at the end of the round-one Verse. The chorus begins on the following Em bar."
+    },
+    {
+      "type": "Bridge",
+      "appearance": 1,
+      "short": true,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "B3",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "Take"
+            },
+            {
+              "pitch": "F#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "me"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "an"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "y"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "where"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "oh"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "an"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "y"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.75,
+              "syllable": "where"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "C#4",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "B3",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A3",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "an"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "y"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "where"
+            },
+            {
+              "pitch": "F#4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "way"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "with"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "you"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ooh"
+            },
+            {
+              "pitch": "F#5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "ooh"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "Take"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "me"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0
+            },
+            {
+              "chord": "N.C.",
+              "start": 3
+            }
+          ]
+        }
+      ],
+      "notes": "Take the second ending on page 6 after the D.S. al Coda. The pickup precedes the Em downbeat. The chorus resumes after four bars, with the bridge refrain briefly overlapping it in another voice. This entry ends at that chorus downbeat."
     }
   ],
   "notes": "No Lead Sheet / Fake Book of this song is on the site. The verse is printed once for two verses: where their rhythms differ, the first verse is in normal-size notes and the second in small notes; the normal-size notes (first verse) are used. Pitches were read from screenshots of the viewer, with note heads located against measured staff-line positions."
