@@ -25,6 +25,7 @@
 //
 // Deterministic: measuring draws nothing; a partner's sound forks thin/<lane>/sound, its patterns thin/<lane>#<k>.
 
+import { brassWriterOn } from './brass-writer/index.js';
 import { chordNotes, parseBarBeat, parseChord } from '@casperaki/music-theory';
 import { z } from 'zod';
 
@@ -308,7 +309,8 @@ export function addThinPartners(input: ThinPartnerInput): ThinPartnerResult {
     // borrows a partner track added for the main sections.
     const switchable = new Set<string>();
     if (target.kind === 'motion') {
-      for (const i of selection.instruments) if (isMeasured(i.lane) && i.family !== 'drums' && i.family !== 'bass') switchable.add(i.lane);
+      // (not the brass writer's brass: it places itself, after this)
+      for (const i of selection.instruments) if (isMeasured(i.lane) && i.family !== 'drums' && i.family !== 'bass' && !(i.family === 'popBrass' && brassWriterOn(ctx))) switchable.add(i.lane);
     }
     if (EDGES.has(target.type)) for (const a of added) if (!ownLanes.has(a.lane)) switchable.add(a.lane);
     const activeHere = new Set(selection.segments[target.index]!.activeLanes);
@@ -392,6 +394,9 @@ export function replayThinPartners(
   let selection = input.selection;
   const laneForks = new Map<string, string>();
   for (const p of recorded) {
+    // The brass writer places a marked song's brass itself (brass-writer/): brass a song switched on before it was moved
+    // onto the writer is not replayed.
+    if (p.family === 'popBrass' && brassWriterOn(ctx)) continue;
     // A track the song has of its own, switched on in this section type.
     const own = input.selection.instruments.find((i) => i.lane === p.lane);
     if (own) {

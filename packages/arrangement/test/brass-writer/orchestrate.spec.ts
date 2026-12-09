@@ -72,6 +72,16 @@ describe('fresh songs and the brass writer', () => {
     }
   }, 240_000);
 
+  it('a song moved onto the brass writer ignores the brass its thin sections once switched on (the writer places brass)', () => {
+    const song = songsOf('schlager', 120).find(hasBrass)!;
+    const g = song.generator!.params as Record<string, unknown>;
+    const inner = g['params'] as Record<string, unknown>;
+    const recorded = [{ family: 'popBrass', fork: 'lane/PopBrass', kind: 'motion', lane: 'PopBrass', sectionType: 'outro', soundId: '0c1f362a009f624b' }];
+    const params = { genre: String(g['genre']), key: String(g['key']), bpm: Number(g['bpm']), seed: String(song.generator!.seed), params: { ...inner, thinPartners: [...((inner['thinPartners'] as unknown[]) ?? []), ...recorded] } };
+    const again = orchestrate(params);
+    for (const seg of song.songStructure) for (const t of ['PopBrass', 'PopBrass Long']) expect(again.arrangement[seg.name]!.overrides[t]).toEqual(song.arrangement[seg.name]!.overrides[t]);
+  }, 240_000);
+
   it('the brass never sounds while the singer sings', () => {
     for (const genre of ['latin', 'schlager', 'organicVibes'] as const) {
       for (const song of songsOf(genre, genre === 'latin' ? 100 : genre === 'schlager' ? 120 : 96).filter(hasBrass)) expect(overlaps(song)).toEqual([]);
