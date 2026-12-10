@@ -1,7 +1,9 @@
 {
- "$description": "Melody profile of rock, measured from the precedent bank \"real-rock\" (its own melody style: the standard Catchy hook) by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.",
+ "$description": "Melody profile of rock, measured from the precedent banks \"real-rock\" (its own melody style: the standard Catchy hook) by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.",
  "genre": "rock",
- "bank": "real-rock",
+ "banks": [
+  "real-rock"
+ ],
  "style": null,
  "sixteenths": true,
  "lifts": {

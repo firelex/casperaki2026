@@ -369,7 +369,8 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   const lift = profile && reg && type === 'verse' && chorus ? (r.not ? drawLiftUnder(profile, chorus.mean, top, rng.fork('schlager/lift')) : songLiftUnder(profile, ctx.params.seed, reg.lift, chorus.mean, top)) : undefined;
   const targets = profile ? drawShapeTargets(profile, sungType(type), rng.fork('schlager/targets')) : undefined;
   // Schlager variety: which lines repeat an earlier one's tune (and rhythm, with words), drawn from the bank's forms.
-  const form = profile && weights!.form > 0 && termOn('form') ? drawLineForm(profile, sungType(type), Math.ceil(r.bars / 2), rng.fork('schlager/form')) : undefined;
+  const lightForms = profile !== undefined && style !== undefined && !inOwnStyle(profile, style);
+  const form = profile && weights!.form > 0 && termOn('form') ? drawLineForm(profile, sungType(type), Math.ceil(r.bars / 2), rng.fork('schlager/form'), lightForms) : undefined;
   const low = MIN_NOTE + LEGACY_INDEX_TO_MIDI;
   const high = lift !== undefined ? verseCeiling(chorus!.mean, lift, top) : ceiling(ctx, type, chorus);
   const dropped = { recut: 0, range: 0, copies: 0, same: 0 };
@@ -455,7 +456,7 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       for (const { part, recut, notes, counts, sameWords } of laid) {
         // A line repeats an earlier one's tune only on its rhythm: a kept rhythm (New melody keeps the words') may not fit the form drawn.
         // A line past the shape's own sings its line again, beat for beat (as a near repeat), where the form repeats nothing.
-        const fitted = form && formOnRhythm(profile!, sungType(type), form, notes, Math.ceil(bars / 2), rng.fork(`schlager/form/${rhythm.id}/${part}`));
+        const fitted = form && formOnRhythm(profile!, sungType(type), form, notes, Math.ceil(bars / 2), rng.fork(`schlager/form/${rhythm.id}/${part}`), lightForms);
         const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: fitted ? fitted.map((f, i) => f?.from ?? (i >= shape.lines.length ? tiledRepeats[i] : undefined)) : tiledRepeats, ...(fitted ? { wholeRepeats: fitted.map((f) => f?.whole === true) } : {}), hook: true, ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}), ...(phrased ? { phrasing: phrased } : {}), ...(profile ? { keepRange: weights!.register > 0, jumpCare: weights!.jumps } : {}) });
         if (!mended) {
           dropped.range++;

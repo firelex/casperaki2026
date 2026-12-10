@@ -61,13 +61,13 @@ describe('which songs get the Schlager variety', () => {
 });
 
 describe('2: register and lift, per song', () => {
-  it('draws the lift at the bank\'s rates (a quarter level or lower, half +3 to +6, a quarter +7 or more), always singable', () => {
+  it('draws the lift at the bank\'s rates (level or lower, +3 to +6, +7 or more), always singable', () => {
     const rng = createRng('lifts');
     const draws = Array.from({ length: 4000 }, () => drawRegister(profile, rng));
     const share = (f: (l: number) => boolean) => draws.filter((d) => f(d.lift)).length / draws.length;
-    expect(share((l) => l <= 1)).toBeCloseTo(0.25, 1);
-    expect(share((l) => l >= 3 && l <= 6)).toBeCloseTo(0.5, 1);
-    expect(share((l) => l >= 7)).toBeCloseTo(0.25, 1);
+    expect(share((l) => l <= 1)).toBeCloseTo(profile.lifts.levelOrLower, 1);
+    expect(share((l) => l >= 3 && l <= 6)).toBeCloseTo(profile.lifts.up, 1);
+    expect(share((l) => l >= 7)).toBeCloseTo(profile.lifts.high, 1);
     for (const d of draws) {
       expect(d.chorusMean).toBeGreaterThanOrEqual(CHORUS_MEAN.min);
       expect(d.chorusMean).toBeLessThanOrEqual(CHORUS_MEAN.max);
@@ -366,6 +366,6 @@ describe('rule weights, drawn per melody', () => {
 
 describe('the profile file', () => {
   it('is what the measuring script makes from the bank (re-run scripts/melody-profile/build-profile.ts after a bank change)', () => {
-    expect(JSON.parse(JSON.stringify(buildProfile('schlager', 'schlager', 'schlager')))).toEqual(profile);
+    expect(JSON.parse(JSON.stringify(buildProfile('schlager', profile.banks, 'schlager')))).toEqual(profile);
   });
 });

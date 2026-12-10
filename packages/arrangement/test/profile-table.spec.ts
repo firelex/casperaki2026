@@ -131,11 +131,11 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     endsOnTonicRoot: 0.1,
     endsOnDominant: 0.15,
   },
-  // Bright pop from its transcribed songs since 2026-12-10 (27 songs, Dr. Luke's among them; before, the Dr. Luke
-  // bank). Gaps over 48 fresh songs: pickups 0.50, sixteenths 0.10 (real 0.19, ours 0.09), strong-beat chord notes 0.09,
-  // ends on the dominant 0.11, the rest 0.05 or under; each row the gap plus 0.08, at least the Dr. Luke row's.
+  // Bright pop from its transcribed songs merged with the Dr. Luke bank since 2026-12-10 (126 sections). Gaps over 48
+  // fresh songs: pickups 0.49 (0.62 in one 16-song run, hence 0.65), sixteenths 0.07, strong-beat chord notes 0.06,
+  // ends on the dominant 0.12, the rest 0.03 or under; each row the gap plus 0.08, at least the Dr. Luke row's.
   brightPop: {
-    pickups: 0.6,
+    pickups: 0.65,
     sixteenths: 0.18,
     quarters: 0.08,
     strongChordTones: 0.17,

@@ -59,8 +59,9 @@ export const MelodyProfileSchema = z
   .object({
     $description: z.string(),
     genre: z.string().min(1),
-    /** The precedent bank the profile is measured from (its sections are also shapes melodies are built on). */
-    bank: z.string().min(1),
+    /** The precedent banks the profile is measured from, merged (profileBank: a section in two banks counts once, the
+     *  first bank's copy); their sections are also shapes melodies are built on. */
+    banks: z.array(z.string().min(1)).min(1),
     /** The melody style that is the genre's own (its own hooks); null: the standard Catchy hook, no style. */
     style: z.string().min(1).nullable(),
     sixteenths: z.boolean(),

@@ -1,7 +1,9 @@
 {
- "$description": "Melody profile of urban, measured from the precedent bank \"real-urban\" (its own melody style: the standard Catchy hook) by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.",
+ "$description": "Melody profile of urban, measured from the precedent banks \"real-urban\" (its own melody style: the standard Catchy hook) by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.",
  "genre": "urban",
- "bank": "real-urban",
+ "banks": [
+  "real-urban"
+ ],
  "style": null,
  "sixteenths": true,
  "lifts": {

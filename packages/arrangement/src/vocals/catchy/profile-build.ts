@@ -3,12 +3,12 @@
 
 import { parseChord } from '@casperaki/music-theory';
 
-import { loadPrecedentBank, TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
+import { TYPE_TO_SEGMENT, type Precedent } from '../precedents.js';
 import { LEGACY_INDEX_TO_MIDI } from '../range.js';
 import { SUNG_TYPES, type SungType } from './habits.js';
 import { lineEndings, notesByLine, precedentNotes, type MelodyNote } from './measure.js';
 import { ENDING_ROLES, MelodyProfileSchema, type ChordFunction, type EndingRole, type MelodyProfile, type TypeProfileData } from './melody-profile.js';
-import { barCell, cellKey, cellWindows, chordFunction, endingRole, formOf, JUMP_AFTERS, JUMP_PLACES, jumpMeasures, pitchMeasures, shapeMeasures } from './profile-rules.js';
+import { barCell, cellKey, profileBank, cellWindows, chordFunction, endingRole, formOf, JUMP_AFTERS, JUMP_PLACES, jumpMeasures, pitchMeasures, shapeMeasures } from './profile-rules.js';
 
 const EPS = 1e-6;
 const LINE_BEATS = 8;
@@ -99,11 +99,12 @@ function measureType(bank: readonly Precedent[], type: SungType, tonic: number):
   };
 }
 
-/** A genre's profile, measured from its bank (`bank`, in C: every entry's key); `style` is the genre's own melody style
- *  (null: the standard Catchy hook). */
-export function buildProfile(genre: string, bankId: string, style: string | null): MelodyProfile {
+/** A genre's profile, measured from its banks merged (profileBank; in C: every entry's key); `style` is the genre's own
+ *  melody style (null: the standard Catchy hook). */
+export function buildProfile(genre: string, banks: readonly string[], style: string | null): MelodyProfile {
   if (style === '') throw new Error('profile: no melody style named');
-  const bank = loadPrecedentBank(bankId);
+  const bankId = banks.join(' + ');
+  const bank = profileBank(banks);
   if (bank.some((p) => p.properties.key !== undefined && p.properties.key !== 'C')) throw new Error(`profile: the bank ${bankId} is not all in C`);
   const tonic = parseChord('C').root;
 
@@ -179,9 +180,9 @@ export function buildProfile(genre: string, bankId: string, style: string | null
   const libraryShares = windowsOf.filter((x) => x.windows.length > 0).map(({ song, windows }) => windows.filter((w) => { const s = songsOf.get(w)!; return s.size - (s.has(song) ? 1 : 0) >= CELL_SONGS - 1 && [...s].some((x) => x !== song); }).length / windows.length);
 
   const profile = {
-    $description: `Melody profile of ${genre}, measured from the precedent bank "${bankId}" (its own melody style: ${style ?? 'the standard Catchy hook'}) by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.`,
+    $description: `Melody profile of ${genre}, measured from the precedent banks "${bankId}" (its own melody style: ${style ?? 'the standard Catchy hook'}) by scripts/melody-profile/build-profile.ts (src/vocals/catchy/profile-build.ts). Do not edit by hand: run the script.`,
     genre,
-    bank: bankId,
+    banks: [...banks],
     style,
     sixteenths: sixteenths / notesAll >= SIXTEENTH_SHARE,
     lifts: { levelOrLower: share((x) => x <= LEVEL_LIFT), up: share((x) => x > LEVEL_LIFT && x < HIGH_LIFT), high: share((x) => x >= HIGH_LIFT) },

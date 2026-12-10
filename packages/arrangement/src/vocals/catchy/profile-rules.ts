@@ -25,9 +25,41 @@ const LINE_BEATS = 8;
 const MOST = 4;
 const TYPICAL = 0.5;
 
+const merged = new Map<string, readonly Precedent[]>();
+const songKey = (p: Precedent) => (p.properties.source?.title ?? p.properties.name ?? '').toLowerCase().replace(/[^a-z0-9]+/gu, ' ').trim();
+
+/** Banks merged into one, in order: a song's section (title and section type) in two banks counts once, the first
+ *  bank's copy (2026-12-10: the transcribed songs first, then the older banks: Bright pop with the Dr. Luke bank,
+ *  Schlager with the Schlager bank). With more than one bank, each entry's id names its bank ("drLuke/18"), as ids
+ *  repeat across banks. */
+export function profileBank(banks: readonly string[]): readonly Precedent[] {
+  const key = banks.join('+');
+  let out = merged.get(key);
+  if (!out) {
+    if (banks.length === 0) throw new Error('profile: no bank named');
+    // A section is dropped only when an earlier bank has it: a bank's own second verse of a song stays.
+    const seen = new Set<string>();
+    const all: Precedent[] = [];
+    for (const bank of banks) {
+      const own = new Set<string>();
+      for (const p of loadPrecedentBank(bank)) {
+        const type = TYPE_TO_SEGMENT[p.properties.type ?? ''] ?? p.properties.type ?? '';
+        const title = songKey(p);
+        if (title === '') throw new Error(`profile: an entry of ${bank} (${p.id}) has no song title`);
+        if (seen.has(`${title}|${type}`)) continue;
+        own.add(`${title}|${type}`);
+        all.push(banks.length > 1 ? { ...p, id: `${bank}/${p.id}` } : p);
+      }
+      for (const k of own) seen.add(k);
+    }
+    merged.set(key, (out = all));
+  }
+  return out;
+}
+
 /** The profile's bank's sections of a section type. */
 export function bankSections(profile: MelodyProfile, type: SungType): readonly Precedent[] {
-  return loadPrecedentBank(profile.bank).filter((p) => TYPE_TO_SEGMENT[p.properties.type ?? ''] === type);
+  return profileBank(profile.banks).filter((p) => TYPE_TO_SEGMENT[p.properties.type ?? ''] === type);
 }
 
 // ---- the shape pool ----
@@ -380,11 +412,20 @@ export function formOf(notes: readonly MelodyNote[], first = 0, lines = 4): Line
   });
 }
 
-/** A section's line form: per group of four lines, one of the real songs' forms of its type (a chorus: one that repeats
- *  a line, with CHORUS_MUST_REPEAT). */
-export function drawLineForm(profile: MelodyProfile, type: SungType, lines: number, rng: Rng): LineForm {
+/** The real songs' forms a section draws from: a chorus's repeat a line (CHORUS_MUST_REPEAT). `light`: a song in a
+ *  style the user picked, which keeps the style's own tunes, takes the forms that repeat one line only, so the genre's
+ *  forms do not make the style's choruses repeat like the genre's (2026-12-10: Bright pop with the Dr. Luke bank's
+ *  choruses made Short and sweet's repeat like Dr. Luke's). */
+function formPool(profile: MelodyProfile, type: SungType, light: boolean): (LineRepeat | undefined)[][] {
   const all = profile.types[type].forms.map((f) => f.map((x) => x ?? undefined));
   const pool = type === 'chorus' && CHORUS_MUST_REPEAT ? all.filter((f) => f.some((x) => x !== undefined)) : all;
+  const one = pool.filter((f) => f.filter((x) => x !== undefined).length === 1);
+  return light && one.length > 0 ? one : pool;
+}
+
+/** A section's line form: per group of four lines, one of the real songs' forms of its type (formPool). */
+export function drawLineForm(profile: MelodyProfile, type: SungType, lines: number, rng: Rng, light = false): LineForm {
+  const pool = formPool(profile, type, light);
   if (pool.length === 0) throw new Error(`melody profile ${profile.genre}: no ${type} form repeats a line`);
   const out: (LineRepeat | undefined)[] = [];
   for (let g = 0; g < lines; g += 4) {
@@ -411,11 +452,10 @@ function rhythmShare(notes: readonly MelodyNote[], a: number, b: number): number
  *  "off by a beat"). A drawn form the rhythm fits stays; else one is drawn from the real songs' forms whose repeats all
  *  fall on lines of one rhythm. When none fits (a chorus whose rhythm repeats no line), the drawn form stays and its
  *  repeats are sung beat for beat on their own rhythm (repair.ts, tuneOnBeats). */
-export function formOnRhythm(profile: MelodyProfile, type: SungType, form: LineForm, notes: readonly MelodyNote[], lines: number, rng: Rng): LineForm {
+export function formOnRhythm(profile: MelodyProfile, type: SungType, form: LineForm, notes: readonly MelodyNote[], lines: number, rng: Rng, light = false): LineForm {
   const fits = (from: number, to: number) => rhythmShare(notes, from, to) >= SAME_RHYTHM;
   if (form.every((r, j) => !r || fits(r.from, j))) return form;
-  const all = profile.types[type].forms.map((f) => f.map((x) => x ?? undefined));
-  const pool = type === 'chorus' && CHORUS_MUST_REPEAT ? all.filter((f) => f.some((x) => x !== undefined)) : all;
+  const pool = formPool(profile, type, light);
   const out: (LineRepeat | undefined)[] = [];
   for (let g = 0; g < lines; g += 4) {
     const fitting = pool.filter((f) => f.every((r, k) => !r || g + k >= lines || fits(g + r.from, g + k)));
