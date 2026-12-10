@@ -13,7 +13,7 @@ import { ExportDialog } from '../export/ExportDialog';
 
 /**
  * The editor's control bar, laid out like a DAW's, below the app's
- * navigation (AppHeader): song name and save state, undo/redo on the left;
+ * navigation (AppHeader): a way back to the songs, song name and save state, undo/redo on the left;
  * the views, Save and Export on the right. (The Song tab's transport sits
  * above its mixer; the music video page has none.) The ⟳ button replays the
  * generator to verify determinism.
@@ -55,8 +55,16 @@ export function EditorHeader({ tab }: { tab: EditorTab }) {
 
   return (
     <header className="relative z-40 flex h-[56px] w-full shrink-0 items-center gap-4 border-b border-black/80 bg-gradient-to-b from-[#36383e] to-[#2a2b30] px-4 text-[#e2e3e7]">
-      {/* Left: song, undo/redo (the app's navigation is above). */}
+      {/* Left: back to the song list, song, undo/redo (the app's navigation is above). */}
       <div className="flex min-w-0 flex-1 items-center gap-3">
+        <button
+          type="button"
+          onClick={() => navigate('/studio')}
+          className="shrink-0 rounded-[6px] border border-black/60 bg-[#1f2023] px-2.5 py-1 text-[12px] font-semibold text-[#e2e3e7] hover:bg-[#2c2d32]"
+          title="Back to your songs"
+        >
+          ← Songs
+        </button>
         <div className="flex min-w-0 flex-col leading-tight">
           {activeSong ? <EditableTitle songId={activeSong.id} title={activeSong.project.title} /> : <span className="text-[13px] font-semibold text-white">Untitled</span>}
           <span className="text-[10px] text-[#9a9ba3]">
