@@ -5,8 +5,8 @@
 import type { Rng } from '@casperaki/music-theory';
 
 import type { SegmentType } from '../segment-type.js';
-import { BEATS_PER_BAR, PHRASE_BARS, phrasePlace, type Breath } from './breaths.js';
-import { roomForHits, type Figure } from './figures.js';
+import { BEATS_PER_BAR, PERIOD_BARS, PHRASE_BARS, phrasePlace, type Breath } from './breaths.js';
+import { roomForHits, roomForRhythm, type Figure } from './figures.js';
 import { CYCLE_BEATS } from './latin-accents.js';
 
 export interface FigureContext {
@@ -18,6 +18,8 @@ export interface FigureContext {
   readonly rng: Rng;
   /** The song's draws (the same in every section: a riff stays the same riff). */
   readonly songRng: Rng;
+  /** The rhythms of the section's short answers so far, in order (a neighbour must not repeat the last one). */
+  readonly answered: (readonly number[])[];
 }
 
 export interface BrassVariant {
@@ -58,12 +60,49 @@ export function hitsFor(phrase: number, order: number, room: number): number {
   return hits;
 }
 
-const shortAnswer = (at: number, room: number, phrase: number, order: number): Figure => ({ kind: 'shortStab', at, room, hits: hitsFor(phrase, order, room) });
+/** The syncopated rhythms of a short answer outside the chorus, by hits, in beats from the beat after the line (owner
+ *  2026-12-10: "the stabs should be more syncopated … doubles or triples don't need to be evenly spaced … the verse is
+ *  too mechanical"): off-beats, sixteenth pushes, a 3-3-2 triple. */
+export const SYNCOPATED: Readonly<Record<number, readonly (readonly number[])[]>> = {
+  1: [[0.5], [0.75], [0]],
+  2: [[0, 0.75], [0.5, 0.75], [0.5, 1.5], [0.75, 1.5]],
+  3: [[0, 0.75, 1.25], [0.5, 0.75, 1.5], [0, 0.5, 1.25], [0.5, 1.25, 1.5]],
+};
 
-/** Where a phrase end's figure comes in: as soon as the line ends, on the half beat (owner 2026-12-10: the long brass
- *  "comes a bit too late" when it waited for the next whole beat). */
+/** A song's order of the syncopated rhythms for `hits` hits: drawn once per song, so every verse answers alike. */
+function rhythmOrder(hits: number, songRng: Rng): (readonly number[])[] {
+  const rng = songRng.fork(`rhythms/${hits}`);
+  return SYNCOPATED[hits]!.map((r) => [rng.next(), r] as const).sort((x, y) => x[0] - y[0]).map(([, r]) => r);
+}
+
+/** A short answer at `at` with `room`: in a chorus straight hits half a beat apart from the beat (the owner likes it);
+ *  elsewhere the song's syncopated rhythms in turn, the `periodOrder`-th answer of its 8 bars taking the next one that
+ *  fits and differs from the answer before (one rhythm alone fitting may repeat), so the next 8 bars repeat them. As many hits as fit (hitsFor). */
+function shortAnswer(at: number, room: number, phrase: number, order: number, periodOrder: number, ctx: FigureContext): Figure {
+  if (ctx.sectionType === 'chorus') return { kind: 'shortStab', at, room, hits: hitsFor(phrase, order, room) };
+  const last = ctx.answered[ctx.answered.length - 1];
+  for (let hits = hitsFor(phrase, order, Infinity); hits >= 1; hits--) {
+    const fitting = rhythmOrder(hits, ctx.songRng).filter((r) => fits(room, roomForRhythm(r)));
+    if (fitting.length === 0) continue;
+    // the turn's rhythm, or the next one along where it would repeat the answer before
+    const turn = periodOrder % fitting.length;
+    const pick = [...fitting.slice(turn), ...fitting.slice(0, turn)].find((r) => r !== last) ?? fitting[turn]!;
+    ctx.answered.push(pick);
+    return { kind: 'shortStab', at, room, rhythm: pick };
+  }
+  throw new Error(`brass writer: no stab rhythm fits in ${room} beats of room at beat ${at}`);
+}
+
+/** A held note this long (beats) lets a phrase end's long figure come in under it, over its last HELD_TAIL beats at
+ *  most. */
+const HELD = 1.5;
+export const HELD_TAIL = 2;
+
+/** Where a phrase end's figure comes in (owner 2026-12-10: the verse's long brass "comes too late"): under a held last
+ *  note, a beat after it starts (over its last two beats at most); otherwise as soon as the line ends, on the half beat. */
 const comeIn = (b: Breath): { at: number; room: number } => {
-  const at = Math.ceil(b.lineEnd * 2 - 1e-9) / 2;
+  const from = b.lineEnd - b.lastNoteStart >= HELD - 1e-9 ? Math.max(b.lastNoteStart + 1, b.lineEnd - HELD_TAIL) : b.lineEnd;
+  const at = Math.ceil(from * 2 - 1e-9) / 2;
   return { at, room: b.at + b.room - at };
 };
 
@@ -79,17 +118,22 @@ const schlagerVariant = (name: string, weight: number, slideChance: number): Bra
     // From the reference ("Villa in der Schlossallee", chorus from 0:48): a stab in the breath after a line; the owner:
     // longer at phrase ends (bars 4 and 8), shorter in the middle (bars 2 and 6). A rest of a bar or more at a phrase
     // end may get a short rising run into the next line (the reference's bars 7–8).
-    sung: (b, { rng }) => {
-      if (b.place === 'middle') return [shortAnswer(b.at, b.room, b.phrase, b.order)];
+    sung: (b, ctx) => {
+      const { rng } = ctx;
+      if (b.place === 'middle') return [shortAnswer(b.at, b.room, b.phrase, b.order, b.periodOrder, ctx)];
       if (b.gap >= BEATS_PER_BAR && fits(b.room, 1) && rng.next() < 0.5) return [{ kind: 'run', at: b.at, room: b.room }];
       const early = comeIn(b);
       return [end(early.at, early.room, rng)];
     },
     // The same skeleton without a singer: a short stab on beat 1 of a phrase's middle bars, a long figure in its last.
-    unsung: ({ bars, rng }) =>
-      Array.from({ length: bars }, (_, bar) =>
-        phrasePlace(bar, bars) === 'middle' ? shortAnswer(bar * BEATS_PER_BAR, BEATS_PER_BAR, Math.floor(bar / PHRASE_BARS), bar % PHRASE_BARS) : end(bar * BEATS_PER_BAR, BEATS_PER_BAR, rng),
-      ),
+    unsung: (ctx) => {
+      const { bars, rng } = ctx;
+      return Array.from({ length: bars }, (_, bar) =>
+        phrasePlace(bar, bars) === 'middle'
+          ? shortAnswer(bar * BEATS_PER_BAR, BEATS_PER_BAR, Math.floor(bar / PHRASE_BARS), bar % PHRASE_BARS, Math.floor((bar % PERIOD_BARS) / PHRASE_BARS) * (PHRASE_BARS - 1) + (bar % PHRASE_BARS), ctx)
+          : end(bar * BEATS_PER_BAR, BEATS_PER_BAR, rng),
+      );
+    },
   };
 };
 

@@ -2,6 +2,8 @@
 // where each falls in the section's 4-bar phrases. Owner 2026-12-09: "Think of it as bar 4 and bar 8 – those could
 // have a slide or a longer stab. And in the rest (say 2 and 6) it's shorter."
 
+import { parseBarBeat } from '@casperaki/music-theory';
+
 import type { VocalBar } from '../../vocals/types.js';
 import { sungSpans } from '../brass-answers.js';
 
@@ -28,17 +30,30 @@ export interface Breath {
   readonly phrase: number;
   /** Among its phrase's middle breaths, which one this is (0 = the first); 0 for a phrase-end breath. */
   readonly order: number;
+  /** Among its 8-bar period's middle breaths, which one this is (0 = the first); 0 for a phrase-end breath. */
+  readonly periodOrder: number;
+  /** Beats from the section's start where the line's last note starts (a held note: lineEnd - lastNoteStart). */
+  readonly lastNoteStart: number;
 }
+
+/** Bars in a period: two 4-bar phrases, the span the answers' shape and rhythms repeat over. */
+export const PERIOD_BARS = 8;
 
 /** A bar's place in its phrase: the last bar of each 4 bars, and a section's last bar, end a phrase. */
 export function phrasePlace(bar: number, bars: number): PhrasePlace {
   return (bar + 1) % PHRASE_BARS === 0 || bar === bars - 1 ? 'end' : 'middle';
 }
 
+/** Where the lead's notes start, in beats from the section's start. */
+function noteStarts(lead: readonly VocalBar[]): number[] {
+  return lead.flatMap((bar, b) => Object.entries(bar.notes).filter(([, evs]) => (evs ?? []).length > 0).map(([key]) => b * BEATS_PER_BAR + parseBarBeat(key)));
+}
+
 /** The lead's breaths of a beat or more in a section `bars` bars long. A breath in the last beat of the bar before a
  *  phrase-end bar, with room up to that bar's beat 2, is that phrase end's breath. */
 export function breaths(lead: readonly VocalBar[], bars: number): Breath[] {
   const spans = sungSpans(lead);
+  const starts = noteStarts(lead);
   const end = bars * BEATS_PER_BAR;
   const out: Breath[] = [];
   spans.forEach(([, lineEnd], i) => {
@@ -53,8 +68,12 @@ export function breaths(lead: readonly VocalBar[], bars: number): Breath[] {
     const leadsIntoEnd = bar + 1 < bars && phrasePlace(bar + 1, bars) === 'end' && at >= nextBarStart - 1 - EPS && next >= nextBarStart + 1 - EPS;
     const place = leadsIntoEnd ? 'end' : phrasePlace(bar, bars);
     const phrase = Math.floor(bar / PHRASE_BARS);
-    const order = place === 'middle' ? out.filter((b) => b.phrase === phrase && b.place === 'middle').length : 0;
-    out.push({ at, room, gap, place, lineEnd, phrase, order });
+    const period = Math.floor(bar / PERIOD_BARS);
+    const middles = (same: (b: Breath) => boolean) => (place === 'middle' ? out.filter((b) => same(b) && b.place === 'middle').length : 0);
+    const order = middles((b) => b.phrase === phrase);
+    const periodOrder = middles((b) => Math.floor(b.phrase / 2) === period);
+    const lastNoteStart = Math.max(...starts.filter((s) => s < lineEnd - EPS));
+    out.push({ at, room, gap, place, lineEnd, phrase, order, periodOrder, lastNoteStart });
   });
   return out;
 }

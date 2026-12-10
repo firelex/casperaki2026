@@ -3,6 +3,11 @@ import type { BarPattern } from '../../src/patterns/types.js';
 import type { VocalBar } from '../../src/vocals/types.js';
 
 /** A lead of `bars` bars sung over the given [start, end] beat spans (from the section's start). */
+/** Whether a brass note [s, e) on `track` may sound with a vocal note [vs, ve): only a long figure ("PopBrass Long")
+ *  under the last two beats of a note held a beat and a half or more, from a beat after it starts (owner 2026-12-10). */
+export const underHeldNote = (track: string, s: number, vs: number, ve: number): boolean =>
+  / Long( \d+)?$/u.test(track) && ve - vs >= 1.5 - 1e-9 && s >= Math.max(vs + 1, ve - 2) - 1e-9;
+
 export const lead = (bars: number, spans: [number, number][]): VocalBar[] => {
   const out: VocalBar[] = Array.from({ length: bars }, () => ({ notes: {} }) as VocalBar);
   for (const [s, e] of spans) {

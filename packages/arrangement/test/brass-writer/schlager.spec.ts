@@ -28,9 +28,9 @@ describe('Schlager brass in a sung section', () => {
 
   /** Each bar's stab onsets (beats within the bar). */
   const onsets = (bars: readonly BarPattern[]) => bars.map((b) => Object.keys(b.notes).map(Number).sort((x, y) => x - y));
-  const write = (leadBars: ReturnType<typeof lead>, bars: number, seed: string) => {
+  const write = (leadBars: ReturnType<typeof lead>, bars: number, seed: string, sectionType: 'verse' | 'chorus' = 'verse', songSeed?: string) => {
     const rng = createRng(seed);
-    return writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars, chords: chords(bars), lead: leadBars, sectionType: 'verse', solo: false, rng, songRng: rng.fork('song') });
+    return writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars, chords: chords(bars), lead: leadBars, sectionType, solo: false, rng, songRng: createRng(songSeed ?? `${seed}-song`) });
   };
 
   it('short answers build through each 8 bars: first 4 bars single then double, next 4 double then triple; the next 8 repeat', () => {
@@ -45,10 +45,10 @@ describe('Schlager brass in a sung section', () => {
     }
   });
 
-  it("a double's and a triple's hits are half a beat apart", () => {
+  it("in a chorus, a double's and a triple's hits are half a beat apart, from the beat after the line", () => {
     const spans: [number, number][] = [];
     for (let bar = 0; bar < 8; bar++) spans.push([bar * 4, bar * 4 + (bar % 4 === 0 || bar % 4 === 3 ? 4 : 2)]);
-    const out = onsets(write(lead(8, spans), 8, 'gap').stabs);
+    const out = onsets(write(lead(8, spans), 8, 'gap', 'chorus').stabs);
     expect(out[2]).toEqual([2, 2.5]);
     expect(out[6]).toEqual([2, 2.5, 3]);
   });
@@ -65,22 +65,88 @@ describe('Schlager brass in a sung section', () => {
     expect(onsets(write(lead(8, tight), 8, 'tight').stabs).every((o) => o.length <= 1)).toBe(true);
   });
 
-  it("a phrase end's long figure comes in as soon as the line ends, on the half beat (not the next whole beat)", () => {
-    // the line in bar 8 ends on beat 3.5 (index 7, beat 2.5 from the bar's start), then nothing until the section ends
+  /** Lines end on beat 2 of bars 1, 2, 5, 6 (and 9, 10, 13, 14): two beats of room; the other bars sung through. */
+  const answering = (bars: number) => {
+    const spans: [number, number][] = [];
+    for (let bar = 0; bar < bars; bar++) spans.push([bar * 4, bar * 4 + (bar % 4 === 1 || bar % 4 === 2 ? 2 : 4)]);
+    return lead(bars, spans);
+  };
+
+  it('outside the chorus the answers are syncopated: most start off the beat, and no double or triple is evenly spaced', () => {
+    let offBeat = 0;
+    let answers = 0;
+    for (let i = 0; i < 20; i++) {
+      for (const hits of onsets(write(answering(8), 8, `sync${i}`).stabs).filter((o) => o.length > 0)) {
+        answers++;
+        if (hits[0]! % 1 !== 0) offBeat++;
+        const gaps = hits.slice(1).map((h, j) => h - hits[j]!);
+        if (gaps.length === 1) expect(gaps[0]).not.toBe(0.5);
+        if (gaps.length === 2) expect(gaps[0]).not.toBe(gaps[1]);
+      }
+    }
+    expect(offBeat / answers).toBeGreaterThan(0.5);
+  });
+
+  it("consecutive answers have different rhythms; the next 8 bars and the song's other verses repeat them", () => {
+    for (let i = 0; i < 10; i++) {
+      const rhythm = (o: number[]) => o.map((h) => h - Math.floor(h)).join(',');
+      const first = onsets(write(answering(16), 16, `rep${i}-a`, 'verse', `song${i}`).stabs);
+      const other = onsets(write(answering(16), 16, `rep${i}-b`, 'verse', `song${i}`).stabs);
+      const answers = first.filter((o) => o.length > 0).map(rhythm);
+      for (let j = 1; j < answers.length / 2; j++) expect(answers[j]).not.toBe(answers[j - 1]);
+      expect(answers.slice(answers.length / 2)).toEqual(answers.slice(0, answers.length / 2));
+      expect(other.map(rhythm)).toEqual(first.map(rhythm));
+    }
+  });
+
+  it('neighbouring answers differ in rhythm even when their rooms differ', () => {
+    // If I was boss's verse: answers in bars 1, 2, 3 and 6 with 1, 1, 3.5 and 1.5 beats of room (bars 4–5, 7–8 sung)
+    const leadBars = lead(8, [[0, 3], [4, 7], [8, 10], [13.5, 16], [16, 20], [20, 22], [23.5, 24], [24, 28], [28, 32]]);
+    for (let i = 0; i < 40; i++) {
+      const answers = onsets(write(leadBars, 8, `nb${i}`, 'verse', `nbs${i}`).stabs).filter((o) => o.length > 0).map((o) => o.map((h) => h % 1).join(','));
+      for (let j = 1; j < answers.length; j++) expect(answers[j], answers.join(' | ')).not.toBe(answers[j - 1]);
+    }
+  });
+
+  it('a phrase that ends on a held note gets its long figure under the held note, a beat after the note starts', () => {
+    // bar 8 holds a note from its downbeat for 2.5 beats (the line ends on beat 3.5); nothing after it
     const leadBars = lead(8, [[0, 28], [28, 30.5]]);
+    for (let i = 0; i < 10; i++) {
+      const long = write(leadBars, 8, `held${i}`).long;
+      expect(Math.min(...Object.keys(long[7]!.notes).map(Number))).toBe(1);
+    }
+  });
+
+  it('a held note shorter than a beat and a half keeps the brass out until the line ends', () => {
+    // bar 8 holds from beat 2 for a beat (line ends on beat 3): the long figure comes in on beat 3
+    const leadBars = lead(8, [[0, 28], [28, 29], [29, 30]]);
+    for (let i = 0; i < 10; i++) expect(Math.min(...Object.keys(write(leadBars, 8, `short${i}`).long[7]!.notes).map(Number))).toBe(2);
+  });
+
+  it("a phrase end's long figure comes in as soon as the line ends, on the half beat (not the next whole beat)", () => {
+    // the line in bar 8 ends on beat 3.5 (index 7, beat 2.5 from the bar's start) after short notes, then nothing
+    const leadBars = lead(8, [[0, 28], [28, 29], [29, 30], [30, 30.5]]);
     for (let i = 0; i < 10; i++) {
       const long = write(leadBars, 8, `late${i}`).long;
       expect(Math.min(...Object.keys(long[7]!.notes).map(Number))).toBe(2.5);
     }
   });
 
-  it('never sounds while the lead sings', () => {
+  it('never sounds while the lead sings, except a long figure under the last two beats of a held note', () => {
     const sung = spansOf(fourLines.map((b) => ({ notes: b.notes }) as unknown as BarPattern));
     for (let i = 0; i < 30; i++) {
       const rng = createRng(`o${i}`);
       const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: fourLines, sectionType: 'verse', solo: false, rng, songRng: rng.fork('song') });
-      for (const [s, e] of [...spansOf(out.stabs), ...spansOf(out.long)]) {
-        for (const [vs, ve] of sung) expect(vs < e - 1e-9 && ve > s + 1e-9, `brass ${s}-${e} vs vocal ${vs}-${ve}`).toBe(false);
+      for (const [s, e] of spansOf(out.stabs)) {
+        for (const [vs, ve] of sung) expect(vs < e - 1e-9 && ve > s + 1e-9, `stab ${s}-${e} vs vocal ${vs}-${ve}`).toBe(false);
+      }
+      for (const [s, e] of spansOf(out.long)) {
+        for (const [vs, ve] of sung) {
+          if (!(vs < e - 1e-9 && ve > s + 1e-9)) continue;
+          // fourLines' notes are held 6 beats: the figure comes in a beat after the note starts, over its last 2 beats
+          expect(ve - vs).toBeGreaterThanOrEqual(1.5);
+          expect(s).toBeGreaterThanOrEqual(Math.max(vs + 1, ve - 2) - 1e-9);
+        }
       }
     }
   });
@@ -98,10 +164,10 @@ describe('Schlager brass in a sung section', () => {
 });
 
 describe('Schlager brass where nobody sings', () => {
-  it('a short stab on beat 1 of the middle bars, a long figure in the phrase-end bars', () => {
+  it('a short answer in each middle bar (syncopated outside the chorus), a long figure in the phrase-end bars', () => {
     const out = writeBrassSection({ style: schlager, variant: schlager.variants[0]!, bars: 8, chords: chords(8), sectionType: 'intro', solo: false, rng: createRng('u'), songRng: createRng('us') });
     expect(barsWithNotes(out.stabs)).toEqual([0, 1, 2, 4, 5, 6]);
-    expect(out.stabs.every((b, i) => [3, 7].includes(i) || Object.keys(b.notes)[0] === '0.0')).toBe(true);
+    expect(out.stabs.every((b, i) => [3, 7].includes(i) || Object.keys(b.notes).map(Number).every((k) => k < 2))).toBe(true);
     expect(barsWithNotes(out.long)).toEqual([3, 7]);
   });
 });

@@ -25,9 +25,9 @@ export interface Figure {
   readonly at: number;
   /** Beats it may sound for, from `at`. */
   readonly room: number;
-  /** A riff's onsets, in beats from `at`. */
+  /** A riff's onsets, or a short stab's hits, in beats from `at`. */
   readonly rhythm?: readonly number[];
-  /** A short stab's hits, half a beat apart (1–3; 1 when absent). */
+  /** A short stab's hits, half a beat apart (1–3; 1 when absent), unless it has a `rhythm`. */
   readonly hits?: number;
   /** Semitones added to the voicing (Latin mambo's second, lower voicing). */
   readonly transpose?: number;
@@ -51,6 +51,8 @@ const EIGHTH = 0.5;
 /** The room `hits` stabs half a beat apart need (beats): a double a beat, a triple a beat and a half (a single plays
  *  in whatever room it has, as short as it must be). */
 export const roomForHits = (hits: number): number => hits * EIGHTH;
+/** The room a short stab's rhythm needs: its last hit sounds a sixteenth at least. */
+export const roomForRhythm = (rhythm: readonly number[]): number => rhythm[rhythm.length - 1]! + SIXTEENTH;
 const MAX_RUN = 4;
 const TOP = 4;
 const BOTTOM = -5;
@@ -80,11 +82,14 @@ export function placeFigure(f: Figure, given: readonly number[], rng: Rng): Plac
     case 'shortStab': {
       // one, two or three hits half a beat apart ("ba", "ba-dap", "ba-da-dap"): the earlier ones clipped (owner
       // 2026-12-10: "it could be single, double or even triple")
-      const hits = f.hits ?? 1;
+      const hits = f.rhythm?.length ?? f.hits ?? 1;
       if (hits < 1 || hits > 3) throw new Error(`brass writer: a short stab has 1 to 3 hits, not ${hits}`);
-      if (hits > 1 && f.room < roomForHits(hits) - 1e-9) throw new Error(`brass writer: ${hits} hits need ${roomForHits(hits)} beats of room, they have ${f.room}`);
-      return Array.from({ length: hits }, (_, i) => i).flatMap((i) =>
-        chordOf(voicing, 'stabs', f.at + i * EIGHTH, i < hits - 1 ? SIXTEENTH : Math.min(SHORT, f.room - i * EIGHTH)),
+      const offsets = f.rhythm ?? Array.from({ length: hits }, (_, i) => i * EIGHTH);
+      if (f.rhythm ? f.room < roomForRhythm(f.rhythm) - 1e-9 : hits > 1 && f.room < roomForHits(hits) - 1e-9) {
+        throw new Error(`brass writer: the stab's hits [${offsets.join(', ')}] do not fit in ${f.room} beats of room`);
+      }
+      return offsets.flatMap((o, i) =>
+        chordOf(voicing, 'stabs', f.at + o, i < hits - 1 ? Math.min(SIXTEENTH, offsets[i + 1]! - o) : Math.min(SHORT, f.room - o)),
       );
     }
     case 'longStab':

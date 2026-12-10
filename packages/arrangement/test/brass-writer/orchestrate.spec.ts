@@ -4,6 +4,8 @@
 import type { Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
+import { underHeldNote } from './helpers.js';
+
 import { BRASS_WRITER_PARAM } from '../../src/arrangement-polish/brass-writer/index.js';
 import { freshParamsOfGenre } from '../../src/context.js';
 import { orchestrate } from '../../src/index.js';
@@ -27,7 +29,7 @@ function overlaps(song: Song): string[] {
     const vocal = spans(arr.overrides['Vocal']?.bars ?? []);
     for (const d of brassOf(song)) {
       if (!arr.instruments[d.name]) continue;
-      for (const [s, e] of spans(arr.overrides[d.name]?.bars ?? [])) for (const [vs, ve] of vocal) if (vs < e - 1e-9 && ve > s + 1e-9) out.push(`${seg.name}: ${d.name} ${s}-${e} vs vocal ${vs}-${ve}`);
+      for (const [s, e] of spans(arr.overrides[d.name]?.bars ?? [])) for (const [vs, ve] of vocal) if (vs < e - 1e-9 && ve > s + 1e-9 && !underHeldNote(d.name, s, vs, ve)) out.push(`${seg.name}: ${d.name} ${s}-${e} vs vocal ${vs}-${ve}`);
     }
   }
   return out;
@@ -82,7 +84,7 @@ describe('fresh songs and the brass writer', () => {
     for (const seg of song.songStructure) for (const t of ['PopBrass', 'PopBrass Long']) expect(again.arrangement[seg.name]!.overrides[t]).toEqual(song.arrangement[seg.name]!.overrides[t]);
   }, 240_000);
 
-  it('the brass never sounds while the singer sings', () => {
+  it('the brass never sounds while the singer sings (but a long figure under a held note\'s tail)', () => {
     for (const genre of ['latin', 'schlager', 'organicVibes'] as const) {
       for (const song of songsOf(genre, genre === 'latin' ? 100 : genre === 'schlager' ? 120 : 96).filter(hasBrass)) expect(overlaps(song)).toEqual([]);
     }

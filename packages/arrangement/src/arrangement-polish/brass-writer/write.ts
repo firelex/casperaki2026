@@ -36,7 +36,7 @@ const RUN_BEATS = 2;
 
 export function writeBrassSection(input: SectionInput): { stabs: BarPattern[]; long: BarPattern[] } {
   const { variant, bars, chords, lead, rng } = input;
-  const ctx = { bars, sectionType: input.sectionType, ...(input.accents ? { accents: input.accents } : {}), rng: rng.fork('figures'), songRng: input.songRng };
+  const ctx = { bars, sectionType: input.sectionType, ...(input.accents ? { accents: input.accents } : {}), rng: rng.fork('figures'), songRng: input.songRng, answered: [] };
   const sung = lead !== undefined && sungSpans(lead).length > 0;
   const end = bars * BEATS_PER_BAR;
   let figures: Figure[] = sung ? breaths(lead, bars).flatMap((b) => variant.sung(b, ctx)) : variant.unsung(ctx);

@@ -2,6 +2,8 @@
 import type { Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
+import { underHeldNote } from './helpers.js';
+
 import { BRASS_WRITER_PARAM } from '../../src/arrangement-polish/brass-writer/index.js';
 import { freshParamsOfGenre } from '../../src/context.js';
 import { editTrack, generatorParams } from '../../src/edits/track-edits.js';
@@ -26,7 +28,7 @@ function overlaps(song: Song): number {
   };
   const vocal = spans('Vocal');
   let n = 0;
-  for (const t of ['PopBrass', 'PopBrass Long']) for (const [s, e] of spans(t)) for (const [vs, ve] of vocal) if (vs < e - 1e-9 && ve > s + 1e-9) n++;
+  for (const t of ['PopBrass', 'PopBrass Long']) for (const [s, e] of spans(t)) for (const [vs, ve] of vocal) if (vs < e - 1e-9 && ve > s + 1e-9 && !underHeldNote(t, s, vs, ve)) n++;
   return n;
 }
 
