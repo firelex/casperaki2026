@@ -224,7 +224,12 @@ export class Saver {
       this.deps.status({ state: 'failed', why: err instanceof Error ? err.message : String(err) });
       throw err;
     }
-    if (from !== saved.id) this.moved.set(from, saved.id);
+    if (from !== saved.id) {
+      // Versions are named by their content: a save back to an earlier version's content comes back as that version,
+      // which is the newest now (its old link onward would close a circle).
+      this.moved.delete(saved.id);
+      this.moved.set(from, saved.id);
+    }
     this.last = { working: song, id: saved.id };
     // marked before the editor's state is set, so no render can come between
     const before = this.awaitingRender;

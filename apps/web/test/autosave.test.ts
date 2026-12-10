@@ -309,6 +309,27 @@ describe('saves wait their turn and for the page', () => {
     expect(() => h.saver.switched('v9', 'v1')).toThrow(/older/u);
   });
 
+  it('a save that comes back to an earlier version (the same content, the same id) makes it the newest again', async () => {
+    // versions are named by their content: editing back to what v0 was saves as v0 (owner 2026-12-10: Write lyrics
+    // and Save failed with "the versions after ... go round in a circle")
+    const h = harness();
+    const first = h.saver.saveNow(songOf(101));
+    await flush();
+    h.puts[0]!.resolve('v1');
+    await first;
+    const back = h.saver.saveNow(songOf(100));
+    await flush();
+    h.puts[1]!.resolve('v0');
+    await back;
+    expect([h.saver.versionOf('v0'), h.saver.versionOf('v1')]).toEqual(['v0', 'v0']);
+    const next = h.saver.saveNow(songOf(102));
+    await flush();
+    expect(h.puts[2]!.songId).toBe('v0');
+    h.puts[2]!.resolve('v2');
+    await next;
+    expect([h.saver.versionOf('v0'), h.saver.versionOf('v1')]).toEqual(['v2', 'v2']);
+  });
+
   it('a save after one the page has not rendered yet waits for the render (what the page shows is behind)', async () => {
     // the editor has other unsaved edits (100); a vocal-fx edit is applied to it (101), then saved at once
     const h = harness({ songId: 'v0', working: songOf(100), dirty: true }, { renderLater: true });
