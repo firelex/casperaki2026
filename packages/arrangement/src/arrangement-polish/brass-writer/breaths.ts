@@ -22,6 +22,12 @@ export interface Breath {
   /** Beats from the line's end to the next line (or the section's end). */
   readonly gap: number;
   readonly place: PhrasePlace;
+  /** Beats from the section's start where the line ends (a long figure may come in here, on the half beat). */
+  readonly lineEnd: number;
+  /** The 4-bar phrase the breath is in (0 = the section's first). */
+  readonly phrase: number;
+  /** Among its phrase's middle breaths, which one this is (0 = the first); 0 for a phrase-end breath. */
+  readonly order: number;
 }
 
 /** A bar's place in its phrase: the last bar of each 4 bars, and a section's last bar, end a phrase. */
@@ -45,7 +51,10 @@ export function breaths(lead: readonly VocalBar[], bars: number): Breath[] {
     const bar = Math.floor(at / BEATS_PER_BAR);
     const nextBarStart = (bar + 1) * BEATS_PER_BAR;
     const leadsIntoEnd = bar + 1 < bars && phrasePlace(bar + 1, bars) === 'end' && at >= nextBarStart - 1 - EPS && next >= nextBarStart + 1 - EPS;
-    out.push({ at, room, gap, place: leadsIntoEnd ? 'end' : phrasePlace(bar, bars) });
+    const place = leadsIntoEnd ? 'end' : phrasePlace(bar, bars);
+    const phrase = Math.floor(bar / PHRASE_BARS);
+    const order = place === 'middle' ? out.filter((b) => b.phrase === phrase && b.place === 'middle').length : 0;
+    out.push({ at, room, gap, place, lineEnd, phrase, order });
   });
   return out;
 }

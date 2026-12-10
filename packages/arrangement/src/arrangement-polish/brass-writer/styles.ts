@@ -5,8 +5,8 @@
 import type { Rng } from '@casperaki/music-theory';
 
 import type { SegmentType } from '../segment-type.js';
-import { BEATS_PER_BAR, phrasePlace, type Breath } from './breaths.js';
-import { DOUBLE_ROOM, type Figure } from './figures.js';
+import { BEATS_PER_BAR, PHRASE_BARS, phrasePlace, type Breath } from './breaths.js';
+import { roomForHits, type Figure } from './figures.js';
 import { CYCLE_BEATS } from './latin-accents.js';
 
 export interface FigureContext {
@@ -47,14 +47,25 @@ export interface BrassStyle {
 
 const fits = (room: number, need: number) => room >= need - 1e-9;
 
-/** The chance a short answer with a beat of room is a double stab (owner 2026-12-10: "some of the stabs should be
- *  double, they're all single"). */
-const DOUBLE_CHANCE = 0.5;
+/** How many hits a short answer has (owner 2026-12-10: "single, double or even triple … varied but with a logic"): the
+ *  answers build through each 8 bars. In its first 4-bar phrase the first answer is a single and later ones doubles;
+ *  in its second the first is a double and later ones triples; the next 8 bars repeat the shape. As many as the room
+ *  holds. `phrase` is the 4-bar phrase in the section, `order` the answer's place among its phrase's short answers. */
+export function hitsFor(phrase: number, order: number, room: number): number {
+  const wanted = (phrase % 2 === 0 ? 1 : 2) + (order > 0 ? 1 : 0);
+  let hits = wanted;
+  while (hits > 1 && !fits(room, roomForHits(hits))) hits--;
+  return hits;
+}
 
-/** A short answer at `at`: a double stab with DOUBLE_CHANCE where it has the room, else a single one. The draw has its
- *  own fork per beat, so the rest of the section's draws are as before. */
-const shortAnswer = (at: number, room: number, rng: Rng): Figure =>
-  fits(room, DOUBLE_ROOM) && rng.fork(`double/${at}`).next() < DOUBLE_CHANCE ? { kind: 'doubleStab', at, room } : { kind: 'shortStab', at, room };
+const shortAnswer = (at: number, room: number, phrase: number, order: number): Figure => ({ kind: 'shortStab', at, room, hits: hitsFor(phrase, order, room) });
+
+/** Where a phrase end's figure comes in: as soon as the line ends, on the half beat (owner 2026-12-10: the long brass
+ *  "comes a bit too late" when it waited for the next whole beat). */
+const comeIn = (b: Breath): { at: number; room: number } => {
+  const at = Math.ceil(b.lineEnd * 2 - 1e-9) / 2;
+  return { at, room: b.at + b.room - at };
+};
 
 /** The phrase-end answer of a Schlager variant: a slide with `slideChance` (where a slide fits), else a long stab. */
 const schlagerEnd = (slideChance: number) => (at: number, room: number, rng: Rng): Figure =>
@@ -69,14 +80,15 @@ const schlagerVariant = (name: string, weight: number, slideChance: number): Bra
     // longer at phrase ends (bars 4 and 8), shorter in the middle (bars 2 and 6). A rest of a bar or more at a phrase
     // end may get a short rising run into the next line (the reference's bars 7–8).
     sung: (b, { rng }) => {
-      if (b.place === 'middle') return [shortAnswer(b.at, b.room, rng)];
+      if (b.place === 'middle') return [shortAnswer(b.at, b.room, b.phrase, b.order)];
       if (b.gap >= BEATS_PER_BAR && fits(b.room, 1) && rng.next() < 0.5) return [{ kind: 'run', at: b.at, room: b.room }];
-      return [end(b.at, b.room, rng)];
+      const early = comeIn(b);
+      return [end(early.at, early.room, rng)];
     },
     // The same skeleton without a singer: a short stab on beat 1 of a phrase's middle bars, a long figure in its last.
     unsung: ({ bars, rng }) =>
       Array.from({ length: bars }, (_, bar) =>
-        phrasePlace(bar, bars) === 'middle' ? shortAnswer(bar * BEATS_PER_BAR, BEATS_PER_BAR, rng) : end(bar * BEATS_PER_BAR, BEATS_PER_BAR, rng),
+        phrasePlace(bar, bars) === 'middle' ? shortAnswer(bar * BEATS_PER_BAR, BEATS_PER_BAR, Math.floor(bar / PHRASE_BARS), bar % PHRASE_BARS) : end(bar * BEATS_PER_BAR, BEATS_PER_BAR, rng),
       ),
   };
 };

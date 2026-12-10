@@ -26,34 +26,51 @@ describe('Schlager brass in a sung section', () => {
     }
   });
 
-  it('some short answers are doubles (two stabs half a beat apart), the others single, where there is a beat of room', () => {
-    let doubles = 0;
-    let singles = 0;
-    for (let i = 0; i < 40; i++) {
-      const rng = createRng(`dbl${i}`);
-      const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: fourLines, sectionType: 'chorus', solo: false, rng, songRng: rng.fork('song') });
-      for (const b of [1, 5]) {
-        const onsets = Object.keys(out.stabs[b]!.notes).map(Number).sort((x, y) => x - y);
-        if (onsets.length === 2) {
-          doubles++;
-          expect(onsets[1]! - onsets[0]!).toBe(0.5);
-        } else {
-          singles++;
-          expect(onsets.length).toBe(1);
-        }
-      }
+  /** Each bar's stab onsets (beats within the bar). */
+  const onsets = (bars: readonly BarPattern[]) => bars.map((b) => Object.keys(b.notes).map(Number).sort((x, y) => x - y));
+  const write = (leadBars: ReturnType<typeof lead>, bars: number, seed: string) => {
+    const rng = createRng(seed);
+    return writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars, chords: chords(bars), lead: leadBars, sectionType: 'verse', solo: false, rng, songRng: rng.fork('song') });
+  };
+
+  it('short answers build through each 8 bars: first 4 bars single then double, next 4 double then triple; the next 8 repeat', () => {
+    // lines end on beat 2 of bars 1, 2, 5, 6, 9, 10, 13, 14 (two beats of room each); bars 4, 8, 12, 16 sung through
+    const spans: [number, number][] = [];
+    for (let bar = 0; bar < 16; bar++) if (bar % 4 !== 3) spans.push([bar * 4, bar * 4 + (bar % 4 === 0 ? 4 : 2)]);
+    spans.push(...[3, 7, 11, 15].map((bar) => [bar * 4, bar * 4 + 4] as [number, number]));
+    const leadBars = lead(16, spans.sort((x, y) => x[0] - y[0]));
+    for (let i = 0; i < 10; i++) {
+      const hits = onsets(write(leadBars, 16, `b${i}`).stabs).map((o) => o.length);
+      expect(hits).toEqual([0, 1, 2, 0, 0, 2, 3, 0, 0, 1, 2, 0, 0, 2, 3, 0]);
     }
-    expect(doubles).toBeGreaterThan(20);
-    expect(singles).toBeGreaterThan(20);
   });
 
-  it('a breath of less than a beat of room gets a single stab, never a squeezed double', () => {
-    // lines end on beat 3.5 of bar 1 and start on the next downbeat: half a beat of room
-    const tight = lead(4, [[0, 7.5], [8, 15]]);
-    for (let i = 0; i < 20; i++) {
-      const rng = createRng(`t${i}`);
-      const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 4, chords: chords(4), lead: tight, sectionType: 'verse', solo: false, rng, songRng: rng.fork('song') });
-      for (const b of out.stabs) expect(Object.keys(b.notes).length).toBeLessThanOrEqual(1);
+  it("a double's and a triple's hits are half a beat apart", () => {
+    const spans: [number, number][] = [];
+    for (let bar = 0; bar < 8; bar++) spans.push([bar * 4, bar * 4 + (bar % 4 === 0 || bar % 4 === 3 ? 4 : 2)]);
+    const out = onsets(write(lead(8, spans), 8, 'gap').stabs);
+    expect(out[2]).toEqual([2, 2.5]);
+    expect(out[6]).toEqual([2, 2.5, 3]);
+  });
+
+  it('an answer has only as many hits as its room holds: a double needs a beat, a triple a beat and a half', () => {
+    // as above, but the lines in bars 2 and 6 end on beat 3 (one beat of room): bar 6's triple becomes a double
+    const spans: [number, number][] = [];
+    for (let bar = 0; bar < 8; bar++) spans.push([bar * 4, bar * 4 + (bar % 4 === 0 || bar % 4 === 3 ? 4 : bar % 4 === 2 ? 3 : 2)]);
+    const out = onsets(write(lead(8, spans), 8, 'room').stabs).map((o) => o.length);
+    expect(out).toEqual([0, 1, 2, 0, 0, 2, 2, 0]);
+    // half a beat of room: a single
+    const tight: [number, number][] = [];
+    for (let bar = 0; bar < 8; bar++) tight.push([bar * 4, bar * 4 + (bar % 4 === 0 || bar % 4 === 3 ? 4 : 3.5)]);
+    expect(onsets(write(lead(8, tight), 8, 'tight').stabs).every((o) => o.length <= 1)).toBe(true);
+  });
+
+  it("a phrase end's long figure comes in as soon as the line ends, on the half beat (not the next whole beat)", () => {
+    // the line in bar 8 ends on beat 3.5 (index 7, beat 2.5 from the bar's start), then nothing until the section ends
+    const leadBars = lead(8, [[0, 28], [28, 30.5]]);
+    for (let i = 0; i < 10; i++) {
+      const long = write(leadBars, 8, `late${i}`).long;
+      expect(Math.min(...Object.keys(long[7]!.notes).map(Number))).toBe(2.5);
     }
   });
 
