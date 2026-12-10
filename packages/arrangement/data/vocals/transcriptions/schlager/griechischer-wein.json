@@ -7,6 +7,58 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 78,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 5,
+      "key": "Cm",
+      "notes": "Measures 1–5. Keyboard introduction centred on C minor. Includes a short measure at 3 and the first vocal pickup in 5."
+    },
+    {
+      "type": "Verse",
+      "bars": 19,
+      "notes": "Measures 6–24. First lyric from the segno. Short bars occur at 6–7, 10–11, 16–17 and 20–21, with 4/4 restored at measure 22."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Measure 25. One-bar piano turnaround."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "key": "Eb",
+      "notes": "Measures 26–41. Title refrain resolves to the relative major. Pass the To Coda mark at measure 40 on the first visit."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Measure 42. Piano turnaround with second verse pickup and D.S. al Coda."
+    },
+    {
+      "type": "Verse",
+      "bars": 19,
+      "key": "Cm",
+      "notes": "Measures 6–24. Second lyric from the segno, with the same mixed-meter pattern."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Measure 25. One-bar piano turnaround."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "key": "Eb",
+      "notes": "Measures 26–40. Return to the refrain. The To Coda mark directs the singer to measure 43."
+    },
+    {
+      "type": "Outro",
+      "bars": 5,
+      "key": "Cm",
+      "notes": "Measures 43–47. Coda completes the sung phrase, then closes with a keyboard cadence in C minor. Short bars at 44–45, 4/4 returns at 46. Molto ritardando."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

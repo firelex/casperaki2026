@@ -7,6 +7,59 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 131,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Measures 1–4, 1–3, 5. Piano intro marked with a triplet swing. First and second endings occupy measures 4 and 5. The first verse pickup is in measure 5."
+    },
+    {
+      "type": "Verse",
+      "bars": 20,
+      "notes": "Measures 6–25. First narrative stanza. Forward repeat at measure 6 and chorus pickup in measure 25."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Measures 26–35. First title refrain and the first ending with the next verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 20,
+      "notes": "Measures 6–25. Second lyric printed under the same verse tune."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Measures 26–34, 36. Second title refrain uses the second ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "key": "G",
+      "notes": "Measures 37–38. The accompaniment moves a whole step up. Pickup into the written-out third verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 20,
+      "notes": "Measures 39–58. Third narrative stanza in G. Chorus pickup in measure 58."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Measures 59–67. Title refrain in G, with piano fill at the end."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Measure 68. Keyboard turnaround and pickup into the closing refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 69–76. Written-out closing refrain with changed accompaniment. The backward repeat is marked repeat ad libitum."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

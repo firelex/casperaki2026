@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 128,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Measures 1–8. Piano riff twice, in triplet swing. The first verse picks up in measure 8."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "Measures 9–23. First narrative lyric. The repeat begins at measure 9."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 10,
+      "notes": "Measures 24–33. Harmonic change and contrasting vocal lead-in."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Measures 34–48. First title refrain, with the opening words in the first bar and the final word sustained in 48."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Measures 49–51. Turnaround takes the first ending at measure 51, with a pickup into verse two."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "Measures 9–23. Second narrative lyric, printed separately below the final system."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 10,
+      "notes": "Measures 24–33. Same lead-in with the separately printed second lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Measures 34–48. Return of the title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 7,
+      "notes": "Measures 49–50, 52–56. Second ending at 52 leads into a written-out reprise of the piano riff. Verse pickup in measure 56."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Measures 57–63. Final narrative passage after the riff."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 7,
+      "notes": "Measures 64–70. Contrasting dialogue leading into the last refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Measures 71–86. Final written-out refrain, followed by a repeat pickup in measure 87."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Measures 72–87. Closing refrain repeat unit. Marked repeat ad libitum and fade. No fixed number of passes is specified."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

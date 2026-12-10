@@ -7,6 +7,66 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 110,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 6,
+      "notes": "Measures 1–6. Keyboard introduction in C minor. The first verse pickup is in measure 6."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Measures 7–13. First minor-key verse phrase ends as the piano figure returns in measure 13."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Measures 14–16. Continuation of the intro figure. The next phrase picks up in measure 16."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Measures 17–24. Second phrase of the first printed verse."
+    },
+    {
+      "type": "Chorus",
+      "bars": 18,
+      "key": "C",
+      "notes": "Measures 25–42. Change to C major at the start of the refrain. Includes instrumental responses and the sung closing tag."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "key": "Cm",
+      "notes": "Measure 43. First ending resets C minor and carries the pickup to the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Measures 7–13. Second printed lyric."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Measures 14–16. Piano turnaround and next phrase pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Measures 17–24. Second phrase of the second printed verse."
+    },
+    {
+      "type": "Chorus",
+      "bars": 18,
+      "key": "C",
+      "notes": "Measures 25–42. The refrain returns in C major."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Measure 44. Second ending. Final piano chord in C major."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

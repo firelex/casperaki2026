@@ -7,6 +7,112 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Measures 1–8. Piano introduction. The first verse pickup is in measure 8."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "Measures 9–23. First verse. The forward repeat starts at measure 9."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Measure 24. One short turnaround bar before the first title response."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "timeSignature": "4/4",
+      "notes": "Measures 25–28. Four bars of title and echoed response."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Measure 29. Shared first and second ending with a pickup into the next verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "Measures 9–23. Second lyric, printed separately below the final system."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Measure 24. Short instrumental turnaround on the second pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "timeSignature": "4/4",
+      "notes": "Measures 25–28. Four-bar title response."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Measure 29. Shared ending repeats to the third verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "Measures 9–23. Third lyric, printed separately below the final system."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Measure 24. Short instrumental turnaround on the third pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "timeSignature": "4/4",
+      "notes": "Measures 25–28. Four-bar title response."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 5,
+      "notes": "Measures 30–34. Third ending and reprise of the piano introduction, leading into the modulation."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "key": "G",
+      "notes": "Measures 35–38. New key a whole step up. The next verse picks up in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "Measures 39–53. Written-out final narrative verse in G."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Measure 54. Short turnaround before the last title response."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "4/4",
+      "notes": "Measure 55. Single full bar before the sung response."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 56–59. Title response in G."
+    },
+    {
+      "type": "Outro",
+      "bars": 13,
+      "notes": "Measures 60–72. Closing requests alternate with sung title responses, followed by the piano close."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
