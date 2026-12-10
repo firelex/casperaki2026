@@ -5,7 +5,7 @@
 import type { Rng } from '@casperaki/music-theory';
 
 import type { SegmentType } from '../segment-type.js';
-import { BEATS_PER_BAR, PERIOD_BARS, PHRASE_BARS, phrasePlace, type Breath } from './breaths.js';
+import { BEATS_PER_BAR, PERIOD_BARS, PHRASE_BARS, phrasePlace, type Breath, type LineNote } from './breaths.js';
 import { roomForHits, roomForRhythm, type Figure } from './figures.js';
 import { CYCLE_BEATS } from './latin-accents.js';
 
@@ -20,6 +20,9 @@ export interface FigureContext {
   readonly songRng: Rng;
   /** The rhythms of the section's short answers so far, in order (a neighbour must not repeat the last one). */
   readonly answered: (readonly number[])[];
+  /** A verse's answers so far, by the key-note rhythm of the line they answered (a repeated line repeats its answer):
+   *  where the answer starts after the line's landing note, and its rhythm. */
+  readonly repeats: Map<string, { readonly offset: number; readonly rhythm: readonly number[] }>;
 }
 
 export interface BrassVariant {
@@ -122,6 +125,55 @@ function shortAnswer(b: Breath | undefined, at: number, room: number, phrase: nu
   throw new Error(`brass writer: no stab rhythm fits in ${room} beats of room at beat ${at}`);
 }
 
+/** A line's key notes, the melody reduced to what the brass builds on (owner 2026-12-10: "first simplify the melody
+ *  down to the key notes and then build the patterns on or around them"): notes on beat 1 or 3, notes a beat or longer,
+ *  and the line's landing (its last note). Their starts, in beats from the section's start. */
+export function keyNotes(notes: readonly LineNote[]): number[] {
+  const last = notes[notes.length - 1];
+  return notes.filter((n) => n === last || n.duration >= 1 - 1e-9 || [0, 2].some((beat) => Math.abs((n.at % BEATS_PER_BAR) - beat) < 1e-9)).map((n) => n.at);
+}
+
+/** A line's key-note rhythm, where it sits in the bar, and how long it lands: equal for a repeated line. */
+const lineShape = (b: Breath): string =>
+  `${keyNotes(b.lineNotes).map((k) => `${k - b.lastNoteStart}@${k % BEATS_PER_BAR}`).join(',')}|${b.lineEnd - b.lastNoteStart}`;
+
+/** A verse's answer to a breath (owner 2026-12-10, the theory):
+ *  - the brass plays opposite the singer: a line landing on the beat is answered off the beat (half a beat after the
+ *    first whole beat past the line's end), one landing off the beat on that beat;
+ *  - a double or triple plays the rhythm of the line's last key notes (each MIN_HIT_GAP apart at least) from there;
+ *    as many hits as hitsFor asks and the room holds;
+ *  - a line repeating an earlier one of the section (its key-note rhythm, place in the bar and landing) gets that
+ *    line's answer, where it fits; that wins over hitsFor's build.
+ *  Where an off-beat single does not fit, it plays on the beat. */
+function verseAnswer(b: Breath, ctx: FigureContext): Figure {
+  const next = b.at + b.room;
+  const shape = lineShape(b);
+  const earlier = ctx.repeats.get(shape);
+  if (earlier) {
+    const at = b.lastNoteStart + earlier.offset;
+    if (at >= b.lineEnd - 1e-9 && fits(next - at, roomForRhythm(earlier.rhythm))) return { kind: 'shortStab', at, room: next - at, rhythm: earlier.rhythm };
+  }
+  const onBeat = Math.abs(b.lastNoteStart - Math.round(b.lastNoteStart)) < 1e-9;
+  const beat = Math.ceil(b.lineEnd - 1e-9);
+  const start = beat + (onBeat ? 0.5 : 0);
+  const keys = keyNotes(b.lineNotes);
+  const answer = (at: number, rhythm: readonly number[]): Figure => {
+    if (!earlier) ctx.repeats.set(shape, { offset: at - b.lastNoteStart, rhythm });
+    return { kind: 'shortStab', at, room: next - at, rhythm };
+  };
+  for (let hits = hitsFor(b.phrase, b.order, Infinity); hits >= 1; hits--) {
+    const picked: number[] = [];
+    for (const k of [...keys].reverse()) {
+      if (picked.length === 0 || picked[0]! - k >= MIN_HIT_GAP - 1e-9) picked.unshift(k);
+      if (picked.length === hits) break;
+    }
+    if (picked.length < hits) continue;
+    const rhythm = picked.map((k) => k - picked[0]!);
+    if (fits(next - start, roomForRhythm(rhythm))) return answer(start, rhythm);
+  }
+  return answer(beat, [0]);
+}
+
 /** A held note this long (beats) lets a phrase end's long figure come in under it, over its last HELD_TAIL beats at
  *  most. */
 export const HELD = 1.5;
@@ -149,7 +201,7 @@ const schlagerVariant = (name: string, weight: number, slideChance: number): Bra
     // end may get a short rising run into the next line (the reference's bars 7–8).
     sung: (b, ctx) => {
       const { rng } = ctx;
-      if (b.place === 'middle') return [shortAnswer(b, b.at, b.room, b.phrase, b.order, b.periodOrder, ctx)];
+      if (b.place === 'middle') return [ctx.sectionType === 'chorus' ? shortAnswer(b, b.at, b.room, b.phrase, b.order, b.periodOrder, ctx) : verseAnswer(b, ctx)];
       if (b.gap >= BEATS_PER_BAR && fits(b.room, 1) && rng.next() < 0.5) return [{ kind: 'run', at: b.at, room: b.room }];
       const early = comeIn(b);
       return [end(early.at, early.room, rng)];

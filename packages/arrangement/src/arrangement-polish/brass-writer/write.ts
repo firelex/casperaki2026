@@ -43,7 +43,7 @@ export interface SectionBrass {
 
 export function writeBrassSection(input: SectionInput): SectionBrass {
   const { variant, bars, chords, lead, rng } = input;
-  const ctx = { bars, sectionType: input.sectionType, ...(input.accents ? { accents: input.accents } : {}), rng: rng.fork('figures'), songRng: input.songRng, answered: [] };
+  const ctx = { bars, sectionType: input.sectionType, ...(input.accents ? { accents: input.accents } : {}), rng: rng.fork('figures'), songRng: input.songRng, answered: [], repeats: new Map() };
   const sung = lead !== undefined && sungSpans(lead).length > 0;
   const end = bars * BEATS_PER_BAR;
   let figures: Figure[] = sung ? breaths(lead, bars).flatMap((b) => variant.sung(b, ctx)) : variant.unsung(ctx);

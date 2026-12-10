@@ -36,6 +36,13 @@ export interface Breath {
   readonly lastNoteStart: number;
   /** Where the line's notes start, in order (beats from the section's start): a double or triple echoes their rhythm. */
   readonly lineOnsets: readonly number[];
+  /** The line's notes, in order (beats from the section's start). */
+  readonly lineNotes: readonly LineNote[];
+}
+
+export interface LineNote {
+  readonly at: number;
+  readonly duration: number;
 }
 
 /** Bars in a period: two 4-bar phrases, the span the answers' shape and rhythms repeat over. */
@@ -46,16 +53,21 @@ export function phrasePlace(bar: number, bars: number): PhrasePlace {
   return (bar + 1) % PHRASE_BARS === 0 || bar === bars - 1 ? 'end' : 'middle';
 }
 
-/** Where the lead's notes start, in beats from the section's start. */
-function noteStarts(lead: readonly VocalBar[]): number[] {
-  return lead.flatMap((bar, b) => Object.entries(bar.notes).filter(([, evs]) => (evs ?? []).length > 0).map(([key]) => b * BEATS_PER_BAR + parseBarBeat(key)));
+/** The lead's notes (one per onset: the longest event there), in beats from the section's start. */
+function notesOf(lead: readonly VocalBar[]): LineNote[] {
+  return lead.flatMap((bar, b) =>
+    Object.entries(bar.notes)
+      .filter(([, evs]) => (evs ?? []).length > 0)
+      .map(([key, evs]) => ({ at: b * BEATS_PER_BAR + parseBarBeat(key), duration: Math.max(...(evs ?? []).map((e) => e.duration ?? 0)) })),
+  );
 }
 
 /** The lead's breaths of a beat or more in a section `bars` bars long. A breath in the last beat of the bar before a
  *  phrase-end bar, with room up to that bar's beat 2, is that phrase end's breath. */
 export function breaths(lead: readonly VocalBar[], bars: number): Breath[] {
   const spans = sungSpans(lead);
-  const starts = noteStarts(lead);
+  const notes = notesOf(lead);
+  const starts = notes.map((n) => n.at);
   const end = bars * BEATS_PER_BAR;
   const out: Breath[] = [];
   // a line runs from the previous breath (a gap of a beat or more) to this one, short gaps inside it included
@@ -80,7 +92,8 @@ export function breaths(lead: readonly VocalBar[], bars: number): Breath[] {
     const periodOrder = middles((b) => Math.floor(b.phrase / 2) === period);
     const lastNoteStart = Math.max(...starts.filter((s) => s < lineEnd - EPS));
     const lineOnsets = [...new Set(starts.filter((s) => s >= thisLine - EPS && s < lineEnd - EPS))].sort((x, y) => x - y);
-    out.push({ at, room, gap, place, lineEnd, phrase, order, periodOrder, lastNoteStart, lineOnsets });
+    const lineNotes = notes.filter((n) => n.at >= thisLine - EPS && n.at < lineEnd - EPS).sort((x, y) => x.at - y.at);
+    out.push({ at, room, gap, place, lineEnd, phrase, order, periodOrder, lastNoteStart, lineOnsets, lineNotes });
   });
   return out;
 }
