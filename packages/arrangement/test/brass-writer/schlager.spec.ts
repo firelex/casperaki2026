@@ -26,6 +26,37 @@ describe('Schlager brass in a sung section', () => {
     }
   });
 
+  it('some short answers are doubles (two stabs half a beat apart), the others single, where there is a beat of room', () => {
+    let doubles = 0;
+    let singles = 0;
+    for (let i = 0; i < 40; i++) {
+      const rng = createRng(`dbl${i}`);
+      const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: fourLines, sectionType: 'chorus', solo: false, rng, songRng: rng.fork('song') });
+      for (const b of [1, 5]) {
+        const onsets = Object.keys(out.stabs[b]!.notes).map(Number).sort((x, y) => x - y);
+        if (onsets.length === 2) {
+          doubles++;
+          expect(onsets[1]! - onsets[0]!).toBe(0.5);
+        } else {
+          singles++;
+          expect(onsets.length).toBe(1);
+        }
+      }
+    }
+    expect(doubles).toBeGreaterThan(20);
+    expect(singles).toBeGreaterThan(20);
+  });
+
+  it('a breath of less than a beat of room gets a single stab, never a squeezed double', () => {
+    // lines end on beat 3.5 of bar 1 and start on the next downbeat: half a beat of room
+    const tight = lead(4, [[0, 7.5], [8, 15]]);
+    for (let i = 0; i < 20; i++) {
+      const rng = createRng(`t${i}`);
+      const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 4, chords: chords(4), lead: tight, sectionType: 'verse', solo: false, rng, songRng: rng.fork('song') });
+      for (const b of out.stabs) expect(Object.keys(b.notes).length).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('never sounds while the lead sings', () => {
     const sung = spansOf(fourLines.map((b) => ({ notes: b.notes }) as unknown as BarPattern));
     for (let i = 0; i < 30; i++) {

@@ -6,7 +6,7 @@ import type { Rng } from '@casperaki/music-theory';
 
 import type { SegmentType } from '../segment-type.js';
 import { BEATS_PER_BAR, phrasePlace, type Breath } from './breaths.js';
-import type { Figure } from './figures.js';
+import { DOUBLE_ROOM, type Figure } from './figures.js';
 import { CYCLE_BEATS } from './latin-accents.js';
 
 export interface FigureContext {
@@ -47,6 +47,15 @@ export interface BrassStyle {
 
 const fits = (room: number, need: number) => room >= need - 1e-9;
 
+/** The chance a short answer with a beat of room is a double stab (owner 2026-12-10: "some of the stabs should be
+ *  double, they're all single"). */
+const DOUBLE_CHANCE = 0.5;
+
+/** A short answer at `at`: a double stab with DOUBLE_CHANCE where it has the room, else a single one. The draw has its
+ *  own fork per beat, so the rest of the section's draws are as before. */
+const shortAnswer = (at: number, room: number, rng: Rng): Figure =>
+  fits(room, DOUBLE_ROOM) && rng.fork(`double/${at}`).next() < DOUBLE_CHANCE ? { kind: 'doubleStab', at, room } : { kind: 'shortStab', at, room };
+
 /** The phrase-end answer of a Schlager variant: a slide with `slideChance` (where a slide fits), else a long stab. */
 const schlagerEnd = (slideChance: number) => (at: number, room: number, rng: Rng): Figure =>
   fits(room, 1) && rng.next() < slideChance ? { kind: 'slide', at, room } : { kind: 'longStab', at, room };
@@ -60,14 +69,14 @@ const schlagerVariant = (name: string, weight: number, slideChance: number): Bra
     // longer at phrase ends (bars 4 and 8), shorter in the middle (bars 2 and 6). A rest of a bar or more at a phrase
     // end may get a short rising run into the next line (the reference's bars 7–8).
     sung: (b, { rng }) => {
-      if (b.place === 'middle') return [{ kind: 'shortStab', at: b.at, room: b.room }];
+      if (b.place === 'middle') return [shortAnswer(b.at, b.room, rng)];
       if (b.gap >= BEATS_PER_BAR && fits(b.room, 1) && rng.next() < 0.5) return [{ kind: 'run', at: b.at, room: b.room }];
       return [end(b.at, b.room, rng)];
     },
     // The same skeleton without a singer: a short stab on beat 1 of a phrase's middle bars, a long figure in its last.
     unsung: ({ bars, rng }) =>
       Array.from({ length: bars }, (_, bar) =>
-        phrasePlace(bar, bars) === 'middle' ? { kind: 'shortStab', at: bar * BEATS_PER_BAR, room: BEATS_PER_BAR } : end(bar * BEATS_PER_BAR, BEATS_PER_BAR, rng),
+        phrasePlace(bar, bars) === 'middle' ? shortAnswer(bar * BEATS_PER_BAR, BEATS_PER_BAR, rng) : end(bar * BEATS_PER_BAR, BEATS_PER_BAR, rng),
       ),
   };
 };

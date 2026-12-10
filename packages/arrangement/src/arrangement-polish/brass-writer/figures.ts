@@ -17,7 +17,7 @@ import type { BarPattern } from '../../patterns/types.js';
 import type { BrassRole } from '../../selection/brass-pair.js';
 import { BEATS_PER_BAR } from './breaths.js';
 
-export type FigureKind = 'shortStab' | 'longStab' | 'slide' | 'riff' | 'run' | 'swell';
+export type FigureKind = 'shortStab' | 'doubleStab' | 'longStab' | 'slide' | 'riff' | 'run' | 'swell';
 
 export interface Figure {
   readonly kind: FigureKind;
@@ -46,6 +46,8 @@ const LONG = 2;
 const SWELL = BEATS_PER_BAR;
 const SIXTEENTH = 0.25;
 const EIGHTH = 0.5;
+/** The room a double stab needs (beats). */
+export const DOUBLE_ROOM = 1;
 const MAX_RUN = 4;
 const TOP = 4;
 const BOTTOM = -5;
@@ -74,6 +76,11 @@ export function placeFigure(f: Figure, given: readonly number[], rng: Rng): Plac
   switch (f.kind) {
     case 'shortStab':
       return chordOf(voicing, 'stabs', f.at, Math.min(SHORT, f.room));
+    case 'doubleStab': {
+      // "ba-dap": a clipped stab and a second half a beat later (owner 2026-12-10: "some of the stabs should be double")
+      if (f.room < DOUBLE_ROOM) throw new Error(`brass writer: a double stab needs ${DOUBLE_ROOM} beat of room, it has ${f.room}`);
+      return [...chordOf(voicing, 'stabs', f.at, SIXTEENTH), ...chordOf(voicing, 'stabs', f.at + EIGHTH, Math.min(SHORT, f.room - EIGHTH))];
+    }
     case 'longStab':
       return chordOf(voicing, 'long', f.at, Math.min(LONG, f.room));
     case 'swell':

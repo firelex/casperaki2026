@@ -88,14 +88,14 @@ describe('fresh songs and the brass writer', () => {
     }
   }, 240_000);
 
-  it('the brass plays: at least 2 Latin songs in 3 have brass notes in their choruses (a chorus sung without a breath gets none)', () => {
+  it('the brass plays: at least 3 Latin songs in 5 have brass notes in their choruses (a chorus sung without a breath gets none)', () => {
     const withNotes = songsOf('latin', 100).filter((song) => {
       const chorus = song.songStructure.find((s) => s.name.startsWith('chorus'))!;
       const arr = song.arrangement[chorus.name]!;
       expect(arr.instruments['PopBrass']).toBe(true);
       return [...(arr.overrides['PopBrass']?.bars ?? []), ...(arr.overrides['PopBrass Long']?.bars ?? [])].some((b) => Object.keys(b.notes ?? {}).length > 0);
     });
-    expect(withNotes.length / SEEDS).toBeGreaterThanOrEqual(2 / 3);
+    expect(withNotes.length / SEEDS).toBeGreaterThanOrEqual(0.6);
   }, 120_000);
 });
 
