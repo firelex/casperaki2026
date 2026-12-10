@@ -9,7 +9,7 @@
 // the brass they were made with.
 
 import type { Rng } from '@casperaki/music-theory';
-import type { SongStructure } from '@casperaki/song-schema';
+import type { AutomationPoint, SignalProcessorBlock, SongStructure } from '@casperaki/song-schema';
 
 import type { GeneratorContext } from '../../context.js';
 import type { PatternResult } from '../../patterns/types.js';
@@ -17,6 +17,8 @@ import { BRASS_LONG_LANE, BRASS_STABS_LANE, brassRoleOf, isSoloBrass } from '../
 import type { SelectionResult } from '../../selection/types.js';
 import type { VocalResult } from '../../vocals/types.js';
 import { segmentType, type SegmentType } from '../segment-type.js';
+import type { ArrangementSignalProcessors } from '../signal-processors.js';
+import { BEATS_PER_BAR } from './breaths.js';
 import { accentsIn } from './latin-accents.js';
 import { brassStyleFor, pickVariant, type BrassStyle, type BrassVariant } from './styles.js';
 import { copyBrassSection, writeBrassSection, type SectionBrass } from './write.js';
@@ -178,4 +180,39 @@ export function applyBrassWriter(
     });
   }
   return { segments };
+}
+
+/** The brass's level by section type (dB from its chorus level; owner 2026-12-10, "If I was boss": the chorus wanted it
+ *  louder, the verse quieter): the thinner sections, where the same brass stands out more, sit lower. */
+export const BRASS_LEVEL_DB: Readonly<Record<SegmentType, number>> = { chorus: 0, intro: 0, outro: 0, verse: -2, preChorus: -2, bridge: -2, break: -2 };
+
+/** The signal processors with a marked song's brass at its section's level (BRASS_LEVEL_DB) on both tracks of every
+ *  pair, in every section the brass plays: the engine holds a track's last level until its next point, so a chorus
+ *  needs its 0 dB as much as a verse its -2. A track's own volume automation there moves by the level. Unchanged for
+ *  unmarked songs. */
+export function applyBrassLevels(ctx: GeneratorContext, structure: SongStructure, selection: SelectionResult, processors: ArrangementSignalProcessors): ArrangementSignalProcessors {
+  if (!brassWriterOn(ctx)) return processors;
+  const brass = new Set(selection.instruments.filter((i) => i.family === 'popBrass').map((i) => i.lane));
+  if (brass.size === 0) return processors;
+  const activeBySegment = new Map(selection.segments.map((s) => [s.segmentName, s.activeLanes]));
+  const bySegment: Record<string, Record<string, SignalProcessorBlock>> = {};
+  for (const [name, blocks] of Object.entries(processors.bySegment)) bySegment[name] = { ...blocks };
+  for (const segment of structure) {
+    const active = activeBySegment.get(segment.name);
+    if (!active) throw new Error(`brass writer: no selection for section "${segment.name}"`);
+    const type = segmentType(segment.name) as SegmentType;
+    const db = BRASS_LEVEL_DB[type];
+    if (db === undefined) throw new Error(`brass writer: no brass level for section type "${type}"`);
+    const beats = segment.bars.length * BEATS_PER_BAR;
+    for (const lane of active) {
+      if (!brass.has(lane)) continue;
+      const target = (bySegment[segment.name] ??= {});
+      const own = (target[lane] as { volume?: AutomationPoint[] } | undefined)?.volume;
+      const volume = own
+        ? own.map((p) => ({ ...p, value: p.value + db }))
+        : [0, beats].map((at) => ({ pointIn32ndNotes: at * 8, pointInSeconds: (at * 60) / ctx.params.bpm, value: db }));
+      target[lane] = { ...(target[lane] ?? {}), volume } as SignalProcessorBlock;
+    }
+  }
+  return { bySegment };
 }

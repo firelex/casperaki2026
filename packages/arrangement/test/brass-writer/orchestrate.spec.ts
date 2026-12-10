@@ -115,6 +115,24 @@ describe('fresh songs and the brass writer', () => {
     expect(compared).toBeGreaterThan(10);
   }, 240_000);
 
+  it('the brass sits 2 dB lower in verses, pre-choruses, bridges and breaks than in choruses, intros and outros, set in every section it plays', () => {
+    let checked = 0;
+    for (const song of songsOf('schlager', 120).filter(hasBrass)) {
+      for (const seg of song.songStructure) {
+        const arr = song.arrangement[seg.name]!;
+        for (const lane of ['PopBrass', 'PopBrass Long']) {
+          if (!arr.instruments[lane]) continue;
+          const volume = (arr.signalProcessors[lane] as { volume?: { value: number }[] } | undefined)?.volume;
+          expect(volume, `${seg.name} ${lane}`).toBeDefined();
+          const want = /^(verse|preChorus|bridge|break)/u.test(seg.name) ? -2 : 0;
+          for (const p of volume!) expect(p.value, `${seg.name} ${lane}`).toBe(want);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(20);
+  }, 120_000);
+
   it('the brass plays: at least 3 Latin songs in 5 have brass notes in their choruses (a chorus sung without a breath gets none)', () => {
     const withNotes = songsOf('latin', 100).filter((song) => {
       const chorus = song.songStructure.find((s) => s.name.startsWith('chorus'))!;

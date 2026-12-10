@@ -15,7 +15,7 @@
 //   - lowerToSong(...): the pure projection step; testable in isolation
 //     so we can assert non-mutation of intermediates explicitly.
 
-import { applyBrassWriter, brassSections, brassWriterOn } from '../arrangement-polish/brass-writer/index.js';
+import { applyBrassLevels, applyBrassWriter, brassSections, brassWriterOn } from '../arrangement-polish/brass-writer/index.js';
 import { applyQuieterParts, applySidechainPump, applySimmerFilter } from '../arrangement-polish/sidechain-pump.js';
 import { applyClubLines } from '../arrangement-polish/club-lines.js';
 import { applyStringAccents } from '../arrangement-polish/string-accents.js';
@@ -193,7 +193,7 @@ export function orchestrate(params: GenerateParams): Song {
   const transitions = { bySegment: builds.bySegment };
   const fills = generateFills(ctx, structureWithChords, selection, builds.rolled);
   const mutes = generateMutes(ctx, structureWithChords, selection);
-  const signalProcessors = applyDropSignals(ctx, structureWithChords, selection, applySimmerFilter(ctx, structureWithChords, selection, applyQuieterParts(ctx, structureWithChords, selection, applySidechainPump(ctx, structureWithChords, selection, generateSignalProcessors(ctx, structureWithChords, selection)))));
+  const signalProcessors = applyBrassLevels(ctx, structureWithChords, selection, applyDropSignals(ctx, structureWithChords, selection, applySimmerFilter(ctx, structureWithChords, selection, applyQuieterParts(ctx, structureWithChords, selection, applySidechainPump(ctx, structureWithChords, selection, generateSignalProcessors(ctx, structureWithChords, selection))))));
   return lowerToSong({
     // The song records its partner tracks, so regenerating it (edits, new sections) keeps them.
     // and its progressions and melodies, so it keeps them when the banks change.
