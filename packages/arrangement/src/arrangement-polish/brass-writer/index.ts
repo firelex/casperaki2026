@@ -19,7 +19,7 @@ import type { VocalResult } from '../../vocals/types.js';
 import { segmentType, type SegmentType } from '../segment-type.js';
 import { accentsIn } from './latin-accents.js';
 import { brassStyleFor, pickVariant, type BrassStyle, type BrassVariant } from './styles.js';
-import { writeBrassSection } from './write.js';
+import { copyBrassSection, writeBrassSection, type SectionBrass } from './write.js';
 
 export const BRASS_WRITER_PARAM = 'brassWriter';
 /** The genres whose fresh songs get the brass writer. */
@@ -144,10 +144,19 @@ export function applyBrassWriter(
     const songRng = brassSongRng(ctx, variant, pair.stabs);
     const chosen = brassVariantOf(style, songRng);
     const solo = isSoloBrass(selection.instruments.find((i) => i.lane === pair.stabs)!.lowLevel);
+    // each section type's brass is written once, in its first section with brass, and copied to the others
+    const firstOfType = new Map<string, { brass: SectionBrass; bars: number }>();
     segments = segments.map((seg, i) => {
       if (!selection.segments[i]!.activeLanes.includes(pair.stabs)) return seg;
       const section = structure[i];
       if (!section || section.name !== seg.segmentName) throw new Error(`brass writer: no structure for section "${seg.segmentName}"`);
+      const type = segmentType(seg.segmentName);
+      const own = lead.get(seg.segmentName);
+      const first = firstOfType.get(type);
+      if (first) {
+        const copy = copyBrassSection(first.brass, first.bars, section.bars.length, section.bars.map((b) => b.chords), own);
+        return { ...seg, lanes: { ...seg.lanes, [pair.stabs]: { bars: copy.stabs }, [pair.long]: { bars: copy.long } } };
+      }
       const next = structure[i + 1];
       const out = writeBrassSection({
         style,
@@ -162,6 +171,7 @@ export function applyBrassWriter(
         rng: songRng.fork(`section/${seg.segmentName}`),
         songRng,
       });
+      firstOfType.set(type, { brass: out, bars: section.bars.length });
       return { ...seg, lanes: { ...seg.lanes, [pair.stabs]: { bars: out.stabs }, [pair.long]: { bars: out.long } } };
     });
   }

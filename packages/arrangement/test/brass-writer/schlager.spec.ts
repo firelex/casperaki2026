@@ -33,78 +33,59 @@ describe('Schlager brass in a sung section', () => {
     return writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars, chords: chords(bars), lead: leadBars, sectionType, solo: false, rng, songRng: createRng(songSeed ?? `${seed}-song`) });
   };
 
+  /** Lines sung in half-beat notes (a melody a double or triple can echo). */
+  const chop = (spans: [number, number][]): [number, number][] =>
+    spans.flatMap(([s, e]) => Array.from({ length: Math.ceil((e - s) / 0.5) }, (_, i) => [s + i * 0.5, Math.min(e, s + i * 0.5 + 0.5)] as [number, number]));
+
   it('short answers build through each 8 bars: first 4 bars single then double, next 4 double then triple; the next 8 repeat', () => {
-    // lines end on beat 2 of bars 1, 2, 5, 6, 9, 10, 13, 14 (two beats of room each); bars 4, 8, 12, 16 sung through
+    // lines end half a beat into bars 2, 6, 10, 14 and a beat into bars 3, 7, 11, 15; each second line starts on beat
+    // 2.5 of the bar before, so both answers have room for an echo a beat apart (a triple: three beats); bars 4, 8, 12,
+    // 16 sung through
     const spans: [number, number][] = [];
-    for (let bar = 0; bar < 16; bar++) if (bar % 4 !== 3) spans.push([bar * 4, bar * 4 + (bar % 4 === 0 ? 4 : 2)]);
+    for (let bar = 0; bar < 16; bar++) {
+      if (bar % 4 === 0) spans.push([bar * 4, bar * 4 + 4]);
+      if (bar % 4 === 1) spans.push([bar * 4, bar * 4 + 0.5]);
+      if (bar % 4 === 2) spans.push([bar * 4 - 1.5, bar * 4 + 1]);
+    }
     spans.push(...[3, 7, 11, 15].map((bar) => [bar * 4, bar * 4 + 4] as [number, number]));
-    const leadBars = lead(16, spans.sort((x, y) => x[0] - y[0]));
+    const leadBars = lead(16, chop(spans.sort((x, y) => x[0] - y[0])));
     for (let i = 0; i < 10; i++) {
       const hits = onsets(write(leadBars, 16, `b${i}`).stabs).map((o) => o.length);
       expect(hits).toEqual([0, 1, 2, 0, 0, 2, 3, 0, 0, 1, 2, 0, 0, 2, 3, 0]);
     }
   });
 
-  it("in a chorus, a double's and a triple's hits are half a beat apart, from the beat after the line", () => {
+  it('an answer has only as many hits as fit before the next line', () => {
+    // as above, but the lines in bars 3 and 7 end on beat 2 (two beats of room): bar 7's echoed triple does not fit, a
+    // double does
     const spans: [number, number][] = [];
-    for (let bar = 0; bar < 8; bar++) spans.push([bar * 4, bar * 4 + (bar % 4 === 0 || bar % 4 === 3 ? 4 : 2)]);
-    const out = onsets(write(lead(8, spans), 8, 'gap', 'chorus').stabs);
-    expect(out[2]).toEqual([2, 2.5]);
-    expect(out[6]).toEqual([2, 2.5, 3]);
-  });
-
-  it('an answer has only as many hits as its room holds: a double needs a beat, a triple a beat and a half', () => {
-    // as above, but the lines in bars 2 and 6 end on beat 3 (one beat of room): bar 6's triple becomes a double
-    const spans: [number, number][] = [];
-    for (let bar = 0; bar < 8; bar++) spans.push([bar * 4, bar * 4 + (bar % 4 === 0 || bar % 4 === 3 ? 4 : bar % 4 === 2 ? 3 : 2)]);
-    const out = onsets(write(lead(8, spans), 8, 'room').stabs).map((o) => o.length);
+    for (let bar = 0; bar < 8; bar++) spans.push([bar * 4, bar * 4 + (bar % 4 === 0 || bar % 4 === 3 ? 4 : bar % 4 === 2 ? 2 : 1)]);
+    const out = onsets(write(lead(8, chop(spans)), 8, 'room').stabs).map((o) => o.length);
     expect(out).toEqual([0, 1, 2, 0, 0, 2, 2, 0]);
     // half a beat of room: a single
     const tight: [number, number][] = [];
     for (let bar = 0; bar < 8; bar++) tight.push([bar * 4, bar * 4 + (bar % 4 === 0 || bar % 4 === 3 ? 4 : 3.5)]);
-    expect(onsets(write(lead(8, tight), 8, 'tight').stabs).every((o) => o.length <= 1)).toBe(true);
+    expect(onsets(write(lead(8, chop(tight)), 8, 'tight').stabs).every((o) => o.length <= 1)).toBe(true);
   });
 
-  /** Lines end on beat 2 of bars 1, 2, 5, 6 (and 9, 10, 13, 14): two beats of room; the other bars sung through. */
-  const answering = (bars: number) => {
-    const spans: [number, number][] = [];
-    for (let bar = 0; bar < bars; bar++) spans.push([bar * 4, bar * 4 + (bar % 4 === 1 || bar % 4 === 2 ? 2 : 4)]);
-    return lead(bars, spans);
-  };
+  it("a double or triple echoes the rhythm of the line's last notes, shifted by whole beats to after the line", () => {
+    // bar 1 (index 1): notes on beats 0, 0.5 and 1.5, the line ends on beat 2; bar 2's line ends on beat 2 too
+    const notes = (bar: number): [number, number][] => [[bar * 4, bar * 4 + 0.5], [bar * 4 + 0.5, bar * 4 + 1], [bar * 4 + 1.5, bar * 4 + 2]];
+    const leadBars = lead(8, [[0, 4], ...notes(1), ...notes(2), [12, 16], [16, 20], ...notes(5), ...notes(6), [28, 32]]);
+    for (const type of ['verse', 'chorus'] as const) {
+      const out = onsets(write(leadBars, 8, `echo-${type}`, type).stabs);
+      // bar 2: a double, the line's last two notes (0.5 and 1.5, a beat apart) two beats later
+      expect(out[2], type).toEqual([2.5, 3.5]);
+      // bar 6 would be a triple, but the line's notes a beat apart are only two (0.5 and 1.5): a double
+      expect(out[6], type).toEqual([2.5, 3.5]);
+    }
+  });
 
-  it('outside the chorus the answers are syncopated: most start off the beat, and no double or triple is evenly spaced', () => {
-    let offBeat = 0;
-    let answers = 0;
-    for (let i = 0; i < 20; i++) {
-      for (const hits of onsets(write(answering(8), 8, `sync${i}`).stabs).filter((o) => o.length > 0)) {
-        answers++;
-        if (hits[0]! % 1 !== 0) offBeat++;
-        const gaps = hits.slice(1).map((h, j) => h - hits[j]!);
-        if (gaps.length === 1) expect(gaps[0]).not.toBe(0.5);
-        if (gaps.length === 2) expect(gaps[0]).not.toBe(gaps[1]);
+  it("a double's or triple's hits are never closer than a beat", () => {
+    for (let i = 0; i < 30; i++) {
+      for (const type of ['verse', 'chorus'] as const) {
+        for (const hits of onsets(write(fourLines, 8, `gap${i}`, type).stabs)) hits.slice(1).forEach((h, j) => expect(h - hits[j]!).toBeGreaterThanOrEqual(1));
       }
-    }
-    expect(offBeat / answers).toBeGreaterThan(0.5);
-  });
-
-  it("consecutive answers have different rhythms; the next 8 bars and the song's other verses repeat them", () => {
-    for (let i = 0; i < 10; i++) {
-      const rhythm = (o: number[]) => o.map((h) => h - Math.floor(h)).join(',');
-      const first = onsets(write(answering(16), 16, `rep${i}-a`, 'verse', `song${i}`).stabs);
-      const other = onsets(write(answering(16), 16, `rep${i}-b`, 'verse', `song${i}`).stabs);
-      const answers = first.filter((o) => o.length > 0).map(rhythm);
-      for (let j = 1; j < answers.length / 2; j++) expect(answers[j]).not.toBe(answers[j - 1]);
-      expect(answers.slice(answers.length / 2)).toEqual(answers.slice(0, answers.length / 2));
-      expect(other.map(rhythm)).toEqual(first.map(rhythm));
-    }
-  });
-
-  it('neighbouring answers differ in rhythm even when their rooms differ', () => {
-    // If I was boss's verse: answers in bars 1, 2, 3 and 6 with 1, 1, 3.5 and 1.5 beats of room (bars 4–5, 7–8 sung)
-    const leadBars = lead(8, [[0, 3], [4, 7], [8, 10], [13.5, 16], [16, 20], [20, 22], [23.5, 24], [24, 28], [28, 32]]);
-    for (let i = 0; i < 40; i++) {
-      const answers = onsets(write(leadBars, 8, `nb${i}`, 'verse', `nbs${i}`).stabs).filter((o) => o.length > 0).map((o) => o.map((h) => h % 1).join(','));
-      for (let j = 1; j < answers.length; j++) expect(answers[j], answers.join(' | ')).not.toBe(answers[j - 1]);
     }
   });
 

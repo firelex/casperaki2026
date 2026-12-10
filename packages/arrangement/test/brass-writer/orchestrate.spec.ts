@@ -90,6 +90,31 @@ describe('fresh songs and the brass writer', () => {
     }
   }, 240_000);
 
+  it('every section of a type plays the brass of its first one, without the notes its singer sings over', () => {
+    let compared = 0;
+    for (const genre of ['schlager', 'latin'] as const) {
+      for (const song of songsOf(genre, genre === 'latin' ? 100 : 120).filter(hasBrass)) {
+        const byType = new Map<string, string[]>();
+        for (const seg of song.songStructure) byType.set(seg.name.replace(/\d+$/u, ''), [...(byType.get(seg.name.replace(/\d+$/u, '')) ?? []), seg.name]);
+        for (const names of byType.values()) {
+          const playing = names.filter((n) => song.arrangement[n]!.instruments['PopBrass']);
+          if (playing.length < 2) continue;
+          const [first, ...rest] = playing;
+          for (const track of ['PopBrass', 'PopBrass Long']) {
+            const hits = (name: string) => (song.arrangement[name]!.overrides[track]?.bars ?? []).flatMap((b, i) => Object.entries(b.notes ?? {}).map(([k, evs]) => `${i * 4 + Number(k)}x${(evs as unknown[]).length}`));
+            const source = new Set(hits(first!));
+            for (const name of rest) {
+              if (song.songStructure.find((s) => s.name === name)!.bars.length !== song.songStructure.find((s) => s.name === first)!.bars.length) continue;
+              compared++;
+              for (const h of hits(name)) expect(source.has(h), `${genre} ${name} ${track} ${h} not in ${first}`).toBe(true);
+            }
+          }
+        }
+      }
+    }
+    expect(compared).toBeGreaterThan(10);
+  }, 240_000);
+
   it('the brass plays: at least 3 Latin songs in 5 have brass notes in their choruses (a chorus sung without a breath gets none)', () => {
     const withNotes = songsOf('latin', 100).filter((song) => {
       const chorus = song.songStructure.find((s) => s.name.startsWith('chorus'))!;

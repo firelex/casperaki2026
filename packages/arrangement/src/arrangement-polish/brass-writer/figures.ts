@@ -80,8 +80,8 @@ export function placeFigure(f: Figure, given: readonly number[], rng: Rng): Plac
   const voicing = f.transpose ? given.map((d) => d + f.transpose!) : given;
   switch (f.kind) {
     case 'shortStab': {
-      // one, two or three hits half a beat apart ("ba", "ba-dap", "ba-da-dap"): the earlier ones clipped (owner
-      // 2026-12-10: "it could be single, double or even triple")
+      // one, two or three hits ("it could be single, double or even triple", owner 2026-12-10), each sounding until the
+      // next or a short stab's length (not clipped: "the double and triple patterns feel rushed")
       const hits = f.rhythm?.length ?? f.hits ?? 1;
       if (hits < 1 || hits > 3) throw new Error(`brass writer: a short stab has 1 to 3 hits, not ${hits}`);
       const offsets = f.rhythm ?? Array.from({ length: hits }, (_, i) => i * EIGHTH);
@@ -89,7 +89,7 @@ export function placeFigure(f: Figure, given: readonly number[], rng: Rng): Plac
         throw new Error(`brass writer: the stab's hits [${offsets.join(', ')}] do not fit in ${f.room} beats of room`);
       }
       return offsets.flatMap((o, i) =>
-        chordOf(voicing, 'stabs', f.at + o, i < hits - 1 ? Math.min(SIXTEENTH, offsets[i + 1]! - o) : Math.min(SHORT, f.room - o)),
+        chordOf(voicing, 'stabs', f.at + o, Math.min(SHORT, (i < hits - 1 ? offsets[i + 1]! : f.room) - o)),
       );
     }
     case 'longStab':

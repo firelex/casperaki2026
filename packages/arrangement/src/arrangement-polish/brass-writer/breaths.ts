@@ -34,6 +34,8 @@ export interface Breath {
   readonly periodOrder: number;
   /** Beats from the section's start where the line's last note starts (a held note: lineEnd - lastNoteStart). */
   readonly lastNoteStart: number;
+  /** Where the line's notes start, in order (beats from the section's start): a double or triple echoes their rhythm. */
+  readonly lineOnsets: readonly number[];
 }
 
 /** Bars in a period: two 4-bar phrases, the span the answers' shape and rhythms repeat over. */
@@ -56,10 +58,14 @@ export function breaths(lead: readonly VocalBar[], bars: number): Breath[] {
   const starts = noteStarts(lead);
   const end = bars * BEATS_PER_BAR;
   const out: Breath[] = [];
+  // a line runs from the previous breath (a gap of a beat or more) to this one, short gaps inside it included
+  let lineStart = spans[0]?.[0] ?? 0;
   spans.forEach(([, lineEnd], i) => {
     const next = Math.min(spans[i + 1]?.[0] ?? end, end);
     const gap = next - lineEnd;
     if (gap < MIN_GAP - EPS) return;
+    const thisLine = lineStart;
+    lineStart = next;
     const at = Math.ceil(lineEnd - EPS);
     const room = next - at;
     if (room < MIN_ROOM - EPS) return;
@@ -73,7 +79,8 @@ export function breaths(lead: readonly VocalBar[], bars: number): Breath[] {
     const order = middles((b) => b.phrase === phrase);
     const periodOrder = middles((b) => Math.floor(b.phrase / 2) === period);
     const lastNoteStart = Math.max(...starts.filter((s) => s < lineEnd - EPS));
-    out.push({ at, room, gap, place, lineEnd, phrase, order, periodOrder, lastNoteStart });
+    const lineOnsets = [...new Set(starts.filter((s) => s >= thisLine - EPS && s < lineEnd - EPS))].sort((x, y) => x - y);
+    out.push({ at, room, gap, place, lineEnd, phrase, order, periodOrder, lastNoteStart, lineOnsets });
   });
   return out;
 }

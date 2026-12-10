@@ -65,9 +65,31 @@ export function hitsFor(phrase: number, order: number, room: number): number {
  *  too mechanical"): off-beats, sixteenth pushes, a 3-3-2 triple. */
 export const SYNCOPATED: Readonly<Record<number, readonly (readonly number[])[]>> = {
   1: [[0.5], [0.75], [0]],
-  2: [[0, 0.75], [0.5, 0.75], [0.5, 1.5], [0.75, 1.5]],
-  3: [[0, 0.75, 1.25], [0.5, 0.75, 1.5], [0, 0.5, 1.25], [0.5, 1.25, 1.5]],
 };
+
+/** Where nobody sings (no melody to echo), a double's and a triple's rhythm: unhurried, a beat and a half and a beat
+ *  apart. */
+const UNSUNG_HITS: Readonly<Record<number, readonly number[]>> = { 2: [0, 1.5], 3: [0, 1, 1.5] };
+
+/** The closest two hits of a double or triple may be (beats): "the double and triple patterns feel rushed" (an echo of
+ *  an eighth-note melody at half a beat still did). */
+export const MIN_HIT_GAP = 1;
+
+/** A double or triple that echoes the line just sung (owner 2026-12-10: "less mechanical and more in tune with the
+ *  melody"): the rhythm of its last `hits` notes (each at least MIN_HIT_GAP from the next), moved by whole beats to
+ *  start once the line has ended, so each hit keeps its note's place in the beat. Undefined when the line has too few
+ *  notes or the echo does not fit before the next line. */
+export function echoOf(b: Breath, hits: number): { at: number; rhythm: number[] } | undefined {
+  const picked: number[] = [];
+  for (const onset of [...b.lineOnsets].reverse()) {
+    if (picked.length === 0 || picked[0]! - onset >= MIN_HIT_GAP - 1e-9) picked.unshift(onset);
+    if (picked.length === hits) break;
+  }
+  if (picked.length < hits) return undefined;
+  const at = picked[0]! + Math.ceil(b.lineEnd - picked[0]! - 1e-9);
+  const rhythm = picked.map((o) => o - picked[0]!);
+  return fits(b.at + b.room - at, roomForRhythm(rhythm)) ? { at, rhythm } : undefined;
+}
 
 /** A song's order of the syncopated rhythms for `hits` hits: drawn once per song, so every verse answers alike. */
 function rhythmOrder(hits: number, songRng: Rng): (readonly number[])[] {
@@ -75,15 +97,22 @@ function rhythmOrder(hits: number, songRng: Rng): (readonly number[])[] {
   return SYNCOPATED[hits]!.map((r) => [rng.next(), r] as const).sort((x, y) => x[0] - y[0]).map(([, r]) => r);
 }
 
-/** A short answer at `at` with `room`: in a chorus straight hits half a beat apart from the beat (the owner likes it);
- *  elsewhere the song's syncopated rhythms in turn, the `periodOrder`-th answer of its 8 bars taking the next one that
- *  fits and differs from the answer before (one rhythm alone fitting may repeat), so the next 8 bars repeat them. As many hits as fit (hitsFor). */
-function shortAnswer(at: number, room: number, phrase: number, order: number, periodOrder: number, ctx: FigureContext): Figure {
-  if (ctx.sectionType === 'chorus') return { kind: 'shortStab', at, room, hits: hitsFor(phrase, order, room) };
+/** A short answer to breath `b` (sung) or at the start of bar `at` (nobody sings), with `room`. Its hits (hitsFor): a
+ *  double or triple echoes the line just sung (echoOf), or where nobody sings plays UNSUNG_HITS; where that does not
+ *  fit, fewer hits. A single plays on the beat after the line in a chorus (the owner likes it), elsewhere the song's
+ *  syncopated singles in turn, the `periodOrder`-th of its 8 bars taking the next that fits and differs from the
+ *  answer before (one alone fitting may repeat), so the next 8 bars repeat them. */
+function shortAnswer(b: Breath | undefined, at: number, room: number, phrase: number, order: number, periodOrder: number, ctx: FigureContext): Figure {
+  for (let hits = hitsFor(phrase, order, Infinity); hits >= 2; hits--) {
+    if (b) {
+      const echo = echoOf(b, hits);
+      if (echo) return { kind: 'shortStab', at: echo.at, room: b.at + b.room - echo.at, rhythm: echo.rhythm };
+    } else if (fits(room, roomForRhythm(UNSUNG_HITS[hits]!))) return { kind: 'shortStab', at, room, rhythm: UNSUNG_HITS[hits]! };
+  }
+  if (ctx.sectionType === 'chorus') return { kind: 'shortStab', at, room };
   const last = ctx.answered[ctx.answered.length - 1];
-  for (let hits = hitsFor(phrase, order, Infinity); hits >= 1; hits--) {
-    const fitting = rhythmOrder(hits, ctx.songRng).filter((r) => fits(room, roomForRhythm(r)));
-    if (fitting.length === 0) continue;
+  const fitting = rhythmOrder(1, ctx.songRng).filter((r) => fits(room, roomForRhythm(r)));
+  if (fitting.length > 0) {
     // the turn's rhythm, or the next one along where it would repeat the answer before
     const turn = periodOrder % fitting.length;
     const pick = [...fitting.slice(turn), ...fitting.slice(0, turn)].find((r) => r !== last) ?? fitting[turn]!;
@@ -95,7 +124,7 @@ function shortAnswer(at: number, room: number, phrase: number, order: number, pe
 
 /** A held note this long (beats) lets a phrase end's long figure come in under it, over its last HELD_TAIL beats at
  *  most. */
-const HELD = 1.5;
+export const HELD = 1.5;
 export const HELD_TAIL = 2;
 
 /** Where a phrase end's figure comes in (owner 2026-12-10: the verse's long brass "comes too late"): under a held last
@@ -120,7 +149,7 @@ const schlagerVariant = (name: string, weight: number, slideChance: number): Bra
     // end may get a short rising run into the next line (the reference's bars 7–8).
     sung: (b, ctx) => {
       const { rng } = ctx;
-      if (b.place === 'middle') return [shortAnswer(b.at, b.room, b.phrase, b.order, b.periodOrder, ctx)];
+      if (b.place === 'middle') return [shortAnswer(b, b.at, b.room, b.phrase, b.order, b.periodOrder, ctx)];
       if (b.gap >= BEATS_PER_BAR && fits(b.room, 1) && rng.next() < 0.5) return [{ kind: 'run', at: b.at, room: b.room }];
       const early = comeIn(b);
       return [end(early.at, early.room, rng)];
@@ -130,7 +159,7 @@ const schlagerVariant = (name: string, weight: number, slideChance: number): Bra
       const { bars, rng } = ctx;
       return Array.from({ length: bars }, (_, bar) =>
         phrasePlace(bar, bars) === 'middle'
-          ? shortAnswer(bar * BEATS_PER_BAR, BEATS_PER_BAR, Math.floor(bar / PHRASE_BARS), bar % PHRASE_BARS, Math.floor((bar % PERIOD_BARS) / PHRASE_BARS) * (PHRASE_BARS - 1) + (bar % PHRASE_BARS), ctx)
+          ? shortAnswer(undefined, bar * BEATS_PER_BAR, BEATS_PER_BAR, Math.floor(bar / PHRASE_BARS), bar % PHRASE_BARS, Math.floor((bar % PERIOD_BARS) / PHRASE_BARS) * (PHRASE_BARS - 1) + (bar % PHRASE_BARS), ctx)
           : end(bar * BEATS_PER_BAR, BEATS_PER_BAR, rng),
       );
     },
