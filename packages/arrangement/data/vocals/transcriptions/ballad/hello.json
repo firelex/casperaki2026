@@ -7,6 +7,78 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 80,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 9,
+      "notes": "Opening sung partial measure and first narrative phrase."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First lyric after the forward repeat, with a pre-chorus pickup."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "First buildup, with a pickup into the segno in the last bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First half of the refrain, starting at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Second half plus two measures from the first ending that complete its sung phrase."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Final measure of the first ending carries the pickup back to the repeated verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Return to the forward repeat using the second printed lyric."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Second printed lyric of the buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First half of the refrain after the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Second half followed by the second ending's opening measure. The wordless bridge has a pickup here."
+    },
+    {
+      "type": "Bridge",
+      "bars": 7,
+      "notes": "Wordless middle section. D.S. al Coda at the end."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno for the first half of the final refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Second half of the refrain followed by the sung coda cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Two printed accompaniment bars ending in a fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

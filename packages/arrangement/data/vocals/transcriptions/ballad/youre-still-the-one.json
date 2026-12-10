@@ -7,6 +7,53 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 80,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "First lyric starts in the first bar of this lead sheet."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Closing bar holds the echo pickup into the chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Starts at the segno and takes the first ending before repeating."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Second printed lyric over the same opening melody."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Return of the buildup and sung echo pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Takes the second ending this time. The last sustained word is followed by a short title echo."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Instrumental passage with sung pickup in the D.S. al Coda bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno. Take To Coda just before the ending bar. The first bar of the coda supplies the final word."
+    },
+    {
+      "type": "Outro",
+      "bars": 3,
+      "notes": "The final tag reprises the opening melody and sustains the last note."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

@@ -7,6 +7,74 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 96,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Four printed bars over the tonic pedal. The fourth contains the first verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First lyric at the forward repeat. The last bar contains the chorus pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "key": "F",
+      "notes": "Relative-major refrain. First ending contains the pickup to the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "key": "Dm",
+      "notes": "Second printed lyric after the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "key": "F",
+      "notes": "First eight bars of the second refrain, taking the second ending with a pickup to the contrasting phrase."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Short contrasting vocal phrase from the second ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "key": "Dm",
+      "notes": "Tonic pedal and reprise of the introduction's chord figure."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Guitar part is explicitly marked in the score and leads into the next chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "key": "F",
+      "notes": "Written-out return to the relative-major refrain, with an extended vocal response."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 3,
+      "notes": "Last line of the extended vocal response."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 5,
+      "key": "Dm",
+      "notes": "Chord figure returns to the tonic pedal. Pickup into the verse reprise in its last bar."
+    },
+    {
+      "type": "Outro",
+      "bars": 17,
+      "notes": "Opening verse fragments return, followed by repeated vocal tags and a fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

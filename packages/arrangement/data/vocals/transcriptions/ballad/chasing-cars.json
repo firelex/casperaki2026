@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 104,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 2,
+      "notes": "Two empty vocal measures over the opening chord."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First printed lyric at the forward repeat. The chorus pickup is in the final bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "First statement of the refrain after its pickup."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "First ending before the backward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed lyric after returning to the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Refrain before taking the second ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Second ending opens into the contrasting extension of the refrain. Includes the lead-in and the rests before the third verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Third verse is written out after the second ending. The chorus pickup is in its final bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return of the main refrain, including the pickup to its extension."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Extended refrain. The bridge pickup is in the last bar."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Two written-out phrases over the established accompaniment. The last bar includes a pickup to the closing chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Final short statement of the main refrain."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Two printed bars of accompaniment following the final vocal."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

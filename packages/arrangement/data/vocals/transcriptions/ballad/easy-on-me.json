@@ -7,6 +7,58 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 76,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 9,
+      "notes": "Includes the one-beat opening pickup and eight complete measures."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 2,
+      "notes": "Short lead-in. The title pickup comes in the final bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "The eight-bar main refrain is followed by the written-out title tag."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Passage marked instrumental. The second verse picks up during its last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second verse after the pickup."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 1,
+      "notes": "Short lead-in to the second refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "The segno is at the start of this refrain. It includes the more extended title ending. Pass To Coda on this visit."
+    },
+    {
+      "type": "Bridge",
+      "bars": 5,
+      "notes": "Contrasting four-bar sung passage and one bar of vocal carryover with the chorus pickup. D.S. al Coda follows."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Return to the segno through To Coda, then two coda bars that complete the title refrain."
+    },
+    {
+      "type": "Outro",
+      "bars": 3,
+      "notes": "Closing passage is marked instrumental."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

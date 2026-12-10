@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 122,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 9,
+      "notes": "Includes the short sung pickup before the forward repeat, followed by the first printed lyric."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Four-bar buildup. The first words pick up from the previous section."
+    },
+    {
+      "type": "Chorus",
+      "bars": 14,
+      "notes": "Twelve-bar main refrain plus the two-bar title comparison. The segno is at the start and To Coda is at the end of the main refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "First ending completes the hook and includes the second verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric after the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Second printed lyric of the buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 14,
+      "notes": "Same refrain and tag, passing To Coda again."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "The second ending extends the hook before the breakdown."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Breakdown reprises the pre-chorus. D.S. al Coda returns to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Twelve bars from the segno, then a four-bar coda variant of the title comparison."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Two written-out hook cycles finish the coda, including the final bar without vocal."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

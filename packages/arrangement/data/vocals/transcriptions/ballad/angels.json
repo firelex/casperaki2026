@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 76,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "One full printed measure of accompaniment."
+    },
+    {
+      "type": "Verse",
+      "bars": 13,
+      "notes": "The vocal enters in measure 2. Includes the last A bar, where the pre-chorus pickup begins."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Four bars beginning on D. The title of the first chorus is approached from this passage."
+    },
+    {
+      "type": "Chorus",
+      "bars": 11,
+      "notes": "Includes the initial E pickup bar. The segno is at the second bar of this entry. Pass the To Coda mark on this first visit."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "One printed bar of accompaniment before the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 9,
+      "notes": "Shortened second verse, ending with the pickup to the D passage."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Written-out variant with the chorus pickup in the last bar. D.S. al Coda follows."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Return to the segno. Take the coda jump immediately after the last sung phrase."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Coda begins with the passage marked Solo. Take the first ending and repeat from the B minor chord."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 6,
+      "notes": "Return to the marked repeat and play to the second ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "The second ending leads into the final written-out chorus. Includes the pickup and the closing fermata bar."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,58 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 72,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Starts with the voice in the first printed measure."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Second lyric with the verse tune. The final bar carries the pickup to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "First refrain including the landing bar on B-flat. Pass To Coda on this visit."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Third verse, with the pickup back to the chorus in the final D.S. al Coda bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno. At To Coda, take the separately printed landing on B-flat."
+    },
+    {
+      "type": "Other",
+      "bars": 1,
+      "notes": "First coda bar completes the preceding chorus."
+    },
+    {
+      "type": "Bridge",
+      "bars": 7,
+      "notes": "First lyric under the bridge's forward repeat."
+    },
+    {
+      "type": "Bridge",
+      "bars": 7,
+      "notes": "Second lyric under the same notation after the backward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Final chorus is written out after the bridge."
+    },
+    {
+      "type": "Outro",
+      "bars": 3,
+      "notes": "The final vocal tag takes up the last phrase of the chorus and closes with a fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

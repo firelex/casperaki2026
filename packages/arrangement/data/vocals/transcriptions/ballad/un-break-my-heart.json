@@ -7,6 +7,71 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 66,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric in B minor. The first chorus pickup falls in the final verse bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "key": "Dm",
+      "notes": "Modulation at the segno to D minor. Pass the To Coda mark on the first visit."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "First ending leads back to the opening verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "key": "Bm",
+      "notes": "Second printed lyric in the original key."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "key": "Dm",
+      "notes": "Return to the D minor refrain, followed by the second ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "The second ending's short bar moves toward the instrumental key change."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "key": "G#m",
+      "timeSignature": "4/4",
+      "notes": "Contrasting instrumental passage begins after the change of key signature."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "key": "Bm",
+      "notes": "Short reprise of lines from the opening verse in B minor. The next refrain picks up in the D.S. al Coda bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "key": "Dm",
+      "notes": "Five bars from the segno followed by the first coda bar, which completes the phrase."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 6,
+      "notes": "Written-out title tags and sustained phrase over the chorus progression."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Four-bar written repeat unit marked repeat ad libitum and fade."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 70,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Three chordal measures and a fourth measure with the first vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First sung stanza. The following stanza picks up in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second sung stanza from the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Six shared chorus measures and the first ending's opening bar, which completes the held title line."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "The remainder of the first ending. The third stanza picks up in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Third lyric after returning to the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Return to the chorus, then take the second ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "The second ending is marked guitar solo."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "First sung statement over the guitar figure."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Second statement with different words and harmony in its middle line."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Final written-out chorus closes on a fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
