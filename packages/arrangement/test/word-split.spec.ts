@@ -37,14 +37,14 @@ describe('written word splits', () => {
       carry: 'car-ry', // a double consonant is shared
       into: 'in-to',
       speakers: 'spea-kers',
-      every: 'e-ve-ry', // three sung syllables in the dictionary
+      every: 'e-vry', // always sung short (owner 2026-12-10), in the dictionary e-ve-ry
     };
     for (const [w, s] of Object.entries(expected)) expect(split(w), w).toBe(s);
   });
 
   it('sung contractions show the contracted spelling', () => {
-    // "every" sung on two notes ("ev'ry"): the dropped vowel letter disappears, its consonant joins the next part.
-    // The short forms come from written-lyrics' sung-contraction lists; the attach test checks "every" on 2 notes.
-    expect(pronounce('every')!.syllables).toEqual(['e', 've', 'ry']);
+    // "every" is always sung "ev'ry" (owner 2026-12-10: "nobody says e-ve-ry"): the dropped vowel letter disappears,
+    // its consonant joins the next part.
+    expect(pronounce('every')!.syllables).toEqual(['e', 'vry']);
   });
 });

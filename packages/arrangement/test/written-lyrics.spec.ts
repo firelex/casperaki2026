@@ -209,6 +209,12 @@ describe('attaching lines to notes', () => {
     expect(sung(attachWrittenLyrics(segment([1, 1, 2]), ['every day']))).toEqual(['0.0:1:E-', '1.0:1:vry', '2.0:2:Day']);
   });
 
+  it('"every" is always sung short (owner 2026-12-10: "nobody says e-ve-ry")', () => {
+    // Lyrics first (the rhythm cut to the words, one note per syllable): "every day" is three notes, sung E-vry Day.
+    expect(sung(attachWrittenLyrics(segment([1, 1, 2]), ['every day'], true))).toEqual(['0.0:1:E-', '1.0:1:vry', '2.0:2:Day']);
+    expect(() => attachWrittenLyrics(segment([1, 1, 1, 1]), ['every day'], true)).toThrow(/does not fit/u);
+  });
+
   it('holds a syllable over a spare note', () => {
     const out = attachWrittenLyrics(segment([0.5, 0.5, 0.5, 0.5, 1, 1]), ['oh my love so true']);
     expect(sung(out).filter((s) => s.endsWith(`:${HELD_SYLLABLE}`))).toHaveLength(1);
@@ -360,7 +366,8 @@ describe('sung pronunciations', () => {
     expect(pronounce('around')!.phones).toEqual([['AH0'], ['R', 'AW1', 'N', 'D']]);
     expect(pronounceLine("that I'm still around")[3]!.phones).toEqual([['AH0'], ['R', 'AW1', 'N', 'D']]);
     expect(pronounce('career')!.phones).toEqual([['K', 'AH0'], ['R', 'IH1', 'R']]);
-    expect(pronounce('every')!.phones).toEqual([['EH1'], ['V', 'AH0'], ['R', 'IY0']]);
+    // ("every" would be ev-uh-ry, but it is always sung short: ev-ry, owner 2026-12-10)
+    expect(pronounce('every')!.phones).toEqual([['EH1'], ['V', 'R', 'IY0']]);
     expect(pronounce('around')!.stress).toEqual([0, 1]);
     // an "er" before a consonant stays
     expect(pronounce('perfect')!.phones[0]).toEqual(['P', 'ER0']);

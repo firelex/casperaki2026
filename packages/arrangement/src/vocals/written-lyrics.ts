@@ -149,7 +149,11 @@ export function pronounce(word: string): Pronunciation | undefined {
   if (INITIALISM.test(key.replace(/\.$/u, ''))) {
     return pronunciation(key, phones, { parts: written, vowels: written.map((part) => (/^[aeiouy]/u.test(part) ? { from: 0, to: 0 } : null)) }, stressPhones);
   }
-  return pronunciation(key, phones, splitWord(key, phones), stressPhones);
+  const full = pronunciation(key, phones, splitWord(key, phones), stressPhones);
+  if (!ALWAYS_SHORT.has(key)) return full;
+  const short = shortForm(key, full);
+  if (!short) throw new Error(`written lyrics: "${key}" is always sung short but has no short form`);
+  return short;
 }
 
 const StressShiftsSchema = z
@@ -258,6 +262,11 @@ interface ParsedWord {
 const MERGE_LAST = new Set(['fire', 'fires', 'desire', 'higher', 'liar', 'hour', 'hours', 'our', 'flower', 'flowers', 'power', 'powers', 'tower', 'shower', 'tired', 'being', 'prayer', 'player', 'layer', 'quiet', 'diamond', 'diamonds', 'violet', 'science', 'lion']);
 const DROP_INNER = new Set(['every', 'everything', 'everyone', 'everybody', 'everywhere', 'everyday', 'different', 'difference', 'family', 'families', 'memory', 'memories', 'favorite', 'history', 'mystery', 'chocolate', 'evening', 'camera', 'natural', 'general', 'several', 'interest', 'interesting', 'separate', 'temperature', 'comfortable', 'average', 'beautiful', 'heaven', 'heavenly', 'easily', 'restaurant', 'vegetable', 'traveling', 'wandering', 'wondering', 'whispering', 'listening', 'opening', 'shimmering', 'glittering', 'flickering', 'trembling']);
 
+/** Words only ever sung short, whatever the notes (owner 2026-12-10: "nobody says e-ve-ry"): "ev-ry" (the dictionary's
+ *  compounds are short already: ev-ry-thing, ev-ry-bo-dy).
+ *  Their short form is their pronunciation, so a lyrics-first rhythm gives them one note fewer. */
+const ALWAYS_SHORT = new Set(['every']);
+
 function isVowel(ph: string): boolean {
   return /\d$/u.test(ph);
 }
@@ -296,7 +305,8 @@ function parseLine(text: string): { words: ParsedWord[]; unknown: string[] } {
       continue;
     }
     const key = dictionaryKey(word)!;
-    const short = shortForm(key, p);
+    // An always-short word is already short (pronounce): it has no shorter form.
+    const short = ALWAYS_SHORT.has(key) ? undefined : shortForm(key, p);
     words.push({ word, key, p, ...(short ? { short } : {}) });
   }
   return { words, unknown };
