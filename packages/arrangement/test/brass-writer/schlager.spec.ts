@@ -144,7 +144,7 @@ describe('Schlager brass in a sung section', () => {
   });
 });
 
-describe('Schlager verse answers, from the line\'s key notes (owner 2026-12-10)', () => {
+describe('Schlager verse answers (owner 2026-12-10)', () => {
   /** A verse's stab onsets per bar (beats within the bar). */
   const verse = (notes: [number, number][], seed = 'k') => {
     const rng = createRng(seed);
@@ -165,28 +165,28 @@ describe('Schlager verse answers, from the line\'s key notes (owner 2026-12-10)'
     expect(keyNotes([{ at: 1, duration: 1 }, { at: 2.5, duration: 0.5 }, { at: 3, duration: 0.5 }])).toEqual([1, 3]);
   });
 
-  it('a line landing on the beat is answered off the beat; one landing off the beat, on the beat', () => {
-    // bar 2 (index 1): lands on beat 3 (index 2), held a beat: ends on beat 4 → the answer on the "and" of 4
-    expect(verse([...sungThrough(0), ...line(1, 2, 1), ...sungThrough(2), ...sungThrough(3), ...sungThrough(4), ...sungThrough(5), ...sungThrough(6), ...sungThrough(7)])[1]).toEqual([3.5]);
-    // lands on the "and" of 3 for half a beat: ends on beat 4 → the answer on beat 4
-    expect(verse([...sungThrough(0), ...line(1, 2.5, 0.5), ...sungThrough(2), ...sungThrough(3), ...sungThrough(4), ...sungThrough(5), ...sungThrough(6), ...sungThrough(7)])[1]).toEqual([3]);
-  });
-
-  it("a double plays the rhythm of the line's key notes, from the opposite place in the beat", () => {
-    // bars 1–4 sung through; bar 5 (index 4, the second phrase's first answer: a double): a long note on beat 1,
-    // eighths, landing on beat 3 for half a beat (key notes 0 and 2, two beats apart); it ends on 2.5, so the double
-    // starts off the beat on 3.5 and its second hit two beats later, on the next bar's 1.5, before the next line (2)
-    const fifth: [number, number][] = [[16, 17], [17, 17.5], [17.5, 18], [18, 18.5]];
-    const out = verse([...sungThrough(0), ...sungThrough(1), ...sungThrough(2), ...sungThrough(3), ...fifth, [22, 24], ...sungThrough(6), ...sungThrough(7)]);
-    expect(out[4]).toEqual([3.5]);
-    expect(out[5]).toEqual([1.5]);
+  it('a verse answers as a chorus does (owner 2026-12-10: "use the chorus rule in the verse")', () => {
+    const spans: [number, number][] = [];
+    for (let bar = 0; bar < 8; bar++) {
+      if (bar % 4 === 0 || bar % 4 === 3) spans.push([bar * 4, bar * 4 + 4]);
+      // no line repeats (a verse repeats a repeated line's answer; a chorus does not)
+      if (bar % 4 === 1) spans.push(...line(bar, bar < 4 ? 1.5 : 1, 0.5));
+      if (bar % 4 === 2) spans.push(...line(bar, bar < 4 ? 2 : 2.5, 0.5));
+    }
+    for (let i = 0; i < 10; i++) {
+      const rng = createRng(`same${i}`);
+      const write = (sectionType: 'verse' | 'chorus') =>
+        writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: lead(8, spans), sectionType, solo: false, rng: rng.fork('s'), songRng: createRng(`same${i}-song`) });
+      expect(write('verse').stabs).toEqual(write('chorus').stabs);
+    }
   });
 
   it('a repeated line gets the same answer as the first time, even where the build would add hits', () => {
-    // bars 2 and 3 (index 1, 2) sing the same line: the second would be a double, it repeats the first's single
+    // bars 2 and 3 (index 1, 2) sing the same line: the second would be a double, it repeats the first's single (on
+    // the beat after the line, as in a chorus)
     const out = verse([...sungThrough(0), ...line(1, 2, 1), ...line(2, 2, 1), ...sungThrough(3), ...sungThrough(4), ...sungThrough(5), ...sungThrough(6), ...sungThrough(7)]);
-    expect(out[1]).toEqual([3.5]);
-    expect(out[2]).toEqual([3.5]);
+    expect(out[1]).toEqual([3]);
+    expect(out[2]).toEqual([3]);
   });
 });
 

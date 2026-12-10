@@ -20,7 +20,7 @@ export interface FigureContext {
   readonly songRng: Rng;
   /** The rhythms of the section's short answers so far, in order (a neighbour must not repeat the last one). */
   readonly answered: (readonly number[])[];
-  /** A verse's answers so far, by the key-note rhythm of the line they answered (a repeated line repeats its answer):
+  /** A verse's answers so far, by the key-note shape of the line they answered (a repeated line repeats its answer):
    *  where the answer starts after the line's landing note, and its rhythm. */
   readonly repeats: Map<string, { readonly offset: number; readonly rhythm: readonly number[] }>;
 }
@@ -102,8 +102,8 @@ function rhythmOrder(hits: number, songRng: Rng): (readonly number[])[] {
 
 /** A short answer to breath `b` (sung) or at the start of bar `at` (nobody sings), with `room`. Its hits (hitsFor): a
  *  double or triple echoes the line just sung (echoOf), or where nobody sings plays UNSUNG_HITS; where that does not
- *  fit, fewer hits. A single plays on the beat after the line in a chorus (the owner likes it), elsewhere the song's
- *  syncopated singles in turn, the `periodOrder`-th of its 8 bars taking the next that fits and differs from the
+ *  fit, fewer hits. A single plays on the beat after a sung line (the chorus rule, in every section); where nobody
+ *  sings, the song's syncopated singles in turn, the `periodOrder`-th of its 8 bars taking the next that fits and differs from the
  *  answer before (one alone fitting may repeat), so the next 8 bars repeat them. */
 function shortAnswer(b: Breath | undefined, at: number, room: number, phrase: number, order: number, periodOrder: number, ctx: FigureContext): Figure {
   for (let hits = hitsFor(phrase, order, Infinity); hits >= 2; hits--) {
@@ -112,7 +112,7 @@ function shortAnswer(b: Breath | undefined, at: number, room: number, phrase: nu
       if (echo) return { kind: 'shortStab', at: echo.at, room: b.at + b.room - echo.at, rhythm: echo.rhythm };
     } else if (fits(room, roomForRhythm(UNSUNG_HITS[hits]!))) return { kind: 'shortStab', at, room, rhythm: UNSUNG_HITS[hits]! };
   }
-  if (ctx.sectionType === 'chorus') return { kind: 'shortStab', at, room };
+  if (b || ctx.sectionType === 'chorus') return { kind: 'shortStab', at, room };
   const last = ctx.answered[ctx.answered.length - 1];
   const fitting = rhythmOrder(1, ctx.songRng).filter((r) => fits(room, roomForRhythm(r)));
   if (fitting.length > 0) {
@@ -137,14 +137,10 @@ export function keyNotes(notes: readonly LineNote[]): number[] {
 const lineShape = (b: Breath): string =>
   `${keyNotes(b.lineNotes).map((k) => `${k - b.lastNoteStart}@${k % BEATS_PER_BAR}`).join(',')}|${b.lineEnd - b.lastNoteStart}`;
 
-/** A verse's answer to a breath (owner 2026-12-10, the theory):
- *  - the brass plays opposite the singer: a line landing on the beat is answered off the beat (half a beat after the
- *    first whole beat past the line's end), one landing off the beat on that beat;
- *  - a double or triple plays the rhythm of the line's last key notes (each MIN_HIT_GAP apart at least) from there;
- *    as many hits as hitsFor asks and the room holds;
- *  - a line repeating an earlier one of the section (its key-note rhythm, place in the bar and landing) gets that
- *    line's answer, where it fits; that wins over hitsFor's build.
- *  Where an off-beat single does not fit, it plays on the beat. */
+/** A sung answer outside the chorus: the chorus rule (shortAnswer; owner 2026-12-10: "use the chorus rule in the
+ *  verse"), except that a line repeating an earlier one of the section (its key-note rhythm, place in the bar and
+ *  landing) gets that line's answer where it fits, which wins over hitsFor's build (owner: "where we have lines repeat,
+ *  the patterns should also repeat"). */
 function verseAnswer(b: Breath, ctx: FigureContext): Figure {
   const next = b.at + b.room;
   const shape = lineShape(b);
@@ -153,25 +149,10 @@ function verseAnswer(b: Breath, ctx: FigureContext): Figure {
     const at = b.lastNoteStart + earlier.offset;
     if (at >= b.lineEnd - 1e-9 && fits(next - at, roomForRhythm(earlier.rhythm))) return { kind: 'shortStab', at, room: next - at, rhythm: earlier.rhythm };
   }
-  const onBeat = Math.abs(b.lastNoteStart - Math.round(b.lastNoteStart)) < 1e-9;
-  const beat = Math.ceil(b.lineEnd - 1e-9);
-  const start = beat + (onBeat ? 0.5 : 0);
-  const keys = keyNotes(b.lineNotes);
-  const answer = (at: number, rhythm: readonly number[]): Figure => {
-    if (!earlier) ctx.repeats.set(shape, { offset: at - b.lastNoteStart, rhythm });
-    return { kind: 'shortStab', at, room: next - at, rhythm };
-  };
-  for (let hits = hitsFor(b.phrase, b.order, Infinity); hits >= 1; hits--) {
-    const picked: number[] = [];
-    for (const k of [...keys].reverse()) {
-      if (picked.length === 0 || picked[0]! - k >= MIN_HIT_GAP - 1e-9) picked.unshift(k);
-      if (picked.length === hits) break;
-    }
-    if (picked.length < hits) continue;
-    const rhythm = picked.map((k) => k - picked[0]!);
-    if (fits(next - start, roomForRhythm(rhythm))) return answer(start, rhythm);
-  }
-  return answer(beat, [0]);
+  const f = shortAnswer(b, b.at, b.room, b.phrase, b.order, b.periodOrder, ctx);
+  const rhythm = f.rhythm ?? Array.from({ length: f.hits ?? 1 }, (_, i) => i * 0.5);
+  if (!earlier) ctx.repeats.set(shape, { offset: f.at - b.lastNoteStart, rhythm });
+  return f;
 }
 
 /** A held note this long (beats) lets a phrase end's long figure come in under it, over its last HELD_TAIL beats at
