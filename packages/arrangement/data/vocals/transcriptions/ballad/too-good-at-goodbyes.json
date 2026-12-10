@@ -7,6 +7,68 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 92,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First verse. The next phrase picks up in its final bar."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "First buildup, ending with the pickup to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Refrain begins at the segno."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Echoed title hook and a one-bar turnaround into the next verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second verse."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Written-out return of the buildup. D.S. al Coda at the end."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno and take the coda jump after the refrain and its shared title hook."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 3,
+      "notes": "Title hook heard before taking the coda jump."
+    },
+    {
+      "type": "Bridge",
+      "bars": 5,
+      "notes": "First coda passage, with a changed title response."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "First pass through the repeated title-hook passage in the coda, taking the first ending."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Second pass, taking the alternate ending with the final chorus pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Final written-out refrain closes with a sustained vocal and ritardando."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

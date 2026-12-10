@@ -7,6 +7,83 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 72,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Four-bar piano introduction."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First sung stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric after the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "First build into the chorus. The pickup is in the closing bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "First chorus starts at the segno and runs through the common portion of the alternate endings."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2,
+      "notes": "First ending completes the title response and repeats to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Return to the forward repeat using the second printed lyric."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Return of the build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "The refrain returns through the common portion of the alternate endings."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 6,
+      "notes": "Second ending and the four-bar title echo that follows it."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting sung passage after the title echo."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Written-out return of the earlier buildup."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Four-bar title echo. D.S. al Coda at its end."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Return to the segno through the first five bars, then use the first two coda bars for the final refrain variant."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "The final title response and piano fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

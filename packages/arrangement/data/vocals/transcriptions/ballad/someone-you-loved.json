@@ -7,6 +7,58 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 110,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "First printed lyric. The first two measures of the second system continue the verse phrase and the next holds its ending."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "First buildup, beginning with the short vocal lead-in."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "First refrain and the held title ending before the backward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Second printed lyric after repeating the opening."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second lyric of the buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Second refrain takes the alternate ending, which holds the bridge pickup."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting vocal melody over the D minor harmony. The final bar contains the return pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Written-out return to the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second written-out statement of the final refrain."
+    },
+    {
+      "type": "Outro",
+      "bars": 5,
+      "notes": "Extended closing title phrase followed by the final held harmony."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

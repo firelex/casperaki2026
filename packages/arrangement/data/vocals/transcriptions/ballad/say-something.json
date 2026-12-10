@@ -7,6 +7,99 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 186.666666667,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 13,
+      "timeSignature": "3/4",
+      "notes": "Piano opening and sustained accompaniment before the first vocal. The score is in 3/4."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Contrasting lyric over the same refrain progression."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Third lyric over the refrain progression."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Return to the title refrain. The verse pickup falls before its new downbeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First occurrence of the contrasting melody and suspended harmony."
+    },
+    {
+      "type": "Verse",
+      "bars": 17,
+      "notes": "First printed lyric at the forward repeat, including the extra accompaniment bar before the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return of the title refrain in paired vocals."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second lyric of the paired-vocal refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Third lyric of the paired-vocal refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Title refrain through the common portion of the ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "First ending, with the pickup back to the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 17,
+      "notes": "Second printed lyric at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain after the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second lyric after the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Third lyric after the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Refrain through the common portion of the ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 16,
+      "notes": "Second ending extends into a closing title refrain and a final title fragment. The piano slows into the last fermatas."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

@@ -7,6 +7,68 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano figure. The first verse enters on a pickup in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First sung stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "Eight sung buildup bars followed by a separate unaccompanied chorus pickup bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "First refrain, including the repeated closing response."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second sung stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Return of the buildup, with the unaccompanied pickup in the last bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return of the main refrain at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Written-out refrain variation and closing response. Pass To Coda."
+    },
+    {
+      "type": "Bridge",
+      "bars": 15,
+      "notes": "Contrasting vocal passage, with a two-bar piano transition before the next buildup."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5,
+      "notes": "Short return of the buildup and one bar of unaccompanied pickup. D.S. al Coda follows."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno for the first part of the final refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Written-out variation through To Coda, then three coda bars with the final held note."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

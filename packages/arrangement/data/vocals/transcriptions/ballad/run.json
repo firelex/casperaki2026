@@ -7,6 +7,86 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 75,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Guitar introduction. The first verse pickup is in the last measure."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First verse after its pickup, with the pickup to the second stanza in its last measure."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric at the forward repeat. The final measure is an accompaniment bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "key": "C",
+      "notes": "First refrain in the relative major."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Second refrain, with changed lyric and the ending sustained into the next bar."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 5,
+      "notes": "First ending. The second lyric's pickup is in the last bar before the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "key": "Am",
+      "notes": "Return to the forward repeat with the next printed lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "key": "C",
+      "notes": "First refrain after the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Refrain with changed lyric before the second ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Second ending, before the new sung passage."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "First lyric of the contrasting passage, at its own forward repeat."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Second printed lyric after repeating the passage."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "First pass through the instrumental block, including the first ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Second pass through the instrumental block, taking the second ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Quiet return of the opening refrain, with an extra closing bar and fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

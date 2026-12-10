@@ -7,6 +7,53 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 84,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano introduction over the open three-chord pattern."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric at the forward repeat. The chorus pickup is in the last bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Refrain starts at the segno. Take the first ending and repeat to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric from the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Refrain takes the second ending, with the pickup to the wordless passage."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Wordless melody at the new forward repeat. The first ending supplies the repeat pickup."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Second statement of the wordless melody, taking the alternate ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Written-out chorus variation. D.S. al Coda at the end."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Six bars from the segno followed by the two-bar coda, which ends with a fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
