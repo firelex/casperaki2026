@@ -1,7 +1,8 @@
 # Round 5: everything we will ever need
 
 The owner may not be able to come back to Sheet Music Direct later, so this round takes everything the melody
-generator, the song forms and later features could use. It has seven parts, most important first. Work through them in
+generator, the song forms and later features could use, for the genres we already have (no new genres). The aim is at
+least 30 songs per genre, with enough bridges and pre-choruses wherever the genre has them. It has seven parts, most important first. Work through them in
 order. The README's rules all still apply (screenshots only, never anything from behind the page, never sheet images
 in the repo); the additions to the file format are at the end of this file.
 
@@ -72,6 +73,23 @@ and transcribe it. Luftballon's bridge is still open from round 4.
 | 1000 und 1 Nacht (Zoom!) | Klaus Lage |
 | Merci, Chérie | Udo Jürgens |
 | Siebzehn Jahr, blondes Haar | Udo Jürgens |
+
+## Part 2b: Latin (24 songs; every other established genre has 27 or more)
+
+Aim for 32, all four section types each.
+
+| Song | Artist |
+|---|---|
+| Dákiti | Bad Bunny & Jhay Cortez |
+| Tusa | Karol G & Nicki Minaj |
+| Gasolina | Daddy Yankee |
+| La Bicicleta | Carlos Vives & Shakira |
+| Chantaje | Shakira feat. Maluma |
+| Danza Kuduro | Don Omar feat. Lucenzo |
+| Taki Taki | DJ Snake feat. Selena Gomez, Ozuna & Cardi B |
+| Bailamos | Enrique Iglesias |
+| La Bamba | Ritchie Valens |
+| Corazón Espinado | Santana feat. Maná |
 
 ## Part 3: songs in 3/4, 6/8, 12/8 and with 2/4 bars (we have none)
 
