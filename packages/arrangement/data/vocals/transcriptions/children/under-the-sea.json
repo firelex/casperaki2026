@@ -7,6 +7,59 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 168,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Measures 1–16. First lyric of the repeated verse."
+    },
+    {
+      "type": "Chorus",
+      "bars": 14,
+      "notes": "Measures 17–30. First lyric of the repeated chorus. Its final syllable falls in the first ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Measures 31–34. First ending. The accompaniment takes over after the chorus cadence and returns to the start."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Measures 1–16. Second lyric after the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 30,
+      "notes": "Measures 17–30, 35–50. Second lyric, taking the second ending, followed by an extended, written-out refrain. The bridge enters on a pickup in measure 50."
+    },
+    {
+      "type": "Bridge",
+      "bars": 15,
+      "notes": "Measures 51–65. The sung instrument roll call begins after the pickup. The score marks the instrumental entrance at the end of the section."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 6,
+      "notes": "Measures 66–71. Continuation of the instrumental break through the change of key signature."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "key": "C",
+      "notes": "Measures 72–74. The break continues a whole step higher."
+    },
+    {
+      "type": "Chorus",
+      "bars": 29,
+      "notes": "Measures 75–103. Extended closing refrain in C. The title vocal enters during measure 75."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Measures 104–105. Two measures marked instrumental after the final sustained vocal note."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

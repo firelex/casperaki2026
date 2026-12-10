@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Measures 1–8. Wordless vocal hook. The first verse picks up in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Measures 9–16. First verse after its pickup."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Measures 17–24. First build to the chorus. Chorus pickup in measure 24."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 25–32. First title refrain. The segno is at measure 25."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 33–40. Second title refrain. Pass the To Coda direction on this first visit."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Measures 41–48. Wordless hook alternating with title tags. Second verse picks up in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Measures 49–56. Second verse after its pickup. The D.S. al Coda instruction sends the singer back to measure 25."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 25–32. Chorus after the D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 33–40. Second refrain after the D.S. Take the coda jump at the end of measure 40."
+    },
+    {
+      "type": "Bridge",
+      "bars": 10,
+      "notes": "Measures 57–66. The coda begins with the new sung bridge and a two-bar lead into the closing hook."
+    },
+    {
+      "type": "Outro",
+      "bars": 10,
+      "notes": "Measures 67–76. Wordless hook alternating with title tags. Final phrase is marked ritardando and ends with a fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -8,6 +8,63 @@
   "timeSignature": "2/2",
   "tempo": 200,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 6,
+      "notes": "Measures 1–6. Opening partial bar and freely delivered exchange on the title phrase."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Measures 7–18. The opening exchange becomes a pitched refrain in the marked bouncy shuffle."
+    },
+    {
+      "type": "Other",
+      "bars": 8,
+      "notes": "Measures 19–26. Spoken dialogue over piano accompaniment."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "Measures 27–41. The opening story cue is marked slower. Timon's narration and Pumbaa's response alternate sung notes with spoken rhythm."
+    },
+    {
+      "type": "Other",
+      "bars": 8,
+      "notes": "Measures 42–49. Comic call and response, ending in a spoken interruption and fermata."
+    },
+    {
+      "type": "Chorus",
+      "bars": 18,
+      "notes": "Measures 50–67. Full return of the refrain in tempo. Young Simba joins the last part."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 7,
+      "notes": "Measures 68–74. Piano interlude on the repeated accompaniment."
+    },
+    {
+      "type": "Other",
+      "bars": 7,
+      "notes": "Measures 75–81. Wordless chorus entry over the interlude. An ensemble title pickup closes the section."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Measures 82–89. Ensemble title chant marked crescendo. Young Simba picks up the next refrain in the last measure."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 90–97. Return of the second half of the refrain with ensemble response."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Measures 98–105. Repeated title tags and piano close."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

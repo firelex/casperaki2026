@@ -8,6 +8,53 @@
   "timeSignature": "2/2",
   "tempo": 100,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Measures 1–16. Opening partial bar has three quarter notes. The forward repeat begins at measure 2. First printed refrain lyric."
+    },
+    {
+      "type": "Verse",
+      "bars": 20,
+      "notes": "Measures 17–36. First of three lyrics printed under the same verse tune. Its closing refrain has a pickup in measure 36."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Measures 37–42. Closing refrain and shared first and second ending at measures 41–42. Measure 42 carries the next refrain pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Measures 2–16. Second pass, using the second printed refrain lyric."
+    },
+    {
+      "type": "Verse",
+      "bars": 20,
+      "notes": "Measures 17–36. Second printed verse lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Measures 37–42. Shared ending repeats again, with the third-pass pickup in measure 42."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Measures 2–16. Third pass, using the refrain lyric shared with the first pass."
+    },
+    {
+      "type": "Verse",
+      "bars": 20,
+      "notes": "Measures 17–36. Third printed verse lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Measures 37–40, 43–44. Closing refrain takes the third ending with the final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

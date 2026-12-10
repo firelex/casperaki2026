@@ -7,6 +7,82 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 90,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "Measure 1. Instrumental opening in 4/4."
+    },
+    {
+      "type": "Intro",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Measure 2. Short instrumental measure before Luisa enters."
+    },
+    {
+      "type": "Verse",
+      "bars": 10,
+      "timeSignature": "4/4",
+      "notes": "Measures 3–12. Opening verse. The edition directs the singer to sing this passage one octave below the written notes."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Measures 13–20. First sung-at-pitch build. The last measure switches to swung sixteenths."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 21–28. First pressure refrain, from the segno through the first response."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 29–36. Second pressure refrain and response."
+    },
+    {
+      "type": "Verse",
+      "bars": 6,
+      "notes": "Measures 37–42. Second verse, with straight sixteenths restored on the opening bar and swing returning near the end."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 2,
+      "notes": "Measures 43–44. Short dominoes build before the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 12,
+      "notes": "Measures 45–56. Straight-sixteenth breakdown and gradual build. D.S. al Coda at the end of measure 56."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Measures 21–27. Return to the segno in swung sixteenths with alternate printed response lyric. The To Coda mark skips measure 28."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "notes": "Measure 57. Coda starts by completing the returning vocal phrase."
+    },
+    {
+      "type": "Other",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Measure 58. Short vocal break in 2/4 without accompaniment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "timeSignature": "4/4",
+      "notes": "Measures 59–66. Final pressure refrain with a new response. The closing vocal tags begin in the last bar."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Measures 67–68. Short closing vocal tags and final cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

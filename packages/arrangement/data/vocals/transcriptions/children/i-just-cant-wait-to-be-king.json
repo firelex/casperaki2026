@@ -7,6 +7,80 @@
   "mode": "major",
   "timeSignature": "2/2",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 16,
+      "notes": "Measures 1–16. Piano introduction. Young Simba enters on a pickup in measure 16."
+    },
+    {
+      "type": "Verse",
+      "bars": 20,
+      "notes": "Measures 17–36. Young Simba and Zazu exchange lines. The title refrain has a pickup in the last measure."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Measures 37–42. First title refrain and accompaniment tail. The next call and response picks up in the final measure."
+    },
+    {
+      "type": "Bridge",
+      "bars": 15,
+      "notes": "Measures 43–57. Young Simba and Nala trade lines, with spoken interruptions from Zazu."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 6,
+      "notes": "Measures 58–63. Keyboard interlude. Zazu enters on a pickup before the key change."
+    },
+    {
+      "type": "Verse",
+      "bars": 20,
+      "key": "Gb",
+      "notes": "Measures 64–83. Zazu and Nala exchange sung and rhythmically spoken phrases. The change to straight eighths occurs within the verse. Young Simba picks up the refrain in the last bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 84–87. Return of the title refrain in swing eighths."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "key": "G",
+      "notes": "Measures 88–95. Keyboard interlude up a semitone. The next vocal enters on a pickup in the last measure."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Measures 96–103. Young Simba and Nala call and respond. Zazu interrupts immediately before the ensemble."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 11,
+      "notes": "Measures 104–114. Young Simba, Nala and the chorus build to the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 115–118. Young Simba sings the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 119–122. Young Nala answers with the same refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Measures 123–131. Young Simba and Nala overlap title fragments and join on the held cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Measure 132. Final bar of rest."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

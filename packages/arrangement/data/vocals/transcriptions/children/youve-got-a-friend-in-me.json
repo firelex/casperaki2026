@@ -7,6 +7,68 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 105,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 1–4. Opening title refrain over the printed easy shuffle."
+    },
+    {
+      "type": "Verse",
+      "bars": 6,
+      "notes": "Measures 5–10. First printed verse lyric. The title response picks up in measure 10."
+    },
+    {
+      "type": "Chorus",
+      "bars": 3,
+      "notes": "Measures 11–13. Title response to the first verse."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Measures 14–16. First ending is marked instrumental and repeats to the start."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 1–4. Opening title refrain after the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 6,
+      "notes": "Measures 5–10. Second printed verse lyric. The title response picks up in measure 10."
+    },
+    {
+      "type": "Chorus",
+      "bars": 3,
+      "notes": "Measures 11–13. Title response to the second verse."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Measure 17. One-measure second ending, with a vocal rest."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Measures 18–25. Eight-bar contrasting middle passage."
+    },
+    {
+      "type": "Verse",
+      "bars": 6,
+      "notes": "Measures 26–31. Final sung stanza, returning to the opening harmony."
+    },
+    {
+      "type": "Chorus",
+      "bars": 5,
+      "notes": "Measures 32–36. Three successive title statements."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Measures 37–40. Closing instrumental figure and fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

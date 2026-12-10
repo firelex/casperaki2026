@@ -8,6 +8,48 @@
   "timeSignature": "2/2",
   "tempo": 120,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Measures 1–4. Piano introduction marked brightly with a jungle beat. The first vocal has a pickup in measure 4."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Measures 5–20. First printed verse. The refrain has a pickup in the last measure."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "key": "C",
+      "notes": "Measures 21–36. Title refrain moves to the relative major. Shared first and second ending at measures 35–36, with the next verse pickup in 36."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "key": "Am",
+      "notes": "Measures 5–20. Second printed lyric. Return after the shared ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "key": "C",
+      "notes": "Measures 21–36. Second refrain. The third verse pickup is printed in measure 36."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "key": "Am",
+      "notes": "Measures 5–20. Third printed lyric. Return after the shared ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "key": "C",
+      "notes": "Measures 21–34, 37–38. Final refrain uses the third ending at measures 37–38."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
