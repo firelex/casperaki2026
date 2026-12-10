@@ -79,6 +79,7 @@ import { musicVideoInput, shotsInSpan } from '../musicVideo/input.js';
 import { checkShotList, ROLES, type AvatarRenderRequest, type RoleId, type ShotList } from '@casperaki/video';
 import { writeShotList } from '../musicVideo/writer.js';
 import { NO_TAKES, placeInputProblem, playingLeadTakes, runVocalFx, VOCAL_FX_CHANGED, vocalFxInto, VocalFxOptionsSchema, type VocalFxOptions } from '../vocalFx/vocalFxTask.js';
+import type { SingerVoiceFiles } from '../routes/singers.js';
 
 export interface MusicVideoDeps {
   readonly chat: ChatModel;
@@ -480,7 +481,7 @@ export interface SingDeps {
   readonly pollMs: number;
   /** A singer's voice, among the built-in singers and the owner's own (src/routes/singers.ts): an Error for an
    *  unknown singer. */
-  readonly singerVoice: (ownerId: string, singerId: string) => { audio: string; meta: string };
+  readonly singerVoice: (ownerId: string, singerId: string) => SingerVoiceFiles;
 }
 
 export class BackgroundTasks {

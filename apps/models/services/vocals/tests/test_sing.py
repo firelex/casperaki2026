@@ -23,7 +23,7 @@ def params(**over):
          "sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": 2, "notes": [sung_note(0, 2, 64), sung_note(4, 4, 67)]},
                       {"segment": "chorus1", "section_bars": 2, "rest_after_beats": None, "notes": [sung_note(0, 4, 69)]}],
          "backings": [{"track": "Backing vocals 1", "segment": "chorus1", "notes": [{"start": 0, "duration": 4, "midi": 65}]}],
-         "voice": {"audio": str(paths.VOICE_AUDIO), "meta": str(paths.VOICE_META)}}
+         "voice": {"audio": str(paths.VOICE_AUDIO), "meta": str(paths.VOICE_META)}, "formant_semitones": 0}
     p.update(over)
     return p
 
@@ -38,7 +38,7 @@ def test_params_checked():
     assert sing.check_params(params(tighten=False))["tighten"] is False
 
 
-@pytest.mark.parametrize("key", ["backing_db", "tighten"])
+@pytest.mark.parametrize("key", ["backing_db", "tighten", "formant_semitones"])
 def test_a_missing_param_is_an_error(key):
     p = params()
     del p[key]
@@ -50,6 +50,8 @@ def test_a_missing_param_is_an_error(key):
     ({"sections": []}, "no sections"),
     ({"backing_db": 3}, "above the lead"),
     ({"tighten": "yes"}, "tighten must be true or false"),
+    ({"formant_semitones": "3"}, "formant_semitones must be a number"),
+    ({"formant_semitones": 13}, "formant_semitones 13 must be within"),
     ({"backings": [{"track": "Backing vocals 1", "segment": "bridge1", "notes": [{"start": 0, "duration": 1, "midi": 60}]}]},
      "not among the sung sections"),
     ({"sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": None, "notes": [{**sung_note(0, 1, 60), "phonemes": []}]}]},
@@ -245,3 +247,23 @@ def test_loose_backing_is_repitched_from_the_loose_lead(tmp_path, monkeypatch):
     out, _, given = stubbed_run(tmp_path, monkeypatch)
     names = sorted(name for _, name in given)
     assert names == ["chorus1_soulx.wav", "chorus1_soulx_untightened.wav"]
+
+
+def test_a_singer_s_formant_shift_is_made_on_every_take_before_the_chain(tmp_path, monkeypatch):
+    # The cartoon singer (owner 2026-12-10): Female singer 1 sung, then every take's formants raised 3 semitones.
+    from pipeline import chain, formant
+    shifted, chained = [], []
+    real_process = chain.process
+    monkeypatch.setattr(formant, "shift", lambda x, sr, semis: shifted.append((len(x), semis)) or (x * 0.5).astype(np.float32))
+    monkeypatch.setattr(chain, "process", lambda x, sr: chained.append(len(shifted)) or real_process(x, sr))
+    out, job, _ = stubbed_run(tmp_path, monkeypatch, formant_semitones=3)
+    # 2 leads + 1 backing, tight and loose each: all shifted, before any chain
+    assert [s for _, s in shifted] == [3] * 6 and chained and min(chained) == 6
+    assert any(step == "formant" for step, _ in job.steps)
+
+
+def test_no_formant_shift_leaves_the_takes_alone(tmp_path, monkeypatch):
+    from pipeline import formant
+    monkeypatch.setattr(formant, "shift", lambda *a: pytest.fail("shifted a take with formant_semitones 0"))
+    _, job, _ = stubbed_run(tmp_path, monkeypatch)
+    assert not any(step == "formant" for step, _ in job.steps)

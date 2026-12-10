@@ -11,7 +11,8 @@
   pipeline.levels); a lead take keeps the level the chain gives it. Every take is cut to its section plus a 0.15 s
   fade-out and written as 44.1 kHz stereo float WAV (the renderer needs 44.1 kHz).
 
-params = {"bpm", "backing_db" (dB, negative: the backings under the lead),
+params = {"bpm", "backing_db" (dB, negative: the backings under the lead), "formant_semitones" (the singer's formant
+shift made on every take before the chain, pipeline.formant; 0 = none),
 "sections": [{"segment", "section_bars", "notes": [SungNote]}] (each section sung, notes in song order),
 "backings": [{"track", "segment" (one of the sections), "notes": [{"start", "duration", "midi"}]}]}.
 A SungNote is {"start", "duration" (beats from the section start), "midi" (sung pitch), "word", "phonemes"}.
@@ -36,14 +37,16 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import chain, levels, tighten, word_check
+from . import chain, formant, levels, tighten, word_check
 from . import render_phrase as rp
 from .soulx import tail_beats
 
 OUT_SR = 44100
 LEAD_TRACK = "Vocal"
 KIND = "soulx-vocal"
-REQUIRED = ("bpm", "backing_db", "tighten", "sections", "backings", "voice")
+REQUIRED = ("bpm", "backing_db", "tighten", "sections", "backings", "voice", "formant_semitones")
+# A formant shift raises or lowers a voice by at most this many semitones (the cartoon singer: +3).
+MAX_FORMANT_SEMITONES = 12
 SECTION_KEYS = ("segment", "section_bars", "rest_after_beats", "notes")
 BACKING_KEYS = ("track", "segment", "notes")
 SUNG_NOTE_KEYS = ("start", "duration", "midi", "word", "phonemes")
@@ -81,6 +84,11 @@ def check_params(params: dict) -> dict:
     backing_db = float(params["backing_db"])
     if backing_db > 0:
         raise ValueError(f"sing: backing_db {backing_db} must not put the backings above the lead")
+    formant_semis = params["formant_semitones"]
+    if isinstance(formant_semis, bool) or not isinstance(formant_semis, (int, float)):
+        raise ValueError(f"sing: formant_semitones must be a number (the singer's formant shift, 0 = none), got {formant_semis!r}")
+    if abs(formant_semis) > MAX_FORMANT_SEMITONES:
+        raise ValueError(f"sing: formant_semitones {formant_semis} must be within +-{MAX_FORMANT_SEMITONES}")
     tight = params["tighten"]
     if not isinstance(tight, bool):
         raise ValueError(f"sing: tighten must be true or false (put the takes on the beat or not), got {tight!r}")
@@ -133,7 +141,7 @@ def check_params(params: dict) -> dict:
         path = voice[k]
         if not isinstance(path, str) or not os.path.isabs(path) or not os.path.isfile(path):
             raise ValueError(f"sing: voice {k} {path!r} is not an existing absolute file path")
-    return {"bpm": bpm, "backing_db": backing_db, "tighten": tight, "leads": leads, "backings": backings, "voice": voice}
+    return {"bpm": bpm, "backing_db": backing_db, "tighten": tight, "formant_semitones": float(formant_semis), "leads": leads, "backings": backings, "voice": voice}
 
 
 # Backing vocals sit apart from the centred lead (owner, 2026-11-25): Backing vocals 1 left, 2 right, at +-PAN.
@@ -203,6 +211,8 @@ def run(params: dict, out_dir, job):
         _release()
 
     versions = _versions(p)
+    if p["formant_semitones"]:
+        _shift_formants(p, sung, versions, job)
     chained = {}
     for item in p["leads"] + p["backings"]:
         job.check_cancelled()
@@ -258,6 +268,18 @@ def run(params: dict, out_dir, job):
 
     (out / "sing.json").write_text(json.dumps({"takes": takes}, indent=1))
     return {"file": str(out / "sing.json"), "kind": "json"}
+
+
+def _shift_formants(p, sung, versions, job) -> None:
+    """Every take (leads, backings; each version) with the singer's formant shift (pipeline.formant), before the vocal
+    chain, so the chained and the dry variants both have it."""
+    job.check_cancelled()
+    st = job.step("formant", f"Move the voice's formants {p['formant_semitones']:+g} semitones")
+    for item in p["leads"] + p["backings"]:
+        for v in versions:
+            audio, sr = sung[item["tag"]][v]
+            sung[item["tag"]][v] = (formant.shift(audio, sr, p["formant_semitones"]), sr)
+    st.done(f"{len(p['leads']) + len(p['backings'])} takes, formants {p['formant_semitones']:+g} semitones", {}, [])
 
 
 def _sing(p, out, device, job) -> dict:

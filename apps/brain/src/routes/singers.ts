@@ -85,13 +85,21 @@ export function singerNameOf(dir: string, users: UserSingers | undefined, ownerI
   return users?.get(ownerId, id)?.name ?? null;
 }
 
-/** A singer's voice reference and its description, as absolute paths: a built-in singer (`dir`) or one of the
- *  owner's own (`users`, when adding singers is set up). An Error for an unknown singer. */
-export function singerVoice(dir: string, users: UserSingers | undefined, ownerId: string, id: string): { audio: string; meta: string } {
+/** What Sing sings a singer with: its voice reference and description (absolute paths), and the formant shift made on
+ *  its takes (semitones, 0 = none). */
+export interface SingerVoiceFiles {
+  readonly audio: string;
+  readonly meta: string;
+  readonly formantSemitones: number;
+}
+
+/** A singer's voice reference and its description, as absolute paths, and its formant shift: a built-in singer (`dir`)
+ *  or one of the owner's own (`users`, when adding singers is set up). An Error for an unknown singer. */
+export function singerVoice(dir: string, users: UserSingers | undefined, ownerId: string, id: string): SingerVoiceFiles {
   const builtIn = readSingers(dir).find((s) => s.id === id && !users?.hiddenBuiltIns(ownerId).has(id));
-  if (builtIn) return { audio: join(resolve(dir), builtIn.audio), meta: join(resolve(dir), builtIn.meta) };
+  if (builtIn) return { audio: join(resolve(dir), builtIn.audio), meta: join(resolve(dir), builtIn.meta), formantSemitones: 0 };
   const own = users?.get(ownerId, id);
-  if (own) return { audio: join(users!.dir(ownerId, id), own.audio), meta: join(users!.dir(ownerId, id), own.meta) };
+  if (own) return { audio: join(users!.dir(ownerId, id), own.audio), meta: join(users!.dir(ownerId, id), own.meta), formantSemitones: own.formantSemitones ?? 0 };
   throw new Error(`There is no singer "${id}".`);
 }
 

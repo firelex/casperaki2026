@@ -39,3 +39,6 @@ torchcodec==0.10.0
 # which setuptools deprecates for removal from 81 on (its warning says to pin under 81), so setuptools is pinned under 81.
 pyworld==0.3.5
 setuptools==80.9.0
+# A singer's formant shift on its takes (pipeline/formant.py, the cartoon singer): Praat's Change gender (PSOLA, no
+# vocoder). praat-parselmouth is GPL-3: used on our server only, never distributed.
+praat-parselmouth==0.4.7

@@ -112,10 +112,16 @@ function laneMidi(song: Song, section: string, track: string): number[] {
 
 describe('singParams', () => {
   const plan = { sections: [], backings: [], reuses: [] } as unknown as Parameters<typeof singParams>[1];
-  const voice = { audio: '/v.wav', meta: '/v.json' };
+  const voice = { audio: '/v.wav', meta: '/v.json', formantSemitones: 0 };
   it('puts the takes on the beat only for Dance, Bright Pop and Latin songs (and the styles made from them)', () => {
     for (const genre of ['edm', 'brightPop', 'latin', 'casperakiPop', 'casperakiTechno']) expect(singParams({ bpm: 120, genre } as Song, plan, voice).tighten).toBe(true);
     for (const genre of ['ballad', 'rock', 'organicVibes', 'schlager', 'urban', undefined]) expect(singParams({ bpm: 120, genre } as Song, plan, voice).tighten).toBe(false);
+  });
+
+  it("sends the singer's voice files and its formant shift (the cartoon singer: Female singer 1, +3; owner 2026-12-10)", () => {
+    const p = singParams({ bpm: 120, genre: 'schlager' } as Song, plan, { ...voice, formantSemitones: 3 });
+    expect(p.voice).toEqual({ audio: '/v.wav', meta: '/v.json' });
+    expect(p.formant_semitones).toBe(3);
   });
 });
 
@@ -160,7 +166,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
       backings: { track: string; segment: string; notes: { midi: number }[] }[];
     };
     expect(params).toMatchObject({ stage: 'sing', bpm: 110, backing_db: -9 });
-    expect(Object.keys(params).sort()).toEqual(['backing_db', 'backings', 'bpm', 'sections', 'stage', 'tighten', 'voice']);
+    expect(Object.keys(params).sort()).toEqual(['backing_db', 'backings', 'bpm', 'formant_semitones', 'sections', 'stage', 'tighten', 'voice']);
     // Bright Pop: the takes are put on the beat (only Dance, Bright Pop and Latin are; singParams below)
     expect(params).toMatchObject({ tighten: true });
     // Sections that repeat an earlier one word for word are not sent again (their takes are reused).
@@ -450,6 +456,7 @@ describe('the Sing task', { timeout: 60_000 }, () => {
     const voice = (svc.jobs[0]!.params as { voice: { audio: string; meta: string } }).voice;
     expect(voice.audio).toMatch(/voices\/yue2_female_dry2\.mp3$/u);
     expect(voice.meta).toMatch(/voices\/yue2_female_dry2\.json$/u);
+    expect((svc.jobs[0]!.params as { formant_semitones: number }).formant_semitones).toBe(0);
   });
   it('an EDM song: the drop is not sung, and Sing chops the sung chorus into a Vocal chops track over the drops (owner 2026-12-02)', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));

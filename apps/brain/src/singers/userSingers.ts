@@ -43,6 +43,9 @@ export const UserSingerSchema = z
     transcription: z.enum(['words', 'la']),
     /** The words heard in the voice reference. */
     heard: z.string(),
+    /** A voice made from another singer's: every take of it has its formants moved this many semitones after singing
+     *  (the vocals service's pipeline/formant.py; the cartoon singer = Female singer 1's voice, +3: owner 2026-12-10). */
+    formantSemitones: z.number().min(-12).max(12).optional(),
     createdAt: z.string().min(1),
   })
   .strict();

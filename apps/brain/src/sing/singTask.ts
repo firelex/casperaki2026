@@ -8,6 +8,7 @@
 //
 // The brain only sends requests and waits (the service does the model work); it polls the service every `pollMs`.
 
+import type { SingerVoiceFiles } from '../routes/singers.js';
 import { dropLeadOf, dropOf, DropChopsSchema, makeDropChops, type DropChops } from './dropChops.js';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -125,7 +126,7 @@ export interface SingContext {
   readonly setSteps: (steps: TaskStep[]) => void;
   readonly now: () => string;
   /** The singer's voice reference and its description (absolute paths), sent to the vocals service. */
-  readonly voice: { audio: string; meta: string };
+  readonly voice: SingerVoiceFiles;
   /** The sections to sing (the user's choice); none: every section with a melody. */
   readonly sections?: readonly string[];
 }
@@ -339,7 +340,7 @@ function describePlan(plan: SingPlan): { text: string; numbers: Record<string, n
 }
 
 /** The sing stage's params (pipeline/sing.py). */
-export function singParams(song: Song, plan: SingPlan, voice: { audio: string; meta: string }): Record<string, unknown> {
+export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles): Record<string, unknown> {
   return {
     stage: SING_STAGE,
     bpm: song.bpm,
@@ -348,7 +349,8 @@ export function singParams(song: Song, plan: SingPlan, voice: { audio: string; m
     tighten: producedVocals(song.genre),
     sections: plan.sections.map((s) => ({ segment: s.segment, section_bars: s.sectionBars, rest_after_beats: s.restAfter, notes: s.notes })),
     backings: plan.backings.map((b) => ({ track: b.track, segment: b.segment, notes: b.notes })),
-    voice,
+    voice: { audio: voice.audio, meta: voice.meta },
+    formant_semitones: voice.formantSemitones,
   };
 }
 
