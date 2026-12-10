@@ -7,6 +7,59 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 142,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Printed measures 1–8. The forward repeat starts in measure 3 within the piano opening."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed measures 9–24. First printed lyric."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Printed measures 25–30. Pickup in measure 24."
+    },
+    {
+      "type": "Chorus",
+      "bars": 25,
+      "notes": "Printed measures 31–55. The first ending begins at measure 54."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Printed measures 56–57, then 3–8. The first ending carries the closing vocal tie into the piano turnaround. Repeat from measure 3."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed measures 9–24. Second printed lyric."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Printed measures 25–30."
+    },
+    {
+      "type": "Chorus",
+      "bars": 27,
+      "notes": "Printed measures 31–53, then 58–61. Skip the first ending. The second ending sustains the final vocal phrase and leads to the bridge pickup."
+    },
+    {
+      "type": "Bridge",
+      "bars": 14,
+      "notes": "Printed measures 62–75. Pickup in measure 61."
+    },
+    {
+      "type": "Chorus",
+      "bars": 29,
+      "key": "F",
+      "notes": "Printed measures 76–104. Opens with two transition measures before moving from E major to F major at measure 78. The final phrase ends under a fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

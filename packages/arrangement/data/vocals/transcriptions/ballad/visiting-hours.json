@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 74,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 5,
+      "notes": "Printed measures opening partial measure and 1–4. Includes the opening partial piano measure. First vocal pickup is in measure 4."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Printed measures 5–12. Segno and repeat at measure 5. Take the first printed lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Printed measures 13–20. Use the first printed lyric."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Printed measures 21–22. Piano turnaround. The verse pickup in the first ending leads back to measure 5."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Printed measures 5–12. Second printed lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Printed measures 13–20. Second printed lyric."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Printed measures 21. One piano turnaround bar before the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "Printed measures 23–31. Wordless vocal interlude. Verse pickup at the end of measure 31, then D.S. al Coda."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Printed measures 5–12. Third printed lyric after D.S."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Printed measures 13–17, then 32–34. Third lyric. Take To Coda after measure 17 for the rewritten final line."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Printed measures 35–36. Two piano bars with a fermata to close."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

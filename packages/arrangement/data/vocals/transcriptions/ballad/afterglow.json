@@ -7,6 +7,48 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 112,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed measures 1–16. First lyric. The pre-chorus pickup falls in measure 16."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Printed measures 17–24. Chorus pickup falls in measure 24."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Printed measures 25–32. The first post-chorus pickup falls in measure 32."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Printed measures 33–40. Two passes through the sung hook, followed by the first ending and repeat to the beginning."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Printed measures 1–16. Second lyric."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Printed measures 17–24. Second pass through the pre-chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Printed measures 25–32."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 10,
+      "notes": "Printed measures 33–39, then 41–43. Skip the first ending and take the three-bar second ending, with one extra sung hook."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

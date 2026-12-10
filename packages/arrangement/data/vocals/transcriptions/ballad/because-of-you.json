@@ -7,6 +7,49 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 70,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 5,
+      "notes": "Printed measures 1–5. Includes the opening piano pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 9,
+      "notes": "Printed measures 6–14. First lyric at the repeat. Measure 13 is 2/4, then the score returns to 4/4 and the chorus pickup enters in measure 14."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Printed measures 15–22. Take first ending in measure 22, then repeat to measure 6."
+    },
+    {
+      "type": "Verse",
+      "bars": 9,
+      "notes": "Printed measures 6–14. Second lyric. Measure 13 is again 2/4."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Printed measures 15–21, then 23. Take the second ending. The bridge pickup is in measure 23."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "Printed measures 24–32. The final chorus pickup is in measure 32."
+    },
+    {
+      "type": "Chorus",
+      "bars": 11,
+      "key": "G",
+      "notes": "Printed measures 33–43. The first four bars remain in F minor. The score modulates to G minor at measure 37."
+    },
+    {
+      "type": "Outro",
+      "bars": 5,
+      "notes": "Printed measures 44–48. Repeated closing title tag over the piano, ending with a fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
