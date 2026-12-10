@@ -144,10 +144,11 @@ function repairLine(line: readonly MelodyNote[], wanted: readonly number[], same
     const chord = chordTones(r.chordAt(n.start));
     const out: number[] = [];
     // With phrasing, a held note drawn to sit off its chord, and a line's last note drawn to end off it, may take any
-    // note of the key.
+    // note of the key but one a semitone above a chord note (2026-12-10: Bright pop's real songs hold off the chord more
+    // often, and drew an F held over C).
     const offChord = phrased && n.duration >= HELD_BEATS && (phrased.heldOff[i] || (i === line.length - 1 && phrased.ending !== undefined && !CHORD_ENDING.has(phrased.ending)));
     for (let m = Math.max(r.low, wanted[i]! - REACH); m <= Math.min(r.high, wanted[i]! + REACH); m++) {
-      if (offChord && (r.scale.has(pc(m)) || chord.has(pc(m)))) {
+      if (offChord && (chord.has(pc(m)) || (r.scale.has(pc(m)) && !chord.has(pc(m - 1))))) {
         out.push(m);
         continue;
       }

@@ -74,7 +74,13 @@ describe('lyrics on a catchy song', () => {
       const [a, b, c] = lyricLines(w.arrangement[first(w, 'chorus')]!.overrides['Vocal']!.bars!).slice(0, 3).map((line, k) =>
         line.map((x) => ({ at: x.start - k * 8, end: x.start - k * 8 + x.duration, midi: all.find((n) => Math.abs(n.start - x.start) < 1e-6)!.note })));
       of++;
-      expect([b, c].map((l) => l!.map((n) => n.at))).toEqual([a, a].map((l) => l!.map((n) => n.at)));
+      // A repeat may come in up to a beat early where the first line could not (a section's first line has no pickup;
+      // recut.ts gives its repeats the rhythm's own): the rest of the line is the same.
+      for (const l of [b, c]) {
+        expect(l!.slice(1).map((n) => n.at), `${genre} ${i}`).toEqual(a!.slice(1).map((n) => n.at));
+        expect(a![0]!.at - l![0]!.at, `${genre} ${i}`).toBeGreaterThanOrEqual(0);
+        expect(a![0]!.at - l![0]!.at, `${genre} ${i}`).toBeLessThanOrEqual(1);
+      }
       // A held note may move where a new chord would clash with it.
       if ([b, c].every((l) => l!.filter((n, k) => n.midi !== a![k]!.midi).length <= 1)) same++;
       if (a!.every((n, k) => k === 0 || n.at - a![k - 1]!.end <= 0.5)) whole++;

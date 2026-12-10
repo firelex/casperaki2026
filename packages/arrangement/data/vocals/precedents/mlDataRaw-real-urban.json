@@ -25747,6 +25747,367 @@
  {
   "id": "66",
   "properties": {
+   "name": "Right Round",
+   "originalKey": "C",
+   "key": "C",
+   "tempo": "126",
+   "busyness": 4.25,
+   "type": "Chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 55,
+   "highestNote": 62,
+   "medianNote": 57,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Right Round",
+    "artist": "Flo Rida feat. Kesha"
+   }
+  },
+  "melody": {
+   "1.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "2.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "3.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "4.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "5.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "6.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ],
+   "7.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ],
+   "8.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "9.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ],
+   "11.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "12.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "12.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "13.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "14.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ],
+   "15.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "17.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "18.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "19.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "20.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "21.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "22.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ],
+   "23.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ],
+   "24.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "25.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ],
+   "27.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "28.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "28.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "29.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 1.0
+    }
+   ],
+   "30.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 1.0
+    }
+   ],
+   "31.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "Am"
+   },
+   "1.0": {
+    "chord": "Am"
+   },
+   "2.0": {
+    "chord": "Am"
+   },
+   "3.0": {
+    "chord": "Am"
+   },
+   "4.0": {
+    "chord": "C"
+   },
+   "5.0": {
+    "chord": "C"
+   },
+   "6.0": {
+    "chord": "G"
+   },
+   "7.0": {
+    "chord": "G"
+   },
+   "8.0": {
+    "chord": "Am"
+   },
+   "9.0": {
+    "chord": "Am"
+   },
+   "10.0": {
+    "chord": "Am"
+   },
+   "11.0": {
+    "chord": "Am"
+   },
+   "12.0": {
+    "chord": "D"
+   },
+   "13.0": {
+    "chord": "D"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "Am"
+   },
+   "17.0": {
+    "chord": "Am"
+   },
+   "18.0": {
+    "chord": "Am"
+   },
+   "19.0": {
+    "chord": "Am"
+   },
+   "20.0": {
+    "chord": "C"
+   },
+   "21.0": {
+    "chord": "C"
+   },
+   "22.0": {
+    "chord": "G"
+   },
+   "23.0": {
+    "chord": "G"
+   },
+   "24.0": {
+    "chord": "Am"
+   },
+   "25.0": {
+    "chord": "Am"
+   },
+   "26.0": {
+    "chord": "Am"
+   },
+   "27.0": {
+    "chord": "Am"
+   },
+   "28.0": {
+    "chord": "D"
+   },
+   "29.0": {
+    "chord": "D"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   }
+  }
+ },
+ {
+  "id": "67",
+  "properties": {
    "name": "Rude Boy",
    "originalKey": "G",
    "key": "C",
@@ -26372,7 +26733,7 @@
   }
  },
  {
-  "id": "67",
+  "id": "68",
   "properties": {
    "name": "Rude Boy",
    "originalKey": "G",
@@ -27055,7 +27416,7 @@
   }
  },
  {
-  "id": "68",
+  "id": "69",
   "properties": {
    "name": "Rude Boy",
    "originalKey": "G",
@@ -27354,7 +27715,7 @@
   }
  },
  {
-  "id": "69",
+  "id": "70",
   "properties": {
    "name": "Rude Boy",
    "originalKey": "G",
@@ -27953,7 +28314,7 @@
   }
  },
  {
-  "id": "70",
+  "id": "71",
   "properties": {
    "name": "Say my name",
    "originalKey": "Eb",
@@ -28419,7 +28780,7 @@
   }
  },
  {
-  "id": "71",
+  "id": "72",
   "properties": {
    "name": "Say my name",
    "originalKey": "Eb",
@@ -29093,7 +29454,7 @@
   }
  },
  {
-  "id": "72",
+  "id": "73",
   "properties": {
    "name": "Say my name",
    "originalKey": "Eb",
@@ -29466,7 +29827,7 @@
   }
  },
  {
-  "id": "73",
+  "id": "74",
   "properties": {
    "name": "Say so",
    "originalKey": "D",
@@ -29939,7 +30300,7 @@
   }
  },
  {
-  "id": "74",
+  "id": "75",
   "properties": {
    "name": "Say so",
    "originalKey": "D",
@@ -30459,7 +30820,7 @@
   }
  },
  {
-  "id": "75",
+  "id": "76",
   "properties": {
    "name": "Say so",
    "originalKey": "D",
@@ -30719,7 +31080,7 @@
   }
  },
  {
-  "id": "76",
+  "id": "77",
   "properties": {
    "name": "Single Ladies",
    "originalKey": "E",
@@ -31214,7 +31575,7 @@
   "chords": {}
  },
  {
-  "id": "77",
+  "id": "78",
   "properties": {
    "name": "Single Ladies",
    "originalKey": "E",
@@ -31846,7 +32207,7 @@
   }
  },
  {
-  "id": "78",
+  "id": "79",
   "properties": {
    "name": "Single Ladies",
    "originalKey": "E",
@@ -32361,7 +32722,7 @@
   }
  },
  {
-  "id": "79",
+  "id": "80",
   "properties": {
    "name": "Starboy",
    "originalKey": "C",
@@ -32960,7 +33321,7 @@
   }
  },
  {
-  "id": "80",
+  "id": "81",
   "properties": {
    "name": "Starboy",
    "originalKey": "C",
@@ -33658,7 +34019,7 @@
   }
  },
  {
-  "id": "81",
+  "id": "82",
   "properties": {
    "name": "Starboy",
    "originalKey": "C",
@@ -33921,7 +34282,7 @@
   }
  },
  {
-  "id": "82",
+  "id": "83",
   "properties": {
    "name": "There goes my baby",
    "originalKey": "C",
@@ -34324,7 +34685,7 @@
   }
  },
  {
-  "id": "83",
+  "id": "84",
   "properties": {
    "name": "There goes my baby",
    "originalKey": "C",
@@ -34595,7 +34956,7 @@
   }
  },
  {
-  "id": "84",
+  "id": "85",
   "properties": {
    "name": "There goes my baby",
    "originalKey": "C",
@@ -35089,7 +35450,7 @@
   }
  },
  {
-  "id": "85",
+  "id": "86",
   "properties": {
    "name": "Treasure",
    "originalKey": "Eb",
@@ -35597,7 +35958,7 @@
   }
  },
  {
-  "id": "86",
+  "id": "87",
   "properties": {
    "name": "Treasure",
    "originalKey": "Eb",
@@ -35961,7 +36322,7 @@
   }
  },
  {
-  "id": "87",
+  "id": "88",
   "properties": {
    "name": "Treasure",
    "originalKey": "Eb",
@@ -36294,7 +36655,7 @@
   }
  },
  {
-  "id": "88",
+  "id": "89",
   "properties": {
    "name": "Treasure",
    "originalKey": "Eb",
@@ -36711,7 +37072,7 @@
   }
  },
  {
-  "id": "89",
+  "id": "90",
   "properties": {
    "name": "Umbrella",
    "originalKey": "Db",
@@ -37177,7 +37538,7 @@
   }
  },
  {
-  "id": "90",
+  "id": "91",
   "properties": {
    "name": "Umbrella",
    "originalKey": "Db",
@@ -37811,7 +38172,7 @@
   }
  },
  {
-  "id": "91",
+  "id": "92",
   "properties": {
    "name": "Umbrella",
    "originalKey": "Db",
@@ -38214,7 +38575,7 @@
   }
  },
  {
-  "id": "92",
+  "id": "93",
   "properties": {
    "name": "Uptown Funk",
    "originalKey": "F",
@@ -38576,7 +38937,7 @@
   "chords": {}
  },
  {
-  "id": "93",
+  "id": "94",
   "properties": {
    "name": "Uptown Funk",
    "originalKey": "F",
@@ -39001,7 +39362,7 @@
   "chords": {}
  },
  {
-  "id": "94",
+  "id": "95",
   "properties": {
    "name": "Uptown Funk",
    "originalKey": "F",
@@ -39196,7 +39557,7 @@
   }
  },
  {
-  "id": "95",
+  "id": "96",
   "properties": {
    "name": "Versace on the Floor",
    "originalKey": "D",
@@ -39550,7 +39911,7 @@
   }
  },
  {
-  "id": "96",
+  "id": "97",
   "properties": {
    "name": "Versace on the Floor",
    "originalKey": "D",
@@ -39967,7 +40328,7 @@
   }
  },
  {
-  "id": "97",
+  "id": "98",
   "properties": {
    "name": "Versace on the Floor",
    "originalKey": "D",
@@ -40383,7 +40744,7 @@
   }
  },
  {
-  "id": "98",
+  "id": "99",
   "properties": {
    "name": "Versace on the Floor",
    "originalKey": "D",
@@ -40706,7 +41067,7 @@
   }
  },
  {
-  "id": "99",
+  "id": "100",
   "properties": {
    "name": "We Belong Together",
    "originalKey": "C",
@@ -41165,7 +41526,7 @@
   }
  },
  {
-  "id": "100",
+  "id": "101",
   "properties": {
    "name": "We Belong Together",
    "originalKey": "C",
@@ -41603,7 +41964,7 @@
   }
  },
  {
-  "id": "101",
+  "id": "102",
   "properties": {
    "name": "We Belong Together",
    "originalKey": "C",
@@ -41978,7 +42339,7 @@
   }
  },
  {
-  "id": "102",
+  "id": "103",
   "properties": {
    "name": "When I was your man",
    "originalKey": "C",
@@ -42507,7 +42868,7 @@
   }
  },
  {
-  "id": "103",
+  "id": "104",
   "properties": {
    "name": "When I was your man",
    "originalKey": "C",
@@ -42682,7 +43043,7 @@
   }
  },
  {
-  "id": "104",
+  "id": "105",
   "properties": {
    "name": "When I was your man",
    "originalKey": "C",
@@ -43092,7 +43453,7 @@
   }
  },
  {
-  "id": "105",
+  "id": "106",
   "properties": {
    "name": "Yeah!",
    "originalKey": "Bb",
@@ -43629,7 +43990,7 @@
   "chords": {}
  },
  {
-  "id": "106",
+  "id": "107",
   "properties": {
    "name": "Yeah!",
    "originalKey": "Bb",
@@ -43865,7 +44226,7 @@
   "chords": {}
  },
  {
-  "id": "107",
+  "id": "108",
   "properties": {
    "name": "Yeah!",
    "originalKey": "Bb",
@@ -44366,7 +44727,7 @@
   }
  },
  {
-  "id": "108",
+  "id": "109",
   "properties": {
    "name": "You're making me high",
    "originalKey": "C",
@@ -44832,7 +45193,7 @@
   }
  },
  {
-  "id": "109",
+  "id": "110",
   "properties": {
    "name": "You're making me high",
    "originalKey": "C",

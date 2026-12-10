@@ -3132,6 +3132,658 @@
  {
   "id": "8",
   "properties": {
+   "name": "California Gurls",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "123",
+   "busyness": 3.125,
+   "type": "Verse",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 45,
+   "highestNote": 52,
+   "medianNote": 50,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "California Gurls",
+    "artist": "Katy Perry feat. Snoop Dogg"
+   }
+  },
+  "melody": {
+   "0.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "2.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "8.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "9.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "11.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.0
+    }
+   ],
+   "16.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "18.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "22.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "23.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "24.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "24.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "25.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "25.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "27.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.0
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C/E"
+   },
+   "1.0": {
+    "chord": "C/E"
+   },
+   "2.0": {
+    "chord": "F"
+   },
+   "3.0": {
+    "chord": "F"
+   },
+   "4.0": {
+    "chord": "F"
+   },
+   "5.0": {
+    "chord": "G"
+   },
+   "6.0": {
+    "chord": "Am"
+   },
+   "7.0": {
+    "chord": "Am"
+   },
+   "8.0": {
+    "chord": "C/E"
+   },
+   "9.0": {
+    "chord": "C/E"
+   },
+   "10.0": {
+    "chord": "F"
+   },
+   "11.0": {
+    "chord": "F"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "C/E"
+   },
+   "17.0": {
+    "chord": "C/E"
+   },
+   "18.0": {
+    "chord": "F"
+   },
+   "19.0": {
+    "chord": "F"
+   },
+   "20.0": {
+    "chord": "F"
+   },
+   "21.0": {
+    "chord": "G"
+   },
+   "22.0": {
+    "chord": "Am"
+   },
+   "23.0": {
+    "chord": "Am"
+   },
+   "24.0": {
+    "chord": "C/E"
+   },
+   "25.0": {
+    "chord": "C/E"
+   },
+   "26.0": {
+    "chord": "F"
+   },
+   "27.0": {
+    "chord": "F"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   }
+  }
+ },
+ {
+  "id": "9",
+  "properties": {
+   "name": "California Gurls",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "123",
+   "busyness": 4.125,
+   "type": "Chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 43,
+   "highestNote": 55,
+   "medianNote": 48,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "California Gurls",
+    "artist": "Katy Perry feat. Snoop Dogg"
+   }
+  },
+  "melody": {
+   "0.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "1.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "2.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "3.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "4.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "5.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "6.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "8.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "9.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "10.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "11.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 1.0
+    }
+   ],
+   "12.5": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "13.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "14.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "16.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "17.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "18.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "19.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "20.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "21.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "22.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "22.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "23.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "24.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 2.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "28.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 3.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "C/E"
+   },
+   "1.0": {
+    "chord": "C/E"
+   },
+   "2.0": {
+    "chord": "F"
+   },
+   "3.0": {
+    "chord": "F"
+   },
+   "4.0": {
+    "chord": "G"
+   },
+   "5.0": {
+    "chord": "G"
+   },
+   "6.0": {
+    "chord": "Am"
+   },
+   "7.0": {
+    "chord": "Am"
+   },
+   "8.0": {
+    "chord": "C/E"
+   },
+   "9.0": {
+    "chord": "C/E"
+   },
+   "10.0": {
+    "chord": "F"
+   },
+   "11.0": {
+    "chord": "F"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "Am"
+   },
+   "15.0": {
+    "chord": "Am"
+   },
+   "16.0": {
+    "chord": "C/E"
+   },
+   "17.0": {
+    "chord": "C/E"
+   },
+   "18.0": {
+    "chord": "F"
+   },
+   "19.0": {
+    "chord": "F"
+   },
+   "20.0": {
+    "chord": "G"
+   },
+   "21.0": {
+    "chord": "G"
+   },
+   "22.0": {
+    "chord": "Am"
+   },
+   "23.0": {
+    "chord": "Am"
+   },
+   "24.0": {
+    "chord": "C/E"
+   },
+   "25.0": {
+    "chord": "C/E"
+   },
+   "26.0": {
+    "chord": "F"
+   },
+   "27.0": {
+    "chord": "F"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "Am"
+   },
+   "31.0": {
+    "chord": "Am"
+   }
+  }
+ },
+ {
+  "id": "10",
+  "properties": {
    "name": "Call Me Maybe",
    "originalKey": "G",
    "key": "C",
@@ -3631,7 +4283,7 @@
   }
  },
  {
-  "id": "9",
+  "id": "11",
   "properties": {
    "name": "Call Me Maybe",
    "originalKey": "G",
@@ -3881,7 +4533,7 @@
   }
  },
  {
-  "id": "10",
+  "id": "12",
   "properties": {
    "name": "Call Me Maybe",
    "originalKey": "G",
@@ -4277,7 +4929,7 @@
   }
  },
  {
-  "id": "11",
+  "id": "13",
   "properties": {
    "name": "Call Me Maybe",
    "originalKey": "G",
@@ -4729,7 +5381,7 @@
   }
  },
  {
-  "id": "12",
+  "id": "14",
   "properties": {
    "name": "Can't Stop the Feeling!",
    "originalKey": "C",
@@ -5146,7 +5798,7 @@
   }
  },
  {
-  "id": "13",
+  "id": "15",
   "properties": {
    "name": "Can't Stop the Feeling!",
    "originalKey": "C",
@@ -5563,7 +6215,7 @@
   }
  },
  {
-  "id": "14",
+  "id": "16",
   "properties": {
    "name": "Can't Stop the Feeling!",
    "originalKey": "C",
@@ -6071,7 +6723,7 @@
   }
  },
  {
-  "id": "15",
+  "id": "17",
   "properties": {
    "name": "Can't Stop the Feeling!",
    "originalKey": "C",
@@ -6436,7 +7088,7 @@
   }
  },
  {
-  "id": "16",
+  "id": "18",
   "properties": {
    "name": "Circus",
    "originalKey": "A",
@@ -6770,7 +7422,7 @@
   "chords": {}
  },
  {
-  "id": "17",
+  "id": "19",
   "properties": {
    "name": "Circus",
    "originalKey": "A",
@@ -7203,7 +7855,7 @@
   }
  },
  {
-  "id": "18",
+  "id": "20",
   "properties": {
    "name": "Circus",
    "originalKey": "A",
@@ -7774,7 +8426,7 @@
   }
  },
  {
-  "id": "19",
+  "id": "21",
   "properties": {
    "name": "Circus",
    "originalKey": "A",
@@ -7898,7 +8550,7 @@
   "chords": {}
  },
  {
-  "id": "20",
+  "id": "22",
   "properties": {
    "name": "Cool for the Summer",
    "originalKey": "Eb",
@@ -8287,7 +8939,7 @@
   }
  },
  {
-  "id": "21",
+  "id": "23",
   "properties": {
    "name": "Cool for the Summer",
    "originalKey": "Eb",
@@ -8753,7 +9405,7 @@
   }
  },
  {
-  "id": "22",
+  "id": "24",
   "properties": {
    "name": "Cool for the Summer",
    "originalKey": "Eb",
@@ -9128,7 +9780,7 @@
   }
  },
  {
-  "id": "23",
+  "id": "25",
   "properties": {
    "name": "Dark Horse",
    "originalKey": "D",
@@ -9538,7 +10190,7 @@
   }
  },
  {
-  "id": "24",
+  "id": "26",
   "properties": {
    "name": "Dark Horse",
    "originalKey": "D",
@@ -9774,7 +10426,7 @@
   "chords": {}
  },
  {
-  "id": "25",
+  "id": "27",
   "properties": {
    "name": "Dark Horse",
    "originalKey": "D",
@@ -10142,7 +10794,7 @@
   }
  },
  {
-  "id": "26",
+  "id": "28",
   "properties": {
    "name": "Die Young",
    "originalKey": "E",
@@ -10293,7 +10945,7 @@
   }
  },
  {
-  "id": "27",
+  "id": "29",
   "properties": {
    "name": "Die Young",
    "originalKey": "E",
@@ -10668,7 +11320,7 @@
   }
  },
  {
-  "id": "28",
+  "id": "30",
   "properties": {
    "name": "Die Young",
    "originalKey": "E",
@@ -11078,7 +11730,7 @@
   }
  },
  {
-  "id": "29",
+  "id": "31",
   "properties": {
    "name": "Domino",
    "originalKey": "G",
@@ -11397,7 +12049,7 @@
   }
  },
  {
-  "id": "30",
+  "id": "32",
   "properties": {
    "name": "Domino",
    "originalKey": "G",
@@ -11800,7 +12452,7 @@
   }
  },
  {
-  "id": "31",
+  "id": "33",
   "properties": {
    "name": "Domino",
    "originalKey": "G",
@@ -12168,7 +12820,7 @@
   }
  },
  {
-  "id": "32",
+  "id": "34",
   "properties": {
    "name": "Domino",
    "originalKey": "G",
@@ -12599,7 +13251,7 @@
   }
  },
  {
-  "id": "33",
+  "id": "35",
   "properties": {
    "name": "E.T.",
    "originalKey": "Ab",
@@ -13170,7 +13822,7 @@
   }
  },
  {
-  "id": "34",
+  "id": "36",
   "properties": {
    "name": "E.T.",
    "originalKey": "Ab",
@@ -13455,7 +14107,7 @@
   }
  },
  {
-  "id": "35",
+  "id": "37",
   "properties": {
    "name": "E.T.",
    "originalKey": "Ab",
@@ -13998,7 +14650,7 @@
   }
  },
  {
-  "id": "36",
+  "id": "38",
   "properties": {
    "name": "Good as Hell",
    "originalKey": "Ab",
@@ -14380,7 +15032,7 @@
   }
  },
  {
-  "id": "37",
+  "id": "39",
   "properties": {
    "name": "Good as Hell",
    "originalKey": "Ab",
@@ -14555,7 +15207,7 @@
   }
  },
  {
-  "id": "38",
+  "id": "40",
   "properties": {
    "name": "Good as Hell",
    "originalKey": "Ab",
@@ -14791,7 +15443,7 @@
   }
  },
  {
-  "id": "39",
+  "id": "41",
   "properties": {
    "name": "Good as Hell",
    "originalKey": "Ab",
@@ -15068,7 +15720,7 @@
   }
  },
  {
-  "id": "40",
+  "id": "42",
   "properties": {
    "name": "Hot N Cold",
    "originalKey": "G",
@@ -15338,7 +15990,7 @@
   }
  },
  {
-  "id": "41",
+  "id": "43",
   "properties": {
    "name": "Hot N Cold",
    "originalKey": "G",
@@ -15748,7 +16400,626 @@
   }
  },
  {
-  "id": "42",
+  "id": "44",
+  "properties": {
+   "name": "I Kissed a Girl",
+   "originalKey": "C",
+   "key": "C",
+   "tempo": "125",
+   "busyness": 3.25,
+   "type": "Verse",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 48,
+   "highestNote": 55,
+   "medianNote": 53,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "I Kissed a Girl",
+    "artist": "Katy Perry"
+   }
+  },
+  "melody": {
+   "1.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "2.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "3.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "4.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "5.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "6.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ],
+   "7.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "12.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "13.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ],
+   "14.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.5
+    }
+   ],
+   "17.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "18.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "19.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "20.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "21.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "22.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ],
+   "23.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.5
+    }
+   ],
+   "26.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "28.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "29.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "29.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "30.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "Am"
+   },
+   "1.0": {
+    "chord": "Am"
+   },
+   "2.0": {
+    "chord": "Am"
+   },
+   "3.0": {
+    "chord": "Am"
+   },
+   "4.0": {
+    "chord": "Em/B"
+   },
+   "5.0": {
+    "chord": "Em/B"
+   },
+   "6.0": {
+    "chord": "C"
+   },
+   "7.0": {
+    "chord": "C"
+   },
+   "8.0": {
+    "chord": "Dm"
+   },
+   "9.0": {
+    "chord": "Dm"
+   },
+   "10.0": {
+    "chord": "Dm"
+   },
+   "11.0": {
+    "chord": "Dm"
+   },
+   "12.0": {
+    "chord": "F"
+   },
+   "13.0": {
+    "chord": "F"
+   },
+   "14.0": {
+    "chord": "Em"
+   },
+   "15.0": {
+    "chord": "Em"
+   },
+   "16.0": {
+    "chord": "Am"
+   },
+   "17.0": {
+    "chord": "Am"
+   },
+   "18.0": {
+    "chord": "Am"
+   },
+   "19.0": {
+    "chord": "Am"
+   },
+   "20.0": {
+    "chord": "Em/B"
+   },
+   "21.0": {
+    "chord": "Em/B"
+   },
+   "22.0": {
+    "chord": "C"
+   },
+   "23.0": {
+    "chord": "C"
+   },
+   "24.0": {
+    "chord": "Dm"
+   },
+   "25.0": {
+    "chord": "Dm"
+   },
+   "26.0": {
+    "chord": "Dm"
+   },
+   "27.0": {
+    "chord": "Dm"
+   },
+   "28.0": {
+    "chord": "F"
+   },
+   "29.0": {
+    "chord": "F"
+   },
+   "30.0": {
+    "chord": "Em"
+   },
+   "31.0": {
+    "chord": "Em"
+   }
+  }
+ },
+ {
+  "id": "45",
+  "properties": {
+   "name": "I Kissed a Girl",
+   "originalKey": "C",
+   "key": "C",
+   "tempo": "125",
+   "busyness": 4.0,
+   "type": "Chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 50,
+   "highestNote": 60,
+   "medianNote": 53,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "I Kissed a Girl",
+    "artist": "Katy Perry"
+   }
+  },
+  "melody": {
+   "1.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "2.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.0
+    }
+   ],
+   "3.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "4.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "5.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.0
+    }
+   ],
+   "6.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 2.0
+    }
+   ],
+   "8.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "9.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "10.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "11.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "12.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "12.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 1.0
+    }
+   ],
+   "13.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "14.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.5
+    }
+   ],
+   "17.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "18.0": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.0
+    }
+   ],
+   "19.0": [
+    {
+     "note": "a4",
+     "midi": 57,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "20.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "21.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "b4",
+     "midi": 59,
+     "duration": 1.0
+    }
+   ],
+   "22.5": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 2.0
+    }
+   ],
+   "24.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 0.5
+    }
+   ],
+   "25.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "26.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "27.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "28.0": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "29.0": [
+    {
+     "note": "g4",
+     "midi": 55,
+     "duration": 0.5
+    }
+   ],
+   "29.5": [
+    {
+     "note": "f4",
+     "midi": 53,
+     "duration": 1.0
+    }
+   ],
+   "30.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "A5"
+   },
+   "3.0": {
+    "chord": "A5"
+   },
+   "4.0": {
+    "chord": "C5"
+   },
+   "7.0": {
+    "chord": "C5"
+   },
+   "8.0": {
+    "chord": "D5"
+   },
+   "11.0": {
+    "chord": "D5"
+   },
+   "12.0": {
+    "chord": "D5"
+   },
+   "13.0": {
+    "chord": "D5"
+   },
+   "14.0": {
+    "chord": "E5"
+   },
+   "15.0": {
+    "chord": "A5"
+   },
+   "16.0": {
+    "chord": "A5"
+   },
+   "19.0": {
+    "chord": "A5"
+   },
+   "20.0": {
+    "chord": "C5"
+   },
+   "23.0": {
+    "chord": "C5"
+   },
+   "24.0": {
+    "chord": "D5"
+   },
+   "26.0": {
+    "chord": "D5"
+   },
+   "27.0": {
+    "chord": "E5"
+   },
+   "28.0": {
+    "chord": "E5"
+   },
+   "29.0": {
+    "chord": "E5"
+   },
+   "30.0": {
+    "chord": "E5"
+   },
+   "31.0": {
+    "chord": "A5"
+   }
+  }
+ },
+ {
+  "id": "46",
   "properties": {
    "name": "I Knew You Were Trouble",
    "originalKey": "F#",
@@ -16109,7 +17380,7 @@
   }
  },
  {
-  "id": "43",
+  "id": "47",
   "properties": {
    "name": "I Knew You Were Trouble",
    "originalKey": "F#",
@@ -16365,7 +17636,7 @@
   }
  },
  {
-  "id": "44",
+  "id": "48",
   "properties": {
    "name": "I Knew You Were Trouble",
    "originalKey": "F#",
@@ -16705,7 +17976,7 @@
   }
  },
  {
-  "id": "45",
+  "id": "49",
   "properties": {
    "name": "I Knew You Were Trouble",
    "originalKey": "F#",
@@ -17003,7 +18274,7 @@
   }
  },
  {
-  "id": "46",
+  "id": "50",
   "properties": {
    "name": "Love Me Like You Do",
    "originalKey": "Ab",
@@ -17399,7 +18670,7 @@
   }
  },
  {
-  "id": "47",
+  "id": "51",
   "properties": {
    "name": "Love Me Like You Do",
    "originalKey": "Ab",
@@ -17732,7 +19003,7 @@
   }
  },
  {
-  "id": "48",
+  "id": "52",
   "properties": {
    "name": "Love Me Like You Do",
    "originalKey": "Ab",
@@ -18156,7 +19427,7 @@
   }
  },
  {
-  "id": "49",
+  "id": "53",
   "properties": {
    "name": "Love You Like a Love Song",
    "originalKey": "E",
@@ -18540,7 +19811,7 @@
   }
  },
  {
-  "id": "50",
+  "id": "54",
   "properties": {
    "name": "Love You Like a Love Song",
    "originalKey": "E",
@@ -18915,7 +20186,7 @@
   }
  },
  {
-  "id": "51",
+  "id": "55",
   "properties": {
    "name": "Love You Like a Love Song",
    "originalKey": "E",
@@ -19332,7 +20603,7 @@
   }
  },
  {
-  "id": "52",
+  "id": "56",
   "properties": {
    "name": "Love You Like a Love Song",
    "originalKey": "E",
@@ -19672,7 +20943,7 @@
   }
  },
  {
-  "id": "53",
+  "id": "57",
   "properties": {
    "name": "Moves Like Jagger",
    "originalKey": "D",
@@ -20014,7 +21285,7 @@
   }
  },
  {
-  "id": "54",
+  "id": "58",
   "properties": {
    "name": "Moves Like Jagger",
    "originalKey": "D",
@@ -20356,7 +21627,7 @@
   }
  },
  {
-  "id": "55",
+  "id": "59",
   "properties": {
    "name": "Moves Like Jagger",
    "originalKey": "D",
@@ -20752,7 +22023,7 @@
   }
  },
  {
-  "id": "56",
+  "id": "60",
   "properties": {
    "name": "Moves Like Jagger",
    "originalKey": "D",
@@ -21148,7 +22419,7 @@
   }
  },
  {
-  "id": "57",
+  "id": "61",
   "properties": {
    "name": "One More Night",
    "originalKey": "Ab",
@@ -21698,7 +22969,7 @@
   }
  },
  {
-  "id": "58",
+  "id": "62",
   "properties": {
    "name": "One More Night",
    "originalKey": "Ab",
@@ -22276,7 +23547,7 @@
   }
  },
  {
-  "id": "59",
+  "id": "63",
   "properties": {
    "name": "One More Night",
    "originalKey": "Ab",
@@ -22701,7 +23972,7 @@
   }
  },
  {
-  "id": "60",
+  "id": "64",
   "properties": {
    "name": "One More Night",
    "originalKey": "Ab",
@@ -23188,7 +24459,7 @@
   }
  },
  {
-  "id": "61",
+  "id": "65",
   "properties": {
    "name": "Part of Me",
    "originalKey": "F",
@@ -23437,7 +24708,7 @@
   }
  },
  {
-  "id": "62",
+  "id": "66",
   "properties": {
    "name": "Part of Me",
    "originalKey": "F",
@@ -23812,7 +25083,7 @@
   }
  },
  {
-  "id": "63",
+  "id": "67",
   "properties": {
    "name": "Part of Me",
    "originalKey": "F",
@@ -24215,7 +25486,7 @@
   }
  },
  {
-  "id": "64",
+  "id": "68",
   "properties": {
    "name": "Part of Me",
    "originalKey": "F",
@@ -24536,7 +25807,7 @@
   }
  },
  {
-  "id": "65",
+  "id": "69",
   "properties": {
    "name": "Party in the U.S.A.",
    "originalKey": "G",
@@ -25142,7 +26413,7 @@
   }
  },
  {
-  "id": "66",
+  "id": "70",
   "properties": {
    "name": "Party in the U.S.A.",
    "originalKey": "G",
@@ -25595,7 +26866,7 @@
   }
  },
  {
-  "id": "67",
+  "id": "71",
   "properties": {
    "name": "Party in the U.S.A.",
    "originalKey": "G",
@@ -26124,7 +27395,7 @@
   }
  },
  {
-  "id": "68",
+  "id": "72",
   "properties": {
    "name": "Party in the U.S.A.",
    "originalKey": "G",
@@ -26499,7 +27770,7 @@
   }
  },
  {
-  "id": "69",
+  "id": "73",
   "properties": {
    "name": "Price Tag",
    "originalKey": "F",
@@ -27126,7 +28397,7 @@
   }
  },
  {
-  "id": "70",
+  "id": "74",
   "properties": {
    "name": "Price Tag",
    "originalKey": "F",
@@ -27427,7 +28698,7 @@
   }
  },
  {
-  "id": "71",
+  "id": "75",
   "properties": {
    "name": "Price Tag",
    "originalKey": "F",
@@ -28005,7 +29276,7 @@
   }
  },
  {
-  "id": "72",
+  "id": "76",
   "properties": {
    "name": "Roar",
    "originalKey": "Bb",
@@ -28562,7 +29833,7 @@
   }
  },
  {
-  "id": "73",
+  "id": "77",
   "properties": {
    "name": "Roar",
    "originalKey": "Bb",
@@ -29065,7 +30336,7 @@
   }
  },
  {
-  "id": "74",
+  "id": "78",
   "properties": {
    "name": "Roar",
    "originalKey": "Bb",
@@ -29541,7 +30812,7 @@
   }
  },
  {
-  "id": "75",
+  "id": "79",
   "properties": {
    "name": "Roar",
    "originalKey": "Bb",
@@ -29639,7 +30910,7 @@
   }
  },
  {
-  "id": "76",
+  "id": "80",
   "properties": {
    "name": "Shake It Off",
    "originalKey": "G",
@@ -29890,7 +31161,7 @@
   }
  },
  {
-  "id": "77",
+  "id": "81",
   "properties": {
    "name": "Shake It Off",
    "originalKey": "G",
@@ -30192,7 +31463,7 @@
   }
  },
  {
-  "id": "78",
+  "id": "82",
   "properties": {
    "name": "Shake It Off",
    "originalKey": "G",
@@ -30630,7 +31901,7 @@
   }
  },
  {
-  "id": "79",
+  "id": "83",
   "properties": {
    "name": "Teenage Dream",
    "originalKey": "Bb",
@@ -31012,7 +32283,7 @@
   }
  },
  {
-  "id": "80",
+  "id": "84",
   "properties": {
    "name": "Teenage Dream",
    "originalKey": "Bb",
@@ -31331,7 +32602,7 @@
   }
  },
  {
-  "id": "81",
+  "id": "85",
   "properties": {
    "name": "Teenage Dream",
    "originalKey": "Bb",
@@ -31706,7 +32977,7 @@
   }
  },
  {
-  "id": "82",
+  "id": "86",
   "properties": {
    "name": "Teenage Dream",
    "originalKey": "Bb",
@@ -32095,7 +33366,7 @@
   }
  },
  {
-  "id": "83",
+  "id": "87",
   "properties": {
    "name": "We R Who We R",
    "originalKey": "Ab",
@@ -32400,7 +33671,7 @@
   }
  },
  {
-  "id": "84",
+  "id": "88",
   "properties": {
    "name": "We R Who We R",
    "originalKey": "Ab",
@@ -32866,7 +34137,7 @@
   }
  },
  {
-  "id": "85",
+  "id": "89",
   "properties": {
    "name": "We R Who We R",
    "originalKey": "Ab",
@@ -33088,7 +34359,7 @@
   }
  },
  {
-  "id": "86",
+  "id": "90",
   "properties": {
    "name": "Wide Awake",
    "originalKey": "F",
@@ -33456,7 +34727,7 @@
   }
  },
  {
-  "id": "87",
+  "id": "91",
   "properties": {
    "name": "Wide Awake",
    "originalKey": "F",
@@ -33803,7 +35074,7 @@
   }
  },
  {
-  "id": "88",
+  "id": "92",
   "properties": {
    "name": "Wide Awake",
    "originalKey": "F",
@@ -34003,7 +35274,7 @@
   }
  },
  {
-  "id": "89",
+  "id": "93",
   "properties": {
    "name": "Wide Awake",
    "originalKey": "F",

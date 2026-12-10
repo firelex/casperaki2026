@@ -17708,6 +17708,591 @@
  {
   "id": "55",
   "properties": {
+   "name": "Hold It Against Me",
+   "originalKey": "Eb",
+   "key": "C",
+   "tempo": "133",
+   "busyness": 3.75,
+   "type": "Verse",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 43,
+   "highestNote": 50,
+   "medianNote": 48,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Hold It Against Me",
+    "artist": "Britney Spears"
+   }
+  },
+  "melody": {
+   "0.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "2.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "6.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "10.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "12.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "13.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "14.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "15.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 2.5
+    }
+   ],
+   "22.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "23.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "24.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "26.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "g3",
+     "midi": 43,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "28.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "28.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "29.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "30.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "31.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {}
+ },
+ {
+  "id": "56",
+  "properties": {
+   "name": "Hold It Against Me",
+   "originalKey": "Eb",
+   "key": "C",
+   "tempo": "133",
+   "busyness": 4.25,
+   "type": "Chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 47,
+   "highestNote": 52,
+   "medianNote": 50,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Hold It Against Me",
+    "artist": "Britney Spears"
+   }
+  },
+  "melody": {
+   "2.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "2.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "4.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "5.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "6.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "7.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "10.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "13.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "14.5": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.0
+    }
+   ],
+   "15.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.5
+    }
+   ],
+   "18.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "18.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "20.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "21.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "22.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "23.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 2.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "28.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 0.5
+    }
+   ],
+   "28.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 0.5
+    }
+   ],
+   "29.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "29.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "30.5": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.5
+    }
+   ]
+  },
+  "chords": {
+   "4.0": {
+    "chord": "Fmaj7"
+   },
+   "5.0": {
+    "chord": "Fmaj7"
+   },
+   "6.0": {
+    "chord": "Fmaj7"
+   },
+   "7.0": {
+    "chord": "Fmaj7"
+   },
+   "8.0": {
+    "chord": "G"
+   },
+   "9.0": {
+    "chord": "G"
+   },
+   "10.0": {
+    "chord": "G"
+   },
+   "11.0": {
+    "chord": "G"
+   },
+   "12.0": {
+    "chord": "Em"
+   },
+   "13.0": {
+    "chord": "Em"
+   },
+   "14.0": {
+    "chord": "Em"
+   },
+   "15.0": {
+    "chord": "Em"
+   },
+   "16.0": {
+    "chord": "Am"
+   },
+   "17.0": {
+    "chord": "Am"
+   },
+   "18.0": {
+    "chord": "Am"
+   },
+   "19.0": {
+    "chord": "Am"
+   },
+   "20.0": {
+    "chord": "Fmaj7"
+   },
+   "21.0": {
+    "chord": "Fmaj7"
+   },
+   "22.0": {
+    "chord": "Fmaj7"
+   },
+   "23.0": {
+    "chord": "Fmaj7"
+   },
+   "24.0": {
+    "chord": "G"
+   },
+   "25.0": {
+    "chord": "G"
+   },
+   "26.0": {
+    "chord": "G"
+   },
+   "27.0": {
+    "chord": "G"
+   },
+   "28.0": {
+    "chord": "Em"
+   },
+   "29.0": {
+    "chord": "Em"
+   },
+   "30.0": {
+    "chord": "Em"
+   },
+   "31.0": {
+    "chord": "Em"
+   }
+  }
+ },
+ {
+  "id": "57",
+  "properties": {
    "name": "How Deep Is Your Love",
    "originalKey": "G",
    "key": "C",
@@ -17809,7 +18394,7 @@
   "chords": {}
  },
  {
-  "id": "56",
+  "id": "58",
   "properties": {
    "name": "How Deep Is Your Love",
    "originalKey": "G",
@@ -17940,7 +18525,7 @@
   "chords": {}
  },
  {
-  "id": "57",
+  "id": "59",
   "properties": {
    "name": "How Deep Is Your Love",
    "originalKey": "G",
@@ -18289,7 +18874,7 @@
   }
  },
  {
-  "id": "58",
+  "id": "60",
   "properties": {
    "name": "How Deep Is Your Love",
    "originalKey": "G",
@@ -18661,7 +19246,7 @@
   }
  },
  {
-  "id": "59",
+  "id": "61",
   "properties": {
    "name": "I Gotta Feeling",
    "originalKey": "G",
@@ -19015,7 +19600,7 @@
   }
  },
  {
-  "id": "60",
+  "id": "62",
   "properties": {
    "name": "I Gotta Feeling",
    "originalKey": "G",
@@ -19488,7 +20073,7 @@
   }
  },
  {
-  "id": "61",
+  "id": "63",
   "properties": {
    "name": "Lean On",
    "originalKey": "Bb",
@@ -19996,7 +20581,7 @@
   }
  },
  {
-  "id": "62",
+  "id": "64",
   "properties": {
    "name": "Lean On",
    "originalKey": "Bb",
@@ -20555,7 +21140,7 @@
   }
  },
  {
-  "id": "63",
+  "id": "65",
   "properties": {
    "name": "Lean On",
    "originalKey": "Bb",
@@ -20902,7 +21487,7 @@
   }
  },
  {
-  "id": "64",
+  "id": "66",
   "properties": {
    "name": "Let Me Love You",
    "originalKey": "Eb",
@@ -21340,7 +21925,7 @@
   }
  },
  {
-  "id": "65",
+  "id": "67",
   "properties": {
    "name": "Let Me Love You",
    "originalKey": "Eb",
@@ -21801,7 +22386,7 @@
   }
  },
  {
-  "id": "66",
+  "id": "68",
   "properties": {
    "name": "Let Me Love You",
    "originalKey": "Eb",
@@ -22220,7 +22805,7 @@
   }
  },
  {
-  "id": "67",
+  "id": "69",
   "properties": {
    "name": "Lush Life",
    "originalKey": "Bb",
@@ -22845,7 +23430,7 @@
   }
  },
  {
-  "id": "68",
+  "id": "70",
   "properties": {
    "name": "Lush Life",
    "originalKey": "Bb",
@@ -23179,7 +23764,7 @@
   "chords": {}
  },
  {
-  "id": "69",
+  "id": "71",
   "properties": {
    "name": "Lush Life",
    "originalKey": "Bb",
@@ -23582,7 +24167,7 @@
   }
  },
  {
-  "id": "70",
+  "id": "72",
   "properties": {
    "name": "One Kiss",
    "originalKey": "C",
@@ -23985,7 +24570,7 @@
   }
  },
  {
-  "id": "71",
+  "id": "73",
   "properties": {
    "name": "One Kiss",
    "originalKey": "C",
@@ -24311,7 +24896,7 @@
   }
  },
  {
-  "id": "72",
+  "id": "74",
   "properties": {
    "name": "One Kiss",
    "originalKey": "C",
@@ -24547,7 +25132,7 @@
   }
  },
  {
-  "id": "73",
+  "id": "75",
   "properties": {
    "name": "One Kiss",
    "originalKey": "C",
@@ -24763,7 +25348,7 @@
   }
  },
  {
-  "id": "74",
+  "id": "76",
   "properties": {
    "name": "Rather Be",
    "originalKey": "B",
@@ -25084,7 +25669,7 @@
   }
  },
  {
-  "id": "75",
+  "id": "77",
   "properties": {
    "name": "Rather Be",
    "originalKey": "B",
@@ -25459,7 +26044,7 @@
   }
  },
  {
-  "id": "76",
+  "id": "78",
   "properties": {
    "name": "Rather Be",
    "originalKey": "B",
@@ -25876,7 +26461,7 @@
   }
  },
  {
-  "id": "77",
+  "id": "79",
   "properties": {
    "name": "Rather Be",
    "originalKey": "B",
@@ -26004,7 +26589,7 @@
   }
  },
  {
-  "id": "78",
+  "id": "80",
   "properties": {
    "name": "Roses",
    "originalKey": "E",
@@ -26400,7 +26985,7 @@
   }
  },
  {
-  "id": "79",
+  "id": "81",
   "properties": {
    "name": "Roses",
    "originalKey": "E",
@@ -26716,7 +27301,7 @@
   }
  },
  {
-  "id": "80",
+  "id": "82",
   "properties": {
    "name": "Roses",
    "originalKey": "E",
@@ -27191,7 +27776,7 @@
   }
  },
  {
-  "id": "81",
+  "id": "83",
   "properties": {
    "name": "Roses",
    "originalKey": "E",
@@ -27308,7 +27893,7 @@
   }
  },
  {
-  "id": "82",
+  "id": "84",
   "properties": {
    "name": "Something Just Like This",
    "originalKey": "D",
@@ -27770,7 +28355,7 @@
   }
  },
  {
-  "id": "83",
+  "id": "85",
   "properties": {
    "name": "Something Just Like This",
    "originalKey": "D",
@@ -28260,7 +28845,7 @@
   }
  },
  {
-  "id": "84",
+  "id": "86",
   "properties": {
    "name": "Something Just Like This",
    "originalKey": "D",
@@ -28764,7 +29349,7 @@
   }
  },
  {
-  "id": "85",
+  "id": "87",
   "properties": {
    "name": "Stay the night",
    "originalKey": "Ab",
@@ -29090,7 +29675,7 @@
   }
  },
  {
-  "id": "86",
+  "id": "88",
   "properties": {
    "name": "Stay the night",
    "originalKey": "Ab",
@@ -29416,7 +30001,7 @@
   }
  },
  {
-  "id": "87",
+  "id": "89",
   "properties": {
    "name": "Stay the night",
    "originalKey": "Ab",
@@ -29742,7 +30327,7 @@
   }
  },
  {
-  "id": "88",
+  "id": "90",
   "properties": {
    "name": "Stay",
    "originalKey": "Ab",
@@ -29943,7 +30528,7 @@
   }
  },
  {
-  "id": "89",
+  "id": "91",
   "properties": {
    "name": "Stay",
    "originalKey": "Ab",
@@ -30137,7 +30722,7 @@
   }
  },
  {
-  "id": "90",
+  "id": "92",
   "properties": {
    "name": "Stay",
    "originalKey": "Ab",
@@ -30557,7 +31142,7 @@
   }
  },
  {
-  "id": "91",
+  "id": "93",
   "properties": {
    "name": "Summer",
    "originalKey": "G",
@@ -30822,7 +31407,7 @@
   }
  },
  {
-  "id": "92",
+  "id": "94",
   "properties": {
    "name": "Summer",
    "originalKey": "G",
@@ -31134,7 +31719,7 @@
   }
  },
  {
-  "id": "93",
+  "id": "95",
   "properties": {
    "name": "Summer",
    "originalKey": "G",
@@ -31241,7 +31826,7 @@
   }
  },
  {
-  "id": "94",
+  "id": "96",
   "properties": {
    "name": "The Nights",
    "originalKey": "F#",
@@ -31714,7 +32299,7 @@
   }
  },
  {
-  "id": "95",
+  "id": "97",
   "properties": {
    "name": "The Nights",
    "originalKey": "F#",
@@ -32167,7 +32752,7 @@
   }
  },
  {
-  "id": "96",
+  "id": "98",
   "properties": {
    "name": "The Nights",
    "originalKey": "F#",
@@ -32585,7 +33170,7 @@
   }
  },
  {
-  "id": "97",
+  "id": "99",
   "properties": {
    "name": "This Is What You Came For",
    "originalKey": "C",
@@ -32911,7 +33496,7 @@
   }
  },
  {
-  "id": "98",
+  "id": "100",
   "properties": {
    "name": "This Is What You Came For",
    "originalKey": "C",
@@ -33153,7 +33738,792 @@
   }
  },
  {
-  "id": "99",
+  "id": "101",
+  "properties": {
+   "name": "TiK ToK",
+   "originalKey": "F",
+   "key": "C",
+   "tempo": "124",
+   "busyness": 5.5,
+   "type": "Chorus",
+   "start": 1,
+   "end": 9,
+   "lowestNote": 45,
+   "highestNote": 52,
+   "medianNote": 48,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "TiK ToK",
+    "artist": "Kesha"
+   }
+  },
+  "melody": {
+   "3.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "4.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "5.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "5.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "6.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "7.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "8.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "9.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "9.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "10.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "11.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "12.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "13.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "13.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "14.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "15.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "16.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "17.0": [
+    {
+     "note": "b3",
+     "midi": 47,
+     "duration": 1.0
+    }
+   ],
+   "18.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.0
+    }
+   ],
+   "19.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ],
+   "20.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "21.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "21.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "22.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "23.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "24.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "24.5": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 0.5
+    }
+   ],
+   "25.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "26.0": [
+    {
+     "note": "c4",
+     "midi": 48,
+     "duration": 1.0
+    }
+   ],
+   "27.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 1.0
+    }
+   ],
+   "28.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.75
+    }
+   ],
+   "28.75": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.75
+    }
+   ],
+   "29.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "30.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "32.0": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.75
+    }
+   ],
+   "32.75": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.75
+    }
+   ],
+   "33.5": [
+    {
+     "note": "a3",
+     "midi": 45,
+     "duration": 0.5
+    }
+   ],
+   "34.0": [
+    {
+     "note": "e4",
+     "midi": 52,
+     "duration": 1.0
+    }
+   ],
+   "35.0": [
+    {
+     "note": "d4",
+     "midi": 50,
+     "duration": 1.0
+    }
+   ]
+  },
+  "chords": {
+   "4.0": {
+    "chord": "F"
+   },
+   "5.0": {
+    "chord": "F"
+   },
+   "6.0": {
+    "chord": "F"
+   },
+   "7.0": {
+    "chord": "F"
+   },
+   "8.0": {
+    "chord": "G"
+   },
+   "9.0": {
+    "chord": "G"
+   },
+   "10.0": {
+    "chord": "Am"
+   },
+   "11.0": {
+    "chord": "Am"
+   },
+   "12.0": {
+    "chord": "F"
+   },
+   "13.0": {
+    "chord": "F"
+   },
+   "14.0": {
+    "chord": "F"
+   },
+   "15.0": {
+    "chord": "F"
+   },
+   "16.0": {
+    "chord": "G"
+   },
+   "17.0": {
+    "chord": "G"
+   },
+   "18.0": {
+    "chord": "Am"
+   },
+   "19.0": {
+    "chord": "Am"
+   },
+   "20.0": {
+    "chord": "F"
+   },
+   "21.0": {
+    "chord": "F"
+   },
+   "22.0": {
+    "chord": "F"
+   },
+   "23.0": {
+    "chord": "F"
+   },
+   "24.0": {
+    "chord": "G"
+   },
+   "25.0": {
+    "chord": "G"
+   },
+   "26.0": {
+    "chord": "Am"
+   },
+   "27.0": {
+    "chord": "Am"
+   },
+   "28.0": {
+    "chord": "Dm"
+   },
+   "29.0": {
+    "chord": "Dm"
+   },
+   "30.0": {
+    "chord": "Dm"
+   },
+   "31.0": {
+    "chord": "Dm"
+   },
+   "32.0": {
+    "chord": "Am"
+   },
+   "33.0": {
+    "chord": "Am"
+   },
+   "34.0": {
+    "chord": "G"
+   },
+   "35.0": {
+    "chord": "G"
+   }
+  }
+ },
+ {
+  "id": "102",
+  "properties": {
+   "name": "Timber",
+   "originalKey": "B",
+   "key": "C",
+   "tempo": "132",
+   "busyness": 4.125,
+   "type": "Chorus",
+   "start": 0,
+   "end": 8,
+   "lowestNote": 60,
+   "highestNote": 67,
+   "medianNote": 62,
+   "useOriginal": false,
+   "useRemix": true,
+   "source": {
+    "kind": "song",
+    "title": "Timber",
+    "artist": "Pitbull feat. Kesha"
+   }
+  },
+  "melody": {
+   "2.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "3.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "3.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "4.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "6.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "7.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "7.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "8.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "8.5": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 2.0
+    }
+   ],
+   "10.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "11.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "11.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "12.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 2.0
+    }
+   ],
+   "14.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "15.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "15.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "16.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 1.0
+    }
+   ],
+   "18.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "19.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "19.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "20.0": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 2.0
+    }
+   ],
+   "22.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "23.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "23.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "24.0": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "24.5": [
+    {
+     "note": "g5",
+     "midi": 67,
+     "duration": 2.0
+    }
+   ],
+   "26.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "27.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "27.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ],
+   "28.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 2.0
+    }
+   ],
+   "30.5": [
+    {
+     "note": "e5",
+     "midi": 64,
+     "duration": 0.5
+    }
+   ],
+   "31.0": [
+    {
+     "note": "d5",
+     "midi": 62,
+     "duration": 0.5
+    }
+   ],
+   "31.5": [
+    {
+     "note": "c5",
+     "midi": 60,
+     "duration": 0.5
+    }
+   ]
+  },
+  "chords": {
+   "0.0": {
+    "chord": "F"
+   },
+   "1.0": {
+    "chord": "F"
+   },
+   "2.0": {
+    "chord": "F"
+   },
+   "3.0": {
+    "chord": "F"
+   },
+   "4.0": {
+    "chord": "Am"
+   },
+   "5.0": {
+    "chord": "Am"
+   },
+   "6.0": {
+    "chord": "Am"
+   },
+   "7.0": {
+    "chord": "Am"
+   },
+   "8.0": {
+    "chord": "C"
+   },
+   "9.0": {
+    "chord": "C"
+   },
+   "10.0": {
+    "chord": "C"
+   },
+   "11.0": {
+    "chord": "C"
+   },
+   "12.0": {
+    "chord": "G"
+   },
+   "13.0": {
+    "chord": "G"
+   },
+   "14.0": {
+    "chord": "G"
+   },
+   "15.0": {
+    "chord": "G"
+   },
+   "16.0": {
+    "chord": "F"
+   },
+   "17.0": {
+    "chord": "F"
+   },
+   "18.0": {
+    "chord": "F"
+   },
+   "19.0": {
+    "chord": "F"
+   },
+   "20.0": {
+    "chord": "Am"
+   },
+   "21.0": {
+    "chord": "Am"
+   },
+   "22.0": {
+    "chord": "Am"
+   },
+   "23.0": {
+    "chord": "Am"
+   },
+   "24.0": {
+    "chord": "C"
+   },
+   "25.0": {
+    "chord": "C"
+   },
+   "26.0": {
+    "chord": "C"
+   },
+   "27.0": {
+    "chord": "C"
+   },
+   "28.0": {
+    "chord": "G"
+   },
+   "29.0": {
+    "chord": "G"
+   },
+   "30.0": {
+    "chord": "G"
+   },
+   "31.0": {
+    "chord": "G"
+   }
+  }
+ },
+ {
+  "id": "103",
   "properties": {
    "name": "Titanium",
    "originalKey": "Eb",
@@ -33416,7 +34786,7 @@
   }
  },
  {
-  "id": "100",
+  "id": "104",
   "properties": {
    "name": "Titanium",
    "originalKey": "Eb",
@@ -33742,7 +35112,7 @@
   }
  },
  {
-  "id": "101",
+  "id": "105",
   "properties": {
    "name": "Titanium",
    "originalKey": "Eb",
@@ -33873,7 +35243,7 @@
   }
  },
  {
-  "id": "102",
+  "id": "106",
   "properties": {
    "name": "Titanium",
    "originalKey": "Eb",
@@ -34136,7 +35506,7 @@
   }
  },
  {
-  "id": "103",
+  "id": "107",
   "properties": {
    "name": "Turn me on",
    "originalKey": "Eb",
@@ -34428,7 +35798,7 @@
   "chords": {}
  },
  {
-  "id": "104",
+  "id": "108",
   "properties": {
    "name": "Turn me on",
    "originalKey": "Eb",
@@ -34867,7 +36237,7 @@
   }
  },
  {
-  "id": "105",
+  "id": "109",
   "properties": {
    "name": "Turn me on",
    "originalKey": "Eb",
@@ -35222,7 +36592,7 @@
   "chords": {}
  },
  {
-  "id": "106",
+  "id": "110",
   "properties": {
    "name": "Turn me on",
    "originalKey": "Eb",
@@ -35534,7 +36904,7 @@
   }
  },
  {
-  "id": "107",
+  "id": "111",
   "properties": {
    "name": "Waiting for Love",
    "originalKey": "A",
@@ -35944,7 +37314,7 @@
   }
  },
  {
-  "id": "108",
+  "id": "112",
   "properties": {
    "name": "Waiting for Love",
    "originalKey": "A",
@@ -36368,7 +37738,7 @@
   }
  },
  {
-  "id": "109",
+  "id": "113",
   "properties": {
    "name": "Waiting for Love",
    "originalKey": "A",
@@ -36722,7 +38092,7 @@
   }
  },
  {
-  "id": "110",
+  "id": "114",
   "properties": {
    "name": "Wake me up",
    "originalKey": "D",
@@ -37055,7 +38425,7 @@
   }
  },
  {
-  "id": "111",
+  "id": "115",
   "properties": {
    "name": "Wake me up",
    "originalKey": "D",
@@ -37449,7 +38819,7 @@
   }
  },
  {
-  "id": "112",
+  "id": "116",
   "properties": {
    "name": "We Found Love",
    "originalKey": "F#",
@@ -37768,7 +39138,7 @@
   }
  },
  {
-  "id": "113",
+  "id": "117",
   "properties": {
    "name": "We Found Love",
    "originalKey": "F#",
@@ -38012,7 +39382,7 @@
   }
  },
  {
-  "id": "114",
+  "id": "118",
   "properties": {
    "name": "We Found Love",
    "originalKey": "F#",
@@ -38359,7 +39729,7 @@
   }
  },
  {
-  "id": "115",
+  "id": "119",
   "properties": {
    "name": "Without You",
    "originalKey": "D",
@@ -38706,7 +40076,7 @@
   }
  },
  {
-  "id": "116",
+  "id": "120",
   "properties": {
    "name": "Without You",
    "originalKey": "D",
@@ -38943,7 +40313,7 @@
   }
  },
  {
-  "id": "117",
+  "id": "121",
   "properties": {
    "name": "Without You",
    "originalKey": "D",

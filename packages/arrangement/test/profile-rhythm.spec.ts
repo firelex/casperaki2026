@@ -36,12 +36,9 @@ describe('the Schlager feel: which songs', () => {
     const schl = freshParamsOfGenre({ genre: 'schlager', key: 'C', bpm: 120, seed: 's' });
     expect(schl.params?.[PROFILE_PARAM]).toBe(true);
     expect(schl.params?.[SIXTEENTHS_PARAM]).toBe(false);
-    // Bright pop has a profile too (2026-12-08): its real songs sing few sixteenths as well.
-    const pop = freshParamsOfGenre({ genre: 'brightPop', key: 'C', bpm: 120, seed: 's' });
-    expect(pop.params?.[PROFILE_PARAM]).toBe(true);
-    expect(pop.params?.[SIXTEENTHS_PARAM]).toBe(false);
-    // The other genres from their transcribed real songs (2026-12-09), which sing sixteenths.
-    for (const genre of ['ballad', 'edm', 'latin', 'organicVibes', 'rock', 'urban']) {
+    // The other genres from their transcribed real songs (2026-12-09), which sing sixteenths; Bright pop too since its
+    // profile comes from its transcribed songs (2026-12-10), not the Dr. Luke bank.
+    for (const genre of ['ballad', 'brightPop', 'edm', 'latin', 'organicVibes', 'rock', 'urban']) {
       const p = freshParamsOfGenre({ genre, key: 'C', bpm: 120, seed: 's' });
       expect(p.params?.[PROFILE_PARAM], genre).toBe(true);
       expect(p.params?.[SIXTEENTHS_PARAM], genre).toBe(true);
