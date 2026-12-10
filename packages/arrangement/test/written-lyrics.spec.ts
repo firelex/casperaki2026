@@ -212,7 +212,9 @@ describe('attaching lines to notes', () => {
   it('"every" is always sung short (owner 2026-12-10: "nobody says e-ve-ry")', () => {
     // Lyrics first (the rhythm cut to the words, one note per syllable): "every day" is three notes, sung E-vry Day.
     expect(sung(attachWrittenLyrics(segment([1, 1, 2]), ['every day'], true))).toEqual(['0.0:1:E-', '1.0:1:vry', '2.0:2:Day']);
-    expect(() => attachWrittenLyrics(segment([1, 1, 1, 1]), ['every day'], true)).toThrow(/does not fit/u);
+    // A rhythm cut before the rule (one note per syllable of e-ve-ry) keeps the words it was cut for, so those songs
+    // still regenerate.
+    expect(sung(attachWrittenLyrics(segment([1, 1, 1, 1]), ['every day'], true))).toEqual(['0.0:1:E-', '1.0:1:ve-', '2.0:1:ry', '3.0:1:Day']);
   });
 
   it('holds a syllable over a spare note', () => {

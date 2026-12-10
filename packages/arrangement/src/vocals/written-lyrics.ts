@@ -142,6 +142,15 @@ function pronunciation(key: string, phones: readonly (readonly string[])[], spli
 export function pronounce(word: string): Pronunciation | undefined {
   const key = dictionaryKey(word);
   if (!key) return undefined;
+  const full = fullPronunciation(key);
+  if (!ALWAYS_SHORT.has(key)) return full;
+  const short = shortForm(key, full);
+  if (!short) throw new Error(`written lyrics: "${key}" is always sung short but has no short form`);
+  return short;
+}
+
+/** The dictionary's own pronunciation of a word it has (`key`), before any always-short rule. */
+function fullPronunciation(key: string): Pronunciation {
   const [written, phonemeSyllables, dictionarySyllables] = dictionary().get(key)!;
   const phones = phonemeSyllables.map((s) => s.split(' '));
   const stressPhones = (dictionarySyllables ?? phonemeSyllables).map((s) => s.split(' '));
@@ -149,11 +158,7 @@ export function pronounce(word: string): Pronunciation | undefined {
   if (INITIALISM.test(key.replace(/\.$/u, ''))) {
     return pronunciation(key, phones, { parts: written, vowels: written.map((part) => (/^[aeiouy]/u.test(part) ? { from: 0, to: 0 } : null)) }, stressPhones);
   }
-  const full = pronunciation(key, phones, splitWord(key, phones), stressPhones);
-  if (!ALWAYS_SHORT.has(key)) return full;
-  const short = shortForm(key, full);
-  if (!short) throw new Error(`written lyrics: "${key}" is always sung short but has no short form`);
-  return short;
+  return pronunciation(key, phones, splitWord(key, phones), stressPhones);
 }
 
 const StressShiftsSchema = z
@@ -252,6 +257,9 @@ interface ParsedWord {
   readonly p: Pronunciation;
   /** The word as it is often sung, one syllable shorter ("ev'ry", "fire" in one), when it has such a form. */
   readonly short?: Pronunciation;
+  /** An always-short word's full dictionary form ("e-ve-ry"): what a lyrics-first rhythm cut before the rule
+   *  (2026-12-10) gave its notes. */
+  readonly cutFull?: Pronunciation;
 }
 
 // ---- sung contractions ------------------------------------------------------------------------------------------
@@ -306,8 +314,9 @@ function parseLine(text: string): { words: ParsedWord[]; unknown: string[] } {
     }
     const key = dictionaryKey(word)!;
     // An always-short word is already short (pronounce): it has no shorter form.
-    const short = ALWAYS_SHORT.has(key) ? undefined : shortForm(key, p);
-    words.push({ word, key, p, ...(short ? { short } : {}) });
+    const always = ALWAYS_SHORT.has(key);
+    const short = always ? undefined : shortForm(key, p);
+    words.push({ word, key, p, ...(short ? { short } : {}), ...(always ? { cutFull: fullPronunciation(key) } : {}) });
   }
   return { words, unknown };
 }
@@ -440,7 +449,13 @@ function planLine(words: readonly ParsedWord[], slots: LyricLine): LinePlan | un
 function planAsWritten(words: readonly ParsedWord[], slots: LyricLine): LinePlan | undefined {
   const v = variant(words, 0);
   const syllables = syllablesOf(v);
-  return syllables.length === slots.length ? { words: v, syllables, held: new Set(), split: new Set() } : undefined;
+  if (syllables.length === slots.length) return { words: v, syllables, held: new Set(), split: new Set() };
+  // A rhythm cut before the always-short rule (2026-12-10) has a note for every syllable of the full form ("e-ve-ry"):
+  // the song keeps what it was cut for.
+  if (!words.some((w) => w.cutFull)) return undefined;
+  const cut = words.map((w) => ({ word: w.word, p: w.cutFull ?? w.p }));
+  const cutSyllables = syllablesOf(cut);
+  return cutSyllables.length === slots.length ? { words: cut, syllables: cutSyllables, held: new Set(), split: new Set() } : undefined;
 }
 
 /** The plan for a line: as written (lyrics first), or the old planner's (words fitted to a melody). */
