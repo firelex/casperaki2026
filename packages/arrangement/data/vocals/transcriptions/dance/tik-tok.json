@@ -1,0 +1,406 @@
+{
+  "title": "TiK ToK",
+  "artist": "Kesha",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "76727",
+  "key": "D",
+  "mode": "minor",
+  "timeSignature": "4/4",
+  "tempo": 124,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "Don’t"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "N.C.",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "stop,"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "make"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "pop,"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "D"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "J."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "Blow"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "speak"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ers"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "up."
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "To"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "Dm",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "-night,"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "a"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "fight"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "’til"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "we"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "see"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "sun"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "light."
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "Tick"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "Dm",
+              "start": 1.5
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "tock"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "on"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "clock,"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "but"
+            },
+            {
+              "pitch": "F4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "F4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "par"
+            },
+            {
+              "pitch": "F4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ty"
+            },
+            {
+              "pitch": "F4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "don’t"
+            },
+            {
+              "pitch": "F4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "stop,"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "no."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            },
+            {
+              "chord": "Dm",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 0.75,
+              "syllable": "(Oh,"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "oh,"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "oh,"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "oh."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Gm",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 0.75,
+              "syllable": "Oh,"
+            },
+            {
+              "pitch": "D4",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "oh,"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "oh,"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "oh.)"
+            },
+            {
+              "pitch": "G4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "Don’t"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Dm",
+              "start": 0.0
+            },
+            {
+              "chord": "C",
+              "start": 1.5
+            }
+          ]
+        }
+      ],
+      "notes": "First printed occurrence."
+    }
+  ],
+  "notes": "The first verse is speech-rhythmic and written with cross noteheads."
+}

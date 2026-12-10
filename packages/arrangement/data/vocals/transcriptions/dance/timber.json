@@ -1,0 +1,319 @@
+{
+  "title": "Timber",
+  "artist": "Pitbull feat. Kesha",
+  "arrangement": "Piano, Vocal & Guitar Chords",
+  "productId": "117720",
+  "key": "B",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 132,
+  "sections": [
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "It’s"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "go"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ing"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "down,"
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "yell"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ing"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G#m",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D#5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "tim"
+            },
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 2.0,
+              "syllable": "ber."
+            },
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "You"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "bet"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ter"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "move."
+            },
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "You"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "bet"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ter"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "dance."
+            },
+            {
+              "pitch": "G#4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "Let’s"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "make"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "B4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "night"
+            },
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "won’t"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "re"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G#m",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D#5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "mem"
+            },
+            {
+              "pitch": "F#5",
+              "start": 0.5,
+              "length": 2.0,
+              "syllable": "ber."
+            },
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I’ll"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "be"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "B",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "one"
+            },
+            {
+              "pitch": "D#5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "won’t"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "for"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "The first sung entrance falls late in the initial printed measure."
+    }
+  ],
+  "notes": "The first verse is a rap with cross noteheads. The opening sung chorus is included."
+}

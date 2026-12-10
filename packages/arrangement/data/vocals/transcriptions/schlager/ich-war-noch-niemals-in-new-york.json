@@ -1,0 +1,649 @@
+{
+  "title": "Ich war noch niemals in New York",
+  "artist": "Udo Jürgens",
+  "arrangement": "Piano, Vocal & Guitar Chords",
+  "productId": "125360",
+  "key": "A",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 128,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Und"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Esus4",
+              "start": 0.0
+            },
+            {
+              "chord": "E",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "nach"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "dem"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "A"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "bend"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "es"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "sen"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "sag"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "te"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "er,"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "lass"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "mich"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "noch"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "e"
+            },
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ben"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Zi"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "ga"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "ret"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ten"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "ho"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "len"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "gehn."
+            },
+            {
+              "pitch": "C#4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Sie"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Esus4",
+              "start": 0.0
+            },
+            {
+              "chord": "E",
+              "start": 2.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "rief"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "ihm"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "nach:"
+            },
+            {
+              "pitch": "E4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "Nimm"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "dir"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "die"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "G4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "Schlüs"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "sel"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "mit."
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Ich"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "werd"
+            },
+            {
+              "pitch": "C4",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "in"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "zwi"
+            },
+            {
+              "pitch": "C4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "schen"
+            },
+            {
+              "pitch": "D4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "nach"
+            },
+            {
+              "pitch": "C4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "der"
+            },
+            {
+              "pitch": "D4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "Klei"
+            },
+            {
+              "pitch": "C4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "nen"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 2.0,
+              "syllable": "sehn."
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "Er"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Esus4",
+              "start": 0.0
+            },
+            {
+              "chord": "E",
+              "start": 2.0
+            }
+          ]
+        }
+      ],
+      "notes": "First printed occurrence."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "Ich"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "war"
+            },
+            {
+              "pitch": "C#5",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "noch"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "F#4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "nie"
+            },
+            {
+              "pitch": "F#4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "mals"
+            },
+            {
+              "pitch": "G#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "in"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "New"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "York,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "ich"
+            },
+            {
+              "pitch": "C#5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "war"
+            },
+            {
+              "pitch": "B4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "noch"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "E4",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "nie"
+            },
+            {
+              "pitch": "E4",
+              "start": 0.5,
+              "length": 1.5,
+              "syllable": "mals"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "auf"
+            },
+            {
+              "pitch": "G#4",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "Ha"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "waii."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "C#m",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "C#5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "Ging"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "nie"
+            },
+            {
+              "pitch": "A4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "durch"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F#m",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "San"
+            },
+            {
+              "pitch": "D4",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Fran"
+            },
+            {
+              "pitch": "E4",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "cis"
+            },
+            {
+              "pitch": "F#4",
+              "start": 2.5,
+              "length": 1.5,
+              "syllable": "co"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bm",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "G#4",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "in"
+            },
+            {
+              "pitch": "G#4",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "ze"
+            },
+            {
+              "pitch": "A4",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "riss"
+            },
+            {
+              "pitch": "B4",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "’nen"
+            },
+            {
+              "pitch": "E4",
+              "start": 3.5,
+              "length": 2.5,
+              "syllable": "Jeans."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [],
+          "chords": [
+            {
+              "chord": "A",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "First printed occurrence."
+    }
+  ],
+  "notes": "The narrative stanzas return to the established refrain. The closing refrain remains part of that refrain.",
+  "noBridge": true
+}

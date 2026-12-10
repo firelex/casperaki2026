@@ -1,0 +1,575 @@
+{
+  "title": "Tides",
+  "artist": "Ed Sheeran",
+  "arrangement": "Piano, Vocal & Guitar Chords (Right-Hand Melody)",
+  "productId": "517880",
+  "key": "Bb",
+  "mode": "major",
+  "timeSignature": "4/4",
+  "tempo": 130,
+  "sections": [
+    {
+      "type": "Verse",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "have"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "grown"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "up,"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "am"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ebsus2",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "fath"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "now,"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "ev"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "’ry"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "thing"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "has"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "changed"
+            },
+            {
+              "pitch": "C5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "but"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "am"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "still"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "the"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "same"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "some"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "how."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fsus4",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "F5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "You"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "know"
+            },
+            {
+              "pitch": "F5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I’ve"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "nev"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "er"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "been"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "a"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Ebsus2",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "fraid"
+            },
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "of"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "death"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "but"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "now"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "I"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "wan"
+            },
+            {
+              "pitch": "D5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "na"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "see"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "the"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 0.0,
+              "length": 0.5,
+              "syllable": "things"
+            },
+            {
+              "pitch": "C5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "that"
+            },
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "have"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "n’t"
+            },
+            {
+              "pitch": "C5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "hap"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "pened"
+            },
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "yet."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Fsus4",
+              "start": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "First printed occurrence."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 0.0,
+              "length": 4.0,
+              "syllable": "Time"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 2.0,
+              "length": 1.5,
+              "syllable": "stops"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "to"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb/D",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "D5",
+              "start": 0.0,
+              "length": 1.0,
+              "syllable": "still,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Bb",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "when"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 0.0,
+              "length": 1.5,
+              "syllable": "you"
+            },
+            {
+              "pitch": "A5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "are"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.0,
+              "length": 1.0,
+              "syllable": "in"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "D5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "arms"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Eb",
+              "start": 0.0
+            },
+            {
+              "chord": "F",
+              "start": 1.5
+            },
+            {
+              "chord": "Eb",
+              "start": 2.0
+            },
+            {
+              "chord": "Bb/D",
+              "start": 3.0
+            },
+            {
+              "chord": "Bb",
+              "start": 3.5
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "C5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "it"
+            },
+            {
+              "pitch": "D5",
+              "start": 1.5,
+              "length": 1.0,
+              "syllable": "al"
+            },
+            {
+              "pitch": "F5",
+              "start": 2.5,
+              "length": 1.0,
+              "syllable": "ways"
+            },
+            {
+              "pitch": "F5",
+              "start": 3.5,
+              "length": 1.5,
+              "syllable": "will"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "F/A",
+              "start": 1.0
+            },
+            {
+              "chord": "Bb",
+              "start": 1.5
+            },
+            {
+              "chord": "Bb6/D",
+              "start": 2.5
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [],
+          "chords": []
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "Bb4",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "and"
+            }
+          ],
+          "chords": []
+        }
+      ],
+      "notes": "First printed occurrence."
+    }
+  ],
+  "notes": "The published right-hand-melody edition is printed with two flats. The first sung chorus begins with the sustained note after the rhythmic buildup."
+}

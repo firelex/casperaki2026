@@ -417,7 +417,364 @@
         }
       ],
       "notes": "First eight bars of the lyric verse after the guitar intro. No chord symbols are printed in these bars."
+    },
+    {
+      "type": "Chorus",
+      "appearance": 1,
+      "short": false,
+      "bars": [
+        {
+          "bar": 0,
+          "notes": [
+            {
+              "pitch": "G5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "I’m"
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 1,
+          "notes": [
+            {
+              "pitch": "B5",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "com"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.25,
+              "length": 0.5,
+              "syllable": "ing,"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.75,
+              "length": 0.75,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "by,"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "I’m"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G5",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "notes": [
+            {
+              "pitch": "B5",
+              "start": 0.0,
+              "length": 0.333333,
+              "syllable": "gun"
+            },
+            {
+              "pitch": "A5",
+              "start": 0.333333,
+              "length": 0.333333,
+              "syllable": "ning"
+            },
+            {
+              "pitch": "G5",
+              "start": 0.666667,
+              "length": 0.333333,
+              "syllable": "for"
+            },
+            {
+              "pitch": "B5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "you,"
+            },
+            {
+              "pitch": "E5",
+              "start": 2.5,
+              "length": 0.75,
+              "syllable": "yeah."
+            },
+            {
+              "pitch": "G5",
+              "start": 3.25,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "A5",
+              "start": 3.75,
+              "length": 0.25,
+              "syllable": "-"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A5",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 3,
+          "notes": [
+            {
+              "pitch": "B5",
+              "start": 1.0,
+              "length": 1.0,
+              "syllable": "Locked,"
+            },
+            {
+              "pitch": "A5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "load"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "ed,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "Em",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 4,
+          "notes": [
+            {
+              "pitch": "A5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "shoot"
+            },
+            {
+              "pitch": "A5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "A5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "shot"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "to"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "night."
+            }
+          ],
+          "chords": []
+        },
+        {
+          "bar": 5,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "B5",
+              "start": 2.0,
+              "length": 0.25,
+              "syllable": "com"
+            },
+            {
+              "pitch": "A5",
+              "start": 2.25,
+              "length": 0.5,
+              "syllable": "ing,"
+            },
+            {
+              "pitch": "A5",
+              "start": 2.75,
+              "length": 0.75,
+              "syllable": "ba"
+            },
+            {
+              "pitch": "E5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "by,"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "G5",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 6,
+          "notes": [
+            {
+              "pitch": "E5",
+              "start": 1.75,
+              "length": 0.25,
+              "syllable": "I’m"
+            },
+            {
+              "pitch": "B5",
+              "start": 2.0,
+              "length": 0.333333,
+              "syllable": "gun"
+            },
+            {
+              "pitch": "A5",
+              "start": 2.333333,
+              "length": 0.333333,
+              "syllable": "ning"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.666667,
+              "length": 0.333333,
+              "syllable": "for"
+            },
+            {
+              "pitch": "B5",
+              "start": 3.0,
+              "length": 1.0,
+              "syllable": "you."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "A5",
+              "start": 0.0
+            }
+          ]
+        },
+        {
+          "bar": 7,
+          "notes": [
+            {
+              "pitch": "B5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "Pull"
+            },
+            {
+              "pitch": "B5",
+              "start": 1.5,
+              "length": 0.5,
+              "syllable": "my"
+            },
+            {
+              "pitch": "A5",
+              "start": 2.0,
+              "length": 0.5,
+              "syllable": "trig"
+            },
+            {
+              "pitch": "G5",
+              "start": 2.5,
+              "length": 0.5,
+              "syllable": "ger,"
+            },
+            {
+              "pitch": "A5",
+              "start": 3.0,
+              "length": 0.5,
+              "syllable": "let"
+            },
+            {
+              "pitch": "G5",
+              "start": 3.5,
+              "length": 0.5,
+              "syllable": "me"
+            }
+          ],
+          "chords": [
+            {
+              "chord": "E5",
+              "start": 0.0
+            },
+            {
+              "chord": "N.C.",
+              "start": 1.0
+            }
+          ]
+        },
+        {
+          "bar": 8,
+          "notes": [
+            {
+              "pitch": "A5",
+              "start": 0.0,
+              "length": 0.25,
+              "syllable": "blow"
+            },
+            {
+              "pitch": "G5",
+              "start": 0.25,
+              "length": 0.25,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E5",
+              "start": 0.5,
+              "length": 0.5,
+              "syllable": "-"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.0,
+              "length": 0.5,
+              "syllable": "your"
+            },
+            {
+              "pitch": "E5",
+              "start": 1.5,
+              "length": 1.5,
+              "syllable": "mind."
+            }
+          ],
+          "chords": [
+            {
+              "chord": "D",
+              "start": 2.0
+            },
+            {
+              "chord": "A",
+              "start": 3.0
+            }
+          ]
+        }
+      ],
+      "notes": "First chorus, including the sixteenth-note pickup and both marked eighth-note triplets."
     }
   ],
-  "notes": "Pitches are as printed in the published E-minor edition without viewer transposition. The recording sounds a semitone lower. The edition marks Hard Rock. The recording tempo is 92 BPM. Chorus pending."
+  "notes": "Pitches are as printed in the published E-minor edition without viewer transposition. The recording sounds a semitone lower. The edition marks Hard Rock. The recording tempo is 92 BPM."
 }
