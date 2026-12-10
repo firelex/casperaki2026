@@ -7,6 +7,74 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 55,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "timeSignature": "12/8",
+      "notes": "Printed measures 1–4. Piano opening."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Printed measures 5–11. First lyric at the repeat sign. Pre-chorus pickup falls in measure 11."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 1,
+      "notes": "Printed measure 12."
+    },
+    {
+      "type": "Chorus",
+      "bars": 5,
+      "notes": "Printed measures 13–17. First ending, measures 16–17. The last measure is an instrumental turnaround into the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Printed measures 5–11. Repeat from measure 5, taking the second lyric."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 1,
+      "notes": "Printed measure 12. Second pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Printed measures 13–15. Second pass, followed by the second ending in measure 18."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Printed measures 19–22. The pickup enters late in the second ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Printed measures 23–26."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Printed measures 27–30. Extended reprise of the earlier pre-chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Printed measures 31–34."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Printed measures 35–38. Reprise of measures 19–22 after the final chorus."
+    },
+    {
+      "type": "Outro",
+      "bars": 5,
+      "notes": "Printed measures 39–43. Instrumental ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
