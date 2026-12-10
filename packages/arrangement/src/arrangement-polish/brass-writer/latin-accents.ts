@@ -19,6 +19,31 @@ export function latinAccentsOf(drumBars: readonly BarPattern[]): number[] {
   return out;
 }
 
+/** The kick drums (MIDI, data/patterns/drums/bank-index.json): bassDrum2, bassDrum1. */
+const KICK_NOTES: ReadonlySet<number> = new Set([35, 36]);
+
+export interface DrumHits {
+  /** Beats from the section's start, in order. */
+  readonly kick: readonly number[];
+  /** The snare and the other accent drums (rim, clap, snap). */
+  readonly snare: readonly number[];
+}
+
+/** Where a section's drum part hits its kick and its snare, in beats from the section's start. */
+export function drumHitsOf(drumBars: readonly BarPattern[]): DrumHits {
+  const kick: number[] = [];
+  const snare: number[] = [];
+  drumBars.forEach((bar, b) => {
+    for (const [key, evs] of Object.entries(bar.notes)) {
+      const notes = (evs ?? []).filter((e) => e.type === 'note').map((e) => Number((e as { note: unknown }).note));
+      const at = b * BEATS_PER_BAR + parseBarBeat(key);
+      if (notes.some((n) => KICK_NOTES.has(n))) kick.push(at);
+      if (notes.some((n) => ACCENT_NOTES.has(n))) snare.push(at);
+    }
+  });
+  return { kick: kick.sort((x, y) => x - y), snare: snare.sort((x, y) => x - y) };
+}
+
 /** The accent beats of a drum part, as latinAccentsOf, empty when it has none (a groove of kick, hats and ride). */
 export function accentsIn(drumBars: readonly BarPattern[]): number[] {
   const first = drumBars[0];

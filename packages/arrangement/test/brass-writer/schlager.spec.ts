@@ -181,6 +181,46 @@ describe('Schlager verse answers (owner 2026-12-10)', () => {
     }
   });
 
+  /** A groove: kick on beats 1, 3 and the "and" of 3, snare on 2 and 4, every bar. */
+  const groove = (bars: number): BarPattern[] =>
+    Array.from({ length: bars }, () => ({
+      notes: { '0.0': [{ type: 'note', note: 36 }], '1': [{ type: 'note', note: 38 }], '2': [{ type: 'note', note: 36 }], '2.5': [{ type: 'note', note: 36 }], '3': [{ type: 'note', note: 38 }] },
+    }) as unknown as BarPattern);
+  const withDrums = (notes: [number, number][], seed: string, drums: BarPattern[] | null = groove(8)) => {
+    const rng = createRng(seed);
+    const out = writeBrassSection({ style: schlager, variant: pickVariant(schlager, rng.fork('v')), bars: 8, chords: chords(8), lead: lead(8, notes), sectionType: 'verse', solo: false, ...(drums ? { drums } : {}), rng, songRng: createRng(`${seed}-song`) });
+    return out.stabs.map((b) => Object.keys(b.notes).map(Number).sort((x, y) => x - y));
+  };
+
+  it('a verse single plays with the snare (owner 2026-12-10: "align with the drums")', () => {
+    // bar 2 (index 1): the line ends on beat 3 (2); the snare's next hit in the breath is beat 4 (3)
+    const notes: [number, number][] = [...sungThrough(0), [4, 6], ...sungThrough(2), ...sungThrough(3), ...sungThrough(4), ...sungThrough(5), ...sungThrough(6), ...sungThrough(7)];
+    for (let i = 0; i < 5; i++) expect(withDrums(notes, `sn${i}`)[1]).toEqual([3]);
+  });
+
+  it('a verse double is the snare and the kick after it, half a beat apart at least', () => {
+    // bar 5 (index 4, the second phrase's first answer: a double): the line ends on beat 2 (1); next line on bar 6
+    const notes: [number, number][] = [...sungThrough(0), ...sungThrough(1), ...sungThrough(2), ...sungThrough(3), [16, 17], ...sungThrough(5), ...sungThrough(6), ...sungThrough(7)];
+    for (let i = 0; i < 5; i++) expect(withDrums(notes, `kd${i}`)[4]).toEqual([1, 2]);
+  });
+
+  it('on a four-on-the-floor groove (kick and clap on every beat) a verse single still takes the backbeat, 2 or 4', () => {
+    const floor = Array.from({ length: 8 }, () => ({
+      notes: Object.fromEntries(['0.0', '1', '2', '3'].map((k) => [k, [{ type: 'note', note: 36 }, { type: 'note', note: 39 }]])),
+    }) as unknown as BarPattern);
+    // bar 2 (index 1): the line ends on beat 1 (0.5 → the breath from 0.5): beat 2 (1) is the first backbeat
+    const early: [number, number][] = [...sungThrough(0), [4, 4.5], ...sungThrough(2), ...sungThrough(3), ...sungThrough(4), ...sungThrough(5), ...sungThrough(6), ...sungThrough(7)];
+    expect(withDrums(early, 'fl1', floor)[1]).toEqual([1]);
+    // the line ends on beat 3 (2): not beat 3, the backbeat 4 (3)
+    const late: [number, number][] = [...sungThrough(0), [4, 6], ...sungThrough(2), ...sungThrough(3), ...sungThrough(4), ...sungThrough(5), ...sungThrough(6), ...sungThrough(7)];
+    expect(withDrums(late, 'fl2', floor)[1]).toEqual([3]);
+  });
+
+  it('a verse with no drums in the section answers by the chorus rule', () => {
+    const notes: [number, number][] = [...sungThrough(0), [4, 6], ...sungThrough(2), ...sungThrough(3), ...sungThrough(4), ...sungThrough(5), ...sungThrough(6), ...sungThrough(7)];
+    expect(withDrums(notes, 'nd', null)[1]).toEqual([2]);
+  });
+
   it('a repeated line gets the same answer as the first time, even where the build would add hits', () => {
     // bars 2 and 3 (index 1, 2) sing the same line: the second would be a double, it repeats the first's single (on
     // the beat after the line, as in a chorus)

@@ -9,6 +9,7 @@ import type { VocalBar } from '../../vocals/types.js';
 import { sungSpans } from '../brass-answers.js';
 import type { SegmentType } from '../segment-type.js';
 import { BEATS_PER_BAR, breaths } from './breaths.js';
+import { drumHitsOf } from './latin-accents.js';
 import { lowVoicing, placeFigure, toBars, type Figure, type Placed } from './figures.js';
 import { HELD, HELD_TAIL, type BrassStyle, type BrassVariant } from './styles.js';
 
@@ -24,6 +25,8 @@ export interface SectionInput {
   /** A solo instrument (one note at a time). */
   readonly solo: boolean;
   readonly accents?: readonly number[];
+  /** The section's drum part (absent: the drums do not play here). */
+  readonly drums?: readonly BarPattern[];
   /** The next section is a chorus (a variant may run into it). */
   readonly nextIsChorus?: boolean;
   /** This section's draws. */
@@ -43,7 +46,7 @@ export interface SectionBrass {
 
 export function writeBrassSection(input: SectionInput): SectionBrass {
   const { variant, bars, chords, lead, rng } = input;
-  const ctx = { bars, sectionType: input.sectionType, ...(input.accents ? { accents: input.accents } : {}), rng: rng.fork('figures'), songRng: input.songRng, answered: [], repeats: new Map() };
+  const ctx = { bars, sectionType: input.sectionType, ...(input.accents ? { accents: input.accents } : {}), rng: rng.fork('figures'), songRng: input.songRng, answered: [], repeats: new Map(), ...(input.drums ? { drums: drumHitsOf(input.drums) } : {}) };
   const sung = lead !== undefined && sungSpans(lead).length > 0;
   const end = bars * BEATS_PER_BAR;
   let figures: Figure[] = sung ? breaths(lead, bars).flatMap((b) => variant.sung(b, ctx)) : variant.unsung(ctx);

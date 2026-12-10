@@ -7,7 +7,7 @@ import type { Rng } from '@casperaki/music-theory';
 import type { SegmentType } from '../segment-type.js';
 import { BEATS_PER_BAR, PERIOD_BARS, PHRASE_BARS, phrasePlace, type Breath, type LineNote } from './breaths.js';
 import { roomForHits, roomForRhythm, type Figure } from './figures.js';
-import { CYCLE_BEATS } from './latin-accents.js';
+import { CYCLE_BEATS, type DrumHits } from './latin-accents.js';
 
 export interface FigureContext {
   readonly bars: number;
@@ -23,6 +23,8 @@ export interface FigureContext {
   /** A verse's answers so far, by the key-note shape of the line they answered (a repeated line repeats its answer):
    *  where the answer starts after the line's landing note, and its rhythm. */
   readonly repeats: Map<string, { readonly offset: number; readonly rhythm: readonly number[] }>;
+  /** The section's kick and snare hits; absent where the drums do not play. */
+  readonly drums?: DrumHits;
 }
 
 export interface BrassVariant {
@@ -137,6 +139,30 @@ export function keyNotes(notes: readonly LineNote[]): number[] {
 const lineShape = (b: Breath): string =>
   `${keyNotes(b.lineNotes).map((k) => `${k - b.lastNoteStart}@${k % BEATS_PER_BAR}`).join(',')}|${b.lineEnd - b.lastNoteStart}`;
 
+/** The closest two hits of an answer on the drums may be, and the least a hit sounds (beats). */
+const MIN_DRUM_GAP = 0.5;
+const SIXTEENTH_ROOM = 0.25;
+
+/** A sung answer on the drums (owner 2026-12-10: "instead of aligning with the vocals, align with the drums"): its first
+ *  hit with the snare's first backbeat after the line (beat 2 or 4), a double or triple adding the drum hits after it (kick
+ *  or snare, half a beat apart at least), as many as hitsFor asks and fit before the next line. Undefined when no backbeat
+ *  falls in the breath (the chorus rule answers then). */
+function drumAnswer(b: Breath, drums: DrumHits): Figure | undefined {
+  const next = b.at + b.room;
+  const inBreath = (t: number) => t >= b.lineEnd - 1e-9 && t + SIXTEENTH_ROOM <= next + 1e-9;
+  // the backbeat: a snare (or clap) hit on beat 2 or 4, even where the groove claps every beat (four on the floor)
+  const backbeat = (t: number) => [1, 3].some((beat) => Math.abs((t % BEATS_PER_BAR) - beat) < 1e-9);
+  const first = drums.snare.find((t) => backbeat(t) && inBreath(t));
+  if (first === undefined) return undefined;
+  const wanted = hitsFor(b.phrase, b.order, Infinity);
+  const picked = [first];
+  for (const t of [...new Set([...drums.kick, ...drums.snare])].sort((x, y) => x - y)) {
+    if (picked.length === wanted) break;
+    if (t > picked[picked.length - 1]! + MIN_DRUM_GAP - 1e-9 && inBreath(t)) picked.push(t);
+  }
+  return { kind: 'shortStab', at: first, room: next - first, rhythm: picked.map((t) => t - first) };
+}
+
 /** A sung answer outside the chorus: the chorus rule (shortAnswer; owner 2026-12-10: "use the chorus rule in the
  *  verse"), except that a line repeating an earlier one of the section (its key-note rhythm, place in the bar and
  *  landing) gets that line's answer where it fits, which wins over hitsFor's build (owner: "where we have lines repeat,
@@ -149,7 +175,7 @@ function verseAnswer(b: Breath, ctx: FigureContext): Figure {
     const at = b.lastNoteStart + earlier.offset;
     if (at >= b.lineEnd - 1e-9 && fits(next - at, roomForRhythm(earlier.rhythm))) return { kind: 'shortStab', at, room: next - at, rhythm: earlier.rhythm };
   }
-  const f = shortAnswer(b, b.at, b.room, b.phrase, b.order, b.periodOrder, ctx);
+  const f = (ctx.drums && drumAnswer(b, ctx.drums)) || shortAnswer(b, b.at, b.room, b.phrase, b.order, b.periodOrder, ctx);
   const rhythm = f.rhythm ?? Array.from({ length: f.hits ?? 1 }, (_, i) => i * 0.5);
   if (!earlier) ctx.repeats.set(shape, { offset: f.at - b.lastNoteStart, rhythm });
   return f;

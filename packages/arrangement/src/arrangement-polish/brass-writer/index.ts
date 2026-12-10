@@ -144,6 +144,7 @@ export function applyBrassWriter(
     const songRng = brassSongRng(ctx, variant, pair.stabs);
     const chosen = brassVariantOf(style, songRng);
     const solo = isSoloBrass(selection.instruments.find((i) => i.lane === pair.stabs)!.lowLevel);
+    const drumLane = selection.instruments.find((i) => i.family === 'drums')?.lane;
     // each section type's brass is written once, in its first section with brass, and copied to the others
     const firstOfType = new Map<string, { brass: SectionBrass; bars: number }>();
     segments = segments.map((seg, i) => {
@@ -167,6 +168,7 @@ export function applyBrassWriter(
         sectionType: segmentType(seg.segmentName) as SegmentType,
         solo,
         ...(accents ? { accents } : {}),
+        ...(drumLane && seg.lanes[drumLane] ? { drums: seg.lanes[drumLane]!.bars } : {}),
         nextIsChorus: next !== undefined && segmentType(next.name) === 'chorus',
         rng: songRng.fork(`section/${seg.segmentName}`),
         songRng,
