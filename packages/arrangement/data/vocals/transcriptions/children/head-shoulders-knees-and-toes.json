@@ -8,6 +8,18 @@
   "timeSignature": "4/4",
   "tempo": 120,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 1–8. First statement of the sung refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 9–16. Repeated refrain with a change in the keyboard texture at measure 9."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

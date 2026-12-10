@@ -8,6 +8,33 @@
   "timeSignature": "4/4",
   "tempo": 100,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Measures 1–4. Keyboard introduction."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 5–12. First sung phrase. The forward repeat is at measure 5."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 13–20. Second sung phrase and first ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 5–12. Return to the repeat with the second printed lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 13–19 and second ending at 21."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

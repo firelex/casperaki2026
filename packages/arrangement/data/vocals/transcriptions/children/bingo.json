@@ -8,6 +8,19 @@
   "timeSignature": "2/2",
   "tempo": 208,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 5,
+      "timeSignature": "2/2",
+      "notes": "One printed partial measure with a quarter-note pickup, followed by four complete measures. The score uses cut time."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Spelling refrain and title response. The edition prints one stanza."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

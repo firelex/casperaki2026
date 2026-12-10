@@ -8,6 +8,14 @@
   "timeSignature": "2/2",
   "tempo": 176,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "timeSignature": "2/2",
+      "notes": "Quarter-note pickup and eight following measures. The last measure is shortened to pair with the pickup. One stanza is printed in cut time."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

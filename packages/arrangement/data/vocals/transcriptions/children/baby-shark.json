@@ -8,6 +8,54 @@
   "timeSignature": "4/4",
   "tempo": 116,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 5,
+      "notes": "Opening two-beat pickup and measures 2–5. First pass through the repeat, first lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 6–9. Second lyric, taking the shared first and second ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 2–5. Second pass, third lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 6–9. Fourth lyric, taking the shared first and second ending again."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 2–5. Third pass, fifth lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 6–8 and third ending at 10. Sixth lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 5,
+      "key": "Ab",
+      "notes": "Measures 11–15. Up a semitone for the next repeat, taking the first ending at measures 14–15."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 11–13 and second ending at 16. The new lyric starts with a pickup in the first ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Measures 17–20. Final variation of the sung hook."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

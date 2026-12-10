@@ -8,6 +8,38 @@
   "timeSignature": "2/2",
   "tempo": 144,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 9,
+      "notes": "Measures 1–9, including the short opening vocal pickup. The forward repeat starts at measure 2."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Measures 10–17. Change of vocal phrase and harmony before the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Measures 18–33, including the first ending at 32–33 and the second verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Measures 2–9. Second printed lyric after the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Measures 10–17. Second lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Measures 18–31 and the second ending at 34–35."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

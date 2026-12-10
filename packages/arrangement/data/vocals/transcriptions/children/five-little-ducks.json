@@ -9,6 +9,58 @@
   "tempo": 100,
   "noBridge": true,
   "notes": "The score marks Moderately without a numerical tempo. 100 BPM is an estimate. The outbound tune is Verse and the contrasting returning-ducks tune is Chorus.",
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Stanza 1. Lyric under the staff."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Four-bar response with the updated duck count."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Stanza 2. Lyric underlaid from the separate lyric page."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Four-bar response with the updated duck count."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Stanza 3. Lyric underlaid from the separate lyric page."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Four-bar response with the updated duck count."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Stanza 4. Lyric underlaid from the separate lyric page."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Four-bar response with the updated duck count."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Stanza 5. Lyric underlaid from the separate lyric page."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Same refrain tune with the alternate final lyric."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

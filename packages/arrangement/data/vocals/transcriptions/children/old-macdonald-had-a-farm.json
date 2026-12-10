@@ -8,6 +8,158 @@
   "timeSignature": "4/4",
   "tempo": 140,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 1–8, stanza 1 (duck). Lyric under the staff."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Measures 9–12. Animal-call variation for stanza 1."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 13–16. Return to the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 1–8, stanza 2 (chick). Separate printed stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Measures 9–12. Animal-call variation for stanza 2."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 13–16. Return to the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 1–8, stanza 3 (cow). Printed substitution cue for the same tune."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Measures 9–12. Animal-call variation for stanza 3."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 13–16. Return to the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 1–8, stanza 4 (dog). Printed substitution cue for the same tune."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Measures 9–12. Animal-call variation for stanza 4."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 13–16. Return to the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 1–8, stanza 5 (pig). Printed substitution cue for the same tune."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Measures 9–12. Animal-call variation for stanza 5."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 13–16. Return to the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 1–8, stanza 6 (rooster). Printed substitution cue for the same tune."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Measures 9–12. Animal-call variation for stanza 6."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 13–16. Return to the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 1–8, stanza 7 (turkey). Printed substitution cue for the same tune."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Measures 9–12. Animal-call variation for stanza 7."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 13–16. Return to the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 1–8, stanza 8 (cat). Printed substitution cue for the same tune."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Measures 9–12. Animal-call variation for stanza 8."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 13–16. Return to the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 1–8, stanza 9 (horse). Printed substitution cue for the same tune."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Measures 9–12. Animal-call variation for stanza 9."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 13–16. Return to the title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Measures 1–8, stanza 10 (donkey). Printed substitution cue for the same tune."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Measures 9–12. Animal-call variation for stanza 10."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Measures 13–16. Return to the title refrain."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",
