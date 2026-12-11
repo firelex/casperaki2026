@@ -107,6 +107,16 @@ export async function applyReadyTask(task: BackgroundTask, c: ApplyContext): Pro
   return applied;
 }
 
+/**
+ * A task on the open song whose result another page put in (owner 2026-12-11: If I was boss's Lyrics window kept the
+ * old words; any page of the account applies ready results, and only that page moved to the new version). `seen` holds
+ * each task's song while it ran or waited, as this page saw it; `own` the tasks this page applied.
+ */
+export function appliedElsewhere(tasks: readonly BackgroundTask[], seen: ReadonlyMap<string, string>, own: ReadonlySet<string>, activeId: string | undefined): BackgroundTask | undefined {
+  if (activeId === undefined) return undefined;
+  return tasks.find((t) => t.state === 'done' && !own.has(t.id) && seen.get(t.id) === activeId && t.songId !== null && t.songId !== activeId);
+}
+
 // ---- a result that just went into the open song (the editor reacts once: Add vocal FX opens its list) -------------
 
 let justApplied: { readonly taskId: string; readonly kind: BackgroundTask['kind']; readonly songId: string } | undefined;
@@ -180,12 +190,55 @@ export function useApplyReadyTasks(): void {
   const latest = useRef({ session });
   latest.current = { session };
   const busy = useRef(false);
+  const seen = useRef(new Map<string, string>());
+  const own = useRef(new Set<string>());
+
+  // The open song moved on to a version another page made with a task's result: this page goes to it too.
+  useEffect(() => {
+    const list = tasks ?? [];
+    const { session: s } = latest.current;
+    const activeId = s.activeSong ? saver.versionOf(s.activeSong.id) : undefined;
+    const moved = appliedElsewhere(list, seen.current, own.current, activeId);
+    for (const t of list) if ((t.state === 'running' || t.state === 'ready') && t.songId !== null) seen.current.set(t.id, saver.versionOf(t.songId));
+    if (!moved || busy.current) return;
+    seen.current.delete(moved.id);
+    if (saver.unsaved()) {
+      const message = 'Another page put this result into the song while this one had unsaved edits: reload the song from Songs (your unsaved edits are lost).';
+      console.error(`[tasks] ${moved.kind} ${moved.id}: ${message}`);
+      setApplying({ ...applying, failed: { ...applying.failed, [moved.id]: message } });
+      return;
+    }
+    busy.current = true;
+    const fromId = activeId!;
+    const toId = moved.songId!;
+    void saver.hold(async () => {
+      const saved = await songsApi.get(toId);
+      saver.switched(fromId, toId);
+      saver.stateChanged();
+      latest.current.session.setActiveSong(saved);
+      queryClient.setQueryData(songsQueryKeys.song(saved.id), saved);
+      queryClient.removeQueries({ queryKey: songsQueryKeys.song(fromId) });
+      const path = window.location.pathname;
+      if (path.includes(`/editor/${fromId}`)) navigate(path.replace(`/editor/${fromId}`, `/editor/${toId}`), { replace: true });
+      void queryClient.invalidateQueries({ queryKey: songsQueryKeys.list });
+    }).then(
+      () => undefined,
+      (err: unknown) => {
+        const message = `Could not open the new version of the song: ${err instanceof Error ? err.message : String(err)}`;
+        console.error(`[tasks] ${moved.kind} ${moved.id}: ${message}`);
+        setApplying({ ...applying, failed: { ...applying.failed, [moved.id]: message } });
+      },
+    ).finally(() => {
+      busy.current = false;
+    });
+  }, [tasks, saver, queryClient, navigate]);
 
   useEffect(() => {
     if (busy.current) return;
     const next = (tasks ?? []).find((t) => shouldApply(t, player.status) && !failed[t.id]);
     if (!next) return;
     busy.current = true;
+    own.current.add(next.id);
     // The result goes in on its own (saver.hold): every save asked for before it goes first, and none runs until it
     // is done (a later Save waits behind it): the brain saves the result over the project's version, and a save
     // meanwhile would race it. Unsaved edits get the result merged in,

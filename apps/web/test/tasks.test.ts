@@ -8,7 +8,7 @@ import type { Song } from '@casperaki/song-schema';
 import type { BackgroundTask } from '../src/api/tasks';
 import type { GeneratedSong } from '../src/api/songs';
 import { buildSequencerModel } from '../src/editor/sequencerModel';
-import { applyReadyTask, shouldApply, type ApplyContext } from '../src/state/tasks';
+import { appliedElsewhere, applyReadyTask, shouldApply, type ApplyContext } from '../src/state/tasks';
 import { makeFixtureSong } from './fixture';
 
 const task = (over: Partial<BackgroundTask> = {}): BackgroundTask => ({
@@ -88,6 +88,20 @@ describe('applying finished tasks', () => {
     const c = context({ apply: vi.fn(async () => Promise.reject(new Error('The song was deleted.'))) });
     await expect(applyReadyTask(task(), c)).rejects.toThrow('The song was deleted.');
     expect(c.calls).toEqual([]);
+  });
+});
+
+describe('a result another page put into the open song (owner 2026-12-11)', () => {
+  const seen = new Map([['t1', 'old']]);
+  it('is found when a task this page saw on the open song is done on a new version', () => {
+    expect(appliedElsewhere([task({ state: 'done', songId: 'new' })], seen, new Set(), 'old')?.id).toBe('t1');
+  });
+  it('is not one this page applied, nor on another song, nor still waiting', () => {
+    expect(appliedElsewhere([task({ state: 'done', songId: 'new' })], seen, new Set(['t1']), 'old')).toBeUndefined();
+    expect(appliedElsewhere([task({ state: 'done', songId: 'new' })], seen, new Set(), 'other')).toBeUndefined();
+    expect(appliedElsewhere([task({ state: 'ready', songId: 'old' })], seen, new Set(), 'old')).toBeUndefined();
+    expect(appliedElsewhere([task({ state: 'done', songId: 'old' })], seen, new Set(), 'old')).toBeUndefined();
+    expect(appliedElsewhere([task({ state: 'done', songId: 'new' })], new Map(), new Set(), 'old')).toBeUndefined();
   });
 });
 
