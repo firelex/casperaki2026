@@ -7,6 +7,71 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 144,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Syncopated piano opening."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Two matching phrases with a held build into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 21,
+      "notes": "Full refrain and question tag through the sung resolution."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Piano continuation under the vocal tail into the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Shorter second stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Recurring build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 20,
+      "notes": "Second refrain runs directly into the bridge pickup."
+    },
+    {
+      "type": "Bridge",
+      "bars": 19,
+      "notes": "Repeated question builds into the final modulation."
+    },
+    {
+      "type": "Bridge",
+      "bars": 1,
+      "notes": "Expanded final question and rest before the last chorus.",
+      "timeSignature": "6/4"
+    },
+    {
+      "type": "Chorus",
+      "bars": 22,
+      "notes": "Final refrain a semitone higher, with its extended cadence.",
+      "key": "Bb",
+      "timeSignature": "4/4"
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Repeated vocal tag, rallentando and final piano hit."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

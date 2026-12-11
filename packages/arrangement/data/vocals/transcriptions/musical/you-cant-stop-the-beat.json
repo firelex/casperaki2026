@@ -7,6 +7,127 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 136,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Brisk piano opening and Tracy's vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Tracy's solo stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "First build and title shout before the main refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Tracy and Link lead the two-part refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano turnaround under the held title note."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano vamp up a semitone before Penny's pickup.",
+      "key": "A"
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Penny's stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "Second build and title shout."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Penny and Seaweed lead the refrain with changed lyrics."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano turnaround under the held title note."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Four-bar vamp in G before Edna enters.",
+      "key": "G"
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Edna's stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Third build and title shout."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Edna and Wilbur lead the refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano turnaround under the held title note."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Vamp up a semitone before Motormouth enters.",
+      "key": "Ab"
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Motormouth's stanza, including the opening vocal interjection."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Motormouth and ensemble build into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Full-ensemble refrain."
+    },
+    {
+      "type": "Bridge",
+      "bars": 12,
+      "notes": "Wordless build and call-and-response with Amber and Velma, ending in a title shout.",
+      "key": "A"
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Amber and Velma lead the final refrain before the ensemble joins."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Overlapping title calls over the closing accompaniment."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Held vocal chord over the piano reprise and final accented hits."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

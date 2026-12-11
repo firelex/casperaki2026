@@ -7,6 +7,76 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 137,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Piano introduction with a vocal pickup in its final bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Opening stanza in F minor."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 10,
+      "notes": "First build and held cadence, ending with the chorus pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 14,
+      "notes": "First lyric line at the segno and the full written cadence.",
+      "key": "Ab"
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2,
+      "notes": "Short sung tag before the piano transition."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Piano link marked gaining confidence."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza returns to F minor.",
+      "key": "Fm"
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "Second build ends with the pickup and D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 14,
+      "notes": "Take the second printed lyric at the segno and resolve the held ending in the coda.",
+      "key": "Ab"
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano figure after the first coda bar."
+    },
+    {
+      "type": "Bridge",
+      "bars": 17,
+      "notes": "Contrasting coda vocal and extended build into the final refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Final variation of the chorus with an extended held cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 3,
+      "notes": "Final sung tag and piano fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

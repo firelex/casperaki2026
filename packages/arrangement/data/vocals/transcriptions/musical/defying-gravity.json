@@ -7,6 +7,98 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 5,
+      "notes": "Free piano introduction."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Opening solo."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Build and held note across the Allegro marking."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "First title refrain, including its one-bar lead-in."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Opening accompaniment returns under the held vocal tail."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second solo stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second build, with a longer melodic lead into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Second title refrain through the modulation."
+    },
+    {
+      "type": "Bridge",
+      "bars": 10,
+      "notes": "Dreamy middle passage moving out of D-flat.",
+      "key": "E"
+    },
+    {
+      "type": "Bridge",
+      "bars": 1,
+      "notes": "Short measure in the free-tempo passage.",
+      "timeSignature": "3/4"
+    },
+    {
+      "type": "Bridge",
+      "bars": 1,
+      "notes": "Return to common time before the Allegro reprise.",
+      "timeSignature": "4/4"
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Allegro title reprise up a whole step from the bridge.",
+      "key": "F#"
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Last bar of the modulated accompaniment."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Piano transition back to the opening key.",
+      "key": "Db"
+    },
+    {
+      "type": "Verse",
+      "bars": 17,
+      "notes": "Triumphant final stanza with extended cadential lead-in."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Final title reprise, including the held ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 12,
+      "notes": "Sung closing declaration, sustained vocalise and piano fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
