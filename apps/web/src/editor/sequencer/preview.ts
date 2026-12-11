@@ -18,8 +18,10 @@ export function patternSong(
   if (!seg) throw new Error(`Section "${sectionName}" is not in the song.`);
   const payload = song.arrangement[sectionName];
   if (!payload) throw new Error(`Section "${sectionName}" has no arrangement.`);
+  // A loop plays in a section without a pattern of its own (owner 2026-12-11: opening a Loop section crashed the
+  // editor): what decides is whether the track plays there.
+  if (!payload.instruments?.[track]) throw new Error(`${track} does not play in ${sectionName}.`);
   const override = payload.overrides?.[track];
-  if (!override) throw new Error(`${track} does not play in ${sectionName}.`);
   const def = song.instrumentDefinitions.find((d) => d.name === track);
   if (!def) throw new Error(`${track} has no instrument definition.`);
   const length = bars ?? seg.lengthInBars ?? seg.bars.length;
@@ -32,12 +34,14 @@ export function patternSong(
       [sectionName]: {
         ...payload,
         instruments: { [track]: true },
-        overrides: {
-          [track]: {
-            ...override,
-            ...(opts.overrideBars ? { bars: opts.overrideBars } : override.bars ? { bars: override.bars.slice(0, length) } : {}),
-          },
-        },
+        overrides: override
+          ? {
+              [track]: {
+                ...override,
+                ...(opts.overrideBars ? { bars: opts.overrideBars } : override.bars ? { bars: override.bars.slice(0, length) } : {}),
+              },
+            }
+          : {},
         fills: {},
         mutes: {},
         transitions: {},
