@@ -7,6 +7,74 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 140,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 9,
+      "key": "F#m",
+      "notes": "Instrumental opening in the relative minor."
+    },
+    {
+      "type": "Verse",
+      "bars": 13,
+      "notes": "First printed lyric at the forward repeat, including the held end of the stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 3,
+      "notes": "Short buildup and pickup to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Main refrain and first-ending title cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "First-ending turnaround back to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 13,
+      "notes": "Second printed lyric at the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 3,
+      "notes": "Same buildup, leading to the second refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Main refrain and alternate title cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Guitar turnaround under the held vocal."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "New melody begins over A and reaches the first sustained closing phrase."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Written-out extension and buildup to D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Return to the segno. Play twelve bars of the refrain and take the three-bar coda cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 12,
+      "notes": "Expanded title tags and closing ritardando."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

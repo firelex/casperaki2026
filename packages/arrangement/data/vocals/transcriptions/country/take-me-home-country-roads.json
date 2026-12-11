@@ -7,6 +7,53 @@
   "mode": "major",
   "timeSignature": "2/2",
   "tempo": 140,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 5,
+      "notes": "Guitar opening. The last bar includes the first vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First printed lyric at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Main refrain from the segno through its held cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "First-ending turnaround includes the second verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed lyric at the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Returning refrain leads into the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Contrasting melody begins in the second ending and concludes with the pickup at D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Return to the segno. Take the coda after fourteen bars and use its opening two bars for the cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Two closing calls and the final held chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
