@@ -54,6 +54,10 @@ describe('a song keeps one address', () => {
     expect(old.body.id).toBe(ids.at(-1));
     expect(old.body.project.projectId).toBe(projectId);
     expect((await json('/api/projects/0000000000000000')).status).toBe(404);
+    // a save over a version the song has moved on from is refused, saying why
+    const stale = await json(`/api/songs/${ids[0]}`, { method: 'PUT', body: { song: now.body.song } });
+    expect(stale.status).toBe(409);
+    expect(stale.body.message).toMatch(/changed elsewhere/u);
   });
 });
 

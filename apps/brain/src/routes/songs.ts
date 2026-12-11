@@ -243,6 +243,10 @@ export function createSongsRouter({ store, renders, mixConfig, now, onPlaceholde
   router.put('/api/songs/:id', (req, res) => {
     const owner = ownerOf(req);
     if (!store.getProject(owner, req.params.id)) {
+      // A version the song was on: it has been changed since, elsewhere (another page, or by hand). The save is refused
+      // so as not to undo that change; the page reloads the song.
+      const moved = store.findProject(owner, req.params.id);
+      if (moved) return res.status(409).json({ error: 'song_changed', message: 'This song was changed elsewhere since this page opened it (another tab, or by hand). Reload the page to open it as it is now; edits made here since then are not saved.' });
       return res.status(404).json({ error: 'not_found', id: req.params.id });
     }
     const body = SaveBodySchema.safeParse(req.body);
