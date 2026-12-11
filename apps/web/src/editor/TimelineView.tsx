@@ -1821,6 +1821,14 @@ export function TimelineView() {
               ? (syllables) => edits.runShown({ kind: 'editLyrics', section: model.sections[detail.section]!.name, syllables }, `Changing the words of ${model.sections[detail.section]!.name}`, activeSong?.id)
               : undefined
           }
+          onSetLeadPitch={
+            detailTrack.name === LEAD_VOCAL_NAME
+              ? async (start, midi) => {
+                  const section = model.sections[detail.section]!.name;
+                  await edits.run({ kind: 'setLeadPitch', section, start, midi }, `Moving a note of ${section}`, activeSong?.id);
+                }
+              : undefined
+          }
           onSetLeadMelody={
             detailTrack.name === LEAD_VOCAL_NAME
               ? async (sections, notes) => {

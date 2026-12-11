@@ -13,6 +13,7 @@ import { differText, editTargets, keyboardStatusText, leadNotesOf, seqNotesOf, u
 import { ExportMenu, type ExportItem } from '../../export/ExportMenu';
 import { Score } from './Score';
 import { noteAtBeat, useLyricEdit, type LyricEdit } from './lyricEdit';
+import { stepInKey } from './notation';
 import { useNoteView } from './noteView';
 import { LearnView } from './LearnView';
 import { FretboardLearnView, GuitarChordChart } from './FretboardLearnView';
@@ -83,6 +84,7 @@ export function ClipDetail({
   notesFromSong,
   pianoName,
   onEditLyrics,
+  onSetLeadPitch,
   onSetLeadMelody,
   lead,
   vocalFx,
@@ -137,6 +139,9 @@ export function ClipDetail({
   pianoName?: string | undefined;
   /** The lead vocal: its words edited note by note (every note's syllable, in time order). */
   onEditLyrics?: ((syllables: string[]) => void) | undefined;
+  /** The lead vocal: one note (its start, beats from the section start) moved up or down, nothing else changed (owner
+   *  2026-12-11); rejects with why when refused. */
+  onSetLeadPitch?: ((start: number, midi: number) => Promise<void>) | undefined;
   /** The lead vocal (MIDI keyboard step entry): its melody in `sections` set to `notes` (beats from the section start),
    *  as one undoable edit; rejects with why when the edit is refused. */
   onSetLeadMelody?: ((sections: readonly string[], notes: readonly Note[]) => Promise<void>) | undefined;
@@ -303,6 +308,17 @@ export function ClipDetail({
   const shownNotes = useMemo(() => (entry.shown ? seqNotesOf(entry.shown, songNotes) : songNotes), [entry.shown, songNotes]);
   // The lead's words edited on its notes, in the piano roll or the score (one edit shared by both views).
   const lyric = useLyricEdit(shownNotes, onEditLyrics);
+  /** A note moved up or down (the piano roll by a semitone a row, the score by a step of the key), or why it was not. */
+  const [pitchError, setPitchError] = useState<string | undefined>(undefined);
+  const movePitch =
+    onSetLeadPitch && !entering && !busy
+      ? (i: number, midi: number) => {
+          const n = shownNotes[i];
+          if (!n) throw new Error(`move a note: there is no note ${i}`);
+          setPitchError(undefined);
+          onSetLeadPitch(n.start, midi).catch((err: unknown) => setPitchError(`Moving the note failed: ${err instanceof Error ? err.message : String(err)}`));
+        }
+      : undefined;
   const draft = lyric?.draft;
   // Stable notes for the score (re-engraving only when the notes or the typed words change).
   const scoreNotes = useMemo(
@@ -659,6 +675,15 @@ export function ClipDetail({
                 // The note whose word is open is marked like the playing one.
                 beat={lyric?.editing !== undefined ? shownNotes[lyric.editing]!.start : playBeat}
                 cursorBeat={cursor}
+                {...(movePitch
+                  ? {
+                      onDragPitch: (b: number, steps: number) => {
+                        const i = noteAtBeat(shownNotes, b);
+                        if (i === undefined) throw new Error(`move a note: no note at beat ${b}`);
+                        movePitch(i, stepInKey(shownNotes[i]!.pitch!, steps, songKey));
+                      },
+                    }
+                  : {})}
                 // A click on a note puts the cursor there; on the lead it also opens the note's word.
                 onPick={scorePick(
                   setCursor,
@@ -704,6 +729,7 @@ export function ClipDetail({
               head={previewBeat}
               keyH={Math.round(KEY_ROW_BASE * vZoom)}
               {...(lyric ? { lyric } : {})}
+              {...(movePitch ? { onPitch: movePitch } : {})}
               {...(vocalFx && placeFx ? { fx: { menu: vocalFx.menu, onPlace: placeFx } } : {})}
               {...(chordLane ? { above: chordLane } : {})}
               busy={busy}
@@ -715,6 +741,7 @@ export function ClipDetail({
             </p>
           )}
         </div>
+        {pitchError ? <p className="border-t border-line/60 px-5 py-2 text-[13px] text-err" role="alert">{pitchError}</p> : null}
         {editError ? <p className="border-t border-line/60 px-5 py-2 text-[13px] text-err" role="alert">{editError}</p> : null}
         {fxNote ? (
           <p className={`border-t border-line/60 px-5 py-2 text-[13px] ${fxNote.error ? 'text-err' : 'text-white/70'}`} role={fxNote.error ? 'alert' : 'status'}>
@@ -1309,8 +1336,11 @@ export function PianoRoll({
   busy,
   ghosts,
   above,
+  onPitch,
   ...selection
 }: SelectionProps & {
+  /** The lead vocal: a note dragged up or down, its index and new pitch (owner 2026-12-11: only its pitch changes). */
+  onPitch?: (i: number, midi: number) => void;
   /** The As sung view: the written notes the sung ones differ from, drawn as dashed outlines behind them. */
   ghosts?: readonly SeqNote[];
   /** A lane under the ruler, above the keys (the lead: its chords, or Detect chords' proposal). */
@@ -1344,6 +1374,11 @@ export function PianoRoll({
   const draft = lyric?.draft ?? {};
   /** The notes (their starts) the open right-click menu is on. */
   const [fxNotes, setFxNotes] = useState<number[] | undefined>(undefined);
+  /** A note being dragged up or down: its index, where the press was, and the rows it has moved (up positive). */
+  const [drag, setDrag] = useState<{ i: number; y0: number; rows: number } | undefined>(undefined);
+  /** A drag just ended: the click that follows it does not open the word. */
+  const dragged = useRef(false);
+  const movable = onPitch !== undefined && !busy;
   return (
     <Selectable beats={beats} pxPerBeat={pxPerBeat} grid={grid} {...selection}>
       {above}
@@ -1396,9 +1431,35 @@ export function PianoRoll({
               {...(lyric && n.label !== undefined && !busy
                 ? {
                     onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
-                    onClick: () => lyric.open(i),
+                    onClick: () => {
+                      if (dragged.current) dragged.current = false;
+                      else lyric.open(i);
+                    },
                     role: 'button',
                     'aria-label': `Change the word ${draft[i] ?? n.label}`,
+                  }
+                : {})}
+              {...(movable
+                ? {
+                    onPointerDown: (e: React.PointerEvent) => {
+                      e.stopPropagation();
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      dragged.current = false;
+                      setDrag({ i, y0: e.clientY, rows: 0 });
+                    },
+                    onPointerMove: (e: React.PointerEvent) => {
+                      if (drag?.i !== i) return;
+                      const rows = Math.round((drag.y0 - e.clientY) / KEY_ROW_H);
+                      if (rows !== drag.rows) setDrag({ ...drag, rows });
+                    },
+                    onPointerUp: () => {
+                      if (drag?.i !== i) return;
+                      setDrag(undefined);
+                      if (drag.rows === 0) return;
+                      dragged.current = true;
+                      onPitch!(i, n.pitch! + drag.rows);
+                    },
+                    onPointerCancel: () => setDrag(undefined),
                   }
                 : {})}
               className={`absolute overflow-hidden whitespace-nowrap rounded-[2px] border border-black/50 border-l-[3px] border-l-white px-0.5 text-[8px] leading-[10px] ${draft[i] !== undefined && draft[i] !== n.label ? 'text-black font-semibold underline' : 'text-black/80'} ${lyric && n.label !== undefined ? 'cursor-text' : ''}`}
@@ -1406,9 +1467,10 @@ export function PianoRoll({
                 left: n.start * pxPerBeat,
                 // A gap before the next note, so every onset is visible.
                 width: Math.max(4, n.length * pxPerBeat - 2),
-                top: (high - n.pitch!) * KEY_ROW_H + 0.5,
+                top: (high - n.pitch! - (drag?.i === i ? drag.rows : 0)) * KEY_ROW_H + 0.5,
                 height: KEY_ROW_H - 1,
                 background: color,
+                ...(movable ? { cursor: drag?.i === i ? 'grabbing' : 'ns-resize' } : {}),
                 opacity: n.velocity !== undefined ? 0.45 + 0.55 * (n.velocity / 127) : n.kind === 'chord' ? 0.75 : 1,
               }}
               title={`${midiName(n.pitch!)}${n.label ? ` (${n.label})` : ''}, ${+n.length.toFixed(3)} beat${n.length === 1 ? '' : 's'}${n.velocity !== undefined ? `, velocity ${n.velocity}` : ''}`}

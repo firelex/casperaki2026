@@ -104,6 +104,17 @@ const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const NATURAL_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const MAJOR_DEGREES = new Set([0, 2, 4, 5, 7, 9, 11]);
 
+/** `pitch` moved `steps` places up the staff (down when negative), landing on the key signature's note there: a note
+ *  dragged in the score (owner 2026-12-11). */
+export function stepInKey(pitch: number, steps: number, key: string): number {
+  if (!Number.isInteger(steps)) throw new Error(`stepInKey: ${steps} is not a whole number of staff steps`);
+  const { fifths } = parseKey(key);
+  const { letter, octave } = keySpell(pitch, fifths);
+  const at = octave * 7 + LETTERS.indexOf(letter) + steps;
+  const to = LETTERS[((at % 7) + 7) % 7]!;
+  return (Math.floor(at / 7) + 1) * 12 + NATURAL_PC[to]! + keyAccidentals(fifths)[to]!;
+}
+
 /** A letter with the accidental that makes it `pitch`, or undefined beyond one sharp or flat. */
 function asLetter(pitch: number, letter: string): Spelled | undefined {
   const pc = ((pitch % 12) + 12) % 12;

@@ -43,6 +43,7 @@ export function Score<N extends ScoreNote>({
   chords,
   caption = 'The notes the engine plays, rounded to 16ths; parts spanning middle C go on a grand staff.',
   onPick,
+  onDragPitch,
   abc: abcText,
   oneLine = false,
   meter,
@@ -91,6 +92,9 @@ export function Score<N extends ScoreNote>({
   caption?: string;
   /** A note or its word clicked: the beat it is sung at (from the passage start). */
   onPick?: (beat: number) => void;
+  /** A note dragged up or down (or moved with the arrow keys once picked): the beat it is sung at and the staff
+   *  steps it moved (up positive). Absent: the notes stay put. */
+  onDragPitch?: (beat: number, steps: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const timings = useRef<NoteTimingEvent[]>([]);
@@ -105,6 +109,11 @@ export function Score<N extends ScoreNote>({
   const lit = useRef<Element[]>([]);
   const pick = useRef(onPick);
   pick.current = onPick;
+  const dragPitch = useRef(onDragPitch);
+  dragPitch.current = onDragPitch;
+  /** When a drag last ended: the click the browser sends after it is not a pick. */
+  const draggedAt = useRef(0);
+  const draggable = onDragPitch !== undefined;
 
   // The notation as text: the score is engraved again only when it changes (notes handed in again unchanged, e.g. on a
   // re-render while playing, leave it and its highlight alone; owner 2026-11-29: the highlight "flickers").
@@ -130,6 +139,22 @@ export function Score<N extends ScoreNote>({
       paddingright: 12,
       foregroundColor: '#15161a',
       add_classes: true,
+      ...(draggable
+        ? {
+            dragging: true,
+            dragColor: '#d32f2f',
+            // abcjs counts steps down the staff; the score is engraved again from the edited song.
+            clickListener: (_el: unknown, _tune: number, _classes: string, analysis: { selectableElement: HTMLElement }, drag: { step: number }) => {
+              if (!drag.step || !dragPitch.current) return;
+              draggedAt.current = Date.now();
+              analysis.selectableElement.removeAttribute('transform');
+              const sel = analysis.selectableElement;
+              const ev = timings.current.find((t) => (t.elements ?? []).some((group) => group.some((g) => g === sel || g.contains(sel) || sel.contains(g))));
+              if (!ev) throw new Error('Score: the dragged note has no timing');
+              dragPitch.current((ev.milliseconds * bpm) / 60_000, -drag.step);
+            },
+          }
+        : {}),
     });
     // One line: abcjs clips its box to the width it had (overflow hidden), so the box takes the staff's own width and
     // the strip around it scrolls (owner 2026-11-29: the band view's score stopped following after the first verse).
@@ -167,7 +192,7 @@ export function Score<N extends ScoreNote>({
     lit.current = [];
     // A click on a note or its word: the beat of the timing event the clicked element belongs to.
     const onClick = (e: MouseEvent) => {
-      if (!pick.current) return;
+      if (!pick.current || Date.now() - draggedAt.current < 400) return;
       for (let node = e.target as Element | null; node && node !== el; node = node.parentElement) {
         const ev = timings.current.find((t) => (t.elements ?? []).some((group) => group.includes(node as HTMLElement)));
         if (ev) {
@@ -178,7 +203,7 @@ export function Score<N extends ScoreNote>({
     };
     el.addEventListener('click', onClick);
     return () => el.removeEventListener('click', onClick);
-  }, [abc, bpm, oneLine, staffWidth]);
+  }, [abc, bpm, oneLine, staffWidth, draggable]);
 
   // Follow the player: cursor at the last note event at or before the position; redrawn only when that event changes.
   useEffect(() => {

@@ -268,6 +268,16 @@ describe('the lead played in from a MIDI keyboard, and chords for it (spec 2026-
     expect(bad.status).toBe(400);
   });
 
+  it('setLeadPitch moves one lead note up or down and nothing else (owner 2026-12-11)', async () => {
+    const played = await post(`${h.url}/api/tracks/edit`, { song: cMajor(), op: { kind: 'setLeadMelody', section: 'chorus1', sections: ['chorus1'], notes: NOTES } });
+    const song = ((await played.json()) as { song: Song }).song;
+    const res = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'setLeadPitch', section: 'chorus1', start: NOTES[1]!.start, midi: NOTES[1]!.midi + 1 } });
+    expect(res.status).toBe(200);
+    expect(leadOf(((await res.json()) as { song: Song }).song, 'chorus1')).toEqual(NOTES.map((n, i) => [n.start, n.midi + (i === 1 ? 1 : 0)]));
+    const none = await post(`${h.url}/api/tracks/edit`, { song, op: { kind: 'setLeadPitch', section: 'chorus1', start: 0.123, midi: 60 } });
+    expect(none.status).toBe(400);
+  });
+
   it('refitLyrics route puts the lyrics on the played notes and says how many syllables were left over', async () => {
     const written = applyLyricsFirst(cMajor(), { chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'] });
     const played = await post(`${h.url}/api/tracks/edit`, { song: written, op: { kind: 'setLeadMelody', section: 'chorus1', sections: ['chorus1'], notes: NOTES } });

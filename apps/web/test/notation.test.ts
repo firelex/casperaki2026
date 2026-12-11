@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { notesToAbc, parseKey } from '../src/editor/sequencer/notation';
+import { notesToAbc, parseKey, stepInKey } from '../src/editor/sequencer/notation';
 
 const n = (pitch: number, start: number, length: number) => ({ pitch, start, length });
 const body = (abc: string, voice: 1 | 2) => abc.split('\n').find((l) => l.startsWith(`[V:${voice}]`))!.slice(6);
@@ -167,5 +167,17 @@ describe('fingering in the score (the learn view)', () => {
   it('a note split by a bar line has its finger on the first part only', () => {
     const abc = notesToAbc([{ pitch: 72, start: 3, length: 2, finger: 4 }], { beats: 8, key: 'C' });
     expect(abc.match(/!4!/gu)).toHaveLength(1);
+  });
+});
+
+
+describe('stepInKey (a note dragged in the score, owner 2026-12-11)', () => {
+  it('moves along the key signature', () => {
+    expect(stepInKey(60, 1, 'C')).toBe(62); // C4 -> D4
+    expect(stepInKey(64, 1, 'C')).toBe(65); // E4 -> F4
+    expect(stepInKey(60, -1, 'C')).toBe(59); // C4 -> B3
+    expect(stepInKey(64, 1, 'D')).toBe(66); // E4 -> F#4
+    expect(stepInKey(65, -1, 'Bb')).toBe(63); // F4 -> Eb4
+    expect(stepInKey(57, 7, 'Am')).toBe(69); // an octave
   });
 });
