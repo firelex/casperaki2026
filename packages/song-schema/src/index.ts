@@ -12,7 +12,7 @@ export {
   normalizeBarBeatKey,
   contentHash,
 } from './canonical/index.js';
-export { vocalTakeFingerprint, isTakeFresh, isVocalFxPlaying, SUNG_TAKE_KINDS } from './vocal-takes.js';
+export { vocalTakeFingerprint, isTakeFresh, staleLines, isVocalFxPlaying, SUNG_TAKE_KINDS } from './vocal-takes.js';
 export { isTighteningOn, takeOutputAsHeard, vocalSwitchesAvailable, dryVocals } from './vocal-switches.js';
 export * from './ace-layer.js';
 export * from './vocal-fx.js';
@@ -24,6 +24,7 @@ export * from './stress.js';
 export * from './lyric-lines.js';
 export * from './small-words.js';
 export * from './sung-lines.js';
+export * from './line-takes.js';
 export { generateSongJsonSchema } from './json-schema/generate.js';
 export * from './adapters/index.js';
 export {

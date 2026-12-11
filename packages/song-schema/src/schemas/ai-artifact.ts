@@ -51,6 +51,19 @@ export const AIArtifactOutputSchema = z.object({
 });
 export type AIArtifactOutput = z.infer<typeof AIArtifactOutputSchema>;
 
+export const TakeLineSchema = z
+  .object({
+    index: z.number().int().min(0),
+    startBeat: z.number().finite(),
+    endBeat: z.number().finite(),
+    fingerprint: Sha256Schema,
+    uri: z.string().min(1),
+    sha256: Sha256Schema,
+    startSample: z.number().int().min(0),
+    sampleRate: z.number().int().positive(),
+  })
+  .strict();
+
 export const AIArtifactSchema = z
   .object({
     id: z.string().min(1),
@@ -77,6 +90,10 @@ export const AIArtifactSchema = z
     /** A sung take's other versions (docs/superpowers/specs/2026-12-05-vocal-render-design.md): dry (no vocal chain),
      *  loose (as sung, not put on the beat) and looseDry. Only on soulx-vocal takes sung since 2026-12-05. */
     variants: z.object({ dry: AIArtifactOutputSchema, loose: AIArtifactOutputSchema, looseDry: AIArtifactOutputSchema }).partial().strict().optional(),
+    /** A sung lead take's lines, each recorded on its own (src/line-takes.ts; docs/superpowers/specs/2026-12-11-line-takes-design.md). */
+    lines: z.array(TakeLineSchema).optional(),
+    /** The gain (dB) the take's lines were matched with when the take was stored; with `lines`. */
+    gainDb: z.number().finite().optional(),
     /** What a vocal-fx artifact does (src/vocal-fx.ts). */
     vocalFx: VocalFxSchema.optional(),
     /** An uploaded vocal's notes as the hum service heard them (seconds from the clip's start, key-snapped MIDI). */
@@ -89,6 +106,8 @@ export const AIArtifactSchema = z
   .refine((a) => (a.kind === VOCAL_FX_KIND) === (a.vocalFx !== undefined), 'vocal-fx artifacts, and only they, carry vocalFx')
   .refine((a) => a.kind !== VOCAL_FX_KIND || (a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal'), 'a vocal-fx artifact is attached to a section and the Vocal track')
   .refine((a) => a.transcription === undefined || a.kind === USER_AUDIO_KIND, 'only uploaded tracks carry a transcription')
+  .refine((a) => a.lines === undefined || (a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal'), 'only a SoulX take of the Vocal track carries lines')
+  .refine((a) => a.lines === undefined || a.gainDb !== undefined, 'a take with lines records its gainDb')
   .refine((a) => a.variants === undefined || a.kind === 'soulx-vocal', 'only SoulX takes carry variants')
   .refine((a) => a.variants === undefined || a.variants.dry !== undefined, 'a take with variants has its dry version')
   .refine(

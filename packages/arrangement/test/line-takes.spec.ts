@@ -1,0 +1,98 @@
+// Which lines of a sung take are out of date (song-schema line-takes.ts); here because the test song needs orchestrate.
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+
+import { currentLines, isTakeFresh, lineCanonical, sectionCanonicalForLines, staleLines, type AIArtifact, type Song } from '@casperaki/song-schema';
+
+import { applyLyricsFirst, orchestrate } from '../src/index.js';
+
+const PARAMS = { genre: 'schlager', key: 'C', bpm: 120, seed: 'lines', params: { catchyMelodies: true } } as const;
+const LYRICS = {
+  verse: ['Saw your phone light up again', 'A name I do not know', 'You said it was nothing', 'But I could see it show'],
+  chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'],
+};
+const sha = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+const written = applyLyricsFirst(orchestrate(PARAMS), LYRICS);
+const SEG = written.songStructure.find((s) => s.name.startsWith('verse'))!.name;
+
+function takeOf(song: Song): AIArtifact {
+  const lines = currentLines(song, SEG).map((l, index) => ({
+    index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: sha(lineCanonical(l.notes, l.fitTo)),
+    uri: `vocal-take:${'a'.repeat(64)}.flac`, sha256: 'a'.repeat(64), startSample: 0, sampleRate: 24000,
+  }));
+  return {
+    id: 't', kind: 'soulx-vocal', modelId: 'm', modelVersion: '1', output: { uri: 'x', sha256: 'b'.repeat(64) },
+    attachedTo: { scope: 'segment', segment: SEG, instrument: 'Vocal' },
+    conditioning: { hashes: [sha(sectionCanonicalForLines(song, SEG, 'Vocal'))] }, lines, gainDb: 0,
+  } as unknown as AIArtifact;
+}
+
+type Ev = { type?: string; note: number; duration: number; fullWord?: string };
+/** A copy of the song with the lead's vocal events of SEG changed by `edit` (events with their beat from the section start). */
+function edited(song: Song, edit: (events: { start: number; e: Ev }[]) => { start: number; e: Ev }[]): Song {
+  const copy = structuredClone(song);
+  const lane = copy.arrangement[SEG]!.overrides['Vocal']! as unknown as { bars: { notes?: Record<string, Ev[]> }[] };
+  const events = lane.bars.flatMap((b, bi) => Object.entries(b.notes ?? {}).flatMap(([k, evs]) => evs.filter((e) => e.type === 'vocalNote').map((e) => ({ start: bi * 4 + Number.parseFloat(k), e }))));
+  lane.bars.forEach((b) => {
+    for (const k of Object.keys(b.notes ?? {})) b.notes![k] = b.notes![k]!.filter((e) => e.type !== 'vocalNote');
+  });
+  for (const { start, e } of edit(events.sort((a, b) => a.start - b.start))) {
+    const bar = lane.bars[Math.floor(start / 4)]!;
+    bar.notes ??= {};
+    (bar.notes[String(start % 4)] ??= []).push(e);
+  }
+  return copy;
+}
+
+describe('staleLines', () => {
+  const take = takeOf(written);
+  const lines = currentLines(written, SEG);
+  it('has several lines to work with', () => {
+    expect(lines.length).toBeGreaterThanOrEqual(3);
+    expect(staleLines(written, take).stale).toEqual([]);
+    expect(isTakeFresh(written, take)).toBe(true);
+  });
+
+  it('a pitch change greys only its line', () => {
+    const l1 = lines[1]!;
+    const song = edited(written, (evs) => evs.map((x) => (x.start === l1.notes[0]!.start ? { ...x, e: { ...x.e, note: x.e.note + 2 } } : x)));
+    const r = staleLines(song, take);
+    expect(r.stale).toEqual([{ startBeat: l1.startBeat, endBeat: l1.endBeat }]);
+    expect(r.fresh.length).toBe(lines.length - 1);
+    expect(isTakeFresh(song, take)).toBe(true);
+  });
+
+  it("moving the next line's first note greys the line before", () => {
+    const first = lines[2]!.notes[0]!;
+    const song = edited(written, (evs) => evs.map((x) => (x.start === first.start ? { start: x.start + 0.5, e: { ...x.e, duration: x.e.duration - 0.5 } } : x)));
+    const r = staleLines(song, take);
+    expect(r.stale.map((s) => s.startBeat)).toEqual([lines[1]!.startBeat, first.start + 0.5]);
+  });
+
+  it('a split greys only the lines involved', () => {
+    // a rest of at least a beat inside a line: shorten a note so it ends a beat before the next one
+    const room = (l: (typeof lines)[number], j: number) => j + 1 < l.notes.length && l.notes[j + 1]!.start - l.notes[j]!.start > 1.25;
+    const at = lines.findIndex((l) => l.notes.some((_, j) => room(l, j)));
+    expect(at).toBeGreaterThanOrEqual(0);
+    const l = lines[at]!;
+    const k = l.notes.findIndex((_, j) => room(l, j));
+    const song = edited(written, (evs) => evs.map((x) => (x.start === l.notes[k]!.start ? { ...x, e: { ...x.e, duration: l.notes[k + 1]!.start - l.notes[k]!.start - 1 } } : x)));
+    const r = staleLines(song, take);
+    expect(r.stale.length).toBe(2);
+    expect(r.stale[0]!.startBeat).toBe(l.startBeat);
+    expect(r.fresh.map((f) => f.index)).toEqual(lines.map((_, i) => i).filter((i) => i !== at));
+  });
+
+  it('a tempo or chord change makes the whole take stale', () => {
+    expect(isTakeFresh({ ...written, bpm: written.bpm + 5 }, take)).toBe(false);
+    const chords = structuredClone(written);
+    chords.songStructure.find((s) => s.name === SEG)!.bars[0]!.chords = ['Dm'];
+    expect(isTakeFresh(chords, take)).toBe(false);
+  });
+
+  it('an old take keeps whole-section staleness', () => {
+    const { lines: _l, gainDb: _g, ...old } = take as AIArtifact & { lines?: unknown; gainDb?: unknown };
+    const oldTake = { ...old, conditioning: { hashes: [createHash('sha256').update(JSON.stringify(0)).digest('hex')] } } as unknown as AIArtifact;
+    expect(isTakeFresh(written, oldTake)).toBe(false);
+  });
+});
