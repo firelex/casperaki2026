@@ -7,6 +7,40 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 112,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Printed introduction with a fermata before the first vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Two phrases under the first Verse label."
+    },
+    {
+      "type": "Bridge",
+      "bars": 6,
+      "notes": "Printed Bridge section, with a pickup before the first bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Written-out return of the verse melody with new lyrics."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "key": "C",
+      "notes": "Printed instrumental section in C before the return to E."
+    },
+    {
+      "type": "Outro",
+      "bars": 13,
+      "key": "E",
+      "notes": "Printed outro returns to E, broadens into free time, and ends with the final sung tag and fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

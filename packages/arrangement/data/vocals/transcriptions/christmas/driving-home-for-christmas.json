@@ -7,6 +7,113 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 170,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 16,
+      "notes": "Instrumental swing opening after a partial opening bar. The last bar carries the vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First sung pass from the segno through the two opening phrases."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "Contrasting buildup and a bar of space before the title return."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Title return and cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Common turnaround before the alternate endings."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 5,
+      "notes": "First ending adds a sung response and the pickup back to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed lyric from the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "Alternate lyric over the contrasting buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Title return and cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Common turnaround before the alternate endings."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 3,
+      "notes": "Second ending begins with a written-out title tag."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Extended sung passage includes the encounter with the other driver and the held response."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 14,
+      "notes": "Contrasting instrumental passage ends at D.S. al Coda."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Return to the segno using the second-pass lyric where marked."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "Buildup uses the D.S. lyrics where printed."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Title return and cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Play to the coda sign, then jump."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Coda opens with the title tag and the memories phrase."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Written-out return of the encounter and response."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Additional vocal tags lead into the closing repeat."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Printed repeat-and-fade unit, with an optional one-bar ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

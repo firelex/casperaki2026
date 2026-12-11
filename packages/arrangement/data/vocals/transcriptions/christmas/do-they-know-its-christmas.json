@@ -7,6 +7,83 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 140,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Opening vocal stanzas after the pickup."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Prayer passage leading into the darker verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 18,
+      "notes": "Darker written-out verse, closing on the held tonic before the next stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "New stanza over the returning harmony, leading into the title question."
+    },
+    {
+      "type": "Chorus",
+      "bars": 3,
+      "notes": "First title question and cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Turnaround into the contrasting toast."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Contrasting toast over A minor and G."
+    },
+    {
+      "type": "Chorus",
+      "bars": 3,
+      "notes": "Title question returns."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Written instrumental link before the repeated closing chant."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Short closing chant at the first repeat."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Second pass through the first repeat."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Expanded chant leads into a separate repeat."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "The second repeat begins with the response and continues the chant."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Repeat the final unit."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Final held tonic and fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
