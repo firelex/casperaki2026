@@ -824,9 +824,10 @@ export function baseGenre(genre: string): Genre {
   return genreRecipe(genre)?.base ?? (genre as Genre);
 }
 
-/** The base genres whose vocals are produced (owner 2026-12-05): SoulX's takes tightened onto the beat, and vocal
- *  effects (hard tune and the rest of Add vocal FX). Their derived genres too (Casperaki Pop, Techno, ...). */
-export const PRODUCED_VOCAL_GENRES: readonly Genre[] = ['edm', 'brightPop', 'latin'];
+/** The base genres whose vocals are produced (owner 2026-12-05; Schlager since 2026-12-11): SoulX's takes tightened
+ *  onto the beat, and vocal effects added at once after Sing. Their derived genres too (Casperaki Pop, Techno, ...).
+ *  Add vocal FX itself works on every genre (owner 2026-12-11: "allow it on all genres but not always auto-apply"). */
+export const PRODUCED_VOCAL_GENRES: readonly Genre[] = ['edm', 'brightPop', 'latin', 'schlager'];
 
 /** Whether a song's vocals are produced (PRODUCED_VOCAL_GENRES); a song with no genre is not. Throws for an unknown
  *  genre. */
@@ -834,10 +835,9 @@ export function producedVocals(genre: string | undefined): boolean {
   return genre !== undefined && PRODUCED_VOCAL_GENRES.includes(baseGenre(genre));
 }
 
-/** The base genres whose sung takes are tightened onto the beat (with the Tightening switch): the produced-vocal ones,
- *  and Schlager without the vocal effects (owner 2026-12-11: "Schlager needs the tighten option as well"). Their
- *  derived genres too. */
-export const TIGHTENED_VOCAL_GENRES: readonly Genre[] = [...PRODUCED_VOCAL_GENRES, 'schlager'];
+/** The base genres whose sung takes are tightened onto the beat (with the Tightening switch): the produced-vocal ones
+ *  (Schlager among them: owner 2026-12-11, "Schlager needs the tighten option as well"). Their derived genres too. */
+export const TIGHTENED_VOCAL_GENRES: readonly Genre[] = PRODUCED_VOCAL_GENRES;
 
 /** Whether a song's sung takes are tightened onto the beat (TIGHTENED_VOCAL_GENRES); a song with no genre's are not.
  *  Throws for an unknown genre. */

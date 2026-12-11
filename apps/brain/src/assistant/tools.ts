@@ -604,7 +604,7 @@ export const TOOLS = [
   }),
   tool({
     name: 'add_vocal_fx',
-    description: 'Add vocal effects (echoes, stutters, tape stops on chosen words) to the sung lead vocal. Dance, Bright Pop and Latin songs only; needs a sung lead.',
+    description: 'Add vocal effects (echoes, stutters, tape stops on chosen words) to the sung lead vocal (any genre); needs a sung lead.',
     params: z.object({}).strict(),
     run: (_a, ctx) => startJob(ctx, { kind: 'vocalFx' }, 'vocal effects'),
   }),

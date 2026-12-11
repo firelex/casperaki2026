@@ -297,7 +297,7 @@ def _sing(p, out, device, job) -> dict:
             raw = singer.sing(item["notes"], p["bpm"], item["bars"], item["segment"], item["rest_after"])
             checked = word_check.describe(singer.reports)  # the lines sung again (pipeline.word_check)
             if not p["tighten"]:
-                # Sung as SoulX sang it: only Dance, Bright Pop and Latin songs are put on the beat (the brain's
+                # Sung as SoulX sang it: only Dance, Bright Pop, Latin and Schlager songs are put on the beat (the brain's
                 # producedVocals, owner 2026-12-05).
                 name = f"{item['tag']}_soulx.wav"
                 sf.write(out / name, raw, singer.sr)

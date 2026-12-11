@@ -144,7 +144,6 @@ export const RETRY_TRANSCRIBE_CHANGED = 'The song changed since this transcripti
 export const RETRY_VOCAL_FX_CHANGED = 'The vocal was sung again since these effects were started, so they cannot be started again: run Add vocal FX again instead.';
 /** Add vocal FX needs the vocals service and the folders Sing needs. */
 /** Vocal effects belong to the produced-vocal genres only (owner 2026-12-05). */
-export const VOCAL_FX_GENRES_ONLY = 'Vocal effects are for Dance, Bright Pop and Latin songs (and the styles made from them).';
 export const VOCAL_FX_NOT_SET_UP = 'Add vocal FX is not set up: the brain needs VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.';
 
 /** Why a task cannot start or be applied: an HTTP status, a code and a message for the user. */
@@ -1420,7 +1419,6 @@ export class BackgroundTasks {
       if (unknown.length) throw new TaskError(400, 'unknown_section', `The song has no section ${unknown.map((n) => `"${n}"`).join(', ')}.`);
     }
     if (kind === 'vocalFx') {
-      if (!producedVocals(song.genre)) throw new TaskError(400, 'genre_no_vocal_fx', VOCAL_FX_GENRES_ONLY);
       if (!this.deps.sing) throw new TaskError(503, 'no_vocals_service', VOCAL_FX_NOT_SET_UP);
       // a run on placed moments asks no language model
       if (!o.vocalFx && !this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'Add vocal FX cannot read the lyrics: the brain has no language model (ASSISTANT_LLM_URL).');
@@ -1563,7 +1561,7 @@ export class BackgroundTasks {
     // A sung Dance, Bright Pop or Latin song gets its vocal effects at once (owner 2026-12-05): Add vocal FX starts on
     // the new version below. What it needs is checked first, so the takes do not go in without them.
     const autoVocalFx = task.kind === 'sing' && producedVocals(song.genre);
-    if (autoVocalFx && !this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'The sung takes cannot go in: Dance, Bright Pop and Latin songs get their vocal effects at once, and Add vocal FX needs the brain\'s language model (ASSISTANT_LLM_URL).');
+    if (autoVocalFx && !this.deps.lyricModel) throw new TaskError(503, 'no_lyric_model', 'The sung takes cannot go in: Dance, Bright Pop, Latin and Schlager songs get their vocal effects at once, and Add vocal FX needs the brain\'s language model (ASSISTANT_LLM_URL).');
     const canonical = canonicalStringifySong(song, 2);
     const songHash = hash(canonical);
     const newId = songHash.slice(0, 16);

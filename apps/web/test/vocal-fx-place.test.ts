@@ -120,7 +120,8 @@ describe('the Add vocal effect menu', () => {
     expect(two.items.find((it) => it.effect === 'delayThrow')!.why).toBe('it goes on one word: choose notes of one word');
     expect(two.items.find((it) => it.effect === 'underwater')!.plan).toBeDefined();
     expect(addEffectMenu(ctxOf(s), 'chorus1', [2.5, 8], written('chorus1'))).toEqual({ none: 'Choose notes of one sung line.' });
-    expect(addEffectMenu(ctxOf({ ...s, genre: 'ballad' } as Song), 'chorus1', [2.5], written('chorus1'))).toEqual({ none: 'Vocal effects are for Dance, Bright Pop and Latin songs only.' });
+    // every genre (owner 2026-12-11)
+    expect(addEffectMenu(ctxOf({ ...s, genre: 'ballad' } as Song), 'chorus1', [2.5], written('chorus1'))).toEqual(addEffectMenu(ctxOf(s), 'chorus1', [2.5], written('chorus1')));
     expect(addEffectMenu(ctxOf(s), 'chorus1', [3], written('chorus1'))).toEqual({ none: 'These notes are not the sung melody (sing the section first).' });
     expect(addEffectMenu(ctxOf(song([...sections, { name: 'outro1', bars: 2 }])), 'outro1', [0], written('outro1'))).toEqual({ none: 'Outro 1 has no sung words: write the lyrics and sing it first.' });
   });

@@ -294,12 +294,9 @@ describe("the Vocal track's menu: Add vocal FX and Vocal FX…", () => {
   it('keeps the list open to see out-of-date effects when no take is fresh', () => {
     expect(vocalFxMenu({ genre: 'brightPop', freshLeadTake: false, hasVocalFx: true, task: undefined }).list.disabled).toBe(false);
   });
-  it('is for Dance, Bright Pop and Latin songs (and the styles made from them) only', () => {
-    for (const genre of ['edm', 'brightPop', 'latin', 'casperakiPop', 'casperakiTechno']) {
+  it('is for every genre (owner 2026-12-11: "allow it on all genres")', () => {
+    for (const genre of ['edm', 'brightPop', 'latin', 'casperakiPop', 'casperakiTechno', 'ballad', 'rock', 'organicVibes', 'schlager', 'urban', undefined]) {
       expect(vocalFxMenu({ genre, freshLeadTake: true, hasVocalFx: false, task: undefined }).add.disabled).toBe(false);
-    }
-    for (const genre of ['ballad', 'rock', 'organicVibes', 'schlager', 'urban', undefined]) {
-      expect(vocalFxMenu({ genre, freshLeadTake: true, hasVocalFx: false, task: undefined }).add).toEqual({ disabled: true, hint: 'Dance, Bright Pop and Latin only' });
     }
   });
   it('runs one at a time', () => {

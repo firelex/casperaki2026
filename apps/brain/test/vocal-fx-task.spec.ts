@@ -611,12 +611,11 @@ describe('the vocalFx task', { timeout: 60_000 }, () => {
     expect(vocalFxOf(saved).some((a) => a.muted !== true)).toBe(true);
   });
 
-  it('start fails for a song outside Dance, Bright Pop and Latin', async () => {
+  it('starts for a song of any genre (owner 2026-12-11: "allow it on all genres")', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const { id, song } = await sungSong(h);
     const r = await send('POST', `${h.url}/api/tasks`, { kind: 'vocalFx', songId: id, song: { ...song, genre: 'ballad' } });
-    expect(r.status).toBe(400);
-    expect(r.body).toEqual({ error: 'genre_no_vocal_fx', message: 'Vocal effects are for Dance, Bright Pop and Latin songs (and the styles made from them).' });
+    expect(r.status).toBe(201);
   });
 
   /** The first word of the song's sung lines (playing takes) where `effect` fits, as a placed moment. */

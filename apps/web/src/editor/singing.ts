@@ -1,5 +1,4 @@
 import type { Song } from '@casperaki/song-schema';
-import { producedVocals } from '@casperaki/song-schema/genres';
 import { ACE_LAYER_KIND } from '@casperaki/song-schema/ace-layer';
 import { SUNG_TAKE_KINDS, vocalTakeCanonical } from '@casperaki/song-schema/vocal-take-input';
 
@@ -183,8 +182,6 @@ export function rapLyricsIn(song: Pick<Song, 'generator'>): Record<string, strin
 
 /** Add vocal FX needs this (the brain answers no_takes otherwise). */
 export const NO_FRESH_LEAD_TAKE = 'Sing the lead vocal first';
-/** Vocal effects are for the produced-vocal genres only (song-schema producedVocals, owner 2026-12-05). */
-export const VOCAL_FX_GENRES_HINT = 'Dance, Bright Pop and Latin only';
 
 /** Whether the lead vocal has a take that plays: a SoulX take on Vocal, not muted, sung over the section as it is
  *  now (`stale`: staleTakes of the song). The same test as playingLeadTakes in the brain. */
@@ -205,9 +202,7 @@ export function vocalFxMenu(i: { readonly genre: string | undefined; readonly fr
   readonly add: MenuState;
   readonly list: MenuState;
 } {
-  const add: MenuState = !producedVocals(i.genre)
-    ? { disabled: true, hint: VOCAL_FX_GENRES_HINT }
-    : !i.freshLeadTake
+  const add: MenuState = !i.freshLeadTake
     ? { disabled: true, hint: NO_FRESH_LEAD_TAKE }
     : i.task?.state === 'running'
       ? { disabled: true, hint: 'already adding' }
