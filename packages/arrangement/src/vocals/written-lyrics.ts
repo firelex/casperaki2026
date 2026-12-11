@@ -375,6 +375,45 @@ export function syllablesForNotes(lines: readonly string[], notes: number): Sung
   return best!.syllables;
 }
 
+/**
+ * The syllables typed note by note (the piano roll: "Hel-" "lo", "-" for a held note) with the phonemes each note sings:
+ * each word's notes split it the way the written-lyrics path would for that many notes (syllablesForNotes); a held note
+ * carries on the syllable before it. The display text stays as typed. A problem (in plain words) when a word does not
+ * split over its notes or a held note has nothing to hold; unknown words are the caller's to refuse first.
+ */
+export function typedSyllables(typed: readonly string[]): { readonly syllables: SungSyllable[] } | { readonly problem: string } {
+  const out: SungSyllable[] = [];
+  let group: { at: number; text: string }[] = [];
+  const close = (): string | undefined => {
+    if (group.length === 0) return undefined;
+    const word = group.map((g) => g.text.replace(/-$/u, '')).join('').toLowerCase();
+    const syls = syllablesForNotes([word], group.length);
+    if (syls.length !== group.length) return `"${word}" has ${syls.length} syllable${syls.length === 1 ? '' : 's'} but is sung on ${group.length} note${group.length === 1 ? '' : 's'}: split it with "-" over ${syls.length} note${syls.length === 1 ? '' : 's'}.`;
+    group.forEach((g, i) => (out[g.at] = { fullWord: g.text, vocaloidPhonemes: syls[i]!.vocaloidPhonemes }));
+    group = [];
+    return undefined;
+  };
+  for (const [i, raw] of typed.entries()) {
+    const text = raw.trim();
+    if (text === HELD_SYLLABLE) {
+      const problem = close();
+      if (problem) return { problem };
+      const before = out[i - 1];
+      if (!before) return { problem: `Note ${i + 1} is held ("-") but has no syllable before it to hold.` };
+      out[i] = { fullWord: HELD_SYLLABLE, vocaloidPhonemes: before.vocaloidPhonemes };
+      continue;
+    }
+    group.push({ at: i, text });
+    if (!text.endsWith('-')) {
+      const problem = close();
+      if (problem) return { problem };
+    }
+  }
+  const problem = close();
+  if (problem) return { problem };
+  return { syllables: out };
+}
+
 /** The words split into their syllables as the dictionary has them ("sun·rise on my street"). */
 const spelled = (words: readonly { p: Pronunciation }[]) => words.map(({ p }) => p.syllables.join('·')).join(' ');
 

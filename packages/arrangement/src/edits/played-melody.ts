@@ -7,9 +7,10 @@ import { SUNG_AS_PARAM, sungAsOf } from '@casperaki/song-schema/sung-melody';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { lyricSlots } from '../vocals/lyric-lines.js';
-import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, sungMelodyOf, wordsOnNotes, type LaneSyllable } from '../vocals/sung-melody.js';
+import { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, sungMelodyOf, wordsOnNotes } from '../vocals/sung-melody.js';
+import { syllablesForNotes, writtenLyricsOf } from '../vocals/written-lyrics.js';
 import { generatorParams, TrackEditError } from './track-edits.js';
-import { LEAD_VOCAL_TRACK, spliceVocalSections } from './vocal-edits.js';
+import { LEAD_VOCAL_TRACK, spliceVocalSections, sungSections } from './vocal-edits.js';
 
 const BEATS_PER_BAR = 4;
 const EPS = 1e-6;
@@ -21,31 +22,11 @@ export interface PlayedNote {
   readonly midi: number;
 }
 
-type LaneBars = NonNullable<NonNullable<Song['arrangement'][string]['overrides'][string]>['bars']>;
-
-/** The lead lane's syllables in time order (each note's word and its phonemes); notes without a word give none. */
-function laneSyllables(section: string, bars: LaneBars): LaneSyllable[] {
-  const out: { start: number; syl: LaneSyllable }[] = [];
-  bars.forEach((bar, barIndex) => {
-    for (const [key, evs] of Object.entries(bar.notes ?? {})) {
-      for (const ev of evs ?? []) {
-        const e = ev as { type?: string; fullWord?: string; vocaloidPhonemes?: string[] };
-        if (e.type !== 'vocalNote' || (e.fullWord === undefined && e.vocaloidPhonemes === undefined)) continue;
-        if (!e.fullWord || !e.vocaloidPhonemes || e.vocaloidPhonemes.length === 0) {
-          throw new Error(`${section} bar ${barIndex + 1} beat ${key}: a lead note with a word but no phonemes, or phonemes but no word`);
-        }
-        out.push({ start: barIndex * BEATS_PER_BAR + Number.parseFloat(key), syl: { fullWord: e.fullWord, vocaloidPhonemes: [...e.vocaloidPhonemes] } });
-      }
-    }
-  });
-  return out.sort((a, b) => a.start - b.start).map((o) => o.syl);
-}
-
 /**
  * The song with `notes` (beats from the section start) as the lead of every section in `sections`: recorded as their
  * played melody (their sung melody and what Sing sang there, sungAs, go), the vocal tracks and the parts that follow
- * the melody regenerated in those sections only. The first section's syllables go onto the new notes in order: spare
- * notes get none, extra syllables are dropped. Refused (400): no sections, an unknown section or one without a lead,
+ * the melody regenerated in those sections only. The notes have no words (owner 2026-12-11: words go onto them only
+ * through Refit lyrics, refitLyrics); the recorded lyrics and recut rhythms stay exactly as they were. Refused (400): no sections, an unknown section or one without a lead,
  * sections of different types or lengths, no notes, a note outside the section, a length not above 0, two notes that
  * overlap.
  */
@@ -83,10 +64,7 @@ export function setLeadMelody(working: Song, edit: { readonly sections: readonly
     }
   });
 
-  const played = wordsOnNotes(
-    sorted.map(({ start, duration, midi }) => ({ start, duration, midi })),
-    laneSyllables(first.name, first.bars),
-  );
+  const played = sorted.map(({ start, duration, midi }) => ({ start, duration, midi }));
   const base = generatorParams(working);
   const names = new Set(sections);
   const inner: Record<string, unknown> = { ...(base.params ?? {}) };
@@ -98,4 +76,39 @@ export function setLeadMelody(working: Song, edit: { readonly sections: readonly
     else delete inner[key];
   }
   return spliceVocalSections(working, { ...base, params: inner }, (name) => names.has(name));
+}
+
+/**
+ * Refit lyrics (owner 2026-12-11: words go onto a played melody only when the user asks): the first section's lyrics
+ * (its recorded lyric lines, else the words its lead sings now) split into syllables the way the written-lyrics path
+ * splits them for that many notes (syllablesForNotes, sung short forms included), put onto the played notes of every
+ * listed section in order. Spare notes get none; `dropped` is how many syllables were left over (the most of any
+ * section). What Sing sang there (sungAs) goes, the recorded lyrics stay. Refused (400): no sections, a section without
+ * a played melody, no words to fit.
+ */
+export function refitLyrics(working: Song, sections: readonly string[]): { song: Song; dropped: number } {
+  if (sections.length === 0) throw new TrackEditError(400, 'no_sections', 'Choose at least one section to refit the lyrics of.');
+  const base = generatorParams(working);
+  const played = playedMelodyOf(base.params);
+  const notPlayed = sections.filter((s) => !(s in played));
+  if (notPlayed.length) throw new TrackEditError(400, 'not_played', `${notPlayed.join(', ')} ${notPlayed.length === 1 ? 'has' : 'have'} no melody played in, so there are no played notes to fit the lyrics onto.`);
+  const first = sections[0]!;
+  const recorded = writtenLyricsOf(base.params)[first];
+  const lines = recorded ?? (sungSections(working).find((s) => s.name === first)?.words ?? []).filter((w) => w.trim());
+  if (lines.length === 0) throw new TrackEditError(400, 'no_lyrics', `Write lyrics first: ${first} has no words to fit onto the notes.`);
+  let dropped = 0;
+  const refitted = Object.fromEntries(
+    sections.map((name) => {
+      const notes = played[name]!;
+      const syllables = syllablesForNotes(lines, notes.length);
+      dropped = Math.max(dropped, syllables.length - notes.length);
+      return [name, wordsOnNotes(notes, syllables)];
+    }),
+  );
+  const names = new Set(sections);
+  const inner: Record<string, unknown> = { ...(base.params ?? {}), [PLAYED_MELODY_PARAM]: { ...played, ...refitted } };
+  const as = Object.fromEntries(Object.entries(sungAsOf(base.params)).filter(([name]) => !names.has(name)));
+  if (Object.keys(as).length > 0) inner[SUNG_AS_PARAM] = as;
+  else delete inner[SUNG_AS_PARAM];
+  return { song: spliceVocalSections(working, { ...base, params: inner }, (name) => names.has(name)), dropped };
 }

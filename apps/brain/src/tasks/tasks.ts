@@ -35,7 +35,7 @@ import { drawInspiration } from '../lyrics/inspiration.js';
 import { chorusFormOf, lyricHabits } from '../lyrics/genreHabits.js';
 import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst, type LyricsDraft } from '../lyrics/lyricsFirst.js';
 import { defaultTitle } from '../routes/songs.js';
-import { checkSectionsGenerated, planSinging, SingError } from '../sing/plan.js';
+import { checkSectionsGenerated, planSinging, playedSectionsWithoutWords, SingError } from '../sing/plan.js';
 import { checkUnchanged, isPlainFileName, runSing, SingResultSchema, SONG_CHANGED, SongChangedError, TASK_FILE_STAGES } from '../sing/singTask.js';
 import { cleanedInto, CleanTrackOptionsSchema, CleanTrackResultSchema, runCleanTrack, type CleanTrackOptions } from '../sing/cleanTrackTask.js';
 import { runTranscribeTrack, transcribedInto, TranscribeTrackOptionsSchema, TranscribeTrackResultSchema, type TranscribeTrackOptions } from '../sing/transcribeTrackTask.js';
@@ -1394,6 +1394,10 @@ export class BackgroundTasks {
       if (!this.deps.sing) {
         throw new TaskError(503, 'no_vocals_service', 'Sing is not set up: the brain needs VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.');
       }
+      // Before the plan, which would refuse the wordless notes as "write lyrics first": the words are written, the played
+      // notes just have not taken them yet.
+      const unworded = playedSectionsWithoutWords(song, o.sing?.sections)[0];
+      if (unworded !== undefined) throw new TaskError(400, 'refit_lyrics_first', `Press Refit lyrics first: the melody you played in ${unworded} has no words yet.`);
       try {
         planSinging(song, o.sing?.sections);
       } catch (err) {

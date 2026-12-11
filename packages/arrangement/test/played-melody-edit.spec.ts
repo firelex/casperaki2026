@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { isTakeFresh, type Song } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, applySungVocals, applyWrittenLyrics, editLyricSyllables, newMelody, newRhythm, orchestrate, setLeadMelody, setLyricLines, sungSections, TrackEditError, writeMelody, writtenLyricsOf, type SungTake } from '../src/index.js';
+import { applyLyricsFirst, applySungVocals, applyWrittenLyrics, editLyricSyllables, newMelody, newRhythm, orchestrate, refitLyrics, setLeadMelody, setLyricLines, sungSections, TrackEditError, writeMelody, writtenLyricsOf, type SungTake } from '../src/index.js';
 
 const PARAMS = { genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' } as const;
 const LYRICS = {
@@ -34,8 +34,6 @@ const NOTES = [
   { start: 2, duration: 2, midi: 67 },
   { start: 4, duration: 2, midi: 69 },
 ];
-/** One note in each two bars: the played notes make as many lyric lines (one per two bars) as the written chorus. */
-const NOTES_PER_LINE = [0, 8, 16, 24].map((start, i) => ({ start, duration: 2, midi: 64 + i }));
 const take = (segment: string, track: string, n: string): SungTake => ({
   segment, track, kind: 'yue2-vocal', sha256: n.repeat(64), durationSeconds: 8, modelId: 'm-a-p/YuE2-3B', modelVersion: 'v1', seed: 1,
 });
@@ -77,16 +75,18 @@ describe('setLeadMelody', () => {
     expect(lead(out, 'chorus3')).toEqual(lead(base, 'chorus3'));
   });
 
-  it('syllables go onto the new notes in order', () => {
-    const out = setLeadMelody(helloWorld, { sections: ['chorus1'], notes: NOTES });
-    expect(lead(out, 'chorus1').map((n) => n.word)).toEqual(['Hel-', 'lo', 'world', undefined]);
-    expect(lead(out, 'chorus1')[2]!.phonemes).toEqual(['w', 'er1', 'l', 'd']);
-    expect(inner(out).sungMelody).toBeUndefined();
+  it('setLeadMelody leaves the lyrics alone', () => {
+    const out = setLeadMelody(written, { sections: ['chorus1', 'chorus2', 'chorus3'], notes: NOTES });
+    expect(inner(out).lyrics).toEqual(inner(written).lyrics);
+    expect(inner(out).lyricRhythms).toEqual(inner(written).lyricRhythms);
+    for (const n of lead(out, 'chorus1')) expect([n.word, n.phonemes]).toEqual([undefined, undefined]);
+    expect(inner(out).playedMelody!.chorus1).toEqual(NOTES);
   });
 
-  it('extra syllables are dropped', () => {
-    const out = setLeadMelody(helloWorld, { sections: ['chorus1'], notes: NOTES.slice(0, 2) });
-    expect(lead(out, 'chorus1').map((n) => n.word)).toEqual(['Hel-', 'lo']);
+  it("a section's sung melody goes when a melody is played in", () => {
+    const out = setLeadMelody(helloWorld, { sections: ['chorus1'], notes: NOTES });
+    expect(inner(out).sungMelody).toBeUndefined();
+    for (const n of lead(out, 'chorus1')) expect(n.word).toBeUndefined();
   });
 
   it('a section without lyrics takes notes without words', () => {
@@ -116,8 +116,52 @@ describe('setLeadMelody', () => {
   });
 });
 
+describe('refitLyrics', () => {
+  const three = setLeadMelody(written, { sections: ['chorus1', 'chorus2', 'chorus3'], notes: NOTES.slice(0, 3) });
+
+  // The written-lyrics path spells "every day" on three notes E- vry Day (written-lyrics.spec: "every" is sung ev-ry).
+  it('refitLyrics puts the lyrics on the played notes in order', () => {
+    const lyrics = applyWrittenLyrics(three, { chorus1: ['every day', ...LYRICS.chorus.slice(1)] });
+    // Words typed in the Lyrics window change only the recorded lyrics: the played notes have none yet.
+    for (const n of lead(lyrics, 'chorus1')) expect(n.word).toBeUndefined();
+    const { song, dropped } = refitLyrics(lyrics, ['chorus1', 'chorus2']);
+    for (const s of ['chorus1', 'chorus2']) {
+      expect(lead(song, s).map((n) => [n.word, n.phonemes?.join(' ')])).toEqual([['E-', 'eh1'], ['vry', 'v r iy0'], ['Day', 'd ey1']]);
+      expect(lead(song, s).map((n) => [n.start, n.midi, n.duration])).toEqual(NOTES.slice(0, 3).map((n) => [n.start, n.midi, n.duration]));
+    }
+    for (const n of lead(song, 'chorus3')) expect(n.word).toBeUndefined();
+    expect(dropped).toBeGreaterThan(0);
+    expect(inner(song).lyrics).toEqual(inner(lyrics).lyrics);
+  });
+
+  it('refitLyrics reports dropped syllables', () => {
+    const one = setLeadMelody(written, { sections: ['chorus1'], notes: NOTES });
+    // The chorus is 23 syllables as the written-lyrics path sings them on few notes.
+    const { song, dropped } = refitLyrics(one, ['chorus1']);
+    expect(lead(song, 'chorus1').map((n) => n.word)).toEqual(['You', 'Got-', 'ta', 'Feel']);
+    expect(dropped).toBe(19);
+    const roomy = setLeadMelody(written, { sections: ['chorus1'], notes: Array.from({ length: 30 }, (_, i) => ({ start: i, duration: 1, midi: 60 })) });
+    const fitted = refitLyrics(roomy, ['chorus1']);
+    expect(fitted.dropped).toBe(0);
+    expect(lead(fitted.song, 'chorus1').filter((n) => n.word !== undefined)).toHaveLength(23);
+    expect(lead(fitted.song, 'chorus1').slice(23).map((n) => n.word)).toEqual(Array(7).fill(undefined));
+  });
+
+  it('refitLyrics refuses a section that is not played', () => {
+    const one = setLeadMelody(written, { sections: ['chorus1'], notes: NOTES });
+    refused(() => refitLyrics(one, ['chorus1', 'chorus2']), 'not_played');
+  });
+
+  it('New melody after a played section with refitted words succeeds', () => {
+    const { song } = refitLyrics(setLeadMelody(written, { sections: ['chorus1', 'chorus2', 'chorus3'], notes: NOTES }), ['chorus1', 'chorus2', 'chorus3']);
+    const out = newMelody(song, 'chorus').song;
+    expect(inner(out).playedMelody).toBeUndefined();
+    expect(sungSections(out).find((x) => x.name === 'chorus1')!.words.map((w) => w.toLowerCase())).toEqual(LYRICS.chorus.map((l) => l.toLowerCase()));
+  });
+});
+
 describe('the other vocal edits and a played section', () => {
-  const edited = setLeadMelody(written, { sections: ['chorus1', 'chorus2', 'chorus3'], notes: NOTES_PER_LINE });
+  const edited = setLeadMelody(written, { sections: ['chorus1', 'chorus2', 'chorus3'], notes: NOTES });
   const sungNotes = [
     { start: 0, duration: 1, midi: 63, word: 'You', phonemes: ['y', 'uw1'] },
     { start: 1, duration: 1, midi: 65, word: 'got-', phonemes: ['g', 'aa1'] },
@@ -143,40 +187,39 @@ describe('the other vocal edits and a played section', () => {
     expect(inner(out).playedMelody).toBeUndefined();
   });
 
-  it('editing the words keeps the played notes', () => {
-    const before = lead(edited, 'chorus1');
-    expect(before.map((n) => n.word)).toEqual(['You', 'Got-', 'ta', 'Feel']);
-    const out = editLyricSyllables(edited, 'chorus1', ['We', 'love', 'the', 'night']);
-    for (const s of ['chorus1', 'chorus2', 'chorus3']) {
+  it('note-by-note words on a played section change only the played notes', () => {
+    // Four notes in two bars: fewer lyric lines than the written chorus has, and no line count is judged.
+    const two = setLeadMelody(written, { sections: ['chorus1', 'chorus2'], notes: NOTES });
+    const out = editLyricSyllables(two, 'chorus1', ['Hel-', 'lo', '-', 'world']);
+    for (const s of ['chorus1', 'chorus2']) {
       const after = lead(out, s);
-      expect(after.map((n) => [n.start, n.midi, n.duration])).toEqual(before.map((n) => [n.start, n.midi, n.duration]));
-      expect(after.map((n) => n.word)).toEqual(['We', 'Love', 'The', 'Night']);
+      expect(after.map((n) => [n.start, n.midi, n.duration])).toEqual(NOTES.map((n) => [n.start, n.midi, n.duration]));
+      expect(after.map((n) => n.word)).toEqual(['Hel-', 'lo', '-', 'world']);
+      expect(after[2]!.phonemes).toEqual(after[1]!.phonemes);
       for (const n of after) expect(n.phonemes!.length).toBeGreaterThan(0);
     }
+    expect(inner(out).lyrics).toEqual(inner(two).lyrics);
+    expect(inner(out).lyricRhythms).toEqual(inner(two).lyricRhythms);
+    // chorus3 is not played: it keeps its written melody and words.
+    expect(lead(out, 'chorus3')).toEqual(lead(two, 'chorus3'));
   });
 
-  // The written-lyrics path spells "every day" on three notes E- vry Day (written-lyrics.spec: sung ev-ry, two notes).
-  it('words go onto played notes with the sung forms of the written-lyrics path ("every" is sung ev-ry)', () => {
-    const three = setLeadMelody(written, { sections: ['chorus1', 'chorus2', 'chorus3'], notes: NOTES.slice(0, 3) });
-    const out = setLyricLines(three, 'chorus1', ['every day', ...LYRICS.chorus.slice(1)]);
-    for (const s of ['chorus1', 'chorus2', 'chorus3']) expect(lead(out, s).map((n) => [n.word, n.phonemes?.join(' ')])).toEqual([['E-', 'eh1'], ['vry', 'v r iy0'], ['Day', 'd ey1']]);
-  });
-});
-
-describe('a word edit on a played chorus beside a chorus that is not played', () => {
-  const one = setLeadMelody(written, { sections: ['chorus1'], notes: NOTES });
-  const lines = ['Hold me', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'];
-
-  it('every chorus sings the new words: the played one on its played notes, the others the usual way', () => {
-    const out = setLyricLines(one, 'chorus1', lines);
-    expect(lead(out, 'chorus1').map((n) => [n.start, n.midi, n.duration])).toEqual(NOTES.map((n) => [n.start, n.midi, n.duration]));
-    expect(lead(out, 'chorus1').map((n) => n.word)).toEqual(['Hold', 'Me', 'Take', 'Me']);
-    for (const s of ['chorus2', 'chorus3']) expect(sungSections(out).find((x) => x.name === s)!.words.map((w) => w.toLowerCase())).toEqual(lines.map((l) => l.toLowerCase()));
+  it('a word that does not split over its notes is refused', () => {
+    refused(() => editLyricSyllables(edited, 'chorus1', ['Hello', 'big', 'wide', 'world']), 'syllable_split');
   });
 
-  it("the played chorus's words are recorded as written lyrics too (the Lyrics window and Sing read them there)", () => {
-    const out = setLyricLines(one, 'chorus1', lines);
+  it('the Lyrics window changes only the recorded lyrics: played notes keep their own words', () => {
+    const lines = ['Hold me now', ...LYRICS.chorus.slice(1)];
+    const out = setLyricLines(edited, 'chorus1', lines);
     expect(writtenLyricsOf(inner(out) as Record<string, unknown>).chorus1).toEqual(lines);
+    expect(lead(out, 'chorus1')).toEqual(lead(edited, 'chorus1'));
+    // the recorded words fit the written melody under the played one, so New rhythm (which drops it) still works
+    const rhythm = newRhythm(out, 'chorus');
+    expect(sungSections(rhythm).find((x) => x.name === 'chorus1')!.words.map((w) => w.toLowerCase())).toEqual(lines.map((l) => l.toLowerCase()));
+  });
+
+  it('words in fewer lines than the written melody has are refused (400)', () => {
+    refused(() => setLyricLines(edited, 'chorus1', ['Hold me now', 'Never let me go away from here tonight my love']), 'line_count');
   });
 });
 
@@ -189,28 +232,8 @@ describe('Write lyrics never drops the played melody of a section it was given n
     expect(lead(out, 'chorus1')).toEqual(lead(one, 'chorus1'));
   });
 
-  it('applyLyricsFirst for the type keeps the played notes and puts the words on them', () => {
+  it('applyLyricsFirst for the type keeps the played notes', () => {
     const out = applyLyricsFirst(one, { chorus: ['Hold me', ...LYRICS.chorus.slice(1)] });
-    expect(lead(out, 'chorus1').map((n) => [n.start, n.midi, n.duration])).toEqual(NOTES.map((n) => [n.start, n.midi, n.duration]));
-    expect(lead(out, 'chorus1').map((n) => n.word)).toEqual(['Hold', 'Me', 'Take', 'Me']);
-  });
-});
-
-describe('a word edit with every chorus played keeps the words in step with the written melody under them', () => {
-  const all = setLeadMelody(written, { sections: ['chorus1', 'chorus2', 'chorus3'], notes: NOTES });
-  const lines = ['Hold me now', ...LYRICS.chorus.slice(1)];
-
-  it('New melody and New rhythm (which drop the played melody) then lay the new words on the written melody', () => {
-    const out = setLyricLines(all, 'chorus1', lines);
-    expect(lead(out, 'chorus1').map((n) => n.word)).toEqual(['Hold', 'Me', 'Now', 'Take']);
-    expect(writtenLyricsOf(inner(out) as Record<string, unknown>).chorus1).toEqual(lines);
-    const melody = newMelody(out, 'chorus').song;
-    expect(sungSections(melody).find((x) => x.name === 'chorus1')!.words.map((w) => w.toLowerCase())).toEqual(lines.map((l) => l.toLowerCase()));
-    const rhythm = newRhythm(out, 'chorus');
-    expect(sungSections(rhythm).find((x) => x.name === 'chorus1')!.words.map((w) => w.toLowerCase())).toEqual(lines.map((l) => l.toLowerCase()));
-  });
-
-  it('words in fewer lines than the written melody has are refused (400) instead of being recorded out of step', () => {
-    refused(() => setLyricLines(all, 'chorus1', ['Hold me now', 'Never let me go away from here tonight my love']), 'line_count');
+    expect(lead(out, 'chorus1')).toEqual(lead(one, 'chorus1'));
   });
 });
