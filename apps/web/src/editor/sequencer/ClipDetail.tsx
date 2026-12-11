@@ -8,6 +8,7 @@ import { BEATS_PER_BAR, DRUM_KIT, DRUM_ROLE_BY_PITCH, drumName, midiName, type S
 import { resolveColor } from './layout';
 import { asSungView, type AsSung } from '../../api/asSung';
 import { beginRangeDrag, type BarRange } from './rangeDrag';
+import { gridStep, snapBeat } from './noteEntry';
 import { ExportMenu, type ExportItem } from '../../export/ExportMenu';
 import { Score } from './Score';
 import { noteAtBeat, useLyricEdit, type LyricEdit } from './lyricEdit';
@@ -150,6 +151,8 @@ export function ClipDetail({
   const [pending, setPending] = useState<{ pitch: number; step: number; on: boolean } | undefined>(undefined);
   /** Selection in beats from the start of what's shown (the bar for drums, the section otherwise). */
   const [sel, setSel] = useState<BarRange | undefined>(undefined);
+  /** Pitched tracks: the cursor, in beats from the section start (where Play starts and, later, where played notes go). */
+  const [cursor, setCursor] = useState<number | undefined>(undefined);
   /** Pitched tracks: piano roll or score. */
   const [view, setView] = useNoteView('roll');
   /** Learn: the score over a keyboard that lights up (owner 2026-11-29), full screen on request. */
@@ -221,11 +224,19 @@ export function ClipDetail({
       fitTo(el);
     }
   };
-  const playPattern = () => onPlay(sel ? sel.start : 0, sel ? sel.end : patternBeats);
+  const playPattern = () => onPlay(...playRange(sel, cursor, patternBeats));
 
-  // Space plays and pauses the preview while this window is open.
+  // Space plays and pauses the preview while this window is open; Left and Right move the cursor a grid step.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && cursor !== undefined) {
+        // An open word (or any field) keeps its arrows for the text.
+        const t = e.target as HTMLElement | null;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+        e.preventDefault();
+        setCursor(cursorStep(cursor, e.key === 'ArrowRight' ? 1 : -1, grid, beats));
+        return;
+      }
       if (e.code !== 'Space' || e.repeat) return;
       // A sound browser opened from here (replace a drum) takes Space for its previews.
       if (document.querySelector('[data-sound-browser]')) return;
@@ -233,13 +244,14 @@ export function ClipDetail({
       e.stopImmediatePropagation();
       if (previewPlaying) onPause();
       // In Learn, Space goes on from where it paused (owner 2026-11-29), not from the pattern's start.
-      else if (learn) onPlay(sel ? sel.start : 0, sel ? sel.end : patternBeats, true);
+      else if (learn) onPlay(...playRange(sel, cursor, patternBeats), true);
       else playPattern();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   });
-  const selectionProps = { sel, onSel: setSel, looping: previewPlaying };
+  // The cursor is for pitched tracks; the drum bar keeps its click-to-clear ruler.
+  const selectionProps = { sel, onSel: setSel, looping: previewPlaying, ...(track.isDrums ? {} : { cursor, onCursor: setCursor }) };
   /** Add vocal effect: what was started (or why not), under the piano roll. */
   const [fxNote, setFxNote] = useState<{ text: string; error: boolean } | undefined>(undefined);
   const placeFx = vocalFx
@@ -313,10 +325,10 @@ export function ClipDetail({
             type="button"
             onClick={previewPlaying ? onPause : playPattern}
             className={`inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold ${previewPlaying ? 'bg-sky-400/25 text-sky-200' : 'bg-white text-black hover:bg-white/85'} disabled:opacity-40`}
-            title={`Loop ${sel ? 'the selection' : 'this pattern'}, on its own (Space)${notesFromSong ? ', played on a piano: the engine does not sing yet' : ''}`}
+            title={`Loop ${sel ? 'the selection' : cursor !== undefined ? 'from the cursor' : 'this pattern'}, on its own (Space)${notesFromSong ? ', played on a piano: the engine does not sing yet' : ''}`}
           >
             <span aria-hidden="true">{previewPlaying ? '❚❚' : '▶'}</span>
-            {previewPlaying ? 'Pause' : `Play ${sel ? 'selection' : 'pattern'}`}
+            {previewPlaying ? 'Pause' : `Play ${sel ? 'selection' : cursor !== undefined ? 'from cursor' : 'pattern'}`}
           </button>
           {!track.isDrums ? (
             <Segmented<'roll' | 'score' | 'learn'>
@@ -444,7 +456,17 @@ export function ClipDetail({
                 bpm={bpm}
                 // The note whose word is open is marked like the playing one.
                 beat={lyric?.editing !== undefined ? shownNotes[lyric.editing]!.start : playBeat}
-                {...(lyric && !busy ? { onPick: (b: number) => { const i = noteAtBeat(shownNotes, b); if (i !== undefined) lyric.open(i); } } : {})}
+                cursorBeat={cursor}
+                // A click on a note puts the cursor there; on the lead it also opens the note's word.
+                onPick={scorePick(
+                  setCursor,
+                  lyric && !busy
+                    ? (b: number) => {
+                        const i = noteAtBeat(shownNotes, b);
+                        if (i !== undefined) lyric.open(i);
+                      }
+                    : undefined,
+                )}
               />
             </>
           ) : asSung && sungView === 'sung' ? (
@@ -651,6 +673,53 @@ interface SelectionProps {
   sel: BarRange | undefined;
   onSel(range: BarRange | undefined): void;
   looping: boolean;
+  /** Pitched tracks: the cursor (beats from the section start), and its setter (undefined: no cursor). */
+  cursor?: number;
+  onCursor?(beat: number | undefined): void;
+}
+
+/** What Play loops: the selection; else from the cursor to the pattern's end; else the whole pattern. */
+export function playRange(sel: BarRange | undefined, cursor: number | undefined, patternBeats: number): [number, number] {
+  if (sel) return [sel.start, sel.end];
+  return [cursor ?? 0, patternBeats];
+}
+
+/** The cursor moved one grid step forward (1) or back (-1), kept within the section. */
+export function cursorStep(cursor: number, dir: 1 | -1, grid: Grid, beats: number): number {
+  return Math.min(beats, Math.max(0, cursor + dir * gridStep(grid)));
+}
+
+/** A click on a note in the score: the cursor goes to its beat; on the lead, `openWord` also opens its word. */
+export function scorePick(onCursor: (beat: number) => void, openWord: ((beat: number) => void) | undefined): (beat: number) => void {
+  return (beat) => {
+    onCursor(beat);
+    openWord?.(beat);
+  };
+}
+
+/**
+ * A press on the ruler: a drag selects (and takes the cursor away); a click without a drag clears the selection and,
+ * where there is a cursor, puts it at the click, snapped to the grid (Alt: exactly there).
+ */
+export function pressRuler(
+  e: React.PointerEvent<HTMLElement>,
+  opts: { el: HTMLElement; pxPerBeat: number; beats: number; grid: Grid; onSel(range: BarRange | undefined): void; onCursor?(beat: number | undefined): void },
+): void {
+  const { el, pxPerBeat, beats, grid, onSel, onCursor } = opts;
+  beginRangeDrag(e, {
+    el,
+    pxPerBar: pxPerBeat,
+    totalBars: beats,
+    snap: gridSnap(grid, beats),
+    onRange: (r) => {
+      onSel(r);
+      onCursor?.(undefined);
+    },
+    onClick: (beat, ev) => {
+      onSel(undefined);
+      onCursor?.(snapBeat(beat, grid, ev.altKey, beats));
+    },
+  });
 }
 
 /** Snap to the grid's cells (in beats), unless `exact`. */
@@ -670,6 +739,7 @@ function Selectable({
   sel,
   onSel,
   looping,
+  onCursor,
   children,
 }: SelectionProps & { beats: number; pxPerBeat: number; grid: Grid; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -683,17 +753,8 @@ function Selectable({
         <div
           className="relative cursor-crosshair"
           style={{ width: beats * pxPerBeat }}
-          onPointerDown={(e) =>
-            beginRangeDrag(e, {
-              el: e.currentTarget,
-              pxPerBar: pxPerBeat,
-              totalBars: beats,
-              snap,
-              onRange: onSel,
-              onClick: () => onSel(undefined),
-            })
-          }
-          title="Drag to select (click to clear)"
+          onPointerDown={(e) => pressRuler(e, { el: e.currentTarget, pxPerBeat, beats, grid, onSel, ...(onCursor ? { onCursor } : {}) })}
+          title={onCursor ? 'Drag to select; click to place the cursor (Alt: off the grid)' : 'Drag to select (click to clear)'}
         >
           <BeatMarks beats={beats} pxPerBeat={pxPerBeat} />
         </div>
@@ -708,7 +769,10 @@ function Selectable({
           looping={looping}
           originX={() => ref.current!.getBoundingClientRect().left + LABEL_W}
           snap={snap}
-          onChange={onSel}
+          onChange={(r) => {
+            onSel(r);
+            onCursor?.(undefined);
+          }}
           zIndex={6}
         />
       ) : null}
@@ -1037,6 +1101,9 @@ export function PianoRoll({
                 height: Math.max(18, KEY_ROW_H + 4),
               }}
             />
+          ) : null}
+          {selection.cursor !== undefined ? (
+            <span data-testid="note-cursor" className="pointer-events-none absolute top-0 bottom-0 z-[5] w-[2px] bg-white" style={{ left: selection.cursor * pxPerBeat }} />
           ) : null}
           <Playhead head={head} pxPerBeat={pxPerBeat} />
         </div>

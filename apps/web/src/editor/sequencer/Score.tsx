@@ -6,6 +6,22 @@ import { notesToAbc, type ScoreNote } from './notation';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ON = 'cs-note-on';
 
+/** The index of the last timing event at or before `ms` (-1: none), so a note starting exactly there counts. */
+export function eventAtOrBefore(evs: readonly { milliseconds: number }[], ms: number): number {
+  let at = -1;
+  let lo = 0;
+  let hi = evs.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    // (a hair of slack: beats turned into milliseconds and back are floats)
+    if (evs[mid]!.milliseconds <= ms + 1e-6) {
+      at = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return at;
+}
+
 /**
  * Read-only score of a passage (engine-resolved notes) on a grand staff,
  * engraved by abcjs from the ABC that notation.ts writes, four bars a line.
@@ -19,6 +35,7 @@ export function Score<N extends ScoreNote>({
   songKey,
   bpm,
   beat,
+  cursorBeat,
   marks,
   barNumbers,
   title,
@@ -58,6 +75,9 @@ export function Score<N extends ScoreNote>({
   bpm: number;
   /** The player's position, in beats from the passage start (undefined when stopped). */
   beat: number | undefined;
+  /** The detail view's cursor, in beats from the passage start: a line at the note or rest starting there (else the
+   *  nearest one before it). */
+  cursorBeat?: number;
   /** Labels above bars (section names), for whole-track scores. */
   marks?: ReadonlyMap<number, string>;
   /** Number every bar (whole-song scores). */
@@ -75,6 +95,8 @@ export function Score<N extends ScoreNote>({
   const ref = useRef<HTMLDivElement>(null);
   const timings = useRef<NoteTimingEvent[]>([]);
   const cursor = useRef<SVGLineElement | null>(null);
+  /** The detail view's cursor (where Play starts), apart from the red playhead. */
+  const editCursor = useRef<SVGLineElement | null>(null);
   /** A soft red band behind the notes sounding now (owner 2026-11-29: the score "highlighting the active notes in red"). */
   const band = useRef<SVGRectElement | null>(null);
   /** The timing event lit now (its index), so the highlight is only redrawn when the note changes. */
@@ -127,6 +149,13 @@ export function Score<N extends ScoreNote>({
     line.style.display = 'none';
     svg.appendChild(line);
     cursor.current = line;
+    const mark = document.createElementNS(SVG_NS, 'line');
+    mark.setAttribute('stroke', '#1d4ed8');
+    mark.setAttribute('stroke-width', '2');
+    mark.setAttribute('data-testid', 'score-cursor');
+    mark.style.display = 'none';
+    svg.appendChild(mark);
+    editCursor.current = mark;
     litAt.current = undefined;
     const rect = document.createElementNS(SVG_NS, 'rect');
     rect.setAttribute('fill', 'rgba(255, 0, 0, 0.14)');
@@ -156,20 +185,7 @@ export function Score<N extends ScoreNote>({
     const line = cursor.current;
     const rect = band.current;
     if (!line || !rect) return;
-    let at = -1;
-    if (beat !== undefined) {
-      const ms = (beat * 60_000) / bpm;
-      const evs = timings.current;
-      let lo = 0;
-      let hi = evs.length - 1;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        if (evs[mid]!.milliseconds <= ms) {
-          at = mid;
-          lo = mid + 1;
-        } else hi = mid - 1;
-      }
-    }
+    const at = beat === undefined ? -1 : eventAtOrBefore(timings.current, (beat * 60_000) / bpm);
     // One line: the strip glides with the playhead every frame (owner 2026-11-29: "can we make the scrolling smooth?"),
     // its place between the note being played and the next in proportion to the time, a third of the way in.
     const box = scroller.current;
@@ -216,6 +232,23 @@ export function Score<N extends ScoreNote>({
       lit.current.push(e);
     }
   }, [beat, bpm, oneLine]);
+
+  // The detail view's cursor: drawn again when it moves or the score is engraved again (a new line each time).
+  useEffect(() => {
+    const mark = editCursor.current;
+    if (!mark) return;
+    const at = cursorBeat === undefined ? -1 : eventAtOrBefore(timings.current, (cursorBeat * 60_000) / bpm);
+    const ev = at >= 0 ? timings.current[at] : undefined;
+    if (!ev || ev.left === undefined || ev.top === undefined || ev.height === undefined) {
+      mark.style.display = 'none';
+      return;
+    }
+    mark.setAttribute('x1', String(ev.left - 3));
+    mark.setAttribute('x2', String(ev.left - 3));
+    mark.setAttribute('y1', String(ev.top - 6));
+    mark.setAttribute('y2', String(ev.top + ev.height + 6));
+    mark.style.display = '';
+  }, [cursorBeat, bpm, abc, oneLine, staffWidth]);
 
   return (
     <div className={oneLine ? 'px-4 py-2' : 'p-4'}>
