@@ -81,6 +81,7 @@ export function Mixer({
   liveKey,
   fetchPayload,
   vocalSwitches,
+  locked,
 }: {
   tracks: readonly SeqTrack[];
   /** The mix as the engine resolved it for this version. */
@@ -105,6 +106,9 @@ export function Mixer({
   fetchPayload: ((signal: AbortSignal) => Promise<PlaybackPayload>) | undefined;
   /** The Tightening and Dry buttons, shown on the Vocal strip (VocalSwitches). */
   vocalSwitches?: ReactNode;
+  /** Why changes that swap the playing song for a new version (a route, a send reset) must wait: a take is recorded
+   *  over the song (Task 9, R26); undefined: they can go ahead. */
+  locked?: string | undefined;
 }) {
   const [routeError, setRouteError] = useState<string | undefined>(undefined);
   const [clipEpoch, setClipEpoch] = useState(0);
@@ -235,6 +239,10 @@ export function Mixer({
           linkedWith={[...new Set(linked(lane).filter((l) => !lanesOf.get(lane)!.includes(l)).map(trackOfLane))].filter((t) => t !== lane)}
           onChange={(patch) => changeLane(liveKey, linked(lane), patch)}
           onResetSend={(send) => {
+            if (locked !== undefined) {
+              setRouteError(`The ${send} send of ${lane} was not reset: ${locked}`);
+              return;
+            }
             setRouteError(undefined);
             resetLaneSend(liveKey, fetchPayload, linked(lane), send).catch((err: unknown) =>
               setRouteError(`Resetting the ${send} send of ${lane} failed: ${err instanceof Error ? err.message : String(err)}`),
@@ -244,6 +252,10 @@ export function Mixer({
           extra={lane === 'Vocal' ? vocalSwitches : undefined}
           routable={routable}
           onRoute={(bus) => {
+            if (locked !== undefined) {
+              setRouteError(`${lane} was not routed: ${locked}`);
+              return;
+            }
             setRouteError(undefined);
             changeLaneRoute(liveKey, fetchPayload, linked(lane), bus).catch((err: unknown) =>
               setRouteError(`Routing ${lane} failed: ${err instanceof Error ? err.message : String(err)}`),
@@ -292,8 +304,11 @@ export function ProBar({
   layoutChanged,
   onReset,
   onCheckLoudness,
+  locked,
 }: {
   pro: ProMixState;
+  /** Why Pro mode and Reset cannot change now (a take is recorded over the song, R26); undefined: they can. */
+  locked?: string | undefined;
   /** Opens Check loudness (absent: the song is not saved yet). */
   onCheckLoudness?: () => void;
   /** The tracks / mixer split differs from the standard one (Reset puts it back too). */
@@ -320,8 +335,8 @@ export function ProBar({
         type="button"
         onClick={() => setPro(!pro.pro)}
         aria-pressed={pro.pro}
-        disabled={!pro.songId}
-        title={pro.songId ? 'Pro mode: change faders, sends and plugin settings' : 'Save the song first to change its mix'}
+        disabled={!pro.songId || locked !== undefined}
+        title={locked ?? (pro.songId ? 'Pro mode: change faders, sends and plugin settings' : 'Save the song first to change its mix')}
         className={`h-7 rounded-[4px] border px-3 text-[11px] font-bold tracking-wide disabled:opacity-40 ${
           pro.pro ? 'border-[#ffb347] bg-[#ffb347] text-black' : 'border-white/20 bg-[#3a3c42] text-[#d9dade] hover:border-white/40'
         }`}
@@ -340,8 +355,8 @@ export function ProBar({
       <button
         type="button"
         onClick={() => onReset(changed)}
-        disabled={(!changed && !layoutChanged) || pro.saving}
-        title="Put every fader, send and plugin back to the standard mix, and the mixer back to its standard size"
+        disabled={(!changed && !layoutChanged) || pro.saving || locked !== undefined}
+        title={locked ?? 'Put every fader, send and plugin back to the standard mix, and the mixer back to its standard size'}
         className="h-7 rounded-[4px] border border-white/20 bg-[#3a3c42] px-3 text-[11px] text-[#d9dade] hover:border-white/40 disabled:opacity-40"
       >
         Reset

@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 
-import type { LivePlayer } from '../../audio/livePlayer';
+import type { LivePlayer, LoopRange } from '../../audio/livePlayer';
 import { click } from '../../audio/recorder';
 import { BEATS_PER_BAR } from '../sequencerModel';
 import type { LeadRecorder } from './useLeadEntry';
@@ -66,8 +66,52 @@ export function detailPlan(p: {
   return { player: 'song', from: at + p.fromBeat * spb, to: at + p.toBeat * spb };
 }
 
+/**
+ * The song's player as lent to the detail view (Solo off; rulings R25 and fix round 1 of Task 9: the view leaves the
+ * timeline and the mixer as they were). The view acts on the song's player (pauses it, reports it as its own playback)
+ * only once it started it itself, a Play or a take: then the timeline's loop (range and looping) is put aside, and it
+ * is put back when the song is given back (the view closes, Solo goes on).
+ */
+export class SongLoan {
+  private saved: { loopRange: LoopRange | undefined; looping: boolean } | undefined;
+  private readonly listeners = new Set<() => void>();
+
+  /** Whether the view started the song's player and has not given it back. */
+  lent(): boolean {
+    return this.saved !== undefined;
+  }
+
+  /** The view starts the song's player: the timeline's loop is put aside (the first time only). */
+  borrow(player: Pick<LivePlayer, 'getState'>): void {
+    if (this.saved) return;
+    const st = player.getState();
+    this.saved = { loopRange: st.loopRange, looping: st.looping };
+    this.changed();
+  }
+
+  /** The view is done with the song: it stops what it started and puts the timeline's loop back. Not lent: nothing. */
+  giveBack(player: Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping'>): void {
+    const saved = this.saved;
+    if (!saved) return;
+    this.saved = undefined;
+    void player.pause();
+    player.setLoopRange(saved.loopRange);
+    if (saved.loopRange) player.setLooping(saved.looping);
+    this.changed();
+  }
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+
+  private changed(): void {
+    for (const fn of this.listeners) fn();
+  }
+}
+
 /** The part of LivePlayer a detail Play uses (fakes stand in for tests). */
-export type DetailPlayer = Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping' | 'isLoaded' | 'seek' | 'play'>;
+export type DetailPlayer = Pick<LivePlayer, 'pause' | 'setLoopRange' | 'setLooping' | 'isLoaded' | 'seek' | 'play' | 'getState'>;
 type Fetch = Parameters<LivePlayer['play']>[1];
 
 /** Start a detail Play: one thing plays at a time (the other player pauses), the plan's range loops, from its start
@@ -77,13 +121,14 @@ export function startDetailPlay(
   resume: boolean,
   players: {
     pattern: { player: DetailPlayer; key: string | undefined; fetch: Fetch };
-    song: { player: DetailPlayer; key: string | undefined; fetch: Fetch };
+    song: { player: DetailPlayer; key: string | undefined; fetch: Fetch; loan: SongLoan };
   },
 ): void {
   const on = plan.player === 'pattern' ? players.pattern : players.song;
   const off = plan.player === 'pattern' ? players.song : players.pattern;
   if (on.key === undefined) throw new Error(plan.player === 'pattern' ? 'No pattern is open.' : 'The song is not ready to play.');
   void off.player.pause();
+  if (plan.player === 'song') players.song.loan.borrow(on.player);
   on.player.setLoopRange({ start: plan.from, end: plan.to });
   on.player.setLooping(true);
   if (on.player.isLoaded(on.key) && !resume) on.player.seek(plan.from);
@@ -97,6 +142,12 @@ export function songBeatInSection(songSec: number, sectionStartBar: number, sect
 }
 
 /** The part of LivePlayer a take uses. */
+/** Whether the lead was muted before a take muted it: kept outside the recorder (a ref of the view), so a recorder
+ *  built again mid-take (its player's key or range changed) still knows what to put back (R24). */
+export interface LeadMuteMemo {
+  before: boolean | undefined;
+}
+
 export type TakePlayer = Pick<
   LivePlayer,
   'audioContext' | 'pause' | 'stop' | 'prepareAndWait' | 'setLoopRange' | 'setLooping' | 'play' | 'getState' | 'startHeld' | 'startsIn' | 'setMuted'
@@ -107,7 +158,8 @@ export type TakePlayer = Pick<
  * at a set context time (the count-in clicks before it on the same clock); the other player pauses. `secOf`: song
  * seconds of a section beat on this player. `lead`: what muting the lead mutes, a lane (the pattern's piano preview,
  * which must be there) or a track whose lanes the song has (the lead vocal's own and sung-take lanes, as the mixer
- * shows them: none when nothing is sung, the lead being silent then). A lead muted before the take stays muted after.
+ * shows them: none when nothing is sung, the lead being silent then). A lead muted before the take stays muted after
+ * (`muteMemo`, which outlives the recorder).
  */
 export function heldRecorder(o: {
   player: TakePlayer;
@@ -116,14 +168,17 @@ export function heldRecorder(o: {
   fetch: Fetch;
   secOf: (beat: number) => number;
   lead: { lane: string } | { track: string };
+  muteMemo: LeadMuteMemo;
+  /** The song's player: lent to the view as the take starts (its loop put aside). */
+  loan?: SongLoan | undefined;
 }): LeadRecorder {
-  const { player, key, fetch } = o;
+  const { player, key, fetch, muteMemo } = o;
   const name = 'lane' in o.lead ? o.lead.lane : o.lead.track;
-  let mutedBefore = false;
   return {
     audioContext: () => player.audioContext(),
     ready: async () => {
       void o.other.pause();
+      o.loan?.borrow(player);
       // The context runs the count-in: a player loaded and paused would play along with it, so it is dropped (it starts
       // again from the payload already fetched).
       player.stop();
@@ -151,9 +206,13 @@ export function heldRecorder(o: {
     pause: () => (player.startsIn() > 0 ? player.stop() : void player.pause()),
     muteLead: (on) => {
       if (on) {
-        mutedBefore = player.getState().muted.includes(name);
+        muteMemo.before = player.getState().muted.includes(name);
         player.setMuted(name, true);
-      } else if (!mutedBefore) player.setMuted(name, false);
+        return;
+      }
+      if (muteMemo.before === undefined) throw new Error(`muteLead: "${name}" is unmuted after a take that never muted it`);
+      if (!muteMemo.before) player.setMuted(name, false);
+      muteMemo.before = undefined;
     },
     now: () => performance.now(),
   };

@@ -66,6 +66,7 @@ export function ClipDetail({
   onPause,
   solo,
   onSolo,
+  onTakeChange,
   editable,
   soundChangeable,
   busy,
@@ -114,6 +115,8 @@ export function ClipDetail({
    *  it, looping the section from the cursor (pitched tracks outside Learn; Learn and drums always play alone). */
   solo: boolean;
   onSolo(on: boolean): void;
+  /** A take started or ended (the page locks what would swap the song meanwhile: the mix's Pro controls). */
+  onTakeChange?: ((recording: boolean) => void) | undefined;
   editable: boolean;
   soundChangeable: boolean;
   busy: boolean;
@@ -293,6 +296,14 @@ export function ClipDetail({
   const playPattern = () => onPlay(...playRange(sel, cursor, patternBeats));
   /** While a take is recorded, nothing may change the preview's song or tempo (its keys are counted on that clock). */
   const takeLock = entry.recording ? 'Not while a take is recorded: stop it first' : undefined;
+  const recordingNow = entry.recording !== undefined;
+  const takeChange = useRef(onTakeChange);
+  takeChange.current = onTakeChange;
+  useEffect(() => {
+    takeChange.current?.(recordingNow);
+  }, [recordingNow]);
+  // The view going away ends any take with it.
+  useEffect(() => () => takeChange.current?.(false), []);
   /** Record: what Play would loop (the selection, or from the cursor), after a bar of clicks. */
   const recordTake = () => {
     const [start, end] = playRange(sel, cursor, patternBeats);

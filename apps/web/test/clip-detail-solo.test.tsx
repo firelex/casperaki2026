@@ -13,32 +13,43 @@ import {
   heldRecorder,
   playsAlone,
   readSolo,
+  SongLoan,
   SOLO_STORAGE,
   songBeatInSection,
   startDetailPlay,
   writeSolo,
   type DetailPlayer,
+  type LeadMuteMemo,
   type TakePlayer,
 } from '../src/editor/sequencer/soloPlay';
 
-/** A player that writes down what it is asked to do. */
-function fakePlayer(loaded = true) {
+/** A player that writes down what it is asked to do; `loop`: the timeline's loop it starts with. */
+function fakePlayer(loaded = true, loop: { loopRange: { start: number; end: number } | undefined; looping: boolean } = { loopRange: undefined, looping: false }) {
   const log: string[] = [];
-  const player: DetailPlayer = {
+  const state = { ...loop };
+  const player = {
+    getState: () => state,
     pause: () => {
       log.push('pause');
       return Promise.resolve();
     },
-    setLoopRange: (r) => void log.push(r ? `loop ${r.start}-${r.end}` : 'loop none'),
-    setLooping: (on) => void log.push(`looping ${on}`),
+    setLoopRange: (r: { start: number; end: number } | undefined) => {
+      log.push(r ? `loop ${r.start}-${r.end}` : 'loop none');
+      state.loopRange = r;
+      if (!r) state.looping = false;
+    },
+    setLooping: (on: boolean) => {
+      log.push(`looping ${on}`);
+      state.looping = on;
+    },
     isLoaded: () => loaded,
-    seek: (s) => void log.push(`seek ${s}`),
-    play: (key) => {
+    seek: (s: number) => void log.push(`seek ${s}`),
+    play: (key: string) => {
       log.push(`play ${key}`);
       return Promise.resolve();
     },
-  };
-  return { player, log };
+  } as unknown as DetailPlayer;
+  return { player, log, state };
 }
 
 const fetch = () => Promise.reject(new Error('not fetched in this test'));
@@ -56,7 +67,7 @@ describe('Play in the detail view, Solo on and off', () => {
     const song = fakePlayer();
     const plan = detailPlan({ alone: true, fromBeat, toBeat, sectionStartBar: SECTION_START, patternSecondsPerBar: SONG_SPB, songSecondsPerBar: SONG_SPB });
     expect(plan).toEqual({ player: 'pattern', from: 3, to: 8 });
-    startDetailPlay(plan, false, { pattern: { player: pattern.player, key: 'preview:1', fetch }, song: { player: song.player, key: 'song:1', fetch } });
+    startDetailPlay(plan, false, { pattern: { player: pattern.player, key: 'preview:1', fetch }, song: { player: song.player, key: 'song:1', fetch, loan: new SongLoan() } });
     expect(pattern.log).toEqual(['loop 3-8', 'looping true', 'seek 3', 'play preview:1']);
     expect(song.log).toEqual(['pause']);
   });
@@ -67,7 +78,7 @@ describe('Play in the detail view, Solo on and off', () => {
     const plan = detailPlan({ alone: false, fromBeat, toBeat, sectionStartBar: SECTION_START, patternSecondsPerBar: SONG_SPB, songSecondsPerBar: SONG_SPB });
     // Bar 8 is 16 s in; beat 6 of the section is 3 s later; the section ends 8 s after its start.
     expect(plan).toEqual({ player: 'song', from: 19, to: 24 });
-    startDetailPlay(plan, false, { pattern: { player: pattern.player, key: 'preview:1', fetch }, song: { player: song.player, key: 'song:1', fetch } });
+    startDetailPlay(plan, false, { pattern: { player: pattern.player, key: 'preview:1', fetch }, song: { player: song.player, key: 'song:1', fetch, loan: new SongLoan() } });
     // Not loaded yet: play() starts at the loop's start by itself.
     expect(song.log).toEqual(['loop 19-24', 'looping true', 'play song:1']);
     expect(pattern.log).toEqual(['pause']);
@@ -80,7 +91,7 @@ describe('Play in the detail view, Solo on and off', () => {
   it('a song not ready to play is said, not skipped', () => {
     const plan = detailPlan({ alone: false, fromBeat: 0, toBeat: 4, sectionStartBar: 0, patternSecondsPerBar: 2, songSecondsPerBar: 2 });
     expect(() =>
-      startDetailPlay(plan, false, { pattern: { player: fakePlayer().player, key: 'p', fetch }, song: { player: fakePlayer().player, key: undefined, fetch } }),
+      startDetailPlay(plan, false, { pattern: { player: fakePlayer().player, key: 'p', fetch }, song: { player: fakePlayer().player, key: undefined, fetch, loan: new SongLoan() } }),
     ).toThrow('The song is not ready to play.');
   });
 
@@ -161,12 +172,13 @@ describe('a take with Solo off records over the whole song (R23)', () => {
     return { player, log };
   }
 
+  const memo = (): LeadMuteMemo => ({ before: undefined });
   const secOf = (beat: number) => SECTION_START * SONG_SPB + (beat / 4) * SONG_SPB;
 
   it('the song player is armed held over the section from the cursor, started at a set time; the pattern pauses', async () => {
     const song = fakeTakePlayer(['Drums', 'Vocal', 'Vocal wet']);
     const other = fakePlayer();
-    const rec = heldRecorder({ player: song.player, other: other.player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' } });
+    const rec = heldRecorder({ player: song.player, other: other.player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' }, muteMemo: memo() });
     await rec.ready();
     await rec.arm(6, 16);
     expect(rec.startAt(7)).toBe(7);
@@ -176,7 +188,7 @@ describe('a take with Solo off records over the whole song (R23)', () => {
 
   it("without Overdub the lead vocal track (its own and sung-take lanes follow it) is muted, then unmuted", () => {
     const song = fakeTakePlayer(['Drums', 'Vocal', 'Vocal wet']);
-    const rec = heldRecorder({ player: song.player, other: fakePlayer().player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' } });
+    const rec = heldRecorder({ player: song.player, other: fakePlayer().player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' }, muteMemo: memo() });
     rec.muteLead(true);
     rec.muteLead(false);
     expect(song.log).toEqual(['mute Vocal', 'unmute Vocal']);
@@ -184,7 +196,7 @@ describe('a take with Solo off records over the whole song (R23)', () => {
 
   it('a lead the mixer had muted already stays muted after the take', () => {
     const song = fakeTakePlayer(['Vocal'], ['Vocal']);
-    const rec = heldRecorder({ player: song.player, other: fakePlayer().player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' } });
+    const rec = heldRecorder({ player: song.player, other: fakePlayer().player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' }, muteMemo: memo() });
     rec.muteLead(true);
     rec.muteLead(false);
     expect(song.log).toEqual(['mute Vocal']);
@@ -192,16 +204,117 @@ describe('a take with Solo off records over the whole song (R23)', () => {
 
   it('a song with nothing sung (no lead lane) records: the lead is silent there anyway', async () => {
     const song = fakeTakePlayer(['Drums']);
-    const rec = heldRecorder({ player: song.player, other: fakePlayer().player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' } });
+    const rec = heldRecorder({ player: song.player, other: fakePlayer().player, key: 'song:1', fetch, secOf, lead: { track: 'Vocal' }, muteMemo: memo() });
     rec.muteLead(true);
     await expect(rec.arm(0, 16)).resolves.toBeUndefined();
   });
 
   it("the pattern's piano preview lane must be there to be muted", async () => {
     const pattern = fakeTakePlayer(['Drums']);
-    const rec = heldRecorder({ player: pattern.player, other: fakePlayer().player, key: 'p', fetch, secOf, lead: { lane: 'Keys' } });
+    const rec = heldRecorder({ player: pattern.player, other: fakePlayer().player, key: 'p', fetch, secOf, lead: { lane: 'Keys' }, muteMemo: memo() });
     rec.muteLead(true);
     await expect(rec.arm(0, 16)).rejects.toThrow('no lane "Keys"');
+  });
+});
+
+describe('the detail view leaves the timeline as it was (fix round 1: R24, R25)', () => {
+  const plan = { player: 'song' as const, from: 19, to: 24 };
+
+  it("the first Solo-off Play puts the user's timeline loop aside; giving the song back pauses it and puts the loop back", () => {
+    const song = fakePlayer(true, { loopRange: { start: 2, end: 6 }, looping: true });
+    const loan = new SongLoan();
+    const players = { pattern: { player: fakePlayer().player, key: 'p', fetch }, song: { player: song.player, key: 'song:1', fetch, loan } };
+    startDetailPlay(plan, false, players);
+    // A second Play (another cursor) does not put the view's own loop aside as the user's.
+    startDetailPlay({ player: 'song', from: 20, to: 24 }, false, players);
+    expect(loan.lent()).toBe(true);
+    expect(song.state).toEqual({ loopRange: { start: 20, end: 24 }, looping: true });
+    song.log.length = 0;
+    loan.giveBack(song.player);
+    expect(loan.lent()).toBe(false);
+    expect(song.log).toEqual(['pause', 'loop 2-6', 'looping true']);
+    expect(song.state).toEqual({ loopRange: { start: 2, end: 6 }, looping: true });
+  });
+
+  it('a timeline with no loop gets no loop back', () => {
+    const song = fakePlayer(true);
+    const loan = new SongLoan();
+    startDetailPlay(plan, false, { pattern: { player: fakePlayer().player, key: 'p', fetch }, song: { player: song.player, key: 'song:1', fetch, loan } });
+    loan.giveBack(song.player);
+    expect(song.state).toEqual({ loopRange: undefined, looping: false });
+  });
+
+  it('a range the user had, not looping, stays not looping', () => {
+    const song = fakePlayer(true, { loopRange: { start: 2, end: 6 }, looping: false });
+    const loan = new SongLoan();
+    startDetailPlay(plan, false, { pattern: { player: fakePlayer().player, key: 'p', fetch }, song: { player: song.player, key: 'song:1', fetch, loan } });
+    loan.giveBack(song.player);
+    expect(song.state).toEqual({ loopRange: { start: 2, end: 6 }, looping: false });
+  });
+
+  it('the view never started the song (opened and closed while the timeline plays): nothing is touched', () => {
+    const song = fakePlayer(true, { loopRange: { start: 2, end: 6 }, looping: true });
+    const loan = new SongLoan();
+    loan.giveBack(song.player);
+    expect(song.log).toEqual([]);
+    expect(loan.lent()).toBe(false);
+  });
+
+  it('a Solo-on Play does not borrow the song', () => {
+    const loan = new SongLoan();
+    startDetailPlay({ player: 'pattern', from: 0, to: 2 }, false, { pattern: { player: fakePlayer().player, key: 'p', fetch }, song: { player: fakePlayer().player, key: 'song:1', fetch, loan } });
+    expect(loan.lent()).toBe(false);
+  });
+
+  it("a take with Solo off borrows the song too (the user's loop put aside before the take's)", async () => {
+    const song = fakePlayer(true, { loopRange: { start: 2, end: 6 }, looping: true });
+    const loan = new SongLoan();
+    const take = {
+      ...(song.player as unknown as Record<string, unknown>),
+      audioContext: () => ({ currentTime: 0, resume: () => Promise.resolve() }) as unknown as AudioContext,
+      stop: () => undefined,
+      prepareAndWait: () => Promise.resolve(),
+      play: () => Promise.resolve(),
+      getState: () => ({ ...song.state, status: 'playing', laneNames: [], muted: [] }),
+    } as unknown as TakePlayer;
+    const rec = heldRecorder({ player: take, other: fakePlayer().player, key: 'song:1', fetch, secOf: (b) => b, lead: { track: 'Vocal' }, muteMemo: { before: undefined }, loan });
+    await rec.ready();
+    await rec.arm(0, 4);
+    expect(song.state.loopRange).toEqual({ start: 0, end: 4 });
+    loan.giveBack(song.player);
+    expect(song.state).toEqual({ loopRange: { start: 2, end: 6 }, looping: true });
+  });
+
+  it('a recorder built again mid-take still keeps a Vocal the user had muted muted (the memo outlives it)', () => {
+    let muted = ['Vocal'];
+    const log: string[] = [];
+    const player = {
+      getState: () => ({ muted }),
+      setMuted: (lane: string, on: boolean) => {
+        log.push(`${on ? 'mute' : 'unmute'} ${lane}`);
+        muted = on ? [...muted, lane] : muted.filter((l) => l !== lane);
+      },
+    } as unknown as TakePlayer;
+    const muteMemo: LeadMuteMemo = { before: undefined };
+    const build = () => heldRecorder({ player, other: fakePlayer().player, key: 'song:1', fetch, secOf: (b) => b, lead: { track: 'Vocal' }, muteMemo });
+    build().muteLead(true);
+    // The view re-rendered with a new key or range: useLeadEntry stops the take through the new recorder.
+    build().muteLead(false);
+    expect(log).toEqual(['mute Vocal']);
+    expect(muted).toContain('Vocal');
+  });
+
+  it('a recorder built again mid-take unmutes a Vocal the take muted', () => {
+    let muted: string[] = [];
+    const player = {
+      getState: () => ({ muted }),
+      setMuted: (lane: string, on: boolean) => void (muted = on ? [...muted, lane] : muted.filter((l) => l !== lane)),
+    } as unknown as TakePlayer;
+    const muteMemo: LeadMuteMemo = { before: undefined };
+    const build = () => heldRecorder({ player, other: fakePlayer().player, key: 'song:1', fetch, secOf: (b) => b, lead: { track: 'Vocal' }, muteMemo });
+    build().muteLead(true);
+    build().muteLead(false);
+    expect(muted).toEqual([]);
   });
 });
 

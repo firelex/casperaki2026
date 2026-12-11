@@ -1,6 +1,6 @@
 import { deletesSelection, togglesFollow } from './shortcuts';
 import { asSung } from '../api/asSung';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import type { Song } from '@casperaki/song-schema';
@@ -36,7 +36,7 @@ import type { ExportItem } from '../export/ExportMenu';
 import { buildSongMidi } from '../export/midi';
 import { encodeWav24 } from '../export/wav';
 import { drumBarNotes, patternSong, trackSong } from './sequencer/preview';
-import { detailPlan, heldRecorder, playsAlone, songBeatInSection, startDetailPlay, useSolo } from './sequencer/soloPlay';
+import { detailPlan, heldRecorder, playsAlone, SongLoan, songBeatInSection, startDetailPlay, useSolo, type LeadMuteMemo } from './sequencer/soloPlay';
 import { TrackOverview } from './sequencer/TrackOverview';
 import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
@@ -479,11 +479,21 @@ export function TimelineView() {
   const detailTrackIsDrums = detailOpen ? model?.tracks.find((t) => t.name === detailOpen.track)?.isDrums === true : false;
   const alone = playsAlone({ solo, learn: learnMode, drums: detailTrackIsDrums });
   const detailSection = detailOpen ? model?.sections[detailOpen.section] : undefined;
+  // The song's player is the view's only once the view started it (R25): the timeline playing when the view opens is
+  // not the view's playback, and the view leaves it alone; what the view started it gives back as it was.
+  const songLoan = useRef(new SongLoan()).current;
+  const songLent = useSyncExternalStore(songLoan.subscribe, () => songLoan.lent());
+  // Whether the lead was muted before a take muted it, per player: kept here, so a recorder built again mid-take still
+  // puts back what was there (R24).
+  const patternMuteMemo = useRef<LeadMuteMemo>({ before: undefined }).current;
+  const songMuteMemo = useRef<LeadMuteMemo>({ before: undefined }).current;
+  /** A take is being recorded in the detail view: the mix's controls that would swap the song wait (R26). */
+  const [takeOn, setTakeOn] = useState(false);
+  const takeLock = takeOn ? 'Not while a take is recorded: stop it first' : undefined;
   // (While an edit is swapped in, the previous version keeps playing: still "playing".)
-  const previewPlaying = alone ? pattern.status === 'playing' : live.status === 'playing';
+  const previewPlaying = alone ? pattern.status === 'playing' : songLent && live.status === 'playing';
   const previewLoaded = pattern.key !== undefined && pattern.status !== 'loading' && pattern.status !== 'idle';
   const previewSeconds = useLivePosition(pattern.status === 'playing', patternPlayer);
-  const songSecondsNow = useLivePosition(!alone && live.status === 'playing');
 
   // What the engine plays for the open pattern (pitched tracks): its own
   // resolver's notes, so the piano roll shows chord voicings exactly as heard.
@@ -604,10 +614,10 @@ export function TimelineView() {
       // One thing plays at a time: the other player pauses where it is.
       startDetailPlay(plan, resume, {
         pattern: { player: patternPlayer, key: playKey, fetch: playFetch },
-        song: { player: livePlayer, key: liveKey, fetch: fetchPayload },
+        song: { player: livePlayer, key: liveKey, fetch: fetchPayload, loan: songLoan },
       });
     },
-    [alone, detailSection, previewSecondsPerBar, secondsPerBar, playKey, playFetch, liveKey, fetchPayload],
+    [songLoan, alone, detailSection, previewSecondsPerBar, secondsPerBar, playKey, playFetch, liveKey, fetchPayload],
   );
 
   // An edit while the pattern plays (or Learn switched on or off): render the new version and switch to it at the
@@ -630,6 +640,7 @@ export function TimelineView() {
         fetch: playFetch,
         secOf: (beat) => (beat / BEATS_PER_BAR) * previewSecondsPerBar,
         lead: { lane: 'Keys' },
+        muteMemo: patternMuteMemo,
       });
     }
     if (!liveKey || !detailSection) return undefined;
@@ -641,16 +652,19 @@ export function TimelineView() {
       fetch: fetchPayload,
       secOf: (beat) => sectionAt + (beat / BEATS_PER_BAR) * secondsPerBar,
       lead: { track: LEAD_VOCAL_NAME },
+      muteMemo: songMuteMemo,
+      loan: songLoan,
     });
-  }, [alone, playKey, playFetch, previewSecondsPerBar, liveKey, fetchPayload, detailSection, secondsPerBar]);
+  }, [patternMuteMemo, songMuteMemo, songLoan, alone, playKey, playFetch, previewSecondsPerBar, liveKey, fetchPayload, detailSection, secondsPerBar]);
 
-  /** Leaving the detail window: stop its player. The song's is untouched, unless it played for the window (Solo off):
-   *  then it pauses (its loop stays on the timeline's ruler, where it can be seen and cleared). */
+  /** Leaving the detail window: stop its player. The song's is untouched, unless the window started it (Solo off):
+   *  then it pauses and the timeline's loop is put back as it was. */
   const endPreview = useCallback(() => {
     patternPlayer.stop();
     patternPlayer.setLoopRange(undefined);
-    if (!alone) void livePlayer.pause();
-  }, [alone]);
+    songLoan.giveBack(livePlayer);
+    setTakeOn(false);
+  }, [songLoan]);
 
   const loopSection = useCallback(
     (sec: SeqSection) => {
@@ -1559,6 +1573,7 @@ export function TimelineView() {
         <div className="justify-self-end">
           <ProBar
             pro={pro}
+            locked={takeLock}
             layoutChanged={!mixerOpen || Math.abs(mixerShare - DEFAULT_MIXER_SHARE) > 0.001}
             {...(activeSong ? { onCheckLoudness: () => setCheckingLoudness(true) } : {})}
             onReset={(mixChanged) => {
@@ -1586,7 +1601,7 @@ export function TimelineView() {
             aria-label="Drag to resize the mixer (double-click: default, large, hidden)"
             title="Drag to resize the mixer. Double-click: default → large → hidden. X shows/hides it; Shift+X: tracks or mixer full view"
           />
-          <Mixer tracks={model.tracks.filter((t) => !t.wordsOnly)} mix={mix} meters={meters} error={mixError ?? (mix ? undefined : metersError)} seconds={currentSeconds} playing={playing} muted={live.muted} solo={live.solo} soundNames={soundNames} onOpenDevice={setDevice} pro={pro} liveKey={liveKey} fetchPayload={fetchPayload}
+          <Mixer tracks={model.tracks.filter((t) => !t.wordsOnly)} mix={mix} meters={meters} error={mixError ?? (mix ? undefined : metersError)} seconds={currentSeconds} playing={playing} muted={live.muted} solo={live.solo} soundNames={soundNames} onOpenDevice={setDevice} pro={pro} liveKey={liveKey} fetchPayload={fetchPayload} locked={takeLock}
             vocalSwitches={vocalSwitches(false)}
           />
         </div>
@@ -1895,19 +1910,24 @@ export function TimelineView() {
               ? previewLoaded
                 ? (previewSeconds / previewAudioSecondsPerBar) * BEATS_PER_BAR
                 : undefined
-              : isThisSong
-                ? songBeatInSection(songSecondsNow, model.sections[detail.section]!.startBar, model.sections[detail.section]!.bars, secondsPerBar)
+              : songLent && isThisSong
+                ? songBeatInSection(currentSeconds, model.sections[detail.section]!.startBar, model.sections[detail.section]!.bars, secondsPerBar)
                 : undefined
           }
           onPlay={playPreview}
-          onPause={() => void (alone ? patternPlayer : livePlayer).pause()}
+          onPause={() => {
+            if (alone) void patternPlayer.pause();
+            else if (songLent) void livePlayer.pause();
+          }}
           solo={solo}
           onSolo={(on) => {
-            // A switch while playing: what played stops; the next Play plays the other way.
+            // A switch while playing: what the view played stops; the next Play plays the other way. Solo on: the song
+            // goes back to the timeline as it was.
             void patternPlayer.pause();
-            if (!alone) void livePlayer.pause();
+            if (on) songLoan.giveBack(livePlayer);
             setSolo(on);
           }}
+          onTakeChange={setTakeOn}
           onNewPattern={() => newPattern(detailTrack.name)}
           onChangeSound={() => setDialog({ kind: 'sound', track: detailTrack.name })}
           editable={editable(detailTrack.name)}
