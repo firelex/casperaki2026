@@ -5,6 +5,16 @@ import { notesToAbc, type ScoreNote } from './notation';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ON = 'cs-note-on';
+/** Notes and their words in a sung line changed since it was sung (line takes). */
+const STALE = 'cs-note-stale';
+
+/** The timing events whose note starts in one of the ranges (beats from the passage start, end excluded). */
+export function eventsInRanges<E extends { milliseconds: number }>(evs: readonly E[], ranges: readonly { startBeat: number; endBeat: number }[], bpm: number): E[] {
+  return evs.filter((e) => {
+    const beat = (e.milliseconds * bpm) / 60_000;
+    return ranges.some((r) => beat >= r.startBeat - 1e-6 && beat < r.endBeat - 1e-6);
+  });
+}
 
 /** The index of the last timing event at or before `ms` (-1: none), so a note starting exactly there counts. */
 export function eventAtOrBefore(evs: readonly { milliseconds: number }[], ms: number): number {
@@ -53,7 +63,11 @@ export function Score<N extends ScoreNote>({
   keepCase,
   barsPerLine,
   staffWidth,
+  greyRanges,
 }: {
+  /** The lead's line takes: notes (and their words) starting in these ranges, beats from the passage start, are grey
+   *  (lines changed since they were sung). */
+  greyRanges?: readonly { startBeat: number; endBeat: number }[];
   /** Bars a line (the piano school's full-screen score); four when absent. */
   barsPerLine?: number;
   /** The staff's width in abcjs units (the full-screen score, scaled to its box afterwards); else from the box. */
@@ -282,6 +296,17 @@ export function Score<N extends ScoreNote>({
       lit.current.push(e);
     }
   }, [beat, bpm, oneLine]);
+
+  // Lines changed since they were sung: their notes and words grey, marked again when the score is engraved again.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    for (const e of el.querySelectorAll(`.${STALE}`)) e.classList.remove(STALE);
+    if (!greyRanges || greyRanges.length === 0) return;
+    for (const ev of eventsInRanges(timings.current, greyRanges, bpm)) {
+      for (const group of ev.elements ?? []) for (const e of group) if (!e.classList.contains('abcjs-rest')) e.classList.add(STALE);
+    }
+  }, [greyRanges, bpm, abc, oneLine, staffWidth]);
 
   // The detail view's cursor: drawn again when it moves or the score is engraved again (a new line each time).
   useEffect(() => {

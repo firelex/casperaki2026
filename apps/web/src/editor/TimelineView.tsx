@@ -42,7 +42,7 @@ import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
 import { TASK_LABELS, tasksApi, tasksQueryKey, type AceHears, type BackgroundTask } from '../api/tasks';
 import { takeJustApplied, useJustApplied, useTasks } from '../state/tasks';
-import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, staleTakes, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
+import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, staleLinesOf, staleTakes, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
 import { hasNotes } from './audioOnlyTracks';
 import { useStartOnSaved } from './startJob';
 import { TranscribeDialog } from './sequencer/TranscribeDialog';
@@ -481,6 +481,13 @@ export function TimelineView() {
   const detailTrackIsDrums = detailOpen ? model?.tracks.find((t) => t.name === detailOpen.track)?.isDrums === true : false;
   const alone = playsAlone({ solo, learn: learnMode, drums: detailTrackIsDrums });
   const detailSection = detailOpen ? model?.sections[detailOpen.section] : undefined;
+  // The lead's line takes in the open section: which sung lines are out of date (grey) and what Re-sing sends.
+  const leadDetailSection = detailOpen?.track === LEAD_VOCAL_NAME ? detailSection?.name : undefined;
+  const sectionLines = useQuery({
+    queryKey: ['stale-lines', viewSong ? fnv1a(JSON.stringify(viewSong)) : undefined, leadDetailSection],
+    queryFn: () => staleLinesOf(viewSong!, leadDetailSection!),
+    enabled: Boolean(viewSong && leadDetailSection),
+  });
   // The song's player is the view's only once the view started it (R25): the timeline playing when the view opens is
   // not the view's playback, and the view leaves it alone; what the view started it gives back as it was.
   const songLoan = useRef(new SongLoan()).current;
@@ -1887,6 +1894,24 @@ export function TimelineView() {
                             detailClip.notes.filter((n) => n.pitch !== null).map((n) => n.start - detailClip.startBar * BEATS_PER_BAR).sort((a, b) => a - b),
                           ),
                   onPlace: startPlace,
+                }
+              : undefined
+          }
+          resing={
+            detailTrack.name === LEAD_VOCAL_NAME
+              ? {
+                  lines: sectionLines.error
+                    ? { error: `Could not check the sung lines: ${sectionLines.error instanceof Error ? sectionLines.error.message : String(sectionLines.error)}` }
+                    : sectionLines.data,
+                  singing: singTask !== undefined,
+                  // Re-sing sings with the singer this song last sang with (the take does not record its singer).
+                  blocked: lastSinger === undefined ? 'The singer of this take is not known: use Sing on the Vocal track' : undefined,
+                  onResing: async (indexes: readonly number[]) => {
+                    const section = model.sections[detail.section]!.name;
+                    if (lastSinger === undefined) throw new Error('The singer of this take is not known: use Sing on the Vocal track');
+                    await onSaved((songId, song) => tasksApi.startSing(songId, song, lastSinger, [section], [{ section, indexes: [...indexes] }]));
+                    await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
+                  },
                 }
               : undefined
           }

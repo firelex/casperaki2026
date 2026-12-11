@@ -1,6 +1,8 @@
 import type { Song } from '@casperaki/song-schema';
 import { ACE_LAYER_KIND } from '@casperaki/song-schema/ace-layer';
-import { SUNG_TAKE_KINDS, vocalTakeCanonical } from '@casperaki/song-schema/vocal-take-input';
+import { SUNG_TAKE_KINDS } from '@casperaki/song-schema/vocal-take-input';
+import { currentLines, isTakeFreshAsync, staleLinesAsync } from '@casperaki/song-schema/line-takes';
+import { leadSungNotes, SungNotesError } from '@casperaki/song-schema/sung-lines';
 
 import type { BackgroundTask } from '../api/tasks';
 
@@ -36,7 +38,8 @@ async function sha256Hex(text: string): Promise<string> {
 
 /**
  * The takes that were sung over something that has since changed (tempo, the section's chords, the track's notes
- * there): `takeKey(instrument, section)` of each. Same test as isTakeFresh in @casperaki/song-schema, hashed in the browser.
+ * there; a take with recorded lines: anything but its lead notes, whose lines go out of date one by one, staleLinesOf):
+ * `takeKey(instrument, section)` of each. isTakeFresh of @casperaki/song-schema, hashed in the browser.
  */
 export async function staleTakes(song: Song): Promise<Set<string>> {
   const stale = new Set<string>();
@@ -45,11 +48,104 @@ export async function staleTakes(song: Song): Promise<Set<string>> {
   for (const a of [...sungTakes(song), ...aceClips]) {
     const at = a.attachedTo;
     if (at.scope !== 'segment' || at.instrument === undefined) throw new Error(`staleTakes: take "${a.id}" is not attached to a section and instrument`);
-    const stored = a.conditioning?.hashes?.[0];
-    if (stored === undefined) throw new Error(`staleTakes: take "${a.id}" has no conditioning.hashes[0] fingerprint`);
-    if (stored !== (await sha256Hex(vocalTakeCanonical(song, at.segment, at.instrument)))) stale.add(takeKey(at.instrument, at.segment));
+    if (!(await isTakeFreshAsync(song, a, sha256Hex))) stale.add(takeKey(at.instrument, at.segment));
   }
   return stale;
+}
+
+/** A sung line's place in its section, in beats from the section start (its first note's start, its last note's end). */
+export interface LineRange {
+  readonly startBeat: number;
+  readonly endBeat: number;
+}
+
+/** A section's lead take as line takes see it (docs/superpowers/specs/2026-12-11-line-takes-design.md, "The detail
+ *  view"). */
+export interface SectionLines {
+  /** The take keeps each sung line as its own recording; false: sung before line takes (out of date as a whole). */
+  readonly lineTakes: boolean;
+  /** The section's current lines in order (their index is what Sing's `lines` option names); empty when the take has
+   *  no lines or is out of date as a whole. */
+  readonly lines: readonly LineRange[];
+  /** The lines changed since they were sung (song-schema staleLines). */
+  readonly stale: readonly LineRange[];
+  /** Why the whole take is out of date (tempo or chords changed, a note without its word), when it is. */
+  readonly whole?: string;
+}
+
+/** The brain's words when a take's tempo or chords changed (apps/brain sing/plan.ts SECTION_CHANGED). */
+export const SECTION_CHANGED = 'The tempo or chords changed: sing the whole section';
+
+/** The section's lead take (its soulx-vocal take on Vocal), as the brain finds it for a lines re-sing. */
+function leadTakeOf(song: Song, segment: string) {
+  const takes = song.aiArtifacts.filter((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment && a.attachedTo.instrument === 'Vocal');
+  if (takes.length > 1) throw new Error(`${segment} has ${takes.length} lead takes (${takes.map((a) => a.id).join(', ')}), not one`);
+  return takes[0];
+}
+
+/**
+ * The lines of a section's lead take that are out of date (song-schema staleLines and isTakeFresh, hashed with
+ * WebCrypto): null when the section has no lead take.
+ */
+export async function staleLinesOf(song: Song, segment: string): Promise<SectionLines | null> {
+  const take = leadTakeOf(song, segment);
+  if (take === undefined) return null;
+  if (take.lines === undefined) return { lineTakes: false, lines: [], stale: [] };
+  if (!(await isTakeFreshAsync(song, take, sha256Hex))) {
+    // A lead that cannot be read as sung says where; otherwise the section changed under the take.
+    try {
+      leadSungNotes(song, segment);
+    } catch (e) {
+      if (e instanceof SungNotesError) return { lineTakes: true, lines: [], stale: [], whole: e.message };
+      throw e;
+    }
+    return { lineTakes: true, lines: [], stale: [], whole: SECTION_CHANGED };
+  }
+  const { stale } = await staleLinesAsync(song, take, sha256Hex);
+  return { lineTakes: true, lines: currentLines(song, segment).map((l) => ({ startBeat: l.startBeat, endBeat: l.endBeat })), stale };
+}
+
+/** The menu item's words for a take sung before line takes (the brain refuses the same way: old_take). */
+export const OLD_TAKE = 'Sung before line takes: sing this section once to re-sing single lines';
+export const SING_RUNNING = 'Sing is running';
+
+export interface ResingItem {
+  readonly label: string;
+  /** The lines sent (indexes into the section's current lines). */
+  readonly indexes: readonly number[];
+  readonly disabled?: string;
+}
+
+const EPS = 1e-6;
+const sameRange = (a: LineRange, b: LineRange) => Math.abs(a.startBeat - b.startBeat) < EPS && Math.abs(a.endBeat - b.endBeat) < EPS;
+
+/**
+ * The right-click menu's Re-sing item (piano roll and score of the lead's detail view). With a range (a selection, or
+ * the cursor as an empty range) touching lines: "Re-sing these lines (K)"; otherwise, when lines are out of date, "Re-sing
+ * the changed lines (N)"; else nothing. Every out-of-date line of the section is always sent (its recording cannot be
+ * kept: the brain refuses changed_line_left_out), and the label counts the lines sent. Disabled with why for a take
+ * sung before line takes, a take out of date as a whole, while Sing runs on the song, and when `blocked` says why
+ * Sing cannot start (no singer known).
+ */
+export function resingMenu(
+  sel: { start: number; end: number } | undefined,
+  stale: readonly LineRange[],
+  lines: readonly LineRange[],
+  opts: { lineTakes: boolean; singing: boolean; whole?: string | undefined; blocked?: string | undefined },
+): ResingItem[] {
+  if (!opts.lineTakes || opts.whole !== undefined) {
+    return [{ label: sel ? 'Re-sing these lines' : 'Re-sing the changed lines', indexes: [], disabled: opts.lineTakes ? opts.whole! : OLD_TAKE }];
+  }
+  const staleIdx = lines.flatMap((l, i) => (stale.some((s) => sameRange(s, l)) ? [i] : []));
+  // An empty range (the cursor) touches the line it is in, its first note's start included.
+  const touched = sel ? lines.flatMap((l, i) => (l.startBeat < Math.max(sel.end, sel.start + EPS) && l.endBeat > sel.start ? [i] : [])) : [];
+  const busy = opts.singing ? { disabled: SING_RUNNING } : opts.blocked !== undefined ? { disabled: opts.blocked } : {};
+  if (touched.length > 0) {
+    const indexes = [...new Set([...touched, ...staleIdx])].sort((a, b) => a - b);
+    return [{ label: `Re-sing these lines (${indexes.length})`, indexes, ...busy }];
+  }
+  if (staleIdx.length > 0) return [{ label: `Re-sing the changed lines (${staleIdx.length})`, indexes: staleIdx, ...busy }];
+  return [];
 }
 
 export interface VocalMenuInput {

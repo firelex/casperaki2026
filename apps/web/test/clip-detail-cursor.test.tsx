@@ -9,8 +9,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorArrow, cursorStep, fromStartShown, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
-import { eventAtOrBefore } from '../src/editor/sequencer/Score';
+import { cursorArrow, cursorStep, fromStartShown, inLines, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
+import { eventAtOrBefore, eventsInRanges } from '../src/editor/sequencer/Score';
+import { SILENT_CLIP_COLOR } from '../src/editor/sequencer/layout';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
 
 const PX = 40;
@@ -246,5 +247,44 @@ describe('the lead shows what keys and takes edit (review M3)', () => {
     expect(melodyViewShown('sung', { entering: true })).toBe('written');
     expect(melodyViewShown('sung', { entering: false })).toBe('sung');
     expect(melodyViewShown('written', { entering: true })).toBe('written');
+  });
+});
+
+describe('line takes: lines changed since they were sung are grey (docs/superpowers/specs/2026-12-11-line-takes-design.md)', () => {
+  const notes = [
+    { pitch: 60, start: 0, length: 1, kind: 'note' as const, label: 'hel-' },
+    { pitch: 62, start: 1, length: 1, kind: 'note' as const, label: 'lo' },
+    { pitch: 64, start: 4, length: 1, kind: 'note' as const, label: 'good' },
+    { pitch: 65, start: 5, length: 1, kind: 'note' as const, label: 'bye' },
+  ];
+  const roll = (extra: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      createElement(PianoRoll, { notes, beats: 8, grid: 8, pxPerBeat: PX, color: '#123456', head: undefined, keyH: 12, sel: undefined, onSel: () => {}, looping: false, ...extra }),
+    );
+  const noteTags = (html: string) => [...html.matchAll(/<span[^>]*data-note="(\d+)"[^>]*>/gu)].map((m) => m[0]);
+
+  it('the piano roll draws the notes of a stale line in the clip grey, the others in the track colour', () => {
+    const tags = noteTags(roll({ greyRanges: [{ startBeat: 4, endBeat: 6 }] }));
+    expect(tags).toHaveLength(4);
+    expect(tags.map((t) => t.includes('data-stale'))).toEqual([false, false, true, true]);
+    expect(tags[2]).toContain(`background:${SILENT_CLIP_COLOR}`);
+    expect(tags[0]).toContain('background:#123456');
+  });
+
+  it('without stale lines nothing is grey', () => {
+    expect(roll({}).includes('data-stale')).toBe(false);
+    expect(roll({ greyRanges: [] }).includes('data-stale')).toBe(false);
+  });
+
+  it('a note is in a line from its first note to its last note\'s end (end excluded)', () => {
+    const lines = [{ startBeat: 4, endBeat: 6 }];
+    expect([3.99, 4, 5.5, 6].map((b) => inLines(b, lines))).toEqual([false, true, true, false]);
+  });
+
+  it('the score greys the notes (and their words) whose timing falls in a stale line', () => {
+    // 120 bpm: a beat is 500 ms
+    const evs = [0, 500, 2000, 2500, 3000].map((milliseconds) => ({ milliseconds }));
+    expect(eventsInRanges(evs, [{ startBeat: 4, endBeat: 6 }], 120).map((e) => e.milliseconds)).toEqual([2000, 2500]);
+    expect(eventsInRanges(evs, [], 120)).toEqual([]);
   });
 });

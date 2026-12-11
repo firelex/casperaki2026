@@ -5,7 +5,8 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, Con
 import type { PlaceMoment } from '@casperaki/song-schema/vocal-fx-moments';
 import type { DrumKitRow } from '../../api/tracks';
 import { BEATS_PER_BAR, DRUM_KIT, DRUM_ROLE_BY_PITCH, drumName, midiName, type SeqClip, type SeqNote, type SeqSection, type SeqTrack } from '../sequencerModel';
-import { resolveColor } from './layout';
+import { resolveColor, SILENT_CLIP_COLOR } from './layout';
+import { resingMenu, type LineRange, type ResingItem, type SectionLines } from '../singing';
 import { asSungView, type AsSung } from '../../api/asSung';
 import { beginRangeDrag, DRAG_THRESHOLD, type BarRange } from './rangeDrag';
 import { gridStep, snapBeat, type Note } from './noteEntry';
@@ -89,6 +90,7 @@ export function ClipDetail({
   lead,
   vocalFx,
   asSung,
+  resing,
 }: {
   track: SeqTrack;
   clip: SeqClip;
@@ -167,6 +169,18 @@ export function ClipDetail({
    *  vocal effect. `menu`: the menu for notes starting at these beats (vocalFxPlace.addEffectMenu); `onPlace` starts
    *  Add vocal FX on exactly those moments. */
   vocalFx?: { menu(starts: number[]): AddEffectMenu; onPlace(place: readonly PlaceMoment[]): Promise<void> } | undefined;
+  /** The lead vocal's line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md, "The detail view"): `lines`,
+   *  the section's sung lines and which are out of date (singing.ts staleLinesOf; undefined while checked, null when
+   *  the section has no lead take), drawn grey; right-click → Re-sing; `onResing` starts Sing on those lines (rejects
+   *  with the brain's message when refused). `singing`: Sing runs on the song; `blocked`: why Re-sing cannot start. */
+  resing?:
+    | {
+        readonly lines: SectionLines | null | { error: string } | undefined;
+        readonly singing: boolean;
+        readonly blocked?: string | undefined;
+        onResing(indexes: readonly number[]): Promise<void>;
+      }
+    | undefined;
   /** Drums: the kit (each drum's sound), or why it could not be read. */
   drumKit?: { kit: readonly DrumKitRow[] } | { error: string } | undefined;
   /** Drums: replace one drum's sound (`reset`: back to the style's own). */
@@ -427,6 +441,48 @@ export function ClipDetail({
       }
     : undefined;
 
+  // Line takes: the out-of-date lines grey (the whole section when its take is out of date as a whole), a line over the
+  // view saying so, and Re-sing on the right-click menus.
+  const sectionLines = resing?.lines && !('error' in resing.lines) ? resing.lines : undefined;
+  const greyLines = useMemo<readonly LineRange[] | undefined>(
+    () => (sectionLines ? (sectionLines.whole !== undefined ? [{ startBeat: 0, endBeat: beats }] : sectionLines.stale) : undefined),
+    [sectionLines, beats],
+  );
+  const [resingNote, setResingNote] = useState<{ text: string; error: boolean } | undefined>(undefined);
+  /** The Re-sing menu for a range (the selection, or the cursor as an empty range), or why there is none. */
+  const resingFor = (range: BarRange | undefined): ResingMenuProps | undefined => {
+    if (!resing || resing.lines === null) return undefined;
+    const onResing = (it: ResingItem) => {
+      setResingNote({ text: 'Starting Sing…', error: false });
+      resing.onResing(it.indexes).then(
+        () => setResingNote({ text: `Singing ${it.indexes.length === 1 ? 'the line' : `${it.indexes.length} lines`} again in the background (Tasks menu).`, error: false }),
+        (err: unknown) => setResingNote({ text: `Re-sing failed: ${err instanceof Error ? err.message : String(err)}`, error: true }),
+      );
+    };
+    if (resing.lines === undefined) return { items: { none: 'Checking the sung lines…' }, onResing };
+    if ('error' in resing.lines) return { items: { none: resing.lines.error }, onResing };
+    const l = resing.lines;
+    return { items: resingMenu(range, l.stale, l.lines, { lineTakes: l.lineTakes, singing: resing.singing, whole: l.whole, blocked: resing.blocked }), onResing };
+  };
+  const rollResing = resingFor(sel);
+  // The score has no range of its own: the selection made in the piano roll, else the line the cursor is in.
+  const scoreResing = resingFor(sel ?? (cursor !== undefined ? { start: cursor, end: cursor } : undefined));
+  const banner = !resing
+    ? undefined
+    : resing.lines && 'error' in resing.lines
+      ? { text: resing.lines.error, error: true }
+      : sectionLines?.whole !== undefined
+        ? { text: `This section changed since it was sung: ${sectionLines.whole}.`, error: false }
+        : sectionLines && sectionLines.stale.length > 0
+          ? {
+              text:
+                sectionLines.stale.length === 1
+                  ? '1 line changed since it was sung — select it and right-click to re-sing'
+                  : `${sectionLines.stale.length} lines changed since they were sung — select them and right-click to re-sing`,
+              error: false,
+            }
+          : undefined;
+
   const apply = (edit: { pitch: number; step: number; on: boolean }, s: DrumScope) =>
     onSetDrumHit(s === 'all' ? [...sameKind] : [section.name], edit.pitch, edit.step, edit.on);
   const onCell = (pitch: number, step: number, on: boolean) => {
@@ -648,6 +704,11 @@ export function ClipDetail({
           </p>
         ) : null}
 
+        {banner && !showLearn ? (
+          <p className={`border-b border-line/60 px-5 py-2 text-[13px] ${banner.error ? 'text-err' : 'text-white/70'}`} role={banner.error ? 'alert' : 'status'} data-testid="stale-lines-banner">
+            {banner.text}
+          </p>
+        ) : null}
         <div ref={attachScroll} className={showLearn ? 'flex min-h-0 flex-1 flex-col bg-[#1a1b1e]' : 'max-h-[calc(88vh-190px)] overflow-auto bg-[#1a1b1e]'}>
           {track.isDrums && showLearn ? (
             <DrumLearnView pattern={drumPattern} bpm={bpm} beat={playBeat} />
@@ -690,9 +751,12 @@ export function ClipDetail({
             <>
               {leadOn && chordProposal.bars ? <ChordProposalStrip bars={chordProposal.bars} /> : null}
               {lyric && lyric.editing !== undefined ? <LyricBar lyric={lyric} label={shownNotes[lyric.editing]?.label} /> : null}
+              <ResingMenu resing={scoreResing}>
+              <div>
               <Score
                 notes={scoreNotes}
                 chords={scoreChords}
+                {...(greyLines ? { greyRanges: greyLines } : {})}
                 beats={beats}
                 songKey={songKey}
                 bpm={bpm}
@@ -722,6 +786,8 @@ export function ClipDetail({
                     : undefined,
                 )}
               />
+              </div>
+              </ResingMenu>
             </>
           ) : asSung && melodyView === 'sung' ? (
             sung === undefined ? (
@@ -740,7 +806,7 @@ export function ClipDetail({
                           ? 'Sung as written: the phrasing changes nothing here.'
                           : `The singer’s phrasing: a stressed syllable gets the length of the small word before it. Dashed outlines: the ${v.moved} notes as written.`}
                     </p>
-                    <PianoRoll notes={v.notes} ghosts={v.ghosts} beats={beats} grid={grid} pxPerBeat={pxPerBeat} color={color} head={previewBeat} keyH={Math.round(KEY_ROW_BASE * vZoom)} busy={busy} {...(chordLane ? { above: chordLane } : {})} {...selectionProps} />
+                    <PianoRoll notes={v.notes} ghosts={v.ghosts} beats={beats} grid={grid} pxPerBeat={pxPerBeat} color={color} head={previewBeat} keyH={Math.round(KEY_ROW_BASE * vZoom)} busy={busy} {...(chordLane ? { above: chordLane } : {})} {...(greyLines ? { greyRanges: greyLines } : {})} {...(rollResing ? { resing: rollResing } : {})} {...selectionProps} />
                   </>
                 );
               })()
@@ -759,6 +825,8 @@ export function ClipDetail({
               {...(movePitch ? { onPitch: movePitch } : {})}
               {...(vocalFx && placeFx ? { fx: { menu: vocalFx.menu, onPlace: placeFx } } : {})}
               {...(chordLane ? { above: chordLane } : {})}
+              {...(greyLines ? { greyRanges: greyLines } : {})}
+              {...(rollResing ? { resing: rollResing } : {})}
               busy={busy}
               {...selectionProps}
             />
@@ -770,6 +838,11 @@ export function ClipDetail({
         </div>
         {pitchError ? <p className="border-t border-line/60 px-5 py-2 text-[13px] text-err" role="alert">{pitchError}</p> : null}
         {editError ? <p className="border-t border-line/60 px-5 py-2 text-[13px] text-err" role="alert">{editError}</p> : null}
+        {resingNote ? (
+          <p className={`border-t border-line/60 px-5 py-2 text-[13px] ${resingNote.error ? 'text-err' : 'text-white/70'}`} role={resingNote.error ? 'alert' : 'status'}>
+            {resingNote.text}
+          </p>
+        ) : null}
         {fxNote ? (
           <p className={`border-t border-line/60 px-5 py-2 text-[13px] ${fxNote.error ? 'text-err' : 'text-white/70'}`} role={fxNote.error ? 'alert' : 'status'}>
             {fxNote.text}
@@ -1119,8 +1192,9 @@ function Selectable({
   onSel,
   looping,
   onCursor,
+  resing,
   children,
-}: SelectionProps & { beats: number; pxPerBeat: number; grid: Grid; children: ReactNode }) {
+}: SelectionProps & { beats: number; pxPerBeat: number; grid: Grid; resing?: ResingMenuProps | undefined; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const snap = gridSnap(grid, beats);
   return (
@@ -1129,14 +1203,16 @@ function Selectable({
         <div className="sticky left-0 z-10 shrink-0 bg-[#2c2d32] pl-3 text-[10px] leading-[20px] text-white/35" style={{ width: LABEL_W }}>
           Drag to select
         </div>
+        <ResingMenu resing={resing}>
         <div
           className="relative cursor-crosshair"
           style={{ width: beats * pxPerBeat }}
           onPointerDown={(e) => pressRuler(e, { el: e.currentTarget, pxPerBeat, beats, grid, onSel, ...(onCursor ? { onCursor } : {}) })}
-          title={onCursor ? 'Drag to select; click to place the cursor (Alt: off the grid)' : 'Drag to select (click to clear)'}
+          title={onCursor ? `Drag to select; click to place the cursor (Alt: off the grid)${resing ? '; right-click to re-sing lines' : ''}` : 'Drag to select (click to clear)'}
         >
           <BeatMarks beats={beats} pxPerBeat={pxPerBeat} />
         </div>
+        </ResingMenu>
       </div>
       {children}
       {sel ? (
@@ -1370,8 +1446,15 @@ export function PianoRoll({
   ghosts,
   above,
   onPitch,
+  greyRanges,
+  resing,
   ...selection
 }: SelectionProps & {
+  /** The lead's line takes: notes starting in these ranges (beats from the section start: lines changed since they were
+   *  sung) are drawn in the grey of clips that do not play. */
+  greyRanges?: readonly LineRange[];
+  /** The lead's line takes: Re-sing on the right-click menus of the ruler and the notes. */
+  resing?: ResingMenuProps;
   /** The lead vocal: a note dragged up or down, its index and new pitch (owner 2026-12-11: only its pitch changes). */
   onPitch?: (i: number, midi: number) => void;
   /** The As sung view: the written notes the sung ones differ from, drawn as dashed outlines behind them. */
@@ -1413,7 +1496,7 @@ export function PianoRoll({
   const dragged = useRef(false);
   const movable = onPitch !== undefined && !busy;
   return (
-    <Selectable beats={beats} pxPerBeat={pxPerBeat} grid={grid} {...selection}>
+    <Selectable beats={beats} pxPerBeat={pxPerBeat} grid={grid} resing={resing} {...selection}>
       {above}
       <div className="flex">
         <div className="sticky left-0 z-10 shrink-0 bg-[#2a2b30]" style={{ width: LABEL_W }}>
@@ -1428,7 +1511,7 @@ export function PianoRoll({
           ))}
         </div>
         {/* Notes that ring past the section's end are cut at its edge. */}
-        <FxMenu fx={fx} menuFor={fxNotes} onClose={() => setFxNotes(undefined)}>
+        <FxMenu fx={fx} resing={resing} menuFor={fxNotes} onClose={() => setFxNotes(undefined)}>
         <div
           className="relative overflow-hidden"
           style={{ width: gridW, height }}
@@ -1457,10 +1540,13 @@ export function PianoRoll({
               title={`As written: ${n.label ?? ''} ${+n.length.toFixed(3)} beats`}
             />
           ))}
-          {notes.map((n, i) => (
+          {notes.map((n, i) => {
+            const grey = greyRanges !== undefined && inLines(n.start, greyRanges);
+            return (
             <span
               key={i}
               data-note={i}
+              {...(grey ? { 'data-stale': '' } : {})}
               {...(lyric && n.label !== undefined && !busy
                 ? {
                     onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
@@ -1502,15 +1588,16 @@ export function PianoRoll({
                 width: Math.max(4, n.length * pxPerBeat - 2),
                 top: (high - n.pitch! - (drag?.i === i ? drag.rows : 0)) * KEY_ROW_H + 0.5,
                 height: KEY_ROW_H - 1,
-                background: color,
+                background: grey ? SILENT_CLIP_COLOR : color,
                 ...(movable ? { cursor: drag?.i === i ? 'grabbing' : 'ns-resize' } : {}),
                 opacity: n.velocity !== undefined ? 0.45 + 0.55 * (n.velocity / 127) : n.kind === 'chord' ? 0.75 : 1,
               }}
-              title={`${midiName(n.pitch!)}${n.label ? ` (${n.label})` : ''}, ${+n.length.toFixed(3)} beat${n.length === 1 ? '' : 's'}${n.velocity !== undefined ? `, velocity ${n.velocity}` : ''}`}
+              title={`${midiName(n.pitch!)}${n.label ? ` (${n.label})` : ''}, ${+n.length.toFixed(3)} beat${n.length === 1 ? '' : 's'}${n.velocity !== undefined ? `, velocity ${n.velocity}` : ''}${grey ? ' · changed since it was sung' : ''}`}
             >
               {n.label && n.kind !== 'chord' ? (draft[i] ?? n.label) : ''}
             </span>
-          ))}
+            );
+          })}
           {lyric && editing !== undefined && notes[editing] ? (
             <LyricInput
               lyric={lyric}
@@ -1543,14 +1630,18 @@ const FX_ITEM = 'flex cursor-pointer flex-col items-start rounded-[6px] px-3 py-
 /** The piano roll's right-click menu on the lead's notes: "Add vocal effect on “Notice”", every suggested effect
  *  (greyed with why where it does not fit), then the same effects "here and in every Chorus". Without `fx`, just the
  *  children. */
-function FxMenu({ fx, menuFor, onClose, children }: { fx: PianoRollFx | undefined; menuFor: number[] | undefined; onClose(): void; children: ReactNode }) {
-  if (!fx) return <>{children}</>;
-  const menu = menuFor === undefined ? undefined : fx.menu(menuFor);
+function FxMenu({ fx, resing, menuFor, onClose, children }: { fx: PianoRollFx | undefined; resing: ResingMenuProps | undefined; menuFor: number[] | undefined; onClose(): void; children: ReactNode }) {
+  if (!fx && !resing) return <>{children}</>;
+  const menu = fx === undefined || menuFor === undefined ? undefined : fx.menu(menuFor);
+  // With the effects, Re-sing shows only when it has an item (an empty menu of its own would only be noise).
+  const resingShown = resing !== undefined && (!fx || !Array.isArray(resing.items) || resing.items.length > 0);
   return (
     <ContextMenu onOpenChange={(open) => (open ? undefined : onClose())}>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent className={FX_MENU} onContextMenu={(e) => e.preventDefault()}>
-        {menu === undefined ? (
+        {resingShown ? <ResingItems resing={resing!} /> : null}
+        {resingShown && fx ? <ContextMenuSeparator className="my-1 h-px bg-line" /> : null}
+        {!fx ? null : menu === undefined ? (
           <ContextMenuLabel className="px-3 py-2 text-[12px] font-normal text-white/50">Right-click a note to add a vocal effect.</ContextMenuLabel>
         ) : 'none' in menu ? (
           <ContextMenuLabel className="px-3 py-2 text-[12px] font-normal text-white/50">{menu.none}</ContextMenuLabel>
@@ -1581,6 +1672,45 @@ function FxMenu({ fx, menuFor, onClose, children }: { fx: PianoRollFx | undefine
             ) : null}
           </>
         )}
+      </ContextMenuContent>
+    </ContextMenu>
+  );
+}
+
+/** Re-sing on a right-click menu: its items (singing.ts resingMenu), or why there are none. */
+export type ResingMenuProps = { items: ResingItem[] | { none: string }; onResing(item: ResingItem): void };
+
+/** Whether a note starting at `start` lies in one of the lines (from its first note's start to its last note's end). */
+export function inLines(start: number, lines: readonly LineRange[]): boolean {
+  return lines.some((l) => start >= l.startBeat - 1e-6 && start < l.endBeat - 1e-6);
+}
+
+function ResingItems({ resing }: { resing: ResingMenuProps }) {
+  const items = resing.items;
+  if (!Array.isArray(items)) return <ContextMenuLabel className="px-3 py-2 text-[12px] font-normal text-white/50">{items.none}</ContextMenuLabel>;
+  if (items.length === 0) {
+    return <ContextMenuLabel className="px-3 py-2 text-[12px] font-normal text-white/50">Select lines, or put the cursor in one, to sing them again.</ContextMenuLabel>;
+  }
+  return (
+    <>
+      {items.map((it) => (
+        <ContextMenuItem key={it.label} className={FX_ITEM} disabled={it.disabled !== undefined} onSelect={() => it.disabled === undefined && resing.onResing(it)}>
+          <span className={it.disabled === undefined ? '' : 'text-white/40'}>{it.label}</span>
+          {it.disabled !== undefined ? <span className="text-[11px] leading-snug text-white/35">{it.disabled}</span> : null}
+        </ContextMenuItem>
+      ))}
+    </>
+  );
+}
+
+/** The ruler's and the score's right-click menu: Re-sing alone. Without `resing`, just the children. */
+function ResingMenu({ resing, children }: { resing: ResingMenuProps | undefined; children: ReactNode }) {
+  if (!resing) return <>{children}</>;
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuContent className={FX_MENU} onContextMenu={(e) => e.preventDefault()}>
+        <ResingItems resing={resing} />
       </ContextMenuContent>
     </ContextMenu>
   );

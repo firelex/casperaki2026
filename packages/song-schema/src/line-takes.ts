@@ -1,6 +1,7 @@
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import { stableStringify } from './canonical/stringify.js';
+import { vocalTakeCanonical } from './vocal-take-input.js';
 import { laneSungNotes, laneTimedNotes, leadSungNotes, LEAD_LANE, sungLines, SungNotesError, type SungNote } from './sung-lines.js';
 
 // Line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md): which lines of a sung take are out of date.
@@ -224,4 +225,68 @@ export function staleLinesWith(song: Song, take: AIArtifact, hash: (text: string
     else stale.push({ startBeat: cur.startBeat, endBeat: cur.endBeat });
   }
   return { stale, fresh };
+}
+
+/** Every line text staleLinesWith hashes for the take, hashed by `hash` ahead (a hash that returns a Promise: WebCrypto
+ *  in the web), as a lookup the synchronous logic can use. */
+async function lineDigests(song: Song, take: AIArtifact, hash: (text: string) => Promise<string>): Promise<(text: string) => string> {
+  const at = take.attachedTo;
+  if (at.scope !== 'segment') throw new Error(`staleLines: artifact "${take.id}" is not attached to a segment`);
+  const texts = currentLines(song, at.segment).map((l) => lineCanonical(l.notes));
+  const digests = new Map(await Promise.all(texts.map(async (t) => [t, await hash(t)] as const)));
+  return (text) => {
+    const d = digests.get(text);
+    if (d === undefined) throw new Error(`staleLines: artifact "${take.id}": a line was hashed that was not hashed ahead`);
+    return d;
+  };
+}
+
+/** staleLinesWith with a hash that returns a Promise (WebCrypto in the browser): the same rule, the same answer. */
+export async function staleLinesAsync(song: Song, take: AIArtifact, hash: (text: string) => Promise<string>): Promise<{ stale: { startBeat: number; endBeat: number }[]; fresh: TakeLine[] }> {
+  return staleLinesWith(song, take, await lineDigests(song, take, hash));
+}
+
+/** Whether every vocal note of the track's lane in the section has its word and phonemes (laneSungNotes reads it). */
+function leadHasWords(song: Song, segment: string, track: string): boolean {
+  const bars = (song.arrangement[segment]?.overrides?.[track]?.bars ?? []) as unknown as readonly { notes?: Record<string, readonly unknown[] | undefined> }[];
+  return bars.every((bar) =>
+    Object.values(bar.notes ?? {}).every((evs) =>
+      (evs ?? []).every((e) => {
+        const ev = e as { type?: string; fullWord?: string; vocaloidPhonemes?: readonly string[] };
+        return ev.type !== 'vocalNote' || (Boolean(ev.fullWord) && ev.vocaloidPhonemes !== undefined && ev.vocaloidPhonemes.length > 0);
+      }),
+    ),
+  );
+}
+
+/** What a take's stored fingerprint (conditioning.hashes[0]) is compared against: the text to hash now, or null when
+ *  the take is out of date whatever the hash. A take with lines: the section without its lead notes
+ *  (sectionCanonicalForLines), out of date as a whole while its lead cannot be read as sung (a note without a word or
+ *  its phonemes: its lines cannot be told apart until it has words again). A take without: tempo, chords and the
+ *  track's whole lane (vocalTakeCanonical). */
+function takeFreshness(song: Song, artifact: AIArtifact): { stored: string; text: string | null } {
+  const at = artifact.attachedTo;
+  if (at.scope !== 'segment' || at.instrument === undefined) {
+    throw new Error(`isTakeFresh: artifact "${artifact.id}" is not attached to a segment and instrument`);
+  }
+  const stored = artifact.conditioning?.hashes?.[0];
+  if (stored === undefined) {
+    throw new Error(`isTakeFresh: artifact "${artifact.id}" has no conditioning.hashes[0] fingerprint`);
+  }
+  if (artifact.lines !== undefined) {
+    return { stored, text: leadHasWords(song, at.segment, at.instrument) ? sectionCanonicalForLines(song, at.segment, at.instrument) : null };
+  }
+  return { stored, text: vocalTakeCanonical(song, at.segment, at.instrument) };
+}
+
+/** Whether a sung take still fits the song (takeFreshness), hashed by `hash` (node:crypto in vocal-takes.ts isTakeFresh). */
+export function isTakeFreshWith(song: Song, artifact: AIArtifact, hash: (text: string) => string): boolean {
+  const { stored, text } = takeFreshness(song, artifact);
+  return text !== null && stored === hash(text);
+}
+
+/** isTakeFreshWith with a hash that returns a Promise (WebCrypto in the browser). */
+export async function isTakeFreshAsync(song: Song, artifact: AIArtifact, hash: (text: string) => Promise<string>): Promise<boolean> {
+  const { stored, text } = takeFreshness(song, artifact);
+  return text !== null && stored === (await hash(text));
 }

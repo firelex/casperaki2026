@@ -63,6 +63,14 @@
       "types": "./dist/vocal-fx-rejected.d.ts",
       "import": "./dist/vocal-fx-rejected.js"
     },
+    "./sung-lines": {
+      "types": "./dist/sung-lines.d.ts",
+      "import": "./dist/sung-lines.js"
+    },
+    "./line-takes": {
+      "types": "./dist/line-takes.d.ts",
+      "import": "./dist/line-takes.js"
+    },
     "./vocal-switches": {
       "types": "./dist/vocal-switches.d.ts",
       "import": "./dist/vocal-switches.js"

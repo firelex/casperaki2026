@@ -1,0 +1,156 @@
+// Line takes in the detail view (docs/superpowers/specs/2026-12-11-line-takes-design.md, "The detail view"): which
+// lines of the section's lead take are out of date (the song-schema rule, hashed with WebCrypto), and the right-click
+// menu that re-sings lines.
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+
+import type { AIArtifact, Song } from '@casperaki/song-schema';
+import { currentLines, lineCanonical, sectionCanonicalForLines, staleLines, vocalTakeFingerprint } from '@casperaki/song-schema';
+
+import { OLD_TAKE, resingMenu, SING_RUNNING, staleLinesOf, staleTakes } from '../src/editor/singing';
+
+const sha = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+
+type Ev = { type: 'vocalNote'; note: number; duration: number; fullWord?: string; vocaloidPhonemes?: string[] };
+const note = (midi: number, duration: number, word: string): Ev => ({ type: 'vocalNote', note: midi, duration, fullWord: word, vocaloidPhonemes: [word] });
+
+/** A verse of three bars, three lines (rests of a beat or more between them), then a chorus without a melody. */
+function makeSong(): Song {
+  return {
+    schemaVersion: 1,
+    key: 'C',
+    bpm: 100,
+    songStructure: [
+      { name: 'verse', bars: [{ chords: ['C', 'C', 'G', 'G'] }, { chords: ['Am', 'Am', 'F', 'F'] }, { chords: ['C', 'C', 'C', 'C'] }] },
+      { name: 'chorus', bars: [{ chords: ['F', 'F', 'C', 'C'] }] },
+    ],
+    arrangement: {
+      verse: {
+        instruments: {},
+        overrides: {
+          Vocal: {
+            bars: [
+              { notes: { '0': [note(60, 1, 'hel-')], '1': [note(62, 1, 'lo')] } },
+              { notes: { '0': [note(64, 1, 'good')], '1': [note(65, 1, 'bye')] } },
+              { notes: { '0': [note(67, 1, 'see')], '1': [note(65, 1, 'you')] } },
+            ],
+          },
+        },
+        fills: {}, mutes: {}, signalProcessors: {}, transitions: {},
+      },
+      chorus: { instruments: {}, overrides: {}, fills: {}, mutes: {}, signalProcessors: {}, transitions: {} },
+    },
+    patterns: {},
+    instrumentDefinitions: [],
+    aiArtifacts: [],
+  } as unknown as Song;
+}
+
+function takeOf(song: Song): AIArtifact {
+  const lines = currentLines(song, 'verse').map((l, index) => ({
+    index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: sha(lineCanonical(l.notes)), fitTo: l.fitTo,
+    uri: `vocal-take:${'a'.repeat(64)}.wav`, sha256: 'a'.repeat(64), startSample: 0, sampleRate: 24000,
+  }));
+  return {
+    id: 't', kind: 'soulx-vocal', modelId: 'm', modelVersion: '1', output: { uri: 'vocal-take:x.flac', sha256: 'b'.repeat(64) },
+    attachedTo: { scope: 'segment', segment: 'verse', instrument: 'Vocal' },
+    conditioning: { hashes: [sha(sectionCanonicalForLines(song, 'verse', 'Vocal'))] }, lines, gainDb: 0,
+  } as unknown as AIArtifact;
+}
+
+const sungSong = () => {
+  const s = makeSong();
+  return { ...s, aiArtifacts: [takeOf(s)] } as Song;
+};
+const vocal = (song: Song) => song.arrangement.verse!.overrides.Vocal as unknown as { bars: { notes: Record<string, Ev[]> }[] };
+const LINES = [{ startBeat: 0, endBeat: 2 }, { startBeat: 4, endBeat: 6 }, { startBeat: 8, endBeat: 10 }];
+
+describe('staleLinesOf: the out-of-date lines of a section, as staleLines finds them', () => {
+  it('a section sung as it is: its lines, none stale', async () => {
+    const song = sungSong();
+    expect(await staleLinesOf(song, 'verse')).toEqual({ lineTakes: true, lines: LINES, stale: [] });
+  });
+
+  it('a pitch change greys only its line', async () => {
+    const song = sungSong();
+    vocal(song).bars[1]!.notes['0']![0]!.note = 67;
+    const got = await staleLinesOf(song, 'verse');
+    expect(got).toEqual({ lineTakes: true, lines: LINES, stale: [{ startBeat: 4, endBeat: 6 }] });
+    expect(got!.stale).toEqual(staleLines(song, song.aiArtifacts[0]!).stale);
+  });
+
+  it("moving the next line's first note earlier greys the line before (less room) and the moved line", async () => {
+    const song = sungSong();
+    const bar = vocal(song).bars[1]!;
+    // line 2 starts half a beat earlier: bar 1, beat 3.5 (still a rest of a beat and a half after line 1)
+    const first = bar.notes['0']!.shift()!;
+    vocal(song).bars[0]!.notes['3.5'] = [{ ...first, duration: 1.5 }];
+    const got = await staleLinesOf(song, 'verse');
+    expect(got!.stale).toEqual(staleLines(song, song.aiArtifacts[0]!).stale);
+    expect(got!.stale).toEqual([{ startBeat: 0, endBeat: 2 }, { startBeat: 3.5, endBeat: 6 }]);
+  });
+
+  it('a tempo change makes the whole take out of date (no lines to re-sing)', async () => {
+    const song = { ...sungSong(), bpm: 101 } as Song;
+    expect(await staleLinesOf(song, 'verse')).toEqual({ lineTakes: true, lines: [], stale: [], whole: 'The tempo or chords changed: sing the whole section' });
+  });
+
+  it('a note without its word makes the whole take out of date, saying where', async () => {
+    const song = sungSong();
+    delete vocal(song).bars[2]!.notes['1']![0]!.fullWord;
+    const got = await staleLinesOf(song, 'verse');
+    expect(got).toMatchObject({ lineTakes: true, lines: [], stale: [] });
+    expect(got!.whole).toMatch(/bar 3 beat 1: a note without a word/u);
+  });
+
+  it('an old take (no lines): no line takes; a section without a take: null', async () => {
+    const s = makeSong();
+    const { lines: _l, ...rest } = takeOf(s) as AIArtifact & { lines?: unknown };
+    void _l;
+    const old = { ...s, aiArtifacts: [{ ...rest, conditioning: { hashes: [vocalTakeFingerprint(s, 'verse', 'Vocal')] } }] } as unknown as Song;
+    expect(await staleLinesOf(old, 'verse')).toEqual({ lineTakes: false, lines: [], stale: [] });
+    expect(await staleLinesOf(makeSong(), 'verse')).toBeNull();
+  });
+});
+
+describe('staleTakes knows line takes', () => {
+  it('a take with lines stays fresh after a note edit (only its line greys); a tempo change makes it stale', async () => {
+    const song = sungSong();
+    vocal(song).bars[1]!.notes['0']![0]!.note = 67;
+    expect([...(await staleTakes(song))]).toEqual([]);
+    expect([...(await staleTakes({ ...song, bpm: 99 } as Song))]).toEqual(['Vocal\u0000verse']);
+  });
+});
+
+describe('the re-sing menu', () => {
+  const opts = { lineTakes: true, singing: false };
+  it('a selection touching two lines: "Re-sing these lines (2)" with their indexes', () => {
+    expect(resingMenu({ start: 1, end: 5 }, [], LINES, opts)).toEqual([{ label: 'Re-sing these lines (2)', indexes: [0, 1] }]);
+  });
+  it('a selection also sends every out-of-date line of the section, and counts it', () => {
+    expect(resingMenu({ start: 0, end: 1 }, [LINES[2]!], LINES, opts)).toEqual([{ label: 'Re-sing these lines (2)', indexes: [0, 2] }]);
+  });
+  it('a cursor (an empty range) touches the line it is in', () => {
+    expect(resingMenu({ start: 4, end: 4 }, [], LINES, opts)).toEqual([{ label: 'Re-sing these lines (1)', indexes: [1] }]);
+  });
+  it('without a selection: "Re-sing the changed lines (1)" when one is out of date, nothing when none is', () => {
+    expect(resingMenu(undefined, [LINES[1]!], LINES, opts)).toEqual([{ label: 'Re-sing the changed lines (1)', indexes: [1] }]);
+    expect(resingMenu(undefined, [], LINES, opts)).toEqual([]);
+  });
+  it('a selection touching no line offers the changed lines', () => {
+    expect(resingMenu({ start: 2.5, end: 3.5 }, [LINES[0]!], LINES, opts)).toEqual([{ label: 'Re-sing the changed lines (1)', indexes: [0] }]);
+  });
+  it('an old take: disabled with the message', () => {
+    expect(resingMenu({ start: 1, end: 5 }, [], [], { lineTakes: false, singing: false })).toEqual([{ label: 'Re-sing these lines', indexes: [], disabled: OLD_TAKE }]);
+    expect(OLD_TAKE).toBe('Sung before line takes: sing this section once to re-sing single lines');
+  });
+  it('a whole section out of date: disabled with why', () => {
+    expect(resingMenu(undefined, [], [], { lineTakes: true, singing: false, whole: 'The tempo or chords changed: sing the whole section' })).toEqual([
+      { label: 'Re-sing the changed lines', indexes: [], disabled: 'The tempo or chords changed: sing the whole section' },
+    ]);
+  });
+  it('while Sing runs on the song: disabled', () => {
+    expect(resingMenu({ start: 1, end: 5 }, [], LINES, { lineTakes: true, singing: true })).toEqual([{ label: 'Re-sing these lines (2)', indexes: [0, 1], disabled: SING_RUNNING }]);
+    expect(SING_RUNNING).toBe('Sing is running');
+  });
+});

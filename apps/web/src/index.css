@@ -1153,6 +1153,17 @@ body {
   letter-spacing: -0.015em;
 }
 
+/* Lead lines changed since they were sung (line takes): the grey of clips that do not play (layout.ts SILENT_CLIP_COLOR). */
+.score-sheet .cs-note-stale,
+.score-sheet .cs-note-stale * {
+  fill: #8a8d96 !important;
+  stroke: #8a8d96;
+}
+.score-sheet text.cs-note-stale,
+.score-sheet .cs-note-stale text,
+.score-sheet .cs-note-stale tspan {
+  stroke: none;
+}
 /* Score view: notes sounding at the playhead (abcjs sets fills inline). */
 .score-sheet .cs-note-on,
 .score-sheet .cs-note-on * {

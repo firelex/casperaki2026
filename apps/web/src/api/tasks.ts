@@ -31,7 +31,7 @@ export type AceHears = 'song' | 'chordsAndDrums';
  *  assistant start (the brain's JobRequest, apps/brain/src/tasks/tasks.ts). */
 export type JobRequest =
   | { readonly kind: 'writeLyrics'; readonly types?: readonly string[]; readonly about?: string }
-  | { readonly kind: 'sing'; readonly singerId: string; readonly sections?: readonly string[] }
+  | { readonly kind: 'sing'; readonly singerId: string; readonly sections?: readonly string[]; readonly lines?: readonly SingLines[] }
   | { readonly kind: 'writeRapLyrics'; readonly style: string; readonly sections: readonly string[] }
   | { readonly kind: 'transcribeTrack'; readonly track: string }
   | { readonly kind: 'vocalFx'; readonly place?: readonly PlaceMoment[] }
@@ -48,6 +48,13 @@ export type JobRequest =
       readonly rapWords?: Readonly<Record<string, string>>;
       readonly hears?: AceHears;
     };
+/** A lines re-sing's choice in one section (docs/superpowers/specs/2026-12-11-line-takes-design.md): indexes into the
+ *  section's current sung lines (song-schema currentLines). */
+export interface SingLines {
+  readonly section: string;
+  readonly indexes: readonly number[];
+}
+
 export type TaskKind = 'writeLyrics' | 'writeRapLyrics' | 'sing' | 'transcribe' | 'transcribeTrack' | 'cleanTrack' | 'aceLayer' | 'addSinger' | 'speakingVoice' | 'avatarBuild' | 'castingScript' | 'castingPerformance' | 'castingSoundtrack' | 'castingVideo' | 'vocalFx';
 export type TaskState = 'running' | 'ready' | 'done' | 'failed';
 
@@ -101,8 +108,10 @@ export const tasksApi = {
   /** Write lyrics: of these section kinds only, the others keeping their words (none: every kind); `about`: what the
    *  song is about (the brain keeps it for later rewrites; none: the kept one, or a drawn situation). */
   start: (kind: 'writeLyrics', songId: string, song: Song, types?: readonly string[], about?: string) => startRequest(songId, song, { kind, ...(types ? { types } : {}), ...(about ? { about } : {}) }),
-  /** Sing with a singer (singersApi.list), the chosen sections only (the others keep their takes). */
-  startSing: (songId: string, song: Song, singerId: string, sections: readonly string[]) => startRequest(songId, song, { kind: 'sing', singerId, sections }),
+  /** Sing with a singer (singersApi.list), the chosen sections only (the others keep their takes); `lines`: only these
+   *  lines of those sections sung again (a lines re-sing), `sections` then naming exactly their sections. */
+  startSing: (songId: string, song: Song, singerId: string, sections: readonly string[], lines?: readonly SingLines[]) =>
+    startRequest(songId, song, { kind: 'sing', singerId, sections, ...(lines !== undefined ? { lines } : {}) }),
   /** Write rap lyrics: the language model writes the words of `sections` in `style` (result { rapLyrics }). */
   startWriteRapLyrics: (songId: string, song: Song, style: string, sections: readonly string[]) => startRequest(songId, song, { kind: 'writeRapLyrics', style, sections }),
   /** Add vocal FX: word-painting effects on the lead vocal's fresh sung takes (result: VocalFxResultSchema); `place`:

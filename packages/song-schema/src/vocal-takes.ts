@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import { vocalTakeCanonical } from './vocal-take-input.js';
-import { lineCanonical, sectionCanonicalForLines, staleLinesWith } from './line-takes.js';
+import { isTakeFreshWith, lineCanonical, sectionCanonicalForLines, staleLinesWith } from './line-takes.js';
 import type { SungNote } from './sung-lines.js';
 import { isOldStutter, vocalFxTakeOf, type VocalFxEffect } from './vocal-fx.js';
 import { ONSET_LEAD_SEC, ONSET_SLACK_SEC, STUTTER_GAP_BEATS, SWELL_BEATS, TAKE_DELAY_MS } from './vocal-fx-moments.js';
@@ -17,33 +17,7 @@ export function vocalTakeFingerprint(song: Song, segment: string, track: string)
 }
 
 export function isTakeFresh(song: Song, artifact: AIArtifact): boolean {
-  const at = artifact.attachedTo;
-  if (at.scope !== 'segment' || at.instrument === undefined) {
-    throw new Error(`isTakeFresh: artifact "${artifact.id}" is not attached to a segment and instrument`);
-  }
-  const stored = artifact.conditioning?.hashes?.[0];
-  if (stored === undefined) {
-    throw new Error(`isTakeFresh: artifact "${artifact.id}" has no conditioning.hashes[0] fingerprint`);
-  }
-  if (artifact.lines !== undefined) {
-    // A section whose lead cannot be read as sung (a note without a word or its phonemes) is out of date as a whole:
-    // its lines cannot be told apart until it has words again.
-    return leadHasWords(song, at.segment, at.instrument) && stored === sectionFingerprintForLines(song, at.segment, at.instrument);
-  }
-  return stored === vocalTakeFingerprint(song, at.segment, at.instrument);
-}
-
-/** Whether every vocal note of the track's lane in the section has its word and phonemes (laneSungNotes reads it). */
-function leadHasWords(song: Song, segment: string, track: string): boolean {
-  const bars = (song.arrangement[segment]?.overrides?.[track]?.bars ?? []) as unknown as readonly { notes?: Record<string, readonly unknown[] | undefined> }[];
-  return bars.every((bar) =>
-    Object.values(bar.notes ?? {}).every((evs) =>
-      (evs ?? []).every((e) => {
-        const ev = e as { type?: string; fullWord?: string; vocaloidPhonemes?: readonly string[] };
-        return ev.type !== 'vocalNote' || (Boolean(ev.fullWord) && ev.vocaloidPhonemes !== undefined && ev.vocaloidPhonemes.length > 0);
-      }),
-    ),
-  );
+  return isTakeFreshWith(song, artifact, sha256);
 }
 
 const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
