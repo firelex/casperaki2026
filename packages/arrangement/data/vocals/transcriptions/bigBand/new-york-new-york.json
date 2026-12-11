@@ -7,6 +7,60 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 110,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Signature piano riff, with vocal pickup in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Opening vocal strain."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Second strain ends at the start of the contrasting vocal."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "First contrasting strain and held cadence."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Return to the main melody and sung title cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Piano turnaround sets up the half-step rise."
+    },
+    {
+      "type": "Other",
+      "bars": 3,
+      "notes": "Riff and short title call in the new key.",
+      "key": "Eb"
+    },
+    {
+      "type": "Bridge",
+      "bars": 10,
+      "notes": "Expanded return of the contrasting strain, slowing into the title return."
+    },
+    {
+      "type": "Chorus",
+      "bars": 13,
+      "notes": "Final main strain, broadening into the written compound meter.",
+      "timeSignature": "12/8"
+    },
+    {
+      "type": "Outro",
+      "bars": 6,
+      "notes": "Extended title cadence, fermata and last piano hit."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

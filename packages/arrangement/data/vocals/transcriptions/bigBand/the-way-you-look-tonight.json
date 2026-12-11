@@ -7,6 +7,62 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano introduction before the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First statement of the main tune and first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second statement with the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Contrasting strain in G-flat and its turnaround.",
+      "key": "Gb"
+    },
+    {
+      "type": "Chorus",
+      "bars": 14,
+      "notes": "Main tune returns in the original key and leads to D.S. al Coda.",
+      "key": "Eb"
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Return to the segno for the first half of the middle strain, marked instrumental on D.S.",
+      "key": "Gb"
+    },
+    {
+      "type": "Bridge",
+      "bars": 7,
+      "notes": "Voice re-enters for the second half of the middle strain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Single coda bar before the final key change."
+    },
+    {
+      "type": "Chorus",
+      "bars": 13,
+      "notes": "Final return of the main tune, raised a semitone from its previous sung statement.",
+      "key": "E"
+    },
+    {
+      "type": "Outro",
+      "bars": 7,
+      "notes": "Wordless echo and slow concluding title cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

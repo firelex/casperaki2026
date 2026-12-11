@@ -7,6 +7,58 @@
   "mode": "major",
   "timeSignature": "2/2",
   "tempo": 129,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 5,
+      "notes": "Piano introduction including the short opening bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First title strain."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second title strain with changed lyrics."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting vocal and accompaniment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Short final title strain with the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Return to the first strain at the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second title strain on the repeat."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting strain returns."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second ending stretches the title over several bars."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Held vocal over the piano close and final accents."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

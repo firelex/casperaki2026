@@ -7,6 +7,79 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Printed piano introduction."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed verse."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Build to the first chorus pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Marked interlude with wordless vocals."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed verse."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second build with changed lyrics."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second title refrain."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "Contrasting middle passage and held cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Piano interlude moves up a whole step.",
+      "key": "Eb"
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Return of the second build in the new key."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Reduced refrain and repeated closing phrase."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Full final refrain."
+    },
+    {
+      "type": "Outro",
+      "bars": 17,
+      "notes": "Marked outro repeats the title phrase with ad-libs and a closing fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

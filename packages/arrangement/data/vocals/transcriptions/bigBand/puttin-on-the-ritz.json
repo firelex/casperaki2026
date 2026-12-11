@@ -7,6 +7,59 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 172,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano introduction in F major."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Sung prologue through the change of key signature."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First statement of the main strain at the repeat.",
+      "key": "Fm"
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second statement of the title strain."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting strain with a separate alternate lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Main strain returns with the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Return to the main strain at the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Repeat the second statement."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Use the alternate printed bridge lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final main strain with the second ending and major tonic chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

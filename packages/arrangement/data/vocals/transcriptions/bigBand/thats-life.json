@@ -7,6 +7,33 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "Short vocal pickup before the first full bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First title strain."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second title strain with changed lyrics."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting middle strain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final return of the title strain and held cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
