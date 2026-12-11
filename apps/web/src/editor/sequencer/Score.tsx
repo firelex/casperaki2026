@@ -119,6 +119,8 @@ export function Score<N extends ScoreNote>({
   dragPitch.current = onDragPitch;
   /** When a drag last ended: the click the browser sends after it is not a pick. */
   const draggedAt = useRef(0);
+  /** When abcjs last reported a click on a note (dragging on): the page's click that follows is not white space. */
+  const pickedAt = useRef(0);
   const draggable = onDragPitch !== undefined;
 
   // The notation as text: the score is engraved again only when it changes (notes handed in again unchanged, e.g. on a
@@ -150,12 +152,20 @@ export function Score<N extends ScoreNote>({
             dragging: true,
             dragColor: '#d32f2f',
             // abcjs counts steps down the staff; the score is engraved again from the edited song.
+            // abcjs takes the mouse while dragging is on: the page's click lands on the whole staff, so a click on a
+            // note (no drag) is picked here, and the page's click handler below is left the white space.
             clickListener: (_el: unknown, _tune: number, _classes: string, analysis: { selectableElement: HTMLElement }, drag: { step: number }) => {
-              if (!drag.step || !dragPitch.current) return;
-              draggedAt.current = Date.now();
-              analysis.selectableElement.removeAttribute('transform');
               const sel = analysis.selectableElement;
               const ev = timings.current.find((t) => (t.elements ?? []).some((group) => group.some((g) => g === sel || g.contains(sel) || sel.contains(g))));
+              if (!drag.step) {
+                if (!ev || !pick.current) return;
+                pickedAt.current = Date.now();
+                pick.current((ev.milliseconds * bpm) / 60_000);
+                return;
+              }
+              if (!dragPitch.current) return;
+              draggedAt.current = Date.now();
+              sel.removeAttribute('transform');
               if (!ev) throw new Error('Score: the dragged note has no timing');
               dragPitch.current((ev.milliseconds * bpm) / 60_000, -drag.step);
             },
@@ -198,7 +208,7 @@ export function Score<N extends ScoreNote>({
     lit.current = [];
     // A click on a note or its word: the beat of the timing event the clicked element belongs to.
     const onClick = (e: MouseEvent) => {
-      if (Date.now() - draggedAt.current < 400) return;
+      if (Date.now() - draggedAt.current < 400 || Date.now() - pickedAt.current < 400) return;
       if (pick.current) {
         for (let node = e.target as Element | null; node && node !== el; node = node.parentElement) {
           const ev = timings.current.find((t) => (t.elements ?? []).some((group) => group.includes(node as HTMLElement)));

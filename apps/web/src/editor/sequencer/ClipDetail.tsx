@@ -497,7 +497,7 @@ export function ClipDetail({
               className="inline-flex h-8 items-center gap-2 rounded-full border border-white/25 px-3.5 text-[13px] font-semibold text-white/85 hover:border-white/60 hover:text-white"
               title="Loop the whole snippet from its first beat (Shift+Space)"
             >
-              <span aria-hidden="true">⏮</span>From start
+              <svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3 fill-current"><rect x="1" y="1.5" width="1.8" height="9" /><path d="M11 1.5v9L3.5 6z" /></svg>From start
             </button>
           ) : null}
           {!track.isDrums ? <SoloButton solo={solo} onSolo={onSolo} locked={takeLock ?? (learn ? 'Learn plays the part on its own' : undefined)} /> : null}
