@@ -20,8 +20,10 @@ def params(**over):
     p = {"bpm": BPM, "backing_db": -9, "tighten": True,
          # verse1 sings to its last beat, and chorus1 starts singing 2 beats into its first bar: verse1's last note is
          # sung a beat past the bar line, and its take kept that long.
-         "sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": 2, "notes": [sung_note(0, 2, 64), sung_note(4, 4, 67)]},
-                      {"segment": "chorus1", "section_bars": 2, "rest_after_beats": None, "notes": [sung_note(0, 4, 69)]}],
+         # verse1 has two lines (a rest of two beats between its notes), chorus1 one.
+         "sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": 2, "notes": [sung_note(0, 2, 64), sung_note(4, 4, 67)],
+                       "line_of_note": [0, 1]},
+                      {"segment": "chorus1", "section_bars": 2, "rest_after_beats": None, "notes": [sung_note(0, 4, 69)], "line_of_note": [0]}],
          "backings": [{"track": "Backing vocals 1", "segment": "chorus1", "notes": [{"start": 0, "duration": 4, "midi": 65}]}],
          "voice": {"audio": str(paths.VOICE_AUDIO), "meta": str(paths.VOICE_META)}, "formant_semitones": 0}
     p.update(over)
@@ -54,10 +56,11 @@ def test_a_missing_param_is_an_error(key):
     ({"formant_semitones": 13}, "formant_semitones 13 must be within"),
     ({"backings": [{"track": "Backing vocals 1", "segment": "bridge1", "notes": [{"start": 0, "duration": 1, "midi": 60}]}]},
      "not among the sung sections"),
-    ({"sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": None, "notes": [{**sung_note(0, 1, 60), "phonemes": []}]}]},
+    ({"sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": None, "notes": [{**sung_note(0, 1, 60), "phonemes": []}], "line_of_note": [0]}]},
      "has no phonemes"),
-    ({"sections": [{"segment": "verse1", "section_bars": 2, "notes": [sung_note(0, 1, 60)]}]}, "missing 'rest_after_beats'"),
-    ({"sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": -1, "notes": [sung_note(0, 1, 60)]}]},
+    ({"sections": [{"segment": "verse1", "section_bars": 2, "notes": [sung_note(0, 1, 60)], "line_of_note": [0]}]}, "missing 'rest_after_beats'"),
+    ({"sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": None, "notes": [sung_note(0, 1, 60)]}]}, "missing 'line_of_note'"),
+    ({"sections": [{"segment": "verse1", "section_bars": 2, "rest_after_beats": -1, "notes": [sung_note(0, 1, 60)], "line_of_note": [0]}]},
      "rest_after_beats -1 must be"),
 ])
 def test_bad_params_are_errors(change, message):
@@ -107,12 +110,12 @@ def test_a_whole_run_with_the_models_stubbed(tmp_path, monkeypatch):
             self.sr = sr
             self.reports = []
 
-        def sing(self, notes, bpm, bars, section, rest_after):
+        def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None):
             assert rest_after == {"verse1": 2, "chorus1": None}[section]
+            assert only is None and kept is None  # a full sing
             # the word check sang one verse line twice (pipeline.word_check)
             self.reports = [word_check.Report("count it down", 2, "it", 0.6)] if section == "verse1" else []
-            t = np.arange(int((bars * 2 + 2) * sr)) / sr
-            return (0.3 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+            return lines_sung(notes, bars, section, only, kept)
 
         def close(self):
             pass
@@ -176,6 +179,27 @@ def test_the_singer_s_voice_is_required_and_must_exist(voice, message):
         sing.check_params(params(voice=voice))
 
 
+SUNG = []  # what the stubbed singer was asked: (section, only, kept)
+
+
+def lines_sung(notes, bars, section, only, kept, sr=24000):
+    """A stubbed Singer.sing: each line of the section a tone of its own (0.5 s at its index's second), kept lines
+    placed as given."""
+    SUNG.append((section, only, kept))
+    out = np.zeros(int((bars * 2 + 2) * sr), np.float32)
+    count = len(soulx.phrase_groups(sorted(notes, key=lambda n: n["start"])))
+    lines = []
+    for k in range(count):
+        if only is not None and k not in only:
+            a, i0 = kept[k]
+        else:
+            t = np.arange(sr // 2) / sr
+            a, i0 = (0.3 * np.sin(2 * np.pi * (440 + 110 * k) * t)).astype(np.float32), k * sr
+        out[i0:i0 + len(a)] += a[: len(out) - i0]
+        lines.append({"index": k, "start_sample": i0, "audio": a})
+    return out, lines
+
+
 def stubbed_run(tmp_path, monkeypatch, **over):
     """sing.run with SoulX and SoulX-SVC stubbed: (sing.json, the job, the lead takes the converter was given)."""
     sr = 24000
@@ -186,9 +210,8 @@ def stubbed_run(tmp_path, monkeypatch, **over):
             self.sr = sr
             self.reports = []
 
-        def sing(self, notes, bpm, bars, section, rest_after):
-            t = np.arange(int((bars * 2 + 2) * sr)) / sr
-            return (0.3 * np.sin(2 * np.pi * 440 * t) * (1 + 0.5 * np.sin(2 * np.pi * 3 * t))).astype(np.float32)
+        def sing(self, notes, bpm, bars, section, rest_after, only=None, kept=None):
+            return lines_sung(notes, bars, section, only, kept)
 
         def close(self):
             pass
@@ -210,6 +233,7 @@ def stubbed_run(tmp_path, monkeypatch, **over):
     monkeypatch.setattr(sing, "_device", lambda: "cpu")
     monkeypatch.setattr(sing, "_release", lambda: None)
     job = FakeJob()
+    SUNG.clear()
     sing.run(params(**over), tmp_path, job)
     return json.loads((tmp_path / "sing.json").read_text()), job, given
 
@@ -267,3 +291,101 @@ def test_no_formant_shift_leaves_the_takes_alone(tmp_path, monkeypatch):
     monkeypatch.setattr(formant, "shift", lambda *a: pytest.fail("shifted a take with formant_semitones 0"))
     _, job, _ = stubbed_run(tmp_path, monkeypatch)
     assert not any(step == "formant" for step, _ in job.steps)
+
+
+# Line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md): each sung line kept as its own recording.
+
+def with_section(seg, **over):
+    """params() with section `seg` changed."""
+    p = params()
+    p["sections"] = [{**s, **over} if s["segment"] == seg else s for s in p["sections"]]
+    return p
+
+
+def test_line_indexes_must_match_the_service_grouping():
+    with pytest.raises(ValueError, match=r"section verse1: note 2 \(beat 4\) is in line 0, but the service sings it in line 1"):
+        sing.check_params(with_section("verse1", line_of_note=[0, 0]))
+    with pytest.raises(ValueError, match="section verse1: line_of_note has 1 entries for 2 notes"):
+        sing.check_params(with_section("verse1", line_of_note=[0]))
+    p = sing.check_params(params())
+    assert p["leads"][0]["lines"] == 2 and p["leads"][0]["only"] is None and p["leads"][0]["kept"] is None
+
+
+def test_a_word_held_over_a_line_boundary_cannot_be_split_into_lines():
+    # A held note ("-", same pitch, straight on) at bar 5: the service's grouping starts a new line there, but SoulX
+    # sings the held note as one longer note with the word before it, in the first line.
+    notes = [sung_note(12, 4, 64, "la"), sung_note(16, 2, 64, "-")]
+    with pytest.raises(ValueError, match="section verse1: .*sung as one phrase across lines 0 and 1"):
+        sing.check_params(with_section("verse1", section_bars=8, notes=notes, line_of_note=[0, 1]))
+
+
+def kept_file(tmp_path, name, audio, sr=24000):
+    path = tmp_path / name
+    sf.write(path, audio, sr, subtype="FLOAT")
+    return str(path)
+
+
+def test_kept_lines_must_cover_every_line_not_sung(tmp_path):
+    a = np.zeros(100, np.float32)
+    f = kept_file(tmp_path, "line0.wav", a)
+    with pytest.raises(ValueError, match="section verse1: line 0 is neither sung nor kept"):
+        sing.check_params(with_section("verse1", sing_lines=[1], kept_lines=[]))
+    with pytest.raises(ValueError, match="section verse1: line 1 is both sung and kept"):
+        sing.check_params(with_section("verse1", sing_lines=[1], kept_lines=[{"index": 0, "file": f, "start_sample": 0},
+                                                                               {"index": 1, "file": f, "start_sample": 0}]))
+    with pytest.raises(ValueError, match="section verse1: missing 'kept_lines'"):
+        sing.check_params(with_section("verse1", sing_lines=[1]))
+    with pytest.raises(ValueError, match="section verse1: kept_lines without sing_lines"):
+        sing.check_params(with_section("verse1", kept_lines=[]))
+    with pytest.raises(ValueError, match="section verse1: sing_lines .*line 2"):
+        sing.check_params(with_section("verse1", sing_lines=[2], kept_lines=[{"index": 0, "file": f, "start_sample": 0},
+                                                                               {"index": 1, "file": f, "start_sample": 0}]))
+    with pytest.raises(ValueError, match="section verse1: kept line 0's file 'line0.wav' is not an existing absolute file path"):
+        sing.check_params(with_section("verse1", sing_lines=[1], kept_lines=[{"index": 0, "file": "line0.wav", "start_sample": 0}]))
+    with pytest.raises(ValueError, match="section verse1: kept line 0's start_sample -1 must be"):
+        sing.check_params(with_section("verse1", sing_lines=[1], kept_lines=[{"index": 0, "file": f, "start_sample": -1}]))
+    p = sing.check_params(with_section("verse1", sing_lines=[1], kept_lines=[{"index": 0, "file": f, "start_sample": 7}]))
+    assert p["leads"][0]["only"] == {1} and p["leads"][0]["kept"] == {0: (f, 7)}
+
+
+def test_every_line_is_written_as_its_own_file(tmp_path, monkeypatch):
+    out, job, _ = stubbed_run(tmp_path, monkeypatch)
+    leads = {t["segment"]: t for t in out["takes"] if t["track"] == "Vocal"}
+    assert [x["file"] for x in leads["verse1"]["lines"]] == ["verse1_line0.wav", "verse1_line1.wav"]
+    assert [x["file"] for x in leads["chorus1"]["lines"]] == ["chorus1_line0.wav"]
+    for t in leads.values():
+        for x in t["lines"]:
+            audio, rate = sf.read(tmp_path / x["file"])
+            assert rate == x["sample_rate"] == 24000 and audio.ndim == 1
+            assert x["start_sample"] == x["index"] * 24000
+            assert np.allclose(audio, 0.3 * np.sin(2 * np.pi * (440 + 110 * x["index"]) * np.arange(12000) / 24000), atol=1e-6)
+    assert not any("lines" in t for t in out["takes"] if t["track"] != "Vocal")
+    soulx_files = dict(job.steps)["soulx:verse1"]
+    assert "verse1_line0.wav" in soulx_files and "verse1_line1.wav" in soulx_files
+
+
+def test_only_the_chosen_lines_are_sung_and_kept_lines_are_copied(tmp_path, monkeypatch):
+    kept_dir = tmp_path / "kept"
+    kept_dir.mkdir()
+    a0 = np.linspace(-0.2, 0.2, 5000, dtype=np.float32)
+    f = kept_file(kept_dir, "old_line0.wav", a0)
+    work = tmp_path / "job"
+    work.mkdir()
+    out, _, _ = stubbed_run(work, monkeypatch, **{"sections": with_section(
+        "verse1", sing_lines=[1], kept_lines=[{"index": 0, "file": f, "start_sample": 300}])["sections"]})
+    section, only, kept = SUNG[0]
+    assert section == "verse1" and only == {1} and set(kept) == {0}
+    assert kept[0][1] == 300 and np.array_equal(kept[0][0], a0)  # read as written, sample for sample
+    assert SUNG[1][1:] == (None, None)  # chorus1 sung whole
+    lines = {t["segment"]: t["lines"] for t in out["takes"] if t["track"] == "Vocal"}["verse1"]
+    assert lines[0] == {"index": 0, "file": "verse1_line0.wav", "start_sample": 300, "sample_rate": 24000}
+    assert (work / "verse1_line0.wav").read_bytes() == (kept_dir / "old_line0.wav").read_bytes()
+
+
+def test_a_kept_line_at_another_sample_rate_is_an_error(tmp_path, monkeypatch):
+    f = kept_file(tmp_path, "old_line0.wav", np.zeros(100, np.float32), sr=44100)
+    work = tmp_path / "job"
+    work.mkdir()
+    with pytest.raises(ValueError, match="section verse1: kept line 0 .* is 44100 Hz mono WAV, the singer sings at 24000 Hz mono WAV"):
+        stubbed_run(work, monkeypatch, **{"sections": with_section(
+            "verse1", sing_lines=[1], kept_lines=[{"index": 0, "file": f, "start_sample": 0}])["sections"]})

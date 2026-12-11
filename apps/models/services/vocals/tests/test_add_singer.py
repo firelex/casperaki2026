@@ -83,7 +83,7 @@ def stubs(monkeypatch):
                 t = np.arange(b - a) / self.sr
                 y[a:b] = 0.3 * np.sin(2 * np.pi * 440 * 2 ** ((n["midi"] - 69) / 12) * t)
             state.notes = notes
-            return y
+            return y, [{"index": 0, "start_sample": 0, "audio": y}]
 
         def close(self):
             pass

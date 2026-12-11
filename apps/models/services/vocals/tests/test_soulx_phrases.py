@@ -172,7 +172,7 @@ def test_every_phrase_ends_on_a_rest_so_its_last_sound_is_sung(monkeypatch):
     singer.config = type("C", (), {"infer": type("I", (), {"n_steps": 1, "cfg": 1})()})()
     monkeypatch.setattr(rp, "line_bpm", lambda beats, bpm: bpm)  # sung at the song's tempo: this test is about the phrase's end
     notes = [n(0, 1, 60), n(1, 1, 62), n(8, 1, 64, "voice", ("v", "oy1", "s"))]
-    out = singer.sing(notes, BPM, 4, "test")
+    out, _ = singer.sing(notes, BPM, 4, "test")
     assert len(seen) == 2
     for meta in seen:
         assert meta["phoneme"].split()[-1] == "<SP>"
@@ -213,3 +213,64 @@ def test_no_stop_break_on_short_notes_before_consonants_or_inside_a_word():
     held = [n(0, 3, 60, word="Week", phonemes=("w", "iy1", "k")), n(3, 1, 60, word="-", phonemes=("w", "iy1", "k"))]
     for notes in (short, cons, held):
         assert "<SP>" not in soulx.phrases(notes, BPM, 16)[0]["phoneme"][1:]
+
+
+def test_only_chosen_lines_are_sung_and_kept_lines_are_placed_unchanged(monkeypatch):
+    """Line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md): only the lines asked for are sung; every
+    other line is its kept recording, added at its start sample as it is, never processed again. Every line comes back
+    as its own recording (as placed, after the stretch) with its start sample."""
+    import numpy as np
+
+    infers = []
+
+    class DP:
+        def process(self, meta, audio):
+            return meta
+
+    class Model:
+        def infer(self, batch, **kw):
+            import torch
+            infers.append(batch["target"]["phoneme"])
+            d = sum(float(x) for x in batch["target"]["duration"].split())
+            return torch.full((int(d * 100),), 0.1)
+
+    singer = object.__new__(soulx.Singer)
+    singer.sr, singer.dp, singer.model, singer.prompt = 100, DP(), Model(), None
+    singer.scorer = ClearScorer()
+    singer.syllables = ClearSyllables()
+    singer.config = type("C", (), {"infer": type("I", (), {"n_steps": 1, "cfg": 1})()})()
+    monkeypatch.setattr(rp, "line_bpm", lambda beats, bpm: bpm)
+    notes = [n(0, 1, 60), n(1, 1, 62), n(8, 1, 64)]  # line 0: beats 0-2; line 1: beat 8 (4 s)
+    a0 = np.linspace(-0.5, 0.5, 150, dtype=np.float32)  # 1.5 s, over before line 1 starts
+    s0 = 10
+    out, lines = singer.sing(notes, BPM, 4, "verse1", None, only={1}, kept={0: (a0, s0)})
+    assert len(infers) == 1  # line 1 only
+    assert np.array_equal(out[s0:s0 + len(a0)], a0)
+    assert [x["index"] for x in lines] == [0, 1]
+    assert lines[0]["start_sample"] == s0 and np.array_equal(lines[0]["audio"], a0)
+    sung = lines[1]
+    assert sung["start_sample"] == int(3.75 * 100)  # its breath before beat 8
+    assert np.array_equal(out[sung["start_sample"]:sung["start_sample"] + len(sung["audio"])], sung["audio"][: len(out) - sung["start_sample"]])
+    # A full sing returns every line too, all sung.
+    infers.clear()
+    full, every = singer.sing(notes, BPM, 4, "verse1", None)
+    assert len(infers) == 2 and [x["index"] for x in every] == [0, 1]
+    rebuilt = np.zeros_like(full)
+    for x in every:
+        rebuilt[x["start_sample"]:x["start_sample"] + len(x["audio"])] += x["audio"][: len(full) - x["start_sample"]]
+    assert np.array_equal(rebuilt, full)
+
+
+@pytest.mark.parametrize("only, kept, message", [
+    ({1}, {}, "line 0 is neither sung nor kept"),
+    ({1}, {0: "x", 1: "y"}, "line 1 is both sung and kept"),
+    ({2}, None, "line 2"),
+    (None, {0: "x"}, "kept lines without lines to sing"),
+])
+def test_lines_to_sing_and_kept_lines_must_cover_the_section_once(only, kept, message):
+    singer = object.__new__(soulx.Singer)
+    singer.sr = 100
+    import numpy as np
+    kept = None if kept is None else {k: (np.zeros(10, np.float32), 0) for k in kept}
+    with pytest.raises(ValueError, match=f"verse1: .*{message}"):
+        singer.sing([n(0, 1, 60), n(8, 1, 64)], BPM, 4, "verse1", None, only=only, kept=kept)

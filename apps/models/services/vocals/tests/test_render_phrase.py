@@ -148,7 +148,7 @@ def test_sing_places_phrases_on_song_tempo():
     bpm, bars = 118.0, 8
     # Two phrases, one per 4-bar line.
     notes = [n(0.0, 1.0), n(1.0, 2.0), n(16.0, 1.0), n(17.0, 2.0)]
-    y = stub_singer().sing(notes, bpm, bars, "verse1")
+    y, _ = stub_singer().sing(notes, bpm, bars, "verse1")
     assert len(y) == pytest.approx(int((bars * 4 * 60 / bpm + soulx.TAIL_S) * SR), abs=2)
     got = click_times(y, n=2)
     for g, beat in zip(got, (0.0, 16.0)):
@@ -158,7 +158,7 @@ def test_sing_places_phrases_on_song_tempo():
 def test_sing_slow_song_is_not_stretched(monkeypatch):
     called = []
     monkeypatch.setattr(rp, "stretch_to", lambda *a: called.append(a))
-    y = stub_singer().sing([n(0.0, 1.0), n(1.0, 2.0)], 90.0, 4, "verse1")
+    y, _ = stub_singer().sing([n(0.0, 1.0), n(1.0, 2.0)], 90.0, 4, "verse1")
     assert called == []
     assert len(y) == int((4 * 4 * 60 / 90 + soulx.TAIL_S) * SR)
 
@@ -167,7 +167,7 @@ def test_sing_plays_every_phrase_to_its_end_then_stops_without_a_fade():
     """Owner 2026-12-11: "we need to play every line until its end or shorten it so it fits, but we can't fade"."""
     bpm, bars = 118.0, 8
     notes = [n(0.0, 1.0), n(1.0, 2.0), n(16.0, 1.0), n(17.0, 2.0)]
-    y = stub_singer().sing(notes, bpm, bars, "verse1")
+    y, _ = stub_singer().sing(notes, bpm, bars, "verse1")
     beat = 60 / bpm
     # Phrase 1's last note is written to beat 3 and sung on (coda) to beat 4: full up to its end, silent 20 ms later.
     assert db(y[int((4 * beat - 0.06) * SR): int((4 * beat - 0.01) * SR)]) > db(y[int(1.0 * beat * SR): int(2.0 * beat * SR)]) - 3
@@ -197,7 +197,7 @@ def test_each_line_is_sung_at_its_own_tempo_and_placed_on_the_song_s_beat():
     real = s.model.infer
     s.model.infer = lambda inputs, **kw: (seen.append([float(d) for d in inputs["target"]["duration"].split()]), real(inputs, **kw))[1]
     notes = [n(0.0, 0.5), n(0.5, 0.5), n(1.0, 0.5), n(1.5, 0.5), n(16.0, 1.0), n(17.0, 1.0), n(18.0, 1.0)]
-    y = s.sing(notes, bpm, bars, "verse1")
+    y, _ = s.sing(notes, bpm, bars, "verse1")
     assert seen[0][1] == pytest.approx(0.4, abs=1e-4)          # an eighth at 75 bpm (after the warm-up; the score is written to 4 places)
     assert seen[1][1] == pytest.approx(60 / 128, abs=1e-4)     # a quarter at 128 bpm (after the breath before the line)
     assert len(y) == pytest.approx(int((bars * 4 * 60 / bpm + soulx.TAIL_S) * SR), abs=2)
@@ -215,7 +215,7 @@ def test_every_line_gets_a_second_of_silence_before_it_and_still_starts_on_its_b
     real = s.model.infer
     s.model.infer = lambda inputs, **kw: (seen.append(inputs["target"]["phoneme"].split()[0:1] + [float(d) for d in inputs["target"]["duration"].split()][0:1]), real(inputs, **kw))[1]
     notes = [n(0.0, 1.0), n(1.0, 2.0), n(16.0, 1.0), n(17.0, 2.0)]
-    y = s.sing(notes, bpm, bars, "verse1")
+    y, _ = s.sing(notes, bpm, bars, "verse1")
     assert soulx.WARM_UP_S == 1.0
     for first, lead in seen:
         assert first == "<SP>" and lead == pytest.approx(soulx.WARM_UP_S, abs=1e-4)

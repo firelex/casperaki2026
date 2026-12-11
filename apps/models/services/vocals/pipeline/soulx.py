@@ -75,18 +75,18 @@ def tail_beats(notes, section_beats, rest_after) -> float:
 
 def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "section", song_bpm=None):
     """SoulX score phrases: [{"start" (seconds from the section start), "phoneme", "duration" (s), "pitch" (MIDI,
-    0 for a rest), "type" (1 rest, 2 note)}]. notes: [{"start", "duration" (beats), "midi", "phonemes"}]; rest_after:
+    0 for a rest), "type" (1 rest, 2 note), "notes" (the indexes in `notes` of the notes the phrase sings)}]. notes: [{"start", "duration" (beats), "midi", "phonemes"}]; rest_after:
     beats from the section end to the next section's first sung note (None: nothing is sung after); song_bpm: the
     song's tempo when the phrases are laid out at another (a line sung at its own tempo), None when bpm is it."""
     beat_s = 60.0 / float(bpm)
     stop_break = STOP_BREAK_S * float(bpm if song_bpm is None else song_bpm) / 60.0  # in beats
     ns = []
-    for n in sorted(notes, key=lambda n: n["start"]):
+    for src, n in sorted(enumerate(notes), key=lambda t: t[1]["start"]):
         if not n.get("phonemes"):
             raise ValueError(f"{section}: the note at beat {n['start']:g} has no phonemes")
         start = float(n["start"])
         ns.append({"bar": int(start // 4), "start": start, "end": start + float(n["duration"]), "beats": float(n["duration"]), "word": str(n.get("word", "")),
-                   "midi": int(n["midi"]), "phones": "en_" + "-".join(p.upper() for p in n["phonemes"])})
+                   "midi": int(n["midi"]), "phones": "en_" + "-".join(p.upper() for p in n["phonemes"]), "src": [src]})
     # A word over several notes is given whole on each of them, its first note a note (type 2) and the rest its
     # continuation (type 3), as in SoulX's own scores (example/audio/en_target.json: "beautiful" on two notes as
     # en_B-Y-UW1-T-AH0-F-AH0-L twice, types 2 and 3). A syllable by itself ("Head-" as HH-EH1, "phones" as
@@ -116,6 +116,7 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
         if p is not None and x["wid"] == p["wid"] and x["midi"] == p["midi"] and x["start"] <= p["end"] + 1e-9:
             p["end"] = max(p["end"], x["end"])
             p["beats"] += x["beats"]
+            p["src"] = p["src"] + x["src"]
             if x["word"] != "-":
                 p["word"] = (p["word"][:-1] if p["word"].endswith("-") else p["word"]) + x["word"]
             continue
@@ -183,7 +184,7 @@ def phrases(notes, bpm, section_beats, *, rest_after=None, section: str = "secti
             end = e * beat_s
         out.append({"start": first - (lead if lead >= MIN_REST_SEC else 0), "phoneme": ph, "duration": du,
                     "pitch": pi, "type": ty, "text": word_check.phrase_text([x for x in g if "word" in x]),
-                    "beats": [x["beats"] for x in g if "beats" in x]})
+                    "beats": [x["beats"] for x in g if "beats" in x], "notes": [i for x in g for i in x.get("src", [])]})
         prev_end = end
     return out
 
@@ -224,18 +225,47 @@ class Singer:
         self.syllables = syllable_check.SyllableChecker(device)
         self.reports: list[word_check.Report] = []
 
-    def sing(self, notes, bpm, bars: int, section: str, rest_after=None) -> np.ndarray:
+    def sing(self, notes, bpm, bars: int, section: str, rest_after=None, only: set[int] | None = None,
+             kept: dict[int, tuple[np.ndarray, int]] | None = None) -> tuple[np.ndarray, list[dict]]:
         """The section sung (mono, self.sr) at the song's tempo, every phrase placed at its time; bars * 4 beats +
-        TAIL_S long. rest_after: beats from the section end to the next section's first sung note (None: nothing is
-        sung after). Every line is sung at its own tempo (rp.line_bpm) and stretched back to the song's. Every
-        phrase ends in a release (rp.release), its last note compressed first when the next phrase is close
-        (rp.fit_last_note)."""
+        TAIL_S long, and its lines: [{"index", "start_sample", "audio"}], a line's recording as placed in the section
+        (after the stretch, before anything done to the whole section). A line is a phrase (phrase_groups), its index
+        its place in the section. rest_after: beats from the section end to the next section's first sung note (None:
+        nothing is sung after). Every line is sung at its own tempo (rp.line_bpm) and stretched back to the song's.
+        Every phrase ends in a release (rp.release), its last note compressed first when the next phrase is close
+        (rp.fit_last_note).
+        only: the lines to sing (None: every line); kept: every other line's recording and start sample, added to the
+        section as it is, sample for sample (docs/superpowers/specs/2026-12-11-line-takes-design.md)."""
         bpm = float(bpm)
         out = np.zeros(int((bars * 4 * 60.0 / bpm + TAIL_S) * self.sr), dtype=np.float32)
         at_song = phrases(notes, bpm, bars * 4, rest_after=rest_after, section=section)
+        if only is None:
+            if kept is not None:
+                raise ValueError(f"{section}: kept lines without lines to sing")
+        else:
+            kept = {} if kept is None else kept
+            for k in sorted(set(only) | set(kept)):
+                if not 0 <= k < len(at_song):
+                    raise ValueError(f"{section}: line {k} is not among the section's {len(at_song)} lines")
+            for k in range(len(at_song)):
+                if k in only and k in kept:
+                    raise ValueError(f"{section}: line {k} is both sung and kept")
+                if k not in only and k not in kept:
+                    raise ValueError(f"{section}: line {k} is neither sung nor kept")
         by_tempo: dict[float, list] = {}
         self.reports = []
+        lines = []
         for k, q0 in enumerate(at_song):
+            if only is not None and k not in only:
+                # A kept line: placed as it was recorded, never processed again.
+                a, i0 = kept[k]
+                if a.ndim != 1 or a.dtype != np.float32:
+                    raise ValueError(f"{section}: kept line {k} must be mono float32 audio, got {a.dtype} of shape {a.shape}")
+                if not 0 <= i0 < len(out):
+                    raise ValueError(f"{section}: kept line {k} starts at sample {i0}, outside the section's {len(out)} samples")
+                out[i0:i0 + len(a)] += a[: len(out) - i0]
+                lines.append({"index": k, "start_sample": int(i0), "audio": a})
+                continue
             # The line at its own tempo (rp.line_bpm): its phrases laid out at that tempo, this one sung.
             sung = rp.line_bpm(q0["beats"], bpm)
             if sung not in by_tempo:
@@ -324,9 +354,10 @@ class Singer:
             if i0 >= len(out):
                 raise ValueError(f"{section}: a phrase starts after the section ends")
             out[i0:i0 + len(a)] += a[: len(out) - i0]
+            lines.append({"index": k, "start_sample": i0, "audio": a})
         if not np.any(np.abs(out) > 1e-3):
             raise RuntimeError(f"{section}: SoulX sang nothing")
-        return out
+        return out, lines
 
     def close(self):
         self.model = None

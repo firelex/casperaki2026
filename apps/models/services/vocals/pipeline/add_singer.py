@@ -325,7 +325,7 @@ def run(params: dict, out_dir, job):
     notes = test_notes(meta)
     singer = Singer(device, ref_path, out / "voice.json")
     try:
-        raw = singer.sing(notes, TEST_BPM, TEST_BARS, "the test line")
+        raw, _ = singer.sing(notes, TEST_BPM, TEST_BARS, "the test line")
         raw_sr = singer.sr
     finally:
         singer.close()

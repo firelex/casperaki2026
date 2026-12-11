@@ -13,14 +13,21 @@
 
 params = {"bpm", "backing_db" (dB, negative: the backings under the lead), "formant_semitones" (the singer's formant
 shift made on every take before the chain, pipeline.formant; 0 = none),
-"sections": [{"segment", "section_bars", "notes": [SungNote]}] (each section sung, notes in song order),
+"sections": [{"segment", "section_bars", "rest_after_beats", "notes": [SungNote], "line_of_note": [int] (each note's
+line, the brain's sungLines index; checked against this service's grouping, soulx.phrase_groups), optional
+"sing_lines": [int] (sing only these lines) with "kept_lines": [{"index", "file" (absolute path, 24 kHz mono WAV, a
+line recording of an earlier sing), "start_sample"}] (every other line)}] (each section sung, notes in song order),
 "backings": [{"track", "segment" (one of the sections), "notes": [{"start", "duration", "midi"}]}]}.
 A SungNote is {"start", "duration" (beats from the section start), "midi" (sung pitch), "word", "phonemes"}.
 Every key is required.
 
 Writes sing.json = {"takes": [{"segment", "track", "kind": "soulx-vocal", "file" (a name in this job's folder, listed
 by the levels step), "durationSeconds", "variants": {"dry", "loose", "looseDry"} (file names: the take without the
-vocal chain, as sung, and as sung without the chain; loose ones only when tightening)}]}.
+vocal chain, as sung, and as sung without the chain; loose ones only when tightening), and on lead takes "lines":
+[{"index", "file" (<segment>_line<k>.wav, SoulX's rate, mono), "start_sample", "sample_rate"}] (every line of the section
+as placed in it before tightening, formant shift and chain; kept lines copied as given)}]}.
+Line takes: docs/superpowers/specs/2026-12-11-line-takes-design.md. A section is built from its line recordings, then
+tightened, re-pitched for its backings, formant-shifted, chained and levelled as a whole.
 
 Steps, in model order (one model on the GPU at a time, released after its phase): soulx:<segment> (SoulX sings the
 lead), harmony:<track>:<segment> (the lead re-pitched to the backing line), then on the CPU chain:<segment> /
@@ -32,6 +39,7 @@ import gc
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -39,7 +47,7 @@ import soundfile as sf
 
 from . import chain, formant, levels, tighten, word_check
 from . import render_phrase as rp
-from .soulx import tail_beats
+from .soulx import phrase_groups, phrases, tail_beats
 
 OUT_SR = 44100
 LEAD_TRACK = "Vocal"
@@ -47,7 +55,8 @@ KIND = "soulx-vocal"
 REQUIRED = ("bpm", "backing_db", "tighten", "sections", "backings", "voice", "formant_semitones")
 # A formant shift raises or lowers a voice by at most this many semitones (the cartoon singer: +3).
 MAX_FORMANT_SEMITONES = 12
-SECTION_KEYS = ("segment", "section_bars", "rest_after_beats", "notes")
+SECTION_KEYS = ("segment", "section_bars", "rest_after_beats", "notes", "line_of_note")
+KEPT_LINE_KEYS = ("index", "file", "start_sample")
 BACKING_KEYS = ("track", "segment", "notes")
 SUNG_NOTE_KEYS = ("start", "duration", "midi", "word", "phonemes")
 PITCH_NOTE_KEYS = ("start", "duration", "midi")
@@ -72,6 +81,73 @@ def _check_notes(notes, keys, what: str) -> None:
                 raise ValueError(f"{what}: note {i} lacks {k!r}")
         if "phonemes" in keys and not n["phonemes"]:
             raise ValueError(f"{what}: note {i} ({n['word']!r}) has no phonemes")
+
+
+def _is_int(x) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
+def _check_lines(s: dict, bpm: float, bars: int, rest_after, what: str) -> tuple[int, set | None, dict | None]:
+    """A section's lines: (how many, the lines to sing (None: all), the kept lines {index: (file, start_sample)} (None
+    when all are sung)). line_of_note must be this service's grouping (soulx.phrase_groups), and every phrase SoulX
+    sings must be one line."""
+    notes, line_of_note = s["notes"], s["line_of_note"]
+    if not isinstance(line_of_note, list) or len(line_of_note) != len(notes):
+        count = len(line_of_note) if isinstance(line_of_note, list) else line_of_note
+        raise ValueError(f"{what}: line_of_note has {count} entries for {len(notes)} notes")
+    order = sorted(range(len(notes)), key=lambda i: notes[i]["start"])
+    position = {id(notes[i]): i for i in order}
+    expected = [0] * len(notes)
+    groups = phrase_groups([notes[i] for i in order])
+    for k, g in enumerate(groups):
+        for x in g:
+            expected[position[id(x)]] = k
+    for i, (got, want) in enumerate(zip(line_of_note, expected)):
+        if not _is_int(got) or got != want:
+            raise ValueError(f"{what}: note {i + 1} (beat {notes[i]['start']:g}) is in line {got!r}, but the service sings "
+                             f"it in line {want}")
+    for k, ph in enumerate(phrases(notes, bpm, bars * 4, rest_after=rest_after, section=what)):
+        lines = sorted({expected[i] for i in ph["notes"]})
+        if lines != [k]:
+            raise ValueError(f"{what}: {ph['text']!r} is sung as one phrase across lines {' and '.join(map(str, lines))}: "
+                             f"a word held on at the same pitch over a line boundary cannot be split into lines")
+    count = len(groups)
+    if "sing_lines" not in s:
+        if "kept_lines" in s:
+            raise ValueError(f"{what}: kept_lines without sing_lines")
+        return count, None, None
+    sing_lines = s["sing_lines"]
+    if not isinstance(sing_lines, list) or not sing_lines or not all(_is_int(k) for k in sing_lines):
+        raise ValueError(f"{what}: sing_lines must be a non-empty list of line indexes, got {sing_lines!r}")
+    if len(set(sing_lines)) != len(sing_lines):
+        raise ValueError(f"{what}: sing_lines names a line twice: {sing_lines}")
+    for k in sing_lines:
+        if not 0 <= k < count:
+            raise ValueError(f"{what}: sing_lines names line {k}, but the section has {count} lines (0 to {count - 1})")
+    kept_lines = _required(s, "kept_lines", what)
+    if not isinstance(kept_lines, list):
+        raise ValueError(f"{what}: kept_lines must be a list, got {kept_lines!r}")
+    kept = {}
+    for x in kept_lines:
+        for key in KEPT_LINE_KEYS:
+            _required(x, key, f"{what}: a kept line")
+        k, path, start = x["index"], x["file"], x["start_sample"]
+        if not _is_int(k) or not 0 <= k < count:
+            raise ValueError(f"{what}: kept line {k!r} is not one of the section's {count} lines")
+        if k in kept:
+            raise ValueError(f"{what}: line {k} is kept twice")
+        if not isinstance(path, str) or not os.path.isabs(path) or not os.path.isfile(path):
+            raise ValueError(f"{what}: kept line {k}'s file {path!r} is not an existing absolute file path")
+        if not _is_int(start) or start < 0:
+            raise ValueError(f"{what}: kept line {k}'s start_sample {start!r} must be a whole number of samples, 0 or more")
+        kept[k] = (path, start)
+    only = set(sing_lines)
+    for k in range(count):
+        if k in only and k in kept:
+            raise ValueError(f"{what}: line {k} is both sung and kept")
+        if k not in only and k not in kept:
+            raise ValueError(f"{what}: line {k} is neither sung nor kept")
+    return count, only, kept
 
 
 def check_params(params: dict) -> dict:
@@ -110,11 +186,13 @@ def check_params(params: dict) -> dict:
         if rest_after is not None and (isinstance(rest_after, bool) or not isinstance(rest_after, (int, float)) or rest_after < 0):
             raise ValueError(f"{what}: rest_after_beats {rest_after} must be a number of beats, 0 or more, or null")
         _check_notes(s["notes"], SUNG_NOTE_KEYS, what)
+        line_count, only, kept = _check_lines(s, bpm, bars, rest_after, what)
         # The section's last phrase may be sung past the bar line, into the rest before the next sung note
         # (pipeline.soulx): its takes are kept that much longer.
         tail = tail_beats(s["notes"], bars * 4, rest_after)
         item = {"segment": seg, "track": LEAD_TRACK, "what": f"the lead of {seg}", "bars": bars, "notes": s["notes"],
-                "rest_after": rest_after, "tail_beats": tail, "tag": seg, "take": f"take_{seg}_{_slug(LEAD_TRACK)}.wav"}
+                "rest_after": rest_after, "tail_beats": tail, "tag": seg,
+                "lines": line_count, "only": only, "kept": kept, "take": f"take_{seg}_{_slug(LEAD_TRACK)}.wav"}
         leads.append(item)
         by_segment[seg] = item
 
@@ -203,7 +281,7 @@ def run(params: dict, out_dir, job):
     bar_s = 4 * 60.0 / p["bpm"]
     device = _device()
     try:
-        sung = _sing(p, out, device, job)
+        sung, lines = _sing(p, out, device, job)
         _release()
         if p["backings"]:
             sung.update(_harmonies(p, out, device, job, sung))
@@ -260,9 +338,11 @@ def run(params: dict, out_dir, job):
                 files.append(name)
                 written[kind] = name
         main = written.pop(versions[0])
-        takes.append({"segment": item["segment"], "track": item["track"], "kind": KIND, "file": main,
-                      "durationSeconds": round(len(sf.read(out / main, always_2d=True)[0]) / OUT_SR, 3),
-                      "variants": written})
+        take = {"segment": item["segment"], "track": item["track"], "kind": KIND, "file": main,
+                "durationSeconds": round(len(sf.read(out / main, always_2d=True)[0]) / OUT_SR, 3), "variants": written}
+        if item["track"] == LEAD_TRACK:
+            take["lines"] = lines[item["tag"]]
+        takes.append(take)
     st.done(f"{len(p['backings'])} backing takes {abs(p['backing_db']):g} dB under their lead; dry and as-sung versions",
             numbers, files)
 
@@ -282,20 +362,59 @@ def _shift_formants(p, sung, versions, job) -> None:
     st.done(f"{len(p['leads']) + len(p['backings'])} takes, formants {p['formant_semitones']:+g} semitones", {}, [])
 
 
-def _sing(p, out, device, job) -> dict:
-    """tag -> {version: (the lead take, mono at SoulX's rate, its rate)} for every section: "tight" (put on the beat,
-    when tightening) and "loose" (as sung)."""
+def _kept_lines(item, sr: int) -> dict | None:
+    """A section's kept line recordings, {index: (audio, start_sample)}, read sample for sample (None: all sung)."""
+    if item["kept"] is None:
+        return None
+    kept = {}
+    for k, (path, start) in item["kept"].items():
+        info = sf.info(path)
+        if info.format != "WAV" or info.samplerate != sr or info.channels != 1:
+            raise ValueError(f"section {item['segment']}: kept line {k} ({path}) is {info.samplerate} Hz "
+                             f"{'mono' if info.channels == 1 else f'{info.channels} channels'} {info.format}, the singer "
+                             f"sings at {sr} Hz mono WAV")
+        audio, _ = sf.read(path, dtype="float32")
+        kept[k] = (audio, start)
+    return kept
+
+
+def _line_files(item, lines, sr: int, out: Path) -> list[dict]:
+    """Every line of a section written as its own file (<segment>_line<k>.wav; a kept line copied as given)."""
+    listed = []
+    for x in lines:
+        k = x["index"]
+        name = f"{item['tag']}_line{k}.wav"
+        if item["kept"] is not None and k in item["kept"]:
+            shutil.copyfile(item["kept"][k][0], out / name)
+        else:
+            sf.write(out / name, x["audio"], sr, subtype="FLOAT")
+        listed.append({"index": k, "file": name, "start_sample": int(x["start_sample"]), "sample_rate": sr})
+    if [x["index"] for x in listed] != list(range(item["lines"])):
+        raise RuntimeError(f"section {item['segment']}: the singer gave lines {[x['index'] for x in listed]}, "
+                           f"the section has {item['lines']}")
+    return listed
+
+
+def _sing(p, out, device, job) -> tuple[dict, dict]:
+    """(tag -> {version: (the lead take, mono at SoulX's rate, its rate)} for every section: "tight" (put on the beat,
+    when tightening) and "loose" (as sung); tag -> the section's line files as listed in sing.json). Only a section's
+    sing_lines are sung; its kept lines are placed as they are (soulx.Singer.sing)."""
     from .soulx import Singer
 
     job.check_cancelled()
     singer = Singer(device, Path(p["voice"]["audio"]), Path(p["voice"]["meta"]))
-    sung = {}
+    sung, lines = {}, {}
     try:
         for item in p["leads"]:
             job.check_cancelled()
             st = job.step(f"soulx:{item['segment']}", f"SoulX sings {item['what']}")
-            raw = singer.sing(item["notes"], p["bpm"], item["bars"], item["segment"], item["rest_after"])
+            raw, sung_lines = singer.sing(item["notes"], p["bpm"], item["bars"], item["segment"], item["rest_after"],
+                                          only=item["only"], kept=_kept_lines(item, singer.sr))
+            lines[item["tag"]] = _line_files(item, sung_lines, singer.sr, out)
+            line_names = [x["file"] for x in lines[item["tag"]]]
             checked = word_check.describe(singer.reports)  # the lines sung again (pipeline.word_check)
+            if item["only"] is not None:
+                checked += f"; lines {', '.join(map(str, sorted(item['only'])))} sung, {len(item['kept'])} kept"
             if not p["tighten"]:
                 # Sung as SoulX sang it: only Dance, Bright Pop, Latin and Schlager songs are put on the beat (the brain's
                 # producedVocals, owner 2026-12-05).
@@ -303,7 +422,7 @@ def _sing(p, out, device, job) -> dict:
                 sf.write(out / name, raw, singer.sr)
                 sung[item["tag"]] = {"loose": (raw, singer.sr)}
                 st.done(f"{len(item['notes'])} notes, {len(raw) / singer.sr:.1f} s; as sung (not put on the beat){checked}",
-                        {"notes": len(item["notes"]), "seconds": round(len(raw) / singer.sr, 2), "anchored": 0}, [name])
+                        {"notes": len(item["notes"]), "seconds": round(len(raw) / singer.sr, 2), "anchored": 0}, [name, *line_names])
                 continue
             raw_name = f"{item['tag']}_soulx_untightened.wav"
             sf.write(out / raw_name, raw, singer.sr)
@@ -317,10 +436,10 @@ def _sing(p, out, device, job) -> dict:
             st.done(f"{len(item['notes'])} notes, {len(audio) / singer.sr:.1f} s; {len(moved)} notes put on the beat "
                     f"(median move {float(np.median(moved)) if moved else 0:.0f} ms){checked}",
                     {"notes": len(item["notes"]), "seconds": round(len(audio) / singer.sr, 2), "anchored": len(moved)},
-                    [name, raw_name])
+                    [name, raw_name, *line_names])
     finally:
         singer.close()
-    return sung
+    return sung, lines
 
 
 def _harmonies(p, out, device, job, sung) -> dict:
