@@ -237,29 +237,49 @@ def vowel_s_vowel(sr=SR):
 
 def test_the_sung_s_end_is_found_before_the_vowel_comes_back():
     """Owner 2026-12-11: "place" sounded "place-a": SoulX sang the s early, then voiced on to the note's end."""
-    assert rp.sibilant_end(vowel_s_vowel(), SR, 0.3, 0.7) == pytest.approx(0.6, abs=0.012)
+    assert rp.sibilant_end(vowel_s_vowel(), SR, 0.3, 0.7, False) == pytest.approx(0.6, abs=0.012)
 
 
 def test_no_s_heard_in_a_voiced_ending():
-    assert rp.sibilant_end(vowel_s_vowel()[: int(0.5 * SR)], SR, 0.2, 0.5) is None
+    assert rp.sibilant_end(vowel_s_vowel()[: int(0.5 * SR)], SR, 0.2, 0.5, False) is None
 
 
-def test_a_hiss_before_the_vowel_is_not_the_final_s():
-    """Owner 2026-12-11: "shots" was cut after its "sh" when SoulX sang no final "s"."""
+def test_a_word_starting_with_a_hiss_is_not_cut_after_it():
+    """Owner 2026-12-11: "shots" was cut after its "sh" when SoulX sang no final "s", also with "the" sung late into
+    the note before the "sh"."""
     x = vowel_s_vowel()
-    sh_vowel = np.concatenate([x[int(0.5 * SR): int(0.6 * SR)], x[: int(0.5 * SR)]])
-    assert rp.sibilant_end(sh_vowel, SR, 0.0, 0.6) is None
-    assert rp.sibilant_end(np.concatenate([sh_vowel, x[int(0.5 * SR): int(0.6 * SR)]]), SR, 0.0, 0.7) == pytest.approx(0.7, abs=0.012)
+    vowel, s = x[: int(0.5 * SR)], x[int(0.5 * SR): int(0.6 * SR)]
+    sh_vowel = np.concatenate([s, vowel])
+    assert rp.sibilant_end(sh_vowel, SR, 0.0, 0.6, True) is None
+    late_the = np.concatenate([vowel[: int(0.15 * SR)], sh_vowel])
+    assert rp.sibilant_end(late_the, SR, 0.0, 0.75, True) is None
+    assert rp.sibilant_end(np.concatenate([late_the, s]), SR, 0.0, 0.85, True) == pytest.approx(0.85, abs=0.012)
 
 
-def test_the_final_s_is_looked_for_only_near_its_note(monkeypatch):
-    """Owner 2026-12-11: "shots" was cut after its "sh": looked for from the word's note, the "sh" after a late "the"
-    looked like the final "s". The search starts SIB_EARLY_S before the "s" note."""
+def test_an_s_sung_early_in_a_long_note_is_found():
+    """Owner 2026-12-11: "shots" held for a second came out "sho-ts-o": the "ts" 1.4 s before the note's end, the
+    vowel sung on after it. Its breathy fade at the very end is not an "s"."""
+    x = vowel_s_vowel()
+    vowel, s = x[: int(0.5 * SR)], x[int(0.5 * SR): int(0.6 * SR)]
+    # the fade: the vowel dying away with a little breath noise, hiss about 15 dB over the voice
+    t = np.arange(int(0.1 * SR)) / SR
+    rng = np.random.default_rng(2)
+    breath = np.fft.irfft(np.where(np.fft.rfftfreq(len(t), 1 / SR) > 4000, 1.0, 0.0) * np.exp(2j * np.pi * rng.random(len(t) // 2 + 1)), len(t))
+    fade = (0.01 * vowel[: len(t)] + 0.05 * breath / np.max(np.abs(breath))).astype(np.float32)
+    held = np.concatenate([s, vowel, s, vowel, vowel, vowel, fade])
+    assert rp.sibilant_end(held, SR, 0.0, len(held) / SR, True) == pytest.approx(0.7, abs=0.012)
+
+
+def test_the_final_s_is_looked_for_over_the_whole_last_note(monkeypatch):
+    """The search runs from the word's last note to the line's end, and knows a word starting with a hiss."""
     seen = []
-    monkeypatch.setattr(rp, "sibilant_end", lambda a, sr, f, t: (seen.append((f, t)), None)[1])
+    monkeypatch.setattr(rp, "sibilant_end", lambda a, sr, f, t, onset: (seen.append((f, t, onset)), None)[1])
     bpm = 120.0
     shots = {"start": 1.0, "duration": 2.0, "midi": 60, "word": "shots", "phonemes": ["sh", "aa1", "t", "s"]}
     stub_singer().sing([n(0.0, 1.0), shots], bpm, 4, "chorus1")
-    (f, t), = seen
-    # at this tempo the line is sung at the song's: the "s" note is its last SIBILANT_S
-    assert t - f == pytest.approx(soulx.SIBILANT_S + rp.SIB_EARLY_S, abs=0.02)
+    (f, t, onset), = seen
+    assert onset is True
+    # the word's note starts a beat after the line's first
+    assert f == pytest.approx(60 / bpm, abs=0.02)
+    # and reaches at least past the note's written length (to the line's end, with its ending room)
+    assert t - f >= 2 * 60 / bpm - 0.01

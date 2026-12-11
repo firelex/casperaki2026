@@ -307,12 +307,11 @@ class Singer:
                 nxt = (bars * 4 + float(rest_after)) * 60.0 / sung - p["start"]
             a, end = rp.fit_last_note(a, self.sr, note_start, written_end, fade, nxt)
             if p["phoneme"][-1] == "en_S":
-                # The line stops where its sung "s" ends, never later than its written end. Heard for only near the "s"
-                # note (its written place, scaled as fit_last_note scaled the ending, and SIB_EARLY_S before it): from
-                # the word's note, an earlier word sung late made a starting "sh" look like the final "s" ("shots",
-                # owner 2026-12-11).
-                s_len = p["duration"][-1] * (end - note_start) / (written_end - note_start)
-                sib = rp.sibilant_end(a, self.sr, max(note_start, end - s_len - rp.SIB_EARLY_S * bpm / sung), end)
+                # The line stops where its sung "s" ends, never later than its written end. Heard for over the word's
+                # whole last note: SoulX may sing it well before the end and voice on ("shots" sung "sho-ts-o", owner
+                # 2026-12-11); a word starting with a hiss ("sh") has that start skipped.
+                onset = p["phoneme"][last].removeprefix("en_").split("-")[0]
+                sib = rp.sibilant_end(a, self.sr, note_start, end, onset in rp.SIB_ONSETS)
                 if sib is None:
                     print(f"[soulx] {section}: no final s heard in {p['text']!r}; the line ends at its written end", flush=True)
                 else:

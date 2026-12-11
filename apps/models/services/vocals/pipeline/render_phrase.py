@@ -28,7 +28,10 @@ END_RAMP_S = 0.01  # at song tempo: a line's stop, against a click; not a fade
 # to the note's end ("place-a", owner 2026-12-11: "cut off the underlying word so it doesn't extend past the inserted
 # sound").
 SIB_FRAME_S, SIB_HOP_S, SIB_FLOOR_DB = 0.02, 0.005, -40.0
-SIB_EARLY_S = 0.15  # at song tempo: how early before its written place the "s" is looked for ("place": 40 ms early)
+# A hiss counts as an "s" when it outweighs the voice by SIB_CLEAR_DB somewhere (sung "s"/"sh": 35-40 dB; the breathy
+# fade of a held vowel: under 20 dB), and as after the vowel with SIB_VOWEL_S of voice before it.
+SIB_CLEAR_DB, SIB_VOWEL_S = 25.0, 0.05
+SIB_ONSETS = ("S", "SH", "Z", "ZH", "CH", "JH")  # a word starting with one of these starts with a hiss of its own
 RELEASE_ROOM_S = 0.6  # rest SoulX is given after a phrase, at sung tempo: audio past its end
 MIN_LAST_NOTE_FACTOR = 0.6  # tightening's limit (pipeline.tighten MIN_FACTOR)
 STRETCH_CONTEXT_S = 0.05  # audio either side of a compressed note fed to the stretch with it
@@ -53,11 +56,13 @@ def release(audio: np.ndarray, sr: int, written_end_s: float, fade_s: float) -> 
     return y
 
 
-def sibilant_end(audio: np.ndarray, sr: int, from_s: float, to_s: float) -> float | None:
-    """Where the last sung "s" between from_s and to_s ends (seconds), or None when none is heard there after a voiced
-    frame (the word's vowel; a hiss before it, as the "sh" of "shots", is not the final "s"). A frame is the
-    "s" when it is loud (within SIB_FLOOR_DB of the window's loudest frame) and its hiss (4-10 kHz) outweighs its voice
-    (100-1500 Hz)."""
+def sibilant_end(audio: np.ndarray, sr: int, from_s: float, to_s: float, starts_with_hiss: bool) -> float | None:
+    """Where the word's final "s" ends (seconds) in from_s..to_s (the word's last note), or None when none is heard.
+    The hisses there are found (frames loud within SIB_FLOOR_DB of the loudest, hiss 4-10 kHz over voice 100-1500 Hz,
+    runs a few hops apart joined) and kept when clear (SIB_CLEAR_DB); a word starting with a hiss (`starts_with_hiss`:
+    the "sh" of "shots") has its first one taken as that start. The final "s" is the last one left that comes after the
+    vowel (SIB_VOWEL_S of voice since the hiss before it). SoulX may sing it early and voice on after it (owner
+    2026-12-11: "place-a", "shots" sung "sho-ts-o")."""
     i0, i1 = max(0, int(round(from_s * sr))), min(len(audio), int(round(to_s * sr)))
     n, hop = max(2, int(SIB_FRAME_S * sr)), max(1, int(SIB_HOP_S * sr))
     if i1 - i0 < n:
@@ -65,23 +70,43 @@ def sibilant_end(audio: np.ndarray, sr: int, from_s: float, to_s: float) -> floa
     f = np.fft.rfftfreq(n, 1.0 / sr)
     hiss, voice = (f >= 4000) & (f <= 10000), (f >= 100) & (f <= 1500)
     win = np.hanning(n)
-    starts = range(i0, i1 - n + 1, hop)
     rows = []
-    for k in starts:
+    for k in range(i0, i1 - n + 1, hop):
         sp = np.abs(np.fft.rfft(np.asarray(audio[k:k + n], dtype=np.float64) * win)) ** 2
         rows.append((k, sp.sum(), sp[hiss].sum(), sp[voice].sum()))
     loudest = max(r[1] for r in rows)
     if loudest <= 0:
         return None
     floor = loudest * 10 ** (SIB_FLOOR_DB / 10)
-    # Only hiss after the word's vowel: a word may start with a hiss too ("shots": owner 2026-12-11, cut after its "sh").
-    voiced = [k for k, tot, h, v in rows if tot >= floor and v >= h]
-    if not voiced:
+    runs: list[list] = []  # [first frame, last frame, clearest hiss over voice (dB), voiced frames before it]
+    voiced = 0
+    for k, tot, h, v in rows:
+        if tot < floor:
+            continue
+        if v >= h:
+            voiced += 1
+            continue
+        clear = 10 * np.log10(h / max(v, 1e-30))
+        if runs and k - runs[-1][1] <= 3 * hop and voiced == 0:
+            runs[-1][1], runs[-1][2] = k, max(runs[-1][2], clear)
+        else:
+            runs.append([k, k, clear, voiced])
+        voiced = 0
+    # Only clear hisses; the voice before an unclear one counts towards the next clear one.
+    kept, acc = [], 0
+    for x in runs:
+        acc += x[3]
+        if x[2] >= SIB_CLEAR_DB:
+            kept.append([x[0], x[1], x[2], acc])
+            acc = 0
+    runs = kept
+    if starts_with_hiss:
+        runs = runs[1:]
+    need = SIB_VOWEL_S / (hop / sr)
+    after_vowel = [x for x in runs if x[3] >= need]
+    if not after_vowel:
         return None
-    sib = [k for k, tot, h, v in rows if tot >= floor and h > v and k > voiced[0]]
-    if not sib:
-        return None
-    return (sib[-1] + (n + hop) // 2) / sr  # the middle of the last "s" frame, plus half a hop
+    return (after_vowel[-1][1] + (n + hop) // 2) / sr  # the middle of the last "s" frame, plus half a hop
 
 
 def stretch_to(audio: np.ndarray, sr: int, n_out: int) -> np.ndarray:
