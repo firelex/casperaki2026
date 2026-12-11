@@ -353,6 +353,8 @@ export function ClipDetail({
     }
   };
   const playPattern = () => onPlay(...playRange(sel, cursor, patternBeats));
+  /** The whole snippet from its first beat, whatever the cursor or selection (owner 2026-12-11). */
+  const playFromStart = () => onPlay(0, patternBeats);
   /** While a take is recorded, nothing may change the preview's song or tempo (its keys are counted on that clock). */
   const takeLock = entry.recording ? 'Not while a take is recorded: stop it first' : undefined;
   const recordingNow = entry.recording !== undefined;
@@ -392,7 +394,9 @@ export function ClipDetail({
       e.preventDefault();
       e.stopImmediatePropagation();
       const action = spaceAction({ recording: entry.recording !== undefined, playing: previewPlaying, learn });
-      if (action === 'stopRecording') entry.stopRecording();
+      // Shift+Space: from the snippet's start (owner 2026-12-11), as the From start button.
+      if (e.shiftKey && action === 'play') playFromStart();
+      else if (action === 'stopRecording') entry.stopRecording();
       else if (action === 'pause') onPause();
       else if (action === 'resume') onPlay(...playRange(sel, cursor, patternBeats), true);
       else playPattern();
@@ -480,6 +484,16 @@ export function ClipDetail({
             <span aria-hidden="true">{previewPlaying ? '❚❚' : '▶'}</span>
             {previewPlaying ? 'Pause' : `Play ${sel ? 'selection' : cursor !== undefined ? 'from cursor' : 'pattern'}`}
           </button>
+          {fromStartShown({ playing: previewPlaying, recording: entry.recording !== undefined, sel, cursor }) ? (
+            <button
+              type="button"
+              onClick={playFromStart}
+              className="inline-flex h-8 items-center gap-2 rounded-full border border-white/25 px-3.5 text-[13px] font-semibold text-white/85 hover:border-white/60 hover:text-white"
+              title="Loop the whole snippet from its first beat (Shift+Space)"
+            >
+              <span aria-hidden="true">⏮</span>From start
+            </button>
+          ) : null}
           {!track.isDrums ? <SoloButton solo={solo} onSolo={onSolo} locked={takeLock ?? (learn ? 'Learn plays the part on its own' : undefined)} /> : null}
           {leadOn ? <ScaleOnlyButton on={scaleOnly} onChange={setScaleOnly} locked={takeLock} /> : null}
           {!track.isDrums ? (
@@ -954,6 +968,12 @@ export function spaceAction(s: { recording: boolean; playing: boolean; learn: bo
   // In Learn, Space goes on from where it paused (owner 2026-11-29), not from the pattern's start.
   if (s.learn) return 'resume';
   return 'play';
+}
+
+/** Whether From start is offered: stopped, not recording, and Play would not already start at the snippet's first beat
+ *  (a selection, or a cursor past it). */
+export function fromStartShown(s: { playing: boolean; recording: boolean; sel: BarRange | undefined; cursor: number | undefined }): boolean {
+  return !s.playing && !s.recording && (s.sel !== undefined || (s.cursor !== undefined && s.cursor > 0));
 }
 
 /** What Play loops: the selection; else from the cursor to the pattern's end; else the whole pattern. */

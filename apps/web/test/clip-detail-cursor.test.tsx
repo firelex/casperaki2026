@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorArrow, cursorStep, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
+import { cursorArrow, cursorStep, fromStartShown, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
 import { eventAtOrBefore } from '../src/editor/sequencer/Score';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
 
@@ -167,6 +167,16 @@ describe('moving the cursor and playing from it', () => {
     expect(playRange(undefined, 3, 16)).toEqual([3, 16]);
     expect(playRange({ start: 1, end: 2 }, undefined, 16)).toEqual([1, 2]);
     expect(playRange(undefined, undefined, 16)).toEqual([0, 16]);
+  });
+
+  it('From start is offered when Play would not start at the first beat, and not while playing or recording (owner 2026-12-11)', () => {
+    const base = { playing: false, recording: false, sel: undefined, cursor: undefined };
+    expect(fromStartShown(base)).toBe(false);
+    expect(fromStartShown({ ...base, cursor: 0 })).toBe(false);
+    expect(fromStartShown({ ...base, cursor: 4 })).toBe(true);
+    expect(fromStartShown({ ...base, sel: { start: 4, end: 8 } })).toBe(true);
+    expect(fromStartShown({ ...base, cursor: 4, playing: true })).toBe(false);
+    expect(fromStartShown({ ...base, cursor: 4, recording: true })).toBe(false);
   });
 
   it('a cursor at the section end plays from the start', () => {
