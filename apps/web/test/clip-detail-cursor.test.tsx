@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorArrow, cursorStep, leadKeepsDeleteKey, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
+import { cursorArrow, cursorStep, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
 import { eventAtOrBefore } from '../src/editor/sequencer/Score';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
 
@@ -228,5 +228,13 @@ describe('Backspace and Delete in the lead\'s detail view stay in the view (revi
     expect(leadKeepsDeleteKey('KeyA', el('DIV'), { leadOn: true })).toBe(false);
     expect(leadKeepsDeleteKey('Backspace', el('DIV'), { leadOn: false })).toBe(false);
     expect(leadKeepsDeleteKey('Backspace', el('INPUT'), { leadOn: true })).toBe(false);
+  });
+});
+
+describe('the lead shows what keys and takes edit (review M3)', () => {
+  it('As sung shows the written melody while notes are entered or a take is recorded (they go into the written melody)', () => {
+    expect(melodyViewShown('sung', { entering: true })).toBe('written');
+    expect(melodyViewShown('sung', { entering: false })).toBe('sung');
+    expect(melodyViewShown('written', { entering: true })).toBe('written');
   });
 });
