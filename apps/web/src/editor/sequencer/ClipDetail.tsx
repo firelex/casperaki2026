@@ -696,8 +696,9 @@ export function ClipDetail({
                 beats={beats}
                 songKey={songKey}
                 bpm={bpm}
-                // The note whose word is open is marked like the playing one.
-                beat={lyric?.editing !== undefined ? shownNotes[lyric.editing]!.start : playBeat}
+                // The note whose word is open is marked like the playing one, unless it plays: then the mark follows the
+                // playing (owner 2026-12-11: the playhead did not move after a click put it elsewhere).
+                beat={lyric?.editing !== undefined && !previewPlaying ? shownNotes[lyric.editing]!.start : playBeat}
                 cursorBeat={cursor}
                 {...(movePitch
                   ? {
@@ -708,11 +709,12 @@ export function ClipDetail({
                       },
                     }
                   : {})}
-                // A click on a note puts the cursor there; on the lead it also opens the note's word.
+                // A click on a note puts the cursor there; on the lead it also opens the note's word, unless it plays: then
+                // the click only moves the playing there.
                 onPlace={clickCursor}
                 onPick={scorePick(
                   clickCursor,
-                  lyric && !busy
+                  lyric && !busy && !previewPlaying
                     ? (b: number) => {
                         const i = noteAtBeat(shownNotes, b);
                         if (i !== undefined) lyric.open(i);
