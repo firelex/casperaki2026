@@ -229,12 +229,10 @@ export function ClipDetail({
   // Space plays and pauses the preview while this window is open; Left and Right move the cursor a grid step.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && cursor !== undefined) {
-        // An open word (or any field) keeps its arrows for the text.
-        const t = e.target as HTMLElement | null;
-        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const dir = cursorArrow(e.key, e.target as Element | null, { cursor, learn, menuOpen: document.querySelector('[role="menu"]') !== null });
+      if (dir !== undefined && cursor !== undefined) {
         e.preventDefault();
-        setCursor(cursorStep(cursor, e.key === 'ArrowRight' ? 1 : -1, grid, beats));
+        setCursor(cursorStep(cursor, dir, grid, beats));
         return;
       }
       if (e.code !== 'Space' || e.repeat) return;
@@ -681,7 +679,29 @@ interface SelectionProps {
 /** What Play loops: the selection; else from the cursor to the pattern's end; else the whole pattern. */
 export function playRange(sel: BarRange | undefined, cursor: number | undefined, patternBeats: number): [number, number] {
   if (sel) return [sel.start, sel.end];
-  return [cursor ?? 0, patternBeats];
+  // A cursor at the section's end (step entry moves it there) leaves nothing to play: from the start instead (R16).
+  if (cursor === undefined || cursor >= patternBeats) return [0, patternBeats];
+  return [cursor, patternBeats];
+}
+
+/**
+ * Whether a key press moves the cursor: Right (1) or Left (-1), or undefined to leave the key alone. Arrows stay with
+ * fields (the open word), menus and other widgets that use them (Radix menus skip their own handling once a press is
+ * prevented), with any open menu, and with Learn (no cursor is drawn there).
+ */
+export function cursorArrow(
+  key: string,
+  target: Element | null,
+  state: { cursor: number | undefined; learn: boolean; menuOpen: boolean },
+): 1 | -1 | undefined {
+  if (key !== 'ArrowRight' && key !== 'ArrowLeft') return undefined;
+  if (state.cursor === undefined || state.learn || state.menuOpen) return undefined;
+  if (target) {
+    const t = target as HTMLElement;
+    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) return undefined;
+    if (t.closest('[role="menu"], [role="menuitem"], [role="radiogroup"], [role="slider"], select, button[aria-haspopup]')) return undefined;
+  }
+  return key === 'ArrowRight' ? 1 : -1;
 }
 
 /**
@@ -697,13 +717,19 @@ export function pressNoteArea(
   if ((e.target as Element).closest('[data-note], input, textarea, button')) return;
   const { el, pxPerBeat, beats, grid, onSel, onCursor } = opts;
   const x0 = e.clientX;
-  const up = (ev: PointerEvent) => {
+  const stop = () => {
     window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', stop);
+  };
+  const up = (ev: PointerEvent) => {
+    stop();
     if (Math.abs(ev.clientX - x0) >= DRAG_THRESHOLD) return;
     onSel(undefined);
     onCursor(snapBeat((ev.clientX - el.getBoundingClientRect().left) / pxPerBeat, grid, ev.altKey, beats));
   };
+  // A cancelled touch places nothing and leaves no listener behind.
   window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', stop);
 }
 
 /** The cursor moved one grid step forward (1) or back (-1), kept within the section. */

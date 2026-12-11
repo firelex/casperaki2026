@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cursorStep, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
+import { cursorArrow, cursorStep, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
 import { eventAtOrBefore } from '../src/editor/sequencer/Score';
 import type { BarRange } from '../src/editor/sequencer/rangeDrag';
 
@@ -110,6 +110,15 @@ describe('the note area: a click on empty space places the cursor', () => {
     expect(run(true, x, x)).toEqual({ sel: [], cursor: [] });
   });
 
+  it('a cancelled touch places nothing and leaves no listener behind', () => {
+    const got: (number | undefined)[] = [];
+    const x = 100 + 2 * PX;
+    pressNoteArea({ button: 0, clientX: x, target: target(false), currentTarget: el } as never, { el, pxPerBeat: PX, beats: 8, grid: 8, onSel: () => {}, onCursor: (b) => got.push(b) });
+    g.window!.dispatchEvent(pointer('pointercancel', x));
+    g.window!.dispatchEvent(pointer('pointerup', x));
+    expect(got).toEqual([]);
+  });
+
   it('a drag in the note area does not move the cursor', () => {
     expect(run(false, 100 + 1 * PX, 100 + 3 * PX)).toEqual({ sel: [], cursor: [] });
   });
@@ -158,6 +167,24 @@ describe('moving the cursor and playing from it', () => {
     expect(playRange(undefined, 3, 16)).toEqual([3, 16]);
     expect(playRange({ start: 1, end: 2 }, undefined, 16)).toEqual([1, 2]);
     expect(playRange(undefined, undefined, 16)).toEqual([0, 16]);
+  });
+
+  it('a cursor at the section end plays from the start', () => {
+    expect(playRange(undefined, 16, 16)).toEqual([0, 16]);
+  });
+
+  it('Left and Right move the cursor only outside fields, menus and Learn', () => {
+    const el = (tagName: string, inWidget = false) => ({ tagName, isContentEditable: false, closest: () => (inWidget ? {} : null) }) as unknown as Element;
+    const st = { cursor: 2, learn: false, menuOpen: false };
+    expect(cursorArrow('ArrowRight', el('DIV'), st)).toBe(1);
+    expect(cursorArrow('ArrowLeft', null, st)).toBe(-1);
+    expect(cursorArrow('ArrowUp', el('DIV'), st)).toBeUndefined();
+    expect(cursorArrow('ArrowRight', el('DIV'), { ...st, cursor: undefined })).toBeUndefined();
+    expect(cursorArrow('ArrowRight', el('DIV'), { ...st, learn: true })).toBeUndefined();
+    expect(cursorArrow('ArrowRight', el('DIV'), { ...st, menuOpen: true })).toBeUndefined();
+    for (const tag of ['INPUT', 'TEXTAREA', 'SELECT']) expect(cursorArrow('ArrowRight', el(tag), st)).toBeUndefined();
+    // A menu item, a radio group or a menu button.
+    expect(cursorArrow('ArrowRight', el('DIV', true), st)).toBeUndefined();
   });
 });
 
