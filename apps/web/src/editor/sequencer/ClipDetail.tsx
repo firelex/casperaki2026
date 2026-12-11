@@ -23,7 +23,7 @@ import { PracticeControls } from './PracticeControls';
 import { livePlayer, patternPlayer } from '../../audio/livePlayer';
 import { playsAlone, useScaleOnly } from './soloPlay';
 import { chordTargets, melodyFingerprint, useChordProposal, type SetSectionChords } from './chordProposal';
-import { ChordProposalButtons, ChordProposalStrip, SectionChordLane } from './ChordLane';
+import { ChordProposalButtons, ChordProposalStrip, SectionChordLane, sectionChordMarks } from './ChordLane';
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
 import { notesForMenu, planMessage, type AddEffectMenu, type PlacePlan } from './vocalFxPlace';
@@ -297,10 +297,13 @@ export function ClipDetail({
   });
   // The lead's chord lane over the piano roll: the section's chords, or the proposal in their place until Apply or
   // Cancel (the score lays its bars out its own way: there the proposal is a strip of bars, ruling R29).
-  const chordLane = leadOn ? (
+  // Every pitched track shows the section's chords over its piano roll and score (owner 2026-12-11); only the lead
+  // gets proposals (Detect chords).
+  const chordLane = !track.isDrums ? (
     <SectionChordLane chordsByBar={section.chordsByBar} bars={clip.bars} pxPerBar={pxPerBeat * BEATS_PER_BAR} labelW={LABEL_W} proposal={chordProposal.bars} />
   ) : undefined;
   /** Whether Play plays this track alone (the pattern song on the detail player) or with the song (the song's player). */
+  const scoreChords = useMemo(() => sectionChordMarks(section.chordsByBar), [section.chordsByBar]);
   const alone = playsAlone({ solo, learn, drums: track.isDrums });
   // A take plays along with the click (its count-in is the controller's), on the clock of the player that plays.
   useMetronome({ click: ((learn && clickOn) || entry.recording === 'take') && previewPlaying, meter: 4, bpm, player: alone ? patternPlayer : livePlayer });
@@ -689,6 +692,7 @@ export function ClipDetail({
               {lyric && lyric.editing !== undefined ? <LyricBar lyric={lyric} label={shownNotes[lyric.editing]?.label} /> : null}
               <Score
                 notes={scoreNotes}
+                chords={scoreChords}
                 beats={beats}
                 songKey={songKey}
                 bpm={bpm}
@@ -734,7 +738,7 @@ export function ClipDetail({
                           ? 'Sung as written: the phrasing changes nothing here.'
                           : `The singer’s phrasing: a stressed syllable gets the length of the small word before it. Dashed outlines: the ${v.moved} notes as written.`}
                     </p>
-                    <PianoRoll notes={v.notes} ghosts={v.ghosts} beats={beats} grid={grid} pxPerBeat={pxPerBeat} color={color} head={previewBeat} keyH={Math.round(KEY_ROW_BASE * vZoom)} busy={busy} {...selectionProps} />
+                    <PianoRoll notes={v.notes} ghosts={v.ghosts} beats={beats} grid={grid} pxPerBeat={pxPerBeat} color={color} head={previewBeat} keyH={Math.round(KEY_ROW_BASE * vZoom)} busy={busy} {...(chordLane ? { above: chordLane } : {})} {...selectionProps} />
                   </>
                 );
               })()

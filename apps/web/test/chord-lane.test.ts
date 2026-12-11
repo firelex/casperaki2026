@@ -94,3 +94,15 @@ describe('chord labels at narrow zoom', () => {
     expect(chordLabel('C', 3)).toBe('');
   });
 });
+
+describe('the section chords over the detail view score (owner 2026-12-11)', () => {
+  it('puts each chord at its 16th, written again only where it changes', async () => {
+    const { sectionChordMarks } = await import('../src/editor/sequencer/ChordLane');
+    expect([...sectionChordMarks([['D'], ['D', 'G'], ['G'], ['A', 'Bm']])]).toEqual([
+      [0, 'D'],
+      [24, 'G'],
+      [48, 'A'],
+      [56, 'Bm'],
+    ]);
+  });
+});

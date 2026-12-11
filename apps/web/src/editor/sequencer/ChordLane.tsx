@@ -109,6 +109,21 @@ const Cells = memo(function Cells({
  * (Detect chords) the proposal in their place, highlighted until Apply or Cancel. The song stores a chord a beat; the
  * proposal is shown as the brain answered it (one chord a bar, or two for the bar's halves).
  */
+/** A section's chords as the score's chord symbols: 16th position from the section start → symbol, a chord written
+ *  again only where it changes (as the band view's score). */
+export function sectionChordMarks(chordsByBar: readonly (readonly string[])[]): Map<number, string> {
+  const out = new Map<number, string>();
+  let last: string | undefined;
+  chordsByBar.forEach((bar, b) => {
+    bar.forEach((symbol, j) => {
+      if (symbol === last) return;
+      out.set(b * 16 + Math.round((j * 16) / bar.length), symbol);
+      last = symbol;
+    });
+  });
+  return out;
+}
+
 export function SectionChordLane({
   chordsByBar,
   bars,
