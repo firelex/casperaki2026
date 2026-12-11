@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 96,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano riff before the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed verse lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Main refrain through its held phrase."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 6,
+      "notes": "Title chant and first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed verse lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Main refrain with the alternate lyric."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 6,
+      "notes": "Title chant and second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Short contrasting passage leading straight into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Final refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 10,
+      "notes": "Extended title chants and wordless echoes."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Held vocal ending and last piano figure."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

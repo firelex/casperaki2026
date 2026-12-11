@@ -7,6 +7,85 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Piano introduction with short vocal calls."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First lead stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Lead-in and duet pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 14,
+      "notes": "First title refrain through the To Coda marking on the page."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 6,
+      "notes": "Sung turnaround before the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second lead stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Changed lyric leading to D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 14,
+      "notes": "Return to the segno and take the coda after the held title phrase."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 3,
+      "notes": "Coda echoes the sung turnaround."
+    },
+    {
+      "type": "Bridge",
+      "bars": 7,
+      "notes": "Sparse alternating duet builds into the title return."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Short, softly accompanied statement of the first two title lines."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "notes": "Held vocal and accompaniment in a short bar.",
+      "timeSignature": "2/4"
+    },
+    {
+      "type": "Chorus",
+      "bars": 13,
+      "notes": "Full last refrain as the original meter and fuller accompaniment return.",
+      "timeSignature": "4/4"
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Closing refrain tag and first ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Repeat the tag and take the final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

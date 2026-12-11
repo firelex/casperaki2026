@@ -7,6 +7,68 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "Opening pickup before the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "First printed stanza through the held cadence."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 11,
+      "notes": "Sung build and held approach to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "First ending with guitar figure and pickup into the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "Second printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 11,
+      "notes": "Return of the build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 7,
+      "notes": "Second ending and guitar break leading to D.S. al Coda. Includes one pass of the two-bar vamp marked repeat ad libitum."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno and finish the refrain in the coda."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 16,
+      "notes": "Coda vocal tags, including their written repeats."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "notes": "Guitar vamp marked repeat and fade. Count shows one pass."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

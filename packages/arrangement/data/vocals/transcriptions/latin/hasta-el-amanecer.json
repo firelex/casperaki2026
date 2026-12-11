@@ -7,6 +7,68 @@
   "mode": "minor",
   "timeSignature": "2/2",
   "tempo": 192,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "The voice opens with the complete refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Second opening statement with fuller accompaniment."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Rhythmic first stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Contrasting build into the title return."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Written-out return of the refrain."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza begins after a bar of accompaniment."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Contrasting vocal, with a varied second phrase."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Written-out return with held notes and changed accompaniment."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Single-bar accompaniment carrying the vocal pickup before the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "First pass through the last refrain with the first ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Second pass with the shorter second ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Piano groove with optional vocal ad-libs."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

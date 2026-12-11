@@ -7,6 +7,98 @@
   "mode": "minor",
   "timeSignature": "2/2",
   "tempo": 168,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 9,
+      "notes": "Sparse opening with title tags and pickup into the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First title refrain at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second title refrain with fuller accompaniment."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "First printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "First-ending build and pickup back to the opening refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Refrain returns at the backward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second statement on the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 15,
+      "notes": "Alternate printed stanza."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Second-ending pickup with D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Take the coda to resolve the next statement."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "New sung stanza after the coda jump."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Further variation with pickup into the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "First pass through the repeated contrasting melody and first ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Second pass and alternate ending into the final refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First closing refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second closing refrain."
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Opening title tags return over the closing groove."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

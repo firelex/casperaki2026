@@ -7,6 +7,83 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 112,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "Opening vocal pickup and piano figure."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Opening statement of the title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Passage marked instrumental, ending with pickup to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "First printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Sung build into the ending brackets."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "First-ending pickup back to the chorus."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return of the opening refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Instrumental passage on the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "Second printed stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Return of the build with alternate lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Written-out title refrain from the second ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Syncopated piano interlude."
+    },
+    {
+      "type": "Bridge",
+      "bars": 12,
+      "notes": "Three contrasting calls based on the refrain's pickup."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Four-bar riff played twice."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Last title refrain with the final tonic bar included."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

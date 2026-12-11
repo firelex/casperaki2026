@@ -7,6 +7,78 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 90,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 7,
+      "notes": "Piano opening with the male pickup in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "First male stanza through its held cadence."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Female answer."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First duet refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second duet refrain."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Two English-language phrases, including the lead-in to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return of the duet refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second statement."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 16,
+      "notes": "New alternating refrain, sung twice."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Written pickup and D.S. al Coda return to the English-language section."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First duet refrain on the return."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second duet refrain on the return."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 15,
+      "notes": "Revisit the alternating refrain through the To Coda mark."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Shared title cadence at the coda."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

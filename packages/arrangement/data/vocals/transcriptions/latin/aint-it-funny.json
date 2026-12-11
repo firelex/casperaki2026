@@ -7,6 +7,48 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 106,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 9,
+      "notes": "Piano opening before the forward repeat, plus a lead-in pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First printed vocal stanza."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain with the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second stanza printed separately beneath the score."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Title refrain with the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting vocal over the softer piano figure."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 5,
+      "notes": "Opening piano material returns and leads to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the title refrain and repeat ad libitum to fade. Count shows one pass."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,93 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 164,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 16,
+      "notes": "Instrumental opening through the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric and first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric and second ending."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Build starting at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two halves of the title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Turnaround through the To Coda mark."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "New printed stanza and first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate lyric and second ending with the D.S. al Coda pickup."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Alternate build at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Return of the two-part title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Revisit the turnaround and take the coda."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Coda vamp and the pickup into the written-out build."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "notes": "Written-out build with a break before the title pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final full sung hook."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Repeated title tag and wordless responses, first pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second pass through the title tag."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Final vocal and accompaniment fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

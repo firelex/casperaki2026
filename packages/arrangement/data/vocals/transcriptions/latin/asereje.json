@@ -7,6 +7,23 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Vocal starts on the first bar of this edition."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 12,
+      "notes": "Rhythmic build, with a held line and pickup into the hook."
+    },
+    {
+      "type": "Chorus",
+      "bars": 18,
+      "notes": "Three statements of the hook, with an extended third cadence. Repeat the printed chorus to fade. Count shows one pass."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

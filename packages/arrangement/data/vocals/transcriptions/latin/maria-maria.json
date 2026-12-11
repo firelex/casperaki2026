@@ -7,6 +7,68 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 7,
+      "notes": "Guitar figure and spoken introduction."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Opening title refrain in two phrases."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Guitar fill under the held syllable and into the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First rhythmic stanza."
+    },
+    {
+      "type": "Other",
+      "bars": 4,
+      "notes": "Spoken chant, with the sung pickup in its last bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Written-out title refrain with its held cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Guitar fill and pickup to the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second rhythmic stanza."
+    },
+    {
+      "type": "Other",
+      "bars": 8,
+      "notes": "Two-bar spoken chant played three times, followed by a written two-bar tag."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting sung stanza over the verse harmony."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Final title refrain with varied phrasing."
+    },
+    {
+      "type": "Outro",
+      "bars": 10,
+      "notes": "Guitar vamp and spoken credits, including a two-bar repeat and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,78 @@
   "mode": "minor",
   "timeSignature": "2/2",
   "tempo": 192,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 5,
+      "notes": "Soft piano figure with a pickup in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Opening stanza and its held closing phrase."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 16,
+      "notes": "Two matching builds into the chorus pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two statements of the title refrain, including the two-bar lead to the segno."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Rhythmic sung hook."
+    },
+    {
+      "type": "Verse",
+      "bars": 10,
+      "notes": "Extra continuation of the hook leads into the contrasting second stanza."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Sung and spoken responses, ending with D.S. al Coda and the refrain pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Return at the segno, continuing through the second title statement."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Return of the rhythmic hook up to the coda jump."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 15,
+      "notes": "Coda reprise of the sung build over a lighter accompaniment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Written-out title reprise, including its lead-in."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Final statements of the rhythmic hook."
+    },
+    {
+      "type": "Bridge",
+      "bars": 17,
+      "notes": "Bridge reprise over a sparse piano figure, with its extended final cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 11,
+      "notes": "Instrumental close."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
