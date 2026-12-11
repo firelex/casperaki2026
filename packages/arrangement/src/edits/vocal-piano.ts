@@ -2,7 +2,7 @@
 // sing yet, so the preview window plays the melody (one note per syllable,
 // same pitch and length) on an acoustic piano instead.
 
-import { aceInstrumentOfTrack, isTakeFresh, parseSong, STAND_IN_PIANO_TRACK, SUNG_TAKE_KINDS, type Song } from '@casperaki/song-schema';
+import { aceInstrumentOfTrack, isTakeFresh, leadSungNotes, parseSong, staleLines, STAND_IN_PIANO_TRACK, SUNG_TAKE_KINDS, type AIArtifact, type Song } from '@casperaki/song-schema';
 
 import { loadValidatedCatalog, type ValidatedCatalogEntry } from '../catalog/validated-catalog.js';
 import { instrumentDefinitionFromCatalog } from '../orchestrate/index.js';
@@ -81,6 +81,29 @@ function leadVoiced(song: Song, segment: string): boolean {
   });
 }
 
+/**
+ * The lead notes of a voiced section that the stand-in piano plays: those of its sung take's out-of-date lines
+ * (docs/superpowers/specs/2026-12-11-line-takes-design.md), as positions in the lane's notes in time order (the order the
+ * lines group the notes as sung); empty when the section's take has no recorded lines or none is out of date. A rap over
+ * the section leaves the piano silent.
+ */
+function staleLineNotes(song: Song, segment: string): Set<number> {
+  const atSection = (a: AIArtifact) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment;
+  if (song.aiArtifacts.some((a) => atSection(a) && a.attachedTo.scope === 'segment' && a.attachedTo.instrument !== undefined && aceInstrumentOfTrack(a.attachedTo.instrument) === 'rap')) return new Set();
+  const withLines = song.aiArtifacts.filter(
+    (a) => atSection(a) && a.attachedTo.scope === 'segment' && a.attachedTo.instrument === LEAD_VOCAL_TRACK && a.lines !== undefined && isTakeFresh(song, a),
+  );
+  if (withLines.length === 0) return new Set();
+  if (withLines.length > 1) throw new Error(`wordlessMelodyAsPiano: ${segment} has ${withLines.length} fresh lead takes with lines (${withLines.map((t) => t.id).join(', ')}); want at most one`);
+  const { stale } = staleLines(song, withLines[0]!);
+  const notes = leadSungNotes(song, segment).notes;
+  const out = new Set<number>();
+  notes.forEach((n, i) => {
+    if (stale.some((l) => n.start >= l.startBeat - 1e-6 && n.start < l.endBeat - 1e-6)) out.add(i);
+  });
+  return out;
+}
+
 // The stand-in piano plays on its own track, STAND_IN_PIANO_TRACK (song-schema: its own mixer strip and fader,
 // starting 6 dB up), so the lead's mute, solo and level stay the sung take's.
 /** The stand-in's notes play this firmly (MIDI velocity): a lead is not softer between the beats, as the engine plays
@@ -92,8 +115,9 @@ export const STAND_IN_VELOCITY = 115;
  * The song as playback plays it before its melody is sung (owner 2026-11-28: the piano the detail view plays the vocal
  * on, "over the song with the rest of the instruments"; 2026-12-07: also once the lyrics are written, until it is sung):
  * a track `STAND_IN_PIANO_TRACK` on `previewPiano` plays the lead's notes in every section whose lead is not voiced (no
- * sung take that still fits, no rap), at `STAND_IN_VELOCITY`; everything else as it is. `song` itself when no
- * section's lead needs the piano.
+ * sung take that still fits, no rap), and the notes of the out-of-date lines of a fresh take with recorded lines
+ * (staleLineNotes), at `STAND_IN_VELOCITY`; everything else as it is. `song` itself when no section's lead needs the
+ * piano.
  */
 export function wordlessMelodyAsPiano(song: Song): Song {
   if (!song.instrumentDefinitions.some((d) => d.name === LEAD_VOCAL_TRACK)) return song;
@@ -107,14 +131,30 @@ export function wordlessMelodyAsPiano(song: Song): Song {
       .filter(([name, payload]) => hasNotes(payload.overrides?.[LEAD_VOCAL_TRACK]?.bars ?? []) && !leadVoiced(song, name))
       .map(([name]) => name),
   );
-  if (unsung.size === 0) return song;
+  // Sections whose take is fresh but has out-of-date lines: the piano plays those lines' notes only.
+  const partly = new Map<string, Set<number>>();
+  for (const [name, payload] of Object.entries(song.arrangement)) {
+    if (unsung.has(name) || !hasNotes(payload.overrides?.[LEAD_VOCAL_TRACK]?.bars ?? [])) continue;
+    const notes = staleLineNotes(song, name);
+    if (notes.size > 0) partly.set(name, notes);
+  }
+  if (unsung.size === 0 && partly.size === 0) return song;
   const piano = previewPiano();
   const arrangement: Song['arrangement'] = {};
   for (const [name, payload] of Object.entries(song.arrangement)) {
     const part = payload.overrides?.[LEAD_VOCAL_TRACK];
-    if (!part || !unsung.has(name)) {
+    const only = partly.get(name);
+    if (!part || (!unsung.has(name) && only === undefined)) {
       arrangement[name] = { ...payload, instruments: { ...payload.instruments, [STAND_IN_PIANO_TRACK]: false } } as typeof payload;
       continue;
+    }
+    // Each lead note's position in the lane's notes in time order (as sung-lines numbers them), for `only`.
+    const order = new Map<unknown, number>();
+    if (only !== undefined) {
+      (part.bars ?? [])
+        .flatMap((bar, bi) => Object.entries(bar.notes ?? {}).flatMap(([beat, events]) => (events ?? []).filter((e) => (e as { type: string }).type === 'vocalNote').map((e) => ({ start: bi * 4 + Number.parseFloat(beat), e }))))
+        .sort((a, b) => a.start - b.start)
+        .forEach(({ e }, i) => order.set(e, i));
     }
     const bars = (part.bars ?? []).map((bar) => ({
       notes: Object.fromEntries(
@@ -123,6 +163,7 @@ export function wordlessMelodyAsPiano(song: Song): Song {
           (events ?? []).flatMap((e) => {
             const ev = e as { type: string; note: unknown; duration: number };
             if (ev.type !== 'vocalNote' || typeof ev.note !== 'number') return [];
+            if (only !== undefined && !only.has(order.get(e)!)) return [];
             return [{ type: 'note' as const, note: ev.note, duration: ev.duration, velocity: STAND_IN_VELOCITY }];
           }),
         ]),

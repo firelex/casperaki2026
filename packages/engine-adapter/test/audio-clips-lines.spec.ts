@@ -1,0 +1,141 @@
+// Line takes in playback (docs/superpowers/specs/2026-12-11-line-takes-design.md, Playback): a take whose lines are
+// partly out of date plays only its fresh lines; the section's backings are silent with it; effects on a stale line stop.
+import { currentLines, isVocalFxPlaying, LEAD_REST_SEC, lineFingerprint, sectionFingerprintForLines, sectionStartSec, vocalFxOf, vocalTakeFingerprint, type AIArtifact, type Sha256, type Song } from '@casperaki/song-schema';
+import { describe, expect, it } from 'vitest';
+
+import { applyLyricsFirst, applyVocalFx, orchestrate } from '@casperaki/arrangement';
+import { toEngineFixture } from '../src/index.js';
+
+const X = 0.01;
+const PARAMS = { genre: 'schlager', key: 'C', bpm: 120, seed: 'lines', params: { catchyMelodies: true } } as const;
+const LYRICS = {
+  verse: ['Saw your phone light up again', 'A name I do not know', 'You said it was nothing', 'But I could see it show'],
+  chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'],
+};
+const written = applyLyricsFirst(orchestrate(PARAMS), LYRICS);
+const SEG = written.songStructure.find((s) => s.name.startsWith('verse'))!.name;
+const BEAT = 60 / written.bpm;
+const LEAD_SHA = 'c'.repeat(64);
+const DUR = (written.songStructure.find((s) => s.name === SEG)!.bars.length * 4) * BEAT + 1;
+const LINES = currentLines(written, SEG);
+
+const leadTake = (): AIArtifact =>
+  ({
+    id: 'lead', kind: 'soulx-vocal', modelId: 'soulx-singer', modelVersion: '1',
+    conditioning: { hashes: [sectionFingerprintForLines(written, SEG, 'Vocal')] },
+    output: { uri: `vocal-take:${LEAD_SHA}.ogg`, sha256: LEAD_SHA, durationSeconds: DUR },
+    attachedTo: { scope: 'segment', segment: SEG, instrument: 'Vocal' },
+    lines: LINES.map((l, index) => ({
+      index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: lineFingerprint(l.notes), fitTo: l.fitTo,
+      uri: `vocal-take:${String(index % 10).repeat(64)}.wav`, sha256: String(index % 10).repeat(64), startSample: 0, sampleRate: 24000,
+    })),
+    gainDb: 0,
+  }) as unknown as AIArtifact;
+const backingTake = (track: string): AIArtifact => {
+  const fp = vocalTakeFingerprint(written, SEG, track);
+  return {
+    id: `b-${track}`, kind: 'soulx-vocal', modelId: 'soulx-singer', modelVersion: '1', conditioning: { hashes: [fp] },
+    output: { uri: `vocal-take:${fp}.ogg`, sha256: fp, durationSeconds: DUR }, attachedTo: { scope: 'segment', segment: SEG, instrument: track },
+  } as unknown as AIArtifact;
+};
+
+type Ev = { type?: string; note: number };
+/** The song with the pitch of line `k`'s first note raised a tone (only that line goes out of date). */
+function lineEdited(song: Song, k: number): Song {
+  const copy = structuredClone(song);
+  const start = LINES[k]!.notes[0]!.start;
+  const lane = copy.arrangement[SEG]!.overrides['Vocal']! as unknown as { bars: { notes?: Record<string, Ev[]> }[] };
+  const bar = lane.bars[Math.floor(start / 4)]!;
+  const key = Object.keys(bar.notes ?? {}).find((x) => Math.abs(Number.parseFloat(x) - (start - Math.floor(start / 4) * 4)) < 1e-9)!;
+  const ev = bar.notes![key]!.find((e) => e.type === 'vocalNote')!;
+  ev.note += 2;
+  return copy;
+}
+
+const lanes = (song: Song) =>
+  toEngineFixture(song, { brainHash: 'x', generatorParams: {}, vocalTakesDir: '/t' }).instruments
+    .map((i) => i.json as Record<string, any>)
+    .filter((j) => j.type === 'audioClips');
+const laneClips = (song: Song, name: string) => {
+  const l = lanes(song).find((j) => j.name === name);
+  if (!l) throw new Error(`no lane ${name}`);
+  return l.clips as Record<string, any>[];
+};
+const close = (got: Record<string, any>, want: Record<string, any>) => {
+  expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort());
+  for (const k of Object.keys(want)) typeof want[k] === 'number' ? expect(got[k]).toBeCloseTo(want[k], 9) : expect(got[k]).toEqual(want[k]);
+};
+
+describe('a take with an out-of-date line plays with a gap over that line', () => {
+  const S = sectionStartSec(written, SEG);
+  const BACK = 'Backing vocals 1';
+  const fresh = { ...written, aiArtifacts: [leadTake(), backingTake(BACK)] } as Song;
+  const changed = lineEdited(fresh, 1);
+  // Line 1's gap: from its first note minus the lead rest, not before line 0's room ends (its fitTo: line 1's first
+  // note), to line 2's first note minus the lead rest.
+  const gapStart = Math.max(LINES[1]!.startBeat * BEAT - LEAD_REST_SEC, LINES[0]!.fitTo! * BEAT);
+  const gapEnd = LINES[2]!.startBeat * BEAT - LEAD_REST_SEC;
+
+  it('has several lines, and the edit leaves the take fresh but line 1 out of date', () => {
+    expect(LINES.length).toBeGreaterThanOrEqual(3);
+    expect(gapStart).toBeCloseTo(LINES[1]!.startBeat * BEAT, 9);
+    expect(gapEnd).toBeGreaterThan(gapStart);
+  });
+
+  it('nothing out of date: the lead and the backing play whole', () => {
+    expect(laneClips(fresh, 'Vocal wet')).toEqual([{ segment: SEG, key: `take-${LEAD_SHA}.ogg`, sourcePath: `/t/${LEAD_SHA}.ogg`, durationSec: DUR }]);
+    expect(laneClips(fresh, `${BACK} wet`)).toHaveLength(1);
+  });
+
+  it('the lead stops at the gap (10 ms fade) and starts again after it, from the same point of the file', () => {
+    const c = laneClips(changed, 'Vocal wet');
+    const src = { key: `take-${LEAD_SHA}.ogg`, sourcePath: `/t/${LEAD_SHA}.ogg` };
+    expect(c).toHaveLength(2);
+    close(c[0]!, { startSec: S, durationSec: gapStart, fadeOutSec: X, ...src });
+    close(c[1]!, { startSec: S + gapEnd, offsetSec: gapEnd, durationSec: DUR - gapEnd, fadeInSec: X, ...src });
+  });
+
+  it('the backing of the section has the same gap', () => {
+    const fp = vocalTakeFingerprint(written, SEG, BACK);
+    const src = { key: `take-${fp}.ogg`, sourcePath: `/t/${fp}.ogg` };
+    const c = laneClips(changed, `${BACK} wet`);
+    expect(c).toHaveLength(2);
+    close(c[0]!, { startSec: S, durationSec: gapStart, fadeOutSec: X, ...src });
+    close(c[1]!, { startSec: S + gapEnd, offsetSec: gapEnd, durationSec: DUR - gapEnd, fadeInSec: X, ...src });
+  });
+
+  it('the last line out of date: silent from its start to the take end', () => {
+    const last = LINES.length - 1;
+    const c = laneClips(lineEdited(fresh, last), 'Vocal wet');
+    expect(c).toHaveLength(1);
+    const end = Math.max(LINES[last]!.startBeat * BEAT - LEAD_REST_SEC, LINES[last - 1]!.fitTo! * BEAT);
+    close(c[0]!, { startSec: S, durationSec: end, fadeOutSec: X, key: `take-${LEAD_SHA}.ogg`, sourcePath: `/t/${LEAD_SHA}.ogg` });
+  });
+
+  it('a tempo change makes the whole take stale: nothing plays, as before', () => {
+    expect(lanes({ ...changed, bpm: changed.bpm + 5 }).find((j) => j.name === 'Vocal wet')).toBeUndefined();
+  });
+
+  it('an effect on the out-of-date line does not play; one on a fresh line does', () => {
+    const at = (k: number) => {
+      const n = LINES[k]!.notes[0]!;
+      // inside the note, with room for the patch handles at the section start
+      return { startSec: n.start * BEAT + 0.05, endSec: (n.start + n.duration) * BEAT - 0.05 };
+    };
+    const patch = (k: number, c: string) => ({
+      segment: SEG, sha256: c.repeat(64) as Sha256, durationSeconds: at(k).endSec - at(k).startSec, takeSha256: LEAD_SHA as Sha256, on: true,
+      fx: { effect: 'hardTune' as const, mode: 'replace' as const, ...at(k), words: 'w', reason: 'r' },
+    });
+    const withFx = applyVocalFx(fresh, { patches: [patch(0, 'a'), patch(1, 'b')], dropped: [] });
+    const fxOf = (song: Song, c: string) => vocalFxOf(song).find((f) => f.output.sha256 === c.repeat(64))!;
+    expect(isVocalFxPlaying(withFx, fxOf(withFx, 'a'))).toBe(true);
+    expect(isVocalFxPlaying(withFx, fxOf(withFx, 'b'))).toBe(true);
+    const edited = lineEdited(withFx, 1);
+    expect(isVocalFxPlaying(edited, fxOf(edited, 'a'))).toBe(true);
+    expect(isVocalFxPlaying(edited, fxOf(edited, 'b'))).toBe(false);
+    // The lead plays line 0's patch and nothing of line 1's.
+    const keys = laneClips(edited, 'Vocal wet').map((c) => c.key);
+    expect(keys).toContain(`take-${'a'.repeat(64)}.ogg`);
+    expect(keys).not.toContain(`take-${'b'.repeat(64)}.ogg`);
+  });
+});

@@ -6,7 +6,7 @@
 // passed in as `vocalTakesDir`). The brain puts on the song exactly the stored takes that match its sections now
 // (takes are found by fingerprint, not saved with the song). No takes: nothing (the Vocal track stays silent).
 
-import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, SUNG_TAKE_KINDS, takeOutputAsHeard, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
+import { ACE_LAYER_KIND, ACE_MIX_TYPES, aceInstrumentOfTrack, BACKING_VOCAL_TRACKS, FX_XFADE_SEC, isTakeFresh, isUserAudioFresh, isVocalFxPlaying, sectionStartSec, staleLineSilences, SUNG_TAKE_KINDS, takeOutputAsHeard, VOCAL_FX_KIND, USER_AUDIO_GROUP_TYPES, userAudioTracks, userAudioWindow, VOCAL_FX_SILENCES_BACKINGS, vocalFxOf, wetLane, wetLaneOfSection, WET_VOCAL_SENDS, type AIArtifact, type Song, type VocalFxEffect } from '@casperaki/song-schema';
 
 export const AUDIO_CLIPS_TYPE = 'audioClips';
 const TAKE_URI = /^vocal-take:([0-9a-f]{64})\.ogg$/u;
@@ -119,9 +119,12 @@ export function buildVocalClipsInsts(
       // A backing's SoulX take is silent under the lead's playing telephone and underwater patches of its section
       // (VOCAL_FX_SILENCES_BACKINGS), on whichever lane it plays (lifted or not).
       const silent = lane.kind === 'soulx-vocal' && (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track) ? backingSilences(song, seg.name, takes) : [];
-      if (patches.length > 0) clips.push(...vocalFxClips(song, seg.name, m[1]!, heard.durationSeconds, patches, dir));
-      else if (silent.length > 0) clips.push(...silencedClips(song, seg.name, whole, silent));
-      else clips.push(whole);
+      const played = patches.length > 0 ? vocalFxClips(song, seg.name, m[1]!, heard.durationSeconds, patches, dir) : silent.length > 0 ? cutClips(song, seg.name, [whole], silent) : [whole];
+      // Line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md): the lead take with lines, and the section's
+      // backings, are silent over the lead's out-of-date lines.
+      const linesApply = (lane.track === 'Vocal' && a.lines !== undefined) || (lane.kind !== ACE_LAYER_KIND && (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track));
+      const gaps = linesApply ? lineGaps(song, seg.name) : [];
+      clips.push(...(gaps.length > 0 ? cutClips(song, seg.name, played, gaps) : played));
     }
     return {
       filename: `inst-${o.firstFilenameIndex + i}.json`,
@@ -187,26 +190,63 @@ function backingSilences(song: Song, segment: string, takes: readonly AIArtifact
     });
 }
 
-/** A backing take cut around each span, as the lead's take is cut around a replace patch but with nothing in the gap:
- *  it fades out over FX_XFADE_SEC into the span's start and fades back in over FX_XFADE_SEC from its end, from the same
- *  point of the file. A take that ends inside a span or before it simply stops. The spans come from the lead's replace
- *  patches, which vocalFxClips has checked (no overlap, at least 2 x FX_XFADE_SEC apart). */
-function silencedClips(song: Song, segment: string, whole: SegmentAudioClip, spans: readonly { startSec: number; endSec: number }[]): AudioClip[] {
+/** Where a section's lead take with lines is silent over its out-of-date lines (staleLineSilences), seconds from the
+ *  section start; none when the section has no lead SoulX take with lines that is otherwise fresh (muted or not: the
+ *  lines it marks out of date are so for the backings too). */
+function lineGaps(song: Song, segment: string): { startSec: number; endSec: number }[] {
+  const leads = song.aiArtifacts.filter(
+    (t) => t.kind === 'soulx-vocal' && t.attachedTo.scope === 'segment' && t.attachedTo.segment === segment && t.attachedTo.instrument === 'Vocal' && t.lines !== undefined && isTakeFresh(song, t),
+  );
+  if (leads.length > 1) throw new Error(`engine-adapter: ${segment} has ${leads.length} fresh lead takes with lines (${leads.map((t) => t.id).join(', ')}); want at most one`);
+  return leads.length === 0 ? [] : staleLineSilences(song, leads[0]!);
+}
+
+/** Clips cut around each span (seconds from the section start; endSec may be Infinity), with nothing in the gap: a
+ *  clip fades out over FX_XFADE_SEC into a span's start and fades back in over FX_XFADE_SEC from its end, from the same
+ *  point of its file; a clip inside a span is left out, one a span does not touch stays as it is. Used for the backings
+ *  under the lead's telephone and underwater patches (spans checked by vocalFxClips: no overlap, at least
+ *  2 x FX_XFADE_SEC apart) and for the out-of-date lines of a line take. */
+function cutClips(song: Song, segment: string, clips: readonly AudioClip[], spans: readonly { startSec: number; endSec: number }[]): AudioClip[] {
   const S = sectionStartSec(song, segment);
   const X = FX_XFADE_SEC;
-  const dur = whole.durationSec;
-  const src = { key: whole.key, sourcePath: whole.sourcePath };
-  // Spans that start after the take has ended cut nothing.
-  const cuts = spans.filter((sp) => sp.startSec < dur);
-  if (cuts.length === 0) return [whole];
+  const sorted = [...spans].sort((a, b) => a.startSec - b.startSec);
   const out: AudioClip[] = [];
-  let from = 0;
-  for (const sp of cuts) {
-    out.push({ startSec: S + from, ...(from > 0 ? { offsetSec: from, fadeInSec: X } : {}), durationSec: sp.startSec - from, fadeOutSec: X, ...src });
-    from = sp.endSec;
+  for (const c of clips) {
+    const src = { key: c.key, sourcePath: c.sourcePath };
+    const timed = 'segment' in c ? { startSec: S } : c;
+    let cur: { startSec: number; offsetSec: number; durationSec: number; fadeInSec: number | undefined; fadeOutSec: number | undefined } | undefined = {
+      startSec: timed.startSec,
+      offsetSec: 'offsetSec' in timed ? (timed.offsetSec ?? 0) : 0,
+      durationSec: c.durationSec,
+      fadeInSec: 'fadeInSec' in timed ? timed.fadeInSec : undefined,
+      fadeOutSec: 'fadeOutSec' in timed ? timed.fadeOutSec : undefined,
+    };
+    let touched = false;
+    for (const sp of sorted) {
+      if (cur === undefined) break;
+      const a = S + sp.startSec;
+      const b = S + sp.endSec;
+      const end: number = cur.startSec + cur.durationSec;
+      if (b <= cur.startSec || a >= end) continue;
+      touched = true;
+      if (a > cur.startSec) out.push(piece({ ...cur, durationSec: a - cur.startSec, fadeOutSec: X }, src));
+      cur = b < end ? { startSec: b, offsetSec: cur.offsetSec + (b - cur.startSec), durationSec: end - b, fadeInSec: X, fadeOutSec: cur.fadeOutSec } : undefined;
+    }
+    if (!touched) out.push(c);
+    else if (cur !== undefined) out.push(piece(cur, src));
   }
-  if (from < dur) out.push({ startSec: S + from, offsetSec: from, durationSec: dur - from, fadeInSec: X, ...src });
   return out;
+}
+
+function piece(p: { startSec: number; offsetSec: number; durationSec: number; fadeInSec: number | undefined; fadeOutSec: number | undefined }, src: { key: string; sourcePath: string }): TimedAudioClip {
+  return {
+    startSec: p.startSec,
+    ...(p.offsetSec > 0 ? { offsetSec: p.offsetSec } : {}),
+    ...(p.fadeInSec !== undefined ? { fadeInSec: p.fadeInSec } : {}),
+    durationSec: p.durationSec,
+    ...(p.fadeOutSec !== undefined ? { fadeOutSec: p.fadeOutSec } : {}),
+    ...src,
+  };
 }
 
 /** The clips of one section's take with its playing patches. An add patch plays on top of the whole take. Each replace

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { vocalTakeFingerprint, STAND_IN_PIANO_TRACK } from '@casperaki/song-schema';
+import { currentLines, laneSungNotes, lineFingerprint, sectionFingerprintForLines, vocalTakeFingerprint, STAND_IN_PIANO_TRACK, type AIArtifact } from '@casperaki/song-schema';
 import { applyLyricsFirst, LEARN_PIANO_ID, notesAsPiano, orchestrate, previewPiano, STAND_IN_VELOCITY, vocalAsPiano, wordlessMelodyAsPiano } from '../src/index.js';
 
 describe('vocalAsPiano', () => {
@@ -87,6 +87,40 @@ describe('wordlessMelodyAsPiano (playback of a melody without lyrics)', () => {
     expect(playing).not.toContain(muted);
     expect(playing).toContain(stale);
     for (const r of rest) expect(playing).toContain(r);
+  });
+
+  // Line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md): only the out-of-date line goes back to the piano.
+  it('a take with one out-of-date line: the piano plays only that line in its section; a stale take (tempo) the whole section', () => {
+    const withWords = applyLyricsFirst(full, lyrics);
+    const seg = Object.keys(withWords.arrangement).find((n) => currentLines(withWords, n).length >= 3)!;
+    const lines = currentLines(withWords, seg);
+    const take = {
+      id: 'lines', kind: 'soulx-vocal', modelId: 'soulx', modelVersion: 'v1',
+      conditioning: { hashes: [sectionFingerprintForLines(withWords, seg, 'Vocal')] },
+      output: { uri: 'vocal-take:x.ogg', sha256: sha('a') },
+      attachedTo: { scope: 'segment', segment: seg, instrument: 'Vocal' },
+      lines: lines.map((l, index) => ({ index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: lineFingerprint(l.notes), fitTo: l.fitTo, uri: 'vocal-take:y.wav', sha256: sha('b'), startSample: 0, sampleRate: 24000 })),
+      gainDb: 0,
+    } as unknown as AIArtifact;
+    const song = structuredClone({ ...withWords, aiArtifacts: [take] });
+    expect(pianoSections(wordlessMelodyAsPiano(song))).not.toContain(seg);
+    // raise every note of line 1 a tone (its notes as written: the lane's notes in order, as the lines group the sung ones)
+    const from = lines[0]!.notes.length;
+    const line1 = laneSungNotes(withWords, seg, 'Vocal').slice(from, from + lines[1]!.notes.length);
+    const starts = new Set(line1.map((n) => n.start));
+    const bars = song.arrangement[seg]!.overrides['Vocal']!.bars as unknown as { notes?: Record<string, { type: string; note: number }[]> }[];
+    bars.forEach((b, bi) => {
+      for (const [k, evs] of Object.entries(b.notes ?? {})) for (const e of evs) if (e.type === 'vocalNote' && starts.has(bi * 4 + Number.parseFloat(k))) e.note += 2;
+    });
+    const out = wordlessMelodyAsPiano(song);
+    expect(pianoSections(out)).toContain(seg);
+    const played = (out.arrangement[seg]!.overrides[STAND_IN_PIANO_TRACK]!.bars as unknown as { notes?: Record<string, { note: number }[]> }[])
+      .flatMap((b, bi) => Object.entries(b.notes ?? {}).flatMap(([k, evs]) => evs.map((e) => [bi * 4 + Number.parseFloat(k), e.note])));
+    expect(played).toEqual(line1.map((n) => [n.start, n.midi + 2]));
+    // tempo changed: the whole take is stale and the whole section plays on the piano
+    const slower = wordlessMelodyAsPiano({ ...song, bpm: song.bpm + 5 });
+    const all = (slower.arrangement[seg]!.overrides[STAND_IN_PIANO_TRACK]!.bars as unknown as { notes?: Record<string, unknown[]> }[]).flatMap((b) => Object.values(b.notes ?? {}).flat());
+    expect(all).toHaveLength(lines.flatMap((l) => l.notes).length);
   });
 
   it('a song whose every section is sung is left as it is', () => {
