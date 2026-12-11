@@ -20,6 +20,8 @@ const songHash = (c: (typeof CASES)[number]) => {
   const params = freshParamsOfGenre({ genre: c.genre, key: 'C', bpm: c.bpm, seed: c.seed });
   const inner = { ...(params.params ?? {}) } as Record<string, unknown>;
   delete inner['brassWriter'];
+  // (nor the stress pushes, 2026-12-11: these songs were made before them)
+  delete inner['stressPushes'];
   if (c.brassAnswers) inner['brassAnswers'] = true;
   else delete inner['brassAnswers'];
   return createHash('sha256').update(canonicalStringifySong(orchestrate({ ...params, params: inner }))).digest('hex').slice(0, 16);

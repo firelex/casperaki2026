@@ -10,7 +10,7 @@
 // the parent rng directly. This way adding/removing a generator doesn't
 // shift any other generator's output.
 
-import { SIXTEENTHS_ALLOWED, SIXTEENTHS_PARAM } from './vocals/recut.js';
+import { SIXTEENTHS_ALLOWED, SIXTEENTHS_PARAM, STRESS_PUSHES_PARAM } from './vocals/recut.js';
 import { FOLLOW_MELODY_PARAM } from './arrangement-polish/follow-melody.js';
 import { BRASS_WRITER_GENRES, BRASS_WRITER_PARAM } from './arrangement-polish/brass-writer/index.js';
 import { EDM_BUILDS_PARAM } from './arrangement-polish/edm-builds.js';
@@ -96,7 +96,7 @@ export function freshGenerateParams(chosen: GenerateParams): GenerateParams {
 /** A fresh song's params for exactly `params.genre`, without drawing one of its style variants (freshGenerateParams). */
 export function freshParamsOfGenre(params: GenerateParams): GenerateParams {
   // Every fresh song: genre-typical forms of a length that suits the genre (structure/genre-forms.ts).
-  const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: true, [RECIPE_LESSONS_PARAM]: true, [CATCHY_PARAM]: true, [PHRASING_PARAM]: true, [SIXTEENTHS_PARAM]: SIXTEENTHS_ALLOWED, [FOLLOW_MELODY_PARAM]: true, [EDM_BUILDS_PARAM]: true, [MID_DROP_PARAM]: true, [STRESS_LENGTHS_PARAM]: true } };
+  const withForms = { ...params, params: { ...(params.params ?? {}), [STRUCTURE_PARAM]: true, [RECIPE_LESSONS_PARAM]: true, [CATCHY_PARAM]: true, [PHRASING_PARAM]: true, [SIXTEENTHS_PARAM]: SIXTEENTHS_ALLOWED, [FOLLOW_MELODY_PARAM]: true, [EDM_BUILDS_PARAM]: true, [MID_DROP_PARAM]: true, [STRESS_LENGTHS_PARAM]: true, [STRESS_PUSHES_PARAM]: true } };
   // The genres with brass get it from the brass writer (arrangement-polish/brass-writer; owner 2026-12-09). Schlager's
   // earlier brass answers (brass-answers.ts) stay for the songs made with them.
   if (BRASS_WRITER_GENRES.has(params.genre)) Object.assign(withForms.params, { [BRASS_WRITER_PARAM]: true });

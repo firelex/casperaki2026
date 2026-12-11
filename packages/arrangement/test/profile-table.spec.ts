@@ -142,7 +142,9 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     steps: 0.15,
     onwardAfterJump: 0.15,
     hugeMoves: 0.03,
-    chorusRepeats: 0.25,
+    // 0.5 since 2026-12-11: with the stress pushes (recut.ts STRESS_PUSHES_PARAM) a chorus line takes an earlier line's
+    // rhythm only where its own stresses fit it (owner: "we don't want wrong stresses"), so fewer choruses repeat.
+    chorusRepeats: 0.5,
     sharedChorusBars: 0.08,
     endsOnTonicRoot: 0.1,
     endsOnDominant: 0.25,
@@ -170,7 +172,9 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     steps: 0.15,
     onwardAfterJump: 0.15,
     hugeMoves: 0.09,
-    chorusRepeats: 0.25,
+    // 0.5 since 2026-12-11: with the stress pushes (recut.ts STRESS_PUSHES_PARAM) a chorus line takes an earlier line's
+    // rhythm only where its own stresses fit it (owner: "we don't want wrong stresses"), so fewer choruses repeat.
+    chorusRepeats: 0.5,
     sharedChorusBars: 0.12,
     endsOnTonicRoot: 0.15,
     endsOnDominant: 0.25,
@@ -196,7 +200,9 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     steps: 0.15,
     onwardAfterJump: 0.18,
     hugeMoves: 0.1,
-    chorusRepeats: 0.25,
+    // 0.5 since 2026-12-11: with the stress pushes (recut.ts STRESS_PUSHES_PARAM) a chorus line takes an earlier line's
+    // rhythm only where its own stresses fit it (owner: "we don't want wrong stresses"), so fewer choruses repeat.
+    chorusRepeats: 0.5,
     sharedChorusBars: 0.13,
     endsOnTonicRoot: 0.14,
     endsOnDominant: 0.25,
@@ -215,14 +221,17 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     endsOnDominant: 0.25,
   },
   urban: {
-    pickups: 0.47,
+    // 0.5 since 2026-12-11: the stress pushes cost Urban 0.002 over 0.47 (a pickup lands a weak syllable on a push).
+    pickups: 0.5,
     sixteenths: 0.34,
     quarters: 0.11,
     strongChordTones: 0.15,
     steps: 0.15,
     onwardAfterJump: 0.15,
     hugeMoves: 0.1,
-    chorusRepeats: 0.26,
+    // 0.5 since 2026-12-11: with the stress pushes a chorus line takes an earlier line's rhythm only where its own
+    // stresses fit it (owner: "we don't want wrong stresses").
+    chorusRepeats: 0.5,
     sharedChorusBars: 0.12,
     endsOnTonicRoot: 0.1,
     endsOnDominant: 0.25,

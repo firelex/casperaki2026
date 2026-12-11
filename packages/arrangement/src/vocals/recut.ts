@@ -80,6 +80,13 @@ export interface RecutPhrasing {
   /** Room for heavy words (owner 2026-12-06: "danced etc. with the too short vowels"): roomForHeavyWords after the
    *  search (the song's ROOMY_WORDS_PARAM). */
   readonly roomyWords?: boolean;
+  /** Pushes and stresses (owner 2026-12-11, If I was boss: "we don't want wrong stresses"): an off-beat note longer
+   *  than the note before it is heard accented, so it never carries a weak syllable or a small word and it takes the
+   *  accent of a stressed word straight before it; a weak syllable longer than its word's stressed one, and a small word
+   *  held a beat on a stressed note, are as wrong as a stress on the wrong note; a line's last note is graded at the
+   *  length it is sung on to; in a line sung to an earlier line's rhythm, stresses weigh as much as the rhythm does
+   *  (the song's STRESS_PUSHES_PARAM). */
+  readonly stressPushes?: boolean;
   /** A genre with a melody profile (catchy/profile-rules.ts): lines take the rhythm's pickups and want one
    *  where the bank sings one, a short vowel may last a beat, a stressed word's end may be held 1.5 beats inside a
    *  sub-phrase where drawn, and the bank's common bar rhythms are nearly free. */
@@ -87,6 +94,8 @@ export interface RecutPhrasing {
 }
 /** The song's mark for RecutPhrasing.roomyWords. */
 export const ROOMY_WORDS_PARAM = 'roomyWords';
+/** The song's mark for RecutPhrasing.stressPushes (fresh songs from 2026-12-11; older songs keep their layout). */
+export const STRESS_PUSHES_PARAM = 'stressPushes';
 const HEAVY_MIN_MS = 300;
 const SUB_PHRASE_HOLD = 1.5 * 4;
 const SUB_PHRASE_REST = 0.5 * 4;
@@ -97,7 +106,9 @@ const HOLD = HOLD_BEATS * Q;
 /** Schlager feel: what a line drawn to want a pickup costs when its unstressed first syllable starts on or after the
  *  downbeat (an added pickup costs COST.add, so the search adds one where it can). */
 const PICKUP_MISS = 8;
-/** Schlager feel: how many times a change to the rhythm costs in a line sung to an earlier line's rhythm. */
+/** Schlager feel: how many times a change to the rhythm costs in a line sung to an earlier line's rhythm. With
+ *  RecutPhrasing.stressPushes its stress misses cost as many times more, so stresses still win over the rhythm (owner
+ *  2026-12-11, If I was boss: "For every hard day" sung to line 1's rhythm put "hard" on an off-beat eighth). */
 const ECHO_STRICT = 3;
 /** A melody profile: the hold a stressed word's end may have inside a sub-phrase. */
 const SCHLAGER_MID_HOLD = 1.5 * Q;
@@ -236,15 +247,26 @@ const grade = (n: Note, pd: number | undefined, nd: number | undefined): Stress 
  *  "-rous" on a beat), and those take the layout that misses least. A syllable on a note heard the opposite way costs
  *  STRESS.opposite, on a note heard as either STRESS.either; a one-syllable word on a note against its lean, STRESS.lean. */
 const STRESS = { opposite: 12, either: 6, lean: 6 } as const;
-function stressCost(n: Note, pd: number | undefined, nd: number | undefined, nextStart: number | undefined, y: Syllable): number {
+function stressCost(n: Note, pd: number | undefined, nd: number | undefined, nextStart: number | undefined, y: Syllable, pushes = false): number {
   const g = grade(n, pd, nd);
+  // A push straight after a note (the next one off the beat and longer) takes its accent: a stressed syllable or a
+  // content word there is swallowed (owner 2026-12-11, If I was boss: "lock the MAIN door", "main" an eighth before
+  // "door" pushed).
+  const robbed = nextStart === n.s + n.d && nextStart % Q !== 0 && nd !== undefined && nd > n.d;
+  if (pushes && robbed && (y.stress === '+' || y.lean === '+')) return STRESS.opposite;
   // Two stressed syllables side by side in a word cannot both be heard stressed on an eighth grid when the first
   // is short ("out-side"): either may take a note the ear hears as either.
   if (y.stress === '+') return g === '+' || (y.twinStress && g === '0') ? 0 : g === '-' ? STRESS.opposite : STRESS.either;
+  // An off-beat note longer than the note before it is a push, heard accented: never a weak syllable's or a small word's
+  // (owner 2026-12-11, If I was boss: "EMP-ty", "HEA-vy", "PU-shing" each sung with the weak half held after the beat).
+  const pushed = n.s % Q !== 0 && pd !== undefined && n.d > pd;
+  if (pushes && pushed && (y.stress === '-' || (y.stress === '0' && y.lean === '-'))) return STRESS.opposite;
   if (y.stress === '-') return g === '-' || weakBeat(n, pd, nextStart) ? 0 : g === '+' ? STRESS.opposite : STRESS.either;
   // A one-syllable word either way leans (owner, 2026-11-27: "YOU laughed", "I'M done"): a small word on a stressed
   // note, or a content word on an unstressed one, costs a little.
-  if (y.lean !== undefined && g !== '0' && g !== y.lean) return STRESS.lean;
+  // A small word held a beat or more on a stressed note ("I—— see my own face") is heard as the stress: as wrong as the
+  // opposite (owner 2026-12-11: "we don't want wrong stresses").
+  if (y.lean !== undefined && g !== '0' && g !== y.lean) return pushes && y.small && g === '+' && n.d >= Q ? STRESS.opposite : STRESS.lean;
   return y.byStress && g === '+' ? STRESS.either : 0;
 }
 
@@ -340,6 +362,10 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
   // Schlager feel: a note of one of the bank's common bar rhythms (its place in the bar and its length).
   // Schlager feel: a line sung to an earlier line's rhythm keeps it more strictly (its changes cost ECHO_STRICT times).
   const strict = schlager !== undefined && echoLine && termOn('echoStrict') ? ECHO_STRICT : 1;
+  const pushes = phrasing?.stressPushes === true;
+  // How much a stress miss weighs: as much as a change to the rhythm, with stressPushes.
+  const sw = pushes ? strict : 1;
+  const heldSmallWord = pushes ? 2 * COST.heldSmallWord : COST.heldSmallWord;
   const cell = (s: number, d: number) => schlager !== undefined && termOn('songCells') && schlager.cellNotes.has(`${s % (BEATS_PER_BAR * Q)}:${d}`);
   // The cost of placing a note: matched to a pattern note after k (moved, re-lengthened, the ones between dropped)
   // or added.
@@ -387,7 +413,13 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
       // A line's last note shorter than a beat (owner 2026-11-28: line ends on eighths "too short"), laid where the
       // sing-on after the search cannot reach a beat: half a beat of room must stay before the line's end.
       const shortEnd = last.d < Q && last.s + Q > lineEnd - LEGATO_GAP ? COST.shortLineEnd : 0;
-      const extra = stressCost(last, st.pd, undefined, undefined, syl[st.j - 1]!) + strict * (source.length - 1 - st.k) * COST.drop + shortEnd;
+      // The last note is graded as it will be sung: a line's end shorter than a beat is sung on to one
+      // (lineEndsSungOn), and sung on off the beat it is a push that takes the accent of the note before it
+      // (owner 2026-12-11, If I was boss: "lock the MAIN door" sung "main" an eighth, "door" held after the beat).
+      const sung = pushes && last.d < Q ? { s: last.s, d: Q } : last;
+      const before = st.parent?.last;
+      const robbedAtEnd = pushes && before !== undefined && before.s + before.d === last.s && barOf(before.s) === barOf(last.s) && last.s % Q !== 0 && sung.d > before.d && (syl[st.j - 2]!.stress === '+' || syl[st.j - 2]!.lean === '+') ? STRESS.opposite : 0;
+      const extra = sw * (stressCost(sung, st.pd, undefined, undefined, syl[st.j - 1]!, pushes) + robbedAtEnd) + strict * (source.length - 1 - st.k) * COST.drop + shortEnd;
       if (extra > 0) {
         heap.push(cost + extra, { ...st, j: syl.length + 1, k: source.length - 1, parent: st, g: cost + extra });
         continue;
@@ -432,7 +464,7 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
         if (first) {
           if (prev && barOf(prev.s) === barOf(s)) {
             // A pickup in the previous line's last bar: that note's grade changes, and it must not join the pickup.
-            stress += stressCost(prev, prev.pd, d, s, prev.syllable);
+            stress += stressCost(prev, prev.pd, d, s, prev.syllable, pushes);
             if (!(prev.d > PICKUP_MAX || prev.s < lineStart - PICKUP_ZONE || s - (prev.s + prev.d) >= LEGATO_GAP)) continue;
             pd = prev.d;
           }
@@ -443,13 +475,19 @@ function recutLine(source: readonly Note[], syl: readonly Syllable[], lineStart:
           // Inside a word, a secondary stress next to the stressed syllable is never the longer of the two ("flash"
           // short and "light" held is heard flash-LIGHT).
           const before = syl[st.j - 1]!;
-          if (!before.endsWord && ((y.stress !== '+' && before.stress === '+' && d > last.d) || (y.stress === '+' && before.stress !== '+' && last.d > d))) stress += STRESS.either;
+          if (!before.endsWord && ((y.stress !== '+' && before.stress === '+' && d > last.d) || (y.stress === '+' && before.stress !== '+' && last.d > d))) stress += pushes ? sw * STRESS.opposite : STRESS.either;
           const same = barOf(last.s) === barOf(s);
-          stress += stressCost(last, st.pd, same ? d : undefined, s, syl[st.j - 1]!);
+          stress += sw * stressCost(last, st.pd, same ? d : undefined, s, syl[st.j - 1]!, pushes);
+          // Sung on before a rest (singOn), a weak syllable off the beat becomes a push: graded at that length.
+          const lastSyl = syl[st.j - 1]!;
+          if (pushes && s > last.s + last.d && !lastSyl.small && last.s >= lineStart && last.d < Q && last.s % Q !== 0 && st.pd !== undefined && lastSyl.stress === '-') {
+            const sungOn = Math.min(Q, s - last.s - EIGHTH);
+            if (sungOn > last.d && sungOn > st.pd && fitsSung(lastSyl.length, sungOn, bpm, schlager !== undefined)) stress += sw * STRESS.opposite;
+          }
           pd = same ? last.d : undefined;
         }
         // Held two beats or more it stalls the line (owner 2026-11-28, Pick Me Up: "pick me—— up").
-        const held = y.small && d >= Q && st.j < syl.length - 1 ? (COST.heldSmallWord * d) / Q + (d >= 2 * Q ? COST.heldSmallWordLong : 0) : 0;
+        const held = y.small && d >= Q && st.j < syl.length - 1 ? (heldSmallWord * d) / Q + (d >= 2 * Q ? COST.heldSmallWordLong : 0) : 0;
         // A rest between words of a line is a breath of a beat or more, and never after a small word (owner,
         // 2026-11-27: "Got the cake and the candles lit" phrased awkwardly, an eighth then a rest, "the | candles").
         const gap = first ? 0 : s - (st.last!.s + st.last!.d);
@@ -608,7 +646,11 @@ export function recutRhythm(rhythm: Precedent, lines: readonly string[], opts: {
       : copied;
     // A line sung to an earlier line's rhythm takes that line's draw of eighth runs too, so it comes out the same.
     const drawn = same < i ? same : formFrom !== undefined ? formFrom : opts.echo && i % 4 >= 2 ? i - 2 : i;
-    const raw = recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn, echoing);
+    // With stressPushes, a line with an earlier line's very words is sung on that line's notes as laid (the hook comes
+    // back as it was: the pickup a repeat may take put "un-TIL" on other notes than "STAY un-til" had), unless they
+    // would run into the line before.
+    const asBefore = opts.phrasing?.stressPushes === true && same < i && (prev === undefined || copied[0]!.s >= prev.s + prev.d);
+    const raw = asBefore ? copied : recutLine(own, syl, lineStart, prev, opts.bpm, `line ${i + 1} "${text}" on "${rhythm.id}"`, restSteps(i), opts.phrasing, drawn, echoing);
     const schlager = opts.phrasing?.schlager !== undefined;
     const roomy = opts.phrasing?.roomyWords === true ? roomForHeavyWords(raw, syl, lineStart, opts.bpm, schlager) : raw;
     asLaid.push(roomy);
