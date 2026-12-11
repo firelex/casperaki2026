@@ -82,6 +82,26 @@ Rules (from the spec): every listed section exists, has a lead, is of one type a
 - [ ] **Step 5: Build** `pnpm -C packages/song-schema build && pnpm -C packages/arrangement build`.
 - [ ] **Step 6: Commit** `feat(vocals): setLeadMelody writes a played melody; Sing, word edits and Write melody respect it`.
 
+### Task 2b: Words on played notes only when the user refits them (owner, 2026-12-11)
+
+Replaces the "syllables go onto the new notes in order" rule of Task 2 and the word-edit rulings R4–R6 for played
+sections.
+
+**Files:**
+- Modify: `packages/arrangement/src/edits/played-melody.ts`, `packages/arrangement/src/edits/vocal-edits.ts`, `apps/brain/src/routes/tracks.ts`, `apps/brain/src/sing/` (the Sing start check), `apps/web/src/api/tracks.ts`
+- Test: `packages/arrangement/test/played-melody-edit.spec.ts`, `apps/brain/test/tracks.spec.ts`
+
+**Interfaces:**
+- `setLeadMelody` stores the played notes with no `word`/`phonemes`; the section's recorded lyrics (written-lyrics param, recut rhythms) are left exactly as they were.
+- Produces: `refitLyrics(working: Song, sections: readonly string[]): { song: Song; dropped: number }` — the first section's lyrics (its recorded lyric lines; the lead's current words when none are recorded) split into syllables the way the written-lyrics path does (`syllablesForNotes`), put onto the played notes of every listed section in order; spare notes get none; `dropped` = syllables left over. Every listed section must have a played melody (400 `not_played`).
+- TrackEdit `{ kind: 'refitLyrics'; section: string; sections: readonly string[] }` (section must be in sections, as R1), refused while singing like setLeadMelody.
+- `editLyricSyllables` on a played section: the syllables go onto that section's played notes (and the same notes of every played section with an identical played melody); recorded lyrics untouched; no line-count judgement. `setLyricLines` (Lyrics window) changes only the recorded lyrics, judged on the written melody as before; played notes keep their own words.
+- Sing on a section whose played notes have no words: refused with 400 `refit_lyrics_first`, message "Press Refit lyrics first: the melody you played in <section> has no words yet."
+
+- [ ] **Step 1: Write the failing tests:** `setLeadMelody leaves the lyrics alone` (written-lyrics param and recut unchanged; played notes have no words); `refitLyrics puts the lyrics on the played notes in order` ("every day" on 3 notes as the written path splits it); `refitLyrics reports dropped syllables`; `refitLyrics refuses a section that is not played`; `note-by-note words on a played section change only the played notes` (no 400 when the played notes make fewer lines than the written melody; recorded lyrics unchanged); `New melody after a played section with refitted words succeeds`; brain: `refitLyrics route`, `Sing refuses a played section without words`.
+- [ ] **Step 2: Run** the specs → FAIL. **Step 3: Implement**, removing the code of R4–R6 that is no longer needed (keep R7: Write lyrics never drops a played melody). **Step 4: Run** `played-melody-edit`, `played-melody`, `written-lyrics`, `lyrics-first-edits`, `catchy-edits` and brain `tracks` specs → PASS; rebuild arrangement.
+- [ ] **Step 5: Commit** `feat(vocals): played notes get words only from Refit lyrics; note-by-note words change only the played notes`.
+
 ### Task 3: Brain routes: `setLeadMelody`, chord fit, `setSectionChords`
 
 **Files:**
@@ -171,7 +191,9 @@ Rules (from the spec): every listed section exists, has a lead, is of one type a
 - Produces: `useLeadEntry(o: { notes: readonly Note[]; sectionBeats: number; grid; cursor; setCursor; scaleKey: string | undefined; onCommit(notes: Note[]): Promise<void>; piano: PianoVoice | undefined }): { status: MidiStatus; shown: Note[]; recording: boolean; ... }` — `shown` is the notes as edited so far (shown at once, before the brain answers); `scaleKey` set only when Scale notes only is on (Task 10).
 - `ClipDetail` prop: `onSetLeadMelody?: (sections: readonly string[], notes: readonly Note[]) => Promise<void>` (present only for the lead), wired in `TimelineView` to `edits.run({ kind: 'setLeadMelody', section, sections, notes }, 'Playing in the melody of <section>', activeSong?.id)`.
 
-- [ ] **Step 1: Write the failing tests** with a fake `requestMIDIAccess` (as the Piano School tests do) and a fake `PianoVoice`: keyboard status shows "Keyboard: <name>" / "No keyboard connected" / the browser message; a key-on at cursor 0 (grid 8, no playback) sounds the piano at once, shows the new note at once and calls `onSetLeadMelody` with all matching sections and the full new note list, cursor 0.5; Backspace removes it; switch off → only the shown section is sent; a section that differs is named ("Chorus 3 differs and is left as it is"); 3 syllables over 2 notes shows "1 syllable dropped"; a refused edit shows its message and the shown notes return to the song's.
+- A **Refit lyrics** button (lead only, shown when the section has a played melody) runs `{ kind: 'refitLyrics', section, sections }` and shows the dropped count ("3 syllables dropped").
+
+- [ ] **Step 1: Write the failing tests** with a fake `requestMIDIAccess` (as the Piano School tests do) and a fake `PianoVoice`: keyboard status shows "Keyboard: <name>" / "No keyboard connected" / the browser message; a key-on at cursor 0 (grid 8, no playback) sounds the piano at once, shows the new note at once and calls `onSetLeadMelody` with all matching sections and the full new note list, cursor 0.5; Backspace removes it; switch off → only the shown section is sent; a section that differs is named ("Chorus 3 differs and is left as it is"); Refit lyrics sends `refitLyrics` with the matching sections and shows the dropped count; a refused edit shows its message and the shown notes return to the song's.
 - [ ] **Step 2: Run** `pnpm -C apps/web exec vitest run test/lead-entry.test.tsx` → FAIL.
 - [ ] **Step 3: Implement.** Edits are queued in order (each its own undoable edit, sent after the one before has come back); the view shows "Needs Sing" on the section once its lead changed (its takes are stale: use `hasFreshLeadTake` from `editor/singing.ts`). The piano is loaded from the preview's playback payload with `pianoZones` (the lead preview already plays on that piano: `previewPiano` in TimelineView).
 - [ ] **Step 4: Run** → PASS.

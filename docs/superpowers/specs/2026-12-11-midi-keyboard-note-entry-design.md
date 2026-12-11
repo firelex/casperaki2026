@@ -54,8 +54,12 @@ it sung.
    every chorus), an edit changes **all of them by default**, with a switch to change only this section (owner). The
    sections whose lead differs (e.g. a changed last chorus) are left alone and named in the view, so an edit never
    wipes out a difference the user did not see.
-9. **Lyrics stay with the melody.** After an edit the section's notes take its syllables in order where they can; spare
-   notes get none, extra syllables are dropped, and the view says so ("3 syllables dropped").
+9. **Lyrics are refitted only when the user asks** (owner, 2026-12-11, replacing "syllables follow in order"). Playing
+   notes in leaves the section's lyrics as they are and puts no words on the played notes (none are shown). A
+   **Refit lyrics** button in the lead's detail view puts the section's lyrics onto the played notes, syllable by
+   syllable in order (spare notes get none, extra syllables are dropped, and the view says so), in every matching
+   played section. Words typed note by note on played notes change those notes only. Sing on a played section whose
+   notes have no words refuses with "Press Refit lyrics first".
 10. **Old sung takes go silent.** A section whose lead was edited no longer plays its sung takes (owner: the old voice
     must not play over the new tune) until Sing is run again; the view says the section needs Sing.
 11. **Detect chords.** A button in the lead's detail view: Casperaki fits chords to the section's melody (as written
