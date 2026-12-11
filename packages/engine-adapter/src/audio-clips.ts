@@ -96,6 +96,9 @@ export function buildVocalClipsInsts(
     ...wetLanes(track).map((w) => ({ track, name: w.name, kind: 'soulx-vocal', sends: w.sends as Sends | undefined, lift: w.lift, lowLevelType: 'vocalsLaSinger', segments: w.segments })),
     ...(takes.some((a) => trackOf(a) === track && a.kind === ACE_LAYER_KIND) ? [{ track, name: track, kind: ACE_LAYER_KIND, sends: undefined, lowLevelType: aceType(track) }] : []),
   ]).filter((l) => takes.some((a) => trackOf(a) === l.track && a.kind === l.kind));
+  // Line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md): where each section's lead take with lines, and
+  // its backings, are silent over the lead's out-of-date lines.
+  const gapsOf = new Map(song.songStructure.map((seg) => [seg.name, lineGaps(song, seg.name)]));
   return lanes.map((lane, i) => {
     const clips: AudioClip[] = [];
     for (const seg of song.songStructure) {
@@ -120,10 +123,8 @@ export function buildVocalClipsInsts(
       // (VOCAL_FX_SILENCES_BACKINGS), on whichever lane it plays (lifted or not).
       const silent = lane.kind === 'soulx-vocal' && (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track) ? backingSilences(song, seg.name, takes) : [];
       const played = patches.length > 0 ? vocalFxClips(song, seg.name, m[1]!, heard.durationSeconds, patches, dir) : silent.length > 0 ? cutClips(song, seg.name, [whole], silent) : [whole];
-      // Line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md): the lead take with lines, and the section's
-      // backings, are silent over the lead's out-of-date lines.
       const linesApply = (lane.track === 'Vocal' && a.lines !== undefined) || (lane.kind !== ACE_LAYER_KIND && (BACKING_VOCAL_TRACKS as readonly string[]).includes(lane.track));
-      const gaps = linesApply ? lineGaps(song, seg.name) : [];
+      const gaps = linesApply ? gapsOf.get(seg.name)! : [];
       clips.push(...(gaps.length > 0 ? cutClips(song, seg.name, played, gaps) : played));
     }
     return {

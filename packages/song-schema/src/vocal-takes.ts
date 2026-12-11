@@ -5,6 +5,8 @@ import { vocalTakeCanonical } from './vocal-take-input.js';
 import { lineCanonical, sectionCanonicalForLines, staleLinesWith } from './line-takes.js';
 import type { SungNote } from './sung-lines.js';
 import { isOldStutter, vocalFxTakeOf } from './vocal-fx.js';
+import { fixedMoment, linesOf, momentsOnWords, TAKE_DELAY_MS } from './vocal-fx-moments.js';
+import type { TakeLine } from './line-takes.js';
 
 export { SUNG_TAKE_KINDS } from './vocal-take-input.js';
 
@@ -24,9 +26,24 @@ export function isTakeFresh(song: Song, artifact: AIArtifact): boolean {
     throw new Error(`isTakeFresh: artifact "${artifact.id}" has no conditioning.hashes[0] fingerprint`);
   }
   if (artifact.lines !== undefined) {
-    return stored === sectionFingerprintForLines(song, at.segment, at.instrument);
+    // A section whose lead cannot be read as sung (a note without a word or its phonemes) is out of date as a whole:
+    // its lines cannot be told apart until it has words again.
+    return leadHasWords(song, at.segment, at.instrument) && stored === sectionFingerprintForLines(song, at.segment, at.instrument);
   }
   return stored === vocalTakeFingerprint(song, at.segment, at.instrument);
+}
+
+/** Whether every vocal note of the track's lane in the section has its word and phonemes (laneSungNotes reads it). */
+function leadHasWords(song: Song, segment: string, track: string): boolean {
+  const bars = (song.arrangement[segment]?.overrides?.[track]?.bars ?? []) as unknown as readonly { notes?: Record<string, readonly unknown[] | undefined> }[];
+  return bars.every((bar) =>
+    Object.values(bar.notes ?? {}).every((evs) =>
+      (evs ?? []).every((e) => {
+        const ev = e as { type?: string; fullWord?: string; vocaloidPhonemes?: readonly string[] };
+        return ev.type !== 'vocalNote' || (Boolean(ev.fullWord) && ev.vocaloidPhonemes !== undefined && ev.vocaloidPhonemes.length > 0);
+      }),
+    ),
+  );
 }
 
 const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
@@ -57,7 +74,8 @@ export const LEAD_REST_SEC = 0.25;
  * two fresh lines (or the section start, or the take end) holding any out-of-date line (a current stale line, or a
  * recorded line that no longer matches), the take is silent from the first such line's first note minus LEAD_REST_SEC,
  * but never before the previous fresh line's room ends (its fitTo, so it plays to its end), to the next fresh line's
- * first note minus LEAD_REST_SEC (that line's own first note when the out-of-date line lies closer to it than that).
+ * recording's start: its first note minus LEAD_REST_SEC, or the end of the line recorded before it when that is later
+ * (capped at its first note), as the singer placed it.
  * Empty when no line is out of date. Only for a take with lines that is otherwise fresh (isTakeFresh).
  */
 export function staleLineSilences(song: Song, take: AIArtifact): { startSec: number; endSec: number }[] {
@@ -88,8 +106,10 @@ export function staleLineSilences(song: Song, take: AIArtifact): { startSec: num
     }
     let endSec = Infinity;
     if (next !== undefined) {
-      endSec = next.startBeat * beat - LEAD_REST_SEC;
-      if (endSec <= startSec) endSec = next.startBeat * beat;
+      // The next line's recording starts LEAD_REST_SEC before its first note, or where the line recorded before it ends
+      // when that is closer (vocals service pipeline/soulx.py: lead = min(LEAD_REST_SEC, first - prev_end)).
+      const before = take.lines.filter((l) => l.startBeat < next.startBeat).reduce<TakeLine | undefined>((a, l) => (a === undefined || l.startBeat > a.startBeat ? l : a), undefined);
+      endSec = Math.min(next.startBeat * beat, Math.max(next.startBeat * beat - LEAD_REST_SEC, before === undefined ? -Infinity : before.endBeat * beat));
       if (endSec <= startSec) {
         throw new Error(`staleLineSilences: artifact "${take.id}" has an out-of-date line that starts no earlier than fresh line ${next.index}`);
       }
@@ -100,7 +120,8 @@ export function staleLineSilences(song: Song, take: AIArtifact): { startSec: num
 }
 
 /** Whether a vocal-fx patch plays: ticked on, not an old stutter (isOldStutter), and its take is there, unmuted and
- *  fresh, and (a take with lines) its span (startSec-endSec) touches no out-of-date line. */
+ *  fresh, and (a take with lines) its first note (fxFirstNoteStart) lies in no out-of-date line (a current stale line, or
+ *  a recorded line that no longer matches). */
 export function isVocalFxPlaying(song: Song, fx: AIArtifact): boolean {
   if (fx.muted === true) return false;
   if (fx.vocalFx === undefined) throw new Error(`isVocalFxPlaying: artifact "${fx.id}" has no vocalFx`);
@@ -109,8 +130,34 @@ export function isVocalFxPlaying(song: Song, fx: AIArtifact): boolean {
   if (take === undefined || take.muted === true) return false;
   if (!isTakeFresh(song, take)) return false;
   if (take.lines === undefined) return true;
-  const beat = 60 / song.bpm;
-  const { startSec, endSec } = fx.vocalFx;
-  return !staleLines(song, take).stale.some((l) => startSec < l.endBeat * beat && endSec > l.startBeat * beat);
+  const at = fxFirstNoteStart(song, fx);
+  const { stale, fresh } = staleLines(song, take);
+  const freshIdx = new Set(fresh.map((l) => l.index));
+  const holds = (l: { startBeat: number; endBeat: number }) => at >= l.startBeat - EPS && at < l.endBeat - EPS;
+  return !stale.some(holds) && !take.lines.some((l) => !freshIdx.has(l.index) && holds(l));
+}
+
+const EPS = 1e-6;
+
+/** The start (beats from the section start, as sung) of an effect's first note, the brain's rule for the line an effect
+ *  is on (apps/brain/src/vocalFx/vocalFxTask.ts effectsAfterResing): the moment its words name among the section's sung
+ *  lines (fixedMoment), or, when its words are sung there no more, the first sung note inside its patch. */
+function fxFirstNoteStart(song: Song, fx: AIArtifact): number {
+  const at = fx.attachedTo;
+  const v = fx.vocalFx!;
+  if (at.scope !== 'segment') throw new Error(`isVocalFxPlaying: artifact "${fx.id}" is not attached to a segment`);
+  const lines = linesOf(song).filter((l) => l.segment === at.segment);
+  if (momentsOnWords(at.segment, v.effect, v.words, lines, '').length > 0) {
+    const m = fixedMoment({ id: fx.id, segment: at.segment, ...v }, lines, song.bpm);
+    return lines.find((l) => l.index === m.line)!.notes[m.firstNote]!.start;
+  }
+  const toBeat = (sec: number) => ((sec - TAKE_DELAY_MS / 1000) * song.bpm) / 60;
+  const from = toBeat(v.startSec);
+  const to = toBeat(v.endSec);
+  const first = lines.flatMap((l) => l.notes).sort((a, b) => a.start - b.start).find((n) => n.start >= from - EPS && n.start < to - EPS);
+  if (first === undefined) {
+    throw new Error(`isVocalFxPlaying: the ${v.effect} "${fx.id}" in ${at.segment} names words ("${v.words}") no longer sung there and has no sung note inside its patch (${v.startSec}-${v.endSec} s)`);
+  }
+  return first.start;
 }
 

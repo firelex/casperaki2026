@@ -88,11 +88,9 @@ function leadVoiced(song: Song, segment: string): boolean {
  * the section leaves the piano silent.
  */
 function staleLineNotes(song: Song, segment: string): Set<number> {
-  const atSection = (a: AIArtifact) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment;
-  if (song.aiArtifacts.some((a) => atSection(a) && a.attachedTo.scope === 'segment' && a.attachedTo.instrument !== undefined && aceInstrumentOfTrack(a.attachedTo.instrument) === 'rap')) return new Set();
-  const withLines = song.aiArtifacts.filter(
-    (a) => atSection(a) && a.attachedTo.scope === 'segment' && a.attachedTo.instrument === LEAD_VOCAL_TRACK && a.lines !== undefined && isTakeFresh(song, a),
-  );
+  const instrumentAt = (a: AIArtifact) => (a.attachedTo.scope === 'segment' && a.attachedTo.segment === segment ? a.attachedTo.instrument : undefined);
+  if (song.aiArtifacts.some((a) => { const i = instrumentAt(a); return i !== undefined && aceInstrumentOfTrack(i) === 'rap'; })) return new Set();
+  const withLines = song.aiArtifacts.filter((a) => instrumentAt(a) === LEAD_VOCAL_TRACK && a.lines !== undefined && isTakeFresh(song, a));
   if (withLines.length === 0) return new Set();
   if (withLines.length > 1) throw new Error(`wordlessMelodyAsPiano: ${segment} has ${withLines.length} fresh lead takes with lines (${withLines.map((t) => t.id).join(', ')}); want at most one`);
   const { stale } = staleLines(song, withLines[0]!);

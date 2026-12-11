@@ -1,9 +1,10 @@
 // Line takes in playback (docs/superpowers/specs/2026-12-11-line-takes-design.md, Playback): a take whose lines are
 // partly out of date plays only its fresh lines; the section's backings are silent with it; effects on a stale line stop.
-import { currentLines, isVocalFxPlaying, LEAD_REST_SEC, lineFingerprint, sectionFingerprintForLines, sectionStartSec, vocalFxOf, vocalTakeFingerprint, type AIArtifact, type Sha256, type Song } from '@casperaki/song-schema';
+import { currentLines, isTakeFresh, isVocalFxPlaying, LEAD_REST_SEC, leadSungNotes, lineFingerprint, sectionFingerprintForLines, sectionStartSec, vocalFxOf, vocalTakeFingerprint, type AIArtifact, type Sha256, type Song } from '@casperaki/song-schema';
 import { describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, applyVocalFx, orchestrate } from '@casperaki/arrangement';
+import { applyLyricsFirst, applyVocalFx, orchestrate, wordlessMelodyAsPiano } from '@casperaki/arrangement';
+import { STAND_IN_PIANO_TRACK } from '@casperaki/song-schema';
 import { toEngineFixture } from '../src/index.js';
 
 const X = 0.01;
@@ -12,20 +13,28 @@ const LYRICS = {
   verse: ['Saw your phone light up again', 'A name I do not know', 'You said it was nothing', 'But I could see it show'],
   chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'],
 };
-const written = applyLyricsFirst(orchestrate(PARAMS), LYRICS);
-const SEG = written.songStructure.find((s) => s.name.startsWith('verse'))!.name;
+const lyricsFirst = applyLyricsFirst(orchestrate(PARAMS), LYRICS);
+const SEG = lyricsFirst.songStructure.find((s) => s.name.startsWith('verse'))!.name;
+/** The song as Sing leaves it: what the section was sung as recorded (sungAs), which effects are placed on. */
+const sungAs = (song: Song): Song => {
+  const copy = structuredClone(song);
+  const gp = copy.generator!.params as { params?: Record<string, unknown> };
+  gp.params = { ...(gp.params ?? {}), sungAs: { [SEG]: leadSungNotes(song, SEG).notes } };
+  return copy;
+};
+const written = sungAs(lyricsFirst);
 const BEAT = 60 / written.bpm;
 const LEAD_SHA = 'c'.repeat(64);
 const DUR = (written.songStructure.find((s) => s.name === SEG)!.bars.length * 4) * BEAT + 1;
 const LINES = currentLines(written, SEG);
 
-const leadTake = (): AIArtifact =>
+const leadTake = (base: Song = written): AIArtifact =>
   ({
     id: 'lead', kind: 'soulx-vocal', modelId: 'soulx-singer', modelVersion: '1',
-    conditioning: { hashes: [sectionFingerprintForLines(written, SEG, 'Vocal')] },
+    conditioning: { hashes: [sectionFingerprintForLines(base, SEG, 'Vocal')] },
     output: { uri: `vocal-take:${LEAD_SHA}.ogg`, sha256: LEAD_SHA, durationSeconds: DUR },
     attachedTo: { scope: 'segment', segment: SEG, instrument: 'Vocal' },
-    lines: LINES.map((l, index) => ({
+    lines: currentLines(base, SEG).map((l, index) => ({
       index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: lineFingerprint(l.notes), fitTo: l.fitTo,
       uri: `vocal-take:${String(index % 10).repeat(64)}.wav`, sha256: String(index % 10).repeat(64), startSample: 0, sampleRate: 24000,
     })),
@@ -39,16 +48,18 @@ const backingTake = (track: string): AIArtifact => {
   } as unknown as AIArtifact;
 };
 
-type Ev = { type?: string; note: number };
-/** The song with the pitch of line `k`'s first note raised a tone (only that line goes out of date). */
-function lineEdited(song: Song, k: number): Song {
-  const copy = structuredClone(song);
-  const start = LINES[k]!.notes[0]!.start;
-  const lane = copy.arrangement[SEG]!.overrides['Vocal']! as unknown as { bars: { notes?: Record<string, Ev[]> }[] };
+type Ev = { type?: string; note: number; duration: number; fullWord?: string; vocaloidPhonemes?: string[] };
+/** The lead's vocal event of SEG starting at `start` (beats from the section start) in `song` (changed in place). */
+function eventAt(song: Song, start: number): Ev {
+  const lane = song.arrangement[SEG]!.overrides['Vocal']! as unknown as { bars: { notes?: Record<string, Ev[]> }[] };
   const bar = lane.bars[Math.floor(start / 4)]!;
   const key = Object.keys(bar.notes ?? {}).find((x) => Math.abs(Number.parseFloat(x) - (start - Math.floor(start / 4) * 4)) < 1e-9)!;
-  const ev = bar.notes![key]!.find((e) => e.type === 'vocalNote')!;
-  ev.note += 2;
+  return bar.notes![key]!.find((e) => e.type === 'vocalNote')!;
+}
+/** The song with the pitch of line `k`'s first note raised a tone (only that line goes out of date). */
+function lineEdited(song: Song, k: number, lines = LINES): Song {
+  const copy = structuredClone(song);
+  eventAt(copy, lines[k]!.notes[0]!.start).note += 2;
   return copy;
 }
 
@@ -117,10 +128,10 @@ describe('a take with an out-of-date line plays with a gap over that line', () =
   });
 
   it('an effect on the out-of-date line does not play; one on a fresh line does', () => {
+    // hard tunes on each line's second note; words that name no sung moment: the line is the first sung note in the patch
     const at = (k: number) => {
-      const n = LINES[k]!.notes[0]!;
-      // inside the note, with room for the patch handles at the section start
-      return { startSec: n.start * BEAT + 0.05, endSec: (n.start + n.duration) * BEAT - 0.05 };
+      const n = LINES[k]!.notes[1]!;
+      return { startSec: n.start * BEAT, endSec: (n.start + n.duration) * BEAT };
     };
     const patch = (k: number, c: string) => ({
       segment: SEG, sha256: c.repeat(64) as Sha256, durationSeconds: at(k).endSec - at(k).startSec, takeSha256: LEAD_SHA as Sha256, on: true,
@@ -137,5 +148,65 @@ describe('a take with an out-of-date line plays with a gap over that line', () =
     const keys = laneClips(edited, 'Vocal wet').map((c) => c.key);
     expect(keys).toContain(`take-${'a'.repeat(64)}.ogg`);
     expect(keys).not.toContain(`take-${'b'.repeat(64)}.ogg`);
+  });
+
+  it('a lead-in on a fresh line\'s first word whose patch reaches back into the out-of-date line before it still plays', () => {
+    // line 1 ("Up A- gain") starts 1 beat after line 0 ends; a reverse swell rises SWELL_BEATS (2) into its first word
+    const word = LINES[1]!.notes[0]!;
+    expect(LINES[0]!.endBeat).toBeGreaterThan(word.start - 2);
+    const swell = {
+      segment: SEG, sha256: 'e'.repeat(64) as Sha256, durationSeconds: 1, takeSha256: LEAD_SHA as Sha256, on: true,
+      fx: { effect: 'reverseSwell' as const, mode: 'add' as const, startSec: (word.start - 2) * BEAT + 0.006, endSec: word.start * BEAT + 0.006, words: 'Up', reason: 'r', previewEndSec: word.start * BEAT + 0.5 },
+    };
+    const song = lineEdited(applyVocalFx(fresh, { patches: [swell], dropped: [] }), 0);
+    const fx = vocalFxOf(song).find((f) => f.output.sha256 === 'e'.repeat(64))!;
+    expect(isVocalFxPlaying(song, fx)).toBe(true);
+    // its own line out of date: off
+    const own = lineEdited(applyVocalFx(fresh, { patches: [swell], dropped: [] }), 1);
+    expect(isVocalFxPlaying(own, vocalFxOf(own).find((f) => f.output.sha256 === 'e'.repeat(64))!)).toBe(false);
+  });
+
+  it('a word taken off a note makes the section wholly out of date: no lead clip, the whole section on the piano, effects off, nothing throws', () => {
+    const at = { startSec: LINES[0]!.notes[1]!.start * BEAT, endSec: (LINES[0]!.notes[1]!.start + LINES[0]!.notes[1]!.duration) * BEAT };
+    const withFx = applyVocalFx(fresh, {
+      patches: [{ segment: SEG, sha256: 'a'.repeat(64) as Sha256, durationSeconds: at.endSec - at.startSec, takeSha256: LEAD_SHA as Sha256, on: true, fx: { effect: 'hardTune', mode: 'replace', ...at, words: 'w', reason: 'r' } }],
+      dropped: [],
+    });
+    const song = structuredClone(withFx);
+    const ev = eventAt(song, LINES[1]!.notes[0]!.start);
+    delete ev.fullWord;
+    delete ev.vocaloidPhonemes;
+    expect(isTakeFresh(song, leadTake())).toBe(false);
+    expect(lanes(song).find((j) => j.name === 'Vocal wet')).toBeUndefined();
+    expect(isVocalFxPlaying(song, vocalFxOf(song)[0]!)).toBe(false);
+    const piano = wordlessMelodyAsPiano(song);
+    const played = (piano.arrangement[SEG]!.overrides[STAND_IN_PIANO_TRACK]!.bars as unknown as { notes?: Record<string, unknown[]> }[]).flatMap((b) => Object.values(b.notes ?? {}).flat());
+    expect(played).toHaveLength(LINES.flatMap((l) => l.notes).length);
+    // the backing is not cut (no gaps): it plays whole
+    expect(laneClips(song, `${BACK} wet`)).toHaveLength(1);
+  });
+
+  it('a line split at a 4-bar block with no rest: the old line\'s last note is silenced to the next line\'s first note', () => {
+    // "Know" (beat 14) held to the block at beat 16, and "You" moved from 17.5 to 16: two lines that touch at 16
+    const blocked = structuredClone(written);
+    eventAt(blocked, 14).duration = 2;
+    const you = eventAt(blocked, 17.5);
+    const bar = (blocked.arrangement[SEG]!.overrides['Vocal']! as unknown as { bars: { notes: Record<string, Ev[]> }[] }).bars[4]!;
+    const key = Object.keys(bar.notes).find((k) => Number.parseFloat(k) === 1.5)!;
+    bar.notes[key] = bar.notes[key]!.filter((e) => e !== you);
+    const zero = Object.keys(bar.notes).find((k) => Number.parseFloat(k) === 0) ?? '0.0';
+    (bar.notes[zero] ??= []).push({ ...you, duration: 2 });
+    const base = sungAs(blocked);
+    const lines = currentLines(base, SEG);
+    const k = lines.findIndex((l) => l.endBeat === 16);
+    expect(k).toBeGreaterThan(0);
+    expect(lines[k + 1]!.startBeat).toBe(16);
+    const song = lineEdited({ ...base, aiArtifacts: [leadTake(base)] } as Song, k, lines);
+    const c = laneClips(song, 'Vocal wet');
+    expect(c).toHaveLength(2);
+    // from line k's first note (the line before has room to it) to beat 16 itself: nothing of the old "Know" plays
+    close(c[0]!, { startSec: S, durationSec: lines[k]!.startBeat * BEAT, fadeOutSec: X, key: `take-${LEAD_SHA}.ogg`, sourcePath: `/t/${LEAD_SHA}.ogg` });
+    expect(c[1]!.startSec - S).toBeCloseTo(16 * BEAT, 9);
+    expect(c[1]!.offsetSec).toBeCloseTo(16 * BEAT, 9);
   });
 });
