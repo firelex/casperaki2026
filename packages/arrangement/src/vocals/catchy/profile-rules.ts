@@ -269,6 +269,28 @@ const LEAP_SD = 2.4;
 
 /** How far a melody's jumps are from the real songs' of its section type: how many, how often a move is HUGE, where
  *  they land, what follows them, big moves between lines, and the widest leap drawn for the section. */
+/** Songs made with the joined-leaps rule (owner 2026-12-11, If I was boss: "we would dance on E-vry floor" dropped a
+ *  tenth inside "every", onto the next line's pickup notes laid with no rest before them). Older songs keep their
+ *  melodies. */
+export const JOINED_LEAPS_PARAM = 'joinedLeaps';
+/** A leap this wide (a minor seventh) between two notes with no rest between them: under 1 in 100 moves in the real
+ *  songs (Schlager 1 in 320, Bright pop 19 in 3486). */
+export const JOINED_LEAP = 10;
+/** What each such leap costs a melody: more than any other rule, so the chooser mends or avoids it. */
+export const JOINED_LEAP_COST = 20;
+
+/** How many leaps of JOINED_LEAP or wider a melody makes between notes with no rest between them. */
+export function joinedLeaps(notes: readonly MelodyNote[]): number {
+  const sorted = [...notes].sort((a, b) => a.start - b.start);
+  let n = 0;
+  for (let i = 1; i < sorted.length; i++) {
+    const a = sorted[i - 1]!;
+    const b = sorted[i]!;
+    if (b.start - (a.start + a.duration) < 0.01 && Math.abs(b.midi - a.midi) >= JOINED_LEAP) n++;
+  }
+  return n;
+}
+
 export function jumpCost(profile: MelodyProfile, notes: readonly MelodyNote[], bars: number, type: SungType, largestLeap?: number): number {
   const h = profile.types[type].jumps;
   const m = jumpMeasures(notes, bars);

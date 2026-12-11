@@ -31,7 +31,7 @@ import { songGenre, songStrategy, type Strategy } from './strategy.js';
 import { loadMelodyStyles } from './styles.js';
 import { termOn } from './rule-audit.js';
 import { drawRuleWeights, inOwnStyle, profileOf, RuleWeightsSchema, type RuleWeights } from './melody-profile.js';
-import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCost, drawEndings, drawLiftUnder, drawLineForm, drawProfileRecut, drawRegister, drawShapeTargets, formOnRhythm, jumpCost, LIFT_WINDOW, type LineForm, MEAN_WINDOW, newEnough, pitchRuleCost, shapeTargetCost, songCells, songLiftUnder, songRegister, VERSE_MEAN, verseCeiling } from './profile-rules.js';
+import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCost, drawEndings, drawLiftUnder, drawLineForm, drawProfileRecut, drawRegister, drawShapeTargets, formOnRhythm, JOINED_LEAP_COST, JOINED_LEAPS_PARAM, joinedLeaps, jumpCost, LIFT_WINDOW, type LineForm, MEAN_WINDOW, newEnough, pitchRuleCost, shapeTargetCost, songCells, songLiftUnder, songRegister, VERSE_MEAN, verseCeiling } from './profile-rules.js';
 
 export const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
 
@@ -440,8 +440,9 @@ export function chooseMelody(r: ChooseRequest): Chosen {
       // A genre with a melody profile: chord notes on the strong beats, jumps, the section's drawn targets and the cells, each by its weight.
       const profileCost = (notes: readonly MelodyNote[]) =>
         pitchRuleCost(profile!, notes, r.chordAt, weights!.strongBeats) + weights!.jumps * jumpCost(profile!, notes, bars, sungType(type), targets!.largestLeap) + weights!.form * shapeTargetCost(notes, bars, targets!) + (termOn('cells') ? weights!.cells * cellCost(profile!, notes, bars) : 0);
+      const joined = ctx.params.params?.[JOINED_LEAPS_PARAM] === true;
       const costOf = (notes: readonly MelodyNote[], repairedShare: number) =>
-        other + offFive(notes) + offCost(notes) + (profile ? profileCost(notes) : 0) + (phrased ? (profile ? weights!.endings : 1) * endingCost(notes, bars, r.chordAt, phrased) : 0) + (rhythmHabit && !(style && whole) && !profile ? rhythmCost(notes, bars, rhythmHabit) : 0) + melodyCost({ notes, bars, type: sungType(type), habits: style && whole ? {} : rhythmHabit ? tempoFree(habits) : habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}), ...(lift !== undefined && termOn('lift') ? { lift: { min: lift - LIFT_WINDOW, max: lift + LIFT_WINDOW }, overPeak: lift <= 2, liftWeight: weights!.register } : {}) });
+        (joined ? JOINED_LEAP_COST * joinedLeaps(notes) : 0) + other + offFive(notes) + offCost(notes) + (profile ? profileCost(notes) : 0) + (phrased ? (profile ? weights!.endings : 1) * endingCost(notes, bars, r.chordAt, phrased) : 0) + (rhythmHabit && !(style && whole) && !profile ? rhythmCost(notes, bars, rhythmHabit) : 0) + melodyCost({ notes, bars, type: sungType(type), habits: style && whole ? {} : rhythmHabit ? tempoFree(habits) : habits, strategy, wordFit: rhythm.wordFit, repairedShare, ...(chorus ? { chorus } : {}), ...(lift !== undefined && termOn('lift') ? { lift: { min: lift - LIFT_WINDOW, max: lift + LIFT_WINDOW }, overPeak: lift <= 2, liftWeight: weights!.register } : {}) });
       const probe = laid[0]!.notes;
       const middle = Math.round((((chorus?.mean ?? chorusWindow.max) - register(probe).mean) / 12));
       let best: { cost: number; steps: number; octaves: number } | undefined;
