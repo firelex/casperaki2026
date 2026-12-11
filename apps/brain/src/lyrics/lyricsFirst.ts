@@ -153,6 +153,16 @@ export function marksAfterLeadIns(line: string): string[] {
 }
 const leadInRepair = (word: string) =>
   `The ' / ' after "${word}" is in the wrong place: "${word}" leads into the word after it, so a singer never pauses there. Move the ' / ' to where a speaker would pause, or leave it out.`;
+/** A verse's lines that repeat an earlier line of it word for word (owner 2026-12-11: If I was boss's verse 1 sang its
+ *  first four lines twice). A verse goes on with the story; only a chorus repeats lines. */
+export function verseRepeats(lines: readonly string[]): { readonly line: number; readonly message: string }[] {
+  const key = (l: string) => l.toLowerCase().replace(/[^a-z0-9' ]+/gu, ' ').replace(/\s+/gu, ' ').trim();
+  return lines.flatMap((l, i) => {
+    const first = lines.findIndex((x) => key(x) === key(l));
+    return first < i ? [{ line: i, message: `This line repeats line ${first + 1} word for word. A verse goes on with the story: write a new line here, with the same number of syllables and the same rhyme scheme.` }] : [];
+  });
+}
+
 /** A line without its sub-phrase marks, as the checks read it. */
 const unmarked = (line: string) => line.replace(/\s*\/\s*/gu, ' ').trim();
 /** A line's marks are wrong as the arrangement reads them (splitMarks: one at its start or end, or two with no word between). */
@@ -323,6 +333,7 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
     if (form) {
       for (const t of r.types.filter((x) => x.type === 'chorus')) problems.push(...chorusProblems(plain[t.type] ?? [], form, r.title, r.melodyStyle).map((p) => ({ ...p, type: t.type })));
     }
+    for (const t of r.types.filter((x) => /^verse/u.test(x.type))) problems.push(...verseRepeats(plain[t.type] ?? []).map((p) => ({ ...p, type: t.type })));
     if (r.subPhrases) {
       for (const [type, lines] of Object.entries(parsed)) {
         lines.forEach((line, i) => {

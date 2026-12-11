@@ -7,7 +7,7 @@ import { ARTISTS, drawInspiration, situations } from '../src/lyrics/inspiration.
 import { applyLyricsFirst, loadMelodyStyles, orchestrate } from '@casperaki/arrangement';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 
-import { draftSections, marksAfterLeadIns, MAX_ROUNDS, recentOpenings, THINKING_TAIL, writeLyricsFirst, type LyricsDraft, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
+import { draftSections, marksAfterLeadIns, MAX_ROUNDS, recentOpenings, THINKING_TAIL, verseRepeats, writeLyricsFirst, type LyricsDraft, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
 import { openSongsStore } from '../src/store.js';
 
 const GOOD = {
@@ -289,6 +289,23 @@ describe("a melody style's lyrics", () => {
     expect(twice!.message).not.toContain('repeated as a line of its own');
     // Catchy hook, the standard, is checked as before.
     expect(chorusProblems([line, line, line, line], 'ABAB', 'Paper Moon')).toEqual([]);
+  });
+});
+
+describe('a verse never repeats its own lines (owner 2026-12-11, If I was boss)', () => {
+  it('finds a line that repeats an earlier one word for word, whatever its marks and case', () => {
+    expect(verseRepeats(['I spin around / in the chair', 'I draw a crown', 'I spin around in the chair', 'I draw a crown.'])).toEqual([
+      { line: 2, message: expect.stringContaining('repeats line 1 word for word') },
+      { line: 3, message: expect.stringContaining('repeats line 2 word for word') },
+    ]);
+    expect(verseRepeats(['One line', 'Another line'])).toEqual([]);
+  });
+
+  it('sends a verse that repeats its lines back to be rewritten', async () => {
+    const twice = { ...GOOD, verse: [GOOD.verse[0]!, GOOD.verse[1]!, GOOD.verse[2]!, GOOD.verse[0]!] };
+    const model = scripted([answer(twice), answer(GOOD)]);
+    expect(await writeLyricsFirst(model, REQUEST)).toEqual(GOOD);
+    expect(model.calls[1]!.messages.at(-1)!.content).toContain('Verse, line 4: This line repeats line 1 word for word');
   });
 });
 
