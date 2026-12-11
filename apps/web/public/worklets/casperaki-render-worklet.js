@@ -81,6 +81,16 @@ class CasperakiRenderProcessor extends AudioWorkletProcessor {
       this.port.onmessage = (ev) => {
         const d = ev.data;
         if (!d) return;
+        if (d.type === 'dispose') {
+          // The player dropped this engine (an edit swapped a new version in, or a newer load won): stop for good, so
+          // the browser ends this processor and frees the engine. A processor whose process() keeps returning true
+          // keeps running even when disconnected: every edit left one more silent engine rendering the song
+          // (owner 2026-12-11: "the whole sound stutters ... goes away after a refresh").
+          this.disposed = true;
+          this.port.onmessage = null;
+          this.e = null;
+          return;
+        }
         if (d.type === 'hold') {
           this.holdUntil = Infinity;
         } else if (d.type === 'start') {
@@ -244,6 +254,7 @@ class CasperakiRenderProcessor extends AudioWorkletProcessor {
   }
 
   process(_inputs, outputs) {
+    if (this.disposed) return false;
     const output = outputs[0];
     if (!output || output.length === 0) return true;
     // Held: silence, the engine standing still (currentFrame is the context's frame at this quantum's start).

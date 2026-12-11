@@ -144,6 +144,17 @@ describe('the live player swapping in a new tempo while playing', () => {
     expect(seeksOf(FakeNode.made[0]!).length).toBe(oldSeeks);
   });
 
+  it('the engine an edit replaces is told to stop, so it does not go on rendering (owner 2026-12-11: stutter after edits)', async () => {
+    const p = player();
+    await playing(p, 'v1', 20);
+    nextDuration = 20;
+    await p.play('v2', fetchSong, { seamless: true });
+    nextDuration = 20;
+    await p.play('v3', fetchSong, { seamless: true });
+    const disposed = (n: FakeNode) => n.port.sent.some((m) => m.type === 'dispose');
+    expect(FakeNode.made.map(disposed)).toEqual([true, true, false]);
+  });
+
   it('a swap that completes while paused stays paused, the audio still suspended', async () => {
     const p = player();
     await playing(p, 'k100', 20);

@@ -567,8 +567,7 @@ export class LivePlayer {
       });
       const durationSec = await ready;
       if (token !== this.loadToken) {
-        node.port.onmessage = null;
-        node.disconnect();
+        dispose(node);
         return;
       }
       // Paused while the new version loaded: it goes in paused (the context stays suspended).
@@ -1336,8 +1335,7 @@ export class LivePlayer {
 
   private teardown(): void {
     if (this.node) {
-      this.node.port.onmessage = null;
-      this.node.disconnect();
+      dispose(this.node);
       this.node = undefined;
     }
   }
@@ -1464,3 +1462,12 @@ export const livePlayer = new LivePlayer({ matchedMastering: true });
 export const patternPlayer = new LivePlayer({ matchedMastering: false });
 // For debugging from the browser console and automated browser tests.
 Object.assign(globalThis, { __casperakiLive: livePlayer, __casperakiPattern: patternPlayer });
+
+/** An engine the player is done with: disconnected and told to stop (the worklet's 'dispose'), so its processor ends
+ *  and its memory is freed; a disconnected processor would otherwise keep rendering (owner 2026-12-11: stutter after
+ *  note edits, gone after a refresh). */
+export function dispose(node: { readonly port: MessagePort; disconnect(): void }): void {
+  node.port.onmessage = null;
+  node.port.postMessage({ type: 'dispose' });
+  node.disconnect();
+}
