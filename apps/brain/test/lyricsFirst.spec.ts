@@ -7,7 +7,7 @@ import { ARTISTS, drawInspiration, situations } from '../src/lyrics/inspiration.
 import { applyLyricsFirst, loadMelodyStyles, orchestrate } from '@casperaki/arrangement';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 
-import { draftSections, MAX_ROUNDS, REASONING_ROUNDS, recentOpenings, writeLyricsFirst, type LyricsDraft, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
+import { draftSections, marksAfterLeadIns, MAX_ROUNDS, recentOpenings, writeLyricsFirst, type LyricsDraft, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
 import { openSongsStore } from '../src/store.js';
 
 const GOOD = {
@@ -55,12 +55,12 @@ describe('the lyrics-first lyricist', () => {
     expect(prompt).toContain('Verse 1, Verse 2 are different verses: each one goes on with the story');
   });
 
-  it('asks once, without reasoning, with the title, the artist, the situation and each part', async () => {
+  it('asks once, with reasoning, with the title, the artist, the situation and each part', async () => {
     const model = scripted([answer(GOOD)]);
     const out = await writeLyricsFirst(model, REQUEST);
     expect(out).toEqual(GOOD);
     expect(model.calls).toHaveLength(1);
-    expect(model.calls[0]!.thinking).toBe(false);
+    expect(model.calls[0]!.thinking).toBe(true);
     const prompt = model.calls[0]!.messages.map((m) => m.content).join('\n');
     for (const s of ['Cinnamon Boulevard', 'Dua Lipa', 'a text you should not send at 2 a.m.', 'Verse (4 lines)', 'Chorus (4 lines)', '4 to 11 syllables']) expect(prompt).toContain(s);
   });
@@ -131,8 +131,8 @@ describe('the lyrics-first lyricist', () => {
     const model = scripted([answer(bad)]);
     await expect(writeLyricsFirst(model, REQUEST)).rejects.toThrow(/Verse, line 4/u);
     expect(model.calls).toHaveLength(MAX_ROUNDS);
-    // The last REASONING_ROUNDS answers may reason (a line the model could not fix quickly).
-    expect(model.calls.map((c) => c.thinking)).toEqual(Array.from({ length: MAX_ROUNDS }, (_, i) => i >= MAX_ROUNDS - REASONING_ROUNDS));
+    // Every answer reasons (owner 2026-12-11).
+    expect(model.calls.map((c) => c.thinking)).toEqual(Array.from({ length: MAX_ROUNDS }, () => true));
   });
 
   it('an answer that is not the asked form is sent back as such', async () => {
@@ -273,7 +273,7 @@ describe("a melody style's lyrics", () => {
 });
 
 describe('sub-phrases (songs made with phrasing)', () => {
-  const SENTENCE = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. The singer pauses at each ' / ', so put it only where a speaker would pause too: between whole phrases, never inside one. Never between a word and the noun it describes ('the big / stuff' is wrong), and never after a word that leads into the next, such as 'the', 'a', 'my', 'to', 'for', 'in' or 'and'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
+  const SENTENCE = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. The singer pauses at each ' / ', so put it only where a speaker would pause too: between whole phrases, never inside one. Never between a word and the noun it describes ('the big / stuff' is wrong), and never after a word that leads into the next, such as 'the', 'a', 'my', 'every', 'to', 'for', 'in' or 'and'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
   const MARKED = {
     verse: ['Saw your phone / light up again', 'A name I do not know', 'You said / it was nothing', 'But I could see it show'],
     chorus: ['Cinnamon Boulevard / that is where we are', 'Dancing in the summer heat', 'Cinnamon Boulevard / that is where we are', 'Moving to the summer beat'],
@@ -299,6 +299,22 @@ describe('sub-phrases (songs made with phrasing)', () => {
     const model = scripted([answer(bad), answer(MARKED)]);
     expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
     expect(model.calls[1]!.messages.at(-1)!.content).toContain("Do not start or end a line with ' / ', and never put two in a row.");
+  });
+
+  it('finds a mark after a word that leads into the next (owner 2026-12-11: "For every / hard day")', () => {
+    expect(marksAfterLeadIns('For every / hard day they get through')).toEqual(['every']);
+    expect(marksAfterLeadIns('And we\'d have / a big old ball / and the / band')).toEqual(['the']);
+    expect(marksAfterLeadIns("I'd / buy the team a pizza")).toEqual(["i'd"]);
+    expect(marksAfterLeadIns('I was sitting / in your big office chair')).toEqual([]);
+    expect(marksAfterLeadIns('Come in / and sit down / with you')).toEqual([]);
+    expect(marksAfterLeadIns('No marks here')).toEqual([]);
+  });
+
+  it('sends back a mark after a word that leads into the next, naming the word', async () => {
+    const bad = { ...MARKED, verse: ['Saw your phone light up for / every night', ...MARKED.verse.slice(1)] };
+    const model = scripted([answer(bad), answer(MARKED)]);
+    expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
+    expect(model.calls[1]!.messages.at(-1)!.content).toContain(`Verse, line 1: The ' / ' after "for" is in the wrong place`);
   });
 
   it('sends back a line that starts or ends with a mark, or has two in a row', async () => {

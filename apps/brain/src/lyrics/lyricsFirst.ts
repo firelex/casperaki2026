@@ -3,7 +3,7 @@
 // drawn artist writes and about a drawn situation (inspiration.ts). The code checks them (@casperaki/arrangement
 // checkFreeLyrics: dictionary words, 4 to 11 syllables a line, ABCB rhymes, rhyme words used once unless they are in
 // the title or the line repeats, an opening unlike the owner's recent songs) and sends what is wrong back, naming the
-// lines, up to MAX_ROUNDS answers in all, without reasoning (about 1.5 s each) but for the last REASONING_ROUNDS. Still wrong after that: an error
+// lines, up to MAX_ROUNDS answers in all, every one with reasoning (REASONING). Still wrong after that: an error
 // naming the lines. The arrangement then bends a rhythm to the words (applyLyricsFirst).
 
 import { baseGenre, genreRecipe } from '@casperaki/song-schema';
@@ -45,9 +45,10 @@ export function recentOpenings(store: SongsStore, ownerId: string, exceptSongId:
 
 /** Answers from the model in all: the first draft and its repairs. */
 export const MAX_ROUNDS = 10;
-/** The last answers may reason (half a minute or more each), as the melody-first writer's last repairs do: for a
- *  line the model could not fix quickly (a syllable count, a rhyme). */
-export const REASONING_ROUNDS = 2;
+/** Every answer reasons (owner 2026-12-11, after "If I was boss" got "For every / hard day"): on that song's request
+ *  DeepSeek with reasoning passed every check with its first answer in 6 runs of 6 (about 105 s) and put its breaks
+ *  where a speaker pauses; without, it needed 7.5 answers on average and split phrases ("and a big / smile"). */
+export const REASONING = true;
 
 export interface LyricsFirstRequest {
   /** The parts in song order (`type`: a section type, or a section with words of its own such as "verse2"): their
@@ -118,8 +119,29 @@ export function draftSections(text: string): LyricsDraft['sections'] {
 }
 
 // Owner 2026-12-08: the writer marked "We'd get the big / stuff done", and the singer rested between "big" and "stuff".
-const SUB_PHRASES_ASK = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. The singer pauses at each ' / ', so put it only where a speaker would pause too: between whole phrases, never inside one. Never between a word and the noun it describes ('the big / stuff' is wrong), and never after a word that leads into the next, such as 'the', 'a', 'my', 'to', 'for', 'in' or 'and'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
+const SUB_PHRASES_ASK = "Split every line into the parts a singer would sing in one breath, and put ' / ' between them, for example: 'I was wrong / a thousand ways'. The singer pauses at each ' / ', so put it only where a speaker would pause too: between whole phrases, never inside one. Never between a word and the noun it describes ('the big / stuff' is wrong), and never after a word that leads into the next, such as 'the', 'a', 'my', 'every', 'to', 'for', 'in' or 'and'. A short line can be one part with no ' / '. Never start or end a line with ' / '.";
 const SUB_PHRASES_REPAIR = "Do not start or end a line with ' / ', and never put two in a row.";
+/** Words that lead into the word after them, so a singer never pauses after one (owner 2026-12-11: "an algo that says a
+ *  line breaks after 'for every' is just outright wrong"): articles and possessives, "every" and "each", prepositions
+ *  that are never left at a phrase's end, joining words, and the subject pronouns with their contractions. Words that
+ *  may end a phrase ("up", "in", "on" as in "come in", "you", "it", "is", "can") are not here. */
+export const LEADS_INTO: ReadonlySet<string> = new Set([
+  'a', 'an', 'the', 'my', 'your', 'our', 'their', 'every', 'each',
+  'to', 'of', 'at', 'by', 'for', 'with', 'from', 'into', 'onto',
+  'and', 'but', 'or', 'if', 'because', 'than',
+  'i', 'we', 'they', 'he', 'she', "i'm", "i'd", "i've", "i'll", "we're", "we'd", "we've", "we'll", "they're", "they'd",
+  "they've", "they'll", "you're", "you'd", "you've", "you'll", "he's", "he'd", "he'll", "she's", "she'd", "she'll", "it's",
+]);
+/** The words of a line that a mark follows although they lead into the next word (LEADS_INTO), in order. */
+export function marksAfterLeadIns(line: string): string[] {
+  const parts = line.split('/').slice(0, -1);
+  return parts.flatMap((part) => {
+    const last = part.trim().split(/\s+/u).at(-1)?.toLowerCase().replace(/[’]/gu, "'").replace(/[^a-z']/gu, '') ?? '';
+    return LEADS_INTO.has(last) ? [last] : [];
+  });
+}
+const leadInRepair = (word: string) =>
+  `The ' / ' after "${word}" is in the wrong place: "${word}" leads into the word after it, so a singer never pauses there. Move the ' / ' to where a speaker would pause, or leave it out.`;
 /** A line without its sub-phrase marks, as the checks read it. */
 const unmarked = (line: string) => line.replace(/\s*\/\s*/gu, ' ').trim();
 /** A line's marks are wrong as the arrangement reads them (splitMarks: one at its start or end, or two with no word between). */
@@ -259,7 +281,7 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
     return model.stream(messages, { thinking }, (soFar) => onDraft({ round, sections: draftSections(soFar) }));
   };
   for (let round = 1; round <= MAX_ROUNDS; round++) {
-    const text = await answer(round, round > MAX_ROUNDS - REASONING_ROUNDS);
+    const text = await answer(round, REASONING);
     const parsed = parse(text, r);
     if (typeof parsed === 'string') {
       wrong = parsed;
@@ -277,7 +299,12 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
       for (const t of r.types.filter((x) => x.type === 'chorus')) problems.push(...chorusProblems(plain[t.type] ?? [], form, r.title, r.melodyStyle).map((p) => ({ ...p, type: t.type })));
     }
     if (r.subPhrases) {
-      for (const [type, lines] of Object.entries(parsed)) lines.forEach((line, i) => badMarks(line) && problems.push({ type, line: i, message: SUB_PHRASES_REPAIR }));
+      for (const [type, lines] of Object.entries(parsed)) {
+        lines.forEach((line, i) => {
+          if (badMarks(line)) problems.push({ type, line: i, message: SUB_PHRASES_REPAIR });
+          for (const word of marksAfterLeadIns(line)) problems.push({ type, line: i, message: leadInRepair(word) });
+        });
+      }
     }
     if (problems.length === 0) return parsed;
     wrong = problems.map((p) => describeProblem(p, r)).join('\n');
