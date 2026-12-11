@@ -3,19 +3,56 @@
 // is sent to the brain as its own undoable edit. The notes as edited are shown at once, before the brain answers; the
 // edits go out one at a time, each after the one before has come back, so they apply in the order they were played.
 //
+// Recording (goal 4): Record counts one bar in with the click, then plays from the cursor (or loops the selection) while
+// the keys are played in time; Stop turns the take into notes. They replace the old notes in the stretch recorded (with
+// Overdub the old notes around the new ones stay) and go to the brain as one undoable edit.
+//
 // LeadEntry holds all of it outside React (tested with a fake keyboard and a fake piano); useLeadEntry only renders it.
 
 import { useEffect, useReducer, useRef } from 'react';
 
 import { watchMidi, type MidiNote, type MidiStatus } from '../../midi/midi';
 import type { SeqNote } from '../sequencerModel';
-import { matchingSections, scaleSnap, stepBackspace, stepInsert, type Grid, type Note } from './noteEntry';
+import { countInClicks } from './metronome';
+import {
+  applyTake,
+  loopTakeEvents,
+  matchingSections,
+  scaleSnap,
+  stepBackspace,
+  stepInsert,
+  takeNotes,
+  type Grid,
+  type Note,
+  type TakeEvent,
+} from './noteEntry';
 
 /** The part of PianoVoice the keys use (a fake one stands in for tests). */
 export interface KeyPiano {
   readonly needsTap: boolean;
   noteOn(pitch: number, velocity: number): void;
   noteOff(pitch: number): void;
+}
+
+/** The detail view's player as a take uses it (a fake one stands in for tests). */
+export interface LeadRecorder {
+  /** The player's audio context: the count-in clicks and the take's clock run on it. */
+  audioContext(): AudioContext;
+  /** Before the count-in (called from the Record click): whatever the view plays stops, the context runs, and the
+   *  pattern is ready to start without loading. */
+  ready(): Promise<void>;
+  /** A click heard with context time `at`. */
+  click(at: number, accent: boolean): void;
+  /** Resolves `ms` milliseconds from now. */
+  wait(ms: number): Promise<void>;
+  /** Loops beats `from`–`to` of the section; resolves once it plays, with the context time at which the engine
+   *  renders beat `from`. */
+  play(from: number, to: number): Promise<number>;
+  pause(): void;
+  /** Mutes (or unmutes) the lead's own preview on the player. */
+  muteLead(on: boolean): void;
+  /** Now, in performance.now() time (the MIDI keys' clock). */
+  now(): number;
 }
 
 /** What the view knows now; given again on every render. */
@@ -38,6 +75,10 @@ export interface LeadEntryContext {
   refitSections: readonly string[];
   onSetLeadMelody(sections: readonly string[], notes: readonly Note[]): Promise<void>;
   onRefitLyrics(sections: readonly string[]): Promise<{ dropped: number; spare: number }>;
+  /** The tempo the preview plays at (the practice tempo when one is set): a take's beats are counted at it. */
+  bpm: number;
+  /** The player a take plays along with; undefined: nothing to record with yet. */
+  recorder: LeadRecorder | undefined;
 }
 
 export interface LeadEntryView {
@@ -47,6 +88,8 @@ export interface LeadEntryView {
   readonly message: { text: string; error: boolean } | undefined;
   /** Edits sent or waiting to be sent. */
   readonly pending: number;
+  /** Recording: counting in, or the take under way. */
+  readonly recording: 'countIn' | 'take' | undefined;
 }
 
 const EPS = 1e-9;
@@ -119,6 +162,72 @@ export function seqNotesOf(shown: readonly Note[], song: readonly SeqNote[]): Se
   );
 }
 
+export const NO_OUTPUT_CLOCK = 'This browser cannot line recorded notes up with the beat';
+export const NOTHING_PLAYED = 'Nothing was played: the melody is unchanged.';
+
+/** How a take's keys are placed in beats: the context time at which the engine renders beat `startBeat` of the
+ *  section, and the tempo it plays at. */
+export interface TakeClock {
+  ctx: AudioContext;
+  startCtxTime: number;
+  startBeat: number;
+  bpm: number;
+}
+
+/**
+ * The beat a key was heard with, from its MIDI time (performance.now() time). The audio's output timestamp pairs a
+ * performance time with the context time the speakers play then: the audio clock less its output delay (outputLatency),
+ * so a key pressed with the click lands on the click, not a latency late. Beats keep counting past a loop's end.
+ * A browser that cannot say when the audio is heard (no output timestamp, or none yet) is an error, not a guess.
+ */
+export function beatOfMidiTime(timeStamp: number, clock: TakeClock): number {
+  const ctx = clock.ctx as AudioContext & { getOutputTimestamp?: () => AudioTimestamp };
+  if (typeof ctx.getOutputTimestamp !== 'function') throw new Error(NO_OUTPUT_CLOCK);
+  const out = ctx.getOutputTimestamp();
+  if (typeof out.contextTime !== 'number' || typeof out.performanceTime !== 'number' || !(out.performanceTime > 0)) {
+    throw new Error(NO_OUTPUT_CLOCK);
+  }
+  const heard = out.contextTime + (timeStamp - out.performanceTime) / 1000;
+  return clock.startBeat + ((heard - clock.startCtxTime) * clock.bpm) / 60;
+}
+
+/**
+ * A take's notes, as the lead becomes with them. `range`: what played (looped); `stopBeat`: where Stop was heard. A loop
+ * played more than once keeps its last whole pass (the take then covers the whole range); stopped within the first pass,
+ * the take covers the range up to Stop. Notes outside the stretch (keys pressed early in the count-in) are left out, and
+ * a note held past its end is cut there. Undefined: no note was played.
+ */
+export function recordedNotes(
+  old: readonly Note[],
+  events: readonly TakeEvent[],
+  range: { start: number; end: number },
+  stopBeat: number,
+  grid: Grid,
+  sectionBeats: number,
+  overdub: boolean,
+): Note[] | undefined {
+  const wholePass = stopBeat - range.start >= range.end - range.start - EPS;
+  const stretch = { start: range.start, end: wholePass ? range.end : Math.max(range.start, stopBeat) };
+  const take = takeNotes(loopTakeEvents(events, range, stopBeat), grid, sectionBeats)
+    .filter((n) => n.start >= stretch.start - EPS && n.start < stretch.end - EPS)
+    .map((n) => ({ ...n, duration: Math.min(n.duration, stretch.end - n.start) }));
+  if (take.length === 0) return undefined;
+  return applyTake(old, take, stretch, overdub);
+}
+
+/** A take under way: its keys by MIDI time (placed in beats on Stop, when the clock has heard them all). */
+interface Take {
+  readonly range: { start: number; end: number };
+  readonly overdub: boolean;
+  readonly keys: { timeStamp: number; midi: number; on: boolean }[];
+  clock: TakeClock | undefined;
+}
+
+/** How long before the count-in's end the player is started (it takes a moment to begin). */
+const START_AHEAD_SEC = 0.03;
+/** The count-in's first click is this far ahead, so it is scheduled before it is due. */
+const COUNT_IN_AHEAD_SEC = 0.1;
+
 const errText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export class LeadEntry {
@@ -134,6 +243,8 @@ export class LeadEntry {
   private readonly held = new Map<number, number>();
   /** Keys pressed together: where their note went and their pitches (the highest is kept). */
   private chord: { at: number; pitches: number[] } | undefined;
+  /** Recording: the take (counting in while it has no clock). */
+  private take: Take | undefined;
 
   constructor(private readonly changed: () => void) {}
 
@@ -144,7 +255,13 @@ export class LeadEntry {
   }
 
   view(): LeadEntryView {
-    return { status: this.status, shown: this.shown, message: this.message, pending: this.pending };
+    return {
+      status: this.status,
+      shown: this.shown,
+      message: this.message,
+      pending: this.pending,
+      recording: this.take ? (this.take.clock ? 'take' : 'countIn') : undefined,
+    };
   }
 
   private context(): LeadEntryContext {
@@ -177,6 +294,7 @@ export class LeadEntry {
       this.held.delete(n.pitch);
       if (this.held.size === 0) this.chord = undefined;
       ctx.piano?.noteOff(sounded);
+      this.take?.keys.push({ timeStamp: n.timeStamp, midi: sounded, on: false });
       return;
     }
     // Scale notes only: moved before it is heard and stored.
@@ -190,7 +308,9 @@ export class LeadEntry {
         ? 'Click the page once so the browser lets the keys sound.'
         : undefined;
     if (ctx.piano && unheard === undefined) ctx.piano.noteOn(pitch, n.velocity);
-    if (!ctx.playing) this.step(ctx, pitch, together);
+    // Recording: the key goes into the take (count-in included: a key a hair early lands on the downbeat), not at the cursor.
+    if (this.take) this.take.keys.push({ timeStamp: n.timeStamp, midi: pitch, on: true });
+    else if (!ctx.playing) this.step(ctx, pitch, together);
     if (unheard !== undefined) this.say(unheard, false);
   }
 
@@ -224,7 +344,7 @@ export class LeadEntry {
   /** Backspace: the note of the step before the cursor out, the cursor back onto it. False: nothing to do. */
   backspace(): boolean {
     const ctx = this.context();
-    if (ctx.cursor === undefined || ctx.playing) return false;
+    if (ctx.cursor === undefined || ctx.playing || this.take) return false;
     const base = this.base();
     const next = stepBackspace(base, ctx.cursor, ctx.grid);
     // Nothing removed: no edit is sent (setLeadMelody would make the section a played melody and take its words off).
@@ -243,6 +363,91 @@ export class LeadEntry {
     }
     this.chord = undefined;
     this.enter(next, 'The note could not be taken out');
+    return true;
+  }
+
+  /**
+   * Record: one bar of clicks, then the player loops `range` (beats from the section start) while the keys are played.
+   * Without Overdub the lead's own preview is muted (the keys still sound on the key piano). Resolves once the take is
+   * under way, or once it could not start (said in the view).
+   */
+  async record(range: { start: number; end: number }, overdub: boolean): Promise<void> {
+    const ctx = this.context();
+    if (this.take) throw new Error('A take is already being recorded.');
+    const rec = ctx.recorder;
+    if (!rec) throw new Error('Recording needs the detail view\'s player, which is not there.');
+    const take: Take = { range, overdub, keys: [], clock: undefined };
+    this.take = take;
+    this.chord = undefined;
+    this.message = undefined;
+    this.changed();
+    const spb = 60 / ctx.bpm;
+    try {
+      if (!overdub) rec.muteLead(true);
+      await rec.ready();
+      if (this.take !== take) return;
+      const audio = rec.audioContext();
+      const t0 = audio.currentTime + COUNT_IN_AHEAD_SEC;
+      const clicks = countInClicks(t0, spb, 4);
+      for (const c of clicks) rec.click(c.at, c.accent);
+      await rec.wait((t0 + clicks.length * spb - START_AHEAD_SEC - audio.currentTime) * 1000);
+      if (this.take !== take) return;
+      const startCtxTime = await rec.play(range.start, range.end);
+      if (this.take !== take) return;
+      const clock: TakeClock = { ctx: audio, startCtxTime, startBeat: range.start, bpm: ctx.bpm };
+      // A browser that cannot place the keys is told now, not after a whole take.
+      beatOfMidiTime(rec.now(), clock);
+      take.clock = clock;
+      this.changed();
+    } catch (err) {
+      if (this.take !== take) return;
+      this.take = undefined;
+      rec.pause();
+      if (!overdub) rec.muteLead(false);
+      this.say(`Recording could not start: ${errText(err)}`, true);
+    }
+  }
+
+  /** Stop: the player stops; the take (if past its count-in) becomes notes, sent as one edit. False: not recording. */
+  stopRecording(): boolean {
+    const take = this.take;
+    if (!take) return false;
+    const ctx = this.context();
+    const rec = ctx.recorder;
+    if (!rec) throw new Error('Recording needs the detail view\'s player, which is not there.');
+    this.take = undefined;
+    // Placed before the player stops: its clock is read while it still runs.
+    let next: Note[] | undefined;
+    let failed: string | undefined;
+    if (take.clock) {
+      const clock = take.clock;
+      try {
+        const now = rec.now();
+        const stopBeat = beatOfMidiTime(now, clock);
+        // A key still held ends where Stop was pressed.
+        const open = new Set<number>();
+        for (const k of take.keys) {
+          if (k.on) open.add(k.midi);
+          else open.delete(k.midi);
+        }
+        const keys = [...take.keys, ...[...open].map((midi) => ({ timeStamp: now, midi, on: false }))];
+        const events = keys.map((k) => ({ beat: beatOfMidiTime(k.timeStamp, clock), midi: k.midi, on: k.on }));
+        next = recordedNotes(this.base(), events, take.range, stopBeat, ctx.grid, ctx.sectionBeats, take.overdub);
+        if (!next) this.message = { text: NOTHING_PLAYED, error: false };
+      } catch (err) {
+        failed = errText(err);
+      }
+    }
+    rec.pause();
+    if (!take.overdub) rec.muteLead(false);
+    if (failed !== undefined) this.say(`The take could not go in: ${failed}`, true);
+    else if (next) {
+      const sections = [...ctx.sections];
+      const notes = next;
+      this.shown = notes;
+      this.message = undefined;
+      this.enqueue(() => this.context().onSetLeadMelody(sections, notes), 'The take could not go in');
+    } else this.changed();
     return true;
   }
 
@@ -302,6 +507,14 @@ export class LeadEntry {
 
   /** The keyboard unplugged or the view closed: every sounding key released. */
   release(): void {
+    // A take not stopped by the player is dropped (the view closed): the player stops, the lead is heard again.
+    const take = this.take;
+    if (take) {
+      this.take = undefined;
+      const rec = this.ctx?.recorder;
+      rec?.pause();
+      if (!take.overdub) rec?.muteLead(false);
+    }
     const piano = this.ctx?.piano;
     for (const sounded of this.held.values()) piano?.noteOff(sounded);
     this.held.clear();
@@ -313,6 +526,8 @@ export class LeadEntry {
 export function useLeadEntry(o: LeadEntryContext & { enabled: boolean; unlock?: () => Promise<void> }): LeadEntryView & {
   backspace(): boolean;
   refit(): void;
+  record(range: { start: number; end: number }, overdub: boolean): void;
+  stopRecording(): boolean;
 } {
   const [, rerender] = useReducer((x: number) => x + 1, 0);
   const ref = useRef<LeadEntry | undefined>(undefined);
@@ -347,5 +562,11 @@ export function useLeadEntry(o: LeadEntryContext & { enabled: boolean; unlock?: 
       window.removeEventListener('keydown', go);
     };
   }, [entry, o.enabled, unlock]);
-  return { ...entry.view(), backspace: () => entry.backspace(), refit: () => entry.refit() };
+  return {
+    ...entry.view(),
+    backspace: () => entry.backspace(),
+    refit: () => entry.refit(),
+    record: (range, overdub) => void entry.record(range, overdub),
+    stopRecording: () => entry.stopRecording(),
+  };
 }

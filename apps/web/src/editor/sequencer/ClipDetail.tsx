@@ -9,7 +9,7 @@ import { resolveColor } from './layout';
 import { asSungView, type AsSung } from '../../api/asSung';
 import { beginRangeDrag, DRAG_THRESHOLD, type BarRange } from './rangeDrag';
 import { gridStep, snapBeat, type Note } from './noteEntry';
-import { differText, editTargets, keyboardStatusText, leadNotesOf, seqNotesOf, useLeadEntry, type KeyPiano } from './useLeadEntry';
+import { differText, editTargets, keyboardStatusText, leadNotesOf, seqNotesOf, useLeadEntry, type KeyPiano, type LeadRecorder } from './useLeadEntry';
 import { ExportMenu, type ExportItem } from '../../export/ExportMenu';
 import { Score } from './Score';
 import { noteAtBeat, useLyricEdit, type LyricEdit } from './lyricEdit';
@@ -130,7 +130,8 @@ export function ClipDetail({
   onSetLeadMelody?: ((sections: readonly string[], notes: readonly Note[]) => Promise<void>) | undefined;
   /** The lead vocal, with onSetLeadMelody: every section's lead (to find the ones an edit changes with this one),
    *  whether this section has a played melody (Refit lyrics), whether it needs Sing (undefined: not known yet), the
-   *  piano the keys sound on (or why it could not load), and Refit lyrics. */
+   *  piano the keys sound on (or why it could not load), Refit lyrics, and the player a take is recorded along with
+   *  (undefined until the pattern can play). */
   lead?:
     | {
         readonly sections: readonly { name: string; type: string; lead: readonly Note[]; beats: number }[];
@@ -138,6 +139,7 @@ export function ClipDetail({
         readonly needsSing: boolean | undefined;
         readonly piano: { voice: KeyPiano; unlock(): Promise<void> } | { error: string } | undefined;
         onRefitLyrics(sections: readonly string[]): Promise<{ dropped: number; spare: number }>;
+        readonly recorder: LeadRecorder | undefined;
       }
     | undefined;
   /** The lead vocal (owner 2026-11-29): right-click a note, a word or a selection of notes in the piano roll → Add
@@ -195,7 +197,8 @@ export function ClipDetail({
   const [drumScore, setDrumScore] = useState(false);
   /** Learn's click (owner 2026-11-29: "a click/metronome optional"). */
   const [clickOn, setClickOn] = useState(false);
-  useMetronome({ click: learn && clickOn && previewPlaying, meter: 4, bpm, player: patternPlayer });
+  /** The lead's take: Overdub keeps the old notes around the new ones (off: the take replaces the stretch it covers). */
+  const [overdub, setOverdub] = useState(false);
   // The player's position as a beat that moves every frame (the score, the keys and the hand follow one clock).
   const playBeat = usePlayClock(previewPlaying ? previewBeat : undefined, bpm);
   const learnChange = useRef(onLearnChange);
@@ -236,7 +239,11 @@ export function ClipDetail({
       if (!lead) throw new Error('Refit lyrics is only on the lead vocal.');
       return lead.onRefitLyrics(sections);
     },
+    bpm,
+    recorder: lead?.recorder,
   });
+  // A take plays along with the click (its count-in is the controller's).
+  useMetronome({ click: ((learn && clickOn) || entry.recording === 'take') && previewPlaying, meter: 4, bpm, player: patternPlayer });
   // The notes as edited are shown at once, before the brain answers.
   const shownNotes = useMemo(() => (entry.shown ? seqNotesOf(entry.shown, songNotes) : songNotes), [entry.shown, songNotes]);
   // The lead's words edited on its notes, in the piano roll or the score (one edit shared by both views).
@@ -275,6 +282,11 @@ export function ClipDetail({
     }
   };
   const playPattern = () => onPlay(...playRange(sel, cursor, patternBeats));
+  /** Record: what Play would loop (the selection, or from the cursor), after a bar of clicks. */
+  const recordTake = () => {
+    const [start, end] = playRange(sel, cursor, patternBeats);
+    entry.record({ start, end }, overdub);
+  };
 
   // Space plays and pauses the preview while this window is open; Left and Right move the cursor a grid step.
   useEffect(() => {
@@ -296,9 +308,10 @@ export function ClipDetail({
       if (document.querySelector('[data-sound-browser]')) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (previewPlaying) onPause();
-      // In Learn, Space goes on from where it paused (owner 2026-11-29), not from the pattern's start.
-      else if (learn) onPlay(...playRange(sel, cursor, patternBeats), true);
+      const action = spaceAction({ recording: entry.recording !== undefined, playing: previewPlaying, learn });
+      if (action === 'stopRecording') entry.stopRecording();
+      else if (action === 'pause') onPause();
+      else if (action === 'resume') onPlay(...playRange(sel, cursor, patternBeats), true);
       else playPattern();
     };
     window.addEventListener('keydown', onKey, true);
@@ -377,7 +390,7 @@ export function ClipDetail({
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line/60 px-5 py-2.5 text-[13px]">
           <button
             type="button"
-            onClick={previewPlaying ? onPause : playPattern}
+            onClick={entry.recording ? () => entry.stopRecording() : previewPlaying ? onPause : playPattern}
             className={`inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold ${previewPlaying ? 'bg-sky-400/25 text-sky-200' : 'bg-white text-black hover:bg-white/85'} disabled:opacity-40`}
             title={`Loop ${sel ? 'the selection' : cursor !== undefined ? 'from the cursor' : 'this pattern'}, on its own (Space)${notesFromSong ? ', played on a piano: the engine does not sing yet' : ''}`}
           >
@@ -477,6 +490,26 @@ export function ClipDetail({
               </label>
             ) : null}
             {matching && differText(matching.differ) ? <span className="text-white/55">{differText(matching.differ)}</span> : null}
+            <button
+              type="button"
+              onClick={entry.recording ? () => entry.stopRecording() : recordTake}
+              disabled={!entry.recording && (!lead.recorder || entry.status.state !== 'connected')}
+              className={`inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold disabled:opacity-40 ${entry.recording ? 'bg-red-500/30 text-red-100' : 'border border-red-400/60 text-red-200 hover:bg-red-500/15'}`}
+              title={
+                entry.recording
+                  ? 'Stop recording (Space)'
+                  : entry.status.state !== 'connected'
+                    ? 'Connect a MIDI keyboard to record'
+                    : `Record ${sel ? 'the selection, looped' : cursor !== undefined ? 'from the cursor' : 'this section'} after one bar of clicks`
+              }
+            >
+              <span aria-hidden="true">{entry.recording ? '■' : '●'}</span>
+              {entry.recording === 'countIn' ? 'Counting in…' : entry.recording === 'take' ? 'Stop' : 'Record'}
+            </button>
+            <label className="flex items-center gap-2 text-white/85" title="On: the old notes around the ones played stay. Off: the take replaces the notes where it was played.">
+              <input type="checkbox" checked={overdub} onChange={(e) => setOverdub(e.target.checked)} disabled={entry.recording !== undefined} />
+              Overdub
+            </label>
             {lead.played.has(section.name) ? (
               <ActionButton onClick={entry.refit} disabled={busy}>Refit lyrics</ActionButton>
             ) : null}
@@ -609,7 +642,7 @@ export function ClipDetail({
             : notesFromSong && asSung && sungView === 'sung'
               ? 'The notes as the singer gets them: the singer’s phrasing of the written melody. Switch to Written to change the words; Sing sends these notes.'
               : notesFromSong
-              ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''}${leadOn ? ' Keys played on a MIDI keyboard go in at the cursor, one grid step each; Backspace takes the last one out. Played notes have no words until Refit lyrics.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
+              ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''}${leadOn ? ' Keys played on a MIDI keyboard go in at the cursor, one grid step each; Backspace takes the last one out. Record counts a bar in, then plays from the cursor (or loops the selection) while you play; Stop puts the take in (Overdub keeps the notes around it). Played notes have no words until Refit lyrics.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
               : 'The notes the playback engine plays (chords as it voices them). Parts with pitches are written by the generator: ask for a new pattern or another sound to change them. Space plays and pauses.'}
         </p>
 
@@ -762,6 +795,15 @@ interface SelectionProps {
   /** Pitched tracks: the cursor (beats from the section start), and its setter (undefined: no cursor). */
   cursor?: number;
   onCursor?(beat: number | undefined): void;
+}
+
+/** What Space does in the detail view: stops a take being recorded; else pauses, goes on where Learn paused, or plays. */
+export function spaceAction(s: { recording: boolean; playing: boolean; learn: boolean }): 'stopRecording' | 'pause' | 'resume' | 'play' {
+  if (s.recording) return 'stopRecording';
+  if (s.playing) return 'pause';
+  // In Learn, Space goes on from where it paused (owner 2026-11-29), not from the pattern's start.
+  if (s.learn) return 'resume';
+  return 'play';
 }
 
 /** What Play loops: the selection; else from the cursor to the pattern's end; else the whole pattern. */

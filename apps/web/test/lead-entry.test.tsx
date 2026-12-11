@@ -70,6 +70,8 @@ function setup(over: Partial<LeadEntryContext> = {}) {
       refits.push({ sections, answer });
       return answer.promise;
     },
+    bpm: 120,
+    recorder: undefined,
     ...over,
   };
   entry.setContext(ctx);

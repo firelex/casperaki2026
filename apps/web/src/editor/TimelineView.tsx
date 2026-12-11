@@ -8,6 +8,7 @@ import { producedVocals } from '@casperaki/song-schema/genres';
 import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
 import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
 import { PianoVoice } from '../audio/pianoVoice';
+import { click } from '../audio/recorder';
 import { finalChoruses, type AceAdlibVoice, type AceInstrument } from '@casperaki/song-schema/ace-layer';
 import {
   ContextMenu,
@@ -89,7 +90,7 @@ import { usePracticeTempo } from './sequencer/practiceTempo';
 import { learnKind } from './sequencer/fretboard';
 import { CleanUpDialog } from './sequencer/CleanUpDialog';
 import { playTakeWithSong, startTrackRecording } from './recordTrack';
-import { leadNotesOf } from './sequencer/useLeadEntry';
+import { leadNotesOf, type LeadRecorder } from './sequencer/useLeadEntry';
 import type { Note } from './sequencer/noteEntry';
 import { isEmptySong, USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 import { useTrackEdits } from './sequencer/useTrackEdits';
@@ -609,6 +610,42 @@ export function TimelineView() {
   // the clock and the click go by the tempo of the audio still playing (practiceTempo.ts).
   const previewAudioBpm = usePracticeTempo({ player: patternPlayer, playKey, playFetch, bpm: practiceBpm ?? bpm, owns: ownsAnyKey });
   const previewAudioSecondsPerBar = (BEATS_PER_BAR * 60) / previewAudioBpm;
+
+  /** The lead's take (MIDI keyboard recording, spec 2026-12-11): the detail window's player, its clock and its click.
+   *  The lead's preview is its melody on a piano, in the lane vocalAsPiano names "Keys". */
+  const leadRecorder = useMemo<LeadRecorder | undefined>(() => {
+    if (!playKey) return undefined;
+    const PREVIEW_LEAD_LANE = 'Keys';
+    const secOf = (beat: number) => (beat / BEATS_PER_BAR) * previewSecondsPerBar;
+    return {
+      audioContext: () => patternPlayer.audioContext(),
+      ready: async () => {
+        void livePlayer.pause();
+        // The context runs the count-in: a pattern loaded and paused would play along with it, so it is dropped (it
+        // starts again from the payload already fetched).
+        patternPlayer.stop();
+        const resumed = patternPlayer.audioContext().resume();
+        await patternPlayer.prepareAndWait(playKey, playFetch, () => undefined);
+        await resumed;
+      },
+      click: (at, accent) => click(patternPlayer.audioContext(), at, accent),
+      wait: (ms) => new Promise((r) => window.setTimeout(r, Math.max(0, ms))),
+      play: async (from, to) => {
+        patternPlayer.setLoopRange({ start: secOf(from), end: secOf(to) });
+        patternPlayer.setLooping(true);
+        await patternPlayer.play(playKey, playFetch);
+        const st = patternPlayer.getState();
+        if (st.status !== 'playing') throw new Error(st.error !== undefined ? st.error : `the pattern did not start (${st.status})`);
+        if (st.muted.includes(PREVIEW_LEAD_LANE) && !st.laneNames.includes(PREVIEW_LEAD_LANE)) {
+          throw new Error(`the lead's preview has no lane "${PREVIEW_LEAD_LANE}" to mute (lanes: ${st.laneNames.join(', ')})`);
+        }
+        return patternPlayer.contextTimeOf(secOf(from));
+      },
+      pause: () => void patternPlayer.pause(),
+      muteLead: (on) => patternPlayer.setMuted(PREVIEW_LEAD_LANE, on),
+      now: () => performance.now(),
+    };
+  }, [playKey, playFetch, previewSecondsPerBar]);
 
   /** Leaving the detail window: stop its player. The song's is untouched. */
   const endPreview = useCallback(() => {
@@ -1789,6 +1826,7 @@ export function TimelineView() {
                           ? undefined
                           : !hasFreshLeadTake({ aiArtifacts: viewSong.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === section) }, stale.data),
                     piano: leadKeys,
+                    recorder: leadRecorder,
                     onRefitLyrics: async (sections: readonly string[]) => {
                       const answer = await edits.run({ kind: 'refitLyrics', section, sections }, `Refitting the lyrics of ${section}`, activeSong?.id);
                       if (answer.dropped === undefined || answer.spare === undefined) throw new Error('Refit lyrics: the brain did not say how many syllables were dropped');
