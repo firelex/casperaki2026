@@ -92,8 +92,10 @@ export function usePracticeTempo({
     book.settle(s.key);
     if (!book.needsSwap(s.status, s.key, playKey)) return;
     const { token, reload, timeScale } = book.startSwap(playKey, s.key!);
-    // The player maps the position and the loop on the swap itself (timeScale); nothing to seek afterwards.
-    void player.play(playKey, playFetch, { seamless: true, timeScale, ...(reload ? { reload: true } : {}) }).then(() => book.finishSwap(token));
+    // The player maps the position and the loop on the swap itself (timeScale); nothing to seek afterwards. The swap
+    // keeps the mastering playing (owner 2026-12-11: an edit while it plays should not jump in loudness while the new
+    // version is measured again); the next Play from stopped measures it afresh.
+    void player.play(playKey, playFetch, { seamless: true, keepMastering: true, timeScale, ...(reload ? { reload: true } : {}) }).then(() => book.finishSwap(token));
   }, [player, playKey, playFetch, ours, st.key, st.status, book]);
   return st.status === 'playing' && ours ? book.bpmOf(st.key!) : bpm;
 }
