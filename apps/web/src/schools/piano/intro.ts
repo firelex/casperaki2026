@@ -2,7 +2,7 @@
 // piece plays (owner 2026-12-07: "when I load a page, the speaking should only start when I hit play").
 
 import type { Exercise } from './exercise'
-import type { PianoVoice } from './pianoVoice'
+import type { PianoVoice } from '../../audio/pianoVoice'
 import type { SchoolMode } from './settings'
 import { clipFile, VOICE_DIR } from './voiceLines'
 

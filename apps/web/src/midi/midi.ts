@@ -8,6 +8,8 @@ export interface MidiNote {
   readonly pitch: number
   readonly velocity: number
   readonly on: boolean
+  /** The Web MIDI event's time (performance.now() milliseconds), to line recorded notes up with the beat. */
+  readonly timeStamp: number
 }
 
 export type MidiStatus =
@@ -18,13 +20,13 @@ export type MidiStatus =
   | { state: 'connected'; name: string }
 
 /** A note-on or note-off on any channel (a note-on with velocity 0 is a note-off); anything else is not a note. */
-export function parseMidi(data: Uint8Array): MidiNote | undefined {
+export function parseMidi(data: Uint8Array, timeStamp: number): MidiNote | undefined {
   if (data.length < 3) return undefined
   const kind = data[0]! & 0xf0
   const pitch = data[1]!
   const velocity = data[2]!
-  if (kind === 0x90) return velocity > 0 ? { pitch, velocity, on: true } : { pitch, velocity: 0, on: false }
-  if (kind === 0x80) return { pitch, velocity: 0, on: false }
+  if (kind === 0x90) return velocity > 0 ? { pitch, velocity, on: true, timeStamp } : { pitch, velocity: 0, on: false, timeStamp }
+  if (kind === 0x80) return { pitch, velocity: 0, on: false, timeStamp }
   return undefined
 }
 
@@ -32,7 +34,7 @@ export function parseMidi(data: Uint8Array): MidiNote | undefined {
 interface InputLike {
   readonly name?: string | null
   readonly state?: string
-  onmidimessage: null | ((e: { data: Uint8Array }) => void)
+  onmidimessage: null | ((e: { data: Uint8Array; timeStamp: number }) => void)
 }
 interface AccessLike {
   readonly inputs: { values(): Iterable<InputLike> }
@@ -62,7 +64,7 @@ export async function watchMidi(nav: NavigatorLike, onNote: (n: MidiNote) => voi
     wired = [...access.inputs.values()].filter((i) => i.state === undefined || i.state === 'connected')
     for (const i of wired) {
       i.onmidimessage = (e) => {
-        const n = parseMidi(e.data)
+        const n = parseMidi(e.data, e.timeStamp)
         if (n) onNote(n)
       }
     }

@@ -11,7 +11,7 @@ import { liveNotes } from './liveHands';
 import { speakIntro } from './intro';
 import { pianoPayload } from './pianoSound';
 import { LessonPanel } from './LessonPanel';
-import { pianoVoice } from './pianoVoice';
+import { pianoVoice } from '../../audio/pianoVoice';
 import { readSchoolMode } from './settings';
 import { PianoSettings } from './PianoSettings';
 import { exerciseRequest, schoolScoreNotes, staffOfHand } from './playback';

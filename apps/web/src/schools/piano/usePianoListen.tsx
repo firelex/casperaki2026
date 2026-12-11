@@ -11,8 +11,8 @@ import type { ListenState } from '../school'
 import type { Exercise } from './exercise'
 import { BANK, LinePicker, type Situation } from './lines'
 import { again, beatOf, hear, namedBeat, newListen, type ListenModel } from './listening'
-import { useMidiKeyboard, type MidiNote, type MidiStatus } from './midi'
-import { pianoVoice } from './pianoVoice'
+import { useMidiKeyboard, type MidiNote, type MidiStatus } from '../../midi/midi'
+import { pianoVoice } from '../../audio/pianoVoice'
 import { MIDDLE_C_ANCHORS, playFinger, type HandAnchors } from './liveHands'
 import { useSchoolMode, useSoundHere } from './settings'
 import { typingLabels, useTypedKeys } from './typing'
@@ -177,7 +177,7 @@ export function usePianoListen(
   following.current = listening && !playing && model !== undefined
 
   // The computer keyboard as a piano (typing.ts).
-  useTypedKeys((pitch, on) => onKey({ pitch, velocity: 90, on }, 'typed'))
+  useTypedKeys((pitch, on) => onKey({ pitch, velocity: 90, on, timeStamp: performance.now() }, 'typed'))
 
   useEffect(() => {
     if (connected) void loadVoice().catch(() => {})
@@ -307,7 +307,7 @@ export function usePianoListen(
     live: !playing && (listening || touched),
     ...(named !== undefined && !following.current && !playing ? { namedBeat: named } : {}),
     following: following.current,
-    press: (pitch: number, on: boolean) => onKey({ pitch, velocity: 90, on }, 'tapped'),
+    press: (pitch: number, on: boolean) => onKey({ pitch, velocity: 90, on, timeStamp: performance.now() }, 'tapped'),
     keyLabels: LABELS,
     beat: following.current ? beatOf(model) : undefined,
     held: heldList,
