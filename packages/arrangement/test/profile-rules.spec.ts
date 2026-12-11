@@ -397,8 +397,9 @@ describe('a fresh Schlager chorus with its words repeats something', () => {
       };
       if ([0, 1, 2].some((i) => [i + 1, i + 2, i + 3].some((j) => j < 4 && same(lines[i]!, lines[j]!)))) repeating++;
     }
-    // 4 of 8 since stresses win over a repeated line's rhythm (owner 2026-12-11: "we don't want wrong stresses"); 5 before.
-    expect(repeating).toBeGreaterThanOrEqual(4);
+    // 3 of 8 since lyrics keep the melody (owner 2026-12-11): the tune is Write melody's, not chosen for the words; 4
+    // since stresses win over a repeated line's rhythm (owner 2026-12-11: "we don't want wrong stresses"); 5 before.
+    expect(repeating).toBeGreaterThanOrEqual(3);
   });
 });
 

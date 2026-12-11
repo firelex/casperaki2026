@@ -691,6 +691,18 @@ export function recutAsPrecedent(r: RecutRhythm): Precedent {
   };
 }
 
+/** A chosen melody's own rhythm as a pattern to cut words to (Write lyrics keeps the melody: owner 2026-12-11), under
+ *  its rhythm's id. */
+export function notesAsPrecedent(id: string, bars: number, notes: readonly { readonly start: number; readonly duration: number }[]): Precedent {
+  const key = (b: number) => (Number.isInteger(b) ? `${b}.0` : String(b));
+  return {
+    id,
+    properties: { name: `${id} as sung`, start: 0, end: bars, useOriginal: false, useRemix: false, source: { kind: 'casperaki' } },
+    melody: Object.fromEntries(notes.map((n) => [key(n.start), [{ note: 'kept', midi: 0, duration: n.duration }]])),
+    chords: {},
+  };
+}
+
 /**
  * How badly a recut fits its words (0 = no fault found; owner 2026-12-03: "the way the lyrics are distributed over the
  * notes is not ideal ... The chorus is particularly bad"): a stressed syllable heard weak (+3) or a weak one heard

@@ -4,7 +4,7 @@ import { genreTempoRange, type SongGenre } from '@casperaki/song-schema/genres';
 import { MELODY_STYLE_PARAM, MELODY_STYLES, type MelodyStyle } from '@casperaki/song-schema/melody-styles';
 import { describe, expect, it } from 'vitest';
 
-import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, newMelody, newRhythm, orchestrate, sungSections } from '../src/index.js';
+import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricLines, lyricsFirstParts, newMelody, newRhythm, orchestrate, sungSections } from '../src/index.js';
 import { generatorContext } from '../src/context.js';
 import { chosenMelodiesOf } from '../src/vocals/catchy/choose.js';
 import { melodyStyleOf } from '../src/vocals/catchy/params.js';
@@ -63,20 +63,21 @@ describe.each(MELODY_STYLES)('songs in %s', (style) => {
     }
   });
 
-  it('repeat line 3 of the chorus tune where its words come back, and not where they do not', () => {
-    if (style === 'growingTune') return; // none of its tunes come back
-    const lineThree = (repeats: boolean) => {
-      const lines = repeats ? ['we are alive tonight', 'hold on to me', 'we are alive tonight', 'running to the sea'] : ['we are alive tonight', 'hold on to me', 'never look back again', 'running to the sea'];
-      return Array.from({ length: 12 }, (_, i) => {
-        const song = make(GENRES[i % GENRES.length]!, style, `words${i}`);
-        const parts = Object.fromEntries(lyricsFirstParts(generatorParams(song)).map((p) => [p.part, Array.from({ length: p.lines }, (_l, k) => (p.type === 'chorus' ? lines : WORDS)[k % 4]!)]));
-        // Schlager variety: a Schlager song in the Schlager style also tries the Schlager bank's own choruses.
-        const tunes = [...loadStyleHooks(style), ...(style === 'schlager' ? bankSections(loadProfile('schlager')!, 'chorus') : [])];
-        return shapeIds(applyLyricsFirst(song, parts), 'chorus').filter((id) => ['AAAB', 'ABAB', 'ABAC'].includes(lineForm(precedentNotes(tunes.find((h) => String(h.id) === id)!).notes))).length > 0;
-      }).filter(Boolean).length;
-    };
-    expect(lineThree(true)).toBeGreaterThanOrEqual(10);
-    expect(lineThree(false)).toBeLessThanOrEqual(2);
+  // Lyrics keep the melody since 2026-12-11 (owner): a line whose words come back is sung on the notes they had, whatever
+  // the tune's own form.
+  it('sing line 3 of the chorus on the notes of line 1 where its words come back', () => {
+    const lines = ['we are alive tonight', 'hold on to me', 'we are alive tonight', 'running to the sea'];
+    const same = Array.from({ length: 12 }, (_, i) => {
+      const song = make(GENRES[i % GENRES.length]!, style, `words${i}`);
+      const parts = Object.fromEntries(lyricsFirstParts(generatorParams(song)).map((p) => [p.part, Array.from({ length: p.lines }, (_l, k) => (p.type === 'chorus' ? lines : WORDS)[k % 4]!)]));
+      const w = applyLyricsFirst(song, parts);
+      const name = sungSections(w).find((s) => s.type === 'chorus')!.name;
+      const bars = w.arrangement[name]!.overrides['Vocal']!.bars!;
+      const notes = bars.flatMap((b, j) => Object.entries(b.notes ?? {}).flatMap(([k, evs]) => (evs ?? []).filter((e) => e.type === 'vocalNote').map((e) => ({ at: j * 4 + Number(k), midi: (e as { note: number }).note }))));
+      const sung = lyricLines(bars).map((line) => line.map((x) => notes.find((n) => Math.abs(n.at - (x.barIndex * 4 + x.beat)) < 1e-6)?.midi));
+      return JSON.stringify(sung[0]) === JSON.stringify(sung[2]);
+    }).filter(Boolean).length;
+    expect(same).toBeGreaterThanOrEqual(11);
   });
 
   it('can be made in every genre, at its slowest or its fastest', () => {

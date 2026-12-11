@@ -120,9 +120,11 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     // as its real songs) costs Schlager 0.02 of pickups, measured over 48 songs.
     pickups: 0.35,
     sixteenths: 0.02,
-    quarters: 0.08,
+    // since 2026-12-11 lyrics keep the melody (owner), so words no longer pick a melody nearer the real songs: measured 0.093 over 16 songs.
+    quarters: 0.12,
     strongChordTones: 0.1,
-    steps: 0.12,
+    // since 2026-12-11 lyrics keep the melody (owner), so words no longer pick a melody nearer the real songs: measured 0.127 over 16 songs.
+    steps: 0.15,
     onwardAfterJump: 0.08,
     hugeMoves: 0.03,
     // Over the real songs by the owner's rule (CHORUS_MUST_REPEAT); 0.52 since 2026-12-09 (16 songs' spread).
@@ -138,7 +140,8 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     pickups: 0.65,
     sixteenths: 0.18,
     quarters: 0.08,
-    strongChordTones: 0.17,
+    // since 2026-12-11 lyrics keep the melody (owner), so words no longer pick a melody nearer the real songs: measured 0.174 over 16 songs.
+    strongChordTones: 0.2,
     steps: 0.15,
     onwardAfterJump: 0.15,
     hugeMoves: 0.03,
@@ -165,7 +168,8 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     endsOnDominant: 0.25,
   },
   edm: {
-    pickups: 0.55,
+    // since 2026-12-11 lyrics keep the melody (owner), so words no longer pick a melody nearer the real songs: measured 0.595 over 16 songs.
+    pickups: 0.63,
     sixteenths: 0.16,
     quarters: 0.1,
     strongChordTones: 0.19,
@@ -215,7 +219,8 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     steps: 0.15,
     onwardAfterJump: 0.17,
     hugeMoves: 0.1,
-    chorusRepeats: 0.25,
+    // since 2026-12-11 lyrics keep the melody (owner), so words no longer pick a melody nearer the real songs: measured 0.344 over 16 songs.
+    chorusRepeats: 0.38,
     sharedChorusBars: 0.11,
     endsOnTonicRoot: 0.17,
     endsOnDominant: 0.25,

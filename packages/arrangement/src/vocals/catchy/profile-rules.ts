@@ -205,6 +205,33 @@ export function pitchMeasures(notes: readonly MelodyNote[], chordAt: (beat: numb
   };
 }
 
+/** A kept melody's strong beats moved onto their chords (it cannot be chosen again: owner 2026-12-11): a strong-beat
+ *  note off its chord moves at most a whole tone to the nearest chord note, the smallest moves first, until the share of
+ *  strong beats on chord notes reaches `target` (the real songs'), so the tune keeps its own colour. */
+export function strongBeatsOnChords(notes: readonly MelodyNote[], chordAt: (beat: number) => string | undefined, target: number): MelodyNote[] {
+  const out = [...notes].sort((a, b) => a.start - b.start);
+  const on = (n: MelodyNote) => {
+    const chord = chordAt(n.start);
+    return chord ? chordTones(chord).has(((n.midi % 12) + 12) % 12) : undefined;
+  };
+  const judged = out.flatMap((n, i) => (n.start >= 0 && Math.abs(n.start % 2) < EPS && on(n) !== undefined ? [i] : []));
+  if (judged.length === 0) return out;
+  let hits = judged.filter((i) => on(out[i]!)).length;
+  const moves = judged
+    .filter((i) => !on(out[i]!))
+    .flatMap((i) => {
+      const to = [-1, 1, -2, 2].map((d) => out[i]!.midi + d).find((midi) => on({ ...out[i]!, midi }));
+      return to === undefined ? [] : [{ i, midi: to, by: Math.abs(to - out[i]!.midi) }];
+    })
+    .sort((a, b) => a.by - b.by);
+  for (const m of moves) {
+    if (hits / judged.length >= target) break;
+    out[m.i] = { ...out[m.i]!, midi: m.midi };
+    hits++;
+  }
+  return out;
+}
+
 // ---- 2. jumps ----
 
 /** A jump: a move of a fourth or more inside a line. A move this wide or wider is HUGE (rare in the real songs). */
@@ -289,6 +316,40 @@ export function joinedLeaps(notes: readonly MelodyNote[]): number {
     if (b.start - (a.start + a.duration) < 0.01 && Math.abs(b.midi - a.midi) >= JOINED_LEAP) n++;
   }
   return n;
+}
+
+/** A kept melody's joined leaps mended (it cannot be chosen again: owner 2026-12-11): one of the two notes moves an
+ *  octave towards the other, the one whose move leaves the fewest joined leaps around it (on a tie, the one farther from
+ *  the melody's middle); where no octave suits, the nearest pitch of the melody's own that leaves none. */
+export function mendJoinedLeaps(notes: readonly MelodyNote[]): MelodyNote[] {
+  const sorted = [...notes].sort((a, b) => a.start - b.start);
+  const middle = [...sorted.map((n) => n.midi)].sort((a, b) => a - b)[Math.floor(sorted.length / 2)]!;
+  const classes = new Set(sorted.map((n) => ((n.midi % 12) + 12) % 12));
+  const joined = (a: MelodyNote | undefined, b: MelodyNote | undefined) => a !== undefined && b !== undefined && b.start - (a.start + a.duration) < 0.01 && Math.abs(b.midi - a.midi) >= JOINED_LEAP;
+  const around = (k: number, midi: number) => [k - 1, k + 1].filter((m) => joined(...((m < k ? [sorted[m], { ...sorted[k]!, midi }] : [{ ...sorted[k]!, midi }, sorted[m]]) as [MelodyNote | undefined, MelodyNote | undefined]))).length;
+  for (let i = 1; i < sorted.length; i++) {
+    if (!joined(sorted[i - 1], sorted[i])) continue;
+    const moves = [i - 1, i].map((k) => {
+      const other = sorted[k === i ? i - 1 : i]!.midi;
+      const midi = sorted[k]!.midi + (sorted[k]!.midi < other ? 12 : -12);
+      return { k, midi, leaps: around(k, midi), off: Math.abs(sorted[k]!.midi - middle) };
+    });
+    const best = moves.sort((a, b) => a.leaps - b.leaps || b.off - a.off)[0]!;
+    if (best.leaps === 0) {
+      sorted[best.k] = { ...sorted[best.k]!, midi: best.midi };
+      continue;
+    }
+    // Between two neighbours no octave suits: the note nearest in pitch, of the melody's own pitch classes, that leaves
+    // no joined leap around it.
+    const near = [i - 1, i].flatMap((k) =>
+      Array.from({ length: 2 * JOINED_LEAP - 1 }, (_, d) => sorted[k]!.midi - JOINED_LEAP + 1 + d)
+        .filter((midi) => classes.has(((midi % 12) + 12) % 12) && around(k, midi) === 0)
+        .map((midi) => ({ k, midi, by: Math.abs(midi - sorted[k]!.midi) })),
+    );
+    const nearest = near.sort((a, b) => a.by - b.by)[0];
+    if (nearest) sorted[nearest.k] = { ...sorted[nearest.k]!, midi: nearest.midi };
+  }
+  return sorted;
 }
 
 export function jumpCost(profile: MelodyProfile, notes: readonly MelodyNote[], bars: number, type: SungType, largestLeap?: number): number {

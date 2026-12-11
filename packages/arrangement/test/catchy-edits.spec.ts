@@ -32,6 +32,7 @@ const chords = (song: Song) => song.songStructure.map((s) => s.bars.map((b) => b
 const others = (song: Song) =>
   Object.fromEntries(Object.entries(song.arrangement).map(([name, a]) => [name, Object.fromEntries(Object.entries(a.overrides).filter(([t]) => !/vocal/iu.test(t)))]));
 const onsets = (song: Song, name: string) => notes(song, name).map((n) => [n.start, n.duration]);
+const segmentTypeOf = (part: string) => part.replace(/\d+$/u, '');
 const sung = (song: Song, name: string) => notes(song, name).map((n) => n.fullWord);
 
 describe('lyrics on a catchy song', () => {
@@ -45,6 +46,16 @@ describe('lyrics on a catchy song', () => {
       lyricLines(written.arrangement[s.name]!.overrides['Vocal']!.bars!).forEach((line, i) => expect(sungLineSyllables(text[i % text.length]!, line, true), `${s.name} line ${i + 1}`).toBeDefined());
     }
     expect(orchestrate(generatorParams(written)).arrangement['chorus1']!.overrides['Vocal']).toEqual(written.arrangement['chorus1']!.overrides['Vocal']);
+  });
+
+  it('writing lyrics keeps every melody its shape and rhythm; writing them again too (owner 2026-12-11)', () => {
+    const kept = (s: Song) => {
+      const chosen = (generatorParams(s).params as { chosenMelodies: Record<string, { shape: unknown; rhythm: string }> }).chosenMelodies;
+      return Object.fromEntries(Object.entries(chosen).map(([part, m]) => [segmentTypeOf(part), JSON.stringify([m.shape, m.rhythm])]));
+    };
+    expect(kept(written)).toEqual(kept(song));
+    const again = applyLyricsFirst(written, { ...words(written), chorus: words(written)['chorus']!.map((_, k) => ['Never let me go tonight', 'Dancing on the edge of time', 'Hold me now and hold me tight', 'I will make you mine'][k % 4]!) });
+    expect(kept(again)).toEqual(kept(song));
   });
 
   it('a line sung twice in the chorus has the same notes both times when its chords are the same', () => {
@@ -89,16 +100,16 @@ describe('lyrics on a catchy song', () => {
     expect(whole / of).toBeGreaterThanOrEqual(0.9);
   }, 60000);
 
-  // Every genre has a melody profile since 2026-12-09: its lift (chorus over verse) is drawn from its real songs, a
-  // quarter or so level or lower, so the chorus need not sit above the verse, but never far under it (the lowest lift
-  // is -4, its window 1).
-  it('after lyrics no verse sits far over its chorus', () => {
+  // Lyrics keep the melodies (owner 2026-12-11), so they keep how high the verse sits against its chorus: the lift is
+  // the generator's (one Casperaki Pop song's verse is 6.3 over its chorus before any words). Words laid on other notes
+  // move a section's average a little (2.7 at most in one EDM verse of 16 songs).
+  it('after lyrics every verse sits where it sat against its chorus', () => {
     for (const genre of ['casperakiPop', 'brightPop', 'edm', 'organicVibes']) for (let i = 0; i < 4; i++) {
       const s = make(genre, `lift${i}`);
       const w = applyLyricsFirst(s, words(s));
       for (const v of sungSections(w).filter((x) => x.type === 'verse')) {
-        // -6 since 2026-12-11: the stress pushes moved one Bright pop verse's words onto other notes (-5.8 of 16 songs).
-        expect(mean(w, first(w, 'chorus')) - mean(w, v.name), `${genre} ${i} ${v.name}`).toBeGreaterThanOrEqual(-6);
+        const before = mean(s, first(s, 'chorus')) - mean(s, v.name);
+        expect(Math.abs(mean(w, first(w, 'chorus')) - mean(w, v.name) - before), `${genre} ${i} ${v.name}`).toBeLessThanOrEqual(3);
       }
     }
   });

@@ -16,7 +16,7 @@ import { orchestrate, vocalSelections } from '../orchestrate/index.js';
 import { rapSections } from './rap.js';
 import { LYRIC_RHYTHMS_PARAM, lyricRhythmsOf, RHYTHM_VARIANTS_PARAM, rhythmVariantsOf } from '../vocals/lyric-rhythms.js';
 import { drawRhythm, expandMergedToSegment, type MergedPrecedent } from '../vocals/precedents.js';
-import { recutFit, recutRhythm, type RecutRhythm } from '../vocals/recut.js';
+import { notesAsPrecedent, recutFit, recutRhythm, type RecutRhythm } from '../vocals/recut.js';
 import { ECHO_TYPES } from '../vocals/free-lyrics.js';
 import { lyricLines, type LyricLine } from '../vocals/lyric-lines.js';
 import { chosenMelodiesOf } from '../vocals/catchy/choose.js';
@@ -591,8 +591,8 @@ function withRhythms(params: GenerateParams, types: ReadonlySet<string>, recuts:
 /** How many rhythms besides the melody's own the words are tried on (applyLyricsFirst). */
 const FIT_CANDIDATES = 12;
 
-/** `keepMelody`: the words were edited, not written anew, so a chosen melody keeps its shape and the rhythm it was cut
- *  from. */
+/** `keepMelody`: the words were edited, not written anew, so a line keeps its sub-phrase marks while its word count
+ *  stays. Both keep a chosen melody's shape and rhythm. */
 /** The words without their sub-phrase marks, and the song's params with the marks stored: a line with marks gets them;
  *  a line without, in a word edit (`keep`), keeps its stored ones while its word count stays; otherwise it has none (new
  *  lyrics never take an earlier line's marks). Songs made before phrasing refuse marks and store none. */
@@ -657,11 +657,16 @@ export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { re
       if (lines.length * LINE_BARS !== bars) throw new TrackEditError(400, 'line_count', `The ${part} needs ${bars / LINE_BARS} lines (one per ${LINE_BARS} bars), not ${lines.length}.`);
     }
     if (isChosenType(shown, type)) {
-      const source = opts.keepMelody ? recutOfType(stored, type)?.source : undefined;
+      // Words, new or edited, keep the melody: its shape, and the rhythm it has (the pattern its words were cut from,
+      // else its own notes), cut to the words; a line with an earlier line's words takes that line's notes (owner
+      // 2026-12-11: "We should never have to choose again").
+      const now = Object.values(chosenOfType(generatorParams(generated), type))[0];
+      if (!now) throw new Error(`lyrics first: the song has no chosen ${type} melody to keep`);
+      const source = recutOfType(stored, type)?.source ?? notesAsPrecedent(now.rhythm, now.bars, now.notes);
       const again = withChosenAgain(base, generated, type, {
         bars,
         parts: parts.map((part) => ({ part, lines: lyrics[part]! })),
-        ...(source ? { keep: { shape: Object.values(chosenOfType(base, type))[0]!.shape, source } } : {}),
+        keep: { shape: now.shape, source },
         stream: `vocals/catchy/${type}/words/${parts.map((part) => lyrics[part]!.join('/')).join('/')}`,
       });
       base = again.params;

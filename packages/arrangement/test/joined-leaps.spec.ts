@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { applyLyricsFirst, freshGenerateParams, generatorParams, lyricsFirstParts, orchestrate, sungSections } from '../src/index.js';
-import { JOINED_LEAP, joinedLeaps } from '../src/vocals/catchy/profile-rules.js';
+import { JOINED_LEAP, joinedLeaps, mendJoinedLeaps } from '../src/vocals/catchy/profile-rules.js';
 
 describe('a leap between joined notes', () => {
   it('counts when the notes touch and the leap is a minor seventh or more', () => {
@@ -11,6 +11,12 @@ describe('a leap between joined notes', () => {
     expect(joinedLeaps([{ start: 0, duration: 0.5, midi: 67 }, { start: 0.5, duration: 0.5, midi: 67 - JOINED_LEAP + 1 }])).toBe(0);
     // after a rest it is a new start, not a leap
     expect(joinedLeaps([{ start: 0, duration: 0.5, midi: 67 }, { start: 1, duration: 0.5, midi: 55 }])).toBe(0);
+  });
+
+  it('a kept melody has its joined leap mended: the outlying note moves an octave towards the others', () => {
+    const notes = [{ start: 0, duration: 0.5, midi: 64 }, { start: 0.5, duration: 0.5, midi: 50 }, { start: 1, duration: 0.5, midi: 62 }, { start: 1.5, duration: 0.5, midi: 60 }];
+    expect(mendJoinedLeaps(notes).map((n) => n.midi)).toEqual([64, 62, 62, 60]);
+    expect(joinedLeaps(mendJoinedLeaps(notes))).toBe(0);
   });
 
   it('is not in the lyrics of fresh songs', () => {

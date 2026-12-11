@@ -21,6 +21,7 @@ import { chordsOf, songMelodies, usesCatchy, type ChosenMelodies, type ChosenMel
 import { register } from './catchy/cost.js';
 import { isCatchy } from './catchy/params.js';
 import { drapeOnRhythm, expandMergedToSegment, selectMergedPrecedent, type MergedPrecedent } from './precedents.js';
+import { JOINED_LEAPS_PARAM, mendJoinedLeaps } from './catchy/profile-rules.js';
 import { lyricRhythmsOf } from './lyric-rhythms.js';
 import { recutAsPrecedent } from './recut.js';
 import { buildVocalScaffolding } from './scaffolding.js';
@@ -105,7 +106,11 @@ export function writeVocals(
     const part = segment.name in lyricRhythms ? segment.name : segmentType;
     const recut = lyricRhythms[part];
     if (recut) {
-      if (!laidOn.has(part)) laidOn.set(part, drapeOnRhythm(recutAsPrecedent(recut), merged.melodic, merged.properties.maxNote));
+      if (!laidOn.has(part)) {
+        const draped = drapeOnRhythm(recutAsPrecedent(recut), merged.melodic, merged.properties.maxNote);
+        // A note the singer's range moved an octave can leap from its neighbour: mended (joinedLeaps mark, fresh songs).
+        laidOn.set(part, ctx.params.params?.[JOINED_LEAPS_PARAM] === true ? withJoinedLeapsMended(draped) : draped);
+      }
       merged = laidOn.get(part)!;
     }
     sung.set(segment.name, { merged, type: segmentType });
@@ -348,4 +353,18 @@ export function sectionMelodies(ctx: GeneratorContext, structure: SongStructure,
     }
   }
   return cachedBySegmentType;
+}
+
+/** A laid melody with its joined leaps mended (profile-rules.ts mendJoinedLeaps), each note keeping its beat. */
+function withJoinedLeapsMended(m: MergedPrecedent): MergedPrecedent {
+  const beats = Object.keys(m.melody).sort((a, b) => parseFloat(a) - parseFloat(b));
+  const notes = beats.map((beat) => {
+    const n = m.melody[beat]![0];
+    if (!n) throw new Error(`vocals: no note at beat ${beat} of a laid melody`);
+    return { start: parseFloat(beat), duration: n.duration, midi: n.midi };
+  });
+  const mended = mendJoinedLeaps(notes);
+  const melody = Object.fromEntries(beats.map((beat, i) => [beat, m.melody[beat]!.map((n, k) => (k === 0 ? { ...n, midi: mended[i]!.midi } : n))]));
+  const midis = mended.map((n) => n.midi);
+  return { ...m, melody, properties: { ...m.properties, melodyFirstNote: midis[0]!, melodyLastNote: midis[midis.length - 1]!, melodyMinNote: Math.min(...midis), melodyMaxNote: Math.max(...midis) } };
 }

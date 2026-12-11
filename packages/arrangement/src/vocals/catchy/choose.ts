@@ -31,7 +31,7 @@ import { songGenre, songStrategy, type Strategy } from './strategy.js';
 import { loadMelodyStyles } from './styles.js';
 import { termOn } from './rule-audit.js';
 import { drawRuleWeights, inOwnStyle, profileOf, RuleWeightsSchema, type RuleWeights } from './melody-profile.js';
-import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCost, drawEndings, drawLiftUnder, drawLineForm, drawProfileRecut, drawRegister, drawShapeTargets, formOnRhythm, JOINED_LEAP_COST, JOINED_LEAPS_PARAM, joinedLeaps, jumpCost, LIFT_WINDOW, type LineForm, MEAN_WINDOW, newEnough, pitchRuleCost, shapeTargetCost, songCells, songLiftUnder, songRegister, VERSE_MEAN, verseCeiling } from './profile-rules.js';
+import { BANK_CHORUSES, BANK_SHAPE_SHARE, bankSections, cellCost, drawEndings, drawLiftUnder, drawLineForm, drawProfileRecut, drawRegister, drawShapeTargets, formOnRhythm, JOINED_LEAP_COST, JOINED_LEAPS_PARAM, joinedLeaps, jumpCost, mendJoinedLeaps, strongBeatsOnChords, LIFT_WINDOW, type LineForm, MEAN_WINDOW, newEnough, pitchRuleCost, shapeTargetCost, songCells, songLiftUnder, songRegister, VERSE_MEAN, verseCeiling } from './profile-rules.js';
 
 export const CHOSEN_MELODIES_PARAM = 'chosenMelodies';
 
@@ -372,8 +372,10 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   // Schlager variety: which lines repeat an earlier one's tune (and rhythm, with words), drawn from the bank's forms.
   const lightForms = profile !== undefined && style !== undefined && !inOwnStyle(profile, style);
   const form = profile && weights!.form > 0 && termOn('form') ? drawLineForm(profile, sungType(type), Math.ceil(r.bars / 2), rng.fork('schlager/form'), lightForms) : undefined;
-  const low = MIN_NOTE + LEGACY_INDEX_TO_MIDI;
-  const high = lift !== undefined ? verseCeiling(chorus!.mean, lift, top) : ceiling(ctx, type, chorus);
+  // A kept shape (the song's own melody, under new words or a new rhythm) keeps the range it is already sung in.
+  const keptMidi = r.keep?.shape?.lines.flat().map((n) => n.midi);
+  const low = Math.min(MIN_NOTE + LEGACY_INDEX_TO_MIDI, ...(keptMidi ?? []));
+  const high = Math.max(lift !== undefined ? verseCeiling(chorus!.mean, lift, top) : ceiling(ctx, type, chorus), ...(keptMidi ?? []));
   const dropped = { recut: 0, range: 0, copies: 0, same: 0 };
 
   const all = type === 'chorus' && !r.keep?.shape ? chorusHooks(ctx) : undefined;
@@ -459,12 +461,22 @@ export function chooseMelody(r: ChooseRequest): Chosen {
         // A line repeats an earlier one's tune only on its rhythm: a kept rhythm (New melody keeps the words') may not fit the form drawn.
         // A line past the shape's own sings its line again, beat for beat (as a near repeat), where the form repeats nothing.
         const fitted = form && formOnRhythm(profile!, sungType(type), form, notes, Math.ceil(bars / 2), rng.fork(`schlager/form/${rhythm.id}/${part}`), lightForms);
-        const mended = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: fitted ? fitted.map((f, i) => f?.from ?? (i >= shape.lines.length ? tiledRepeats[i] : undefined)) : tiledRepeats, ...(fitted ? { wholeRepeats: fitted.map((f) => f?.whole === true) } : {}), hook: true, ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}), ...(phrased ? { phrasing: phrased } : {}), ...(profile ? { keepRange: weights!.register > 0, jumpCare: weights!.jumps } : {}) });
-        if (!mended) {
+        const repaired = repairMelody({ notes: place(notes, best!.steps, best!.octaves), bars, chordAt: r.chordAt, scale, low, high, repeats: fitted ? fitted.map((f, i) => f?.from ?? (i >= shape.lines.length ? tiledRepeats[i] : undefined)) : tiledRepeats, ...(fitted ? { wholeRepeats: fitted.map((f) => f?.whole === true) } : {}), hook: true, ...(counts ? { counts } : {}), ...(sameWords ? { sameWords } : {}), ...(phrased ? { phrasing: phrased } : {}), ...(profile ? { keepRange: weights!.register > 0, jumpCare: weights!.jumps } : {}) });
+        if (!repaired) {
           dropped.range++;
           break;
         }
-        if (copiedSong(mended.notes)) {
+        // A kept melody is not weighed against others, so its joined leaps are mended instead.
+        // and its strong beats brought onto their chords as far as the genre's real songs have them.
+        const onChords = r.keep?.shape && profile && weights!.strongBeats > 0 && termOn('strongBeats') ? strongBeatsOnChords(repaired.notes, r.chordAt, profile.pitch.strongChordTone.mean) : repaired.notes;
+        let mended = { ...repaired, notes: r.keep?.shape && joined ? mendJoinedLeaps(onChords) : onChords };
+        // A line with an earlier line's words is sung on that line's notes, as mended (owner 2026-12-11: the repeat rule
+        // trumps; mending a leap into the repeat must not change its first note).
+        if (counts && sameWords?.some((from) => from !== undefined)) {
+          const lines = notesByCount(mended.notes, counts);
+          mended = { ...repaired, notes: lines.flatMap((line, i) => line.map((n, k) => ({ ...n, midi: lines[sameWords[i] ?? i]![k]!.midi }))) };
+        }
+        if (!r.keep?.shape && copiedSong(mended.notes)) { // a kept shape is the song's own melody, checked when it was chosen
           dropped.copies++;
           break;
         }
