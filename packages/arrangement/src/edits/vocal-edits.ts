@@ -82,7 +82,8 @@ function withInner(params: GenerateParams, inner: Record<string, unknown>): Gene
   return Object.keys(inner).length > 0 ? { ...rest, params: inner } : rest;
 }
 
-function recordParams(song: Song, params: GenerateParams): Song {
+/** The song with these generator params recorded in its generator block. */
+export function recordParams(song: Song, params: GenerateParams): Song {
   return parseSong({
     ...song,
     generator: {
