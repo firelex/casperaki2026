@@ -51,6 +51,7 @@ export interface LeadRecorder {
   click(at: number, accent: boolean): () => void;
   /** Resolves `ms` milliseconds from now. */
   wait(ms: number): Promise<void>;
+  /** Stops the player; an engine armed but not begun is dropped (it would sit there "playing" in silence). */
   pause(): void;
   /** Mutes (or unmutes) the lead's own preview on the player. */
   muteLead(on: boolean): void;
@@ -417,7 +418,11 @@ export class LeadEntry {
       if (this.take !== take) return;
       // Built first, silent: the time it takes cannot come between the count-in and the music (R21).
       await rec.arm(range.start, range.end);
-      if (this.take !== take) return;
+      // Stopped while the engine was being built: it finished armed, so it is stopped now.
+      if (this.take !== take) {
+        rec.pause();
+        return;
+      }
       const audio = rec.audioContext();
       const clicks = countInClicks(0, spb, 4);
       const begin = rec.startAt(audio.currentTime + COUNT_IN_AHEAD_SEC + clicks.length * spb);

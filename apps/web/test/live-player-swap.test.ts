@@ -165,3 +165,23 @@ describe('the live player swapping in a new tempo while playing', () => {
     await expect(p.play('k', fetchSong, { timeScale: 2 })).rejects.toThrow(/only for a seamless swap/u);
   });
 });
+
+describe('a player held for a take\'s count-in', () => {
+  it('refuses a swap until it has started, and swaps once it runs', async () => {
+    const p = player();
+    nextDuration = 20;
+    await p.play('k100', fetchSong, { hold: true });
+    expect(FakeNode.made[0]!.port.sent.some((m) => m.type === 'hold')).toBe(true);
+    // Held with no start yet.
+    await expect(p.play('k200', fetchSong, { seamless: true, timeScale: 0.5 })).rejects.toThrow(/held for a count-in/u);
+    // Started at a time still to come: still refused, and no second engine was built.
+    const begin = p.startHeld(FakeContext.last.currentTime + 2);
+    await expect(p.play('k200', fetchSong, { seamless: true, timeScale: 0.5 })).rejects.toThrow(/held for a count-in/u);
+    expect(FakeNode.made).toHaveLength(1);
+    // Once it runs, a swap goes through.
+    FakeContext.last.currentTime = begin + 1;
+    nextDuration = 10;
+    await p.play('k200', fetchSong, { seamless: true, timeScale: 0.5 });
+    expect(p.getState().key).toBe('k200');
+  });
+});

@@ -456,6 +456,11 @@ export class LivePlayer {
     opts: { seamless?: boolean; reload?: boolean; keepMastering?: boolean; timeScale?: number; hold?: boolean } = {},
   ): Promise<void> {
     if (opts.hold && (this.node !== undefined || opts.seamless)) throw new Error('play: hold needs a stopped player (stop() first), not a swap');
+    // Held for a take's count-in (or starting at a set time): a swap would build the new version without the hold and
+    // start it at once, under the clicks still to come.
+    if (opts.seamless && this.node !== undefined && this.ctx !== undefined && this.anchorTime > this.ctx.currentTime) {
+      throw new Error('play: the player is held for a count-in and cannot swap to another version until it has started');
+    }
     if (opts.timeScale !== undefined && !(Number.isFinite(opts.timeScale) && opts.timeScale > 0)) {
       throw new Error(`play: timeScale must be a positive number, got ${opts.timeScale}`);
     }

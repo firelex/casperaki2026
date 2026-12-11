@@ -282,6 +282,8 @@ export function ClipDetail({
     }
   };
   const playPattern = () => onPlay(...playRange(sel, cursor, patternBeats));
+  /** While a take is recorded, nothing may change the preview's song or tempo (its keys are counted on that clock). */
+  const takeLock = entry.recording ? 'Not while a take is recorded: stop it first' : undefined;
   /** Record: what Play would loop (the selection, or from the cursor), after a bar of clicks. */
   const recordTake = () => {
     const [start, end] = playRange(sel, cursor, patternBeats);
@@ -373,14 +375,14 @@ export function ClipDetail({
             <ExportMenu items={exportItems} />
             {editable ? (
               <>
-                <ActionButton onClick={onNewPattern} disabled={busy}>New pattern</ActionButton>
+                <ActionButton onClick={onNewPattern} disabled={busy || takeLock !== undefined} title={takeLock}>New pattern</ActionButton>
                 {soundName ? (
                   <span className="flex h-8 items-center rounded-[6px] border border-line bg-black/30 px-3 text-[13px] text-white/85" title="This track's sound">
                     <span className="mr-1.5 text-white/45">Sound</span>
                     {soundName}
                   </span>
                 ) : null}
-                {soundChangeable ? <ActionButton onClick={onChangeSound} disabled={busy}>Change sound…</ActionButton> : null}
+                {soundChangeable ? <ActionButton onClick={onChangeSound} disabled={busy || takeLock !== undefined} title={takeLock}>Change sound…</ActionButton> : null}
               </>
             ) : null}
           </div>
@@ -410,6 +412,7 @@ export function ClipDetail({
                 setLearn(v === 'learn');
                 if (v !== 'learn') setView(v);
               }}
+              locked={takeLock}
             />
           ) : (
             <Segmented<'grid' | 'score' | 'learn'>
@@ -428,7 +431,7 @@ export function ClipDetail({
           )}
           {showLearn ? (
             // Practice: a slower (or faster) tempo, and a click.
-            <PracticeControls songBpm={songBpm} practiceBpm={practiceBpm} onPracticeBpm={onPracticeBpm} click={clickOn} onClick={setClickOn} tempoName="song" size="compact" tempoLocked={entry.recording ? 'The tempo stays as it is while a take is recorded' : undefined} />
+            <PracticeControls songBpm={songBpm} practiceBpm={practiceBpm} onPracticeBpm={onPracticeBpm} click={clickOn} onClick={setClickOn} tempoName="song" size="compact" tempoLocked={takeLock} />
           ) : null}
           {asSung && !showScore && !showLearn ? (
             <Segmented<'written' | 'sung'>
@@ -511,7 +514,7 @@ export function ClipDetail({
               Overdub
             </label>
             {lead.played.has(section.name) ? (
-              <ActionButton onClick={entry.refit} disabled={busy}>Refit lyrics</ActionButton>
+              <ActionButton onClick={entry.refit} disabled={busy || takeLock !== undefined} title={takeLock}>Refit lyrics</ActionButton>
             ) : null}
             {lead.needsSing ? (
               <span className="rounded-full bg-amber-300/20 px-2.5 py-0.5 text-[12px] font-semibold text-amber-200" title="The melody changed since this section was sung: its old takes are silent until Sing runs again">
@@ -711,11 +714,14 @@ export function Segmented<T extends string | number>({
   value,
   options,
   onChange,
+  locked,
 }: {
   label: string;
   value: T | undefined;
   options: readonly { value: T; label: string }[];
   onChange(v: T): void;
+  /** Why the choice cannot change now (shown on hover); undefined: it can. */
+  locked?: string | undefined;
 }) {
   return (
     <span className="flex items-center gap-2" role="group" aria-label={label}>
@@ -727,7 +733,9 @@ export function Segmented<T extends string | number>({
             type="button"
             aria-pressed={value === o.value}
             onClick={() => onChange(o.value)}
-            className={`h-7 rounded-[5px] px-2.5 text-[12px] ${value === o.value ? 'bg-white text-black' : 'text-white/70 hover:text-white'}`}
+            disabled={locked !== undefined}
+            title={locked}
+            className={`h-7 rounded-[5px] px-2.5 text-[12px] disabled:opacity-50 ${value === o.value ? 'bg-white text-black' : 'text-white/70 hover:text-white'}`}
           >
             {o.label}
           </button>
@@ -745,12 +753,13 @@ export function SmallButton({ label, onClick, children }: { label: string; onCli
   );
 }
 
-function ActionButton({ onClick, disabled, children }: { onClick(): void; disabled?: boolean; children: string }) {
+function ActionButton({ onClick, disabled, title, children }: { onClick(): void; disabled?: boolean; title?: string | undefined; children: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      title={title}
       className="h-8 rounded-full border border-white/25 px-3.5 text-[13px] font-semibold text-white hover:border-white/60 disabled:opacity-40"
     >
       {children}

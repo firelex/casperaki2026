@@ -348,6 +348,27 @@ describe('Record', () => {
     expect(t.sent).toHaveLength(0);
   });
 
+  it('Stop while the engine is still being built: once built, it is stopped, and nothing starts', async () => {
+    const t = setup();
+    let built!: () => void;
+    t.ctx.recorder = {
+      ...t.ctx.recorder!,
+      arm: (from, to) => {
+        t.log.push(`arm ${from}-${to}`);
+        return new Promise<void>((r) => (built = r));
+      },
+    };
+    const recording = t.entry.record({ start: 4, end: 16 }, false);
+    await tick();
+    t.entry.stopRecording();
+    expect(t.log).toEqual(['mute lead', 'ready', 'arm 4-16', 'pause', 'unmute lead']);
+    built();
+    await recording;
+    expect(t.log).toEqual(['mute lead', 'ready', 'arm 4-16', 'pause', 'unmute lead', 'pause']);
+    expect(t.clicks).toHaveLength(0);
+    expect(t.entry.view().recording).toBeUndefined();
+  });
+
   it('a browser without an output clock is told so when the take starts, and nothing plays on', async () => {
     const t = setup();
     t.ctx.recorder = { ...t.ctx.recorder!, audioContext: () => ({ currentTime: 10 }) as unknown as AudioContext };
