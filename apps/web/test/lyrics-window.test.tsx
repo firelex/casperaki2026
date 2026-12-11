@@ -37,6 +37,10 @@ describe('the words as they are written', () => {
     expect(html).not.toContain('Try 2');
     expect(html).toContain('overflow-y-auto');
     expect(renderToStaticMarkup(createElement(ReasoningView, { answers: [], live: false }))).toContain('No reasoning was kept');
+    // markdown, drawn as such
+    const md = renderToStaticMarkup(createElement(ReasoningView, { answers: ['**Plan**\n\n- rhyme 2 and 4\n- title in line 1'], live: false }));
+    expect(md).toMatch(/<strong[^>]*>Plan<\/strong>/u);
+    expect(md).toMatch(/<li[^>]*>rhyme 2 and 4<\/li>/u);
   });
 
   it('opens on Reasoning while the writer thinks, then on Lyrics; a picked tab stays', () => {

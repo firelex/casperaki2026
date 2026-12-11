@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChatThread, Dialog, DialogContent, DialogDescription, DialogTitle, type ChatToolCall } from '@teamsuzie/ui';
+import { ChatThread, Dialog, DialogContent, DialogDescription, DialogTitle, MarkdownMessage, type ChatToolCall } from '@teamsuzie/ui';
 
 import type { Song } from '@casperaki/song-schema';
 
@@ -58,10 +58,9 @@ export function ReasoningView({ answers, live }: { answers: readonly string[]; l
           {shown.map((a, k) => (
             <section key={a.label} aria-label={a.label}>
               <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-white/50">{a.label}</h3>
-              <p className="whitespace-pre-wrap text-[13px] leading-6 text-white/70">
-                {a.text}
-                {live && k === shown.length - 1 ? <span aria-hidden className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-white/50 align-middle" /> : null}
-              </p>
+              {/* The writer's reasoning is markdown (owner 2026-12-11): lists, bold and headings drawn as such. */}
+              <MarkdownMessage content={a.text} className="space-y-2 text-[13px] leading-6 text-white/70 [&_strong]:text-white [&_code]:text-white" />
+              {live && k === shown.length - 1 ? <span aria-hidden className="mt-1 inline-block h-3.5 w-[2px] animate-pulse bg-white/50 align-middle" /> : null}
             </section>
           ))}
         </div>
