@@ -24,7 +24,7 @@ export function VocalSwitches({
   dry: boolean;
   onTightening: (on: boolean) => void;
   onDry: (on: boolean) => void;
-  /** Only songs whose takes are put on the beat (Dance, Bright Pop, Latin and their styles) show Tightening. */
+  /** Only songs whose takes are put on the beat (Dance, Bright Pop, Latin, Schlager and their styles) show Tightening. */
   showTightening?: boolean;
   /** In a track header, beside Mute and Solo (the header's own click selects the track). */
   inline?: boolean;

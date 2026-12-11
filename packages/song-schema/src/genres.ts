@@ -834,6 +834,17 @@ export function producedVocals(genre: string | undefined): boolean {
   return genre !== undefined && PRODUCED_VOCAL_GENRES.includes(baseGenre(genre));
 }
 
+/** The base genres whose sung takes are tightened onto the beat (with the Tightening switch): the produced-vocal ones,
+ *  and Schlager without the vocal effects (owner 2026-12-11: "Schlager needs the tighten option as well"). Their
+ *  derived genres too. */
+export const TIGHTENED_VOCAL_GENRES: readonly Genre[] = [...PRODUCED_VOCAL_GENRES, 'schlager'];
+
+/** Whether a song's sung takes are tightened onto the beat (TIGHTENED_VOCAL_GENRES); a song with no genre's are not.
+ *  Throws for an unknown genre. */
+export function tightenedVocals(genre: string | undefined): boolean {
+  return genre !== undefined && TIGHTENED_VOCAL_GENRES.includes(baseGenre(genre));
+}
+
 // The wetter chorus (docs/superpowers/specs/2026-11-29-vocal-fx-addon-design.md) is turned off by the owner
 // (2026-11-29): no genre lifts any section type, so every sung take plays on the plain wet lane. The lift machinery
 // stays (a recipe's vocalSendLiftDb still works); a type a genre does not list gets 0.

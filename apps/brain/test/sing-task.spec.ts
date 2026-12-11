@@ -114,8 +114,8 @@ describe('singParams', () => {
   const plan = { sections: [], backings: [], reuses: [] } as unknown as Parameters<typeof singParams>[1];
   const voice = { audio: '/v.wav', meta: '/v.json', formantSemitones: 0 };
   it('puts the takes on the beat only for Dance, Bright Pop and Latin songs (and the styles made from them)', () => {
-    for (const genre of ['edm', 'brightPop', 'latin', 'casperakiPop', 'casperakiTechno']) expect(singParams({ bpm: 120, genre } as Song, plan, voice).tighten).toBe(true);
-    for (const genre of ['ballad', 'rock', 'organicVibes', 'schlager', 'urban', undefined]) expect(singParams({ bpm: 120, genre } as Song, plan, voice).tighten).toBe(false);
+    for (const genre of ['edm', 'brightPop', 'latin', 'schlager', 'casperakiPop', 'casperakiTechno']) expect(singParams({ bpm: 120, genre } as Song, plan, voice).tighten).toBe(true);
+    for (const genre of ['ballad', 'rock', 'organicVibes', 'urban', undefined]) expect(singParams({ bpm: 120, genre } as Song, plan, voice).tighten).toBe(false);
   });
 
   it("sends the singer's voice files and its formant shift (the cartoon singer: Female singer 1, +3; owner 2026-12-10)", () => {

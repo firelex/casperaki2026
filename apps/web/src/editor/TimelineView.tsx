@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import type { Song } from '@casperaki/song-schema';
-import { producedVocals } from '@casperaki/song-schema/genres';
+import { tightenedVocals } from '@casperaki/song-schema/genres';
 import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
 import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
 import { PianoVoice } from '../audio/pianoVoice';
@@ -142,7 +142,7 @@ export function TimelineView() {
         available={live.vocalSwitches}
         tightening={isTighteningOn(viewSong)}
         dry={live.dryVocals}
-        showTightening={producedVocals(viewSong.genre)}
+        showTightening={tightenedVocals(viewSong.genre)}
         onTightening={(on) => applyEdit({ kind: 'replaceSong', song: { ...viewSong, vocals: { tightening: on } } })}
         onDry={(on) => void livePlayer.setDryVocals(on)}
       />

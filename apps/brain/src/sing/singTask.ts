@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { applySungVocals, SungMelodySchema, type SungMelody, type SungTake } from '@casperaki/arrangement';
-import { canonicalStringifySong, producedVocals, SUNG_TAKE_KINDS, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
+import { canonicalStringifySong, SUNG_TAKE_KINDS, tightenedVocals, vocalTakeFingerprint, type Song } from '@casperaki/song-schema';
 import { TAKE_DELAY_MS } from '@casperaki/song-schema/vocal-fx-moments';
 
 import { integratedLoudnessOf } from '../audio/loudness.js';
@@ -345,8 +345,9 @@ export function singParams(song: Song, plan: SingPlan, voice: SingerVoiceFiles):
     stage: SING_STAGE,
     bpm: song.bpm,
     backing_db: BACKING_DB,
-    // SoulX's takes are put on the beat only in the produced-vocal genres (EDM, Bright Pop, Latin; owner 2026-12-05)
-    tighten: producedVocals(song.genre),
+    // SoulX's takes are put on the beat only in the tightened-vocal genres (EDM, Bright Pop, Latin since 2026-12-05,
+    // Schlager since 2026-12-11)
+    tighten: tightenedVocals(song.genre),
     sections: plan.sections.map((s) => ({ segment: s.segment, section_bars: s.sectionBars, rest_after_beats: s.restAfter, notes: s.notes })),
     backings: plan.backings.map((b) => ({ track: b.track, segment: b.segment, notes: b.notes })),
     voice: { audio: voice.audio, meta: voice.meta },
