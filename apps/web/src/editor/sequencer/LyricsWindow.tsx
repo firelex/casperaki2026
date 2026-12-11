@@ -28,7 +28,7 @@ export function writingStatus(task: Pick<BackgroundTask, 'state'>, draft: Lyrics
 /** The model's reasoning as it comes in, before the words: its last lines, faded, newest at the bottom. */
 export function ThinkingView({ text }: { text: string }) {
   return (
-    <div aria-label="The lyric writer's thinking" className="max-h-48 overflow-hidden rounded-[8px] border border-white/10 bg-white/[0.03] px-4 py-3 [mask-image:linear-gradient(to_bottom,transparent,black_35%)]">
+    <div aria-label="The lyric writer's thinking" className="flex h-[calc(86vh-11rem)] flex-col justify-end overflow-hidden rounded-[8px] border border-white/10 bg-white/[0.03] px-4 py-3 [mask-image:linear-gradient(to_bottom,transparent,black_25%)]">
       <p className="whitespace-pre-wrap text-[13px] italic leading-6 text-white/50">
         {text}
         <span aria-hidden className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-white/50 align-middle" />

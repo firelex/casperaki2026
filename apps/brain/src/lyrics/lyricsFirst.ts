@@ -89,8 +89,9 @@ export interface LyricsDraft {
   readonly thinking?: string;
 }
 
-/** How much of the reasoning a draft carries: its end, enough for a few lines in the Lyrics window. */
-export const THINKING_TAIL = 600;
+/** How much of the reasoning a draft carries: its end, enough to fill the Lyrics window (owner 2026-12-11: 600 filled a
+ *  third of it). */
+export const THINKING_TAIL = 3000;
 /** The reasoning's end for a draft: at most THINKING_TAIL characters, from a whole word when it is cut. */
 export function thinkingTail(reasoning: string): string {
   if (reasoning.length <= THINKING_TAIL) return reasoning;
