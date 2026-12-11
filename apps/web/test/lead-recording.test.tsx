@@ -37,21 +37,34 @@ function setup(over: Partial<LeadEntryContext> = {}) {
   const clicks: { at: number; accent: boolean }[] = [];
   /** Where the engine renders the take's first beat (context time), once it plays. */
   let start: { ctxTime: number; beat: number } | undefined;
+  let armed: number | undefined;
   const recorder: LeadRecorder = {
     audioContext: () => audio as unknown as AudioContext,
     ready: () => {
       log.push('ready');
       return Promise.resolve();
     },
-    click: (at, accent) => clicks.push({ at, accent }),
+    click: (at, accent) => {
+      clicks.push({ at, accent });
+      return () => log.push(`click at ${at} taken back`);
+    },
     wait: (ms) => {
       audio.currentTime += ms / 1000;
       return Promise.resolve();
     },
-    play: (from, to) => {
-      log.push(`play ${from}-${to}`);
-      start = { ctxTime: audio.currentTime, beat: from };
-      return Promise.resolve(audio.currentTime);
+    // Building the engine takes 200 ms (the gap that once came between the count-in and the music).
+    arm: (from, to) => {
+      log.push(`arm ${from}-${to}`);
+      audio.currentTime += 0.2;
+      armed = from;
+      return Promise.resolve();
+    },
+    startAt: (at) => {
+      if (armed === undefined) throw new Error('startAt before arm');
+      if (!(at > audio.currentTime)) throw new Error('startAt in the past');
+      log.push('start');
+      start = { ctxTime: at, beat: armed };
+      return at;
     },
     pause: () => log.push('pause'),
     muteLead: (on) => log.push(on ? 'mute lead' : 'unmute lead'),
@@ -95,7 +108,9 @@ function setup(over: Partial<LeadEntryContext> = {}) {
   const at = (beat: number) => {
     audio.currentTime = renderOf(beat) + LATENCY;
   };
-  return { entry, ctx, audio, log, clicks, sent, piano, key, at };
+  /** The MIDI time of a key heard with context time `ctxTime` (e.g. a click). */
+  const keyHeardAt = (ctxTime: number) => perfOf(ctxTime + LATENCY);
+  return { entry, ctx, audio, log, clicks, sent, piano, key, at, keyHeardAt, startOf: () => start };
 }
 
 describe('beatOfMidiTime', () => {
@@ -147,9 +162,9 @@ describe('Record', () => {
     expect(t.clicks).toHaveLength(4);
     expect(t.clicks.map((c) => c.accent)).toEqual([true, false, false, false]);
     expect(t.clicks[1]!.at - t.clicks[0]!.at).toBeCloseTo(0.5, 9);
-    expect(t.log).toEqual(['mute lead', 'ready', 'play 4-16']);
-    // The playback starts as the count-in bar ends (within the engine's start-up margin).
-    expect(Math.abs(t.audio.currentTime - (t.clicks[0]!.at + 2))).toBeLessThan(0.05);
+    expect(t.log).toEqual(['mute lead', 'ready', 'arm 4-16', 'start']);
+    // The music begins exactly where the count-in bar ends: the clicks are timed from its start (one clock).
+    expect(t.clicks[3]!.at + 0.5).toBeCloseTo(t.startOf()!.ctxTime, 9);
     for (const [pitch, beat] of [
       [72, 4],
       [74, 5],
@@ -164,7 +179,7 @@ describe('Record', () => {
     t.at(7);
     t.entry.stopRecording();
     expect(t.entry.view().recording).toBeUndefined();
-    expect(t.log).toEqual(['mute lead', 'ready', 'play 4-16', 'pause', 'unmute lead']);
+    expect(t.log).toEqual(['mute lead', 'ready', 'arm 4-16', 'start', 'pause', 'unmute lead']);
     await tick();
     expect(t.sent).toHaveLength(1);
     expect(t.sent[0]!.sections).toEqual(['Verse 1', 'Verse 2']);
@@ -198,7 +213,7 @@ describe('Record', () => {
     }
     t.at(7);
     t.entry.stopRecording();
-    expect(t.log).toEqual(['ready', 'play 4-16', 'pause']);
+    expect(t.log).toEqual(['ready', 'arm 4-16', 'start', 'pause']);
     await tick();
     expect(t.sent[0]!.notes).toEqual([
       { start: 4, duration: 0.5, midi: 72 },
@@ -212,7 +227,7 @@ describe('Record', () => {
   it('a looped selection 0–8 played twice keeps the second pass', async () => {
     const t = setup({ notes: [{ start: 0, duration: 8, midi: 60 }], cursor: undefined });
     await t.entry.record({ start: 0, end: 8 }, false);
-    expect(t.log).toEqual(['mute lead', 'ready', 'play 0-8']);
+    expect(t.log).toEqual(['mute lead', 'ready', 'arm 0-8', 'start']);
     // First pass.
     t.key(70, true, 0);
     t.key(70, false, 1);
@@ -229,6 +244,50 @@ describe('Record', () => {
     expect(t.sent[0]!.notes).toEqual([
       { start: 1, duration: 1, midi: 72 },
       { start: 4, duration: 1, midi: 74 },
+    ]);
+  });
+
+  it('with a player that takes 200 ms to build, a key on the downbeat the clicks imply lands on the take\'s start', async () => {
+    const t = setup();
+    await t.entry.record({ start: 4, end: 16 }, false);
+    const downbeat = t.clicks[3]!.at + 0.5;
+    t.entry.key({ pitch: 67, velocity: 90, on: true, timeStamp: t.keyHeardAt(downbeat) });
+    t.entry.key({ pitch: 67, velocity: 0, on: false, timeStamp: t.keyHeardAt(downbeat + 0.25) });
+    t.at(6);
+    t.entry.stopRecording();
+    await tick();
+    expect(t.sent[0]!.notes).toEqual([{ start: 4, duration: 0.5, midi: 67 }]);
+  });
+
+  it('Stop after the clicks are scheduled but before the music begins takes the clicks back and sends nothing', async () => {
+    const t = setup();
+    await t.entry.record({ start: 4, end: 16 }, false);
+    expect(t.entry.view().recording).toBe('take');
+    // The view shows the take a moment early; the music has not begun.
+    expect(t.audio.currentTime).toBeLessThan(t.startOf()!.ctxTime);
+    t.entry.stopRecording();
+    await tick();
+    expect(t.log.filter((l) => l.endsWith('taken back'))).toHaveLength(4);
+    expect(t.log.slice(-2)).toEqual(['pause', 'unmute lead']);
+    expect(t.sent).toHaveLength(0);
+    expect(t.entry.view().message).toBeUndefined();
+  });
+
+  it('a looped take keeps a key pressed a hair before the kept pass\'s downbeat, and a key held across the loop end ends there', async () => {
+    const t = setup({ notes: [], cursor: undefined });
+    await t.entry.record({ start: 0, end: 8 }, false);
+    t.key(70, true, -0.02); // the count-in's last moment: pass 1's first note
+    t.key(70, false, 1);
+    t.key(72, true, 7.98); // meant for pass 2's downbeat
+    t.key(72, false, 9);
+    t.key(74, true, 14);
+    t.key(74, false, 17); // held across the loop end
+    t.at(17.5);
+    t.entry.stopRecording();
+    await tick();
+    expect(t.sent[0]!.notes).toEqual([
+      { start: 0, duration: 1, midi: 72 },
+      { start: 6, duration: 2, midi: 74 },
     ]);
   });
 
@@ -284,7 +343,7 @@ describe('Record', () => {
     expect(t.entry.view().recording).toBeUndefined();
     release();
     await recording;
-    expect(t.log).not.toContain('play 4-16');
+    expect(t.log).not.toContain('arm 4-16');
     expect(t.log).toContain('unmute lead');
     expect(t.sent).toHaveLength(0);
   });

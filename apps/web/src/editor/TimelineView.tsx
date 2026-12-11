@@ -628,20 +628,24 @@ export function TimelineView() {
         await patternPlayer.prepareAndWait(playKey, playFetch, () => undefined);
         await resumed;
       },
-      click: (at, accent) => click(patternPlayer.audioContext(), at, accent),
+      click: (at, accent) => {
+        const osc = click(patternPlayer.audioContext(), at, accent);
+        return () => osc.stop();
+      },
       wait: (ms) => new Promise((r) => window.setTimeout(r, Math.max(0, ms))),
-      play: async (from, to) => {
+      arm: async (from, to) => {
         patternPlayer.setLoopRange({ start: secOf(from), end: secOf(to) });
         patternPlayer.setLooping(true);
-        await patternPlayer.play(playKey, playFetch);
+        await patternPlayer.play(playKey, playFetch, { hold: true });
         const st = patternPlayer.getState();
-        if (st.status !== 'playing') throw new Error(st.error !== undefined ? st.error : `the pattern did not start (${st.status})`);
+        if (st.status !== 'playing') throw new Error(st.error !== undefined ? st.error : `the pattern did not load (${st.status})`);
         if (st.muted.includes(PREVIEW_LEAD_LANE) && !st.laneNames.includes(PREVIEW_LEAD_LANE)) {
           throw new Error(`the lead's preview has no lane "${PREVIEW_LEAD_LANE}" to mute (lanes: ${st.laneNames.join(', ')})`);
         }
-        return patternPlayer.contextTimeOf(secOf(from));
       },
-      pause: () => void patternPlayer.pause(),
+      startAt: (at) => patternPlayer.startHeld(at),
+      // A take stopped before its music began: the waiting engine is dropped (Play builds it again).
+      pause: () => (patternPlayer.startsIn() > 0 ? patternPlayer.stop() : void patternPlayer.pause()),
       muteLead: (on) => patternPlayer.setMuted(PREVIEW_LEAD_LANE, on),
       now: () => performance.now(),
     };

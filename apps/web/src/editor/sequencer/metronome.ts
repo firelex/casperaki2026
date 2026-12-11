@@ -53,9 +53,12 @@ export function useMetronome({ click: on, meter, bpm, player }: { click: boolean
     const id = window.setInterval(() => {
       const st = player.getState();
       if (st.status !== 'playing') return;
+      // A take's player begins at a set time (its count-in before it): its beats are counted from then.
+      const startsIn = player.startsIn();
+      if (startsIn > AHEAD_SEC) return;
       const loop = st.looping ? st.loopRange : undefined;
-      for (const b of beatsAhead(player.renderPosition(), AHEAD_SEC, spb, loop, meter)) {
-        const at = ctx.currentTime + b.inSec;
+      for (const b of beatsAhead(player.renderPosition(), AHEAD_SEC - startsIn, spb, loop, meter)) {
+        const at = ctx.currentTime + startsIn + b.inSec;
         const key = Math.round(at * 200);
         if (scheduled.has(key)) continue;
         scheduled.add(key);

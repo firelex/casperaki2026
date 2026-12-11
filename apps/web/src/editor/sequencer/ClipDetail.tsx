@@ -428,7 +428,7 @@ export function ClipDetail({
           )}
           {showLearn ? (
             // Practice: a slower (or faster) tempo, and a click.
-            <PracticeControls songBpm={songBpm} practiceBpm={practiceBpm} onPracticeBpm={onPracticeBpm} click={clickOn} onClick={setClickOn} tempoName="song" size="compact" />
+            <PracticeControls songBpm={songBpm} practiceBpm={practiceBpm} onPracticeBpm={onPracticeBpm} click={clickOn} onClick={setClickOn} tempoName="song" size="compact" tempoLocked={entry.recording ? 'The tempo stays as it is while a take is recorded' : undefined} />
           ) : null}
           {asSung && !showScore && !showLearn ? (
             <Segmented<'written' | 'sung'>

@@ -187,6 +187,8 @@ const MASTER_GAIN = 1.0;
 /** After a seek the engine renders this much silently so reverb and delay
  *  tails are back (the mix's effects carry state). */
 const SEEK_PREROLL_SEC = 1.5;
+/** Frames the audio thread renders at a time (the worklet starts a held engine on a quantum's first frame). */
+const RENDER_QUANTUM = 128;
 /** The server renders at 44.1 kHz; the engine runs at the context's rate. */
 const SAMPLE_RATE = 44100;
 const utf8 = new TextEncoder();
@@ -323,6 +325,24 @@ export class LivePlayer {
     return this.anchorTime + (songSec - this.anchorPos);
   }
 
+  /** A player loaded with `hold`: output begins at context time `at` (rounded up to a whole 128-frame quantum, where the
+   *  worklet can start). Returns the context time it begins at: the engine renders its start position then. */
+  startHeld(at: number): number {
+    if (!this.ctx || !this.node) throw new Error('startHeld: nothing is loaded');
+    if (this.anchorTime !== Infinity) throw new Error('startHeld: the player is not held (play it with hold first)');
+    if (!(at > this.ctx.currentTime)) throw new Error(`startHeld: ${at} is not ahead of the context time ${this.ctx.currentTime}`);
+    const frame = Math.ceil((at * this.ctx.sampleRate) / RENDER_QUANTUM) * RENDER_QUANTUM;
+    this.node.port.postMessage({ type: 'start', frame });
+    this.anchorTime = frame / this.ctx.sampleRate;
+    return this.anchorTime;
+  }
+
+  /** Seconds until a held engine begins (startHeld); Infinity while held with no start yet; 0 once it runs. */
+  startsIn(): number {
+    if (!this.ctx) return 0;
+    return Math.max(0, this.anchorTime - this.ctx.currentTime);
+  }
+
   /** Where the engine is rendering now (seconds into the song, no output latency): for scheduling sounds with it. */
   renderPosition(): number {
     return this.enginePosition();
@@ -393,6 +413,8 @@ export class LivePlayer {
 
   private reanchor(): void {
     if (!this.ctx) return;
+    // Held, or starting later: the engine stands still at anchorPos until anchorTime, which stays.
+    if (this.ctx.currentTime < this.anchorTime) return;
     this.anchorPos = this.enginePosition();
     this.anchorTime = this.ctx.currentTime;
   }
@@ -429,8 +451,11 @@ export class LivePlayer {
      *  timeScale (with seamless): the new version is the same music at another tempo, its seconds this many times the
      *  old one's (old tempo / new tempo): the swap goes on at the same place in the music and the loop range is
      *  scaled with it, on the swap itself (no seek with pre-roll mid-playback). 1 when absent (an edit). */
-    opts: { seamless?: boolean; reload?: boolean; keepMastering?: boolean; timeScale?: number } = {},
+    /*  hold: build and place the engine but keep it silent and standing still until startHeld() names the context time
+     *  it begins at (a take's count-in, spec 2026-12-11 MIDI recording). Only from a stopped player. */
+    opts: { seamless?: boolean; reload?: boolean; keepMastering?: boolean; timeScale?: number; hold?: boolean } = {},
   ): Promise<void> {
+    if (opts.hold && (this.node !== undefined || opts.seamless)) throw new Error('play: hold needs a stopped player (stop() first), not a swap');
     if (opts.timeScale !== undefined && !(Number.isFinite(opts.timeScale) && opts.timeScale > 0)) {
       throw new Error(`play: timeScale must be a positive number, got ${opts.timeScale}`);
     }
@@ -455,6 +480,8 @@ export class LivePlayer {
       if (this.state.status !== 'playing') this.playStartPos = this.enginePosition();
       await resumed;
       this.assertRunning(ctx);
+      // Held and never started (a take stopped in its count-in): Play starts it now.
+      if (this.anchorTime === Infinity) this.startHeld(ctx.currentTime + 0.02);
       this.set({ status: 'playing' });
       return;
     }
@@ -585,8 +612,10 @@ export class LivePlayer {
         this.teardown();
         this.set({ status: 'error', error: 'The audio engine stopped while playing (an error on the audio thread). Press Play to start it again.' });
       };
+      // Held: silent and still until startHeld(); its clock stands still (anchor time infinitely far) until then.
+      if (opts.hold) node.port.postMessage({ type: 'hold' });
       node.connect(this.output(ctx));
-      this.anchorTime = ctx.currentTime;
+      this.anchorTime = opts.hold ? Infinity : ctx.currentTime;
       this.anchorPos = startAt;
       const t = this.loadTimes.get(prepKey);
       const sec = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
@@ -921,7 +950,8 @@ export class LivePlayer {
     const target = Math.min(Math.max(0, seconds), this.state.durationSec);
     this.node.port.postMessage({ type: 'seek', frame: Math.round(target * this.ctx.sampleRate) });
     this.anchorPos = target;
-    this.anchorTime = this.ctx.currentTime;
+    // Held, or starting later: the new position is where it starts.
+    this.anchorTime = Math.max(this.ctx.currentTime, this.anchorTime);
     // A seek while stopped moves where Stop returns to (as in a DAW).
     if (this.state.status !== 'playing') this.playStartPos = target;
     this.positionListeners.forEach((fn) => fn());

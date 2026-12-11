@@ -15,6 +15,7 @@ export function PracticeControls({
   repeat,
   tempoName,
   size,
+  tempoLocked,
 }: {
   /** The written tempo (the song's, the exercise's). */
   songBpm: number;
@@ -28,6 +29,8 @@ export function PracticeControls({
   /** What the written tempo belongs to, for the way back ("song", "exercise"). */
   tempoName: string;
   size: 'compact' | 'touch';
+  /** Why the tempo cannot change now (a take being recorded counts its beats at it); undefined: it can. */
+  tempoLocked?: string | undefined;
 }) {
   const touch = size === 'touch';
   const shown = practiceBpm ?? songBpm;
@@ -41,6 +44,8 @@ export function PracticeControls({
           max={Math.round(songBpm * 1.2)}
           step={1}
           value={shown}
+          disabled={tempoLocked !== undefined}
+          title={tempoLocked}
           onChange={(e) => onPracticeBpm(Number(e.target.value) === songBpm ? undefined : Number(e.target.value))}
           className={touch ? 'min-h-[44px] w-40 accent-[#ff0000]' : 'w-28 accent-[#ff0000]'}
           aria-label="Practice tempo"
@@ -50,6 +55,7 @@ export function PracticeControls({
           <button
             type="button"
             onClick={() => onPracticeBpm(undefined)}
+            disabled={tempoLocked !== undefined}
             className={
               touch
                 ? 'min-h-[44px] min-w-[44px] rounded-[8px] border border-line px-3 text-[14px] hover:border-white/50'

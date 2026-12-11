@@ -40,8 +40,9 @@ export function encodeWav(chunks: readonly Float32Array[], sampleRate: number): 
   return new Blob([buf], { type: 'audio/wav' });
 }
 
-/** A metronome click at context time `at` (higher on the bar's first beat). */
-export function click(ctx: AudioContext, at: number, accent: boolean) {
+/** A metronome click at context time `at` (higher on the bar's first beat). Returns its oscillator (stop() it to take
+ *  back a click not yet heard). */
+export function click(ctx: AudioContext, at: number, accent: boolean): OscillatorNode {
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
   osc.frequency.value = accent ? 1760 : 1100;
@@ -51,6 +52,7 @@ export function click(ctx: AudioContext, at: number, accent: boolean) {
   osc.connect(g).connect(ctx.destination);
   osc.start(at);
   osc.stop(at + 0.08);
+  return osc;
 }
 
 /** One recorded block: the context time of its first sample, and its samples. */
