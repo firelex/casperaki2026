@@ -126,12 +126,16 @@ function lyricsFirstAnswer(brief: string, call: number): string {
   return JSON.stringify({ sections });
 }
 
+/** What withStream's model reasons, when asked to think. */
+export const FAKE_REASONING = 'The song is about a night out; the chorus says the title.';
+
 /** A test model that streams by answering whole (the Write lyrics task streams the words: owner 2026-12-05). */
 export function withStream<M extends ChatModel>(model: M): M {
   return {
     ...model,
     complete: model.complete.bind(model),
-    async stream(messages: readonly ChatMessage[], options: { readonly thinking: boolean }, onText: (soFar: string) => void) {
+    async stream(messages: readonly ChatMessage[], options: { readonly thinking: boolean }, onText: (soFar: string) => void, onReasoning?: (soFar: string) => void) {
+      if (options.thinking) onReasoning?.(FAKE_REASONING);
       const text = await model.complete(messages, options);
       onText(text);
       return text;

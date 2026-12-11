@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChatThread, Dialog, DialogContent, DialogDescription, DialogTitle, type ChatToolCall } from '@teamsuzie/ui';
 
@@ -11,7 +11,8 @@ import { fnv1a } from '../../audio/useLiveTransport';
 import { useLyricsDraft, type LyricsDraft } from '../../state/lyricsDrafts';
 import { CHAT_THEME } from '../AssistantPanel';
 
-// The Lyrics window (owner 2026-12-05): while Write lyrics runs, its words come in as they are written; then the song's
+// The Lyrics window (owner 2026-12-05): while Write lyrics runs, its words come in as they are written, its reasoning in
+// a tab of its own (owner 2026-12-11); then the song's
 // words by part, each line editable (Enter or leaving the line saves it), with a chat beside them that changes them on
 // request ("make verse 2 sadder"). A changed line keeps the melody: the rhythm bends only where the words no longer
 // fit (setLyrics). Changed words make the sung takes of those sections out of date until they are sung again.
@@ -25,16 +26,55 @@ export function writingStatus(task: Pick<BackgroundTask, 'state'>, draft: Lyrics
   return words ? `Fixing the lines the checks refused (try ${draft.round})…` : `Thinking about the lines the checks refused (try ${draft.round})…`;
 }
 
-/** The model's reasoning as it comes in, before the words: its last lines, faded, newest at the bottom. */
-export function ThinkingView({ text }: { text: string }) {
+/** What an answer's reasoning is headed with: the first draft, then each try at the lines the checks refused. */
+export const answerLabel = (i: number): string => (i === 0 ? 'First draft' : `Try ${i + 1}: the lines the checks refused`);
+
+/** The lyric writer's reasoning, one block per answer (owner 2026-12-11: a Reasoning tab beside the Lyrics, both
+ *  scrollable). While it is written (`live`), the newest text stays in view unless the reader has scrolled up. */
+export function ReasoningView({ answers, live }: { answers: readonly string[]; live: boolean }) {
+  const shown = answers.map((text, i) => ({ text, label: answerLabel(i) })).filter((a) => a.text.trim().length > 0);
+  const box = useRef<HTMLDivElement>(null);
+  const atEnd = useRef(true);
+  useEffect(() => {
+    const el = box.current;
+    if (live && el && atEnd.current) el.scrollTop = el.scrollHeight;
+  });
   return (
-    <div aria-label="The lyric writer's thinking" className="flex h-[calc(86vh-11rem)] flex-col justify-end overflow-hidden rounded-[8px] border border-white/10 bg-white/[0.03] px-4 py-3 [mask-image:linear-gradient(to_bottom,transparent,black_25%)]">
-      <p className="whitespace-pre-wrap text-[13px] italic leading-6 text-white/50">
-        {text}
-        <span aria-hidden className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-white/50 align-middle" />
-      </p>
+    <div
+      ref={box}
+      aria-label="The lyric writer's reasoning"
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+      }}
+      className="h-full overflow-y-auto px-5 py-4"
+    >
+      {shown.length === 0 ? (
+        <p className="text-[13px] text-white/55">
+          {live ? 'The writer has not started reasoning yet…' : 'No reasoning was kept for these lyrics: they were written before 11 December 2026, or by hand.'}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-5">
+          {shown.map((a, k) => (
+            <section key={a.label} aria-label={a.label}>
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-white/50">{a.label}</h3>
+              <p className="whitespace-pre-wrap text-[13px] leading-6 text-white/70">
+                {a.text}
+                {live && k === shown.length - 1 ? <span aria-hidden className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-white/50 align-middle" /> : null}
+              </p>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
+}
+
+/** Which tab the Lyrics window shows: the one the reader picked, else Reasoning while the writer thinks before any words
+ *  have come, else Lyrics. */
+export function shownTab(picked: 'lyrics' | 'reasoning' | undefined, writing: boolean, draft: LyricsDraft | undefined): 'lyrics' | 'reasoning' {
+  if (picked) return picked;
+  return writing && (draft === undefined || draft.sections.length === 0) ? 'reasoning' : 'lyrics';
 }
 
 /** The words of the latest answer, as they come in: each part's finished lines, then the line being written. */
@@ -42,7 +82,6 @@ export function DraftView({ draft }: { draft: LyricsDraft | undefined }) {
   if (draft === undefined) return null;
   return (
     <div className="flex flex-col gap-5">
-      {draft.thinking !== undefined && draft.sections.length === 0 ? <ThinkingView text={draft.thinking} /> : null}
       {draft.sections.map((s) => (
         <section key={s.name} aria-label={s.name}>
           <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-white/50">{s.name}</h3>
@@ -131,7 +170,12 @@ export function LyricsWindow({
   applySong(song: Song): void;
 }) {
   const draft = useLyricsDraft(task?.id);
-  const parts = useQuery({ queryKey: ['lyric-parts', fnv1a(JSON.stringify(song))], queryFn: () => lyricsApi.parts(song), enabled: task === undefined });
+  const songHash = fnv1a(JSON.stringify(song));
+  const parts = useQuery({ queryKey: ['lyric-parts', songHash], queryFn: () => lyricsApi.parts(song), enabled: task === undefined });
+  const reasoning = useQuery({ queryKey: ['lyrics-reasoning', songId, songHash], queryFn: () => lyricsApi.reasoning(songId), enabled: task === undefined });
+  // The tab the reader picked, for this run of the writer (a new run picks again).
+  const [picked, setPicked] = useState<{ task: string | undefined; tab: 'lyrics' | 'reasoning' } | undefined>(undefined);
+  const tab = shownTab(picked && picked.task === task?.id ? picked.tab : undefined, task !== undefined, draft);
   const [sending, setSending] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [chatKey, setChatKey] = useState(0);
@@ -175,7 +219,36 @@ export function LyricsWindow({
           </DialogDescription>
         </div>
         <div className="flex min-h-0 flex-1">
-          <div className="min-w-0 flex-1 overflow-y-auto px-5 py-4">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div role="tablist" aria-label="Lyrics or reasoning" className="flex gap-1 border-b border-line/60 px-4 pt-2">
+              {(['lyrics', 'reasoning'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t}
+                  onClick={() => setPicked({ task: task?.id, tab: t })}
+                  className={`h-8 rounded-t-[6px] px-3 text-[13px] ${tab === t ? 'border-b-2 border-white text-white' : 'text-white/55 hover:text-white'}`}
+                >
+                  {t === 'lyrics' ? 'Lyrics' : 'Reasoning'}
+                </button>
+              ))}
+            </div>
+            <div className="min-h-0 flex-1">
+            {tab === 'reasoning' ? (
+              task !== undefined ? (
+                <ReasoningView answers={draft?.reasoning ?? []} live />
+              ) : reasoning.isError ? (
+                <p className="px-5 py-4 text-[13px] text-err" role="alert">
+                  Could not read the reasoning: {reasoning.error.message}
+                </p>
+              ) : !reasoning.data ? (
+                <p className="px-5 py-4 text-[13px] text-white/55">Reading the reasoning…</p>
+              ) : (
+                <ReasoningView answers={reasoning.data.reasoning} live={false} />
+              )
+            ) : (
+            <div className="h-full overflow-y-auto px-5 py-4">
             {task !== undefined ? (
               <>
                 <p className="mb-4 text-[13px] text-white/55" role="status">
@@ -192,6 +265,9 @@ export function LyricsWindow({
             ) : (
               <PartsEditor parts={parts.data.parts} busy={sending !== undefined} onSaveLine={(p, i, t) => void saveLine(p, i, t)} />
             )}
+            </div>
+            )}
+            </div>
           </div>
           <aside className="flex w-[380px] shrink-0 flex-col border-l border-black/70 bg-[#1e1f23]" style={CHAT_THEME} aria-label="Lyrics chat">
             <div className="flex items-center gap-2 border-b border-black/60 px-3 py-2">

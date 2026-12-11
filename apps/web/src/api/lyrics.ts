@@ -20,4 +20,6 @@ export const LYRICS_CHAT_ENDPOINT = '/api/lyrics/chat';
 
 export const lyricsApi = {
   parts: (song: Song) => defaultBrainClient.post<{ parts: LyricPart[] }>('/api/lyrics/parts', { song }),
+  /** The lyric writer's reasoning in the song's last Write lyrics, one per answer (empty when it kept none). */
+  reasoning: (songId: string) => defaultBrainClient.get<{ reasoning: string[] }>(`/api/songs/${encodeURIComponent(songId)}/lyrics-reasoning`),
 };

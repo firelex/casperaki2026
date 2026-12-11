@@ -223,6 +223,8 @@ export interface SongsStore {
   /** songId null: a task on no song (addSinger). */
   insertTask(input: { id: string; ownerId: string; songId: string | null; kind: TaskKind; input: string; startedAt: string; options?: unknown }): void;
   getTask(ownerId: string, id: string): TaskRow | undefined;
+  /** The song's latest task of this kind with a result (ready or done), or undefined. */
+  lastTask(ownerId: string, songId: string, kind: TaskKind): TaskRow | undefined;
   /** The owner's tasks on projects they still have (and on no song): unfinished ones, and the rest finished at or
    *  after `since`;
    *  newest first, each with its project's title. */
@@ -614,6 +616,12 @@ export function openSongsStore({ path }: OpenStoreOptions): SongsStore {
     },
     getTask(ownerId, id) {
       const row = db.prepare(`SELECT * FROM tasks WHERE owner_id = ? AND id = ?`).get(ownerId, id) as TaskDbRow | undefined;
+      return row ? toTaskRow(row) : undefined;
+    },
+    lastTask(ownerId, songId, kind) {
+      const row = db
+        .prepare(`SELECT * FROM tasks WHERE owner_id = ? AND song_id = ? AND kind = ? AND state IN ('ready', 'done') ORDER BY started_at DESC LIMIT 1`)
+        .get(ownerId, songId, kind) as TaskDbRow | undefined;
       return row ? toTaskRow(row) : undefined;
     },
     listTasks(ownerId, since) {

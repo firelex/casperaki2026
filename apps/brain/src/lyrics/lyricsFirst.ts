@@ -17,7 +17,8 @@ import type { ChatMessage, ChatModel } from '../llm/chatModel.js';
 import type { SongsStore } from '../store.js';
 
 /** A finished Write lyrics task's result: the words per section type. */
-export const LyricsFirstResultSchema = z.object({ lyricsFirst: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)) }).strict();
+/** `reasoning`: the lyric writer's reasoning, one per answer (since 2026-12-11; the Lyrics window's Reasoning tab). */
+export const LyricsFirstResultSchema = z.object({ lyricsFirst: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)), reasoning: z.array(z.string()).optional() }).strict();
 
 /** The section types' names for the lyric writer. */
 export const TYPE_LABELS: Readonly<Record<string, string>> = { verse: 'Verse', preChorus: 'Pre-chorus', chorus: 'Chorus', bridge: 'Bridge', break: 'Bridge' };
@@ -84,18 +85,10 @@ export interface LyricsFirstRequest {
 export interface LyricsDraft {
   readonly round: number;
   readonly sections: readonly { readonly name: string; readonly lines: readonly string[]; readonly writing?: string }[];
-  /** The model's reasoning so far in this answer, its last THINKING_TAIL characters (owner 2026-12-11: the window sat on
-   *  "Starting the lyric writer…" while the model reasoned, so it looked frozen). */
-  readonly thinking?: string;
-}
-
-/** How much of the reasoning a draft carries: its end, enough to fill the Lyrics window (owner 2026-12-11: 600 filled a
- *  third of it). */
-export const THINKING_TAIL = 3000;
-/** The reasoning's end for a draft: at most THINKING_TAIL characters, from a whole word when it is cut. */
-export function thinkingTail(reasoning: string): string {
-  if (reasoning.length <= THINKING_TAIL) return reasoning;
-  return reasoning.slice(-THINKING_TAIL).replace(/^\S*\s+/u, '');
+  /** The model's reasoning, one per answer so far (the last still being written): kept whole (owner 2026-12-11: a
+   *  Reasoning tab beside the Lyrics, both scrollable; the window first sat on "Starting the lyric writer…" while the
+   *  model reasoned, so it looked frozen). */
+  readonly reasoning: readonly string[];
 }
 
 const STRING = /"((?:[^"\\]|\\.)*)"/uy;
@@ -288,21 +281,23 @@ const describeProblem = (p: FreeLyricsProblem, r: LyricsFirstRequest) => {
   return p.line < 0 ? `- ${label}: ${p.message}` : `- ${label}, line ${p.line + 1}: ${p.message}`;
 };
 
-/** The words of every requested section type (type → lines). */
-export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest): Promise<LyricsByType> {
+/** The words of every requested section type (type → lines), and the model's reasoning, one per answer (empty where the
+ *  model gave none). */
+export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest): Promise<{ readonly lyrics: LyricsByType; readonly reasoning: readonly string[] }> {
   const messages: ChatMessage[] = [
     { role: 'system', content: 'You are a professional pop songwriter. You write English song lyrics for today\'s charts, and you answer in JSON.' },
     { role: 'user', content: brief(r) },
   ];
   const counts = Object.fromEntries(r.types.map((t) => [t.type, t.lines]));
   let wrong = '';
+  const reasoning: string[] = [];
   const answer = async (round: number, thinking: boolean): Promise<string> => {
     const onDraft = r.onDraft;
+    reasoning.push('');
     if (!onDraft) return model.complete(messages, { thinking });
     if (!model.stream) throw new Error('lyrics first: the language model cannot stream, so the words cannot be shown as they are written');
-    let thought = '';
     let soFarText = '';
-    const send = () => onDraft({ round, sections: draftSections(soFarText), ...(thought ? { thinking: thinkingTail(thought) } : {}) });
+    const send = () => onDraft({ round, sections: draftSections(soFarText), reasoning: [...reasoning] });
     return model.stream(
       messages,
       { thinking },
@@ -310,8 +305,8 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
         soFarText = soFar;
         send();
       },
-      (reasoning) => {
-        thought = reasoning;
+      (soFar) => {
+        reasoning[reasoning.length - 1] = soFar;
         send();
       },
     );
@@ -343,7 +338,7 @@ export async function writeLyricsFirst(model: ChatModel, r: LyricsFirstRequest):
         });
       }
     }
-    if (problems.length === 0) return parsed;
+    if (problems.length === 0) return { lyrics: parsed, reasoning };
     wrong = problems.map((p) => describeProblem(p, r)).join('\n');
     messages.push(
       { role: 'assistant', content: text },

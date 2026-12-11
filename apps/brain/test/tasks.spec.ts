@@ -16,7 +16,7 @@ import type { ChatModel } from '../src/llm/chatModel.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
 import type { BackgroundTasks } from '../src/tasks/tasks.js';
 import type { SongTitler } from '../src/titles/songTitler.js';
-import { fakeLyricModel, withStream } from './fakeLyricModel.js';
+import { FAKE_REASONING, fakeLyricModel, withStream } from './fakeLyricModel.js';
 
 interface Harness { url: string; store: SongsStore; tasks: BackgroundTasks; stop: () => Promise<void> }
 
@@ -157,6 +157,11 @@ describe('background tasks', () => {
     expect(sung.length).toBeGreaterThan(0);
     // Lyrics first: the fake's words ("<opener> la la <end>"), sung on a rhythm recut to them and recorded.
     for (const s of sung) for (const w of s.words) expect(w.toLowerCase()).toMatch(/^(oh la la \w+|\w+ \w+)$/u);
+    // The writer's reasoning stays with the song (the Lyrics window's Reasoning tab, owner 2026-12-11).
+    expect((await send('GET', `${h.url}/api/songs/${newId}/lyrics-reasoning`)).body).toEqual({ reasoning: [FAKE_REASONING] });
+    // asked under the version the page had before the words went in: the same
+    expect((await send('GET', `${h.url}/api/songs/${id}/lyrics-reasoning`)).body).toEqual({ reasoning: [FAKE_REASONING] });
+    expect((await send('GET', `${h.url}/api/songs/nope/lyrics-reasoning`)).status).toBe(404);
     const savedSong = (await send('GET', `${h.url}/api/songs/${newId}`)).body.song as Song;
     expect(Object.keys((savedSong.generator!.params as { params: { lyricRhythms: Record<string, unknown> } }).params.lyricRhythms).length).toBeGreaterThan(0);
     expect((await send('POST', `${h.url}/api/tasks/${task.id}/apply`)).status).toBe(409);

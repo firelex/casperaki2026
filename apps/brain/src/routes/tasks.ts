@@ -44,6 +44,7 @@ import { AddSingerOptionsSchema } from '../singers/addSingerTask.js';
 import { SpeakingVoiceOptionsSchema } from '../singers/speakingVoiceTask.js';
 import { TaskError, type BackgroundTasks } from '../tasks/tasks.js';
 import { VocalFxPlaceSchema } from '../vocalFx/vocalFxTask.js';
+import { LyricsFirstResultSchema } from '../lyrics/lyricsFirst.js';
 import { ownerOf } from './songs.js';
 
 const KEEP_MS = 24 * 3600_000;
@@ -156,6 +157,18 @@ export function createTasksRouter({ store, tasks, now, ffmpegBin }: { store: Son
   router.post('/api/tasks/:id/cancel', (req, res) => {
     const owner = ownerOf(req);
     return answer(res, () => res.json({ task: titled(owner, tasks.cancel(owner, req.params.id)) }));
+  });
+
+  // The lyric writer's reasoning of the song's last Write lyrics, one per answer (the Lyrics window's Reasoning tab, owner
+  // 2026-12-11); empty when that run kept none (before 2026-12-11) or the song's lyrics were never written.
+  router.get('/api/songs/:id/lyrics-reasoning', (req, res) => {
+    const owner = ownerOf(req);
+    // Any address of the song: its project id, or a version it has or had (a page may ask just as the song moves on).
+    const project = store.findProject(owner, req.params.id);
+    if (!project) return res.status(404).json({ error: 'not_found', message: 'No such song.' });
+    const task = store.lastTask(owner, project.songId, 'writeLyrics');
+    const result = task ? LyricsFirstResultSchema.safeParse(task.result) : undefined;
+    res.json({ reasoning: result?.success ? (result.data.reasoning ?? []) : [] });
   });
 
   // A WAV is sent as MP3 (audio/browserMp3.ts); any other file as it is.

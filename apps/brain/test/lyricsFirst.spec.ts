@@ -7,7 +7,7 @@ import { ARTISTS, drawInspiration, situations } from '../src/lyrics/inspiration.
 import { applyLyricsFirst, loadMelodyStyles, orchestrate } from '@casperaki/arrangement';
 import { canonicalStringifySong } from '@casperaki/song-schema';
 
-import { draftSections, marksAfterLeadIns, MAX_ROUNDS, recentOpenings, THINKING_TAIL, verseRepeats, writeLyricsFirst, type LyricsDraft, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
+import { draftSections, marksAfterLeadIns, MAX_ROUNDS, recentOpenings, verseRepeats, writeLyricsFirst, type LyricsDraft, type LyricsFirstRequest } from '../src/lyrics/lyricsFirst.js';
 import { openSongsStore } from '../src/store.js';
 
 const GOOD = {
@@ -49,7 +49,7 @@ describe('the lyrics-first lyricist', () => {
       ...REQUEST,
       types: [{ type: 'verse1', label: 'Verse 1', lines: 4 }, { type: 'chorus', label: 'Chorus', lines: 4 }, { type: 'verse2', label: 'Verse 2', lines: 4 }],
     });
-    expect(out).toEqual({ verse1: GOOD.verse, chorus: GOOD.chorus, verse2 });
+    expect(out.lyrics).toEqual({ verse1: GOOD.verse, chorus: GOOD.chorus, verse2 });
     const prompt = model.calls[0]!.messages.map((m) => m.content).join('\n');
     expect(prompt).toContain('Verse 1 (4 lines), Chorus (4 lines), Verse 2 (4 lines)');
     expect(prompt).toContain('Verse 1, Verse 2 are different verses: each one goes on with the story');
@@ -58,7 +58,7 @@ describe('the lyrics-first lyricist', () => {
   it('asks once, with reasoning, with the title, the artist, the situation and each part', async () => {
     const model = scripted([answer(GOOD)]);
     const out = await writeLyricsFirst(model, REQUEST);
-    expect(out).toEqual(GOOD);
+    expect(out.lyrics).toEqual(GOOD);
     expect(model.calls).toHaveLength(1);
     expect(model.calls[0]!.thinking).toBe(true);
     const prompt = model.calls[0]!.messages.map((m) => m.content).join('\n');
@@ -112,7 +112,7 @@ describe('the lyrics-first lyricist', () => {
   it('sends a bad rhyme back once, naming the line, and keeps the rest', async () => {
     const bad = { ...GOOD, verse: [...GOOD.verse.slice(0, 3), 'But I could feel it then'] };
     const model = scripted([answer(bad), answer(GOOD)]);
-    expect(await writeLyricsFirst(model, REQUEST)).toEqual(GOOD);
+    expect((await writeLyricsFirst(model, REQUEST)).lyrics).toEqual(GOOD);
     expect(model.calls).toHaveLength(2);
     const repair = model.calls[1]!.messages.at(-1)!.content;
     expect(repair).toMatch(/Verse, line 4/u);
@@ -122,7 +122,7 @@ describe('the lyrics-first lyricist', () => {
   it('rejects an opening like a recent song', async () => {
     const copy = { ...GOOD, verse: ['Met you at the gas station', ...GOOD.verse.slice(1)] };
     const model = scripted([answer(copy), answer(GOOD)]);
-    expect(await writeLyricsFirst(model, { ...REQUEST, recentOpenings: ['Met you at the corner store'] })).toEqual(GOOD);
+    expect((await writeLyricsFirst(model, { ...REQUEST, recentOpenings: ['Met you at the corner store'] })).lyrics).toEqual(GOOD);
     expect(model.calls[1]!.messages.at(-1)!.content).toMatch(/recent song/u);
   });
 
@@ -137,7 +137,7 @@ describe('the lyrics-first lyricist', () => {
 
   it('an answer that is not the asked form is sent back as such', async () => {
     const model = scripted(['not json', answer(GOOD)]);
-    expect(await writeLyricsFirst(model, REQUEST)).toEqual(GOOD);
+    expect((await writeLyricsFirst(model, REQUEST)).lyrics).toEqual(GOOD);
     expect(model.calls[1]!.messages.at(-1)!.content).toMatch(/form/u);
   });
 });
@@ -166,30 +166,30 @@ describe('the words shown as they are written (owner 2026-12-05)', () => {
       },
     };
     const drafts: LyricsDraft[] = [];
-    expect(await writeLyricsFirst(model, { ...REQUEST, onDraft: (d) => drafts.push(d) })).toEqual(GOOD);
+    expect((await writeLyricsFirst(model, { ...REQUEST, onDraft: (d) => drafts.push(d) })).lyrics).toEqual(GOOD);
     expect(new Set(drafts.map((d) => d.round))).toEqual(new Set([1, 2]));
     expect(drafts.filter((d) => d.round === 1).at(-1)!.sections.map((x) => x.name)).toEqual(['Verse', 'Chorus']);
     expect(drafts.at(-1)!.sections[0]!.lines).toEqual(GOOD.verse);
   });
 
-  it('shows the reasoning as it comes, before the words (owner 2026-12-11: "you think it froze")', async () => {
+  it('shows the reasoning as it comes, before the words, and keeps it whole, one per answer (owner 2026-12-11)', async () => {
+    const long = `The child wants ${'x'.repeat(5000)} the big chair.`;
     const model: ChatModel = {
       complete: () => Promise.reject(new Error('streaming was asked for')),
       async stream(_messages, _options, onText, onReasoning) {
         onReasoning!('The child wants ');
-        onReasoning!(`The child wants ${'x'.repeat(THINKING_TAIL)} the big chair.`);
+        onReasoning!(long);
         const text = answer(GOOD);
         onText(text);
         return text;
       },
     };
     const drafts: LyricsDraft[] = [];
-    await writeLyricsFirst(model, { ...REQUEST, onDraft: (d) => drafts.push(d) });
-    expect(drafts[0]).toEqual({ round: 1, sections: [], thinking: 'The child wants ' });
-    // cut to its end, from a whole word
-    expect(drafts[1]!.thinking!.length).toBeLessThanOrEqual(THINKING_TAIL);
-    expect(drafts[1]!.thinking).toBe('the big chair.');
+    const out = await writeLyricsFirst(model, { ...REQUEST, onDraft: (d) => drafts.push(d) });
+    expect(drafts[0]).toEqual({ round: 1, sections: [], reasoning: ['The child wants '] });
+    expect(drafts[1]!.reasoning).toEqual([long]);
     expect(drafts.at(-1)!.sections[0]!.lines).toEqual(GOOD.verse);
+    expect(out.reasoning).toEqual([long]);
   });
 
   it('refuses to show the words as they come from a model that cannot stream', async () => {
@@ -304,7 +304,7 @@ describe('a verse never repeats its own lines (owner 2026-12-11, If I was boss)'
   it('sends a verse that repeats its lines back to be rewritten', async () => {
     const twice = { ...GOOD, verse: [GOOD.verse[0]!, GOOD.verse[1]!, GOOD.verse[2]!, GOOD.verse[0]!] };
     const model = scripted([answer(twice), answer(GOOD)]);
-    expect(await writeLyricsFirst(model, REQUEST)).toEqual(GOOD);
+    expect((await writeLyricsFirst(model, REQUEST)).lyrics).toEqual(GOOD);
     expect(model.calls[1]!.messages.at(-1)!.content).toContain('Verse, line 4: This line repeats line 1 word for word');
   });
 });
@@ -327,14 +327,14 @@ describe('sub-phrases (songs made with phrasing)', () => {
 
   it('keeps the marks in the answer, and checks the lines without them', async () => {
     const model = scripted([answer(MARKED)]);
-    expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
+    expect((await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).lyrics).toEqual(MARKED);
     expect(model.calls).toHaveLength(1);
   });
 
   it('sends back a mark with only punctuation beside it', async () => {
     const bad = { ...MARKED, verse: ['Saw your phone / , / light up again', ...MARKED.verse.slice(1)] };
     const model = scripted([answer(bad), answer(MARKED)]);
-    expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
+    expect((await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).lyrics).toEqual(MARKED);
     expect(model.calls[1]!.messages.at(-1)!.content).toContain("Do not start or end a line with ' / ', and never put two in a row.");
   });
 
@@ -350,14 +350,14 @@ describe('sub-phrases (songs made with phrasing)', () => {
   it('sends back a mark after a word that leads into the next, naming the word', async () => {
     const bad = { ...MARKED, verse: ['Saw your phone light up for / every night', ...MARKED.verse.slice(1)] };
     const model = scripted([answer(bad), answer(MARKED)]);
-    expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
+    expect((await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).lyrics).toEqual(MARKED);
     expect(model.calls[1]!.messages.at(-1)!.content).toContain(`Verse, line 1: The ' / ' after "for" is in the wrong place`);
   });
 
   it('sends back a line that starts or ends with a mark, or has two in a row', async () => {
     const bad = { ...MARKED, verse: ['/ Saw your phone light up again', ...MARKED.verse.slice(1)] };
     const model = scripted([answer(bad), answer(MARKED)]);
-    expect(await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).toEqual(MARKED);
+    expect((await writeLyricsFirst(model, { ...REQUEST, subPhrases: true })).lyrics).toEqual(MARKED);
     expect(model.calls[1]!.messages.at(-1)!.content).toContain("Do not start or end a line with ' / ', and never put two in a row.");
   });
 });

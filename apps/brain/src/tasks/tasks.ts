@@ -1807,7 +1807,7 @@ export class BackgroundTasks {
         });
       const melodyStyle = melodyStyleOf(generatorContext(params));
       const draft = draftPublisher((d) => this.deps.events.publish(task.ownerId, { type: 'lyricsDraft', taskId: task.id, songId, ...d }));
-      const lyrics = await writeLyricsFirst(model, {
+      const written = await writeLyricsFirst(model, {
         onDraft: draft.publish,
         types,
         ...(chosen ? { kept } : {}),
@@ -1824,7 +1824,7 @@ export class BackgroundTasks {
         })(),
         ...(isCatchy(generatorContext(params)) ? { habits: lyricHabits(params.genre, melodyStyle), chorusForm: chorusFormOf(params.seed, melodyStyle), ...(melodyStyle ? { melodyStyle } : {}) } : {}),
       }).finally(draft.flush);
-      return { lyricsFirst: lyrics };
+      return { lyricsFirst: written.lyrics, reasoning: written.reasoning };
     }
     if (task.kind === 'writeRapLyrics') {
       const model = this.deps.lyricModel;
