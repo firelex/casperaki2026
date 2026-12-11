@@ -440,16 +440,17 @@ describe('the Sing task', { timeout: 60_000 }, () => {
       song: melody.body.song,
       op: { kind: 'applyLyricsFirst', lyrics: { chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'] } },
     });
-    // More notes than the chorus has syllables: Refit lyrics leaves the spare ones without a word.
-    const notes = Array.from({ length: 30 }, (_, i) => ({ start: i, duration: 1, midi: 64 }));
+    // More notes than the chorus has syllables: Refit lyrics leaves the spare one without a word (one, so the
+    // message says "1 note ... has").
+    const notes = Array.from({ length: 24 }, (_, i) => ({ start: i, duration: 1, midi: 64 }));
     const played = await send('POST', `${h.url}/api/tracks/edit`, { song: lyrics.body.song, op: { kind: 'setLeadMelody', section: chorus, sections: [chorus], notes } });
     const refit = await send('POST', `${h.url}/api/tracks/edit`, { song: played.body.song, op: { kind: 'refitLyrics', section: chorus, sections: [chorus] } });
     expect(refit.status).toBe(200);
     const spare = refit.body.spare as number;
-    expect(spare).toBeGreaterThan(0);
+    expect(spare).toBe(1);
     const r = await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: made.body.id, song: refit.body.song, singerId: 'yue2_female_dry2', sections: [chorus] });
     expect(r.status).toBe(400);
-    expect(r.body).toMatchObject({ error: 'played_notes_without_words', message: `${spare} notes you played in ${chorus} have no words: type words on them, or play fewer notes.` });
+    expect(r.body).toMatchObject({ error: 'played_notes_without_words', message: `${spare} ${spare === 1 ? 'note' : 'notes'} you played in ${chorus} ${spare === 1 ? 'has' : 'have'} no words: type words on ${spare === 1 ? 'it' : 'them'}, or play fewer notes.` });
   });
 
   it('refuses to sing without written lyrics', async () => {

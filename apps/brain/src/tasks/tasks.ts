@@ -1401,7 +1401,8 @@ export class BackgroundTasks {
         throw new TaskError(400, 'refit_lyrics_first', `Press Refit lyrics first: the melody you played in ${unworded.section} has no words yet.`);
       }
       if (unworded !== undefined) {
-        throw new TaskError(400, 'played_notes_without_words', `${unworded.without} notes you played in ${unworded.section} have no words: type words on them, or play fewer notes.`);
+        const one = unworded.without === 1;
+        throw new TaskError(400, 'played_notes_without_words', `${unworded.without} ${one ? 'note' : 'notes'} you played in ${unworded.section} ${one ? 'has' : 'have'} no words: type words on ${one ? 'it' : 'them'}, or play fewer notes.`);
       }
       try {
         planSinging(song, o.sing?.sections);
