@@ -7,6 +7,116 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 80,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 6,
+      "notes": "Flowing piano introduction."
+    },
+    {
+      "type": "Verse",
+      "bars": 11,
+      "notes": "Opening recitative-like vocal passage."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "key": "D",
+      "notes": "Andante accompaniment sets up the forward repeat and title pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 5,
+      "notes": "First printed lyric over the recurring main melody."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short bar at the end of the phrase."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "3/4",
+      "notes": "Compressed continuation."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "4/4",
+      "notes": "First-pass cadence and pickup back to the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 5,
+      "notes": "Second printed lyric over the recurring main melody."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short bar at the end of the phrase."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "3/4",
+      "notes": "Compressed continuation."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "4/4",
+      "notes": "Second-pass cadence. Continue into the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting faster passage after the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 5,
+      "key": "F",
+      "notes": "New lyric over the returning main melody in F."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short contrasting bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "3/4",
+      "notes": "Compressed continuation into the next phrase."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "timeSignature": "4/4",
+      "notes": "Expanded return of the main melody."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Another short bar within the closing lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 2,
+      "timeSignature": "3/4",
+      "notes": "Three-beat cadence ends in a fermata."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Quiet closing vocal tags and final title cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

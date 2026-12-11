@@ -7,6 +7,63 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Four bars of the opening piano figure."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Ariel's opening descriptive stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza over the same accompaniment."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 10,
+      "notes": "Contrasting enumeration builds to a held note and fermata."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "New melody over the tonic-based progression."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second phrase of the new melody, ending with the refrain pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First full title cadence."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Contrasting questions and the extended lead-in to the returning melody."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Return of the tonic-based melody with new lyrics."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Expanded final refrain through the held title note."
+    },
+    {
+      "type": "Outro",
+      "bars": 6,
+      "notes": "Opening piano figure returns under the sustained vocal, then closes on the tonic."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

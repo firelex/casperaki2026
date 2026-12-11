@@ -7,6 +7,66 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 68,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 3,
+      "notes": "Piano introduction in E-flat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Fantine's opening stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second written-out stanza."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "Contrasting melody and extended held cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short piano turnaround marked rallentando."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "timeSignature": "4/4",
+      "notes": "Original verse melody returns at tempo."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Accelerating piano link into the modulation."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "key": "F",
+      "notes": "Written-out stanza up a whole step into F."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Single-bar piano lead-in to the climax."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Climactic sung passage through the final title cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 3,
+      "notes": "Piano close and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

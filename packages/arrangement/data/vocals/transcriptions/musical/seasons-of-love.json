@@ -7,6 +7,43 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano introduction states the recurring progression."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First group stanza over the opening progression."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Question-and-answer refrain and first title pickup."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 4,
+      "notes": "Two title statements over the returning accompaniment."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second stanza with alternate lyrics and vocal handoff."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Refrain returns with changed lyrics and an extended held note."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 5,
+      "notes": "Two final title statements and the ensemble fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

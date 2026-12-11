@@ -7,6 +7,58 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 188,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Four-bar opening pattern played twice. The piano figure is cut on the second pass as marked."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Burr's opening stanza and short ensemble echoes."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "First main refrain and closing title response."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second narrative stanza and expanded ensemble responses."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Second refrain, with new lyrics and a stop before the half-time passage."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "Heavy half-time passage and ensemble echoes through the change of subject."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting lines about Hamilton continue in half time and lead to a brief pause."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Modified refrain starts slowly, accelerates, and ends with a break before the ensemble entrance."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Final ensemble refrain and lead vocal counterline."
+    },
+    {
+      "type": "Outro",
+      "bars": 10,
+      "notes": "Opening accompaniment returns under the repeated title responses and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

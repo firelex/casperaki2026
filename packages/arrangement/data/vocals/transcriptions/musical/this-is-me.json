@@ -7,6 +7,85 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 88,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Instrumental opening."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Lettie's first written-out stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5,
+      "notes": "Buildup and additional held bar with the refrain pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "First full refrain, including its second sung phrase."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 6,
+      "notes": "Ensemble vocalise leads back into Lettie's verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second written-out stanza with ensemble responses."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Shorter return of the buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Second full refrain."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 6,
+      "notes": "Ensemble vocalise and title tag."
+    },
+    {
+      "type": "Bridge",
+      "bars": 6,
+      "notes": "Lettie's contrasting melody over the continuing ensemble figure."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Stripped-back return of the first refrain phrase."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short silent break before the ensemble entrance."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "timeSignature": "4/4",
+      "notes": "Ensemble takes the second half of the refrain. Lead vocal is marked ad libitum."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 6,
+      "notes": "Written-out reply, wordless calls, and last title tag."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Final ensemble chord."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

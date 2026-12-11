@@ -7,6 +7,66 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 1,
+      "notes": "Held opening chord and vocal pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Free opening patter and slowed lead-in to the main melody."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "key": "F",
+      "notes": "First bright refrain and vocal continuation."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Second refrain with new lyrics and a held ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "key": "Db",
+      "notes": "Contrasting chugging patter begins in D-flat and leads back to the main key."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "key": "F",
+      "notes": "Return of the refrain with altered lyrics."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Wordless response and sung title tag."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Second contrasting patter passage, starting over the rising accompaniment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Refrain variation through the held cadence."
+    },
+    {
+      "type": "Other",
+      "bars": 6,
+      "notes": "Freely sung aside and return to tempo."
+    },
+    {
+      "type": "Outro",
+      "bars": 14,
+      "notes": "Final wordless figure, title reprise and instrumental close."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
