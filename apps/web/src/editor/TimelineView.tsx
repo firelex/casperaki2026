@@ -5,7 +5,7 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import type { Song } from '@casperaki/song-schema';
 import { tightenedVocals } from '@casperaki/song-schema/genres';
-import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
+import { isTighteningOn, vocalSwitchesAvailable } from '@casperaki/song-schema/vocal-switches';
 import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
 import { PianoVoice } from '../audio/pianoVoice';
 import { finalChoruses, type AceAdlibVoice, type AceInstrument } from '@casperaki/song-schema/ace-layer';
@@ -139,7 +139,7 @@ export function TimelineView() {
     viewSong ? (
       <VocalSwitches
         inline={inline}
-        available={live.vocalSwitches}
+        available={vocalSwitchesAvailable(viewSong)} // from the song on screen, so the buttons work before Play
         tightening={isTighteningOn(viewSong)}
         dry={live.dryVocals}
         showTightening={tightenedVocals(viewSong.genre)}
