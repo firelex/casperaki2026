@@ -6,6 +6,8 @@ import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, 
 import type { Song } from '@casperaki/song-schema';
 import { producedVocals } from '@casperaki/song-schema/genres';
 import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
+import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
+import { PianoVoice } from '../audio/pianoVoice';
 import { finalChoruses, type AceAdlibVoice, type AceInstrument } from '@casperaki/song-schema/ace-layer';
 import {
   ContextMenu,
@@ -87,6 +89,8 @@ import { usePracticeTempo } from './sequencer/practiceTempo';
 import { learnKind } from './sequencer/fretboard';
 import { CleanUpDialog } from './sequencer/CleanUpDialog';
 import { playTakeWithSong, startTrackRecording } from './recordTrack';
+import { leadNotesOf } from './sequencer/useLeadEntry';
+import type { Note } from './sequencer/noteEntry';
 import { isEmptySong, USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 import { useTrackEdits } from './sequencer/useTrackEdits';
 
@@ -494,6 +498,23 @@ export function TimelineView() {
       cancelled = true;
     };
   }, [preview, detailOpen, model, fetchPreview]);
+
+  // The lead's detail view: the piano the MIDI keyboard's keys sound on, the one its preview plays on (pianoZones from
+  // the preview's payload), loaded once the preview is known.
+  const leadDetailOpen = detailOpen?.track === LEAD_VOCAL_NAME;
+  const [leadKeys, setLeadKeys] = useState<{ voice: PianoVoice; unlock(): Promise<void> } | { error: string } | undefined>(undefined);
+  useEffect(() => {
+    if (!preview || !leadDetailOpen) return;
+    const ac = new AbortController();
+    patternPlayer
+      .payloadOf(preview.key, fetchPreview)
+      .then((payload) => LEAD_KEYS.load(payload, ac.signal))
+      .then(
+        () => !ac.signal.aborted && setLeadKeys({ voice: LEAD_KEYS, unlock: () => LEAD_KEYS.unlock() }),
+        (err: unknown) => !ac.signal.aborted && setLeadKeys({ error: err instanceof Error ? err.message : String(err) }),
+      );
+    return () => ac.abort();
+  }, [preview, leadDetailOpen, fetchPreview]);
 
   // The whole-track view: the engine's notes for the track alone, across the song.
   const overviewTrack = dialog?.kind === 'overview' ? dialog.track : undefined;
@@ -1742,6 +1763,41 @@ export function TimelineView() {
               ? (syllables) => edits.runShown({ kind: 'editLyrics', section: model.sections[detail.section]!.name, syllables }, `Changing the words of ${model.sections[detail.section]!.name}`, activeSong?.id)
               : undefined
           }
+          onSetLeadMelody={
+            detailTrack.name === LEAD_VOCAL_NAME
+              ? async (sections, notes) => {
+                  const section = model.sections[detail.section]!.name;
+                  await edits.run({ kind: 'setLeadMelody', section, sections, notes }, `Playing in the melody of ${section}`, activeSong?.id);
+                }
+              : undefined
+          }
+          lead={
+            detailTrack.name === LEAD_VOCAL_NAME
+              ? (() => {
+                  const section = model.sections[detail.section]!.name;
+                  const played = new Set(Object.keys(playedMelodyOf((viewSong.generator?.params as { params?: Record<string, unknown> } | undefined)?.params)));
+                  return {
+                    sections: leadSectionsOf(model, detailTrack),
+                    played,
+                    // A played section whose takes are not fresh needs Sing (its old takes are silent). Without any
+                    // takes there is nothing to check; until the check has run it is not known.
+                    needsSing: !played.has(section)
+                      ? false
+                      : viewSong.aiArtifacts.length === 0
+                        ? true
+                        : stale.data === undefined
+                          ? undefined
+                          : !hasFreshLeadTake({ aiArtifacts: viewSong.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === section) }, stale.data),
+                    piano: leadKeys,
+                    onRefitLyrics: async (sections: readonly string[]) => {
+                      const answer = await edits.run({ kind: 'refitLyrics', section, sections }, `Refitting the lyrics of ${section}`, activeSong?.id);
+                      if (answer.dropped === undefined || answer.spare === undefined) throw new Error('Refit lyrics: the brain did not say how many syllables were dropped');
+                      return { dropped: answer.dropped, spare: answer.spare };
+                    },
+                  };
+                })()
+              : undefined
+          }
           vocalFx={
             detailTrack.name === LEAD_VOCAL_NAME && viewSong && sungLines
               ? {
@@ -2344,4 +2400,22 @@ function MenuHint({ text }: { text: string }) {
 function vocalMelodyHidden(song: { readonly generator?: { readonly params?: unknown } }): boolean {
   const inner = (song.generator?.params as { params?: Record<string, unknown> } | undefined)?.params;
   return inner?.vocalMelody === false;
+}
+
+/** The key piano of the lead's detail view (MIDI step entry); its own, so the Piano School's is left alone. */
+const LEAD_KEYS = new PianoVoice();
+
+/** Every section's lead vocal (beats from the section start), its type and length: to find the sections an edit of the
+ *  lead changes along with the one shown. */
+function leadSectionsOf(model: { readonly sections: readonly SeqSection[] }, lead: SeqTrack): { name: string; type: string; lead: Note[]; beats: number }[] {
+  return model.sections.map((sec, i) => {
+    const clip = lead.clips.find((c) => c.section === i);
+    const from = sec.startBar * BEATS_PER_BAR;
+    return {
+      name: sec.name,
+      type: sec.kind,
+      beats: sec.bars * BEATS_PER_BAR,
+      lead: clip ? leadNotesOf(clip.notes.filter((n) => n.pitch !== null).map((n) => ({ ...n, start: n.start - from }))) : [],
+    };
+  });
 }

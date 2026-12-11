@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import type { Song } from '@casperaki/song-schema';
@@ -53,20 +53,29 @@ export function useTrackEdits(songKey: string | undefined) {
     staleTime: Infinity,
   });
 
-  /** One brain-written edit of the working song, as one undoable edit. Its error goes to the caller. */
+  // The working song an edit goes on: the one rendered, or the one the last edit made when the page has not rendered it
+  // yet (MIDI step entry sends its edits one after another, each the moment the one before has come back).
+  const latest = useRef(viewSong);
+  latest.current = viewSong;
+
+  /** One brain-written edit of the working song, as one undoable edit; the brain's answer (Refit lyrics reads its
+   *  `dropped` and `spare`). Its error goes to the caller. */
   const run = useCallback(
     async (op: TrackEdit, label: string, songId?: string) => {
-      if (!viewSong) throw new Error('No song is open.');
+      const song = latest.current;
+      if (!song) throw new Error('No song is open.');
       setBusy(label);
       setError(undefined);
       try {
-        const { song } = await tracksApi.edit(viewSong, op, undefined, songId);
-        applyEdit({ kind: 'replaceSong', song });
+        const answer = await tracksApi.edit(song, op, undefined, songId);
+        latest.current = answer.song;
+        applyEdit({ kind: 'replaceSong', song: answer.song });
+        return answer;
       } finally {
         setBusy(undefined);
       }
     },
-    [viewSong, applyEdit],
+    [applyEdit],
   );
 
   /** `run` from a menu or a button with no place of its own to show an error: it shows in the edit bar. */

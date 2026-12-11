@@ -8,7 +8,8 @@ import { BEATS_PER_BAR, DRUM_KIT, DRUM_ROLE_BY_PITCH, drumName, midiName, type S
 import { resolveColor } from './layout';
 import { asSungView, type AsSung } from '../../api/asSung';
 import { beginRangeDrag, DRAG_THRESHOLD, type BarRange } from './rangeDrag';
-import { gridStep, snapBeat } from './noteEntry';
+import { gridStep, snapBeat, type Note } from './noteEntry';
+import { differText, editTargets, keyboardStatusText, leadNotesOf, seqNotesOf, useLeadEntry, type KeyPiano } from './useLeadEntry';
 import { ExportMenu, type ExportItem } from '../../export/ExportMenu';
 import { Score } from './Score';
 import { noteAtBeat, useLyricEdit, type LyricEdit } from './lyricEdit';
@@ -76,6 +77,8 @@ export function ClipDetail({
   notesFromSong,
   pianoName,
   onEditLyrics,
+  onSetLeadMelody,
+  lead,
   vocalFx,
   asSung,
 }: {
@@ -122,6 +125,21 @@ export function ClipDetail({
   pianoName?: string | undefined;
   /** The lead vocal: its words edited note by note (every note's syllable, in time order). */
   onEditLyrics?: ((syllables: string[]) => void) | undefined;
+  /** The lead vocal (MIDI keyboard step entry): its melody in `sections` set to `notes` (beats from the section start),
+   *  as one undoable edit; rejects with why when the edit is refused. */
+  onSetLeadMelody?: ((sections: readonly string[], notes: readonly Note[]) => Promise<void>) | undefined;
+  /** The lead vocal, with onSetLeadMelody: every section's lead (to find the ones an edit changes with this one),
+   *  whether this section has a played melody (Refit lyrics), whether it needs Sing (undefined: not known yet), the
+   *  piano the keys sound on (or why it could not load), and Refit lyrics. */
+  lead?:
+    | {
+        readonly sections: readonly { name: string; type: string; lead: readonly Note[]; beats: number }[];
+        readonly played: ReadonlySet<string>;
+        readonly needsSing: boolean | undefined;
+        readonly piano: { voice: KeyPiano; unlock(): Promise<void> } | { error: string } | undefined;
+        onRefitLyrics(sections: readonly string[]): Promise<{ dropped: number; spare: number }>;
+      }
+    | undefined;
   /** The lead vocal (owner 2026-11-29): right-click a note, a word or a selection of notes in the piano roll → Add
    *  vocal effect. `menu`: the menu for notes starting at these beats (vocalFxPlace.addEffectMenu); `onPlace` starts
    *  Add vocal FX on exactly those moments. */
@@ -188,7 +206,39 @@ export function ClipDetail({
   useEffect(() => () => learnChange.current(false), []);
   const showScore = !track.isDrums && (view === 'score' || learn);
   const showLearn = learn;
-  const shownNotes = useMemo(() => (engineNotes && 'notes' in engineNotes ? engineNotes.notes : []), [engineNotes]);
+  const songNotes = useMemo(() => (engineNotes && 'notes' in engineNotes ? engineNotes.notes : []), [engineNotes]);
+  // The lead vocal: notes played in from a MIDI keyboard at the cursor (spec 2026-12-11-midi-keyboard-note-entry).
+  const leadOn = onSetLeadMelody !== undefined && lead !== undefined;
+  const songLead = useMemo(() => (leadOn ? leadNotesOf(songNotes) : []), [leadOn, songNotes]);
+  /** "All matching sections" (owner 2026-12-11: on by default): an edit changes every section of this kind whose lead
+   *  is the same as this one's; the ones that differ are named and left alone. */
+  const [allMatching, setAllMatching] = useState(true);
+  const matching = useMemo(() => (lead ? editTargets(lead.sections, section.name, true) : undefined), [lead, section.name]);
+  const targets = matching && allMatching ? matching.sections : [section.name];
+  const entry = useLeadEntry({
+    enabled: leadOn,
+    notes: songLead,
+    sectionBeats: clip.bars * BEATS_PER_BAR,
+    grid,
+    cursor,
+    setCursor,
+    scaleKey: undefined,
+    playing: previewPlaying,
+    piano: lead?.piano && 'voice' in lead.piano ? lead.piano.voice : undefined,
+    ...(lead?.piano && 'voice' in lead.piano ? { unlock: lead.piano.unlock } : {}),
+    sections: targets,
+    refitSections: targets.filter((t) => lead?.played.has(t)),
+    onSetLeadMelody: (sections, notes) => {
+      if (!onSetLeadMelody) throw new Error('Notes can be played in only on the lead vocal.');
+      return onSetLeadMelody(sections, notes);
+    },
+    onRefitLyrics: (sections) => {
+      if (!lead) throw new Error('Refit lyrics is only on the lead vocal.');
+      return lead.onRefitLyrics(sections);
+    },
+  });
+  // The notes as edited are shown at once, before the brain answers.
+  const shownNotes = useMemo(() => (entry.shown ? seqNotesOf(entry.shown, songNotes) : songNotes), [entry.shown, songNotes]);
   // The lead's words edited on its notes, in the piano roll or the score (one edit shared by both views).
   const lyric = useLyricEdit(shownNotes, onEditLyrics);
   const draft = lyric?.draft;
@@ -229,10 +279,16 @@ export function ClipDetail({
   // Space plays and pauses the preview while this window is open; Left and Right move the cursor a grid step.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const dir = cursorArrow(e.key, e.target as Element | null, { cursor, learn, menuOpen: document.querySelector('[role="menu"]') !== null });
+      const menuOpen = document.querySelector('[role="menu"]') !== null;
+      const dir = cursorArrow(e.key, e.target as Element | null, { cursor, learn, menuOpen });
       if (dir !== undefined && cursor !== undefined) {
         e.preventDefault();
         setCursor(cursorStep(cursor, dir, grid, beats));
+        return;
+      }
+      // The lead: Backspace takes out the note of the step before the cursor (not in the open word's box).
+      if (leadOn && e.key === 'Backspace' && !learn && !menuOpen && keyIsTheViews(e.target as Element | null) && entry.backspace()) {
+        e.preventDefault();
         return;
       }
       if (e.code !== 'Space' || e.repeat) return;
@@ -406,6 +462,37 @@ export function ClipDetail({
           ) : null}
         </div>
 
+        {leadOn && !showLearn ? (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line/60 px-5 py-2.5 text-[13px]">
+            <span className={entry.status.state === 'connected' ? 'text-white/85' : 'text-white/55'} role="status">
+              {keyboardStatusText(entry.status)}
+            </span>
+            {lead.piano && 'error' in lead.piano ? (
+              <span className="text-err" role="alert">The piano for the keys could not load: {lead.piano.error}</span>
+            ) : null}
+            {matching && matching.sections.length > 1 ? (
+              <label className="flex items-center gap-2 text-white/85" title={`Edits change ${matching.sections.join(', ')}`}>
+                <input type="checkbox" checked={allMatching} onChange={(e) => setAllMatching(e.target.checked)} />
+                All matching sections ({matching.sections.length})
+              </label>
+            ) : null}
+            {matching && differText(matching.differ) ? <span className="text-white/55">{differText(matching.differ)}</span> : null}
+            {lead.played.has(section.name) ? (
+              <ActionButton onClick={entry.refit} disabled={busy}>Refit lyrics</ActionButton>
+            ) : null}
+            {lead.needsSing ? (
+              <span className="rounded-full bg-amber-300/20 px-2.5 py-0.5 text-[12px] font-semibold text-amber-200" title="The melody changed since this section was sung: its old takes are silent until Sing runs again">
+                Needs Sing
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {leadOn && entry.message ? (
+          <p className={`border-b border-line/60 px-5 py-2 text-[13px] ${entry.message.error ? 'text-err' : 'text-white/70'}`} role={entry.message.error ? 'alert' : 'status'}>
+            {entry.message.text}
+          </p>
+        ) : null}
+
         <div ref={attachScroll} className={showLearn ? 'flex min-h-0 flex-1 flex-col bg-[#1a1b1e]' : 'max-h-[calc(88vh-190px)] overflow-auto bg-[#1a1b1e]'}>
           {track.isDrums && showLearn ? (
             <DrumLearnView pattern={drumPattern} bpm={bpm} beat={playBeat} />
@@ -430,9 +517,9 @@ export function ClipDetail({
             <p className="px-5 py-10 text-[14px] text-white/55">Reading the notes the engine plays…</p>
           ) : 'error' in engineNotes ? (
             <p className="px-5 py-10 text-[14px] text-err">{engineNotes.error}</p>
-          ) : engineNotes.notes.length > 0 && showLearn && learnKind !== 'piano' ? (
+          ) : shownNotes.length > 0 && showLearn && learnKind !== 'piano' ? (
             <FretboardLearnView notes={scoreNotes} beats={beats} songKey={songKey} bpm={bpm} beat={playBeat} kind={learnKind} chordsByBar={section.chordsByBar} />
-          ) : engineNotes.notes.length > 0 && showLearn ? (
+          ) : shownNotes.length > 0 && showLearn ? (
             <LearnView
               notes={scoreNotes}
               beats={beats}
@@ -440,11 +527,11 @@ export function ClipDetail({
               bpm={bpm}
               beat={playBeat}
             />
-          ) : engineNotes.notes.length > 0 && showScore && learnKind === 'guitar' ? (
+          ) : shownNotes.length > 0 && showScore && learnKind === 'guitar' ? (
             <div className="py-3">
               <GuitarChordChart notes={scoreNotes} chordsByBar={section.chordsByBar} beats={beats} beat={playBeat} />
             </div>
-          ) : engineNotes.notes.length > 0 && showScore ? (
+          ) : shownNotes.length > 0 && showScore ? (
             <>
               {lyric && lyric.editing !== undefined ? <LyricBar lyric={lyric} label={shownNotes[lyric.editing]?.label} /> : null}
               <Score
@@ -489,9 +576,10 @@ export function ClipDetail({
                 );
               })()
             )
-          ) : engineNotes.notes.length > 0 ? (
+          ) : shownNotes.length > 0 || leadOn ? (
+            // The lead shows its roll even with no notes yet: the cursor goes there for the keys.
             <PianoRoll
-              notes={engineNotes.notes}
+              notes={shownNotes}
               beats={beats}
               grid={grid}
               pxPerBeat={pxPerBeat}
@@ -521,7 +609,7 @@ export function ClipDetail({
             : notesFromSong && asSung && sungView === 'sung'
               ? 'The notes as the singer gets them: the singer’s phrasing of the written melody. Switch to Written to change the words; Sing sends these notes.'
               : notesFromSong
-              ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
+              ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''}${leadOn ? ' Keys played on a MIDI keyboard go in at the cursor, one grid step each; Backspace takes the last one out. Played notes have no words until Refit lyrics.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
               : 'The notes the playback engine plays (chords as it voices them). Parts with pitches are written by the generator: ask for a new pattern or another sound to change them. Space plays and pauses.'}
         </p>
 
@@ -696,12 +784,17 @@ export function cursorArrow(
 ): 1 | -1 | undefined {
   if (key !== 'ArrowRight' && key !== 'ArrowLeft') return undefined;
   if (state.cursor === undefined || state.learn || state.menuOpen) return undefined;
-  if (target) {
-    const t = target as HTMLElement;
-    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) return undefined;
-    if (t.closest('[role="menu"], [role="menuitem"], [role="radiogroup"], [role="slider"], select, button[aria-haspopup]')) return undefined;
-  }
+  if (!keyIsTheViews(target)) return undefined;
   return key === 'ArrowRight' ? 1 : -1;
+}
+
+/** Whether a key pressed on `target` is the view's (the cursor's, step entry's): not when it is in a field (the open
+ *  word), a menu or a widget that uses the key itself. */
+export function keyIsTheViews(target: Element | null): boolean {
+  if (!target) return true;
+  const t = target as HTMLElement;
+  if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) return false;
+  return !t.closest('[role="menu"], [role="menuitem"], [role="radiogroup"], [role="slider"], select, button[aria-haspopup]');
 }
 
 /**
@@ -1055,7 +1148,8 @@ export function PianoRoll({
   color: string;
   head: number | undefined;
 }) {
-  const ps = [...notes, ...(ghosts ?? [])].map((n) => n.pitch!);
+  // A lead with no notes yet (MIDI step entry starts there) shows the singing range around middle C.
+  const ps = notes.length + (ghosts?.length ?? 0) > 0 ? [...notes, ...(ghosts ?? [])].map((n) => n.pitch!) : [60, 72];
   // At least an octave and a half of keys, centred on the part.
   const spread = Math.max(...ps) - Math.min(...ps);
   const extra = Math.max(2, Math.ceil((18 - spread) / 2));
