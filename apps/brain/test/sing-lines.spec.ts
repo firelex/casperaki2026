@@ -135,8 +135,28 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     const take = leadTake(old, 'verse1');
     delete take.lines;
     delete take.gainDb;
+    delete take.singerId;
     const r = await startLines(h, await save(h, id, old), old, [{ section: 'verse1', indexes: [0] }]);
     expect(r).toMatchObject({ status: 409, body: { error: 'old_take', message: 'Sung before line takes: sing this section once to re-sing single lines' } });
+  });
+
+  it('records the singer on every lead take with lines (reused sections too)', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { song } = await sungSong(h);
+    const leads = song.aiArtifacts.filter((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal');
+    expect(leads.length).toBeGreaterThan(1);
+    for (const t of leads) expect({ lines: t.lines !== undefined, singerId: t.singerId }).toEqual({ lines: true, singerId: 'yue2_female_dry2' });
+    // backing takes carry no lines and no singer
+    expect(song.aiArtifacts.filter((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.instrument !== 'Vocal').every((a) => a.singerId === undefined)).toBe(true);
+  });
+
+  it('refuses a lines re-sing by another singer than the take was sung by', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await sungSong(h);
+    const other = structuredClone(song);
+    leadTake(other, 'verse1').singerId = 'u-0123456789ab';
+    const r = await startLines(h, await save(h, id, other), other, [{ section: 'verse1', indexes: [0] }]);
+    expect(r).toMatchObject({ status: 409, body: { error: 'other_singer', message: 'This section was sung by another singer: sing the whole section to change the singer' } });
   });
 
   it('refuses a tempo change', async () => {
@@ -203,6 +223,7 @@ describe('re-singing lines', { timeout: 120_000 }, () => {
     expect(sent.kept_lines!.map((l) => l.index)).toEqual(now.map((_, i) => i).filter((i) => i !== k));
     const saved = await songOf(h, await apply(h, (r.body.task as TaskJson).id));
     const resung = leadTake(saved, 'verse1');
+    expect(resung.singerId).toBe('yue2_female_dry2');
     expect(isTakeFresh(saved, resung)).toBe(true);
     expect(staleLines(saved, resung).stale).toEqual([]);
   });

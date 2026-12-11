@@ -43,7 +43,7 @@ function takeOf(song: Song): AIArtifact {
   return {
     id: 't', kind: 'soulx-vocal', modelId: 'm', modelVersion: '1', output: { uri: 'x', sha256: 'b'.repeat(64) },
     attachedTo: { scope: 'segment', segment: 'verse', instrument: 'Vocal' },
-    conditioning: { hashes: [sha(sectionCanonicalForLines(song, 'verse', 'Vocal'))] }, lines, gainDb: 0,
+    conditioning: { hashes: [sha(sectionCanonicalForLines(song, 'verse', 'Vocal'))] }, lines, gainDb: 0, singerId: 's1',
   } as unknown as AIArtifact;
 }
 
@@ -80,7 +80,7 @@ describe('staleLinesAsync and isTakeFreshAsync give what staleLines and isTakeFr
   });
 
   it('an old take (no lines) keeps whole-section staleness', async () => {
-    const { lines: _lines, ...rest } = take as AIArtifact & { lines?: unknown };
+    const { lines: _lines, gainDb: _g, singerId: _s, ...rest } = take as AIArtifact & { lines?: unknown; gainDb?: unknown; singerId?: unknown };
     void _lines;
     const oldTake = { ...rest, conditioning: { hashes: [vocalTakeFingerprint(written, 'verse', 'Vocal')] } } as unknown as AIArtifact;
     expect(await isTakeFreshAsync(written, oldTake, shaAsync)).toBe(true);

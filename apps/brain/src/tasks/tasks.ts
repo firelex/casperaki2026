@@ -1427,7 +1427,7 @@ export class BackgroundTasks {
         throw new TaskError(400, 'played_notes_without_words', `${unworded.without} ${one ? 'note' : 'notes'} you played in ${unworded.section} ${one ? 'has' : 'have'} no words: type words on ${one ? 'it' : 'them'}, or play fewer notes.`);
       }
       try {
-        if (o.sing?.lines !== undefined) planLines(song, o.sing.lines);
+        if (o.sing?.lines !== undefined) planLines(song, o.sing.lines, o.sing.singerId);
         else planSinging(song, o.sing?.sections);
       } catch (err) {
         if (err instanceof LinesRefusal) throw new TaskError(409, err.code, err.message);
@@ -1898,6 +1898,7 @@ export class BackgroundTasks {
         },
         now: clock,
         voice: sing.singerVoice(task.ownerId, singOptionsOf(task).singerId),
+        singerId: singOptionsOf(task).singerId,
         ...(singOptionsOf(task).sections ? { sections: singOptionsOf(task).sections! } : {}),
         ...(singOptionsOf(task).lines ? { lines: singOptionsOf(task).lines! } : {}),
       });

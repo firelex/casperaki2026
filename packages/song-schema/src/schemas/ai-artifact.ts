@@ -98,6 +98,9 @@ export const AIArtifactSchema = z
     lines: z.array(TakeLineSchema).optional(),
     /** The gain (dB) the take's lines were matched with when the take was stored; with `lines`. */
     gainDb: z.number().finite().optional(),
+    /** The singer a take with `lines` was sung by (a lines re-sing sings with it: a line sung by another voice would not
+     *  match the others); with `lines`, and only with them. */
+    singerId: z.string().min(1).optional(),
     /** What a vocal-fx artifact does (src/vocal-fx.ts). */
     vocalFx: VocalFxSchema.optional(),
     /** An uploaded vocal's notes as the hum service heard them (seconds from the clip's start, key-snapped MIDI). */
@@ -112,6 +115,7 @@ export const AIArtifactSchema = z
   .refine((a) => a.transcription === undefined || a.kind === USER_AUDIO_KIND, 'only uploaded tracks carry a transcription')
   .refine((a) => a.lines === undefined || (a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal'), 'only a SoulX take of the Vocal track carries lines')
   .refine((a) => a.lines === undefined || a.gainDb !== undefined, 'a take with lines records its gainDb')
+  .refine((a) => (a.lines === undefined) === (a.singerId === undefined), 'a take with lines, and only it, records its singerId')
   .refine((a) => a.variants === undefined || a.kind === 'soulx-vocal', 'only SoulX takes carry variants')
   .refine((a) => a.variants === undefined || a.variants.dry !== undefined, 'a take with variants has its dry version')
   .refine(

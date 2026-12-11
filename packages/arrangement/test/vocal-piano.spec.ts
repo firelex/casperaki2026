@@ -101,6 +101,7 @@ describe('wordlessMelodyAsPiano (playback of a melody without lyrics)', () => {
       attachedTo: { scope: 'segment', segment: seg, instrument: 'Vocal' },
       lines: lines.map((l, index) => ({ index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: lineFingerprint(l.notes), fitTo: l.fitTo, uri: 'vocal-take:y.wav', sha256: sha('b'), startSample: 0, sampleRate: 24000 })),
       gainDb: 0,
+      singerId: 's1',
     } as unknown as AIArtifact;
     const song = structuredClone({ ...withWords, aiArtifacts: [take] });
     expect(pianoSections(wordlessMelodyAsPiano(song))).not.toContain(seg);

@@ -42,7 +42,7 @@ import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
 import { TASK_LABELS, tasksApi, tasksQueryKey, type AceHears, type BackgroundTask } from '../api/tasks';
 import { takeJustApplied, useJustApplied, useTasks } from '../state/tasks';
-import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, staleLinesOf, staleTakes, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
+import { bytesToBase64, hasFreshLeadTake, lyricsFirstType, lyricsWritten, rapLyricsIn, resingRequest, staleLinesOf, staleTakes, sungTakes, transcribeSections, vocalFxMenu, vocalMenu, type MenuState, type VocalMenu } from './singing';
 import { hasNotes } from './audioOnlyTracks';
 import { useStartOnSaved } from './startJob';
 import { TranscribeDialog } from './sequencer/TranscribeDialog';
@@ -1904,12 +1904,13 @@ export function TimelineView() {
                     ? { error: `Could not check the sung lines: ${sectionLines.error instanceof Error ? sectionLines.error.message : String(sectionLines.error)}` }
                     : sectionLines.data,
                   singing: singTask !== undefined,
-                  // Re-sing sings with the singer this song last sang with (the take does not record its singer).
-                  blocked: lastSinger === undefined ? 'The singer of this take is not known: use Sing on the Vocal track' : undefined,
+                  // A lines re-sing sings with the take's own singer (recorded on the take).
                   onResing: async (indexes: readonly number[]) => {
                     const section = model.sections[detail.section]!.name;
-                    if (lastSinger === undefined) throw new Error('The singer of this take is not known: use Sing on the Vocal track');
-                    await onSaved((songId, song) => tasksApi.startSing(songId, song, lastSinger, [section], [{ section, indexes: [...indexes] }]));
+                    const lines = sectionLines.data;
+                    if (!lines) throw new Error(`The sung lines of ${section} are not known yet`);
+                    const job = resingRequest(section, lines, indexes);
+                    await onSaved((songId, song) => tasksApi.startSing(songId, song, job.singerId, job.sections, job.lines));
                     await queryClient.invalidateQueries({ queryKey: tasksQueryKey });
                   },
                 }

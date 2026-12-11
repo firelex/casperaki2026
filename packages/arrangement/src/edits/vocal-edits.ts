@@ -390,6 +390,8 @@ export interface SungTake {
   /** With `lines`: the gain (dB) the take was stored with (its LUFS match), kept so a lines-only re-sing encodes at the
    *  same level (Sing never changes the mix). */
   readonly gainDb?: number;
+  /** With `lines`: the singer the take was sung by (a lines re-sing sings with it). */
+  readonly singerId?: string;
 }
 
 /** How much of the song a sung result covers. */
@@ -444,8 +446,9 @@ export function applySungVocals(working: Song, sung: { melody: SungMelody; takes
     if (t.lines !== undefined) {
       if (t.track !== 'Vocal') throw new Error(`applySungVocals: the take of ${t.track} in ${t.segment} has lines, but only a lead (Vocal) take records lines`);
       if (t.gainDb === undefined) throw new Error(`applySungVocals: the lead take of ${t.segment} has lines but no gainDb`);
-    } else if (t.gainDb !== undefined) {
-      throw new Error(`applySungVocals: the take of ${t.track} in ${t.segment} has a gainDb but no lines`);
+      if (t.singerId === undefined) throw new Error(`applySungVocals: the lead take of ${t.segment} has lines but no singerId`);
+    } else if (t.gainDb !== undefined || t.singerId !== undefined) {
+      throw new Error(`applySungVocals: the take of ${t.track} in ${t.segment} has a ${t.gainDb !== undefined ? 'gainDb' : 'singerId'} but no lines`);
     }
     const fingerprint = t.lines !== undefined ? sectionFingerprintForLines(song, t.segment, t.track) : vocalTakeFingerprint(song, t.segment, t.track);
     return {
@@ -456,7 +459,7 @@ export function applySungVocals(working: Song, sung: { melody: SungMelody; takes
       ...(t.seed !== undefined ? { seed: t.seed } : {}),
       conditioning: { hashes: [Sha256Schema.parse(fingerprint)] },
       output: { uri: `vocal-take:${t.sha256}.ogg`, sha256, durationSeconds: t.durationSeconds },
-      ...(t.lines !== undefined ? { lines: t.lines.map((l) => TakeLineSchema.parse(l)), gainDb: t.gainDb } : {}),
+      ...(t.lines !== undefined ? { lines: t.lines.map((l) => TakeLineSchema.parse(l)), gainDb: t.gainDb, singerId: t.singerId } : {}),
       ...(t.variants !== undefined
         ? {
             variants: Object.fromEntries(

@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
 import type { AIArtifact, Song } from '@casperaki/song-schema';
 import { currentLines, lineCanonical, sectionCanonicalForLines, staleLines, vocalTakeFingerprint } from '@casperaki/song-schema';
 
-import { OLD_TAKE, resingMenu, SING_RUNNING, staleLinesOf, staleTakes } from '../src/editor/singing';
+import { OLD_TAKE, resingMenu, resingRequest, SING_RUNNING, staleLinesOf, staleTakes } from '../src/editor/singing';
+import { tasksApi } from '../src/api/tasks';
+import { defaultBrainClient } from '../src/api/client';
 
 const sha = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
 
@@ -54,7 +56,7 @@ function takeOf(song: Song): AIArtifact {
   return {
     id: 't', kind: 'soulx-vocal', modelId: 'm', modelVersion: '1', output: { uri: 'vocal-take:x.flac', sha256: 'b'.repeat(64) },
     attachedTo: { scope: 'segment', segment: 'verse', instrument: 'Vocal' },
-    conditioning: { hashes: [sha(sectionCanonicalForLines(song, 'verse', 'Vocal'))] }, lines, gainDb: 0,
+    conditioning: { hashes: [sha(sectionCanonicalForLines(song, 'verse', 'Vocal'))] }, lines, gainDb: 0, singerId: 'singer-a',
   } as unknown as AIArtifact;
 }
 
@@ -68,14 +70,14 @@ const LINES = [{ startBeat: 0, endBeat: 2 }, { startBeat: 4, endBeat: 6 }, { sta
 describe('staleLinesOf: the out-of-date lines of a section, as staleLines finds them', () => {
   it('a section sung as it is: its lines, none stale', async () => {
     const song = sungSong();
-    expect(await staleLinesOf(song, 'verse')).toEqual({ lineTakes: true, lines: LINES, stale: [] });
+    expect(await staleLinesOf(song, 'verse')).toEqual({ lineTakes: true, lines: LINES, stale: [], singerId: 'singer-a' });
   });
 
   it('a pitch change greys only its line', async () => {
     const song = sungSong();
     vocal(song).bars[1]!.notes['0']![0]!.note = 67;
     const got = await staleLinesOf(song, 'verse');
-    expect(got).toEqual({ lineTakes: true, lines: LINES, stale: [{ startBeat: 4, endBeat: 6 }] });
+    expect(got).toEqual({ lineTakes: true, lines: LINES, stale: [{ startBeat: 4, endBeat: 6 }], singerId: 'singer-a' });
     expect(got!.stale).toEqual(staleLines(song, song.aiArtifacts[0]!).stale);
   });
 
@@ -92,7 +94,7 @@ describe('staleLinesOf: the out-of-date lines of a section, as staleLines finds 
 
   it('a tempo change makes the whole take out of date (no lines to re-sing)', async () => {
     const song = { ...sungSong(), bpm: 101 } as Song;
-    expect(await staleLinesOf(song, 'verse')).toEqual({ lineTakes: true, lines: [], stale: [], whole: 'The tempo or chords changed: sing the whole section' });
+    expect(await staleLinesOf(song, 'verse')).toEqual({ lineTakes: true, lines: [], stale: [], whole: 'The tempo or chords changed: sing the whole section', singerId: 'singer-a' });
   });
 
   it('a note without its word makes the whole take out of date, saying where', async () => {
@@ -105,7 +107,7 @@ describe('staleLinesOf: the out-of-date lines of a section, as staleLines finds 
 
   it('an old take (no lines): no line takes; a section without a take: null', async () => {
     const s = makeSong();
-    const { lines: _l, ...rest } = takeOf(s) as AIArtifact & { lines?: unknown };
+    const { lines: _l, gainDb: _g, singerId: _s, ...rest } = takeOf(s) as AIArtifact & { lines?: unknown; gainDb?: unknown; singerId?: unknown };
     void _l;
     const old = { ...s, aiArtifacts: [{ ...rest, conditioning: { hashes: [vocalTakeFingerprint(s, 'verse', 'Vocal')] } }] } as unknown as Song;
     expect(await staleLinesOf(old, 'verse')).toEqual({ lineTakes: false, lines: [], stale: [] });
@@ -152,5 +154,31 @@ describe('the re-sing menu', () => {
   it('while Sing runs on the song: disabled', () => {
     expect(resingMenu({ start: 1, end: 5 }, [], LINES, { lineTakes: true, singing: true })).toEqual([{ label: 'Re-sing these lines (2)', indexes: [0, 1], disabled: SING_RUNNING }]);
     expect(SING_RUNNING).toBe('Sing is running');
+  });
+});
+
+describe('a lines re-sing sings with the take\'s own singer', () => {
+  it('the request to the brain carries the singer recorded on the section\'s lead take, the section and the lines', async () => {
+    const song = sungSong();
+    vocal(song).bars[1]!.notes['0']![0]!.note = 67;
+    const lines = (await staleLinesOf(song, 'verse'))!;
+    const job = resingRequest('verse', lines, [1]);
+    expect(job).toEqual({ singerId: 'singer-a', sections: ['verse'], lines: [{ section: 'verse', indexes: [1] }] });
+    const sent: unknown[] = [];
+    const post = defaultBrainClient.post;
+    (defaultBrainClient as { post: unknown }).post = async (_path: string, body: unknown) => {
+      sent.push(body);
+      return { task: { id: 't1' } };
+    };
+    try {
+      await tasksApi.startSing('song1', song, job.singerId, job.sections, job.lines);
+    } finally {
+      (defaultBrainClient as { post: unknown }).post = post;
+    }
+    expect(sent).toEqual([{ kind: 'sing', singerId: 'singer-a', sections: ['verse'], lines: [{ section: 'verse', indexes: [1] }], songId: 'song1', song }]);
+  });
+
+  it('an old take has no singer to re-sing with: refused', () => {
+    expect(() => resingRequest('verse', { lineTakes: false, lines: [], stale: [] }, [0])).toThrow(/before line takes/u);
   });
 });

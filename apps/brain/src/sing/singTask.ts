@@ -83,6 +83,7 @@ const SungTakeSchema = z
     // A lead take's lines (line takes) and the gain the take was stored with.
     lines: z.array(TakeLineSchema).optional(),
     gainDb: z.number().finite().optional(),
+    singerId: z.string().min(1).optional(),
   })
   .strict();
 
@@ -140,6 +141,8 @@ export interface SingContext {
   readonly now: () => string;
   /** The singer's voice reference and its description (absolute paths), sent to the vocals service. */
   readonly voice: SingerVoiceFiles;
+  /** The singer (recorded on each lead take with lines: a lines re-sing sings with the take's own singer). */
+  readonly singerId: string;
   /** The sections to sing (the user's choice); none: every section with a melody. */
   readonly sections?: readonly string[];
   /** A lines re-sing: only these lines of these sections (planLines). */
@@ -295,7 +298,7 @@ export async function runSing(ctx: SingContext): Promise<SingResult> {
   mkdirSync(ctx.filesDir, { recursive: true });
 
   const plan: SingPlan & { resung?: Resung } = await log.run('plan', async () => {
-    const value = ctx.lines !== undefined ? planLines(input, ctx.lines) : planSinging(input, ctx.sections);
+    const value = ctx.lines !== undefined ? planLines(input, ctx.lines, ctx.singerId) : planSinging(input, ctx.sections);
     return { value, ...describePlan(value) };
   });
 
@@ -574,10 +577,10 @@ async function storeTakes(ctx: SingContext, plan: SingPlan, sung: readonly SungF
       segment: t.segment, track: t.track, kind: TAKE_KIND, ...main, ...MODEL,
       ...(Object.keys(variants).length > 0 ? { variants } : {}),
       // the lead's lines, and the gain every take of this sing was stored with (a lines re-sing stores at the same)
-      ...(lines !== undefined ? { lines, gainDb } : {}),
+      ...(lines !== undefined ? { lines, gainDb, singerId: ctx.singerId } : {}),
     });
   }
-  // Sections sung exactly as an earlier one get its takes (the same files, lines and gain).
+  // Sections sung exactly as an earlier one get its takes (the same files, lines, gain and singer).
   for (const r of plan.reuses) {
     const from = takes.filter((t) => t.segment === r.from);
     if (from.length === 0) throw new Error(`${r.segment} reuses the takes of ${r.from}, which has none`);

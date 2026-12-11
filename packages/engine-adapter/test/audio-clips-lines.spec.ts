@@ -39,6 +39,7 @@ const leadTake = (base: Song = written): AIArtifact =>
       uri: `vocal-take:${String(index % 10).repeat(64)}.wav`, sha256: String(index % 10).repeat(64), startSample: 0, sampleRate: 24000,
     })),
     gainDb: 0,
+    singerId: 's1',
   }) as unknown as AIArtifact;
 const backingTake = (track: string): AIArtifact => {
   const fp = vocalTakeFingerprint(written, SEG, track);

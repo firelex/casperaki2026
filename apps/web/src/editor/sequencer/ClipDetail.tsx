@@ -172,12 +172,11 @@ export function ClipDetail({
   /** The lead vocal's line takes (docs/superpowers/specs/2026-12-11-line-takes-design.md, "The detail view"): `lines`,
    *  the section's sung lines and which are out of date (singing.ts staleLinesOf; undefined while checked, null when
    *  the section has no lead take), drawn grey; right-click → Re-sing; `onResing` starts Sing on those lines (rejects
-   *  with the brain's message when refused). `singing`: Sing runs on the song; `blocked`: why Re-sing cannot start. */
+   *  with the brain's message when refused). `singing`: Sing runs on the song. */
   resing?:
     | {
         readonly lines: SectionLines | null | { error: string } | undefined;
         readonly singing: boolean;
-        readonly blocked?: string | undefined;
         onResing(indexes: readonly number[]): Promise<void>;
       }
     | undefined;
@@ -462,11 +461,13 @@ export function ClipDetail({
     if (resing.lines === undefined) return { items: { none: 'Checking the sung lines…' }, onResing };
     if ('error' in resing.lines) return { items: { none: resing.lines.error }, onResing };
     const l = resing.lines;
-    return { items: resingMenu(range, l.stale, l.lines, { lineTakes: l.lineTakes, singing: resing.singing, whole: l.whole, blocked: resing.blocked }), onResing };
+    return { items: resingMenu(range, l.stale, l.lines, { lineTakes: l.lineTakes, singing: resing.singing, whole: l.whole }), onResing };
   };
-  const rollResing = resingFor(sel);
-  // The score has no range of its own: the selection made in the piano roll, else the line the cursor is in.
-  const scoreResing = resingFor(sel ?? (cursor !== undefined ? { start: cursor, end: cursor } : undefined));
+  // The selection, else the line the cursor is in (an empty range); the score has no range of its own, so it takes the
+  // selection made in the piano roll.
+  const resingRange = sel ?? (cursor !== undefined ? { start: cursor, end: cursor } : undefined);
+  const rollResing = resingFor(resingRange);
+  const scoreResing = resingFor(resingRange);
   const banner = !resing
     ? undefined
     : resing.lines && 'error' in resing.lines

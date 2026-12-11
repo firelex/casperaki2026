@@ -71,6 +71,8 @@ export interface SectionLines {
   readonly stale: readonly LineRange[];
   /** Why the whole take is out of date (tempo or chords changed, a note without its word), when it is. */
   readonly whole?: string;
+  /** A take with lines: the singer it was sung by (a lines re-sing sings with it; the brain refuses another). */
+  readonly singerId?: string;
 }
 
 /** The brain's words when a take's tempo or chords changed (apps/brain sing/plan.ts SECTION_CHANGED). */
@@ -91,18 +93,28 @@ export async function staleLinesOf(song: Song, segment: string): Promise<Section
   const take = leadTakeOf(song, segment);
   if (take === undefined) return null;
   if (take.lines === undefined) return { lineTakes: false, lines: [], stale: [] };
+  if (take.singerId === undefined) throw new Error(`the lead take of ${segment} has lines but no singerId`);
+  const singerId = take.singerId;
   if (!(await isTakeFreshAsync(song, take, sha256Hex))) {
     // A lead that cannot be read as sung says where; otherwise the section changed under the take.
     try {
       leadSungNotes(song, segment);
     } catch (e) {
-      if (e instanceof SungNotesError) return { lineTakes: true, lines: [], stale: [], whole: e.message };
+      if (e instanceof SungNotesError) return { lineTakes: true, lines: [], stale: [], whole: e.message, singerId };
       throw e;
     }
-    return { lineTakes: true, lines: [], stale: [], whole: SECTION_CHANGED };
+    return { lineTakes: true, lines: [], stale: [], whole: SECTION_CHANGED, singerId };
   }
   const { stale } = await staleLinesAsync(song, take, sha256Hex);
-  return { lineTakes: true, lines: currentLines(song, segment).map((l) => ({ startBeat: l.startBeat, endBeat: l.endBeat })), stale };
+  return { lineTakes: true, lines: currentLines(song, segment).map((l) => ({ startBeat: l.startBeat, endBeat: l.endBeat })), stale, singerId };
+}
+
+/** What a lines re-sing of `section` asks the brain for: the take's own singer (the brain refuses another:
+ *  other_singer), the section, and the lines (indexes into its current lines). */
+export function resingRequest(section: string, lines: SectionLines, indexes: readonly number[]): { singerId: string; sections: string[]; lines: { section: string; indexes: number[] }[] } {
+  if (!lines.lineTakes || lines.singerId === undefined) throw new Error(`${section}: its take was sung before line takes, so single lines cannot be sung again`);
+  if (indexes.length === 0) throw new Error(`${section}: no line chosen to sing again`);
+  return { singerId: lines.singerId, sections: [section], lines: [{ section, indexes: [...indexes] }] };
 }
 
 /** The menu item's words for a take sung before line takes (the brain refuses the same way: old_take). */
@@ -124,14 +136,13 @@ const sameRange = (a: LineRange, b: LineRange) => Math.abs(a.startBeat - b.start
  * the cursor as an empty range) touching lines: "Re-sing these lines (K)"; otherwise, when lines are out of date, "Re-sing
  * the changed lines (N)"; else nothing. Every out-of-date line of the section is always sent (its recording cannot be
  * kept: the brain refuses changed_line_left_out), and the label counts the lines sent. Disabled with why for a take
- * sung before line takes, a take out of date as a whole, while Sing runs on the song, and when `blocked` says why
- * Sing cannot start (no singer known).
+ * sung before line takes, a take out of date as a whole, and while Sing runs on the song.
  */
 export function resingMenu(
   sel: { start: number; end: number } | undefined,
   stale: readonly LineRange[],
   lines: readonly LineRange[],
-  opts: { lineTakes: boolean; singing: boolean; whole?: string | undefined; blocked?: string | undefined },
+  opts: { lineTakes: boolean; singing: boolean; whole?: string | undefined },
 ): ResingItem[] {
   if (!opts.lineTakes || opts.whole !== undefined) {
     return [{ label: sel ? 'Re-sing these lines' : 'Re-sing the changed lines', indexes: [], disabled: opts.lineTakes ? opts.whole! : OLD_TAKE }];
@@ -139,7 +150,7 @@ export function resingMenu(
   const staleIdx = lines.flatMap((l, i) => (stale.some((s) => sameRange(s, l)) ? [i] : []));
   // An empty range (the cursor) touches the line it is in, its first note's start included.
   const touched = sel ? lines.flatMap((l, i) => (l.startBeat < Math.max(sel.end, sel.start + EPS) && l.endBeat > sel.start ? [i] : [])) : [];
-  const busy = opts.singing ? { disabled: SING_RUNNING } : opts.blocked !== undefined ? { disabled: opts.blocked } : {};
+  const busy = opts.singing ? { disabled: SING_RUNNING } : {};
   if (touched.length > 0) {
     const indexes = [...new Set([...touched, ...staleIdx])].sort((a, b) => a - b);
     return [{ label: `Re-sing these lines (${indexes.length})`, indexes, ...busy }];

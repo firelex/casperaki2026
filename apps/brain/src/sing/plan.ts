@@ -84,7 +84,7 @@ export interface LinesChoice {
 /** Why a lines re-sing cannot be done (the task's 409 refusal): its code and the message the user sees. */
 export class LinesRefusal extends Error {
   constructor(
-    readonly code: 'old_take' | 'section_changed' | 'no_line' | 'no_take' | 'changed_line_left_out',
+    readonly code: 'old_take' | 'other_singer' | 'section_changed' | 'no_line' | 'no_take' | 'changed_line_left_out',
     message: string,
   ) {
     super(message);
@@ -95,6 +95,7 @@ export class LinesRefusal extends Error {
 export const OLD_TAKE = 'Sung before line takes: sing this section once to re-sing single lines';
 export const SECTION_CHANGED = 'The tempo or chords changed: sing the whole section';
 export const NO_LINE = 'No sung line there';
+export const OTHER_SINGER = 'This section was sung by another singer: sing the whole section to change the singer';
 
 /** The lead take of a section (its soulx-vocal take on Vocal), undefined when it has none. */
 function leadTakeOf(song: Song, segment: string): AIArtifact | undefined {
@@ -110,11 +111,12 @@ const EPS = 1e-6;
  * chosen section with the sections sharing its take whose sung notes are still the same as its own (the others
  * sharing it keep their take and are left out), sung as Sing sings them (planSinging) but only the chosen lines, the
  * others' recordings kept. `resung`: every re-sung section (reuses too) and the beat ranges of its re-sung lines.
- * Refuses (LinesRefusal) a section without a take, a take sung before line takes, a take whose tempo or chords
+ * Sung with `singerId`, which must be the take's own singer (a line in another voice would not match the others).
+ * Refuses (LinesRefusal) a section without a take, a take sung before line takes, a take sung by another singer, a take whose tempo or chords
  * changed, an index that is no current line, and a changed line left out of the choice (its recording is out of
  * date, so it cannot be kept).
  */
-export function planLines(song: Song, lines: readonly LinesChoice[]): SingPlan & { resung: { segment: string; startBeat: number; endBeat: number }[] } {
+export function planLines(song: Song, lines: readonly LinesChoice[], singerId: string): SingPlan & { resung: { segment: string; startBeat: number; endBeat: number }[] } {
   if (lines.length === 0) throw new Error('planLines: no section chosen');
   const groups: { sections: string[]; indexes: number[]; take: AIArtifact }[] = [];
   for (const choice of lines) {
@@ -122,6 +124,8 @@ export function planLines(song: Song, lines: readonly LinesChoice[]): SingPlan &
     const take = leadTakeOf(song, choice.section);
     if (take === undefined) throw new LinesRefusal('no_take', `${label} has no sung take: sing the section first`);
     if (take.lines === undefined) throw new LinesRefusal('old_take', OLD_TAKE);
+    if (take.singerId === undefined) throw new Error(`the lead take of ${label} has lines but no singerId`);
+    if (take.singerId !== singerId) throw new LinesRefusal('other_singer', OTHER_SINGER);
     if (!isTakeFresh(song, take)) throw new LinesRefusal('section_changed', SECTION_CHANGED);
     const count = asSingError(() => currentLines(song, choice.section)).length;
     if (choice.indexes.length === 0) throw new Error(`planLines: no line chosen in ${label}`);

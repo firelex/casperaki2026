@@ -23,7 +23,7 @@ function takeOf(song: Song): AIArtifact {
   return {
     id: 't', kind: 'soulx-vocal', modelId: 'm', modelVersion: '1', output: { uri: 'x', sha256: 'b'.repeat(64) },
     attachedTo: { scope: 'segment', segment: SEG, instrument: 'Vocal' },
-    conditioning: { hashes: [sha(sectionCanonicalForLines(song, SEG, 'Vocal'))] }, lines, gainDb: 0,
+    conditioning: { hashes: [sha(sectionCanonicalForLines(song, SEG, 'Vocal'))] }, lines, gainDb: 0, singerId: 's1',
   } as unknown as AIArtifact;
 }
 
@@ -190,7 +190,7 @@ describe('staleLines', () => {
   });
 
   it('an old take keeps whole-section staleness', () => {
-    const { lines: _l, gainDb: _g, ...old } = take as AIArtifact & { lines?: unknown; gainDb?: unknown };
+    const { lines: _l, gainDb: _g, singerId: _s, ...old } = take as AIArtifact & { lines?: unknown; gainDb?: unknown; singerId?: unknown };
     const oldTake = { ...old, conditioning: { hashes: [vocalTakeFingerprint(written, SEG, 'Vocal')] } } as unknown as AIArtifact;
     expect(isTakeFresh(written, oldTake)).toBe(true);
     const l1 = lines[1]!;
@@ -239,15 +239,16 @@ describe('applySungVocals with line takes (the brain stores each sung line on it
     uri: `vocal-take:${String(index).repeat(64)}.wav`, sha256: String(index).repeat(64), startSample: index * 24000, sampleRate: 24000,
   }));
   const take = (segment: string): SungTake => ({
-    segment, track: 'Vocal', kind: 'soulx-vocal', sha256: 'c'.repeat(64), durationSeconds: 30, modelId: 'm', modelVersion: '1', lines: recorded, gainDb: -3.25,
+    segment, track: 'Vocal', kind: 'soulx-vocal', sha256: 'c'.repeat(64), durationSeconds: 30, modelId: 'm', modelVersion: '1', lines: recorded, gainDb: -3.25, singerId: 's1',
   });
   const melody = Object.fromEntries([c1, c2].map((c) => [c, leadSungNotes(written, c).notes.map((n) => ({ ...n, phonemes: [...n.phonemes] }))]));
   const song = applySungVocals(written, { melody, takes: [take(c1), take(c2)] }, { partial: true, keepWritten: true });
   const art = (c: string) => song.aiArtifacts.find((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === c && a.attachedTo.instrument === 'Vocal')!;
 
-  it('writes the lines and the gain onto the take, with the section fingerprint without the lead notes', () => {
+  it('writes the lines, the gain and the singer onto the take, with the section fingerprint without the lead notes', () => {
     expect(art(c1).lines).toEqual(recorded);
     expect(art(c1).gainDb).toBe(-3.25);
+    expect(art(c1).singerId).toBe('s1');
     expect(art(c1).conditioning!.hashes![0]).toBe(sectionFingerprintForLines(song, c1, 'Vocal'));
     expect(art(c1).conditioning!.hashes![0]).toBe(sha(sectionCanonicalForLines(song, c1, 'Vocal')));
     expect(isTakeFresh(song, art(c1))).toBe(true);
@@ -257,22 +258,28 @@ describe('applySungVocals with line takes (the brain stores each sung line on it
   it('a reused section (chorus sung once) carries the same lines and gain, and none of its lines is stale', () => {
     expect(art(c2).lines).toEqual(recorded);
     expect(art(c2).gainDb).toBe(-3.25);
+    expect(art(c2).singerId).toBe('s1');
     expect(isTakeFresh(song, art(c2))).toBe(true);
     expect(staleLines(song, art(c2)).stale).toEqual([]);
   });
 
   it('a take without lines keeps the whole-section fingerprint', () => {
-    const { lines: _l, gainDb: _g, ...plain } = take(c1);
+    const { lines: _l, gainDb: _g, singerId: _s, ...plain } = take(c1);
     const out = applySungVocals(written, { melody: { [c1]: melody[c1]! }, takes: [plain] }, { partial: true, keepWritten: true });
     const a = out.aiArtifacts.find((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === c1)!;
     expect(a.lines).toBeUndefined();
     expect(a.gainDb).toBeUndefined();
+    expect(a.singerId).toBeUndefined();
     expect(a.conditioning!.hashes![0]).toBe(vocalTakeFingerprint(out, c1, 'Vocal'));
   });
 
-  it('refuses lines without their gain, and lines on a backing take', () => {
+  it('refuses lines without their gain or singer, a singer without lines, and lines on a backing take', () => {
     const { gainDb: _g, ...noGain } = take(c1);
     expect(() => applySungVocals(written, { melody: { [c1]: melody[c1]! }, takes: [noGain] }, { partial: true, keepWritten: true })).toThrow(/gainDb/u);
+    const { singerId: _s, ...noSinger } = take(c1);
+    expect(() => applySungVocals(written, { melody: { [c1]: melody[c1]! }, takes: [noSinger] }, { partial: true, keepWritten: true })).toThrow(/singerId/u);
+    const { lines: _l, gainDb: _g2, ...singerOnly } = take(c1);
+    expect(() => applySungVocals(written, { melody: { [c1]: melody[c1]! }, takes: [singerOnly] }, { partial: true, keepWritten: true })).toThrow(/singerId but no lines/u);
     const backing = { ...take(c1), track: 'Backing vocals 1' };
     expect(() => applySungVocals(written, { melody: { [c1]: melody[c1]! }, takes: [backing] }, { partial: true, keepWritten: true })).toThrow(/lines/u);
   });

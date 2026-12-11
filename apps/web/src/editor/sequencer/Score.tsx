@@ -306,7 +306,7 @@ export function Score<N extends ScoreNote>({
     for (const ev of eventsInRanges(timings.current, greyRanges, bpm)) {
       for (const group of ev.elements ?? []) for (const e of group) if (!e.classList.contains('abcjs-rest')) e.classList.add(STALE);
     }
-  }, [greyRanges, bpm, abc, oneLine, staffWidth]);
+  }, [greyRanges, bpm, abc, oneLine, staffWidth, draggable]);
 
   // The detail view's cursor: drawn again when it moves or the score is engraved again (a new line each time).
   useEffect(() => {
@@ -323,7 +323,7 @@ export function Score<N extends ScoreNote>({
     mark.setAttribute('y1', String(ev.top - 6));
     mark.setAttribute('y2', String(ev.top + ev.height + 6));
     mark.style.display = '';
-  }, [cursorBeat, bpm, abc, oneLine, staffWidth]);
+  }, [cursorBeat, bpm, abc, oneLine, staffWidth, draggable]);
 
   return (
     <div className={oneLine ? 'px-4 py-2' : 'p-4'}>
