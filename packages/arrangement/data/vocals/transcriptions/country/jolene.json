@@ -8,6 +8,39 @@
   "timeSignature": "4/4",
   "tempo": 110,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 22,
+      "key": "C#m",
+      "notes": "Opens directly with the refrain after the pickup. Includes the written space between title statements and the lead-in to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 20,
+      "notes": "First printed lyric at the forward repeat, through the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 20,
+      "notes": "Second printed lyric, through the second ending and its backward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 20,
+      "notes": "Third printed lyric, ending at D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 20,
+      "notes": "Return to the segno for sixteen bars, then finish the title refrain in the four-bar coda cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 7,
+      "notes": "Two closing title calls and the final written rest."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

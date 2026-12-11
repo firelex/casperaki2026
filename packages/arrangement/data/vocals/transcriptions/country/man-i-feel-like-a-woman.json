@@ -8,6 +8,107 @@
   "timeSignature": "4/4",
   "tempo": 100,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 7,
+      "notes": "Opening riff and spoken cue through the pickup into the first sung verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 7,
+      "notes": "First sung verse over the opening groove."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Opening riff returns before the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Contrasting buildup from the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Shared refrain and the full-meter part of the first-ending title tag."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short bar finishes the tag and starts the riff pickup."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "timeSignature": "4/4",
+      "notes": "Opening riff returns in full meter through the backward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Buildup returns from the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 17,
+      "notes": "Shared refrain and the two-bar second-ending title tag in full meter."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Contrasting instrumental passage ends at D.S. al Coda."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Return to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 17,
+      "notes": "Take the coda at its sign. The coda completes the sustained lyric and adds the full-meter title-tag bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short final title-tag bar."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "4/4",
+      "notes": "Full-meter riff leads into the last repeat."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Riff through the ending shared by passes one and two."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Second pass through the same ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 5,
+      "notes": "Third pass takes the alternate ending, with the last sung title tag."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
