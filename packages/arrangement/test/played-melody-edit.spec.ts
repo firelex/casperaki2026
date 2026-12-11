@@ -302,18 +302,19 @@ describe('every verse keeps its own words (review I2)', () => {
   });
 });
 
-describe('a sung section played over keeps its words for Refit (review M4)', () => {
-  it('the words the sung melody carried are recorded as the section\'s lyrics', () => {
-    const out = setLeadMelody(helloWorld, { sections: ['chorus1'], notes: NOTES.slice(0, 3) });
-    expect(writtenLyricsOf(inner(out) as Record<string, unknown>).chorus1).toEqual(['Hello world']);
-    const { song } = refitLyrics(out, ['chorus1']);
-    expect(lead(song, 'chorus1').map((n) => n.word)).toEqual(['Hel-', 'lo', 'World']);
+describe('a sung section played over records no written lyrics (M4 backed out)', () => {
+  const len = (song: Song, n: string) => song.songStructure.find((x) => x.name === n)!.bars.length;
+  const choruses = helloWorld.songStructure.map((s) => s.name).filter((n) => /^chorus/.test(n) && len(helloWorld, n) === len(helloWorld, 'chorus1'));
+
+  it('stores no written lyrics for it, and the Lyrics window then works on it', () => {
+    const out = setLeadMelody(helloWorld, { sections: choruses, notes: NOTES.slice(0, 3) });
+    expect(writtenLyricsOf(inner(out) as Record<string, unknown>)).toEqual({});
+    const typed = setLyricLines(out, 'chorus1', LYRICS.chorus);
+    expect(writtenLyricsOf(inner(typed) as Record<string, unknown>).chorus1).toEqual(LYRICS.chorus);
   });
 
-  it('recorded lyrics of a sung section stay as they were', () => {
-    const lines = ['Hold me now', ...LYRICS.chorus.slice(1)];
-    const withWords = { ...helloWorld, generator: { ...helloWorld.generator!, params: { ...helloWorld.generator!.params, params: { ...inner(helloWorld), lyrics: { chorus1: lines } } } } } as Song;
-    const out = setLeadMelody(withWords, { sections: ['chorus1'], notes: NOTES });
-    expect(writtenLyricsOf(inner(out) as Record<string, unknown>).chorus1).toEqual(lines);
+  it('Refit lyrics says to write lyrics first for it', () => {
+    const out = setLeadMelody(helloWorld, { sections: ['chorus1'], notes: NOTES });
+    refused(() => refitLyrics(out, ['chorus1']), 'no_lyrics');
   });
 });
