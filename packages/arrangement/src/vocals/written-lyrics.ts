@@ -350,12 +350,29 @@ function syllablesOf(words: readonly { p: Pronunciation }[]): SungSyllable[] {
   );
 }
 
-/** The line's syllables as spoken (each word's dictionary pronunciation, no notes to fit), for words put onto notes in
- *  order (a played melody, edits/played-melody.ts). An error naming the words the dictionary does not know. */
-export function spokenSyllables(text: string): SungSyllable[] {
-  const { words, unknown } = parseLine(text);
+/** The syllables of these lines for `notes` notes sung one syllable each in order (a played melody, which has no
+ *  lines of its own: edits/played-melody.ts): the words as a line check reads them (the sentence's stresses, the
+ *  always-short forms such as "ev-ry"), with as many sung short forms as fit the notes best, by the same cost as a line
+ *  fitted to its notes (planLine: half a point per short form, a point per spare note, one and a half per syllable too
+ *  many). An error naming the words the dictionary does not know. */
+export function syllablesForNotes(lines: readonly string[], notes: number): SungSyllable[] {
+  const words: ParsedWord[] = [];
+  const unknown: string[] = [];
+  for (const line of lines) {
+    const parsed = parseLine(line);
+    words.push(...parsed.words);
+    unknown.push(...parsed.unknown);
+  }
   if (unknown.length > 0) throw new Error(`words not in the pronunciation dictionary: ${unknown.join(', ')}`);
-  return syllablesOf(words);
+  const shortenable = words.filter((w) => w.short).length;
+  let best: { syllables: SungSyllable[]; cost: number } | undefined;
+  for (let k = 0; k <= shortenable; k++) {
+    const syllables = syllablesOf(variant(words, k));
+    const diff = syllables.length - notes;
+    const cost = k * 0.5 + Math.abs(diff) * (diff > 0 ? 1.5 : 1);
+    if (!best || cost < best.cost) best = { syllables, cost };
+  }
+  return best!.syllables;
 }
 
 /** The words split into their syllables as the dictionary has them ("sun·rise on my street"). */
