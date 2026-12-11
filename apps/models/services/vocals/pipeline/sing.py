@@ -234,8 +234,8 @@ def run(params: dict, out_dir, job):
     # A backing take is the lead re-pitched: as long as its lead's.
     by_tag_tail = {i["tag"]: i["tail_beats"] if i["track"] == LEAD_TRACK else i["lead"]["tail_beats"] for i in p["leads"] + p["backings"]}
     for item in p["leads"] + p["backings"]:
-        # Kept to the last phrase's end and its release (render_phrase.RELEASE_FADE_S).
-        seconds = item["bars"] * bar_s + by_tag_tail[item["tag"]] * bar_s / 4 + rp.RELEASE_FADE_S
+        # Kept to the last phrase's end and its stop (render_phrase.END_RAMP_S).
+        seconds = item["bars"] * bar_s + by_tag_tail[item["tag"]] * bar_s / 4 + rp.END_RAMP_S
         written = {}
         for v in versions:
             x = chained[item["tag"], v]

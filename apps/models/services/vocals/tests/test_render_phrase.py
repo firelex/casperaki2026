@@ -36,13 +36,14 @@ def test_a_line_s_tempo_needs_notes():
         rp.line_bpm([], 120)
 
 
-def test_release_fades_over_250ms():
+def test_a_line_stops_in_10ms_against_a_click():
+    assert rp.END_RAMP_S == 0.01
     a = sine(2.0)
-    y = rp.release(a, SR, 1.0, 0.25)
-    assert abs(len(y) - int(1.25 * SR)) <= 1
+    y = rp.release(a, SR, 1.0, rp.END_RAMP_S)
+    assert abs(len(y) - int(1.01 * SR)) <= 1
     assert np.array_equal(y[: SR], a[: SR])
     peak = db(a[: SR])
-    assert db(y[-int(0.005 * SR):]) < peak - 60
+    assert abs(float(y[-1])) < 1e-3  # down to silence at the line's end
 
 
 def test_release_needs_the_audio_to_reach_the_fade_end():
@@ -162,14 +163,15 @@ def test_sing_slow_song_is_not_stretched(monkeypatch):
     assert len(y) == int((4 * 4 * 60 / 90 + soulx.TAIL_S) * SR)
 
 
-def test_sing_ends_every_phrase_in_a_release():
+def test_sing_plays_every_phrase_to_its_end_then_stops_without_a_fade():
+    """Owner 2026-12-11: "we need to play every line until its end or shorten it so it fits, but we can't fade"."""
     bpm, bars = 118.0, 8
     notes = [n(0.0, 1.0), n(1.0, 2.0), n(16.0, 1.0), n(17.0, 2.0)]
     y = stub_singer().sing(notes, bpm, bars, "verse1")
     beat = 60 / bpm
-    # Phrase 1's last note is written to beat 3 and sung on (coda) to beat 4; it has faded 0.25 s later.
-    after = y[int((4 * beat + 0.26) * SR): int((4 * beat + 0.5) * SR)]
-    assert np.max(np.abs(after)) < 1e-3
+    # Phrase 1's last note is written to beat 3 and sung on (coda) to beat 4: full up to its end, silent 20 ms later.
+    assert db(y[int((4 * beat - 0.06) * SR): int((4 * beat - 0.01) * SR)]) > db(y[int(1.0 * beat * SR): int(2.0 * beat * SR)]) - 3
+    assert np.max(np.abs(y[int((4 * beat + 0.02) * SR): int((4 * beat + 0.5) * SR)])) < 1e-3
 
 
 def test_sing_compresses_the_last_note_before_the_next_section(monkeypatch):

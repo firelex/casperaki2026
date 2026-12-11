@@ -244,8 +244,8 @@ class Singer:
                     raise RuntimeError(f"{section}: {len(by_tempo[sung])} phrases at {sung:.0f} bpm, {len(at_song)} at the song's tempo")
             ps_ = by_tempo[sung]
             p = ps_[k]
-            fade = rp.RELEASE_FADE_S * bpm / sung  # at sung tempo: RELEASE_FADE_S once stretched back
-            # The phrase, then RELEASE_ROOM_S of rest for its release.
+            fade = rp.END_RAMP_S * bpm / sung  # at sung tempo: END_RAMP_S once stretched back
+            # The phrase, then RELEASE_ROOM_S of rest, so the audio reaches past its end.
             duration, phoneme = [*p["duration"], rp.RELEASE_ROOM_S], [*p["phoneme"], "<SP>"]
             pitch, kind = [*p["pitch"], 0], [*p["type"], 1]
             # The warm-up: the line's own lead rest made WARM_UP_S long, the extra cut off after singing.

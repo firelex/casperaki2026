@@ -146,10 +146,10 @@ def test_a_whole_run_with_the_models_stubbed(tmp_path, monkeypatch):
         ("chorus1", "Backing vocals 1", "soulx-vocal")]
     assert job.steps[-1][1] == [f for t in out["takes"] for f in (t["file"], *t["variants"].values())]
     verse, _ = sf.read(tmp_path / out["takes"][0]["file"], always_2d=True)
-    assert verse.shape[0] == int((4.0 + 0.5 + rp.RELEASE_FADE_S + levels.FADE_S) * 44100)  # a beat (0.5 s) past the bar line, then the release
+    assert verse.shape[0] == int((4.0 + 0.5 + rp.END_RAMP_S + levels.FADE_S) * 44100)  # a beat (0.5 s) past the bar line, then the release
     takes = {t["track"]: sf.read(tmp_path / t["file"], always_2d=True) for t in out["takes"] if t["segment"] == "chorus1"}
     for x, rate in takes.values():
-        assert rate == 44100 and x.shape == (int((4.0 + rp.RELEASE_FADE_S + levels.FADE_S) * 44100), 2)
+        assert rate == 44100 and x.shape == (int((4.0 + rp.END_RAMP_S + levels.FADE_S) * 44100), 2)
     lead, back = takes["Vocal"][0], takes["Backing vocals 1"][0]
     assert 20 * np.log10(levels.loud(back) / levels.loud(lead)) == pytest.approx(-9, abs=0.05)
     assert sf.info(tmp_path / out["takes"][0]["file"]).subtype == "FLOAT"

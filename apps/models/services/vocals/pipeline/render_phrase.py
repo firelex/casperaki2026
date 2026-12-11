@@ -8,11 +8,13 @@
   under 0.25 s, a little worse over 0.45 s. The line is stretched back to the song's tempo with pitch kept
   (Signalsmith Stretch).
 - SoulX holds a phrase's last sound as long as its score lasts and never releases on its own (measured 2026-12-05:
-  still voiced at the end of 3 s of room). Every phrase therefore ends at its last note's written end with a
-  RELEASE_FADE_S raised-cosine fade (owner: "release sounds right").
-- When the next phrase starts before that release would end, the last note is time-compressed (pitch kept, the word
-  and its final consonant whole) so note and release end where the next phrase starts; never below
-  MIN_LAST_NOTE_FACTOR of its length (owner 2026-12-05: stretching beats fading, which could lose a final "s").
+  still voiced at the end of 3 s of room). Every phrase therefore ends at its last note's written end (which holds the
+  word's coda and its own final "s" note, pipeline.soulx), sung whole, then stops with END_RAMP_S only to keep it from
+  clicking. No fade (owner 2026-12-11: "we need to play every line until its end or shorten it so it fits, but we
+  can't fade"; the 250 ms fade from 2026-12-05 took the end of "place"'s "s").
+- When the next phrase starts before that end, the last note is time-compressed (pitch kept, the word and its final
+  consonant whole) so the line ends where the next phrase starts; never below MIN_LAST_NOTE_FACTOR of its length
+  (owner 2026-12-05: stretching beats fading, which could lose a final "s").
 """
 from __future__ import annotations
 
@@ -21,8 +23,8 @@ import python_stretch as ps
 
 LINE_SYLLABLE_S = 0.4  # a line's median syllable, as sung
 MIN_SING_BPM = 70.0
-RELEASE_FADE_S = 0.25  # at song tempo
-RELEASE_ROOM_S = 0.6  # rest SoulX is given after a phrase, at sung tempo: room for the fade
+END_RAMP_S = 0.01  # at song tempo: a line's stop, against a click; not a fade
+RELEASE_ROOM_S = 0.6  # rest SoulX is given after a phrase, at sung tempo: audio past its end
 MIN_LAST_NOTE_FACTOR = 0.6  # tightening's limit (pipeline.tighten MIN_FACTOR)
 STRETCH_CONTEXT_S = 0.05  # audio either side of a compressed note fed to the stretch with it
 
@@ -37,7 +39,7 @@ def line_bpm(beats, bpm: float) -> float:
 
 
 def release(audio: np.ndarray, sr: int, written_end_s: float, fade_s: float) -> np.ndarray:
-    """The audio cut at written_end_s + fade_s, fading out (raised cosine) from written_end_s."""
+    """The audio cut at written_end_s + fade_s, ramped down (raised cosine) from written_end_s: END_RAMP_S, against a click."""
     i0, i1 = int(round(written_end_s * sr)), int(round((written_end_s + fade_s) * sr))
     if len(audio) < i1:
         raise ValueError(f"release: the phrase is {len(audio) / sr:.3f} s, its release needs {i1 / sr:.3f} s")

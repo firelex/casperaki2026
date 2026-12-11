@@ -148,7 +148,7 @@ def test_a_section_last_phrase_is_sung_into_the_room_before_the_next_section():
 def test_every_phrase_ends_on_a_rest_so_its_last_sound_is_sung(monkeypatch):
     """Owner 2026-11-28: the test line's "voice" was cut off before its "ce". SoulX sings exactly as long as its score:
     every phrase is given render_phrase.RELEASE_ROOM_S of rest after it, and the take keeps the phrase to its last
-    note's end plus a release (render_phrase.RELEASE_FADE_S; the slower singing is off at this tempo)."""
+    note's end plus its stop (render_phrase.END_RAMP_S; the slower singing is off at this tempo)."""
     import numpy as np
 
     seen = []
@@ -183,7 +183,7 @@ def test_every_phrase_ends_on_a_rest_so_its_last_sound_is_sung(monkeypatch):
     last = seen[1]
     written_end = 4.0 - soulx.WARM_UP_S + sum(float(x) for x in last["duration"].split()[:-1])  # SoulX had the 1 s warm-up
     assert np.abs(out[int((written_end - 0.05) * 100)]) > 0
-    assert np.all(out[int((written_end + rp.RELEASE_FADE_S + 0.02) * 100):] == 0)
+    assert np.all(out[int((written_end + rp.END_RAMP_S + 0.02) * 100):] == 0)
 
 
 def test_each_phrase_carries_its_lyrics_for_the_word_check():
