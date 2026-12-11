@@ -147,7 +147,8 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     hugeMoves: 0.03,
     // 0.5 since 2026-12-11: with the stress pushes (recut.ts STRESS_PUSHES_PARAM) a chorus line takes an earlier line's
     // rhythm only where its own stresses fit it (owner: "we don't want wrong stresses"), so fewer choruses repeat.
-    chorusRepeats: 0.5,
+    // since 2026-12-11 lyrics keep the melody's shape and the words choose only its rhythm (owner): measured 0.517 over 16 songs.
+    chorusRepeats: 0.56,
     sharedChorusBars: 0.08,
     endsOnTonicRoot: 0.1,
     endsOnDominant: 0.25,
@@ -178,7 +179,8 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, number>>>> = {
     hugeMoves: 0.09,
     // 0.5 since 2026-12-11: with the stress pushes (recut.ts STRESS_PUSHES_PARAM) a chorus line takes an earlier line's
     // rhythm only where its own stresses fit it (owner: "we don't want wrong stresses"), so fewer choruses repeat.
-    chorusRepeats: 0.5,
+    // since 2026-12-11 lyrics keep the melody's shape and the words choose only its rhythm (owner): measured 0.534 over 16 songs.
+    chorusRepeats: 0.58,
     sharedChorusBars: 0.12,
     endsOnTonicRoot: 0.15,
     endsOnDominant: 0.25,

@@ -657,16 +657,17 @@ export function applyLyricsFirst(working: Song, marked: LyricsByType, opts: { re
       if (lines.length * LINE_BARS !== bars) throw new TrackEditError(400, 'line_count', `The ${part} needs ${bars / LINE_BARS} lines (one per ${LINE_BARS} bars), not ${lines.length}.`);
     }
     if (isChosenType(shown, type)) {
-      // Words, new or edited, keep the melody: its shape, and the rhythm it has (the pattern its words were cut from,
-      // else its own notes), cut to the words; a line with an earlier line's words takes that line's notes (owner
-      // 2026-12-11: "We should never have to choose again").
+      // Words, new or edited, keep the melody's shape (owner 2026-12-11: "We should never have to choose again"); a line
+      // with an earlier line's words takes that line's notes. Edited words keep the rhythm they were cut from (the
+      // pattern its words were cut from, else the melody's own notes); new words have their stresses choose among it and
+      // the type's usual rhythms (owner 2026-12-11: "if the stress pattern doesn't work, it sounds odd").
       const now = Object.values(chosenOfType(generatorParams(generated), type))[0];
       if (!now) throw new Error(`lyrics first: the song has no chosen ${type} melody to keep`);
       const source = recutOfType(stored, type)?.source ?? notesAsPrecedent(now.rhythm, now.bars, now.notes);
       const again = withChosenAgain(base, generated, type, {
         bars,
         parts: parts.map((part) => ({ part, lines: lyrics[part]! })),
-        keep: { shape: now.shape, source },
+        keep: { shape: now.shape, source, otherRhythms: opts.keepMelody !== true },
         stream: `vocals/catchy/${type}/words/${parts.map((part) => lyrics[part]!.join('/')).join('/')}`,
       });
       base = again.params;

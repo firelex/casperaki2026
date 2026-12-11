@@ -334,8 +334,9 @@ export interface ChooseRequest {
   readonly parts: readonly Part[];
   /** The chosen chorus; not for the chorus itself. */
   readonly chorus?: { readonly mean: number; readonly peak: number };
-  /** Only the other half is drawn again: a chosen melody's shape kept where it was, or the laid rhythm of each part, or the rhythm to cut to new words. */
-  readonly keep?: { readonly shape?: Shape; readonly laid?: Readonly<Record<string, LaidRhythm>>; readonly rhythmId?: string; readonly source?: Precedent };
+  /** Only the other half is drawn again: a chosen melody's shape kept where it was, or the laid rhythm of each part, or the rhythm to cut to new words
+   *  (`otherRhythms`: that rhythm and the type's usual candidates, the words' stresses choosing among them). */
+  readonly keep?: { readonly shape?: Shape; readonly laid?: Readonly<Record<string, LaidRhythm>>; readonly rhythmId?: string; readonly source?: Precedent; readonly otherRhythms?: boolean };
   /** Melodies it must differ from. */
   readonly not?: ChosenMelodies;
   /** The rng fork. */
@@ -393,7 +394,8 @@ export function chooseMelody(r: ChooseRequest): Chosen {
   if (r.keep?.laid) rhythms = [{ id: r.keep.rhythmId ?? 'kept', parts: r.keep.laid, wordFit: 0 }];
   else {
     rhythms = [];
-    for (const p of r.keep?.source ? [r.keep.source] : whole ?? rhythmsFor(ctx, type, bars, rng.fork('rhythms'))) {
+    const candidates = r.keep?.source ? [r.keep.source, ...(r.keep.otherRhythms ? rhythmsFor(ctx, type, bars, rng.fork('rhythms')) : [])] : whole ?? rhythmsFor(ctx, type, bars, rng.fork('rhythms'));
+    for (const p of candidates) {
       try {
         rhythms.push(layRhythm(ctx, type, p, bars, r.parts, form, weights));
       } catch (err) {

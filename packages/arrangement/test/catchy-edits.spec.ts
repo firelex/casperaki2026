@@ -48,10 +48,10 @@ describe('lyrics on a catchy song', () => {
     expect(orchestrate(generatorParams(written)).arrangement['chorus1']!.overrides['Vocal']).toEqual(written.arrangement['chorus1']!.overrides['Vocal']);
   });
 
-  it('writing lyrics keeps every melody its shape and rhythm; writing them again too (owner 2026-12-11)', () => {
+  it('writing lyrics keeps every melody its shape, the words choosing its rhythm; writing them again too (owner 2026-12-11)', () => {
     const kept = (s: Song) => {
-      const chosen = (generatorParams(s).params as { chosenMelodies: Record<string, { shape: unknown; rhythm: string }> }).chosenMelodies;
-      return Object.fromEntries(Object.entries(chosen).map(([part, m]) => [segmentTypeOf(part), JSON.stringify([m.shape, m.rhythm])]));
+      const chosen = (generatorParams(s).params as { chosenMelodies: Record<string, { shape: unknown }> }).chosenMelodies;
+      return Object.fromEntries(Object.entries(chosen).map(([part, m]) => [segmentTypeOf(part), JSON.stringify(m.shape)]));
     };
     expect(kept(written)).toEqual(kept(song));
     const again = applyLyricsFirst(written, { ...words(written), chorus: words(written)['chorus']!.map((_, k) => ['Never let me go tonight', 'Dancing on the edge of time', 'Hold me now and hold me tight', 'I will make you mine'][k % 4]!) });
@@ -72,15 +72,15 @@ describe('lyrics on a catchy song', () => {
     expect(same).toBeGreaterThanOrEqual(11);
   });
 
-  it('the title line comes back on the same notes and rhythm, sung in one go; the chorus is one hook, pitch and rhythm', () => {
+  it('the title line comes back on the same notes and rhythm, sung in one go; the chorus keeps its hook', () => {
     let same = 0;
     let whole = 0;
     let of = 0;
     for (const genre of ['casperakiPop', 'brightPop', 'edm', 'organicVibes', 'rock', 'ballad']) for (let i = 0; i < 4; i++) {
       const s = make(genre, `title${i}`, genre === 'ballad' ? 76 : 118);
       const w = applyLyricsFirst(s, { ...words(s), chorus: words(s)['chorus']!.map((_, k) => (k % 4 === 3 ? 'Hold me till the light' : 'Stay until the sunrise')) });
-      const melody = (generatorParams(w).params as { chosenMelodies: Record<string, { shape: { id: string }; rhythm: string }> }).chosenMelodies['chorus']!;
-      expect(melody.rhythm).toBe(melody.shape.id);
+      // The chorus keeps its hook's tune; its rhythm is the one its words' stresses fit best (owner 2026-12-11), not
+      // necessarily the hook's own.
       const all = notes(w, first(w, 'chorus'));
       const [a, b, c] = lyricLines(w.arrangement[first(w, 'chorus')]!.overrides['Vocal']!.bars!).slice(0, 3).map((line, k) =>
         line.map((x) => ({ at: x.start - k * 8, end: x.start - k * 8 + x.duration, midi: all.find((n) => Math.abs(n.start - x.start) < 1e-6)!.note })));
