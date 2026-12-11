@@ -7,6 +7,111 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 5,
+      "notes": "Opening stanza begins with a vocal pickup late in the first written bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short first stanza cadence."
+    },
+    {
+      "type": "Verse",
+      "bars": 5,
+      "timeSignature": "4/4",
+      "notes": "Second opening stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short second stanza cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "4/4",
+      "notes": "Piano turnaround leading into the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5,
+      "notes": "First printed lyric from the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short sung cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "timeSignature": "4/4",
+      "notes": "Piano buildup with the chorus pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "First title refrain from the C-major downbeat."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting narrative passage, including the pickup back into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Expanded title refrain through the To Coda mark, passed on the first visit."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 5,
+      "notes": "Piano turnaround ending at D.S. al Coda."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5,
+      "notes": "Second printed lyric from the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short sung cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "timeSignature": "4/4",
+      "notes": "Return of the piano buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Alternate printed lyric over the same title refrain."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Second printed lyric of the contrasting passage."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Expanded refrain. Take the coda at its sign this time."
+    },
+    {
+      "type": "Outro",
+      "bars": 13,
+      "notes": "Coda begins with a held title note, then adds a forgiveness verse and closing title tags."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

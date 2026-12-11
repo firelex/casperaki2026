@@ -7,6 +7,58 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 76,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano introduction."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First printed verse at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Eight common bars plus the first ending's sung resolution."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "First-ending piano turnaround before the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed verse at the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Eight common bars plus the seven-bar second ending with the sustained title lyric."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "notes": "New sung melody after the second ending, with a pickup from the preceding bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First pass at the new repeat, including the three-bar first ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second pass with the alternate ending, leading into the title coda."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Extended title coda with sustained voice and piano resolution."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

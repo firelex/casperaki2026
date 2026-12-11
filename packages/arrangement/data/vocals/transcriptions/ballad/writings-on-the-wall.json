@@ -8,6 +8,59 @@
   "timeSignature": "4/4",
   "tempo": 64,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "key": "Fm",
+      "notes": "Piano introduction."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Opening vocal stanza."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Contrasting buildup with the refrain pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Seven shared bars and the two-bar first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Buildup returns with the alternate lyric where printed."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "notes": "Seven shared bars, second ending and written-out title resolution."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 5,
+      "notes": "Piano turnaround with the final refrain pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Expanded last refrain, including the freely sung title cadence over the last two bars."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

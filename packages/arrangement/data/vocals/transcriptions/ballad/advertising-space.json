@@ -7,6 +7,53 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 112,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 12,
+      "notes": "Written accompaniment under the score's vocal ad lib marking."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First pass through the two opening stanzas."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Contrasting buildup on A minor, D minor and F."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Refrain from the segno through the backward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed lyric at the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second printed lyric over the same buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Refrain through the repeat barline on the second pass."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 16,
+      "notes": "Accompaniment with wordless vocal entries, ending at D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Thirteen bars from the segno and two bars in the coda. Use the D.S. lyric and take the coda at its sign."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

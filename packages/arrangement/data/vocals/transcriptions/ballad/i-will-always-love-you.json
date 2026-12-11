@@ -7,6 +7,55 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 68,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 8,
+      "key": "Ab",
+      "notes": "Unaccompanied opening marked freely. The initial pickup is outside the count."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "First accompanied refrain and the turnaround into the next verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second vocal stanza."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Returning refrain, with the sax melody entering under the held vocal."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Sax passage over the verse harmony."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Last sung stanza after the sax passage."
+    },
+    {
+      "type": "Other",
+      "bars": 1,
+      "notes": "Unaccompanied drum and vocal pickup into the key change."
+    },
+    {
+      "type": "Chorus",
+      "bars": 13,
+      "key": "Bb",
+      "notes": "Expanded final refrain up a whole step, through the freely sung cadence."
+    },
+    {
+      "type": "Outro",
+      "bars": 5,
+      "notes": "Quiet vocal tags and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

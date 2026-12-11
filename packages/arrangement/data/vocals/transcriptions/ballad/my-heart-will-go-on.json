@@ -7,6 +7,59 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 9,
+      "notes": "Instrumental theme, including the short printed opening pickup bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Two strophes of the opening melody."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "First refrain starts at the segno. Its final word lands at the start of the instrumental passage."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Instrumental theme returns before the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Two later strophes. D.S. al Coda at the end of the following turnaround."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "One-bar turnaround with the D.S. al Coda instruction."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Return to the segno and jump at To Coda before the sustained landing emphasized in the coda."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Coda completes the held vocal and continues the instrumental theme before the modulation."
+    },
+    {
+      "type": "Chorus",
+      "bars": 17,
+      "key": "Ab",
+      "notes": "Final sung refrain in A-flat, with a changed vocal entrance and an extended ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 8,
+      "notes": "Decrescendo through the piano outro and final wordless vocal, closing with fermatas."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

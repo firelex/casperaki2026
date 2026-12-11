@@ -7,6 +7,64 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 51,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "timeSignature": "2/2",
+      "notes": "Four-bar piano introduction, marked slowly in two."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First lyric at the forward repeat, including the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed lyric takes the second ending."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Begins at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Two vocal-hook phrases through the To Coda mark. Continue to the next verse on this visit."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Third written-out verse. D.S. al Coda sends the singer back to the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Return to the buildup at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return of the hook, then jump to the coda."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Coda reprises the opening verse, with a changed ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Two further hook phrases."
+    },
+    {
+      "type": "Outro",
+      "bars": 11,
+      "notes": "New closing lyrics over the hook pattern, with the vocal release and two piano-only bars."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

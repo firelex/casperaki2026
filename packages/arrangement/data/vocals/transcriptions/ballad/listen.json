@@ -7,6 +7,64 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 62,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Opening sung statement introduces the melody."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "First printed lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "key": "D",
+      "notes": "Contrasting buildup moves into a two-sharp key signature."
+    },
+    {
+      "type": "Chorus",
+      "bars": 10,
+      "key": "B",
+      "notes": "Return to the opening key. Eight shared bars followed by the two-bar first ending and verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Second lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "key": "D",
+      "notes": "Second printed lyric of the contrasting buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "key": "B",
+      "notes": "Eight shared bars followed by the shortened second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "key": "D",
+      "notes": "Contrasting passage after the second ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "key": "B",
+      "notes": "Written-out reprise of the opening figure with altered vocal treatment."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Expanded final title statement and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

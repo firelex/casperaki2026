@@ -7,6 +7,58 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Two opening stanzas."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 7,
+      "notes": "Buildup from the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "First refrain through the bar of rest after the To Coda mark."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second written-out verse, ending at D.S. al Coda."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 7,
+      "notes": "Return to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Take the coda at the end of the title cadence."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 9,
+      "notes": "Wordless coda opening and the rest before the contrasting lyric."
+    },
+    {
+      "type": "Bridge",
+      "bars": 11,
+      "notes": "Contrasting repeated lyric and its expanded close."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two consecutive statements of the main refrain."
+    },
+    {
+      "type": "Outro",
+      "bars": 9,
+      "notes": "Instrumental reprise and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

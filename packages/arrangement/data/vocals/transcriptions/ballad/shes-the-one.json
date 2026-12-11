@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 78,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 5,
+      "notes": "Opening piano figure, including the first vocal pickup in the last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "First printed lyric at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Two statements of the title phrase. The first ending supplies the pickup back to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Second printed lyric at the forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Shorter return of the refrain using the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting passage starting on E-flat."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Written-out return of the verse melody with two printed lyrics."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Refrain through its first ending, before the repeat to the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Return to the forward repeat and the contrasting passage."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Second printed lyric of the returning verse."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Refrain with the second ending this time."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 15,
+      "notes": "Written-out extensions of the title phrase."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Accompaniment tail and the final title tag, marked ritardando."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

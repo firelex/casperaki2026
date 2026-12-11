@@ -7,6 +7,87 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 67,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano arpeggios. First verse picks up in the fourth bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Three phrases over the same arpeggiated harmony."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Contrasting buildup into the held ending."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Short bar completes the held lead-in."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "timeSignature": "4/4",
+      "notes": "First title refrain with an additional title response. Pass To Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "Brief measure completes the final sustained word."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "timeSignature": "4/4",
+      "notes": "One bar of piano leads into the second verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second written-out verse."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 5,
+      "notes": "Return of the buildup. D.S. al Coda follows."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno for six bars, followed by two bars at the coda."
+    },
+    {
+      "type": "Bridge",
+      "bars": 5,
+      "notes": "Contrasting sung passage before the final forward repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final refrain takes the first ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Repeat of the final refrain, taking the second ending."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2,
+      "notes": "A last statement of the closing line."
+    },
+    {
+      "type": "Outro",
+      "bars": 3,
+      "notes": "Arpeggiated piano cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

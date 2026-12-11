@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 108,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano introduction, with the first vocal pickup in its last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First sung stanza before the repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second stanza at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 7,
+      "notes": "First buildup with the chorus pickup late in the last bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First refrain starts at the segno. Take the first ending back to the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Alternate lyric after the repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 7,
+      "notes": "Second printed lyric of the buildup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return of the refrain, taking the second ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Follow-on refrain with changed lyrics. Pass To Coda on this visit."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting vocal passage. D.S. al Coda at the end."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the segno and take the second ending into the follow-on refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "Follow-on refrain through the To Coda mark."
+    },
+    {
+      "type": "Outro",
+      "bars": 18,
+      "notes": "Coda completes the preceding vocal phrase and adds extended sung ad libs."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

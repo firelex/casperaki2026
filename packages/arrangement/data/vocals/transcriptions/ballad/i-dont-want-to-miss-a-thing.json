@@ -7,6 +7,75 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 68,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Instrumental introduction. First vocal pickup is in the final bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 6,
+      "notes": "First narrative stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "First buildup to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 7,
+      "notes": "First refrain. Pass the To Coda mark on the first visit and complete the title line."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "Turnaround with the second verse pickup."
+    },
+    {
+      "type": "Verse",
+      "bars": 6,
+      "notes": "Second written-out stanza."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 2,
+      "notes": "Shorter buildup before the D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Return to the segno. Jump at To Coda after the sixth bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 1,
+      "timeSignature": "2/4",
+      "notes": "The short first coda bar completes the title cadence and sets up the bridge."
+    },
+    {
+      "type": "Bridge",
+      "bars": 9,
+      "timeSignature": "4/4",
+      "notes": "Full meter returns. Contrasting sung bridge and the vocal lead-in to the last refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "First statement of the final refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 6,
+      "notes": "Repeated last refrain with a change in harmony."
+    },
+    {
+      "type": "Outro",
+      "bars": 6,
+      "notes": "Printed repeat unit under the final sustained vocal and instrumental tail. The score directs an ad libitum repeat and fade."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

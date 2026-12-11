@@ -7,6 +7,74 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 96,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "timeSignature": "6/4",
+      "notes": "Guitar-pattern introduction in the opening meter."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "First verse in the opening meter."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "timeSignature": "4/4",
+      "notes": "Meter changes at the buildup. Includes the pickup bar into the refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "First written-out refrain."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "timeSignature": "6/4",
+      "notes": "Second verse returns to the opening meter."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 9,
+      "timeSignature": "4/4",
+      "notes": "Second buildup and refrain pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 11,
+      "notes": "Returning refrain with the expanded closing phrase."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Contrasting half-note vocal phrasing."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Reprise of earlier verse lyrics in four, with the refrain pickup in the last bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 13,
+      "notes": "Final expanded refrain."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "timeSignature": "6/4",
+      "notes": "Opening accompaniment figure returns."
+    },
+    {
+      "type": "Outro",
+      "bars": 2,
+      "timeSignature": "4/4",
+      "notes": "Short closing vocal tag and held tonic."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

@@ -8,6 +8,78 @@
   "timeSignature": "4/4",
   "tempo": 76,
   "noBridge": true,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Opening piano chord pattern."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano pattern resumes at the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First printed stanza, including its two four-line phrases and the subsequent pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "First refrain through the shared bars before the first ending."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2,
+      "notes": "First ending begins with the sung title response."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 3,
+      "notes": "Piano turnaround closes the first ending and takes the backward repeat."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano pattern at the return to the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed stanza."
+    },
+    {
+      "type": "Chorus",
+      "bars": 9,
+      "notes": "Return of the refrain through the shared bars."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 2,
+      "notes": "Second ending supplies the alternate title response."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 6,
+      "notes": "Piano continuation, leading into the wordless vocal passage."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "First pass through the short wordless vocal and piano repeat."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Second pass through the marked repeat."
+    },
+    {
+      "type": "Outro",
+      "bars": 3,
+      "notes": "Last written-out wordless phrase and final tonic harmony."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
