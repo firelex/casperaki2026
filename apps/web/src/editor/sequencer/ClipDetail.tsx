@@ -21,6 +21,8 @@ import { useMetronome } from './metronome';
 import { PracticeControls } from './PracticeControls';
 import { livePlayer, patternPlayer } from '../../audio/livePlayer';
 import { playsAlone, useScaleOnly } from './soloPlay';
+import { useChordProposal, type SetSectionChords } from './chordProposal';
+import { ChordProposalButtons, SectionChordLane } from './ChordLane';
 import { usePlayClock } from './playClock';
 import { SelectionOverlay } from './Selection';
 import { notesForMenu, planMessage, type AddEffectMenu, type PlacePlan } from './vocalFxPlace';
@@ -140,8 +142,8 @@ export function ClipDetail({
   onSetLeadMelody?: ((sections: readonly string[], notes: readonly Note[]) => Promise<void>) | undefined;
   /** The lead vocal, with onSetLeadMelody: every section's lead (to find the ones an edit changes with this one),
    *  whether this section has a played melody (Refit lyrics), whether it needs Sing (undefined: not known yet), the
-   *  piano the keys sound on (or why it could not load), Refit lyrics, and the player a take is recorded along with
-   *  (undefined until the pattern can play). */
+   *  piano the keys sound on (or why it could not load), Refit lyrics, the player a take is recorded along with
+   *  (undefined until the pattern can play), and Detect chords. */
   lead?:
     | {
         readonly sections: readonly { name: string; type: string; lead: readonly Note[]; beats: number }[];
@@ -150,6 +152,10 @@ export function ClipDetail({
         readonly piano: { voice: KeyPiano; unlock(): Promise<void> } | { error: string } | undefined;
         onRefitLyrics(sections: readonly string[]): Promise<{ dropped: number; spare: number }>;
         readonly recorder: LeadRecorder | undefined;
+        /** Detect chords: the brain's chords for a section's melody as written now, a list a bar. */
+        chordFit(section: string, signal: AbortSignal): Promise<{ bars: string[][] }>;
+        /** Detect chords' Apply: the sections' chords set, as one undoable edit; rejects with why when refused. */
+        onSetSectionChords(op: SetSectionChords): Promise<unknown>;
       }
     | undefined;
   /** The lead vocal (owner 2026-11-29): right-click a note, a word or a selection of notes in the piano roll → Add
@@ -255,6 +261,24 @@ export function ClipDetail({
     bpm,
     recorder: lead?.recorder,
   });
+  // Detect chords (lead only): a proposal in the chord lane, applied to the same sections as the melody edits.
+  const chordProposal = useChordProposal({
+    section: section.name,
+    sectionBars: clip.bars,
+    sections: targets,
+    chordFit: (name, signal) => {
+      if (!lead) throw new Error('Detect chords is only on the lead vocal.');
+      return lead.chordFit(name, signal);
+    },
+    run: (op) => {
+      if (!lead) throw new Error('Detect chords is only on the lead vocal.');
+      return lead.onSetSectionChords(op);
+    },
+  });
+  // The lead's chord lane: the section's chords, or the proposal in their place until Apply or Cancel.
+  const chordLane = leadOn ? (
+    <SectionChordLane chordsByBar={section.chordsByBar} bars={clip.bars} pxPerBar={pxPerBeat * BEATS_PER_BAR} labelW={LABEL_W} proposal={chordProposal.bars} />
+  ) : undefined;
   /** Whether Play plays this track alone (the pattern song on the detail player) or with the song (the song's player). */
   const alone = playsAlone({ solo, learn, drums: track.isDrums });
   // A take plays along with the click (its count-in is the controller's), on the clock of the player that plays.
@@ -538,6 +562,14 @@ export function ClipDetail({
               <input type="checkbox" checked={overdub} onChange={(e) => setOverdub(e.target.checked)} disabled={entry.recording !== undefined} />
               Overdub
             </label>
+            <ChordProposalButtons
+              view={chordProposal}
+              locked={takeLock}
+              busy={busy || entry.pending > 0}
+              onDetect={chordProposal.detect}
+              onApply={chordProposal.apply}
+              onCancel={chordProposal.cancel}
+            />
             {lead.played.has(section.name) ? (
               <ActionButton onClick={entry.refit} disabled={busy || takeLock !== undefined} title={takeLock}>Refit lyrics</ActionButton>
             ) : null}
@@ -547,6 +579,11 @@ export function ClipDetail({
               </span>
             ) : null}
           </div>
+        ) : null}
+        {leadOn && chordProposal.message ? (
+          <p className={`border-b border-line/60 px-5 py-2 text-[13px] ${chordProposal.message.error ? 'text-err' : 'text-white/70'}`} role={chordProposal.message.error ? 'alert' : 'status'}>
+            {chordProposal.message.text}
+          </p>
         ) : null}
         {leadOn && entry.message ? (
           <p className={`border-b border-line/60 px-5 py-2 text-[13px] ${entry.message.error ? 'text-err' : 'text-white/70'}`} role={entry.message.error ? 'alert' : 'status'}>
@@ -594,6 +631,7 @@ export function ClipDetail({
             </div>
           ) : shownNotes.length > 0 && showScore ? (
             <>
+              {chordLane}
               {lyric && lyric.editing !== undefined ? <LyricBar lyric={lyric} label={shownNotes[lyric.editing]?.label} /> : null}
               <Score
                 notes={scoreNotes}
@@ -649,6 +687,7 @@ export function ClipDetail({
               keyH={Math.round(KEY_ROW_BASE * vZoom)}
               {...(lyric ? { lyric } : {})}
               {...(vocalFx && placeFx ? { fx: { menu: vocalFx.menu, onPlace: placeFx } } : {})}
+              {...(chordLane ? { above: chordLane } : {})}
               busy={busy}
               {...selectionProps}
             />
@@ -670,7 +709,7 @@ export function ClipDetail({
             : notesFromSong && asSung && sungView === 'sung'
               ? 'The notes as the singer gets them: the singer’s phrasing of the written melody. Switch to Written to change the words; Sing sends these notes.'
               : notesFromSong
-              ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''}${leadOn ? ' Keys played on a MIDI keyboard go in at the cursor, one grid step each; Backspace takes the last one out. Record counts a bar in, then plays from the cursor (or loops the selection) while you play; Stop puts the take in (Overdub keeps the notes around it). Played notes have no words until Refit lyrics.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
+              ? `The sung melody as written, with its words.${onEditLyrics ? ' Click a word (or, in the score, a note or word) to change it: Tab goes to the next note, Enter saves (every chorus sings the same words), Esc closes the word.' : ''}${leadOn ? ' Keys played on a MIDI keyboard go in at the cursor, one grid step each; Backspace takes the last one out. Record counts a bar in, then plays from the cursor (or loops the selection) while you play; Stop puts the take in (Overdub keeps the notes around it). Played notes have no words until Refit lyrics. Detect chords fits chords to the melody and shows them in the chord lane: Apply sets them, Cancel drops them.' : ''} Play uses a piano${pianoName ? ` (${pianoName})` : ''}: the playback engine does not sing yet, so this part is silent when the song plays.`
               : 'The notes the playback engine plays (chords as it voices them). Parts with pitches are written by the generator: ask for a new pattern or another sound to change them. Space plays and pauses.'}
         </p>
 
@@ -1238,10 +1277,13 @@ export function PianoRoll({
   fx,
   busy,
   ghosts,
+  above,
   ...selection
 }: SelectionProps & {
   /** The As sung view: the written notes the sung ones differ from, drawn as dashed outlines behind them. */
   ghosts?: readonly SeqNote[];
+  /** A lane under the ruler, above the keys (the lead: its chords, or Detect chords' proposal). */
+  above?: ReactNode;
   /** Height of one key row (vertical zoom). */
   keyH: number;
   /** The lead vocal: right-click a note (or a selection) → Add vocal effect. */
@@ -1273,6 +1315,7 @@ export function PianoRoll({
   const [fxNotes, setFxNotes] = useState<number[] | undefined>(undefined);
   return (
     <Selectable beats={beats} pxPerBeat={pxPerBeat} grid={grid} {...selection}>
+      {above}
       <div className="flex">
         <div className="sticky left-0 z-10 shrink-0 bg-[#2a2b30]" style={{ width: LABEL_W }}>
           {Array.from({ length: rows }, (_, i) => high - i).map((p) => (

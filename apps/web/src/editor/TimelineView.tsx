@@ -91,6 +91,7 @@ import { learnKind } from './sequencer/fretboard';
 import { CleanUpDialog } from './sequencer/CleanUpDialog';
 import { playTakeWithSong, startTrackRecording } from './recordTrack';
 import { leadNotesOf, type LeadRecorder } from './sequencer/useLeadEntry';
+import type { SetSectionChords } from './sequencer/chordProposal';
 import type { Note } from './sequencer/noteEntry';
 import { isEmptySong, USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 import { useTrackEdits } from './sequencer/useTrackEdits';
@@ -1851,6 +1852,13 @@ export function TimelineView() {
                       if (answer.dropped === undefined || answer.spare === undefined) throw new Error('Refit lyrics: the brain did not say how many syllables were dropped');
                       return { dropped: answer.dropped, spare: answer.spare };
                     },
+                    // Detect chords fits the melody as the song has it now (the view locks it while edits are on
+                    // their way); Apply is one undoable edit.
+                    chordFit: (name: string, signal: AbortSignal) => {
+                      if (!viewSong) throw new Error('Detect chords: no song is open.');
+                      return tracksApi.chordFit(viewSong, name, signal);
+                    },
+                    onSetSectionChords: (op: SetSectionChords) => edits.run(op, `Setting the chords of ${section}`, activeSong?.id),
                   };
                 })()
               : undefined
