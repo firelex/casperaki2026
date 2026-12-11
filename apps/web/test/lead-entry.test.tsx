@@ -119,20 +119,20 @@ describe('step entry', () => {
   });
 
   it('Backspace takes the note back out, sent only after the edit before it has come back', async () => {
-    const t = setup();
+    const t = setup({ notes: [{ start: 2, duration: 1, midi: 64 }] });
     const midi = fakeMidi();
     await t.entry.start(midi.nav);
     midi.on(60);
     midi.off(60);
     expect(t.entry.backspace()).toBe(true);
-    expect(t.entry.view().shown).toEqual([]);
+    expect(t.entry.view().shown).toEqual([{ start: 2, duration: 1, midi: 64 }]);
     expect(t.cursors).toEqual([0.5, 0]);
     await tick();
     expect(t.sent).toHaveLength(1);
     t.sent[0]!.answer.resolve();
     await tick();
     expect(t.sent).toHaveLength(2);
-    expect(t.sent[1]!.notes).toEqual([]);
+    expect(t.sent[1]!.notes).toEqual([{ start: 2, duration: 1, midi: 64 }]);
     t.sent[1]!.answer.resolve();
     await tick();
     expect(t.entry.view().pending).toBe(0);
@@ -289,5 +289,67 @@ describe('keys faster than the page renders', () => {
       { start: 0.5, duration: 0.5, midi: 62 },
     ]);
     expect(t.cursors).toEqual([0.5, 1]);
+  });
+});
+
+describe('Backspace that removes nothing, or the last note', () => {
+  const sung = [{ start: 0, duration: 1, midi: 60 }, { start: 2, duration: 1, midi: 64 }];
+
+  it('at cursor 0 nothing happens and no edit is sent (an edit would take the words off a sung section)', async () => {
+    const t = setup({ notes: sung, cursor: 0 });
+    expect(t.entry.backspace()).toBe(false);
+    await tick();
+    expect(t.sent).toHaveLength(0);
+    expect(t.cursors).toEqual([]);
+    expect(t.entry.view().shown).toBeUndefined();
+  });
+
+  it('over an empty step the cursor steps back and no edit is sent', async () => {
+    const t = setup({ notes: sung, cursor: 2 });
+    expect(t.entry.backspace()).toBe(true);
+    await tick();
+    expect(t.sent).toHaveLength(0);
+    expect(t.cursors).toEqual([1.5]);
+    expect(t.entry.view().shown).toBeUndefined();
+    expect(t.entry.view().pending).toBe(0);
+  });
+
+  it('the last note is not taken out: the view says why and nothing is sent', async () => {
+    const t = setup({ notes: [{ start: 0, duration: 0.5, midi: 60 }], cursor: 0.5 });
+    expect(t.entry.backspace()).toBe(true);
+    await tick();
+    expect(t.sent).toHaveLength(0);
+    expect(t.entry.view().shown).toBeUndefined();
+    expect(t.entry.view().message).toEqual({ text: "A section's lead needs at least one note", error: true });
+  });
+
+  it('a refused removal is worded as a removal', async () => {
+    const t = setup({ notes: sung, cursor: 0.5 });
+    t.entry.backspace();
+    await tick();
+    t.sent[0]!.answer.reject(new Error('Sing is running on this song'));
+    await tick();
+    await tick();
+    expect(t.entry.view().message).toEqual({ text: 'The note could not be taken out: Sing is running on this song', error: true });
+  });
+});
+
+describe('a refused edit puts the cursor back', () => {
+  it('to where it was before that edit, so the next key lands there', async () => {
+    const t = setup({ cursor: 1 });
+    const midi = fakeMidi();
+    await t.entry.start(midi.nav);
+    midi.on(60);
+    midi.off(60);
+    midi.on(62);
+    midi.off(62);
+    expect(t.ctx.cursor).toBe(2);
+    await tick();
+    t.sent[0]!.answer.reject(new Error('refused'));
+    await tick();
+    await tick();
+    expect(t.ctx.cursor).toBe(1);
+    midi.on(64);
+    expect(t.entry.view().shown).toEqual([{ start: 1, duration: 0.5, midi: 64 }]);
   });
 });

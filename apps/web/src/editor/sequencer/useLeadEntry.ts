@@ -52,6 +52,7 @@ export interface LeadEntryView {
 const EPS = 1e-9;
 
 export const AT_SECTION_END = 'The cursor is at the end of the section';
+export const LAST_NOTE = "A section's lead needs at least one note";
 
 export function keyboardStatusText(s: MidiStatus): string {
   switch (s.state) {
@@ -199,7 +200,7 @@ export class LeadEntry {
       const pitches = [...this.chord.pitches, pitch];
       const higher = Math.max(...pitches) > Math.max(...this.chord.pitches);
       this.chord.pitches = pitches;
-      if (higher) this.enter(stepInsert(this.base(), this.chord.at, pitches, ctx.grid, ctx.sectionBeats));
+      if (higher) this.enter(stepInsert(this.base(), this.chord.at, pitches, ctx.grid, ctx.sectionBeats), 'The note could not go in');
       return;
     }
     if (ctx.cursor === undefined) {
@@ -212,7 +213,7 @@ export class LeadEntry {
       return;
     }
     this.chord = { at: ctx.cursor, pitches: [pitch] };
-    this.enter(stepInsert(this.base(), ctx.cursor, [pitch], ctx.grid, ctx.sectionBeats));
+    this.enter(stepInsert(this.base(), ctx.cursor, [pitch], ctx.grid, ctx.sectionBeats), 'The note could not go in');
   }
 
   /** A problem with the key piano, shown in the view. */
@@ -224,8 +225,24 @@ export class LeadEntry {
   backspace(): boolean {
     const ctx = this.context();
     if (ctx.cursor === undefined || ctx.playing) return false;
+    const base = this.base();
+    const next = stepBackspace(base, ctx.cursor, ctx.grid);
+    // Nothing removed: no edit is sent (setLeadMelody would make the section a played melody and take its words off).
+    // An empty step before the cursor: the cursor steps back over it.
+    if (next.notes.length === base.length) {
+      if (Math.abs(next.cursor - ctx.cursor) < EPS) return false;
+      this.chord = undefined;
+      ctx.setCursor(next.cursor);
+      this.ctx = { ...ctx, cursor: next.cursor };
+      return true;
+    }
+    // The brain refuses a lead with no notes: said here, nothing sent.
+    if (next.notes.length === 0) {
+      this.say(LAST_NOTE, true);
+      return true;
+    }
     this.chord = undefined;
-    this.enter(stepBackspace(this.base(), ctx.cursor, ctx.grid));
+    this.enter(next, 'The note could not be taken out');
     return true;
   }
 
@@ -244,18 +261,20 @@ export class LeadEntry {
     return this.shown ?? this.context().notes;
   }
 
-  private enter(next: { notes: Note[]; cursor: number }): void {
+  private enter(next: { notes: Note[]; cursor: number }, failed: string): void {
     const ctx = this.context();
     const sections = [...ctx.sections];
+    const before = ctx.cursor;
     this.shown = next.notes;
     this.message = undefined;
     ctx.setCursor(next.cursor);
     // The next key may come before the page renders the moved cursor: it goes in after this note all the same.
     this.ctx = { ...ctx, cursor: next.cursor };
-    this.enqueue(() => this.context().onSetLeadMelody(sections, next.notes), 'The note could not go in');
+    this.enqueue(() => this.context().onSetLeadMelody(sections, next.notes), failed, before);
   }
 
-  private enqueue(work: () => Promise<void>, failed: string): void {
+  /** `cursorBefore`: where the cursor goes back to when the edit is refused. */
+  private enqueue(work: () => Promise<void>, failed: string, cursorBefore?: number): void {
     const epoch = this.epoch;
     this.pending += 1;
     this.changed();
@@ -269,6 +288,11 @@ export class LeadEntry {
         this.shown = undefined;
         this.chord = undefined;
         this.message = { text: `${failed}: ${errText(err)}`, error: true };
+        if (cursorBefore !== undefined) {
+          const ctx = this.context();
+          ctx.setCursor(cursorBefore);
+          this.ctx = { ...ctx, cursor: cursorBefore };
+        }
       } finally {
         this.pending -= 1;
         this.changed();
