@@ -1,0 +1,240 @@
+// The detail view's cursor (MIDI keyboard note entry, Task 6): a click without a drag on the piano roll's ruler puts a
+// cursor there (snapped to the grid, Alt: exact), a drag still selects and takes the cursor away, the arrow keys move
+// it by one grid step, Play starts at it, and a click in the score puts it at the note clicked.
+//
+// The web tests run in node without a DOM library (no jsdom, no testing library), so the cursor is tested through the
+// pieces of ClipDetail that own it: the ruler's press handler (driven by fake pointer events on a stand-in window),
+// the PianoRoll's markup, and the pure helpers ClipDetail's Play, arrow keys and score pick call.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { cursorArrow, cursorStep, leadKeepsDeleteKey, melodyViewShown, PianoRoll, playRange, pressNoteArea, pressRuler, scorePick } from '../src/editor/sequencer/ClipDetail';
+import { eventAtOrBefore } from '../src/editor/sequencer/Score';
+import type { BarRange } from '../src/editor/sequencer/rangeDrag';
+
+const PX = 40;
+
+function pointer(type: string, clientX: number, altKey = false): Event {
+  return Object.assign(new Event(type), { clientX, altKey });
+}
+
+describe('the ruler: click for a cursor, drag for a selection', () => {
+  const g = globalThis as unknown as { window?: EventTarget; document?: unknown };
+  let saved: { window: unknown; document: unknown };
+  beforeEach(() => {
+    saved = { window: g.window, document: g.document };
+    g.window = new EventTarget();
+    g.document = { body: { style: { cursor: '' } } };
+  });
+  afterEach(() => {
+    g.window = saved.window as EventTarget | undefined;
+    g.document = saved.document;
+  });
+
+  const el = { getBoundingClientRect: () => ({ left: 100 }) } as unknown as HTMLElement;
+  const press = (clientX: number) => ({ button: 0, clientX, currentTarget: el }) as never;
+
+  function run(downX: number, moves: number[], upX: number, altKey = false) {
+    const got: { sel: (BarRange | undefined)[]; cursor: (number | undefined)[] } = { sel: [], cursor: [] };
+    pressRuler(press(downX), { el, pxPerBeat: PX, beats: 8, grid: 8, onSel: (r) => got.sel.push(r), onCursor: (b) => got.cursor.push(b) });
+    for (const x of moves) g.window!.dispatchEvent(pointer('pointermove', x, altKey));
+    g.window!.dispatchEvent(pointer('pointerup', upX, altKey));
+    return got;
+  }
+
+  it('a click without a drag at beat 2.1 on grid 8 puts the cursor at 2 and clears the selection', () => {
+    const x = 100 + 2.1 * PX;
+    const got = run(x, [], x);
+    expect(got.cursor).toEqual([2]);
+    expect(got.sel).toEqual([undefined]);
+  });
+
+  it('Alt: the cursor goes exactly where clicked', () => {
+    const x = 100 + 2.1 * PX;
+    const got = run(x, [], x, true);
+    expect(got.cursor).toHaveLength(1);
+    expect(got.cursor[0]).toBeCloseTo(2.1, 9);
+  });
+
+  it('a drag still makes a selection and takes the cursor away', () => {
+    const got = run(100 + 1 * PX, [100 + 3 * PX], 100 + 3 * PX);
+    expect(got.sel).toEqual([{ start: 1, end: 3 }]);
+    expect(got.cursor).toEqual([undefined]);
+  });
+
+  it('drums (no cursor): a click only clears the selection', () => {
+    const got: (BarRange | undefined)[] = [];
+    pressRuler(press(100 + 2 * PX), { el, pxPerBeat: PX, beats: 4, grid: 8, onSel: (r) => got.push(r) });
+    g.window!.dispatchEvent(pointer('pointerup', 100 + 2 * PX));
+    expect(got).toEqual([undefined]);
+  });
+});
+
+describe('the note area: a click on empty space places the cursor', () => {
+  const g = globalThis as unknown as { window?: EventTarget };
+  let saved: unknown;
+  beforeEach(() => {
+    saved = g.window;
+    g.window = new EventTarget();
+  });
+  afterEach(() => {
+    g.window = saved as EventTarget | undefined;
+  });
+
+  const el = { getBoundingClientRect: () => ({ left: 100 }) } as unknown as HTMLElement;
+  // The pressed element: a note carries data-note, empty space does not.
+  const target = (onNote: boolean) => ({ closest: (q: string) => (onNote && q.includes('[data-note]') ? {} : null) });
+  function run(onNote: boolean, downX: number, upX: number, altKey = false) {
+    const got: { sel: (BarRange | undefined)[]; cursor: (number | undefined)[] } = { sel: [], cursor: [] };
+    pressNoteArea({ button: 0, clientX: downX, target: target(onNote), currentTarget: el } as never, {
+      el,
+      pxPerBeat: PX,
+      beats: 8,
+      grid: 8,
+      onSel: (r) => got.sel.push(r),
+      onCursor: (b) => got.cursor.push(b),
+    });
+    g.window!.dispatchEvent(pointer('pointerup', upX, altKey));
+    return got;
+  }
+
+  it('a click on empty space at beat 2.1 on grid 8 puts the cursor at 2 and clears the selection', () => {
+    const x = 100 + 2.1 * PX;
+    expect(run(false, x, x)).toEqual({ sel: [undefined], cursor: [2] });
+    expect(run(false, x, x, true).cursor[0]).toBeCloseTo(2.1, 9);
+  });
+
+  it('a click on a note does not move the cursor', () => {
+    const x = 100 + 2.1 * PX;
+    expect(run(true, x, x)).toEqual({ sel: [], cursor: [] });
+  });
+
+  it('a cancelled touch places nothing and leaves no listener behind', () => {
+    const got: (number | undefined)[] = [];
+    const x = 100 + 2 * PX;
+    pressNoteArea({ button: 0, clientX: x, target: target(false), currentTarget: el } as never, { el, pxPerBeat: PX, beats: 8, grid: 8, onSel: () => {}, onCursor: (b) => got.push(b) });
+    g.window!.dispatchEvent(pointer('pointercancel', x));
+    g.window!.dispatchEvent(pointer('pointerup', x));
+    expect(got).toEqual([]);
+  });
+
+  it('a drag in the note area does not move the cursor', () => {
+    expect(run(false, 100 + 1 * PX, 100 + 3 * PX)).toEqual({ sel: [], cursor: [] });
+  });
+});
+
+describe('the cursor in the piano roll', () => {
+  const roll = (cursor: number | undefined) =>
+    renderToStaticMarkup(
+      createElement(PianoRoll, {
+        notes: [{ pitch: 60, start: 0, length: 1, kind: 'note' as const }],
+        beats: 8,
+        grid: 8,
+        pxPerBeat: PX,
+        color: '#fff',
+        head: undefined,
+        keyH: 12,
+        sel: undefined,
+        onSel: () => {},
+        looping: false,
+        ...(cursor === undefined ? {} : { cursor }),
+        onCursor: () => {},
+      }),
+    );
+
+  it('is a line at the cursor beat', () => {
+    const html = roll(2);
+    const m = /<span[^>]*data-testid="note-cursor"[^>]*>/u.exec(html);
+    expect(m).not.toBeNull();
+    expect(m![0]).toContain(`left:${2 * PX}px`);
+  });
+
+  it('is not drawn without a cursor', () => {
+    expect(roll(undefined)).not.toContain('note-cursor');
+  });
+});
+
+describe('moving the cursor and playing from it', () => {
+  it('Right moves the cursor one grid step, Left one back, within the section', () => {
+    expect(cursorStep(2, 1, 8, 8)).toBe(2.5);
+    expect(cursorStep(2, -1, 16, 8)).toBe(1.75);
+    expect(cursorStep(8, 1, 4, 8)).toBe(8);
+    expect(cursorStep(0, -1, 4, 8)).toBe(0);
+  });
+
+  it('Play with a cursor plays from it to the pattern end; a selection plays itself; else the whole pattern', () => {
+    expect(playRange(undefined, 3, 16)).toEqual([3, 16]);
+    expect(playRange({ start: 1, end: 2 }, undefined, 16)).toEqual([1, 2]);
+    expect(playRange(undefined, undefined, 16)).toEqual([0, 16]);
+  });
+
+  it('a cursor at the section end plays from the start', () => {
+    expect(playRange(undefined, 16, 16)).toEqual([0, 16]);
+  });
+
+  it('Left and Right move the cursor only outside fields, menus and Learn', () => {
+    const el = (tagName: string, inWidget = false) => ({ tagName, isContentEditable: false, closest: () => (inWidget ? {} : null) }) as unknown as Element;
+    const st = { cursor: 2, learn: false, menuOpen: false };
+    expect(cursorArrow('ArrowRight', el('DIV'), st)).toBe(1);
+    expect(cursorArrow('ArrowLeft', null, st)).toBe(-1);
+    expect(cursorArrow('ArrowUp', el('DIV'), st)).toBeUndefined();
+    expect(cursorArrow('ArrowRight', el('DIV'), { ...st, cursor: undefined })).toBeUndefined();
+    expect(cursorArrow('ArrowRight', el('DIV'), { ...st, learn: true })).toBeUndefined();
+    expect(cursorArrow('ArrowRight', el('DIV'), { ...st, menuOpen: true })).toBeUndefined();
+    for (const tag of ['INPUT', 'TEXTAREA', 'SELECT']) expect(cursorArrow('ArrowRight', el(tag), st)).toBeUndefined();
+    // A menu item, a radio group or a menu button.
+    expect(cursorArrow('ArrowRight', el('DIV', true), st)).toBeUndefined();
+  });
+});
+
+describe('a pick in the score', () => {
+  it('sets the cursor on a track without words', () => {
+    const cursor: number[] = [];
+    scorePick((b) => cursor.push(b), undefined)(3);
+    expect(cursor).toEqual([3]);
+  });
+
+  it('on the lead, opens the word and sets the cursor as well', () => {
+    const cursor: number[] = [];
+    const opened: number[] = [];
+    scorePick((b) => cursor.push(b), (b) => opened.push(b))(3);
+    expect(cursor).toEqual([3]);
+    expect(opened).toEqual([3]);
+  });
+});
+
+describe('the score cursor', () => {
+  const evs = [{ milliseconds: 0 }, { milliseconds: 500 }, { milliseconds: 1500 }];
+
+  it('sits at the note or rest starting at the cursor', () => {
+    expect(eventAtOrBefore(evs, 500)).toBe(1);
+  });
+
+  it('else at the nearest one before it', () => {
+    expect(eventAtOrBefore(evs, 1499.9)).toBe(1);
+    expect(eventAtOrBefore(evs, 9000)).toBe(2);
+    expect(eventAtOrBefore(evs, -1)).toBe(-1);
+  });
+});
+
+describe('Backspace and Delete in the lead\'s detail view stay in the view (review 2026-12-11)', () => {
+  const el = (tagName: string) => ({ tagName, isContentEditable: false, closest: () => null }) as unknown as Element;
+  it('on the lead they never reach the page (which would ask to delete the Vocal track)', () => {
+    expect(leadKeepsDeleteKey('Backspace', el('DIV'), { leadOn: true })).toBe(true);
+    expect(leadKeepsDeleteKey('Delete', null, { leadOn: true })).toBe(true);
+  });
+  it('another key, another track, or typing in the word box is left alone', () => {
+    expect(leadKeepsDeleteKey('KeyA', el('DIV'), { leadOn: true })).toBe(false);
+    expect(leadKeepsDeleteKey('Backspace', el('DIV'), { leadOn: false })).toBe(false);
+    expect(leadKeepsDeleteKey('Backspace', el('INPUT'), { leadOn: true })).toBe(false);
+  });
+});
+
+describe('the lead shows what keys and takes edit (review M3)', () => {
+  it('As sung shows the written melody while notes are entered or a take is recorded (they go into the written melody)', () => {
+    expect(melodyViewShown('sung', { entering: true })).toBe('written');
+    expect(melodyViewShown('sung', { entering: false })).toBe('sung');
+    expect(melodyViewShown('written', { entering: true })).toBe('written');
+  });
+});

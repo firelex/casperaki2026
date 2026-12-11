@@ -3,7 +3,7 @@
 // small sampler built from the same concert grand: the long-note samples of a piano exercise's playback payload, each
 // played at its own key or pitched to the keys between.
 
-import type { PlaybackPayload, PlaybackSample } from '../../api/playback'
+import type { PlaybackPayload, PlaybackSample } from '../api/playback'
 
 export interface Zone {
   readonly root: number

@@ -7,7 +7,7 @@
 //
 // Pure: reads the song only.
 
-import { generatedSections, generatorParams, STRESS_LENGTHS_PARAM, stressGetsTheLength, sungSections, vocalMelodyShown } from '@casperaki/arrangement';
+import { generatedSections, generatorParams, playedMelodyOf, STRESS_LENGTHS_PARAM, stressGetsTheLength, sungSections, vocalMelodyShown } from '@casperaki/arrangement';
 import type { Song } from '@casperaki/song-schema';
 
 /** A failure the user sees as the Sing task's reason. */
@@ -230,4 +230,17 @@ export function planSinging(song: Song, only?: readonly string[]): SingPlan {
     backings.push(...lines);
   }
   return { sections, backings, reuses };
+}
+
+/** The sections to sing (`only`, else every section with a melody) whose lead is a played melody with notes that have
+ *  no word (spec 2026-12-11-midi-keyboard-note-entry: words go onto played notes only through Refit lyrics or typed on
+ *  them, owner 2026-12-11), in song order: how many notes lack one, of how many. Sing refuses them. */
+export function playedNotesWithoutWords(song: Song, only?: readonly string[]): { section: string; without: number; notes: number }[] {
+  const played = playedMelodyOf(generatorParams(song).params);
+  const sung = only ?? sungSections(song).map((s) => s.name);
+  return sung.flatMap((section) => {
+    const notes = played[section];
+    const without = notes?.filter((n) => n.word === undefined).length ?? 0;
+    return notes && without > 0 ? [{ section, without, notes: notes.length }] : [];
+  });
 }

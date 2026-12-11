@@ -28,6 +28,9 @@
 //               { type: 'seek', frame, preroll? } (preroll frames; default seekPrerollFrames)  { type: 'laneGains', gains: {[lane]: gain} }
 //               { type: 'profile', bytes: Uint8Array } (liveMastering: switch to the matched
 //               master; allocates, between quanta, then re-reads the heap views)
+//               { type: 'hold' } (silent and standing still from now: built and placed, not yet started)
+//               { type: 'start', frame } (after a hold: output begins on context frame `frame`, a multiple of
+//               128, so a take's count-in clicks and the music share one clock; spec 2026-12-11 MIDI recording)
 //               { type: 'loop', start, end } (frames; start null = no loop). Playback
 //               that crosses `end` from inside the loop jumps to `start` on the exact
 //               frame (instant seek: effect tails carry over, as in a DAW).
@@ -52,6 +55,8 @@ class CasperakiRenderProcessor extends AudioWorkletProcessor {
     this.loopStart = -1;
     this.loopEnd = -1;
     this.live = Boolean(o.liveMastering);
+    // Held (silent, not pulling the engine) until the context reaches this frame; 0: never held.
+    this.holdUntil = 0;
 
     try {
       const e = instantiateEngine(o.wasmBytes);
@@ -76,7 +81,16 @@ class CasperakiRenderProcessor extends AudioWorkletProcessor {
       this.port.onmessage = (ev) => {
         const d = ev.data;
         if (!d) return;
-        if (d.type === 'seek') {
+        if (d.type === 'hold') {
+          this.holdUntil = Infinity;
+        } else if (d.type === 'start') {
+          const f = Math.floor(d.frame);
+          if (!(f >= 0 && f % BLOCK === 0)) {
+            this.port.postMessage({ type: 'error', message: `start frame ${d.frame} is not a whole number of ${BLOCK}-frame quanta` });
+            return;
+          }
+          this.holdUntil = f;
+        } else if (d.type === 'seek') {
           const seek = this.live ? e.live_seek : e.mixer_seek;
           const pos = seek(Math.max(0, Math.floor(d.frame)), d.preroll ?? this.seekPreroll);
           if (pos < 0) {
@@ -232,7 +246,8 @@ class CasperakiRenderProcessor extends AudioWorkletProcessor {
   process(_inputs, outputs) {
     const output = outputs[0];
     if (!output || output.length === 0) return true;
-    if (!this.ready || this.done) {
+    // Held: silence, the engine standing still (currentFrame is the context's frame at this quantum's start).
+    if (!this.ready || this.done || currentFrame < this.holdUntil) {
       for (let c = 0; c < output.length; c++) output[c].fill(0);
       return true;
     }

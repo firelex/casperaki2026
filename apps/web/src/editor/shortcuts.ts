@@ -21,8 +21,10 @@ export function togglesFollow(e: KeyPress): boolean {
 
 /** Whether the key press asks to delete the selected clip or track (owner 2026-11-29: "Delete … should delete the
  *  track but first ask whether just the item or the whole track"): Delete or Backspace alone, not held, not while
- *  typing. */
-export function deletesSelection(e: KeyPress): boolean {
+ *  typing, and never while a dialog is open over the page (review 2026-12-11: Backspace in the lead's detail view takes
+ *  out a played note; it must not also ask to delete the Vocal track). */
+export function deletesSelection(page: { readonly dialogOpen: boolean }, e: KeyPress): boolean {
+  if (page.dialogOpen) return false;
   if ((e.code !== 'Delete' && e.code !== 'Backspace') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return false;
   const t = e.target;
   if (t && (t.isContentEditable || /^(input|textarea|select)$/iu.test(t.tagName ?? ''))) return false;

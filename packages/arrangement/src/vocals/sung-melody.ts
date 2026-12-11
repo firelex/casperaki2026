@@ -14,7 +14,7 @@ import type { VocalBar, VocalNoteEvent, VocalSegment } from './types.js';
 
 // The schema of the sung melody lives in @casperaki/song-schema/sung-melody (browser-safe: the web's Add vocal effect
 // menu reads the sung lines too); re-exported here, where it always was.
-export { SUNG_MELODY_PARAM, SungMelodySchema, SungNoteSchema, sungMelodyOf, type SungMelody, type SungNote } from '@casperaki/song-schema/sung-melody';
+export { PLAYED_MELODY_PARAM, playedMelodyOf, SUNG_MELODY_PARAM, SungMelodySchema, SungNoteSchema, sungMelodyOf, type SungMelody, type SungNote } from '@casperaki/song-schema/sung-melody';
 import type { SungNote } from '@casperaki/song-schema/sung-melody';
 
 const BEATS_PER_BAR = 4;
@@ -112,4 +112,24 @@ export function laneWordsOn(section: string, laneBars: VocalBarsLike, notes: rea
     }
   });
   return out.sort((a, b) => a.start - b.start);
+}
+
+/** A syllable as the lead lane stores it ("Hel-", its phonemes). */
+export interface LaneSyllable {
+  readonly fullWord: string;
+  readonly vocaloidPhonemes: readonly string[];
+}
+
+/**
+ * The notes (time order) with these syllables put on them in order, one per note (a played melody, spec
+ * 2026-12-11-midi-keyboard-note-entry): spare notes get no word, syllables beyond the last note are dropped. Any word
+ * the notes had goes.
+ */
+export function wordsOnNotes(notes: readonly SungNote[], syllables: readonly LaneSyllable[]): SungNote[] {
+  return [...notes]
+    .sort((a, b) => a.start - b.start)
+    .map(({ start, duration, midi }, i) => {
+      const s = syllables[i];
+      return s ? { start, duration, midi, word: s.fullWord, phonemes: [...s.vocaloidPhonemes] } : { start, duration, midi };
+    });
 }

@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { parseMidi, watchMidi, type MidiStatus } from '../src/schools/piano/midi'
-import { noteNumber, PianoVoice, pianoZones } from '../src/schools/piano/pianoVoice'
+import { parseMidi, watchMidi, type MidiStatus } from '../src/midi/midi'
+import { noteNumber, PianoVoice, pianoZones } from '../src/audio/pianoVoice'
 
 describe('reading a MIDI keyboard', () => {
   it('reads note-on, note-off and note-on with velocity 0, on any channel, and nothing else', () => {
-    expect(parseMidi(new Uint8Array([0x90, 60, 100]))).toEqual({ pitch: 60, velocity: 100, on: true })
-    expect(parseMidi(new Uint8Array([0x93, 62, 40]))).toEqual({ pitch: 62, velocity: 40, on: true })
-    expect(parseMidi(new Uint8Array([0x80, 60, 0]))).toEqual({ pitch: 60, velocity: 0, on: false })
-    expect(parseMidi(new Uint8Array([0x90, 60, 0]))).toEqual({ pitch: 60, velocity: 0, on: false })
-    expect(parseMidi(new Uint8Array([0xb0, 64, 127]))).toBeUndefined()
-    expect(parseMidi(new Uint8Array([0xf8]))).toBeUndefined()
+    expect(parseMidi(new Uint8Array([0x90, 60, 100]), 7)).toEqual({ pitch: 60, velocity: 100, on: true, timeStamp: 7 })
+    expect(parseMidi(new Uint8Array([0x93, 62, 40]), 7)).toEqual({ pitch: 62, velocity: 40, on: true, timeStamp: 7 })
+    expect(parseMidi(new Uint8Array([0x80, 60, 0]), 7)).toEqual({ pitch: 60, velocity: 0, on: false, timeStamp: 7 })
+    expect(parseMidi(new Uint8Array([0x90, 60, 0]), 7)).toEqual({ pitch: 60, velocity: 0, on: false, timeStamp: 7 })
+    expect(parseMidi(new Uint8Array([0xb0, 64, 127]), 7)).toBeUndefined()
+    expect(parseMidi(new Uint8Array([0xf8]), 7)).toBeUndefined()
+  })
+
+  it('keeps the time of the MIDI event, so recorded notes can be lined up with the beat', () => {
+    expect(parseMidi(new Uint8Array([0x90, 60, 100]), 1234.5)!.timeStamp).toBe(1234.5)
+    expect(parseMidi(new Uint8Array([0x80, 60, 0]), 99)!.timeStamp).toBe(99)
   })
 
   it('no requestMIDIAccess: the browser cannot hear a keyboard', async () => {
@@ -25,15 +30,15 @@ describe('reading a MIDI keyboard', () => {
   })
 
   it('connects to a keyboard, passes its notes on, and notices when it is unplugged (device removed)', async () => {
-    const input = { id: 'k1', name: 'Little Keys', state: 'connected', onmidimessage: null as null | ((e: { data: Uint8Array }) => void) }
+    const input = { id: 'k1', name: 'Little Keys', state: 'connected', onmidimessage: null as null | ((e: { data: Uint8Array; timeStamp: number }) => void) }
     const inputs = new Map([['k1', input]])
     const access = { inputs, onstatechange: null as null | (() => void) }
     const seen: MidiStatus[] = []
     const notes: unknown[] = []
     const stop = await watchMidi({ requestMIDIAccess: () => Promise.resolve(access) }, (n) => notes.push(n), (s) => seen.push(s))
     expect(seen.at(-1)).toEqual({ state: 'connected', name: 'Little Keys' })
-    input.onmidimessage!({ data: new Uint8Array([0x90, 64, 90]) })
-    expect(notes).toEqual([{ pitch: 64, velocity: 90, on: true }])
+    input.onmidimessage!({ data: new Uint8Array([0x90, 64, 90]), timeStamp: 55.5 })
+    expect(notes).toEqual([{ pitch: 64, velocity: 90, on: true, timeStamp: 55.5 }])
     inputs.delete('k1')
     access.onstatechange!()
     expect(seen.at(-1)).toEqual({ state: 'none' })

@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 
 import type { Exercise } from './exercise'
-import { pianoVoice } from './pianoVoice'
+import { pianoVoice } from '../../audio/pianoVoice'
 import { useSchoolMode } from './settings'
 import { clipFile, VOICE_DIR } from './voiceLines'
 

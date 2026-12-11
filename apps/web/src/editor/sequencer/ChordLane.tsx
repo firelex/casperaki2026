@@ -3,6 +3,7 @@ import { memo, useMemo } from 'react';
 import type { SequencerModel } from '../sequencerModel';
 import { chordCellAt, chordCells, chordLabel, type ChordCell } from './chordCells';
 import { beginRangeDrag, snapBar, type BarRange } from './rangeDrag';
+import { proposalText, type ChordProposalView } from './chordProposal';
 
 /**
  * The chord lane under the ruler: the chord symbols on the bar timeline,
@@ -102,3 +103,117 @@ const Cells = memo(function Cells({
     </>
   );
 });
+
+/**
+ * The chord lane of the lead's detail view: the section's chords over its bars, lined up with the piano roll, or
+ * (Detect chords) the proposal in their place, highlighted until Apply or Cancel. The song stores a chord a beat; the
+ * proposal is shown as the brain answered it (one chord a bar, or two for the bar's halves).
+ */
+export function SectionChordLane({
+  chordsByBar,
+  bars,
+  pxPerBar,
+  labelW,
+  proposal,
+}: {
+  chordsByBar: readonly (readonly string[])[];
+  bars: number;
+  pxPerBar: number;
+  /** Width of the key labels on the left, so the bars line up with the notes. */
+  labelW: number;
+  proposal: readonly (readonly string[])[] | undefined;
+}) {
+  const shown = proposal ?? chordsByBar;
+  const cells = useMemo(() => chordCells([{ startBar: 0, bars, chordsByBar: shown }]), [bars, shown]);
+  return (
+    <div className="flex border-b border-line/60" style={{ height: 22 }} aria-label={proposal ? 'Proposed chords' : 'Chords'}>
+      <div
+        className={`sticky left-0 z-10 shrink-0 pl-3 text-[10px] leading-[22px] ${proposal ? 'bg-amber-900/60 font-semibold text-amber-200' : 'bg-[#2a2b30] text-white/40'}`}
+        style={{ width: labelW }}
+      >
+        {proposal ? 'Proposed chords' : 'Chords'}
+      </div>
+      <div className={`relative shrink-0 overflow-hidden ${proposal ? 'bg-amber-300/10' : 'bg-[#202125]'}`} style={{ width: bars * pxPerBar }}>
+        {cells.map((c) => {
+          const w = (c.end - c.start) * pxPerBar;
+          return (
+            <span
+              key={c.start}
+              className={`absolute top-0 flex h-full items-center overflow-hidden px-[3px] font-mono text-[11px] ${proposal ? 'border-l-2 border-amber-300/70 bg-amber-300/20 font-semibold text-amber-100' : 'border-l border-white/20 text-white/75'}`}
+              style={{ left: c.start * pxPerBar, width: w }}
+              title={c.chord}
+            >
+              <span className="whitespace-nowrap">{chordLabel(c.chord, w)}</span>
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Detect chords on the lead; on a proposal, Apply and Cancel. `locked`: why Detect and Apply cannot run now (a take
+ *  is recorded). */
+export function ChordProposalButtons({
+  view,
+  locked,
+  busy,
+  onDetect,
+  onApply,
+  onCancel,
+}: {
+  view: ChordProposalView;
+  locked: string | undefined;
+  busy: boolean;
+  onDetect(): void;
+  onApply(): void;
+  onCancel(): void;
+}) {
+  const cls = 'h-8 rounded-full border px-3.5 text-[13px] font-semibold disabled:opacity-40';
+  if (view.phase === 'idle' || view.phase === 'asking') {
+    return (
+      <button
+        type="button"
+        onClick={onDetect}
+        disabled={busy || locked !== undefined || view.phase === 'asking'}
+        title={locked ?? "Fit chords to this section's melody (shown as a proposal to apply or cancel)"}
+        className={`${cls} border-white/25 text-white hover:border-white/60`}
+      >
+        {view.phase === 'asking' ? 'Detecting chords…' : 'Detect chords'}
+      </button>
+    );
+  }
+  return (
+    <span className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={onApply}
+        disabled={busy || locked !== undefined || view.phase === 'applying'}
+        title={locked ?? 'Make the proposed chords the chords of the sections an edit changes'}
+        className={`${cls} border-amber-300/70 bg-amber-300/20 text-amber-100 hover:bg-amber-300/30`}
+      >
+        Apply chords
+      </button>
+      <button
+        type="button"
+        onClick={onCancel}
+        disabled={view.phase === 'applying'}
+        title="Drop the proposed chords"
+        className={`${cls} border-white/25 text-white hover:border-white/60`}
+      >
+        Cancel
+      </button>
+    </span>
+  );
+}
+
+/** The proposal over the score: a strip of numbered bars ("1: C | 2: Am F"), which does not claim to line up with the
+ *  score's bars (the score lays them out its own way). */
+export function ChordProposalStrip({ bars }: { bars: readonly (readonly string[])[] }) {
+  return (
+    <p className="border-b border-line/60 bg-amber-300/10 px-5 py-2 font-mono text-[12px] text-amber-100" aria-label="Proposed chords">
+      <span className="mr-2 font-sans font-semibold text-amber-200">Proposed chords, by bar</span>
+      {proposalText(bars)}
+    </p>
+  );
+}

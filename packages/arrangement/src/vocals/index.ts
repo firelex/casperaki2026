@@ -29,7 +29,7 @@ import { LEGACY_INDEX_TO_MIDI, MAX_NOTE, MIN_NOTE } from './range.js';
 import { clashes, LONG_BEATS } from './catchy/repair.js';
 import { fitHeldNotesToChords, fitRange, keyOffsetFromC, mergedChordBars, refitNonChorus, sectionTransposition, transposeChordSymbol } from './fit.js';
 import { markPhraseEnds } from './syllabify.js';
-import { attachSungMelody, sungMelodyOf } from './sung-melody.js';
+import { attachSungMelody, playedMelodyOf, sungMelodyOf } from './sung-melody.js';
 import { attachWrittenLyrics, writtenLyricsOf } from './written-lyrics.js';
 import { melodyVariantsOf } from './melody-variants.js';
 import type { VocalBar, VocalResult, VocalSegment } from './types.js';
@@ -158,9 +158,18 @@ export function writeVocals(
   for (const name of Object.keys(sungMelody)) {
     if (!bankResult.segments.some((s) => s.segmentName === name)) throw new Error(`sung melody: the song has no sung section "${name}"`);
   }
+  // The played melody (params `playedMelody`, played in from a MIDI keyboard) is a section's lead the same way, and wins
+  // over the sung and the written one; a section with both a played and a sung melody is an error (it has one lead).
+  const playedMelody = playedMelodyOf(ctx.params.params);
+  for (const name of Object.keys(playedMelody)) {
+    if (!bankResult.segments.some((s) => s.segmentName === name)) throw new Error(`played melody: the song has no sung section "${name}"`);
+    if (name in sungMelody) throw new Error(`the section ${name} has both a played melody and a sung melody`);
+  }
   const leadResult: VocalResult = {
     segments: bankResult.segments.map((s) =>
-      sungMelody[s.segmentName]
+      playedMelody[s.segmentName]
+        ? attachSungMelody(s, playedMelody[s.segmentName]!)
+        : sungMelody[s.segmentName]
         ? attachSungMelody(s, sungMelody[s.segmentName]!)
         : written[s.segmentName]
           ? attachWrittenLyrics(s, written[s.segmentName]!, s.segmentName in lyricRhythms || baseType(s.segmentName) in lyricRhythms)

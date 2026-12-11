@@ -53,6 +53,20 @@ export type TrackEdit =
   /** The lead's words in a section edited note by note: every lead note's syllable in time order. */
   | { readonly kind: 'editLyrics'; readonly section: string; readonly syllables: readonly string[] }
   | { readonly kind: 'setLyrics'; readonly section: string; readonly lines: readonly string[] }
+  /** The lead of `sections` played in from a MIDI keyboard (notes: beats from the section start); `section` is the one
+   *  shown in the editor, and must be among `sections`. */
+  | {
+      readonly kind: 'setLeadMelody';
+      readonly section: string;
+      readonly sections: readonly string[];
+      readonly notes: readonly { readonly start: number; readonly duration: number; readonly midi: number }[];
+    }
+  /** Refit lyrics (owner 2026-12-11): the section's lyrics put onto the played notes of `sections` in order; the answer's
+   *  `dropped` counts the syllables left over, `spare` the notes that got none. `section` is the one shown, and must be among `sections`. */
+  | { readonly kind: 'refitLyrics'; readonly section: string; readonly sections: readonly string[] }
+  /** Those sections' chords, one list a bar (one chord, two half-bar chords, or a chord a beat); every track there
+   *  but the lead made again over them. */
+  | { readonly kind: 'setSectionChords'; readonly sections: readonly string[]; readonly bars: readonly (readonly string[])[] }
   /** Uploaded and recorded tracks: added after its audio went up (uploadTrackAudio), moved, deleted; a vocal's notes. */
   | {
       readonly kind: 'addUserAudio';
@@ -141,7 +155,7 @@ export const tracksApi = {
   /** The brain rewrites one track with the generator and returns the whole song. */
   /** `songId`: the saved project the song belongs to; the brain refuses Write melody / New melody while it is being sung. */
   edit: (song: Song, op: TrackEdit, signal?: AbortSignal, songId?: string) =>
-    defaultBrainClient.post<{ song: Song; track: string }>('/api/tracks/edit', { song, op, ...(songId !== undefined ? { songId } : {}) }, { signal }),
+    defaultBrainClient.post<{ song: Song; track: string; dropped?: number; spare?: number }>('/api/tracks/edit', { song, op, ...(songId !== undefined ? { songId } : {}) }, { signal }),
   /** Switch a transition on or off in sections (the brain writes snare-roll grids). */
   setTransition: (
     song: Song,
@@ -156,6 +170,9 @@ export const tracksApi = {
   /** Learn: these notes (a part as the engine plays it) on the concert grand, as a preview song of the section. */
   notesAsPiano: (song: Song, notes: readonly { pitch: number; start: number; length: number }[], signal?: AbortSignal) =>
     defaultBrainClient.post<{ song: Song; pianoName: string }>('/api/tracks/notes-as-piano', { song, notes }, { signal }),
+  /** Chords that fit the lead melody of a section: one list a bar, its two half-bar chords (one when they agree). */
+  chordFit: (song: Song, section: string, signal?: AbortSignal) =>
+    defaultBrainClient.post<{ bars: string[][] }>('/api/tracks/chord-fit', { song, section }, { signal }),
   /** The drums of the song's kit and the sound each plays. */
   drumKit: (song: Song, signal?: AbortSignal) => defaultBrainClient.post<{ kit: DrumKitRow[] }>('/api/tracks/drum-kit', { song }, { signal }),
   /** A new section written by the generator, inserted at `index` (0 = first). */

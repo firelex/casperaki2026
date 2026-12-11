@@ -35,7 +35,7 @@ import { drawInspiration } from '../lyrics/inspiration.js';
 import { chorusFormOf, lyricHabits } from '../lyrics/genreHabits.js';
 import { LyricsFirstResultSchema, recentOpenings, TYPE_LABELS, writeLyricsFirst, type LyricsDraft } from '../lyrics/lyricsFirst.js';
 import { defaultTitle } from '../routes/songs.js';
-import { checkSectionsGenerated, planSinging, SingError } from '../sing/plan.js';
+import { checkSectionsGenerated, planSinging, playedNotesWithoutWords, SingError } from '../sing/plan.js';
 import { checkUnchanged, isPlainFileName, runSing, SingResultSchema, SONG_CHANGED, SongChangedError, TASK_FILE_STAGES } from '../sing/singTask.js';
 import { cleanedInto, CleanTrackOptionsSchema, CleanTrackResultSchema, runCleanTrack, type CleanTrackOptions } from '../sing/cleanTrackTask.js';
 import { runTranscribeTrack, transcribedInto, TranscribeTrackOptionsSchema, TranscribeTrackResultSchema, type TranscribeTrackOptions } from '../sing/transcribeTrackTask.js';
@@ -1393,6 +1393,16 @@ export class BackgroundTasks {
       if (store.runningTask(ownerId, songId, 'writeLyrics')) throw new TaskError(409, 'already_writing_lyrics', ALREADY_WRITING_LYRICS);
       if (!this.deps.sing) {
         throw new TaskError(503, 'no_vocals_service', 'Sing is not set up: the brain needs VOCALS_SERVICE_URL, BRAIN_TASK_FILES_DIR and BRAIN_VOCAL_TAKES_DIR.');
+      }
+      // Before the plan, which would refuse the wordless notes as "write lyrics first": the words are written, the played
+      // notes have not taken them (all of them, or the spare notes Refit lyrics left without a syllable).
+      const unworded = playedNotesWithoutWords(song, o.sing?.sections)[0];
+      if (unworded !== undefined && unworded.without === unworded.notes) {
+        throw new TaskError(400, 'refit_lyrics_first', `Press Refit lyrics first: the melody you played in ${unworded.section} has no words yet.`);
+      }
+      if (unworded !== undefined) {
+        const one = unworded.without === 1;
+        throw new TaskError(400, 'played_notes_without_words', `${unworded.without} ${one ? 'note' : 'notes'} you played in ${unworded.section} ${one ? 'has' : 'have'} no words: type words on ${one ? 'it' : 'them'}, or play fewer notes.`);
       }
       try {
         planSinging(song, o.sing?.sections);

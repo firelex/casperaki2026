@@ -35,6 +35,14 @@ export function beatsAhead(
   return out;
 }
 
+/** One bar of clicks before a take (recording the lead from a MIDI keyboard, spec 2026-12-11): a click on each beat
+ *  from context time `start`, the first accented. The take starts where the bar ends. */
+export function countInClicks(start: number, secPerBeat: number, meter: 3 | 4): { at: number; accent: boolean }[] {
+  if (meter !== 3 && meter !== 4) throw new Error(`countInClicks: meter ${String(meter)} is not 3 or 4`);
+  if (!(secPerBeat > 0)) throw new Error(`countInClicks: ${secPerBeat} seconds a beat is not a tempo`);
+  return Array.from({ length: meter }, (_, k) => ({ at: start + k * secPerBeat, accent: k === 0 }));
+}
+
 /** Clicks on the player's beats while it plays and `click` is on. */
 export function useMetronome({ click: on, meter, bpm, player }: { click: boolean; meter: 3 | 4; bpm: number; player: LivePlayer }): void {
   useEffect(() => {
@@ -45,9 +53,12 @@ export function useMetronome({ click: on, meter, bpm, player }: { click: boolean
     const id = window.setInterval(() => {
       const st = player.getState();
       if (st.status !== 'playing') return;
+      // A take's player begins at a set time (its count-in before it): its beats are counted from then.
+      const startsIn = player.startsIn();
+      if (startsIn > AHEAD_SEC) return;
       const loop = st.looping ? st.loopRange : undefined;
-      for (const b of beatsAhead(player.renderPosition(), AHEAD_SEC, spb, loop, meter)) {
-        const at = ctx.currentTime + b.inSec;
+      for (const b of beatsAhead(player.renderPosition(), AHEAD_SEC - startsIn, spb, loop, meter)) {
+        const at = ctx.currentTime + startsIn + b.inSec;
         const key = Math.round(at * 200);
         if (scheduled.has(key)) continue;
         scheduled.add(key);

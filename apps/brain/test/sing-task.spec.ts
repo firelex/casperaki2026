@@ -412,6 +412,47 @@ describe('the Sing task', { timeout: 60_000 }, () => {
     expect(svc.jobs.filter((j) => j.stage === 'sing')).toHaveLength(2);
   });
 
+  it('Sing refuses a played section without words', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed: 'sing-p', title: 'Test Song' });
+    const melody = await send('POST', `${h.url}/api/tracks/edit`, { song: made.body.song, op: { kind: 'writeMelody' } });
+    const chorus = sungSections(melody.body.song as Song).find((s) => s.type === 'chorus')!.name;
+    const lyrics = await send('POST', `${h.url}/api/tracks/edit`, {
+      song: melody.body.song,
+      op: { kind: 'applyLyricsFirst', lyrics: { chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'] } },
+    });
+    const played = await send('POST', `${h.url}/api/tracks/edit`, {
+      song: lyrics.body.song,
+      op: { kind: 'setLeadMelody', section: chorus, sections: [chorus], notes: [{ start: 0, duration: 1, midi: 64 }, { start: 1, duration: 2, midi: 67 }] },
+    });
+    expect(played.status).toBe(200);
+    const r = await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: made.body.id, song: played.body.song, singerId: 'yue2_female_dry2', sections: [chorus] });
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ error: 'refit_lyrics_first', message: `Press Refit lyrics first: the melody you played in ${chorus} has no words yet.` });
+  });
+
+  it('Sing refuses a played section where some notes have no words', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed: 'sing-p', title: 'Test Song' });
+    const melody = await send('POST', `${h.url}/api/tracks/edit`, { song: made.body.song, op: { kind: 'writeMelody' } });
+    const chorus = sungSections(melody.body.song as Song).find((s) => s.type === 'chorus')!.name;
+    const lyrics = await send('POST', `${h.url}/api/tracks/edit`, {
+      song: melody.body.song,
+      op: { kind: 'applyLyricsFirst', lyrics: { chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'] } },
+    });
+    // More notes than the chorus has syllables: Refit lyrics leaves the spare one without a word (one, so the
+    // message says "1 note ... has").
+    const notes = Array.from({ length: 24 }, (_, i) => ({ start: i, duration: 1, midi: 64 }));
+    const played = await send('POST', `${h.url}/api/tracks/edit`, { song: lyrics.body.song, op: { kind: 'setLeadMelody', section: chorus, sections: [chorus], notes } });
+    const refit = await send('POST', `${h.url}/api/tracks/edit`, { song: played.body.song, op: { kind: 'refitLyrics', section: chorus, sections: [chorus] } });
+    expect(refit.status).toBe(200);
+    const spare = refit.body.spare as number;
+    expect(spare).toBe(1);
+    const r = await send('POST', `${h.url}/api/tasks`, { kind: 'sing', songId: made.body.id, song: refit.body.song, singerId: 'yue2_female_dry2', sections: [chorus] });
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ error: 'played_notes_without_words', message: `${spare} ${spare === 1 ? 'note' : 'notes'} you played in ${chorus} ${spare === 1 ? 'has' : 'have'} no words: type words on ${spare === 1 ? 'it' : 'them'}, or play fewer notes.` });
+  });
+
   it('refuses to sing without written lyrics', async () => {
     const h = await boot(openSongsStore({ path: ':memory:' }));
     const made = await send('POST', `${h.url}/api/songs/generate`, { genre: 'brightPop', key: 'C', bpm: 110, seed: 'sing-i', title: 'Test Song' });

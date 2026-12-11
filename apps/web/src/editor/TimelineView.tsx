@@ -1,11 +1,13 @@
 import { deletesSelection, togglesFollow } from './shortcuts';
 import { asSung } from '../api/asSung';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import type { Song } from '@casperaki/song-schema';
 import { producedVocals } from '@casperaki/song-schema/genres';
 import { isTighteningOn } from '@casperaki/song-schema/vocal-switches';
+import { playedMelodyOf } from '@casperaki/song-schema/sung-melody';
+import { PianoVoice } from '../audio/pianoVoice';
 import { finalChoruses, type AceAdlibVoice, type AceInstrument } from '@casperaki/song-schema/ace-layer';
 import {
   ContextMenu,
@@ -34,6 +36,7 @@ import type { ExportItem } from '../export/ExportMenu';
 import { buildSongMidi } from '../export/midi';
 import { encodeWav24 } from '../export/wav';
 import { drumBarNotes, patternSong, trackSong } from './sequencer/preview';
+import { detailPlan, endDetailView, heldRecorder, isDetailDialog, playsAlone, SongLoan, songBeatInSection, startDetailPlay, useSolo, type LeadMuteMemo } from './sequencer/soloPlay';
 import { TrackOverview } from './sequencer/TrackOverview';
 import { drumBarPattern } from './sequencer/ClipDetail';
 import { indexInstrumentDefinitions, LEAD_VOCAL_NAME } from '../types/song';
@@ -87,6 +90,9 @@ import { usePracticeTempo } from './sequencer/practiceTempo';
 import { learnKind } from './sequencer/fretboard';
 import { CleanUpDialog } from './sequencer/CleanUpDialog';
 import { playTakeWithSong, startTrackRecording } from './recordTrack';
+import { leadNotesOf, type LeadRecorder } from './sequencer/useLeadEntry';
+import type { SetSectionChords } from './sequencer/chordProposal';
+import type { Note } from './sequencer/noteEntry';
 import { isEmptySong, USER_AUDIO_GROUPS, userAudioTracks, type UserAudioGroup } from '@casperaki/song-schema/user-audio';
 import { useTrackEdits } from './sequencer/useTrackEdits';
 
@@ -290,7 +296,8 @@ export function TimelineView() {
   const deleteKey = useRef<() => void>(() => undefined);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!deletesSelection({ code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target: e.target as HTMLElement | null })) return;
+      const dialogOpen = document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
+      if (!deletesSelection({ dialogOpen }, { code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target: e.target as HTMLElement | null })) return;
       e.preventDefault();
       deleteKey.current();
     };
@@ -466,8 +473,27 @@ export function TimelineView() {
   // The detail window has its own player (patternPlayer): its loop, playhead
   // and transport have nothing to do with the song's.
   const pattern = useLiveState(patternPlayer);
+  // Solo off (Task 9): the detail view plays the whole song on the song's player instead, the section from the cursor.
+  /** Learn is open in the detail window: an instrument's part plays on the concert grand (owner 2026-11-29: "Always a
+   *  grand piano"), the notes the engine plays for it. Sung parts play on the grand anyway. */
+  const [learnMode, setLearnMode] = useState(false);
+  const [solo, setSolo] = useSolo();
+  const detailTrackIsDrums = detailOpen ? model?.tracks.find((t) => t.name === detailOpen.track)?.isDrums === true : false;
+  const alone = playsAlone({ solo, learn: learnMode, drums: detailTrackIsDrums });
+  const detailSection = detailOpen ? model?.sections[detailOpen.section] : undefined;
+  // The song's player is the view's only once the view started it (R25): the timeline playing when the view opens is
+  // not the view's playback, and the view leaves it alone; what the view started it gives back as it was.
+  const songLoan = useRef(new SongLoan()).current;
+  const songLent = useSyncExternalStore(songLoan.subscribe, () => songLoan.lent());
+  // Whether the lead was muted before a take muted it, per player: kept here, so a recorder built again mid-take still
+  // puts back what was there (R24).
+  const patternMuteMemo = useRef<LeadMuteMemo>({ before: undefined }).current;
+  const songMuteMemo = useRef<LeadMuteMemo>({ before: undefined }).current;
+  /** A take is being recorded in the detail view: the mix's controls that would swap the song wait (R26). */
+  const [takeOn, setTakeOn] = useState(false);
+  const takeLock = takeOn ? 'Not while a take is recorded: stop it first' : undefined;
   // (While an edit is swapped in, the previous version keeps playing: still "playing".)
-  const previewPlaying = pattern.status === 'playing';
+  const previewPlaying = alone ? pattern.status === 'playing' : songLent && live.status === 'playing';
   const previewLoaded = pattern.key !== undefined && pattern.status !== 'loading' && pattern.status !== 'idle';
   const previewSeconds = useLivePosition(pattern.status === 'playing', patternPlayer);
 
@@ -494,6 +520,23 @@ export function TimelineView() {
       cancelled = true;
     };
   }, [preview, detailOpen, model, fetchPreview]);
+
+  // The lead's detail view: the piano the MIDI keyboard's keys sound on, the one its preview plays on (pianoZones from
+  // the preview's payload), loaded once the preview is known.
+  const leadDetailOpen = detailOpen?.track === LEAD_VOCAL_NAME;
+  const [leadKeys, setLeadKeys] = useState<{ voice: PianoVoice; unlock(): Promise<void> } | { error: string } | undefined>(undefined);
+  useEffect(() => {
+    if (!preview || !leadDetailOpen) return;
+    const ac = new AbortController();
+    patternPlayer
+      .payloadOf(preview.key, fetchPreview)
+      .then((payload) => LEAD_KEYS.load(payload, ac.signal))
+      .then(
+        () => !ac.signal.aborted && setLeadKeys({ voice: LEAD_KEYS, unlock: () => LEAD_KEYS.unlock() }),
+        (err: unknown) => !ac.signal.aborted && setLeadKeys({ error: err instanceof Error ? err.message : String(err) }),
+      );
+    return () => ac.abort();
+  }, [preview, leadDetailOpen, fetchPreview]);
 
   // The whole-track view: the engine's notes for the track alone, across the song.
   const overviewTrack = dialog?.kind === 'overview' ? dialog.track : undefined;
@@ -547,9 +590,6 @@ export function TimelineView() {
     },
   ];
 
-  /** Learn is open in the detail window: an instrument's part plays on the concert grand (owner 2026-11-29: "Always a
-   *  grand piano"), the notes the engine plays for it. Sung parts play on the grand anyway. */
-  const [learnMode, setLearnMode] = useState(false);
   const grand = useMemo(() => {
     // (Drums keep their kit: Learn for drums plays the bar as it is.)
     if (!preview || preview.isVocal || !learnMode || model?.tracks.find((t) => t.name === preview.track)?.isDrums) return undefined;
@@ -570,16 +610,16 @@ export function TimelineView() {
   /** The detail window's Play: loop `from`–`to` (seconds into the pattern); `resume` (Space in Learn): go on from where
    *  it was paused rather than from `from`. */
   const playPreview = useCallback(
-    (from: number, to: number, resume = false) => {
-      if (!playKey) throw new Error('No pattern is open.');
-      // One thing plays at a time: the song pauses where it is.
-      void livePlayer.pause();
-      patternPlayer.setLoopRange({ start: from, end: to });
-      patternPlayer.setLooping(true);
-      if (patternPlayer.isLoaded(playKey) && !resume) patternPlayer.seek(from);
-      void patternPlayer.play(playKey, playFetch);
+    (fromBeat: number, toBeat: number, resume = false) => {
+      if (!detailSection) throw new Error('No section is open.');
+      const plan = detailPlan({ alone, fromBeat, toBeat, sectionStartBar: detailSection.startBar, patternSecondsPerBar: previewSecondsPerBar, songSecondsPerBar: secondsPerBar });
+      // One thing plays at a time: the other player pauses where it is.
+      startDetailPlay(plan, resume, {
+        pattern: { player: patternPlayer, key: playKey, fetch: playFetch },
+        song: { player: livePlayer, key: liveKey, fetch: fetchPayload, loan: songLoan },
+      });
     },
-    [playKey, playFetch],
+    [songLoan, alone, detailSection, previewSecondsPerBar, secondsPerBar, playKey, playFetch, liveKey, fetchPayload],
   );
 
   // An edit while the pattern plays (or Learn switched on or off): render the new version and switch to it at the
@@ -589,11 +629,49 @@ export function TimelineView() {
   const previewAudioBpm = usePracticeTempo({ player: patternPlayer, playKey, playFetch, bpm: practiceBpm ?? bpm, owns: ownsAnyKey });
   const previewAudioSecondsPerBar = (BEATS_PER_BAR * 60) / previewAudioBpm;
 
-  /** Leaving the detail window: stop its player. The song's is untouched. */
-  const endPreview = useCallback(() => {
-    patternPlayer.stop();
-    patternPlayer.setLoopRange(undefined);
-  }, []);
+  /** The lead's take (MIDI keyboard recording, spec 2026-12-11), on the player that plays: alone, the detail window's
+   *  (the lead's preview is its melody on a piano, in the lane vocalAsPiano names "Keys"); Solo off, the song's (ruling
+   *  R23: held and started the same way, on its own clock; the lead vocal track muted, its sung-take lanes with it). */
+  const leadRecorder = useMemo<LeadRecorder | undefined>(() => {
+    if (alone) {
+      if (!playKey) return undefined;
+      return heldRecorder({
+        player: patternPlayer,
+        other: livePlayer,
+        key: playKey,
+        fetch: playFetch,
+        secOf: (beat) => (beat / BEATS_PER_BAR) * previewSecondsPerBar,
+        lead: { lane: 'Keys' },
+        muteMemo: patternMuteMemo,
+      });
+    }
+    if (!liveKey || !detailSection) return undefined;
+    const sectionAt = detailSection.startBar * secondsPerBar;
+    return heldRecorder({
+      player: livePlayer,
+      other: patternPlayer,
+      key: liveKey,
+      fetch: fetchPayload,
+      secOf: (beat) => sectionAt + (beat / BEATS_PER_BAR) * secondsPerBar,
+      lead: { track: LEAD_VOCAL_NAME },
+      muteMemo: songMuteMemo,
+      loan: songLoan,
+    });
+  }, [patternMuteMemo, songMuteMemo, songLoan, alone, playKey, playFetch, previewSecondsPerBar, liveKey, fetchPayload, detailSection, secondsPerBar]);
+
+  /** Leaving the detail window: stop its player. The song's is untouched, unless the window started it (Solo off):
+   *  then it pauses and the timeline's loop is put back as it was. */
+  const endPreview = useCallback(
+    () => endDetailView({ pattern: patternPlayer, song: livePlayer, loan: songLoan, takeEnded: () => setTakeOn(false) }),
+    [songLoan],
+  );
+  // Run whenever the detail view stops being shown, whatever closed it (its close button, Change sound… putting another
+  // dialog in its place), and when the page unmounts with it open: the song's player is module-wide and would play on.
+  const detailShown = isDetailDialog(dialog);
+  useEffect(() => {
+    if (!detailShown) return;
+    return endPreview;
+  }, [detailShown, endPreview]);
 
   const loopSection = useCallback(
     (sec: SeqSection) => {
@@ -1502,6 +1580,7 @@ export function TimelineView() {
         <div className="justify-self-end">
           <ProBar
             pro={pro}
+            locked={takeLock}
             layoutChanged={!mixerOpen || Math.abs(mixerShare - DEFAULT_MIXER_SHARE) > 0.001}
             {...(activeSong ? { onCheckLoudness: () => setCheckingLoudness(true) } : {})}
             onReset={(mixChanged) => {
@@ -1529,7 +1608,7 @@ export function TimelineView() {
             aria-label="Drag to resize the mixer (double-click: default, large, hidden)"
             title="Drag to resize the mixer. Double-click: default → large → hidden. X shows/hides it; Shift+X: tracks or mixer full view"
           />
-          <Mixer tracks={model.tracks.filter((t) => !t.wordsOnly)} mix={mix} meters={meters} error={mixError ?? (mix ? undefined : metersError)} seconds={currentSeconds} playing={playing} muted={live.muted} solo={live.solo} soundNames={soundNames} onOpenDevice={setDevice} pro={pro} liveKey={liveKey} fetchPayload={fetchPayload}
+          <Mixer tracks={model.tracks.filter((t) => !t.wordsOnly)} mix={mix} meters={meters} error={mixError ?? (mix ? undefined : metersError)} seconds={currentSeconds} playing={playing} muted={live.muted} solo={live.solo} soundNames={soundNames} onOpenDevice={setDevice} pro={pro} liveKey={liveKey} fetchPayload={fetchPayload} locked={takeLock}
             vocalSwitches={vocalSwitches(false)}
           />
         </div>
@@ -1742,6 +1821,49 @@ export function TimelineView() {
               ? (syllables) => edits.runShown({ kind: 'editLyrics', section: model.sections[detail.section]!.name, syllables }, `Changing the words of ${model.sections[detail.section]!.name}`, activeSong?.id)
               : undefined
           }
+          onSetLeadMelody={
+            detailTrack.name === LEAD_VOCAL_NAME
+              ? async (sections, notes) => {
+                  const section = model.sections[detail.section]!.name;
+                  await edits.run({ kind: 'setLeadMelody', section, sections, notes }, `Playing in the melody of ${section}`, activeSong?.id);
+                }
+              : undefined
+          }
+          lead={
+            detailTrack.name === LEAD_VOCAL_NAME
+              ? (() => {
+                  const section = model.sections[detail.section]!.name;
+                  const played = new Set(Object.keys(playedMelodyOf((viewSong.generator?.params as { params?: Record<string, unknown> } | undefined)?.params)));
+                  return {
+                    sections: leadSectionsOf(model, detailTrack),
+                    played,
+                    // A played section whose takes are not fresh needs Sing (its old takes are silent). Without any
+                    // takes there is nothing to check; until the check has run it is not known.
+                    needsSing: !played.has(section)
+                      ? false
+                      : viewSong.aiArtifacts.length === 0
+                        ? true
+                        : stale.data === undefined
+                          ? undefined
+                          : !hasFreshLeadTake({ aiArtifacts: viewSong.aiArtifacts.filter((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === section) }, stale.data),
+                    piano: leadKeys,
+                    recorder: leadRecorder,
+                    onRefitLyrics: async (sections: readonly string[]) => {
+                      const answer = await edits.run({ kind: 'refitLyrics', section, sections }, `Refitting the lyrics of ${section}`, activeSong?.id);
+                      if (answer.dropped === undefined || answer.spare === undefined) throw new Error('Refit lyrics: the brain did not say how many syllables were dropped');
+                      return { dropped: answer.dropped, spare: answer.spare };
+                    },
+                    // Detect chords fits the melody as the song has it now (the view locks it while edits are on
+                    // their way); Apply is one undoable edit.
+                    chordFit: (name: string, signal: AbortSignal) => {
+                      if (!viewSong) throw new Error('Detect chords: no song is open.');
+                      return tracksApi.chordFit(viewSong, name, signal);
+                    },
+                    onSetSectionChords: (op: SetSectionChords) => edits.run(op, `Setting the chords of ${section}`, activeSong?.id),
+                  };
+                })()
+              : undefined
+          }
           vocalFx={
             detailTrack.name === LEAD_VOCAL_NAME && viewSong && sungLines
               ? {
@@ -1774,7 +1896,7 @@ export function TimelineView() {
               : edits.runShown({ kind: 'setDrumSound', role: row.role, soundId: null }, `Putting the style's own ${row.label.toLowerCase()} back`)
           }
           songKey={viewSong.key}
-          bpm={previewAudioBpm}
+          bpm={alone ? previewAudioBpm : bpm}
           exportItems={
             preview
               ? exportItemsFor(patternPlayer, preview.key, fetchPreview, {
@@ -1785,7 +1907,6 @@ export function TimelineView() {
               : []
           }
           onClose={() => {
-            endPreview();
             setDialog(undefined);
           }}
           previewPlaying={previewPlaying}
@@ -1797,11 +1918,29 @@ export function TimelineView() {
           learnKind={learnKind(defs.get(detailTrack.name)?.lowLevelType)}
           practiceBpm={practiceBpm}
           onPracticeBpm={setPracticeBpm}
-          previewBeat={previewLoaded ? (previewSeconds / previewAudioSecondsPerBar) * BEATS_PER_BAR : undefined}
-          onPlay={(fromBeat, toBeat, resume) =>
-            playPreview((fromBeat / BEATS_PER_BAR) * previewSecondsPerBar, (toBeat / BEATS_PER_BAR) * previewSecondsPerBar, resume)
+          previewBeat={
+            alone
+              ? previewLoaded
+                ? (previewSeconds / previewAudioSecondsPerBar) * BEATS_PER_BAR
+                : undefined
+              : songLent && isThisSong
+                ? songBeatInSection(currentSeconds, model.sections[detail.section]!.startBar, model.sections[detail.section]!.bars, secondsPerBar)
+                : undefined
           }
-          onPause={() => void patternPlayer.pause()}
+          onPlay={playPreview}
+          onPause={() => {
+            if (alone) void patternPlayer.pause();
+            else if (songLent) void livePlayer.pause();
+          }}
+          solo={solo}
+          onSolo={(on) => {
+            // A switch while playing: what the view played stops; the next Play plays the other way. Solo on: the song
+            // goes back to the timeline as it was.
+            void patternPlayer.pause();
+            if (on) songLoan.giveBack(livePlayer);
+            setSolo(on);
+          }}
+          onTakeChange={setTakeOn}
           onNewPattern={() => newPattern(detailTrack.name)}
           onChangeSound={() => setDialog({ kind: 'sound', track: detailTrack.name })}
           editable={editable(detailTrack.name)}
@@ -2344,4 +2483,22 @@ function MenuHint({ text }: { text: string }) {
 function vocalMelodyHidden(song: { readonly generator?: { readonly params?: unknown } }): boolean {
   const inner = (song.generator?.params as { params?: Record<string, unknown> } | undefined)?.params;
   return inner?.vocalMelody === false;
+}
+
+/** The key piano of the lead's detail view (MIDI step entry); its own, so the Piano School's is left alone. */
+const LEAD_KEYS = new PianoVoice();
+
+/** Every section's lead vocal (beats from the section start), its type and length: to find the sections an edit of the
+ *  lead changes along with the one shown. */
+function leadSectionsOf(model: { readonly sections: readonly SeqSection[] }, lead: SeqTrack): { name: string; type: string; lead: Note[]; beats: number }[] {
+  return model.sections.map((sec, i) => {
+    const clip = lead.clips.find((c) => c.section === i);
+    const from = sec.startBar * BEATS_PER_BAR;
+    return {
+      name: sec.name,
+      type: sec.kind,
+      beats: sec.bars * BEATS_PER_BAR,
+      lead: clip ? leadNotesOf(clip.notes.filter((n) => n.pitch !== null).map((n) => ({ ...n, start: n.start - from }))) : [],
+    };
+  });
 }

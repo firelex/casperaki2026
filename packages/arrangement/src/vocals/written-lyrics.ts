@@ -350,6 +350,70 @@ function syllablesOf(words: readonly { p: Pronunciation }[]): SungSyllable[] {
   );
 }
 
+/** The syllables of these lines for `notes` notes sung one syllable each in order (a played melody, which has no
+ *  lines of its own: edits/played-melody.ts): the words as a line check reads them (the sentence's stresses, the
+ *  always-short forms such as "ev-ry"), with as many sung short forms as fit the notes best, by the same cost as a line
+ *  fitted to its notes (planLine: half a point per short form, a point per spare note, one and a half per syllable too
+ *  many). An error naming the words the dictionary does not know. */
+export function syllablesForNotes(lines: readonly string[], notes: number): SungSyllable[] {
+  const words: ParsedWord[] = [];
+  const unknown: string[] = [];
+  for (const line of lines) {
+    const parsed = parseLine(line);
+    words.push(...parsed.words);
+    unknown.push(...parsed.unknown);
+  }
+  if (unknown.length > 0) throw new Error(`words not in the pronunciation dictionary: ${unknown.join(', ')}`);
+  const shortenable = words.filter((w) => w.short).length;
+  let best: { syllables: SungSyllable[]; cost: number } | undefined;
+  for (let k = 0; k <= shortenable; k++) {
+    const syllables = syllablesOf(variant(words, k));
+    const diff = syllables.length - notes;
+    const cost = k * 0.5 + Math.abs(diff) * (diff > 0 ? 1.5 : 1);
+    if (!best || cost < best.cost) best = { syllables, cost };
+  }
+  return best!.syllables;
+}
+
+/**
+ * The syllables typed note by note (the piano roll: "Hel-" "lo", "-" for a held note) with the phonemes each note sings:
+ * each word's notes split it the way the written-lyrics path would for that many notes (syllablesForNotes); a held note
+ * carries on the syllable before it. The display text stays as typed. A problem (in plain words) when a word does not
+ * split over its notes or a held note has nothing to hold; unknown words are the caller's to refuse first.
+ */
+export function typedSyllables(typed: readonly string[]): { readonly syllables: SungSyllable[] } | { readonly problem: string } {
+  const out: SungSyllable[] = [];
+  let group: { at: number; text: string }[] = [];
+  const close = (): string | undefined => {
+    if (group.length === 0) return undefined;
+    const word = group.map((g) => g.text.replace(/-$/u, '')).join('').toLowerCase();
+    const syls = syllablesForNotes([word], group.length);
+    if (syls.length !== group.length) return `"${word}" has ${syls.length} syllable${syls.length === 1 ? '' : 's'} but is sung on ${group.length} note${group.length === 1 ? '' : 's'}: split it with "-" over ${syls.length} note${syls.length === 1 ? '' : 's'}.`;
+    group.forEach((g, i) => (out[g.at] = { fullWord: g.text, vocaloidPhonemes: syls[i]!.vocaloidPhonemes }));
+    group = [];
+    return undefined;
+  };
+  for (const [i, raw] of typed.entries()) {
+    const text = raw.trim();
+    if (text === HELD_SYLLABLE) {
+      const problem = close();
+      if (problem) return { problem };
+      const before = out[i - 1];
+      if (!before) return { problem: `Note ${i + 1} is held ("-") but has no syllable before it to hold.` };
+      out[i] = { fullWord: HELD_SYLLABLE, vocaloidPhonemes: before.vocaloidPhonemes };
+      continue;
+    }
+    group.push({ at: i, text });
+    if (!text.endsWith('-')) {
+      const problem = close();
+      if (problem) return { problem };
+    }
+  }
+  const problem = close();
+  if (problem) return { problem };
+  return { syllables: out };
+}
+
 /** The words split into their syllables as the dictionary has them ("sun·rise on my street"). */
 const spelled = (words: readonly { p: Pronunciation }[]) => words.map(({ p }) => p.syllables.join('·')).join(' ');
 

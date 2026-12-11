@@ -7,6 +7,7 @@ import { applyLyricsFirst, applySungVocals, freshGenerateParams, generatorParams
 import { vocalFxOf, type Song } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
+import { sectionChords } from '../src/hum/sectionChords.js';
 import { loadConfig } from '../src/config.js';
 import { openSongsStore, type SongsStore } from '../src/store.js';
 
@@ -237,6 +238,90 @@ describe('track editing routes', () => {
     expect(((await bad.json()) as { error: string }).error).toBe('sound_not_in_family');
   });
 
+});
+
+describe('the lead played in from a MIDI keyboard, and chords for it (spec 2026-12-11-midi-keyboard-note-entry)', () => {
+  let h: Harness;
+  beforeEach(async () => { h = await boot(); });
+  afterEach(async () => { await h.stop(); });
+  const cMajor = (): Song => orchestrate({ genre: 'brightPop', key: 'C', bpm: 110, seed: 'a' });
+  const NOTES = [
+    { start: 0, duration: 1, midi: 64 },
+    { start: 1, duration: 1, midi: 65 },
+    { start: 2, duration: 2, midi: 67 },
+    { start: 4, duration: 2, midi: 69 },
+  ];
+  /** The lead's notes in a section: [beats from the section start, pitch], in time order. */
+  const leadOf = (s: Song, section: string) =>
+    s.arrangement[section]!.overrides['Vocal']!.bars!.flatMap((b, bi) =>
+      Object.entries(b.notes ?? {}).flatMap(([beat, evs]) => (evs ?? []).filter((e) => e.type === 'vocalNote').map((e) => [bi * 4 + Number.parseFloat(beat), (e as { note: number }).note])),
+    ).sort((a, b) => a[0]! - b[0]!);
+
+  it('setLeadMelody edits the lead', async () => {
+    const res = await post(`${h.url}/api/tracks/edit`, { song: cMajor(), op: { kind: 'setLeadMelody', section: 'chorus1', sections: ['chorus1'], notes: NOTES } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { song: Song; track: string };
+    expect(body.track).toBe('Vocal');
+    expect(leadOf(body.song, 'chorus1')).toEqual(NOTES.map((n) => [n.start, n.midi]));
+    // The shown section must be one of those edited.
+    const bad = await post(`${h.url}/api/tracks/edit`, { song: cMajor(), op: { kind: 'setLeadMelody', section: 'chorus2', sections: ['chorus1'], notes: NOTES } });
+    expect(bad.status).toBe(400);
+  });
+
+  it('refitLyrics route puts the lyrics on the played notes and says how many syllables were left over', async () => {
+    const written = applyLyricsFirst(cMajor(), { chorus: ['You gotta feel it', 'Take me home tonight', 'Maybe I was wrong about you', 'Hold me till the light'] });
+    const played = await post(`${h.url}/api/tracks/edit`, { song: written, op: { kind: 'setLeadMelody', section: 'chorus1', sections: ['chorus1'], notes: NOTES } });
+    const playedSong = ((await played.json()) as { song: Song }).song;
+    const res = await post(`${h.url}/api/tracks/edit`, { song: playedSong, op: { kind: 'refitLyrics', section: 'chorus1', sections: ['chorus1'] } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { song: Song; track: string; dropped: number; spare: number };
+    expect(body.track).toBe('Vocal');
+    expect(body.dropped).toBeGreaterThan(0);
+    expect(body.spare).toBe(0);
+    const words = body.song.arrangement['chorus1']!.overrides['Vocal']!.bars!.flatMap((b) => Object.values(b.notes ?? {}).flatMap((evs) => (evs ?? []).map((e) => (e as { fullWord?: string }).fullWord)));
+    expect(words).toEqual(['You', 'Got-', 'ta', 'Feel']);
+    const bad = await post(`${h.url}/api/tracks/edit`, { song: playedSong, op: { kind: 'refitLyrics', section: 'chorus2', sections: ['chorus1'] } });
+    expect(bad.status).toBe(400);
+    const notPlayed = await post(`${h.url}/api/tracks/edit`, { song: playedSong, op: { kind: 'refitLyrics', section: 'chorus2', sections: ['chorus2'] } });
+    expect(notPlayed.status).toBe(400);
+    expect(((await notPlayed.json()) as { error: string }).error).toBe('not_played');
+  });
+
+  it('chord-fit returns one chord list per bar', async () => {
+    const s = cMajor();
+    expect(s.songStructure.find((x) => x.name === 'chorus1')!.bars.length).toBe(8);
+    const res = await post(`${h.url}/api/tracks/chord-fit`, { song: s, section: 'chorus1' });
+    expect(res.status).toBe(200);
+    const { bars } = (await res.json()) as { bars: string[][] };
+    expect(bars.length).toBe(8);
+    for (const bar of bars) {
+      expect(bar.length).toBeGreaterThanOrEqual(1);
+      expect(bar.length).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('chord-fit on C-E-G whole notes in C major starts on C', () => {
+    const melody = [60, 64, 67, 60, 64, 67, 60, 64].map((midi, i) => ({ beat: i * 4, midi, duration: 4 }));
+    const bars = sectionChords(melody, 8, 'C');
+    expect(bars.length).toBe(8);
+    expect(bars[0]![0]).toBe('C');
+  });
+
+  it('sectionChords fits a section longer than 8 bars window by window, the last one shorter', () => {
+    const melody = Array.from({ length: 12 }, (_, i) => ({ beat: i * 4, midi: 60, duration: 4 }));
+    const bars = sectionChords(melody, 12, 'Am');
+    expect(bars.length).toBe(12);
+    for (const bar of bars) expect(bar.length === 1 || bar.length === 2).toBe(true);
+  });
+
+  it('setSectionChords sets the chords of the sections', async () => {
+    const s = cMajor();
+    const bars = s.songStructure.find((x) => x.name === 'chorus1')!.bars.map(() => ['F']);
+    const res = await post(`${h.url}/api/tracks/edit`, { song: s, op: { kind: 'setSectionChords', sections: ['chorus1'], bars } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { song: Song; track: string };
+    expect(body.song.songStructure.find((x) => x.name === 'chorus1')!.bars.map((b) => b.chords)).toEqual(bars.map(() => ['F', 'F', 'F', 'F']));
+  });
 });
 
 describe('transitionState: snare rolls (owner 2026-12-06: their snares are stored in the song and can be changed)', () => {

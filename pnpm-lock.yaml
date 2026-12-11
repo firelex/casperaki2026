@@ -161,6 +161,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@casperaki/music-theory':
+        specifier: workspace:*
+        version: link:../../packages/music-theory
       '@casperaki/song-edit':
         specifier: workspace:*
         version: link:../../packages/song-edit
