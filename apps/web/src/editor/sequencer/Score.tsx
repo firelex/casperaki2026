@@ -43,6 +43,7 @@ export function Score<N extends ScoreNote>({
   chords,
   caption = 'The notes the engine plays, rounded to 16ths; parts spanning middle C go on a grand staff.',
   onPick,
+  onPlace,
   onDragPitch,
   abc: abcText,
   oneLine = false,
@@ -92,6 +93,9 @@ export function Score<N extends ScoreNote>({
   caption?: string;
   /** A note or its word clicked: the beat it is sung at (from the passage start). */
   onPick?: (beat: number) => void;
+  /** A click on the score's empty space (not on a note or word): the beat of the note at or before that spot on the
+   *  nearest line (owner 2026-12-11: a click in the white space sets the playhead there). */
+  onPlace?: (beat: number) => void;
   /** A note dragged up or down (or moved with the arrow keys once picked): the beat it is sung at and the staff
    *  steps it moved (up positive). Absent: the notes stay put. */
   onDragPitch?: (beat: number, steps: number) => void;
@@ -109,6 +113,8 @@ export function Score<N extends ScoreNote>({
   const lit = useRef<Element[]>([]);
   const pick = useRef(onPick);
   pick.current = onPick;
+  const place = useRef(onPlace);
+  place.current = onPlace;
   const dragPitch = useRef(onDragPitch);
   dragPitch.current = onDragPitch;
   /** When a drag last ended: the click the browser sends after it is not a pick. */
@@ -192,14 +198,23 @@ export function Score<N extends ScoreNote>({
     lit.current = [];
     // A click on a note or its word: the beat of the timing event the clicked element belongs to.
     const onClick = (e: MouseEvent) => {
-      if (!pick.current || Date.now() - draggedAt.current < 400) return;
-      for (let node = e.target as Element | null; node && node !== el; node = node.parentElement) {
-        const ev = timings.current.find((t) => (t.elements ?? []).some((group) => group.includes(node as HTMLElement)));
-        if (ev) {
-          pick.current((ev.milliseconds * bpm) / 60_000);
-          return;
+      if (Date.now() - draggedAt.current < 400) return;
+      if (pick.current) {
+        for (let node = e.target as Element | null; node && node !== el; node = node.parentElement) {
+          const ev = timings.current.find((t) => (t.elements ?? []).some((group) => group.includes(node as HTMLElement)));
+          if (ev) {
+            pick.current((ev.milliseconds * bpm) / 60_000);
+            return;
+          }
         }
       }
+      if (!place.current) return;
+      // The empty space: the click in the drawing's own units, then the note at or before it on the nearest line.
+      const ctm = svg.getScreenCTM();
+      if (!ctm) throw new Error('Score: the staff has no screen position');
+      const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+      const ms = eventAtPoint(timings.current, pt.x, pt.y);
+      if (ms !== undefined) place.current((ms * bpm) / 60_000);
     };
     el.addEventListener('click', onClick);
     return () => el.removeEventListener('click', onClick);
@@ -283,4 +298,32 @@ export function Score<N extends ScoreNote>({
       {caption ? <p className="mt-2 text-[11px] text-white/45">{caption}</p> : null}
     </div>
   );
+}
+
+/** The time (ms) of the note at or before the point (x, y) in the drawing's units: on the line whose notes reach
+ *  nearest to y, the last event starting at or left of x (the line's first when x is before it). */
+export function eventAtPoint(
+  events: readonly { milliseconds: number; line?: number | undefined; left?: number | undefined; top?: number | undefined; height?: number | undefined }[],
+  x: number,
+  y: number,
+): number | undefined {
+  const lines = new Map<number, { lo: number; hi: number; evs: { ms: number; left: number }[] }>();
+  for (const e of events) {
+    if (e.line === undefined || e.left === undefined || e.top === undefined || e.height === undefined) continue;
+    const l = lines.get(e.line) ?? { lo: Infinity, hi: -Infinity, evs: [] };
+    l.lo = Math.min(l.lo, e.top);
+    l.hi = Math.max(l.hi, e.top + e.height);
+    l.evs.push({ ms: e.milliseconds, left: e.left });
+    lines.set(e.line, l);
+  }
+  let best: { d: number; evs: { ms: number; left: number }[] } | undefined;
+  for (const l of lines.values()) {
+    const d = Math.max(0, l.lo - y, y - l.hi);
+    if (!best || d < best.d) best = { d, evs: l.evs };
+  }
+  if (!best) return undefined;
+  const evs = [...best.evs].sort((a, b) => a.ms - b.ms);
+  let at = evs[0]!;
+  for (const e of evs) if (e.left <= x) at = e;
+  return at.ms;
 }

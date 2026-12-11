@@ -405,7 +405,13 @@ export function ClipDetail({
     return () => window.removeEventListener('keydown', onKey, true);
   });
   // The cursor is for pitched tracks; the drum bar keeps its click-to-clear ruler.
-  const selectionProps = { sel, onSel: setSel, looping: previewPlaying, ...(track.isDrums ? {} : { cursor, onCursor: setCursor }) };
+  /** A click puts the cursor there; while the snippet plays (not recording), playing jumps there too (owner 2026-12-11:
+   *  a click in the score's white space or the top of the piano roll sets the playhead there). */
+  const clickCursor = (b: number | undefined) => {
+    setCursor(b);
+    if (b !== undefined && previewPlaying && !entry.recording) onPlay(...playRange(undefined, b, patternBeats));
+  };
+  const selectionProps = { sel, onSel: setSel, looping: previewPlaying, ...(track.isDrums ? {} : { cursor, onCursor: clickCursor }) };
   /** Add vocal effect: what was started (or why not), under the piano roll. */
   const [fxNote, setFxNote] = useState<{ text: string; error: boolean } | undefined>(undefined);
   const placeFx = vocalFx
@@ -699,8 +705,9 @@ export function ClipDetail({
                     }
                   : {})}
                 // A click on a note puts the cursor there; on the lead it also opens the note's word.
+                onPlace={clickCursor}
                 onPick={scorePick(
-                  setCursor,
+                  clickCursor,
                   lyric && !busy
                     ? (b: number) => {
                         const i = noteAtBeat(shownNotes, b);
