@@ -7,6 +7,88 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 105,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Printed opening riff."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Printed verse one."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Instrumental hook, first pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Repeat the hook with the second ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Printed verse two with spoken interjections."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Lead-in with the spoken count."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Instrumental hook, first pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Repeat the hook with the second ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Opening of printed verse three before the forward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "First pass through the repeated phrase and first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Second pass with the pickup to the pre-chorus."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Build and spoken count return."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Final instrumental hook, first pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Repeat the hook with its second ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Hook with vocal tags, first ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 5,
+      "notes": "Repeat with the held final note in the second ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

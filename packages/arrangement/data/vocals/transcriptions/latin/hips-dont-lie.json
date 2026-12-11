@@ -7,6 +7,103 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 100,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Piano riff and pickup into the segno."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Male lead hook."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Female response over the same groove."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "First title refrain."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Male verse leading to D.S. al Coda."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Return to the male lead hook at the segno."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Return of the female response."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Second printed lyric before the coda jump."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Additional refrain immediately after the jump."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Female-led contrasting verse."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Alternating dance chant with both singers."
+    },
+    {
+      "type": "Verse",
+      "bars": 4,
+      "notes": "Written-out return of the male lead hook."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Written-out return of the female response."
+    },
+    {
+      "type": "Bridge",
+      "bars": 7,
+      "notes": "Call-and-response dance break and piano figures."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 2,
+      "notes": "Short groove before the guest rap."
+    },
+    {
+      "type": "Rap",
+      "bars": 8,
+      "notes": "Two-bar accompaniment played four times under the separately printed rap."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "First statement of the closing title refrain."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Second statement of the closing title refrain."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Opening riff returns under spoken tags and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

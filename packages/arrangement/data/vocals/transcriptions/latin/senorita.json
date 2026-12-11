@@ -7,6 +7,68 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 115,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Piano groove with the chorus pickup in the last bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Opening statement of the title hook."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First verse, in two eight-bar phrases."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First statement of the refrain at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second statement, with changed lyrics."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Shorter second verse."
+    },
+    {
+      "type": "Bridge",
+      "bars": 4,
+      "notes": "Contrasting vocal leads to D.S. al Coda."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Return to the first statement at the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Repeat the changed lyric and jump to the coda at the marked barline."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "New closing vocal refrain and ad-lib marking."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 6,
+      "notes": "Piano groove underneath the ad-lib passage."
+    },
+    {
+      "type": "Outro",
+      "bars": 3,
+      "notes": "Final sung echo and cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

@@ -7,6 +7,73 @@
   "mode": "major",
   "timeSignature": "4/4",
   "tempo": 128,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 4,
+      "notes": "Drum figure with optional vocal ad-libs."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed verse lyric."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Sung build, including the chant before the main hook."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "First statement of the main hook."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "First ending and piano interlude before the backward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second lyric at the forward repeat."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Second build and chant."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Two statements of the hook, taking the vocal second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Guest vocal over drums, closing with the sung response."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Sparse call-and-response over the restored chord loop."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Two final statements of the main hook."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "New closing chant in two four-bar phrases."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Four-bar vamp marked repeat ad libitum to fade. Count shows one pass."
+    }
+  ],
   "sections": [
     {
       "type": "Chorus",

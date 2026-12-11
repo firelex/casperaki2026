@@ -7,6 +7,78 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 7,
+      "notes": "Opening piano figure before the verse repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed verse lyric."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Wordless phrase and short sung build."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First full title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 5,
+      "notes": "Piano turnaround with the two-bar first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second printed verse lyric."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 4,
+      "notes": "Same build with the alternate lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second full title refrain."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 4,
+      "notes": "Piano turnaround with the shorter second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Wordless figure returns with new sung lines and a contrasting cadence."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 1,
+      "notes": "One-bar pickup figure before the last repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final refrain with a changed second half, first pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Repeat the final refrain with the held last word resolving into the outro."
+    },
+    {
+      "type": "Outro",
+      "bars": 5,
+      "notes": "Piano riff and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

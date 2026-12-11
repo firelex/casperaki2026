@@ -7,6 +7,93 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 132,
+  "form": [
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Opening title call over sparse accompaniment."
+    },
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Four-bar chant groove repeated, with a second-pass pickup."
+    },
+    {
+      "type": "Intro",
+      "bars": 8,
+      "notes": "Vocal ad-libs and piano groove before the verse."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "First printed verse."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Contrasting lead-in from the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First full refrain with the first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 8,
+      "notes": "Second lyric, printed separately below the coda."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Same lead-in on the second pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second full refrain, taking the second ending."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 8,
+      "notes": "Written-out variation on the call and answer."
+    },
+    {
+      "type": "Bridge",
+      "bars": 8,
+      "notes": "Instrumental break and held vocal calls."
+    },
+    {
+      "type": "Other",
+      "bars": 4,
+      "notes": "Short count-off chant."
+    },
+    {
+      "type": "Chorus",
+      "bars": 4,
+      "notes": "Brief return of the full title call."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Ad-lib vocal fills over the breakdown, leading to D.S. al Coda."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 8,
+      "notes": "Return to the segno and sing the lead-in again."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Final refrain marked repeat ad libitum before the coda. Count includes one pass and its coda resolution."
+    },
+    {
+      "type": "Outro",
+      "bars": 1,
+      "notes": "Final unpitched stop after the title cadence."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

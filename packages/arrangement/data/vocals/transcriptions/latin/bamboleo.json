@@ -7,6 +7,98 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 15,
+      "notes": "Piano vamp with the first vocal pickup in its last bar."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Opening stanza and sung response."
+    },
+    {
+      "type": "Verse",
+      "bars": 12,
+      "notes": "Opening melody returns with a different ending."
+    },
+    {
+      "type": "Pre-chorus",
+      "bars": 6,
+      "notes": "Wordless vocal build and triplet piano lead-in."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "First title refrain, counted from its pickup bar."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Second statement of the refrain."
+    },
+    {
+      "type": "Other",
+      "bars": 8,
+      "notes": "Brief sung interjection over the piano vamp."
+    },
+    {
+      "type": "Verse",
+      "bars": 19,
+      "notes": "First lyric through the forward repeat and three-bar first ending."
+    },
+    {
+      "type": "Verse",
+      "bars": 17,
+      "notes": "Second lyric through the shorter second ending."
+    },
+    {
+      "type": "Chorus",
+      "bars": 16,
+      "notes": "Two statements of the title refrain after the repeat."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 18,
+      "notes": "Piano lead-in, two-bar guitar vamp played seven times, and the lead back to the segno."
+    },
+    {
+      "type": "Chorus",
+      "bars": 15,
+      "notes": "Return to the segno and resolve the second refrain at the coda."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 7,
+      "notes": "Opening piano vamp returns under the chorus tail and next pickup."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Coda refrain, first pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Coda refrain, second pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Coda refrain, third pass."
+    },
+    {
+      "type": "Chorus",
+      "bars": 8,
+      "notes": "Coda refrain, fourth pass with the extended last phrase."
+    },
+    {
+      "type": "Outro",
+      "bars": 6,
+      "notes": "Sustained vocal over the piano close and final fermata."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",

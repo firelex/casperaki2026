@@ -7,6 +7,78 @@
   "mode": "minor",
   "timeSignature": "4/4",
   "tempo": 120,
+  "form": [
+    {
+      "type": "Intro",
+      "bars": 16,
+      "notes": "Piano opening, male vocal interjection and instrumental groove."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "First female-led verse at the repeat."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "First title refrain and vocal exchange."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 16,
+      "notes": "Alternating male and female response through the first ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Piano link before the backward repeat."
+    },
+    {
+      "type": "Verse",
+      "bars": 16,
+      "notes": "Second printed verse lyric."
+    },
+    {
+      "type": "Chorus",
+      "bars": 12,
+      "notes": "Title refrain with the alternate lyric and male cue."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 16,
+      "notes": "Alternating response with the second ending."
+    },
+    {
+      "type": "Instrumental",
+      "bars": 8,
+      "notes": "Piano interlude following the second ending."
+    },
+    {
+      "type": "Bridge",
+      "bars": 16,
+      "notes": "Male-led breakdown with a sparse accompaniment."
+    },
+    {
+      "type": "Post-chorus",
+      "bars": 13,
+      "notes": "Duet response returns with revised lines and leads straight into the closing vocal."
+    },
+    {
+      "type": "Chorus",
+      "bars": 19,
+      "notes": "Extended final title refrain and closing vocal tag."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Piano vamp with the first ending."
+    },
+    {
+      "type": "Outro",
+      "bars": 4,
+      "notes": "Repeat the vamp and take the second ending."
+    }
+  ],
   "sections": [
     {
       "type": "Verse",
