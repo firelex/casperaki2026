@@ -2,9 +2,9 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
-import { currentLines, isTakeFresh, lineCanonical, sectionCanonicalForLines, restAfterOf, staleLines, takeSections, vocalTakeFingerprint, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { currentLines, isTakeFresh, leadSungNotes, lineCanonical, lineFingerprint, sectionCanonicalForLines, sectionFingerprintForLines, restAfterOf, staleLines, takeSections, vocalTakeFingerprint, type AIArtifact, type Song } from '@casperaki/song-schema';
 
-import { applyLyricsFirst, orchestrate } from '../src/index.js';
+import { applyLyricsFirst, applySungVocals, orchestrate, type SungTake } from '../src/index.js';
 
 const PARAMS = { genre: 'schlager', key: 'C', bpm: 120, seed: 'lines', params: { catchyMelodies: true } } as const;
 const LYRICS = {
@@ -128,5 +128,53 @@ describe('a take shared by sections sung the same', () => {
     }
     // both sections get the same last-line fitting, the one the singer got
     expect(currentLines(song, c1).at(-1)!.fitTo).toBe(currentLines(song, c2).at(-1)!.fitTo);
+  });
+});
+
+describe('applySungVocals with line takes (the brain stores each sung line on its own)', () => {
+  const names = written.songStructure.map((s) => s.name);
+  const [c1, c2] = names.filter((n) => n.replace(/[0-9]+$/u, '') === 'chorus') as [string, string];
+  // What the brain's Sing records: the lines as sung, fingerprinted with the shared lineFingerprint.
+  const recorded = currentLines(written, c1).map((l, index) => ({
+    index, startBeat: l.startBeat, endBeat: l.endBeat, fingerprint: lineFingerprint(l.notes, l.fitTo),
+    uri: `vocal-take:${String(index).repeat(64)}.wav`, sha256: String(index).repeat(64), startSample: index * 24000, sampleRate: 24000,
+  }));
+  const take = (segment: string): SungTake => ({
+    segment, track: 'Vocal', kind: 'soulx-vocal', sha256: 'c'.repeat(64), durationSeconds: 30, modelId: 'm', modelVersion: '1', lines: recorded, gainDb: -3.25,
+  });
+  const melody = Object.fromEntries([c1, c2].map((c) => [c, leadSungNotes(written, c).notes.map((n) => ({ ...n, phonemes: [...n.phonemes] }))]));
+  const song = applySungVocals(written, { melody, takes: [take(c1), take(c2)] }, { partial: true, keepWritten: true });
+  const art = (c: string) => song.aiArtifacts.find((a) => a.attachedTo.scope === 'segment' && a.attachedTo.segment === c && a.attachedTo.instrument === 'Vocal')!;
+
+  it('writes the lines and the gain onto the take, with the section fingerprint without the lead notes', () => {
+    expect(art(c1).lines).toEqual(recorded);
+    expect(art(c1).gainDb).toBe(-3.25);
+    expect(art(c1).conditioning!.hashes![0]).toBe(sectionFingerprintForLines(song, c1, 'Vocal'));
+    expect(art(c1).conditioning!.hashes![0]).toBe(sha(sectionCanonicalForLines(song, c1, 'Vocal')));
+    expect(isTakeFresh(song, art(c1))).toBe(true);
+    expect(staleLines(song, art(c1)).stale).toEqual([]);
+  });
+
+  it('a reused section (chorus sung once) carries the same lines and gain, and none of its lines is stale', () => {
+    expect(art(c2).lines).toEqual(recorded);
+    expect(art(c2).gainDb).toBe(-3.25);
+    expect(isTakeFresh(song, art(c2))).toBe(true);
+    expect(staleLines(song, art(c2)).stale).toEqual([]);
+  });
+
+  it('a take without lines keeps the whole-section fingerprint', () => {
+    const { lines: _l, gainDb: _g, ...plain } = take(c1);
+    const out = applySungVocals(written, { melody: { [c1]: melody[c1]! }, takes: [plain] }, { partial: true, keepWritten: true });
+    const a = out.aiArtifacts.find((x) => x.attachedTo.scope === 'segment' && x.attachedTo.segment === c1)!;
+    expect(a.lines).toBeUndefined();
+    expect(a.gainDb).toBeUndefined();
+    expect(a.conditioning!.hashes![0]).toBe(vocalTakeFingerprint(out, c1, 'Vocal'));
+  });
+
+  it('refuses lines without their gain, and lines on a backing take', () => {
+    const { gainDb: _g, ...noGain } = take(c1);
+    expect(() => applySungVocals(written, { melody: { [c1]: melody[c1]! }, takes: [noGain] }, { partial: true, keepWritten: true })).toThrow(/gainDb/u);
+    const backing = { ...take(c1), track: 'Backing vocals 1' };
+    expect(() => applySungVocals(written, { melody: { [c1]: melody[c1]! }, takes: [backing] }, { partial: true, keepWritten: true })).toThrow(/lines/u);
   });
 });

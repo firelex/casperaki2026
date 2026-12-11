@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import type { Song } from './schemas/song.js';
 import type { AIArtifact } from './schemas/ai-artifact.js';
 import { vocalTakeCanonical } from './vocal-take-input.js';
-import { sectionCanonicalForLines, staleLinesWith } from './line-takes.js';
+import { lineCanonical, sectionCanonicalForLines, staleLinesWith } from './line-takes.js';
+import type { SungNote } from './sung-lines.js';
 import { isOldStutter, vocalFxTakeOf } from './vocal-fx.js';
 
 export { SUNG_TAKE_KINDS } from './vocal-take-input.js';
@@ -23,12 +24,23 @@ export function isTakeFresh(song: Song, artifact: AIArtifact): boolean {
     throw new Error(`isTakeFresh: artifact "${artifact.id}" has no conditioning.hashes[0] fingerprint`);
   }
   if (artifact.lines !== undefined) {
-    return stored === sha256(sectionCanonicalForLines(song, at.segment, at.instrument));
+    return stored === sectionFingerprintForLines(song, at.segment, at.instrument);
   }
   return stored === vocalTakeFingerprint(song, at.segment, at.instrument);
 }
 
 const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
+
+/** A take with lines: its section fingerprint (conditioning.hashes[0]), the one isTakeFresh compares. */
+export function sectionFingerprintForLines(song: Song, segment: string, track: string): string {
+  return sha256(sectionCanonicalForLines(song, segment, track));
+}
+
+/** A recorded line's fingerprint (TakeLine.fingerprint), the one staleLines compares: its sung notes and what it is
+ *  fitted against (lineCanonical). */
+export function lineFingerprint(notes: readonly SungNote[], fitTo: number | null): string {
+  return sha256(lineCanonical(notes, fitTo));
+}
 
 /** The lines of a take with recorded lines that are out of date, and the recorded lines still matching. */
 export function staleLines(song: Song, take: AIArtifact) {

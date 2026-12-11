@@ -5,7 +5,7 @@
 // The brain writes the words (a language model); this module is pure: it says which lines the melody has, checks
 // nothing itself (see vocals/written-lyrics.ts) and splices regenerated sections into the working song.
 
-import { baseGenre, generationRecipe, genreRecipe, parseSong, SUNG_TAKE_KINDS, vocalTakeFingerprint, Sha256Schema, type AIArtifact, type Song } from '@casperaki/song-schema';
+import { baseGenre, generationRecipe, genreRecipe, parseSong, sectionFingerprintForLines, SUNG_TAKE_KINDS, vocalTakeFingerprint, Sha256Schema, TakeLineSchema, type AIArtifact, type Song, type TakeLine } from '@casperaki/song-schema';
 
 import { segmentType } from '../arrangement-polish/segment-type.js';
 import { generatorContext, RECIPE_LESSONS_PARAM, type GenerateParams } from '../context.js';
@@ -384,6 +384,12 @@ export interface SungTake {
   /** The take's other versions (docs/superpowers/specs/2026-12-05-vocal-render-design.md): without the vocal chain,
    *  as sung (not put on the beat), and both. */
   readonly variants?: Partial<Record<'dry' | 'loose' | 'looseDry', { readonly sha256: string; readonly durationSeconds: number }>>;
+  /** A lead take's lines, each sung line recorded on its own (docs/superpowers/specs/2026-12-11-line-takes-design.md):
+   *  the take's section fingerprint then leaves the lead notes out (each line has its own). */
+  readonly lines?: readonly TakeLine[];
+  /** With `lines`: the gain (dB) the take was stored with (its LUFS match), kept so a lines-only re-sing encodes at the
+   *  same level (Sing never changes the mix). */
+  readonly gainDb?: number;
 }
 
 /** How much of the song a sung result covers. */
@@ -400,7 +406,8 @@ export interface ApplySungOptions {
  * The working song with the sung melody of some sections (recorded as `sungMelody`, replacing the lead's notes and
  * words there; other sections keep their recorded sung melody; the vocal tracks regenerated and spliced as for
  * written lyrics) and the song's sung-take artifacts replaced by `sung.takes` (all of them, or with `partial` only
- * those of the melody's sections), each stamped with the fingerprint of the vocal lane it was sung over.
+ * those of the melody's sections), each stamped with the fingerprint of the vocal lane it was sung over (a lead take
+ * with `lines`: the section fingerprint without the lead notes, with its lines and gain written on it).
  */
 export function applySungVocals(working: Song, sung: { melody: SungMelody; takes: readonly SungTake[] }, opts: ApplySungOptions = {}): Song {
   const parsedMelody = SungMelodySchema.parse(sung.melody);
@@ -434,14 +441,22 @@ export function applySungVocals(working: Song, sung: { melody: SungMelody; takes
   const artifacts: AIArtifact[] = sung.takes.map((t) => {
     if (!SUNG_TAKE_KINDS.includes(t.kind)) throw new Error(`applySungVocals: unknown take kind "${t.kind}"`);
     const sha256 = Sha256Schema.parse(t.sha256);
+    if (t.lines !== undefined) {
+      if (t.track !== 'Vocal') throw new Error(`applySungVocals: the take of ${t.track} in ${t.segment} has lines, but only a lead (Vocal) take records lines`);
+      if (t.gainDb === undefined) throw new Error(`applySungVocals: the lead take of ${t.segment} has lines but no gainDb`);
+    } else if (t.gainDb !== undefined) {
+      throw new Error(`applySungVocals: the take of ${t.track} in ${t.segment} has a gainDb but no lines`);
+    }
+    const fingerprint = t.lines !== undefined ? sectionFingerprintForLines(song, t.segment, t.track) : vocalTakeFingerprint(song, t.segment, t.track);
     return {
       id: `${t.kind}:${t.segment}:${t.track}:${t.sha256.slice(0, 8)}`,
       kind: t.kind,
       modelId: t.modelId,
       modelVersion: t.modelVersion,
       ...(t.seed !== undefined ? { seed: t.seed } : {}),
-      conditioning: { hashes: [Sha256Schema.parse(vocalTakeFingerprint(song, t.segment, t.track))] },
+      conditioning: { hashes: [Sha256Schema.parse(fingerprint)] },
       output: { uri: `vocal-take:${t.sha256}.ogg`, sha256, durationSeconds: t.durationSeconds },
+      ...(t.lines !== undefined ? { lines: t.lines.map((l) => TakeLineSchema.parse(l)), gainDb: t.gainDb } : {}),
       ...(t.variants !== undefined
         ? {
             variants: Object.fromEntries(

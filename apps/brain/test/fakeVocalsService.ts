@@ -44,6 +44,10 @@ export interface FakeVocalsService {
 /** A take version's tone (each version its own stored file). */
 const VERSION_HZ: [string, number][] = [['_loose_dry.wav', 330], ['_loose.wav', 550], ['_dry.wav', 660]];
 
+/** A fake line recording's rate and the samples between line starts (sing.json's start_sample = index * LINE_SAMPLES). */
+const LINE_RATE = 24000;
+const LINE_SAMPLES = 48000;
+
 /** The length of a fake take (seconds). */
 const FAKE_TAKE_SECONDS = 60;
 
@@ -74,7 +78,12 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/gu, '_').replace
 /** The sing stage's steps in pipeline/sing.py's order and file names: one take per sung section's lead and per
  *  backing line. */
 function singScript(params: Record<string, unknown>) {
-  const sections = params['sections'] as { segment: string; notes: unknown[] }[];
+  const sections = params['sections'] as { segment: string; notes: unknown[]; line_of_note?: number[] }[];
+  // Every sung line its own file (<segment>_line<k>.wav), as pipeline/sing.py writes them; line_of_note is required.
+  const lineFiles = (s: (typeof sections)[number]): string[] => {
+    if (!Array.isArray(s.line_of_note) || s.line_of_note.length !== s.notes.length) throw new Error(`the section ${s.segment} has no line_of_note for its ${s.notes.length} notes`);
+    return Array.from({ length: Math.max(-1, ...s.line_of_note) + 1 }, (_, k) => `${s.segment}_line${k}.wav`);
+  };
   const backings = params['backings'] as { segment: string; track: string; notes: unknown[] }[];
   const leads = sections.map((s) => ({ segment: s.segment, track: 'Vocal', tag: s.segment, chain: `chain:${s.segment}`, take: `take_${s.segment}_vocal.wav` }));
   const lines = backings.map((b) => {
@@ -82,7 +91,7 @@ function singScript(params: Record<string, unknown>) {
     return { segment: b.segment, track: b.track, tag, chain: `chain:${b.track}:${b.segment}`, take: `take_${tag}.wav` };
   });
   const script: Job['script'] = [
-    ...sections.map((s) => ({ id: `soulx:${s.segment}`, label: `SoulX sings the lead of ${s.segment}`, numbers: { notes: s.notes.length }, files: [`${s.segment}_soulx.wav`] })),
+    ...sections.map((s) => ({ id: `soulx:${s.segment}`, label: `SoulX sings the lead of ${s.segment}`, numbers: { notes: s.notes.length }, files: [`${s.segment}_soulx.wav`, ...lineFiles(s)] })),
     ...lines.map((x) => ({ id: `harmony:${x.track}:${x.segment}`, label: `Re-pitch the lead of ${x.segment} to ${x.track}`, files: [`${x.tag}_svc.wav`] })),
     ...[...leads, ...lines].map((x) => ({ id: x.chain, label: `Vocal chain on ${x.track} in ${x.segment}`, files: [`${x.tag}_chain.wav`] })),
   ];
@@ -94,7 +103,12 @@ function singScript(params: Record<string, unknown>) {
     ...(params['tighten'] === true ? { loose: take.replace('.wav', '_loose.wav'), looseDry: take.replace('.wav', '_loose_dry.wav') } : {}),
   });
   script[script.length - 1]!.files!.push(...all.flatMap((x) => Object.values(variantsOf(x.take))));
-  const takes = all.map((x) => ({ segment: x.segment, track: x.track, kind: 'soulx-vocal', file: x.take, durationSeconds: 0.5, variants: variantsOf(x.take) }));
+  const linesOf = (segment: string) =>
+    lineFiles(sections.find((s) => s.segment === segment)!).map((file, index) => ({ index, file, start_sample: index * LINE_SAMPLES, sample_rate: LINE_RATE }));
+  const takes = all.map((x) => ({
+    segment: x.segment, track: x.track, kind: 'soulx-vocal', file: x.take, durationSeconds: 0.5, variants: variantsOf(x.take),
+    ...(x.track === 'Vocal' ? { lines: linesOf(x.segment) } : {}),
+  }));
   return { script, result: { takes } };
 }
 
@@ -214,7 +228,14 @@ export async function startFakeVocalsService(): Promise<FakeVocalsService & { se
         const params = JSON.parse(await body(req)) as Record<string, unknown>;
         const stage = String(params['stage']);
         if (stage !== 'sing' && stage !== 'transcribe' && stage !== 'add_singer' && stage !== 'fx') return send(400, { error: `unknown stage ${stage}` });
-        const { script, result: made } = stage === 'sing' ? singScript(params) : stage === 'add_singer' ? addSingerScript(params) : stage === 'fx' ? fxScript(params) : transcribeScript(params, transcribeMidi);
+        let scripted;
+        try {
+          scripted = stage === 'sing' ? singScript(params) : stage === 'add_singer' ? addSingerScript(params) : stage === 'fx' ? fxScript(params) : transcribeScript(params, transcribeMidi);
+        } catch (e) {
+          // the service refuses a job with bad params (the harness answers 400 with the error)
+          return send(400, { error: e instanceof Error ? e.message : String(e) });
+        }
+        const { script, result: made } = scripted;
         const result = stage === 'sing' && singResult ? singResult(made as { takes: Record<string, unknown>[] }) : made;
         const job: Job = { id: `job${++n}`, stage, params, state: 'running', error: null, script, shown: [], result };
         jobs.push(job);
@@ -241,6 +262,9 @@ export async function startFakeVocalsService(): Promise<FakeVocalsService & { se
           res.writeHead(200, { 'content-type': 'audio/wav' });
           // A take is as long as a real one (its section and a tail; the vocal FX step measures it): a minute covers every
           // test section. Other files stay short.
+          // A line recording: its own tone, so every line is a file of its own.
+          const line = /_line(\d+)\.wav$/u.exec(name);
+          if (line) return res.end(toneWav(0.5, 200 + 10 * Number(line[1])));
           return res.end(toneWav(name.startsWith('take_') ? FAKE_TAKE_SECONDS : undefined, VERSION_HZ.find(([suffix]) => name.endsWith(suffix))?.[1] ?? 440));
         }
         if (name === 'voice.json') {

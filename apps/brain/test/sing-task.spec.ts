@@ -5,14 +5,14 @@
 // sung.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { generatorParams, sungSections } from '@casperaki/arrangement';
-import { isTakeFresh, sectionStartSec, SUNG_TAKE_KINDS, userAudioTracks, type Song } from '@casperaki/song-schema';
+import { isTakeFresh, sectionStartSec, staleLines, sungLines, SUNG_TAKE_KINDS, userAudioTracks, type Song, type TakeLine } from '@casperaki/song-schema';
 
 import { createApp } from '../src/bootstrap.js';
 import { DEV_OWNER_ID } from '../src/routes/songs.js';
@@ -190,7 +190,8 @@ describe('the Sing task', { timeout: 60_000 }, () => {
 
     // A step's file, copied when the step finished, under its stage.
     const sung = task.steps.find((s) => s.id === 'soulx:chorus1')!;
-    expect(sung.files).toEqual(['sing/chorus1_soulx.wav']);
+    expect(sung.files![0]).toBe('sing/chorus1_soulx.wav');
+    expect(sung.files!.slice(1).every((f) => /^sing\/chorus1_line\d+\.wav$/u.test(f))).toBe(true);
     const file = await fetch(`${h.url}/api/tasks/${taskId}/files/sing/chorus1_soulx.wav`);
     expect(file.status).toBe(200);
     // (the browser gets WAVs as MP3: audio/browserMp3.ts)
@@ -237,6 +238,81 @@ describe('the Sing task', { timeout: 60_000 }, () => {
     const saved = (await send('GET', `${h.url}/api/songs/${applied.body.songId as string}`)).body.song as Song;
     const art = saved.aiArtifacts.find((a) => a.kind === 'soulx-vocal' && a.output.sha256 === lead.sha256)!;
     expect(art.variants?.dry?.sha256).toBe(lead.variants!['dry']!.sha256);
+  });
+
+  it('sends each note\'s line, stores every sung line as a copy of its WAV, and records the lines with the lead gain (line takes)', async () => {
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
+    const taskId = ((await startSing(h, id, song)).body.task as TaskJson).id;
+    await h.tasks.idle();
+    expect((await taskOf(h, taskId)).state).toBe('ready');
+
+    // Every section: each note's line, the shared line rule (song-schema sungLines) over the notes as sent.
+    const params = svc.jobs[0]!.params as { sections: { segment: string; section_bars: number; rest_after_beats: number | null; notes: { start: number; duration: number; midi: number; word: string }[]; line_of_note: number[] }[] };
+    for (const s of params.sections) {
+      const want: number[] = [];
+      sungLines(s.notes).forEach((g, k) => g.forEach((i) => (want[i] = k)));
+      expect({ segment: s.segment, lines: s.line_of_note }).toEqual({ segment: s.segment, lines: want });
+    }
+
+    type Stored = { segment: string; track: string; sha256: string; lines?: TakeLine[]; gainDb?: number };
+    const takes = (h.store.getTask(DEV_OWNER_ID, taskId)!.result as { takes: Stored[] }).takes;
+    const singDir = join(dir, 'files', taskId, 'sing');
+    // The lead gain: what brought the song's lead takes to LEAD_TAKE_LUFS, exactly as applied.
+    const gainDb = LEAD_TAKE_LUFS - (await integratedLoudnessOf('ffmpeg', params.sections.map((s) => join(singDir, `take_${s.segment}_vocal.wav`)), 'leads'));
+    for (const t of takes.filter((x) => x.track !== 'Vocal')) {
+      expect(t.lines).toBeUndefined();
+      expect(t.gainDb).toBeUndefined();
+    }
+    for (const s of params.sections) {
+      const lead = takes.find((t) => t.segment === s.segment && t.track === 'Vocal')!;
+      expect(lead.gainDb).toBe(gainDb);
+      const groups = sungLines(s.notes);
+      expect(lead.lines!.map((l) => l.index)).toEqual(groups.map((_, k) => k));
+      for (const l of lead.lines!) {
+        // a byte-for-byte copy of the service's WAV, named by its sha256
+        const copy = readFileSync(join(dir, 'takes', `${l.sha256}.wav`));
+        expect(copy.equals(readFileSync(join(singDir, `${s.segment}_line${l.index}.wav`)))).toBe(true);
+        expect(l.uri).toBe(`vocal-take:${l.sha256}.wav`);
+        expect({ startSample: l.startSample, sampleRate: l.sampleRate }).toEqual({ startSample: l.index * 48000, sampleRate: 24000 });
+        const notes = groups[l.index]!.map((i) => s.notes[i]!);
+        expect(l.startBeat).toBe(notes[0]!.start);
+        expect(l.endBeat).toBe(notes.at(-1)!.start + notes.at(-1)!.duration);
+      }
+    }
+    // A section sung as an earlier one gets the same lines and gain.
+    const reused = takes.filter((t) => t.track === 'Vocal' && !params.sections.some((s) => s.segment === t.segment));
+    expect(reused.length).toBeGreaterThan(0);
+    for (const t of reused) {
+      const from = takes.find((x) => x.track === 'Vocal' && x.sha256 === t.sha256 && params.sections.some((s) => s.segment === x.segment))!;
+      expect(t.lines).toEqual(from.lines);
+      expect(t.gainDb).toBe(from.gainDb);
+    }
+
+    // On the song: every lead take carries its lines and gain, fresh, with no line out of date.
+    const applied = await send('POST', `${h.url}/api/tasks/${taskId}/apply`);
+    expect(applied.status).toBe(200);
+    const saved = (await send('GET', `${h.url}/api/songs/${applied.body.songId as string}`)).body.song as Song;
+    const leads = saved.aiArtifacts.filter((a) => a.kind === 'soulx-vocal' && a.attachedTo.scope === 'segment' && a.attachedTo.instrument === 'Vocal');
+    expect(leads.length).toBe(sungSections(song).length);
+    for (const a of leads) {
+      expect(a.lines!.length).toBeGreaterThan(0);
+      expect(a.gainDb).toBe(gainDb);
+      expect(isTakeFresh(saved, a)).toBe(true);
+      expect({ segment: a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '', stale: staleLines(saved, a).stale }).toEqual({ segment: a.attachedTo.scope === 'segment' ? a.attachedTo.segment : '', stale: [] });
+    }
+  });
+
+  it('fails when sing.json leaves out the lines of a lead take', async () => {
+    svc.setSingResult((r) => ({ takes: r.takes.map(({ lines: _l, ...t }) => t) }));
+    const h = await boot(openSongsStore({ path: ':memory:' }));
+    const { id, song } = await songWithLyrics(h, 'sing-a2');
+    const taskId = ((await startSing(h, id, song)).body.task as TaskJson).id;
+    await h.tasks.idle();
+    const task = await taskOf(h, taskId);
+    expect(task.state).toBe('failed');
+    expect(task.message).toMatch(/has no lines/u);
+    svc.setSingResult(undefined);
   });
 
   it('fails when sing.json names a version of a take that no step made', async () => {
